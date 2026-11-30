@@ -771,6 +771,21 @@ final class StackScriptTest extends TestCase
     }
 
     #[Test]
+    public function a_main_checkout_paired_up_refuses_a_migration_it_lacks_and_never_names_a_reset(): void
+    {
+        $this->run->pair();
+        $this->run->knob('is-worktree', '0');
+        $this->run->write('database/migrations/2026_01_01_000000_known.php', "<?php\n");
+        $this->run->knob('php-r', "2026_01_01_000000_known\n2026_02_02_000000_stray\n");
+
+        $up = $this->run->stack(['ALZ_ADMIN' => '/stub/alz-admin'], 'up');
+
+        $this->assertRefusedBeforeBuild($up, 75, 'the paired database ran 1 migration(s) with no file in this checkout\'s database/migrations ( 2026_02_02_000000_stray ); pull or merge develop so this checkout has them, then retry');
+        $this->assertStringNotContainsString('db-reset-full', $up->getErrorOutput());
+        $this->assertStringNotContainsString('artisan migrate', $this->run->phpCalls());
+    }
+
+    #[Test]
     public function a_paired_up_migrates_a_paired_database_whose_migrations_this_worktree_has(): void
     {
         $this->run->pair();

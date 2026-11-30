@@ -360,8 +360,12 @@ prepare_paired() {
         count=$((count + 1))
         [ "$count" -gt 3 ] || stray="$stray $name"
     done <<<"$ran"
-    [ "$count" -eq 0 ] ||
-        die 75 "the paired database ran $count migration(s) with no file in this worktree's database/migrations ($stray ); run make db-reset-full"
+    if [ "$count" -gt 0 ]; then
+        # intentional: in the main checkout the paired stack is alz-admin main's shared one, which a reset would wipe.
+        [ "$("$REPO/bin/worktree-db" --is-worktree)" != 1 ] ||
+            die 75 "the paired database ran $count migration(s) with no file in this worktree's database/migrations ($stray ); run make db-reset-full"
+        die 75 "the paired database ran $count migration(s) with no file in this checkout's database/migrations ($stray ); pull or merge develop so this checkout has them, then retry"
+    fi
     echo "bin/stack: migrating the paired database from the host (php artisan migrate)" >&2
     with_paired_db php artisan migrate --force --no-interaction >&2 || die 1 "php artisan migrate failed against the paired database"
 }
