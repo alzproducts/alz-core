@@ -239,6 +239,30 @@ final class MakefilePairTargetsTest extends TestCase
         );
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function incompleteCoords(): iterable
+    {
+        yield 'no SUPABASE_URL' => ["SUPABASE_SECRET_KEY=stub-secret\n"];
+        yield 'no SUPABASE_SECRET_KEY' => ["SUPABASE_URL=http://127.0.0.1:40021\n"];
+    }
+
+    #[Test]
+    #[DataProvider('incompleteCoords')]
+    public function supabase_seed_users_refuses_coordinates_missing_a_key_and_never_seeds(string $coords): void
+    {
+        $this->fixture->pair();
+        $this->fixture->stack(40021, 40022, self::OWN);
+        $this->fixture->coords($coords);
+
+        $make = $this->fixture->make($this->fixture->worktree, ['SUPABASE_URL' => 'http://127.0.0.1:54321', 'SUPABASE_SECRET_KEY' => 'not-this-stack'], 'supabase-seed-users');
+
+        $this->assertNotSame(0, $make->getExitCode());
+        $this->assertStringContainsString('the paired stack coordinates lack SUPABASE_URL or SUPABASE_SECRET_KEY', $make->getErrorOutput());
+        $this->assertNotContains('pnpm exec tsx scripts/seed-test-users.ts', $this->fixture->calls('tool-calls'));
+    }
+
     #[Test]
     public function supabase_status_prints_the_paired_status_json(): void
     {

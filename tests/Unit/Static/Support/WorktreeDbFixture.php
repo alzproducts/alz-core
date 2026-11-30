@@ -77,7 +77,7 @@ final readonly class WorktreeDbFixture
             rm -rf "$S/status" && mv "$S/status-started" "$S/status"
         fi
         if [ "$*" = 'exec tsx scripts/worktree-stack.ts coords' ]; then
-            printf 'DB_PORT=40022\nSUPABASE_URL=http://127.0.0.1:40021\nSUPABASE_SECRET_KEY=stub-secret\n'
+            if [ -f "$S/coords" ]; then cat "$S/coords"; else printf 'DB_PORT=40022\nSUPABASE_URL=http://127.0.0.1:40021\nSUPABASE_SECRET_KEY=stub-secret\n'; fi
         fi
         if [ "$*" = 'exec supabase status -o json' ]; then
             [ ! -f "$S/status/stderr" ] || cat "$S/status/stderr" >&2
@@ -185,6 +185,14 @@ final readonly class WorktreeDbFixture
     public function pair(?string $path = null): void
     {
         \file_put_contents("{$this->worktree}/tmp/alz-admin-pair", ($path ?? $this->adminWorktree()) . "\n");
+    }
+
+    /**
+     * What the stub `pnpm exec tsx scripts/worktree-stack.ts coords` prints, in place of its default coordinates.
+     */
+    public function coords(string $lines): void
+    {
+        \file_put_contents("{$this->root}/coords", $lines);
     }
 
     /**

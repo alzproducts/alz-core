@@ -234,6 +234,10 @@ final class WorktreeDbResolverTest extends TestCase
         yield 'no caller keys' => [[], WorktreeDbFixture::OWN_CONNECTION];
         yield 'the caller names the worktree postgres' => [['DB_HOST' => 'localhost', 'DB_PORT' => $own], "host=localhost port={$own} user=postgres password=postgres url="];
         yield 'a DB_URL on the worktree port' => [['DB_URL' => "postgres://postgres:x@127.0.0.1:{$own}/postgres"], "host=127.0.0.1 port=54322 user=postgres password=postgres url=postgres://postgres:x@127.0.0.1:{$own}/postgres"];
+        yield 'a DB_URL on the worktree port with a harmless query' => [
+            ['DB_URL' => "postgres://postgres:x@127.0.0.1:{$own}/postgres?sslmode=disable"],
+            "host=127.0.0.1 port=54322 user=postgres password=postgres url=postgres://postgres:x@127.0.0.1:{$own}/postgres?sslmode=disable",
+        ];
     }
 
     /**
