@@ -29,7 +29,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 - Date windows: `startOfMonth()->subMonths($n)`, never a bare `subMonths()`, which leaves gaps at month ends.
 - Security controls enforce (fail fast), never only warn.
 - Rate limits use Laravel's `Redis::throttle` / `RateLimiter` wherever they cover the need.
-- A merged feature runs in production once deployed: add no feature toggle or off-by-default env switch unless the user agrees one.
+- A merged feature runs in production once deployed. Env vars for real configuration (credentials, endpoints, tuning) are fine; add none whose job is to switch a feature off or hold back its start, such as an off-by-default flag or a go-live date, and put a one-time value in code. An exception needs the user's own words in chat: a Captain or agent decision, or "safer off by default", never counts.
 
 ## Linting
 
