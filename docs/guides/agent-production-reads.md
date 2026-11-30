@@ -9,6 +9,10 @@ Agents read production through `bin/agent-db` as the Postgres role `agent_readon
 - A new table or column stays unreadable until `grants.sql` lists it. Every grant names its columns, so `SELECT *` fails on every relation.
 - `database/agent-read/privilege-audit.sql`, run as the role, lists every privilege it can use beyond its own grants and the PUBLIC set accepted for every role (`CONNECT` and `TEMPORARY` on the database, `USAGE` on `public`, catalog reads): any role attribute or membership, any write or `CREATE`, any read reached through PUBLIC, and any executable `SECURITY DEFINER` function. No rows means clean. CI runs it as the role after migrating and fails on any row, and the human step below runs it in production.
 
+## Known limit: large-object writes
+
+The role can store data in production as large objects: PUBLIC can execute `lo_from_bytea`, `lo_create`, `lowrite`, `lo_put` and the other large-object write functions, and the role can `SET` its read-only default off. `supabase_admin` owns those functions, so a `REVOKE ... FROM PUBLIC` run as `postgres` does nothing, locally or in production. `database/agent-read/known-limits.sql` lists them; CI prints it for information only. Every such call is a `SELECT`, so the role's pgaudit `read` log records it: that log is the detection.
+
 ## Changing the allowlist
 
 Edit `database/agent-read/grants.sql`. No migration is needed: the next `migrate` applies it. PR review is the check on what it lists:
@@ -66,6 +70,12 @@ PUBLIC must not be able to execute any `SECURITY DEFINER` function before the ro
 
    ```bash
    bin/agent-db -f database/agent-read/privilege-audit.sql
+   ```
+
+   Then list the known limits. Rows here are expected (see Known limit above), not a failure:
+
+   ```bash
+   bin/agent-db -f database/agent-read/known-limits.sql
    ```
 
 8. **Check the audit trail.** Run one `bin/agent-db -c` query on allowlisted columns. In the dashboard's Postgres logs, filter on `AUDIT`: an entry for that query under `agent_readonly` must appear. The entries are kept 7 days on Pro.

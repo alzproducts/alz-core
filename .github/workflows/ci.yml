@@ -203,6 +203,16 @@ jobs:
             exit 1
           fi
 
+      - name: List the Agent database login's known limits
+        # Informational only: large-object writes reachable through PUBLIC, which only supabase_admin can revoke.
+        run: |
+          psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -q -At -F ' | ' -v ON_ERROR_STOP=1 -1 \
+            -c 'GRANT agent_readonly TO CURRENT_USER WITH SET TRUE' \
+            -c 'SET ROLE agent_readonly' \
+            -f database/agent-read/known-limits.sql \
+            -c 'RESET ROLE' \
+            -c 'REVOKE agent_readonly FROM CURRENT_USER'
+
       - name: Setup problem matchers for PHP
         run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
