@@ -368,7 +368,6 @@ GRANT SELECT (
     id, subject_id, topic, webhook_id, event_time, created_at, updated_at
 ) ON TABLE shopwired.webhook_events TO agent_readonly;
 
-
 -- Product JSON block: the only json/jsonb columns granted. Product and catalogue JSON only, never a column of an
 -- order, customer, basket, contact or call relation: their JSON holds personal data.
 GRANT SELECT (options, parent_main_category_ids) ON TABLE catalog.product_variations_view TO agent_readonly;
