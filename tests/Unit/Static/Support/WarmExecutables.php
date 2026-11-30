@@ -96,13 +96,18 @@ final class WarmExecutables
         $temp = "{$entry}." . \bin2hex(\random_bytes(6)) . '.tmp';
 
         try {
-            if (\file_put_contents($temp, $contents) !== \mb_strlen($contents)) {
+            // intentional: '8bit' counts bytes; Pint's mb_str_functions fixer turns a plain strlen() into a character count.
+            if (\file_put_contents($temp, $contents) !== \mb_strlen($contents, '8bit')) {
                 throw new RuntimeException("cannot write {$temp}");
             }
 
             // intentional: execute-only, so the warm-up exec pays the first-exec check but the interpreter cannot read the script and runs none of it.
-            \chmod($temp, 0o100);
-            (new Process([$temp], \dirname($temp)))->run();
+            // Root reads any file, so as root the exec would run the script: skip the warm-up there.
+            if (\posix_geteuid() !== 0) {
+                \chmod($temp, 0o100);
+                (new Process([$temp], \dirname($temp)))->run();
+            }
+
             \chmod($temp, $mode);
 
             if (!self::holds($temp, $contents, $mode) || !\rename($temp, $entry)) {

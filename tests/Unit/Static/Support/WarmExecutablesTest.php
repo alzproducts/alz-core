@@ -61,6 +61,16 @@ final class WarmExecutablesTest extends TestCase
     }
 
     #[Test]
+    public function content_with_multibyte_characters_is_published_byte_for_byte(): void
+    {
+        $script = "#!/bin/sh\n# em dash — and pound £\necho \"ran \$*\"\n";
+
+        $entry = WarmExecutables::path($script, store: $this->store);
+
+        $this->assertSame($script, \file_get_contents($entry));
+    }
+
+    #[Test]
     public function a_second_call_reuses_the_entry(): void
     {
         $first = WarmExecutables::path(self::SCRIPT, store: $this->store);
@@ -133,6 +143,13 @@ final class WarmExecutablesTest extends TestCase
     public function a_write_through_a_link_fails(): void
     {
         WarmExecutables::link(self::SCRIPT, "{$this->root}/tool", store: $this->store);
+
+        $this->assertSame(0, \fileperms("{$this->root}/tool") & 0o222, 'the entry has no write bits');
+
+        // intentional: root ignores write bits (the CI dev image runs as root), so only an unprivileged writer can be refused.
+        if (\posix_geteuid() === 0) {
+            return;
+        }
 
         $write = new Process(['sh', '-c', 'echo overwritten >"$0"', "{$this->root}/tool"]);
 
