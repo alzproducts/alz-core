@@ -189,6 +189,31 @@ jobs:
       - name: Run database migrations
         run: make migrate
 
+      - name: Audit the Agent database login's privileges
+        # Runs the audit as agent_readonly; any row is a privilege outside its Read allowlist and the accepted PUBLIC set.
+        run: |
+          rows="$(psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -q -At -F ' | ' -v ON_ERROR_STOP=1 -1 \
+            -c 'GRANT agent_readonly TO CURRENT_USER WITH SET TRUE' \
+            -c 'SET ROLE agent_readonly' \
+            -f database/agent-read/privilege-audit.sql \
+            -c 'RESET ROLE' \
+            -c 'REVOKE agent_readonly FROM CURRENT_USER')"
+          if [[ -n "$rows" ]]; then
+            echo "::error::agent_readonly holds privileges outside its Read allowlist"
+            echo "$rows"
+            exit 1
+          fi
+
+      - name: List the Agent database login's known limits
+        # Informational only: large-object writes reachable through PUBLIC, which only supabase_admin can revoke.
+        run: |
+          psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -q -At -F ' | ' -v ON_ERROR_STOP=1 -1 \
+            -c 'GRANT agent_readonly TO CURRENT_USER WITH SET TRUE' \
+            -c 'SET ROLE agent_readonly' \
+            -f database/agent-read/known-limits.sql \
+            -c 'RESET ROLE' \
+            -c 'REVOKE agent_readonly FROM CURRENT_USER'
+
       - name: Setup problem matchers for PHP
         run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
