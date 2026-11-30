@@ -22,12 +22,19 @@ final readonly class WorktreeDbFixture
 
     public const string OWN_CONNECTION = 'host=127.0.0.1 port=' . self::PORT . ' user=postgres password=' . self::PASSWORD . ' url=';
 
+    public const string ADMIN_COMMITTED_ID = 'fixturecommittedid';
+
+    public const string ADMIN_WORKTREE_ID = 'alz-admin-wt-fixture';
+
     public const string ENV = "APP_ENV=local\nDB_CONNECTION=pgsql\nDB_HOST=127.0.0.1\nDB_PORT=54322\nDB_DATABASE=postgres\nDB_USERNAME=postgres\nDB_PASSWORD=postgres\nDB_URL=\n";
 
     private const string DOCKER = <<<'SH'
         #!/bin/sh
         S="$(cd "$(dirname "$0")/.." && pwd -P)"
         echo "$*" >>"$S/docker-calls"
+        if [ "$1" = ps ]; then
+            for a in "$@"; do case "$a" in publish=*) cat "$S/labels/${a#publish=}" 2>/dev/null; exit 0 ;; esac; done
+        fi
         [ -f "$S/db-up" ] || { [ "$1" = compose ] && exit 1; exit 0; }
         case "$1" in
             ps) echo stub-container ;;
@@ -53,6 +60,20 @@ final readonly class WorktreeDbFixture
         #!/bin/sh
         S="$(cd "$(dirname "$0")/.." && pwd -P)"
         echo "$(basename "$0") $*" >>"$S/tool-calls"
+        exit 0
+        SH;
+
+    /** Logs like LOGGER, plus its cwd and the SUPABASE_* and AUTH_HOOK_SECRET keys it was handed; status answers from status/. */
+    private const string PNPM = <<<'SH'
+        #!/bin/sh
+        S="$(cd "$(dirname "$0")/.." && pwd -P)"
+        echo "pnpm $*" >>"$S/tool-calls"
+        echo "$(pwd -P) | $(env | grep -E '^(SUPABASE_[A-Z_]*|AUTH_HOOK_SECRET)=' | sort | tr '\n' ' ')" >>"$S/pnpm-env"
+        if [ "$*" = 'exec supabase status -o json' ]; then
+            [ ! -f "$S/status/stderr" ] || cat "$S/status/stderr" >&2
+            [ ! -f "$S/status/json" ] || cat "$S/status/json"
+            exit "$(cat "$S/status/code" 2>/dev/null || echo 0)"
+        fi
         exit 0
         SH;
 
@@ -83,13 +104,13 @@ final readonly class WorktreeDbFixture
             \mkdir("{$this->root}/{$dir}", 0o700, true);
         }
 
-        foreach (['docker' => self::DOCKER, 'php' => self::PHP, 'composer' => self::LOGGER, 'pnpm' => self::LOGGER, 'psql' => self::LOGGER] as $name => $script) {
+        foreach (['docker' => self::DOCKER, 'php' => self::PHP, 'composer' => self::LOGGER, 'pnpm' => self::PNPM, 'psql' => self::LOGGER] as $name => $script) {
             $this->script("{$this->stubs}/{$name}", $script);
         }
 
         $repo = \dirname(__DIR__, 4);
 
-        foreach (['Makefile', 'bin/worktree-db', 'bin/stack', 'bin/install-env', 'bin/install-git-hooks', 'database/baseline/versions.env'] as $file) {
+        foreach (['Makefile', 'bin/worktree-db', 'bin/supabase-pair', 'bin/stack', 'bin/install-env', 'bin/install-git-hooks', 'database/baseline/versions.env'] as $file) {
             \copy("{$repo}/{$file}", "{$this->main}/{$file}");
             \chmod("{$this->main}/{$file}", (int) \fileperms("{$repo}/{$file}") & 0o777);
         }
@@ -122,6 +143,76 @@ final readonly class WorktreeDbFixture
     public function dbUp(int $port = self::PORT): void
     {
         \file_put_contents("{$this->root}/db-up", (string) $port);
+    }
+
+    /**
+     * An alz-admin main checkout and one linked worktree, set up with its own stack identity (ADM-96).
+     */
+    public function admin(): void
+    {
+        $main = "{$this->root}/admin";
+        \mkdir("{$main}/supabase", 0o700, true);
+        \mkdir("{$main}/scripts", 0o700, true);
+        \file_put_contents("{$main}/supabase/config.toml", 'project_id = "' . self::ADMIN_COMMITTED_ID . "\"\n\n[auth.third_party.firebase]\nproject_id = \"not-this-one\"\n");
+        \file_put_contents("{$main}/scripts/worktree-stack.ts", "export {};\n");
+        $this->git($main, 'init', '-q');
+        $this->git($main, 'add', '.');
+        $this->git($main, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'admin');
+        $this->git($main, 'worktree', 'add', '-q', $this->adminWorktree(), '-b', 'wt');
+        \file_put_contents("{$this->adminWorktree()}/supabase/.env", 'SUPABASE_PROJECT_ID=' . self::ADMIN_WORKTREE_ID . "\nAUTH_HOOK_SECRET=own\n");
+    }
+
+    public function adminMain(): string
+    {
+        return "{$this->root}/admin";
+    }
+
+    public function adminWorktree(): string
+    {
+        return "{$this->root}/admin-wt";
+    }
+
+    public function pair(?string $path = null): void
+    {
+        \file_put_contents("{$this->worktree}/tmp/alz-admin-pair", ($path ?? $this->adminWorktree()) . "\n");
+    }
+
+    /**
+     * What the stub `pnpm exec supabase status -o json` prints and exits with.
+     */
+    public function status(?string $json, string $stderr = '', int $code = 0): void
+    {
+        $dir = "{$this->root}/status";
+
+        if (!\is_dir($dir)) {
+            \mkdir($dir, 0o700, true);
+        }
+
+        $json === null ? (new Process(['rm', '-f', "{$dir}/json"]))->mustRun() : \file_put_contents("{$dir}/json", $json);
+        \file_put_contents("{$dir}/stderr", $stderr);
+        \file_put_contents("{$dir}/code", (string) $code);
+    }
+
+    /**
+     * A running stack's status: API_URL and DB_URL on the given ports, each published by a container with that label.
+     */
+    public function stack(int $apiPort, int $dbPort, string $label): void
+    {
+        $this->status((string) \json_encode(['API_URL' => "http://127.0.0.1:{$apiPort}", 'DB_URL' => "postgresql://postgres:postgres@127.0.0.1:{$dbPort}/postgres"]));
+        $this->publish($apiPort, $label);
+        $this->publish($dbPort, $label);
+    }
+
+    /**
+     * The containers `docker ps --filter publish=<port>` lists, by their com.supabase.cli.project label ('' for none).
+     */
+    public function publish(int $port, string ...$labels): void
+    {
+        if (!\is_dir("{$this->root}/labels")) {
+            \mkdir("{$this->root}/labels", 0o700, true);
+        }
+
+        \file_put_contents("{$this->root}/labels/{$port}", \implode('', \array_map(static fn(string $label): string => "label={$label}\n", $labels)));
     }
 
     /**
@@ -170,7 +261,7 @@ final readonly class WorktreeDbFixture
 
     public function clearCalls(): void
     {
-        foreach (['php-calls', 'docker-calls', 'tool-calls'] as $log) {
+        foreach (['php-calls', 'docker-calls', 'tool-calls', 'pnpm-env'] as $log) {
             (new Process(['rm', '-f', "{$this->root}/{$log}"]))->mustRun();
         }
     }

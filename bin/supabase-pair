@@ -1,0 +1,300 @@
+#!/usr/bin/env bash
+# Pairs this alz-core checkout with one alz-admin checkout's own Supabase stack and resolves that stack's coordinates.
+# Usage: bin/supabase-pair pair <alz-admin worktree> [--dry-run] | unpair [--dry-run] | checkout | run -- <cmd...>
+#        | status | env [--stack]
+# A worktree pairs through its pair file (tmp/alz-admin-pair) and never reads $ALZ_ADMIN; the main checkout pairs
+# main-to-main through $ALZ_ADMIN. Exit codes (sysexits): 0 done, 64 usage, 69 paired stack stopped,
+# 75 worktree test failed (git), 78 refusal.
+# Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
+set -euo pipefail
+
+BIN="$(cd "$(dirname "$0")" && pwd -P)"
+REPO="$(cd "$BIN/.." && pwd -P)"
+PAIR_FILE="$REPO/tmp/alz-admin-pair"
+MAIN_API_PORT=54321
+MAIN_DB_PORT=54322
+
+die() {
+    local code="$1"
+    shift
+    echo "bin/supabase-pair: $*" >&2
+    exit "$code"
+}
+
+usage() {
+    die 64 'usage: bin/supabase-pair pair <alz-admin worktree> [--dry-run] | unpair [--dry-run] | checkout | run -- <cmd...> | status | env [--stack]'
+}
+
+# in_worktree: 0 in a linked worktree, 1 in the main checkout; bin/worktree-db's 75 (git cannot tell) passes through.
+in_worktree() {
+    local answer code=0
+    answer="$(cd "$REPO" && "$BIN/worktree-db" --is-worktree)" || code=$?
+    [ "$code" -eq 0 ] || exit "$code"
+    [ "$answer" = 1 ]
+}
+
+canonical() { (cd "$1" 2>/dev/null && pwd -P); }
+
+# committed_project_id <checkout>: the top-level project_id of its supabase/config.toml; 1 when there is none.
+committed_project_id() {
+    [ -f "$1/supabase/config.toml" ] || return 1
+    awk '
+        /^[ \t]*\[/ { exit }
+        /^[ \t]*project_id[ \t]*=/ {
+            v = $0
+            sub(/^[^=]*=[ \t]*/, "", v)
+            sub(/[ \t]*(#.*)?$/, "", v)
+            gsub(/^["\047]|["\047]$/, "", v)
+            if (v != "") { print v; found = 1 }
+            exit
+        }
+        END { exit !found }' "$1/supabase/config.toml"
+}
+
+# identity_project_id <checkout>: SUPABASE_PROJECT_ID in its supabase/.env, the stack identity ADM-96 writes.
+identity_project_id() {
+    [ -f "$1/supabase/.env" ] || return 1
+    awk '
+        {
+            line = $0
+            sub(/^[ \t]*export[ \t]+/, "", line)
+            sub(/^[ \t]+/, "", line)
+            if (line !~ /^SUPABASE_PROJECT_ID[ \t]*=/) next
+            sub(/^SUPABASE_PROJECT_ID[ \t]*=[ \t]*/, "", line)
+            sub(/[ \t\r]+$/, "", line)
+            gsub(/^["\047]|["\047]$/, "", line)
+            val = line
+        }
+        END { if (val == "") exit 1; print val }' "$1/supabase/.env"
+}
+
+is_git_main() {
+    local git_dir common_dir
+    git_dir="$(cd "$1" && git rev-parse --absolute-git-dir 2>/dev/null)" || return 2
+    common_dir="$(cd "$1" && git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 2
+    [ "$(canonical "$git_dir")" = "$(canonical "$common_dir")" ]
+}
+
+# check_admin <canonical path> <hint>: refuses (78) unless the path is an alz-admin checkout this worktree may pair with.
+check_admin() {
+    local dir="$1" hint="$2" code=0 other theirs
+    [ -f "$dir/scripts/worktree-stack.ts" ] && committed_project_id "$dir" >/dev/null ||
+        die 78 "$dir is not an alz-admin checkout (no supabase/config.toml project_id or scripts/worktree-stack.ts)$hint"
+    is_git_main "$dir" || code=$?
+    [ "$code" -ne 0 ] || die 78 "$dir is alz-admin's main checkout, whose stack is shared; pair with an alz-admin worktree$hint"
+    [ "$code" -eq 1 ] || die 78 "cannot read git in $dir to tell alz-admin's main checkout from a worktree$hint"
+    while IFS= read -r other; do
+        [ -n "$other" ] && [ "$(canonical "$other" || echo "$other")" != "$REPO" ] || continue
+        [ -f "$other/tmp/alz-admin-pair" ] || continue
+        theirs="$(head -1 "$other/tmp/alz-admin-pair")"
+        [ "$(canonical "$theirs" || echo "$theirs")" != "$dir" ] ||
+            die 78 "$dir is already paired with the alz-core checkout $other$hint"
+    done <<EOF
+$(cd "$REPO" && git worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
+EOF
+}
+
+# checkout_dir: the paired alz-admin checkout, re-checked on every call; never $ALZ_ADMIN in a worktree.
+checkout_dir() {
+    local dir
+    if in_worktree; then
+        [ -f "$PAIR_FILE" ] ||
+            die 78 "this worktree is not paired with an alz-admin worktree; run make pair WITH=<alz-admin worktree>"
+        dir="$(head -1 "$PAIR_FILE")"
+        dir="$(canonical "$dir")" ||
+            die 78 "the paired path in tmp/alz-admin-pair ($(head -1 "$PAIR_FILE")) is not a directory; run make unpair"
+        check_admin "$dir" '; run make unpair'
+    else
+        [ -n "${ALZ_ADMIN:-}" ] ||
+            die 78 'the main checkout pairs through ALZ_ADMIN, which is not set; export ALZ_ADMIN=<alz-admin main checkout>'
+        dir="$(canonical "$ALZ_ADMIN")" || die 78 "ALZ_ADMIN ($ALZ_ADMIN) is not a directory"
+        [ -f "$dir/scripts/worktree-stack.ts" ] && committed_project_id "$dir" >/dev/null ||
+            die 78 "ALZ_ADMIN ($dir) is not an alz-admin checkout"
+    fi
+    printf '%s\n' "$dir"
+}
+
+# run_in <dir> <cmd...>: the command in the paired checkout, with every SUPABASE_* and AUTH_HOOK_SECRET unset.
+run_in() {
+    local dir="$1" name
+    shift
+    local unset_args=()
+    while IFS= read -r name; do
+        case "$name" in SUPABASE_* | AUTH_HOOK_SECRET) unset_args+=(-u "$name") ;; esac
+    done <<EOF
+$(compgen -e)
+EOF
+    cd "$dir"
+    exec env ${unset_args[@]+"${unset_args[@]}"} "$@"
+}
+
+cmd_pair() {
+    local target='' dry=no dir common lock
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --dry-run) dry=yes ;;
+            -*) usage ;;
+            *) [ -z "$target" ] || usage; target="$1" ;;
+        esac
+        shift
+    done
+    [ -n "$target" ] || usage
+    in_worktree || die 78 'the main checkout pairs main-to-main through ALZ_ADMIN; run make pair in a worktree'
+    [ ! -e "$PAIR_FILE" ] ||
+        die 78 "this worktree is already paired with $(head -1 "$PAIR_FILE"); run make unpair first"
+    dir="$(canonical "$target")" || die 78 "$target is not a directory"
+    if [ "$dry" = no ]; then
+        common="$(cd "$REPO" && git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+            die 75 'cannot read the git common dir for the pair lock'
+        lock="$common/alz-admin-pair.lock"
+        mkdir "$lock" 2>/dev/null ||
+            die 78 "another make pair holds $lock; retry, or remove that directory if no pair is running"
+        # shellcheck disable=SC2064 # intentional: the lock path is fixed now.
+        trap "rmdir '$lock' 2>/dev/null || true" EXIT
+    fi
+    check_admin "$dir" ''
+    if [ "$dry" = yes ]; then
+        echo "would pair with $dir"
+        return
+    fi
+    mkdir -p "$REPO/tmp"
+    printf '%s\n' "$dir" >"$PAIR_FILE.$$"
+    mv "$PAIR_FILE.$$" "$PAIR_FILE"
+    echo "paired with $dir"
+}
+
+cmd_unpair() {
+    local dry=no code=0
+    case "${1:-}" in --dry-run) dry=yes && shift ;; esac
+    [ "$#" -eq 0 ] || usage
+    if [ ! -f "$PAIR_FILE" ]; then
+        echo 'not paired; nothing to remove'
+        return
+    fi
+    (cd "$REPO" && "$BIN/stack" status >/dev/null 2>&1) || code=$?
+    case "$code" in
+        0) die 78 "this worktree's stack is up; run make stack-down before make unpair" ;;
+        1) ;;
+        *) die 78 "cannot tell whether this worktree's stack is up (bin/stack status exited $code); the pair file is kept" ;;
+    esac
+    if [ "$dry" = yes ]; then
+        echo "would unpair from $(head -1 "$PAIR_FILE")"
+        return
+    fi
+    echo "unpaired from $(head -1 "$PAIR_FILE")"
+    rm -f "$PAIR_FILE"
+}
+
+cmd_status() {
+    [ "$#" -eq 0 ] || usage
+    local dir out err code=0
+    dir="$(checkout_dir)" || exit $?
+    mkdir -p "$REPO/tmp"
+    err="$(mktemp "$REPO/tmp/supabase-pair-status.XXXXXX")"
+    # shellcheck disable=SC2064 # intentional: the file name is fixed now.
+    trap "rm -f '$err'" EXIT
+    out="$( (run_in "$dir" pnpm exec supabase status -o json) 2>"$err")" || code=$?
+    if [ "$code" -eq 0 ]; then
+        printf '%s\n' "$out"
+        return
+    fi
+    if grep -Eq 'supabase_db_[^ ]* container is not running|No such container: supabase_db_' "$err"; then
+        die 69 "the paired stack at $dir is stopped; run make supabase-start"
+    fi
+    die 78 "the paired stack at $dir is unresolved: supabase status exited $code: $(grep -v '^[[:space:]]*$' "$err" | head -1)"
+}
+
+# labels_on <port>: label=<com.supabase.cli.project> for each container publishing that host port; a bare label= has none.
+labels_on() {
+    docker ps --filter "publish=$1" --format 'label={{.Label "com.supabase.cli.project"}}' 2>/dev/null ||
+        die 78 "the paired stack is unresolved: docker ps failed reading port $1"
+}
+
+cmd_env() {
+    local stack=no json api_url db_url api_host api_port db_user db_pass db_host db_port db_name dir labels label
+    local worktree=no committed expected
+    case "${1:-}" in --stack) stack=yes && shift ;; esac
+    [ "$#" -eq 0 ] || usage
+    command -v jq >/dev/null 2>&1 || die 78 'env needs jq'
+    in_worktree && worktree=yes
+    dir="$(checkout_dir)" || exit $?
+    json="$(cmd_status)" || exit $?
+    api_url="$(printf '%s' "$json" | jq -r '.API_URL // empty' 2>/dev/null)" ||
+        die 78 'the paired stack is unresolved: supabase status printed no JSON'
+    db_url="$(printf '%s' "$json" | jq -r '.DB_URL // empty' 2>/dev/null)" ||
+        die 78 'the paired stack is unresolved: supabase status printed no JSON'
+    [ -n "$api_url" ] || die 78 'the paired stack is unresolved: its status has no API_URL (is Kong running?)'
+    [ -n "$db_url" ] || die 78 'the paired stack is unresolved: its status has no DB_URL'
+
+    [[ "$api_url" =~ ^https?://([^/:@]+)(:([^/]*))?/?$ ]] || die 78 "the paired stack is unresolved: API_URL $api_url is not a URL"
+    api_host="${BASH_REMATCH[1]}"
+    api_port="${BASH_REMATCH[3]}"
+    [[ "$db_url" =~ ^postgres(ql)?://([^:@/]+)(:([^@/]*))?@([^:/]+)(:([^/]*))?/([^?]+) ]] ||
+        die 78 "the paired stack is unresolved: DB_URL is not a postgres URL"
+    db_user="${BASH_REMATCH[2]}"
+    db_pass="${BASH_REMATCH[4]}"
+    db_host="${BASH_REMATCH[5]}"
+    db_port="${BASH_REMATCH[7]}"
+    db_name="${BASH_REMATCH[8]}"
+    local host
+    for host in "$api_host" "$db_host"; do
+        case "$host" in 127.0.0.1 | localhost) ;; *) die 78 "the paired stack is unresolved: host $host is not 127.0.0.1 or localhost" ;; esac
+    done
+    [[ "$api_port" =~ ^[1-9][0-9]{0,4}$ ]] || die 78 "the paired stack is unresolved: API_URL port '$api_port' is not a number"
+    [[ "$db_port" =~ ^[1-9][0-9]{0,4}$ ]] || die 78 "the paired stack is unresolved: DB_URL port '$db_port' is not a number"
+
+    committed="$(committed_project_id "$dir")" || die 78 "$dir/supabase/config.toml has no project_id"
+    if [ "$worktree" = yes ]; then
+        [ "$api_port" != "$MAIN_API_PORT" ] ||
+            die 78 "the paired stack's API_URL is on $MAIN_API_PORT, alz-admin's main stack port; run make unpair"
+        [ "$db_port" != "$MAIN_DB_PORT" ] ||
+            die 78 "the paired stack's DB_URL is on $MAIN_DB_PORT, alz-admin's main stack port; run make unpair"
+        expected="$(identity_project_id "$dir")" ||
+            die 78 "$dir/supabase/.env sets no SUPABASE_PROJECT_ID; set the worktree up with its own stack (ADM-96)"
+        [ "$expected" != "$committed" ] ||
+            die 78 "$dir/supabase/.env names the committed project_id $committed, alz-admin's main stack identity"
+    else
+        expected="$committed"
+    fi
+
+    local on_db on_api
+    on_db="$(labels_on "$db_port")" || exit $?
+    on_api="$(labels_on "$api_port")" || exit $?
+    [ -n "$on_db" ] || die 78 "the paired stack is unresolved: no container publishes DB_URL's port $db_port"
+    [ -n "$on_api" ] || die 78 "the paired stack is unresolved: no container publishes API_URL's port $api_port"
+    labels="$(printf '%s\n%s\n' "$on_db" "$on_api" | sort -u)"
+    ! printf '%s\n' "$labels" | grep -qx 'label=' ||
+        die 78 'the paired stack is unresolved: a container publishing its ports has no com.supabase.cli.project label'
+    [ "$(printf '%s\n' "$labels" | wc -l | tr -d ' ')" -eq 1 ] ||
+        die 78 "the paired stack is unresolved: its ports carry two project labels ($(printf '%s' "$labels" | sed 's/^label=//' | tr '\n' ' '))"
+    label="${labels#label=}"
+    if [ "$worktree" = yes ] && [ "$label" = "$committed" ]; then
+        die 78 "the paired stack's project label is the committed project_id $committed, alz-admin's main stack; run make unpair"
+    fi
+    [ "$label" = "$expected" ] ||
+        die 78 "the paired stack is unresolved: its project label $label is not the expected identity $expected"
+
+    printf '%s\n' DB_CONNECTION=pgsql "DB_HOST=$db_host" "DB_PORT=$db_port" "DB_DATABASE=$db_name" "DB_USERNAME=$db_user" \
+        "DB_PASSWORD=$db_pass" DB_SSLMODE=disable DB_URL=
+    [ "$stack" = no ] || printf 'SUPABASE_URL=%s\n' "${api_url%/}"
+}
+
+[ "$#" -ge 1 ] || usage
+verb="$1"
+shift
+case "$verb" in
+    pair) cmd_pair "$@" ;;
+    unpair) cmd_unpair "$@" ;;
+    checkout) [ "$#" -eq 0 ] || usage; checkout_dir ;;
+    run)
+        [ "${1:-}" = -- ] || usage
+        shift
+        [ "$#" -gt 0 ] || usage
+        dir="$(checkout_dir)" || exit $?
+        run_in "$dir" "$@"
+        ;;
+    status) cmd_status "$@" ;;
+    env) cmd_env "$@" ;;
+    -h | --help | help) usage ;;
+    *) usage ;;
+esac
