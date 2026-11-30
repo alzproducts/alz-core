@@ -51,7 +51,7 @@ final readonly class StackStubRun
             "inspect "*)
                 svc="${4##*__}"
                 knob "state-$svc" && exit 0
-                case "$svc" in seed | auth-migrate) [ "$3" = '{{.State.Status}} {{.State.ExitCode}}' ] && echo 'exited 0' && exit 0 ;; esac
+                case "$svc" in seed | auth-migrate | realtime-migrate) [ "$3" = '{{.State.Status}} {{.State.ExitCode}}' ] && echo 'exited 0' && exit 0 ;; esac
                 [ "$3" = '{{.State.Status}}' ] && echo running || echo 'running 0 healthy'
                 exit 0
                 ;;
@@ -84,9 +84,9 @@ final readonly class StackStubRun
                     *' app '* | *' worker '*)
                         for s in app worker redis; do : >"$S/resources/container/${project}__$s"; done
                         if [ "$shared" = yes ]; then : >"$S/resources/container/${project}__relay"
-                        else for s in seed pgsql auth-migrate; do : >"$S/resources/container/${project}__$s"; done; fi
+                        else for s in seed pgsql auth-migrate realtime-migrate; do : >"$S/resources/container/${project}__$s"; done; fi
                         ;;
-                    *) for s in pgsql auth-migrate; do case " $* " in *" $s "*) : >"$S/resources/container/${project}__$s" ;; esac; done ;;
+                    *) for s in pgsql auth-migrate realtime-migrate; do case " $* " in *" $s "*) : >"$S/resources/container/${project}__$s" ;; esac; done ;;
                 esac
                 : >"$S/resources/network/${project}__default"
                 : >"$S/resources/volume/${project}__data"
@@ -157,7 +157,7 @@ final readonly class StackStubRun
         \copy(\dirname(__DIR__, 4) . '/bin/stack', $this->script);
         \chmod($this->script, 0o755);
         $this->write('vendor/autoload.php', "<?php\n");
-        $this->write('database/baseline/versions.env', "SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\n");
+        $this->write('database/baseline/versions.env', "SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\nSUPABASE_REALTIME_VERSION=v1.0.0\n");
         $this->write('package-lock.json', '{"packages": {"node_modules/chokidar": {"version": "' . self::CHOKIDAR . '"}}}');
     }
 

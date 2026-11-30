@@ -40,7 +40,7 @@ This runs a preflight and two steps in sequence:
 
 **`make supabase-start` runs this same reset whenever it starts a stopped stack**; on a running stack it resets nothing. A failed start-triggered reset fails `make supabase-start`; recover with `make db-reset-full`.
 
-**In a git worktree, `make db-reset-full` resets only the worktree's own compose Postgres**, never the shared Supabase. It needs that Postgres up (`make db-up` or `make serve`). The preflight and step 2 run through `bin/worktree-db --destructive`, which refuses any connection but that Postgres. Step 1 is `bin/stack db-reset`, which recreates the Postgres empty, re-applies the auth schema, and recreates a running app and worker. Nothing is wiped through `db:wipe`, which would leave the `shopwired` and other app schemas behind.
+**In a git worktree, `make db-reset-full` resets only the worktree's own compose Postgres**, never the shared Supabase. It needs that Postgres up (`make db-up` or `make serve`). The preflight and step 2 run through `bin/worktree-db --destructive`, which refuses any connection but that Postgres. Step 1 is `bin/stack db-reset`, which recreates the Postgres empty, re-applies the auth and Realtime schemas, and recreates a running app and worker. Nothing is wiped through `db:wipe`, which would leave the `shopwired` and other app schemas behind.
 
 ### What Gets Wiped
 
@@ -71,17 +71,18 @@ Every database alz-core migrates runs Supabase's images, with migrations run as 
 | Local dev | Supabase CLI stack in `${FRONTEND_APP}` (images from its re-linked `supabase/.temp/`) |
 | CI `tests` job | `database/baseline/compose.yaml`, project `baseline` |
 | Verify skill | `.agents/skills/verify/compose.yaml`: the baseline images with `roles.sql` baked in, one private project per worktree; a run may hold one base run, built from an ancestor commit, with the same env file. EXCEPTION: a dependent's run may supply its own Supabase (`up --supabase-url … --supabase-db-url …`) |
-| Dev image (`Dockerfile.dev`) | the baseline images, migrated at build time |
+| Dev image (`Dockerfile.dev`) | the baseline images, migrated at build time; the entrypoint re-runs Realtime's tenant set-up at each start, so a `realtime.messages` partition covers the run's date |
 | `docker-compose.prod.yml` | `include` of `database/baseline/compose.yaml` |
 
-- Caller contract: `up -d --wait pgsql` → `run --rm auth-migrate` → `php artisan migrate --force`.
-- DO NOT create Supabase-owned objects (`auth` schema or objects, `anon`/`authenticated`/`service_role`/`supabase_*` roles) in a migration; a missing one must fail the migration. `SupabaseLookAlikeTest` enforces this.
-- `database/baseline/versions.env` is the only file naming the image versions; `SupabaseImagePinTest` enforces this.
+- Caller contract: `up -d --wait pgsql` → `run --rm auth-migrate` → `run --rm realtime-migrate` → `php artisan migrate --force`.
+- DO NOT create Supabase-owned objects (`auth` or `realtime` schema objects, `anon`/`authenticated`/`service_role`/`supabase_*` roles) in a migration; a missing one must fail the migration. `SupabaseLookAlikeTest` enforces this for `auth` and the roles.
+- `database/baseline/versions.env` is the only file naming the Postgres, Auth and Realtime image versions; `SupabaseImagePinTest` enforces this.
 
 **Bumping the pin** (after the hosted project upgrades):
 1. `bin/supabase-hosted-version <${FRONTEND_APP} root>` prints the hosted Postgres version → `SUPABASE_POSTGRES_VERSION`.
 2. Re-link in `${FRONTEND_APP}` (`supabase link`); `supabase/.temp/gotrue-version` → `SUPABASE_AUTH_VERSION`.
-3. Edit `versions.env`; CI rebuilds the dev image from it.
+3. A human reads production's newest `realtime.schema_migrations` version; the newest `supabase/realtime` release tag whose newest tenant migration has that version → `SUPABASE_REALTIME_VERSION`.
+4. Edit `versions.env`; CI rebuilds the dev image from it.
 
 ## Seeded Faker
 

@@ -6,7 +6,9 @@
 # shellcheck disable=SC2016,SC2086
 set -euo pipefail
 
-SERVICES='app worker seed pgsql redis auth-migrate relay'
+SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate relay'
+# DB_ONESHOTS: the baseline migrations a DB-only start runs on pgsql, in order (ADR-0016).
+DB_ONESHOTS='auth-migrate realtime-migrate'
 
 die() {
     local code="$1"
@@ -46,6 +48,7 @@ SHARED_DB_PORT=''
 SHARED_API_PORT=''
 
 dc() {
+    backfill_pins
     if [ "$MODE" = shared ]; then
         docker compose -p "$PROJECT" --project-directory "$REPO" -f "$REPO/compose.local.yaml" \
             -f "$REPO/compose.local.shared-supabase.yaml" --env-file "$COMPOSE_ENV" "$@"
@@ -63,7 +66,7 @@ db_dc() {
 
 project_containers() { docker ps -aq --filter "label=com.docker.compose.project=$PROJECT"; }
 
-# app_containers: the containers that make the stack up; a DB-only start leaves only pgsql and auth-migrate.
+# app_containers: the containers that make the stack up; a DB-only start leaves only pgsql and its one-shots.
 app_containers() {
     local svc
     for svc in app worker relay; do
@@ -213,13 +216,31 @@ host_port() {
     dc port "$svc" 8000 2>/dev/null | tail -1 | sed 's/.*://'
 }
 
+# read_pins: sets the caller's pg, auth and realtime locals from the pin file.
+read_pins() {
+    pg="$(sed -n 's/^SUPABASE_POSTGRES_VERSION=//p' "$REPO/database/baseline/versions.env")"
+    auth="$(sed -n 's/^SUPABASE_AUTH_VERSION=//p' "$REPO/database/baseline/versions.env")"
+    realtime="$(sed -n 's/^SUPABASE_REALTIME_VERSION=//p' "$REPO/database/baseline/versions.env")"
+    [ -n "$pg" ] && [ -n "$auth" ] && [ -n "$realtime" ] || die 1 "database/baseline/versions.env lacks the Supabase pins"
+}
+
+# backfill_pins: adds the pins a compose env minted before them lacks; Compose interpolates every service, inactive profiles included.
+backfill_pins() {
+    [ -f "$COMPOSE_ENV" ] || return 0
+    grep -q '^SUPABASE_POSTGRES_VERSION=' "$COMPOSE_ENV" && grep -q '^SUPABASE_AUTH_VERSION=' "$COMPOSE_ENV" &&
+        grep -q '^SUPABASE_REALTIME_VERSION=' "$COMPOSE_ENV" && return 0
+    local pg auth realtime
+    read_pins
+    grep -q '^SUPABASE_POSTGRES_VERSION=' "$COMPOSE_ENV" || echo "SUPABASE_POSTGRES_VERSION=$pg" >>"$COMPOSE_ENV"
+    grep -q '^SUPABASE_AUTH_VERSION=' "$COMPOSE_ENV" || echo "SUPABASE_AUTH_VERSION=$auth" >>"$COMPOSE_ENV"
+    grep -q '^SUPABASE_REALTIME_VERSION=' "$COMPOSE_ENV" || echo "SUPABASE_REALTIME_VERSION=$realtime" >>"$COMPOSE_ENV"
+}
+
 # write_env: the generated compose env and the fill-if-blank keys; minted once per stack.
 # Keeps an existing STACK_DB_PASSWORD, so a pgsql from a DB-only start keeps its credentials.
 write_env() {
-    local pg auth db_password
-    pg="$(sed -n 's/^SUPABASE_POSTGRES_VERSION=//p' "$REPO/database/baseline/versions.env")"
-    auth="$(sed -n 's/^SUPABASE_AUTH_VERSION=//p' "$REPO/database/baseline/versions.env")"
-    [ -n "$pg" ] && [ -n "$auth" ] || die 1 "database/baseline/versions.env lacks the Supabase pins"
+    local pg auth realtime db_password
+    read_pins
     mkdir -p "$STATE"
     db_password="$(sed -n 's/^STACK_DB_PASSWORD=\([0-9a-f]\{48\}\)$/\1/p' "$COMPOSE_ENV" 2>/dev/null | tail -1)" || db_password=''
     [ -n "$db_password" ] || db_password="$(openssl rand -hex 24)"
@@ -239,6 +260,7 @@ write_env() {
             echo "STACK_PORT=${ALZ_STACK_PORT:-}"
             echo "SUPABASE_POSTGRES_VERSION=$pg"
             echo "SUPABASE_AUTH_VERSION=$auth"
+            echo "SUPABASE_REALTIME_VERSION=$realtime"
         } >"$COMPOSE_ENV"
         : >"$FILL_ENV"
         env_file_sets "$ENV_FILE" APP_KEY || echo "APP_KEY='base64:$(openssl rand -base64 32)'" >>"$FILL_ENV"
@@ -405,12 +427,15 @@ cmd_up() {
     print_summary started
 }
 
-# db_ready: 0 when pgsql runs and auth-migrate has applied; the reason on stdout otherwise.
+# db_ready: 0 when pgsql runs and every one of DB_ONESHOTS has applied; the reason on stdout otherwise.
 db_ready() {
+    local svc
     [ -f "$COMPOSE_ENV" ] || { echo "no tmp/stack/compose.env"; return 1; }
     [ "$(service_state pgsql '{{.State.Status}}')" = running ] || { echo "pgsql is not running"; return 1; }
-    [ "$(service_state auth-migrate '{{.State.Status}} {{.State.ExitCode}}')" = 'exited 0' ] ||
-        { echo "auth-migrate has not completed"; return 1; }
+    for svc in $DB_ONESHOTS; do
+        [ "$(service_state "$svc" '{{.State.Status}} {{.State.ExitCode}}')" = 'exited 0' ] ||
+            { echo "$svc has not completed"; return 1; }
+    done
 }
 
 # db_port: pgsql's published loopback port, validated; never the developer's Supabase ports.
@@ -439,24 +464,26 @@ cmd_db_env() {
 
 db_logs_tail() { db_dc logs --no-color --tail 40 "$1" >&2 || true; }
 
-# start_db [--force-recreate]: pgsql until healthy, then auth-migrate, which must exit 0.
+# start_db [--force-recreate]: pgsql until healthy, then each of DB_ONESHOTS in turn, which must exit 0.
 start_db() {
-    local id code
+    local svc id code
     db_dc up -d --wait --wait-timeout 300 "$@" pgsql >&2 || {
         db_logs_tail pgsql
         die 75 "pgsql did not start; see bin/stack logs pgsql (run bin/stack down to clean up)"
     }
-    # intentional: auth-migrate is a one-shot outside up --wait, which fails once a waited container exits, even with 0.
-    db_dc up -d "$@" --no-deps auth-migrate >&2 || {
-        db_logs_tail auth-migrate
-        die 75 "auth-migrate did not start; see bin/stack logs auth-migrate (run bin/stack down to clean up)"
-    }
-    id="$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=auth-migrate" | head -1)"
-    code="$([ -z "$id" ] || docker wait "$id" 2>/dev/null)" || true
-    [ "$code" = 0 ] || {
-        db_logs_tail auth-migrate
-        die 75 "auth-migrate did not complete (exit ${code:-unknown}); see bin/stack logs auth-migrate (run bin/stack down to clean up)"
-    }
+    for svc in $DB_ONESHOTS; do
+        # intentional: a one-shot runs outside up --wait, which fails once a waited container exits, even with 0.
+        db_dc up -d "$@" --no-deps "$svc" >&2 || {
+            db_logs_tail "$svc"
+            die 75 "$svc did not start; see bin/stack logs $svc (run bin/stack down to clean up)"
+        }
+        id="$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=$svc" | head -1)"
+        code="$([ -z "$id" ] || docker wait "$id" 2>/dev/null)" || true
+        [ "$code" = 0 ] || {
+            db_logs_tail "$svc"
+            die 75 "$svc did not complete (exit ${code:-unknown}); see bin/stack logs $svc (run bin/stack down to clean up)"
+        }
+    done
 }
 
 # host_migrate: the host's php artisan migrate against the stack's Postgres only, never .env's or the caller's database.
@@ -479,7 +506,7 @@ cmd_db_up() {
     command -v php >/dev/null 2>&1 || die 75 "db-up migrates from the host and needs php"
     if ! db_ready >/dev/null; then
         [ -f "$COMPOSE_ENV" ] || write_env
-        echo "bin/stack: starting $PROJECT's Postgres only (pgsql, auth-migrate)" >&2
+        echo "bin/stack: starting $PROJECT's Postgres only (pgsql, ${DB_ONESHOTS// /, })" >&2
         start_db
     fi
     host_migrate
@@ -493,7 +520,7 @@ cmd_db_reset() {
     [ "$#" -eq 0 ] || die 64 "db-reset takes no arguments"
     [ -f "$COMPOSE_ENV" ] && [ -n "$(service_state pgsql '{{.State.Status}}')" ] ||
         die 75 "no database for this worktree (project $PROJECT); run make db-up"
-    echo "bin/stack: recreating $PROJECT's Postgres empty (pgsql, auth-migrate)" >&2
+    echo "bin/stack: recreating $PROJECT's Postgres empty (pgsql, ${DB_ONESHOTS// /, })" >&2
     start_db --force-recreate
     if [ -n "$(app_containers)" ]; then
         # No Octane or Horizon process keeps a connection to the removed container.

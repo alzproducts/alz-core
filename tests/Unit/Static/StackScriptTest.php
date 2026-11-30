@@ -65,7 +65,7 @@ final class StackScriptTest extends TestCase
         $env = $this->run->read('tmp/stack/compose.env');
         $this->assertStringContainsString("STACK_IMAGE=alz-dev-local:{$this->run->project}\n", $env);
         $this->assertStringContainsString("STACK_PORT=\n", $env);
-        $this->assertStringContainsString("SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\n", $env);
+        $this->assertStringContainsString("SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\nSUPABASE_REALTIME_VERSION=v1.0.0\n", $env);
         $this->assertMatchesRegularExpression('/^STACK_DB_PASSWORD=[0-9a-f]{48}$/m', $env);
         $this->assertSame('0777', \mb_substr(\sprintf('%o', \fileperms("{$this->run->repo}/storage/logs")), -4));
     }
@@ -165,6 +165,19 @@ final class StackScriptTest extends TestCase
         $this->assertSame($env, $this->run->read('tmp/stack/compose.env'));
         $this->assertStringContainsString('up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker', $this->run->calls());
         $this->assertStringNotContainsString('build ', $this->run->calls());
+    }
+
+    #[Test]
+    public function up_on_a_stack_minted_before_a_pin_appends_only_that_pin(): void
+    {
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $older = \str_replace("SUPABASE_REALTIME_VERSION=v1.0.0\n", '', $this->run->read('tmp/stack/compose.env'));
+        $this->run->write('tmp/stack/compose.env', $older);
+
+        $again = $this->run->stack([], 'up');
+
+        $this->assertSame(0, $again->getExitCode(), $again->getErrorOutput());
+        $this->assertSame($older . "SUPABASE_REALTIME_VERSION=v1.0.0\n", $this->run->read('tmp/stack/compose.env'));
     }
 
     #[Test]
@@ -711,7 +724,7 @@ final class StackScriptTest extends TestCase
             $this->assertSame($expected, $environment);
         }
 
-        foreach (['seed', 'pgsql', 'auth-migrate'] as $service) {
+        foreach (['seed', 'pgsql', 'auth-migrate', 'realtime-migrate'] as $service) {
             $this->assertArrayNotHasKey($service, $shared['services']);
             $this->assertSame(['own-postgres'], $base['services'][$service]['profiles']);
         }
@@ -729,6 +742,8 @@ final class StackScriptTest extends TestCase
         $calls = $this->run->calls();
         $this->assertMatchesRegularExpression('/^compose -p \S+ .*-f \S+\/compose\.local\.yaml --profile own-postgres .*up -d --wait --wait-timeout 300 pgsql$/m', $calls);
         $this->assertMatchesRegularExpression('/^compose -p \S+ .*--profile own-postgres .*up -d --no-deps auth-migrate$/m', $calls);
+        $this->assertMatchesRegularExpression('/^compose -p \S+ .*--profile own-postgres .*up -d --no-deps realtime-migrate$/m', $calls);
+        $this->assertLessThan(\mb_strpos($calls, '--no-deps realtime-migrate'), \mb_strpos($calls, '--no-deps auth-migrate'));
         $this->assertStringNotContainsString('--wait-timeout 300 pgsql auth-migrate', $calls);
         $this->assertStringNotContainsString('build ', $calls);
         $this->assertStringNotContainsString(' app worker', $calls);
@@ -737,7 +752,7 @@ final class StackScriptTest extends TestCase
             $this->run->phpCalls(),
         );
         $this->assertStringNotContainsString($this->dbPassword(), $up->getOutput() . $up->getErrorOutput());
-        $this->assertSame(["container/{$this->run->project}__auth-migrate", "container/{$this->run->project}__pgsql"], $this->containers());
+        $this->assertSame($this->dbOnlyContainers(), $this->containers());
     }
 
     #[Test]
@@ -766,12 +781,22 @@ final class StackScriptTest extends TestCase
         $this->assertSame(2, \mb_substr_count($this->run->phpCalls(), 'artisan migrate'));
     }
 
-    #[Test]
-    public function db_up_refuses_an_auth_migrate_that_did_not_complete_and_migrates_nothing(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function dbOneShots(): iterable
     {
-        $this->run->knob('wait-auth-migrate', "1\n");
+        yield 'auth-migrate' => ['auth-migrate'];
+        yield 'realtime-migrate' => ['realtime-migrate'];
+    }
 
-        $this->assertRefusal($this->run->stack([], 'db-up'), 75, 'auth-migrate did not complete (exit 1)');
+    #[Test]
+    #[DataProvider('dbOneShots')]
+    public function db_up_refuses_a_one_shot_that_did_not_complete_and_migrates_nothing(string $service): void
+    {
+        $this->run->knob("wait-{$service}", "1\n");
+
+        $this->assertRefusal($this->run->stack([], 'db-up'), 75, "{$service} did not complete (exit 1)");
         $this->assertSame('', $this->run->phpCalls());
     }
 
@@ -808,6 +833,7 @@ final class StackScriptTest extends TestCase
     {
         yield 'stopped pgsql' => [['state-pgsql' => 'exited'], 'pgsql is not running'];
         yield 'auth-migrate not done' => [['state-auth-migrate' => 'running'], 'auth-migrate has not completed'];
+        yield 'realtime-migrate failed' => [['state-realtime-migrate' => 'exited 1'], 'realtime-migrate has not completed'];
         yield 'blank port' => [['port-pgsql' => ''], "pgsql publishes no loopback port (got '')"];
         yield 'non-loopback port' => [['port-pgsql' => "0.0.0.0:55001\n"], "pgsql publishes no loopback port (got '0.0.0.0:55001')"];
         yield 'Supabase DB port' => [['port-pgsql' => "127.0.0.1:54322\n"], "pgsql is published on 54322, the developer's Supabase port"];
@@ -852,10 +878,11 @@ final class StackScriptTest extends TestCase
         $this->assertSame("db-reset ok project={$this->run->project}\n", $reset->getOutput());
         $this->assertSame($env, $this->run->read('tmp/stack/compose.env'));
         $ups = \array_values(\array_filter(\explode("\n", $this->run->calls()), static fn(string $call): bool => \str_contains($call, ' up ')));
-        $this->assertCount(3, $ups);
+        $this->assertCount(4, $ups);
         $this->assertStringEndsWith('up -d --wait --wait-timeout 300 --force-recreate pgsql', $ups[0]);
         $this->assertStringEndsWith('up -d --force-recreate --no-deps auth-migrate', $ups[1]);
-        $this->assertStringEndsWith('up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker', $ups[2]);
+        $this->assertStringEndsWith('up -d --force-recreate --no-deps realtime-migrate', $ups[2]);
+        $this->assertStringEndsWith('up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker', $ups[3]);
     }
 
     #[Test]
@@ -867,7 +894,7 @@ final class StackScriptTest extends TestCase
         $this->assertSame(0, $this->run->stack([], 'db-reset')->getExitCode());
 
         $this->assertStringNotContainsString('app worker', $this->run->calls());
-        $this->assertSame(["container/{$this->run->project}__auth-migrate", "container/{$this->run->project}__pgsql"], $this->containers());
+        $this->assertSame($this->dbOnlyContainers(), $this->containers());
     }
 
     #[Test]
@@ -889,10 +916,11 @@ final class StackScriptTest extends TestCase
         $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
         $this->assertStringContainsString('build ', $this->run->calls());
         $ups = \array_values(\array_filter(\explode("\n", $this->run->calls()), static fn(string $call): bool => \str_contains($call, ' up ')));
-        $this->assertCount(3, $ups);
+        $this->assertCount(4, $ups);
         $this->assertStringEndsWith('up -d --wait --wait-timeout 300 --force-recreate pgsql', $ups[0], 'a boot recreates the DB-only Postgres empty');
         $this->assertStringEndsWith('up -d --force-recreate --no-deps auth-migrate', $ups[1]);
-        $this->assertStringEndsWith('up -d --wait --wait-timeout 900 app worker', $ups[2]);
+        $this->assertStringEndsWith('up -d --force-recreate --no-deps realtime-migrate', $ups[2]);
+        $this->assertStringEndsWith('up -d --wait --wait-timeout 900 app worker', $ups[3]);
         $this->assertSame($password, $this->dbPassword());
     }
 
@@ -942,6 +970,14 @@ final class StackScriptTest extends TestCase
     private function containers(): array
     {
         return \array_values(\array_filter($this->run->resources($this->run->project), static fn(string $resource): bool => \str_starts_with($resource, 'container/')));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function dbOnlyContainers(): array
+    {
+        return \array_map(fn(string $service): string => "container/{$this->run->project}__{$service}", ['auth-migrate', 'pgsql', 'realtime-migrate']);
     }
 
     /**
