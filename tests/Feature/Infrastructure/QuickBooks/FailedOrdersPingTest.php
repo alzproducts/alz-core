@@ -215,6 +215,15 @@ final class FailedOrdersPingTest extends TestCase
     }
 
     #[Test]
+    public function a_staff_session_on_the_failed_orders_topic_reads_nothing_stored_on_another_topic(): void
+    {
+        DB::statement("SELECT realtime.send('{}'::jsonb, 'changed', 'quickbooks:other', true)");
+        self::assertSame(1, $this->newMessages()->where('topic', 'quickbooks:other')->count());
+
+        self::assertSame([], $this->visibleMessageIds());
+    }
+
+    #[Test]
     public function a_presence_row_on_the_failed_orders_topic_is_not_readable(): void
     {
         DB::insert(
