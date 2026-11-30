@@ -1,35 +1,19 @@
-# Layered over compose.local.yaml by bin/stack up --shared-supabase: app and worker run against the shared local
-# Supabase, through a relay whose network namespace they share, so the .env's loopback URLs work in them unchanged.
+# Layered over compose.local.yaml by bin/stack up in a paired checkout (make pair): app and worker run against the
+# paired alz-admin worktree's Supabase stack, through a relay whose network namespace they share, so loopback URLs
+# work in them unchanged. bin/stack writes the STACK_PAIRED_* keys from bin/supabase-pair env --stack on every up.
 # intentional: no seed, pgsql, auth-migrate or realtime-migrate (bin/stack drops the own-postgres profile); the
-# shared database is never migrated or seeded (COR-318/D12). COR-390 removes this file.
-# intentional: environment is !override, so DB_DATABASE, DB_USERNAME, DB_PASSWORD, SUPABASE_URL and
-# SHOPWIRED_SALE_CATEGORY_ID come from the worktree's .env; every other key matches compose.local.yaml's x-stack-env.
-# DB_PORT is the shared port bin/stack read, since a worktree's .env names a closed one (bin/install-env).
+# paired database is migrated forward from the host and never seeded here (COR-375/D7).
+# intentional: a plain environment merge, never !override, so a key added to x-stack-env reaches paired mode too (P10).
 
-x-shared-env: &shared-env
-    DB_CONNECTION: pgsql
+x-paired-env: &paired-env
+    SUPABASE_URL: '${STACK_PAIRED_SUPABASE_URL:?}'
     DB_HOST: 127.0.0.1
-    DB_PORT: '${STACK_SHARED_DB_PORT:?}'
-    DB_SSLMODE: disable
+    DB_PORT: '${STACK_PAIRED_DB_PORT:?}'
+    DB_DATABASE: '${STACK_PAIRED_DB_DATABASE:?}'
+    DB_USERNAME: '${STACK_PAIRED_DB_USERNAME:?}'
+    DB_PASSWORD: '${STACK_PAIRED_DB_PASSWORD:?}'
     DB_URL: ''
-    REDIS_HOST: redis
-    REDIS_PORT: '6379'
-    REDIS_PASSWORD: '${STACK_REDIS_PASSWORD:?}'
-    REDIS_URL: ''
-    REDIS_USERNAME: ''
-    APP_ENV: local
-    APP_URL: 'http://127.0.0.1:8000'
-    PORT: '8000'
-    QUEUE_CONNECTION: redis
-    CACHE_STORE: redis
-    LOG_CHANNEL: stack
-    LOG_STACK: 'single,stderr'
-    OCTANE_STATE_FILE: /tmp/octane-server-state.json
-    APP_CONFIG_CACHE: /tmp/laravel-cache/config.php
-    APP_ROUTES_CACHE: /tmp/laravel-cache/routes-v7.php
-    APP_EVENTS_CACHE: /tmp/laravel-cache/events.php
-    APP_SERVICES_CACHE: /tmp/laravel-cache/services.php
-    APP_PACKAGES_CACHE: /tmp/laravel-cache/packages.php
+    SHOPWIRED_SALE_CATEGORY_ID: '${STACK_PAIRED_SHOPWIRED_SALE_CATEGORY_ID:?}'
 
 services:
     relay:
@@ -58,10 +42,10 @@ services:
         ports:
             - '127.0.0.1:${STACK_PORT:-}:8000'
         environment:
-            RELAY_API_PORT: '${STACK_SHARED_API_PORT:?}'
+            RELAY_API_PORT: '${STACK_PAIRED_API_PORT:?}'
             PGHOST: 127.0.0.1
-            PGPORT: '${STACK_SHARED_DB_PORT:?}'
-        # A reply through both forwards: a listener alone accepts while the shared Supabase is gone.
+            PGPORT: '${STACK_PAIRED_DB_PORT:?}'
+        # A reply through both forwards: a listener alone accepts while the paired stack is gone.
         healthcheck:
             test:
                 - CMD-SHELL
@@ -78,8 +62,7 @@ services:
             redis:
                 condition: service_healthy
         ports: !reset []
-        environment: !override
-            <<: *shared-env
+        environment: *paired-env
 
     worker:
         network_mode: 'service:relay'
@@ -88,5 +71,4 @@ services:
                 condition: service_healthy
             redis:
                 condition: service_healthy
-        environment: !override
-            <<: *shared-env
+        environment: *paired-env

@@ -22,6 +22,8 @@ final class WorktreeDbResolverTest extends TestCase
 {
     private const string NO_DB = 'no database for this worktree: run make db-up (or make serve)';
 
+    private const string PAIRED_CONNECTION = 'host=127.0.0.1 port=40022 user=postgres password=postgres url=';
+
     private WorktreeDbFixture $fixture;
 
     #[Override]
@@ -177,6 +179,10 @@ final class WorktreeDbResolverTest extends TestCase
         yield 'a portless DB_URL' => [['DB_URL' => 'postgres://postgres:postgres@127.0.0.1/postgres'], "its database port '5432' is not this worktree's Postgres"];
         yield 'a DB_URL on 54322' => [['DB_URL' => 'postgres://postgres:postgres@localhost:54322/postgres', 'DB_PORT' => (string) WorktreeDbFixture::PORT], "its database port '54322' is not this worktree's Postgres"];
         yield 'CI=true with the .env 54322' => [['CI' => 'true'], "its database port '54322' is not this worktree's Postgres"];
+        $own = WorktreeDbFixture::PORT;
+        $query = 'DB_URL sets its host or port in the query string';
+        yield 'a DB_URL whose query sets the port' => [['DB_URL' => "postgres://postgres:postgres@127.0.0.1:{$own}/postgres?sslmode=disable&port=54322"], $query];
+        yield 'a DB_URL whose query sets the host' => [['DB_URL' => "postgres://postgres:postgres@127.0.0.1:{$own}/postgres?host=10.0.0.7"], $query];
     }
 
     /**
@@ -228,6 +234,10 @@ final class WorktreeDbResolverTest extends TestCase
         yield 'no caller keys' => [[], WorktreeDbFixture::OWN_CONNECTION];
         yield 'the caller names the worktree postgres' => [['DB_HOST' => 'localhost', 'DB_PORT' => $own], "host=localhost port={$own} user=postgres password=postgres url="];
         yield 'a DB_URL on the worktree port' => [['DB_URL' => "postgres://postgres:x@127.0.0.1:{$own}/postgres"], "host=127.0.0.1 port=54322 user=postgres password=postgres url=postgres://postgres:x@127.0.0.1:{$own}/postgres"];
+        yield 'a DB_URL on the worktree port with a harmless query' => [
+            ['DB_URL' => "postgres://postgres:x@127.0.0.1:{$own}/postgres?sslmode=disable"],
+            "host=127.0.0.1 port=54322 user=postgres password=postgres url=postgres://postgres:x@127.0.0.1:{$own}/postgres?sslmode=disable",
+        ];
     }
 
     /**
@@ -252,6 +262,69 @@ final class WorktreeDbResolverTest extends TestCase
 
         $this->assertSame(0, $run->getExitCode(), $run->getErrorOutput());
         $this->assertSame([WorktreeDbFixture::MAIN_CONNECTION], $this->fixture->connections());
+    }
+
+    #[Test]
+    public function a_paired_worktree_command_gets_the_paired_stack_and_never_the_compose_postgres(): void
+    {
+        $this->paired();
+
+        $run = $this->resolve($this->fixture->worktree, [], 'php', 'artisan', 'migrate');
+
+        $this->assertSame(0, $run->getExitCode(), $run->getErrorOutput());
+        $this->assertSame([self::PAIRED_CONNECTION], $this->fixture->connections());
+        $this->assertSame([], \preg_grep('/ port pgsql /', $this->fixture->calls('docker-calls')), 'bin/stack db-env is never asked');
+    }
+
+    #[Test]
+    public function a_paired_worktree_passes_the_resolver_refusal_through_with_its_own_code(): void
+    {
+        $this->fixture->admin();
+        $this->fixture->pair();
+        $this->fixture->status(null, (string) \file_get_contents(\dirname(__DIR__, 2) . '/Fixtures/supabase-status/stopped-removed.stderr'), 1);
+
+        foreach ([[], ['--destructive']] as $flags) {
+            $run = $this->resolve($this->fixture->worktree, [], ...[...$flags, 'php', 'artisan', 'migrate']);
+
+            $this->assertSame(69, $run->getExitCode(), $run->getErrorOutput());
+            $this->assertStringContainsString('is stopped; run make supabase-start', $run->getErrorOutput());
+            $this->assertStringNotContainsString('make db-up', $run->getErrorOutput());
+        }
+
+        $this->assertSame([], $this->fixture->calls('php-calls'));
+    }
+
+    #[Test]
+    public function a_paired_destructive_run_refuses_a_connection_off_the_paired_port(): void
+    {
+        $this->paired();
+
+        $run = $this->resolve($this->fixture->worktree, ['DB_HOST' => '127.0.0.1'], '--destructive', 'php', 'artisan', 'dev:seed-fake');
+
+        $this->assertSame(75, $run->getExitCode());
+        $this->assertStringContainsString(
+            "refusing a destructive run: its database port '54322' is not the paired stack's database (40022); unset DB_URL, DB_HOST and DB_PORT, so the paired stack is used",
+            $run->getErrorOutput(),
+        );
+        $this->assertSame([], $this->fixture->calls('php-calls'));
+    }
+
+    #[Test]
+    public function a_paired_destructive_run_on_the_paired_stack_runs(): void
+    {
+        $this->paired();
+
+        $run = $this->resolve($this->fixture->worktree, [], '--destructive', 'php', 'artisan', 'dev:seed-fake');
+
+        $this->assertSame(0, $run->getExitCode(), $run->getErrorOutput());
+        $this->assertSame([self::PAIRED_CONNECTION], $this->fixture->connections());
+    }
+
+    private function paired(): void
+    {
+        $this->fixture->admin();
+        $this->fixture->pair();
+        $this->fixture->stack(40021, 40022, WorktreeDbFixture::ADMIN_WORKTREE_ID);
     }
 
     /**

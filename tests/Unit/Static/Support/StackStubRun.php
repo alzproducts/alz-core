@@ -8,7 +8,8 @@ use Symfony\Component\Process\Process;
 
 /**
  * A copy of the real bin/stack inside a fixture git worktree, with `docker` and `curl` stubs first on PATH that record
- * each call and keep the stack's labelled resources as files, one directory per kind.
+ * each call and keep the stack's labelled resources as files, one directory per kind. The repo's bin/supabase-pair and
+ * bin/worktree-db are knob-driven stubs: unpaired by default, paired once the `pair-checkout` knob is 0.
  */
 final readonly class StackStubRun
 {
@@ -17,7 +18,7 @@ final readonly class StackStubRun
     public const string CHOKIDAR = '5.0.0';
 
     private const array TOOLS = [
-        'awk', 'basename', 'bash', 'cat', 'chmod', 'curl', 'cut', 'dirname', 'docker', 'env', 'git', 'head', 'jq', 'mkdir',
+        'awk', 'basename', 'bash', 'cat', 'chmod', 'curl', 'cut', 'dirname', 'docker', 'env', 'git', 'grep', 'head', 'jq', 'mkdir',
         'openssl', 'perl', 'rm', 'sed', 'sh', 'shasum', 'sort', 'tail', 'tr', 'wc',
     ];
 
@@ -44,7 +45,7 @@ final readonly class StackStubRun
         case "$1 $2" in
             "info "*) [ "$(knob fail)" = info ] && exit 1; exit 0 ;;
             "wait "*) knob "wait-${2##*__}" || echo 0; exit 0 ;;
-            "ps "*) list container "$@" ;;
+            "ps "*) [ "$(knob fail)" = ps ] && exit 1; list container "$@" ;;
             "rm "*) shift; remove container "$@" ;;
             "network ls" | "volume ls" | "image ls") list "$@" ;;
             "network rm" | "volume rm" | "image rm") k="$1"; shift 2; remove "$k" "$@" ;;
@@ -69,10 +70,11 @@ final readonly class StackStubRun
                 ;;
         esac
         [ "$1" = compose ] || exit 1
-        project="$3"; shift 3; shared=no
+        env | grep '^STACK_' >>"$S/compose-stack-env"
+        project="$3"; shift 3; paired=no
         while :; do
             case "$1" in
-                -f) case "$2" in *shared-supabase*) shared=yes ;; esac; shift 2 ;;
+                -f) case "$2" in *paired*) paired=yes ;; esac; shift 2 ;;
                 --project-directory | --profile | --env-file) shift 2 ;;
                 *) break ;;
             esac
@@ -83,7 +85,7 @@ final readonly class StackStubRun
                 case " $* " in
                     *' app '* | *' worker '*)
                         for s in app worker redis; do : >"$S/resources/container/${project}__$s"; done
-                        if [ "$shared" = yes ]; then : >"$S/resources/container/${project}__relay"
+                        if [ "$paired" = yes ]; then : >"$S/resources/container/${project}__relay"
                         else for s in seed pgsql auth-migrate realtime-migrate; do : >"$S/resources/container/${project}__$s"; done; fi
                         ;;
                     *) for s in pgsql auth-migrate realtime-migrate; do case " $* " in *" $s "*) : >"$S/resources/container/${project}__$s" ;; esac; done ;;
@@ -109,13 +111,50 @@ final readonly class StackStubRun
         exit 0
         SH;
 
-    /** Logs its argv and the DB keys it was handed, the password as set or unset only. */
+    /** Logs its argv (`-r` alone for inline code) and the DB keys it was handed, the password as set or unset only. */
     private const string PHP = <<<'SH'
         #!/bin/sh
         S="$(cd "$(dirname "$0")/.." && pwd -P)"
-        echo "$* | DB_HOST=${DB_HOST-unset} DB_PORT=${DB_PORT-unset} DB_URL=${DB_URL-unset} DB_PASSWORD=${DB_PASSWORD:+set}" >>"$S/php-calls"
+        args="$*"; [ "$1" = -r ] && args=-r
+        echo "$args | DB_HOST=${DB_HOST-unset} DB_PORT=${DB_PORT-unset} DB_URL=${DB_URL-unset} DB_PASSWORD=${DB_PASSWORD:+set}" >>"$S/php-calls"
+        echo "${APP_CONFIG_CACHE-unset} $([ -e "${APP_CONFIG_CACHE:-/nonexistent}" ] && echo exists || echo absent)" >>"$S/php-config-cache"
         [ "$(cat "$S/knobs/fail" 2>/dev/null)" = php ] && echo 'stub php error' >&2 && exit 1
+        [ "$1" = -r ] && cat "$S/knobs/php-r" 2>/dev/null
         exit 0
+        SH;
+
+    /** The paired stack's keys the `pair-env` knob replaces. */
+    public const string PAIRED_ENV = "DB_CONNECTION=pgsql\nDB_HOST=127.0.0.1\nDB_PORT=40022\nDB_DATABASE=postgres\nDB_USERNAME=postgres\nDB_PASSWORD=stub-paired\nDB_SSLMODE=disable\nDB_URL=\nSUPABASE_URL=http://127.0.0.1:40021\n";
+
+    /** `checkout` exits with the `pair-checkout` knob (78, unpaired, by default); `env` prints the `pair-env` knob. */
+    private const string PAIR = <<<'SH'
+        #!/bin/sh
+        S="$(cd "$(dirname "$0")/../.." && pwd -P)"
+        echo "$*" >>"$S/pair-calls"
+        knob() { cat "$S/knobs/$1" 2>/dev/null; }
+        case "$1" in
+            checkout)
+                code="$(knob pair-checkout)"; code="${code:-78}"
+                [ "$code" = 0 ] && echo /stub/alz-admin && exit 0
+                echo 'stub pair checkout refusal' >&2
+                exit "$code"
+                ;;
+            env)
+                code="$(knob pair-env-code)"
+                [ -n "$code" ] && echo 'stub pair env refusal' >&2 && exit "$code"
+                knob pair-env
+                exit 0
+                ;;
+        esac
+        exit 64
+        SH;
+
+    /** `--is-worktree` prints the `is-worktree` knob, 1 by default. */
+    private const string WORKTREE_DB = <<<'SH'
+        #!/bin/sh
+        S="$(cd "$(dirname "$0")/../.." && pwd -P)"
+        [ "$1" = --is-worktree ] || exit 64
+        cat "$S/knobs/is-worktree" 2>/dev/null || echo 1
         SH;
 
     private const string CURL = <<<'SH'
@@ -156,6 +195,13 @@ final readonly class StackStubRun
         \mkdir("{$this->repo}/bin", 0o700, true);
         \copy(\dirname(__DIR__, 4) . '/bin/stack', $this->script);
         \chmod($this->script, 0o755);
+
+        foreach (['supabase-pair' => self::PAIR, 'worktree-db' => self::WORKTREE_DB] as $name => $script) {
+            \file_put_contents("{$this->repo}/bin/{$name}", $script);
+            \chmod("{$this->repo}/bin/{$name}", 0o755);
+        }
+
+        $this->knob('pair-env', self::PAIRED_ENV);
         $this->write('vendor/autoload.php', "<?php\n");
         $this->write('database/baseline/versions.env', "SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\nSUPABASE_REALTIME_VERSION=v1.0.0\n");
         $this->write('package-lock.json', '{"packages": {"node_modules/chokidar": {"version": "' . self::CHOKIDAR . '"}}}');
@@ -227,7 +273,7 @@ final readonly class StackStubRun
         $process = new Process(
             [$this->script, ...\array_values($arguments)],
             $this->repo,
-            ['PATH' => "{$this->root}/bin:" . \getenv('PATH'), 'ALZ_STACK_PORT' => false, ...GitHooksInstalledCheck::cleanGitEnv(), ...$env],
+            ['PATH' => "{$this->root}/bin:" . \getenv('PATH'), 'ALZ_STACK_PORT' => false, 'ALZ_ADMIN' => false, ...GitHooksInstalledCheck::cleanGitEnv(), ...$env],
         );
         $process->run();
 
@@ -263,6 +309,31 @@ final readonly class StackStubRun
     public function phpCalls(): string
     {
         return \is_file("{$this->root}/php-calls") ? (string) \file_get_contents("{$this->root}/php-calls") : '';
+    }
+
+    /** Per php call: the APP_CONFIG_CACHE it was handed and whether that file existed. */
+    public function phpConfigCaches(): string
+    {
+        return \is_file("{$this->root}/php-config-cache") ? (string) \file_get_contents("{$this->root}/php-config-cache") : '';
+    }
+
+    /** Every STACK_* key a compose call inherited from its process env, one per line. */
+    public function composeStackEnv(): string
+    {
+        return \is_file("{$this->root}/compose-stack-env") ? (string) \file_get_contents("{$this->root}/compose-stack-env") : '';
+    }
+
+    public function pairCalls(): string
+    {
+        return \is_file("{$this->root}/pair-calls") ? (string) \file_get_contents("{$this->root}/pair-calls") : '';
+    }
+
+    /**
+     * Pairs the checkout: bin/supabase-pair checkout succeeds and env prints PAIRED_ENV.
+     */
+    public function pair(): void
+    {
+        $this->knob('pair-checkout', '0');
     }
 
     public function clearCalls(): void
