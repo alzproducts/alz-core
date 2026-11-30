@@ -151,17 +151,33 @@ final class SupabasePairResolverTest extends TestCase
         $this->assertSame('', $run->getOutput());
     }
 
+    /**
+     * @param list<string> $args
+     */
     #[Test]
-    public function a_worktree_refuses_a_paired_checkout_without_its_own_identity(): void
+    #[DataProvider('identityVerbs')]
+    public function a_worktree_refuses_a_paired_checkout_without_its_own_identity(array $args): void
     {
         $this->fixture->pair();
         \file_put_contents($this->fixture->adminWorktree() . '/supabase/.env', "AUTH_HOOK_SECRET=own\n");
         $this->fixture->stack(40021, 40022, self::OWN);
 
-        $run = $this->pairScript($this->fixture->worktree, [], 'env');
+        $run = $this->pairScript($this->fixture->worktree, [], ...$args);
 
         $this->assertSame(78, $run->getExitCode());
         $this->assertStringContainsString('supabase/.env sets no SUPABASE_PROJECT_ID', $run->getErrorOutput());
+        $this->assertSame('', $run->getOutput());
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function identityVerbs(): iterable
+    {
+        yield 'env' => [['env']];
+        yield 'status' => [['status']];
+        yield 'run' => [['run', '--', 'echo', 'ran']];
+        yield 'checkout' => [['checkout']];
     }
 
     /**

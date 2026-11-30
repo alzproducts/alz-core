@@ -104,6 +104,9 @@ checkout_dir() {
         dir="$(canonical "$dir")" ||
             die 78 "the paired path in tmp/alz-admin-pair ($(head -1 "$PAIR_FILE")) is not a directory; run make unpair"
         check_admin "$dir" '; run make unpair'
+        # intentional: on every verb, run and status included, so no CLI call resolves the committed (main) identity.
+        [ -n "$(identity_project_id "$dir")" ] ||
+            die 78 "$dir/supabase/.env sets no SUPABASE_PROJECT_ID; set the worktree up with its own stack (ADM-96)"
     else
         [ -n "${ALZ_ADMIN:-}" ] ||
             die 78 'the main checkout pairs through ALZ_ADMIN, which is not set; export ALZ_ADMIN=<alz-admin main checkout>'
