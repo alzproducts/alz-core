@@ -279,7 +279,7 @@ GRANT SELECT (
     id, key, qbo_entity, qbo_ref_id, qbo_ref_name, realm_id, resolved_at, created_at, updated_at
 ) ON TABLE quickbooks.mappings TO agent_readonly;
 GRANT SELECT (
-    id, order_sync_id, trigger, run_id, reason_code, qbo_fault_code, qbo_fault_element, message, created_at
+    id, order_sync_id, trigger, run_id, reason_code, qbo_fault_code, qbo_fault_element, created_at
 ) ON TABLE quickbooks.order_sync_errors TO agent_readonly;
 GRANT SELECT (
     id, trigger, force_retry, range_from, range_to, order_references, status, candidate_count, synced,
@@ -291,7 +291,7 @@ GRANT SELECT (
 ) ON TABLE quickbooks.order_sync_source TO agent_readonly;
 GRANT SELECT (
     id, realm_id, reference, order_external_id, doc_type, status, qbo_txn_id, qbo_doc_number, attempts,
-    last_attempted_at, last_error_code, last_error_message, lease_expires_at, payload_hash, synced_at, created_at,
+    last_attempted_at, last_error_code, lease_expires_at, payload_hash, synced_at, created_at,
     updated_at
 ) ON TABLE quickbooks.order_syncs TO agent_readonly;
 GRANT SELECT (
