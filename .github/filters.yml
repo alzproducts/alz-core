@@ -33,3 +33,15 @@ dev_image:
   - 'Makefile'
   - 'phpunit.xml'
   - '.github/filters.yml'
+
+# Production image (Dockerfile) — rebuild only when what the build reads, or the job itself, changes
+prod_image:
+  - 'Dockerfile'
+  - '.dockerignore'
+  - 'docker-entrypoint.sh'
+  - 'composer.json'
+  - 'composer.lock'
+  - 'bootstrap/**'
+  - 'storage/**'
+  - '.github/workflows/ci.yml'
+  - '.github/filters.yml'
