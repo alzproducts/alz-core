@@ -285,7 +285,7 @@ final class EloquentOrderSyncSourceQueryRepositoryTest extends TestCase
     }
 
     #[Test]
-    public function the_catch_up_candidates_are_the_unsynced_and_recent_item_missing_orders_of_the_window(): void
+    public function the_catch_up_candidates_are_the_unsynced_and_item_missing_orders_of_the_window(): void
     {
         DB::table('shopwired.orders')
             ->whereBetween('order_placed_at', ['2031-07-01 00:00:00+00', '2031-07-16 00:00:00+00'])
@@ -320,29 +320,9 @@ final class EloquentOrderSyncSourceQueryRepositoryTest extends TestCase
             'realm-1',
             OrderSyncCalendarResolver::startOfDate(new DateTimeImmutable('2031-07-11')),
             new DateTimeImmutable('2031-07-15 11:00:00+00'),
-            new DateTimeImmutable('2031-07-13 12:00:00+00'),
         ));
 
-        self::assertSame(\array_map(static fn(int $i): int => self::REFERENCE - $i, [4, 3, 2, 1, 0]), $candidates);
-    }
-
-    #[Test]
-    public function a_failed_item_missing_order_placed_exactly_48_hours_before_is_still_a_candidate(): void
-    {
-        DB::table('shopwired.orders')
-            ->whereBetween('order_placed_at', ['2031-07-01 00:00:00+00', '2031-07-16 00:00:00+00'])
-            ->update(['order_placed_at' => '1990-01-01 00:00:00+00']);
-        $this->insertOrder(['order_placed_at' => '2031-07-13 12:00:00+00'], [[]]);
-        $this->insertSync(self::REFERENCE, 'failed', 'item_missing', 'realm-1');
-        $this->insertOrder(['reference' => self::OTHER_REFERENCE, 'external_id' => self::OTHER_EXTERNAL_ID, 'order_placed_at' => '2031-07-13 11:59:59+00'], [[]]);
-        $this->insertSync(self::OTHER_REFERENCE, 'failed', 'item_missing', 'realm-1');
-
-        self::assertSame([self::REFERENCE], $this->repository->catchUpCandidates(new CatchUpCandidateWindowDTO(
-            'realm-1',
-            new DateTimeImmutable('2031-07-11 00:00:00+00'),
-            new DateTimeImmutable('2031-07-15 11:00:00+00'),
-            new DateTimeImmutable('2031-07-13 12:00:00+00'),
-        )));
+        self::assertSame(\array_map(static fn(int $i): int => self::REFERENCE - $i, [8, 4, 3, 2, 1, 0]), $candidates);
     }
 
     private function insertSync(int $reference, string $status, ?string $errorCode, string $realmId): void

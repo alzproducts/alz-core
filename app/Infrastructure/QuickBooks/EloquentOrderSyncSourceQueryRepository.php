@@ -108,7 +108,7 @@ final readonly class EloquentOrderSyncSourceQueryRepository implements OrderSync
                 $join->on('s.reference', '=', 'order_sync_source.reference')->where('s.realm_id', '=', $window->realmId);
             })
             ->whereRaw("order_sync_source.lifecycle_status IS DISTINCT FROM 'cancelled'")
-            ->where(static fn(QueryBuilder $q): QueryBuilder => self::unsyncedOrRecentItemMissing($q, $window->itemMissingSince))
+            ->where(self::unsyncedOrItemMissing(...))
             ->orderBy('order_sync_source.reference')
             ->get(['order_sync_source.reference'])
             ->all());
@@ -121,14 +121,13 @@ final readonly class EloquentOrderSyncSourceQueryRepository implements OrderSync
         return $references;
     }
 
-    private static function unsyncedOrRecentItemMissing(QueryBuilder $q, DateTimeImmutable $itemMissingSince): QueryBuilder
+    private static function unsyncedOrItemMissing(QueryBuilder $q): void
     {
-        return $q->whereNull('s.reference')
+        $q->whereNull('s.reference')
             ->orWhereNotIn('s.status', ['synced', 'failed'])
-            ->orWhere(static function (QueryBuilder $failed) use ($itemMissingSince): void {
+            ->orWhere(static function (QueryBuilder $failed): void {
                 $failed->where('s.status', 'failed')
-                    ->where('s.last_error_code', SyncReasonCode::ItemMissing->value)
-                    ->where('order_sync_source.order_placed_at', '>=', self::instant($itemMissingSince));
+                    ->where('s.last_error_code', SyncReasonCode::ItemMissing->value);
             });
     }
 

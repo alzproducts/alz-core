@@ -89,7 +89,7 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
 
         Queue::fake();
         $this->travelTo(new CarbonImmutable(self::HANDLE_AT));
-        \config(['quickbooks.backfill_floor_date' => '2031-07-01', 'quickbooks.order_sync_schedule_from' => '2031-07-11']);
+        \config(['quickbooks.backfill_floor_date' => '2031-07-01']);
         DB::table('public.quickbooks_connections')->where('environment', 'sandbox')->delete();
         DB::table('quickbooks.order_syncs')->delete();
         DB::table('quickbooks.order_sync_runs')->delete();
@@ -102,20 +102,6 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         Event::listen(MessageLogged::class, function (MessageLogged $log): void {
             $this->logs[] = [$log->level, $log->message, $log->context];
         });
-    }
-
-    #[Test]
-    public function with_the_switch_unset_the_job_returns_without_resolving_the_use_case(): void
-    {
-        $this->connect();
-        $this->insertFixture();
-        \config(['quickbooks.order_sync_schedule_from' => null, 'quickbooks.client_id' => '']);
-        $this->app->forgetInstance(QuickBooksConfig::class);
-
-        $this->handle();
-
-        self::assertFalse($this->app->resolved(RunCatchUpOrderSyncUseCase::class));
-        $this->assertNothingRun('info', 'Skipped QuickBooks order catch-up sync', CatchUpOrderSyncResult::SKIPPED_SWITCHED_OFF);
     }
 
     #[Test]
@@ -247,6 +233,48 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         self::assertSame(['failed', true, 0], $this->runState());
     }
 
+    /**
+     * @return iterable<string, array{string, ?string, list<int>}>
+     */
+    public static function windowAges(): iterable
+    {
+        yield 'unsynced, placed 47 hours before' => ['2031-07-13 13:00:00+00', null, [890000001]];
+        yield 'failed item_missing, placed 47 hours before' => ['2031-07-13 13:00:00+00', 'item_missing', [890000001]];
+        yield 'unsynced, placed 49 hours before' => ['2031-07-13 11:00:00+00', null, []];
+        yield 'unsynced, placed 30 minutes before' => ['2031-07-15 11:30:00+00', null, []];
+    }
+
+    /**
+     * @param list<int> $queued
+     */
+    #[Test]
+    #[DataProvider('windowAges')]
+    public function an_order_is_queued_only_when_placed_between_48_hours_and_one_hour_before(string $placedAt, ?string $failedWith, array $queued): void
+    {
+        $this->connect();
+        $this->insertOrder(890000001, $placedAt);
+        if ($failedWith !== null) {
+            $this->insertSync(890000001, 'failed', $failedWith);
+        }
+
+        $this->handle();
+
+        self::assertSame($queued, $this->queuedReferences());
+    }
+
+    #[Test]
+    public function a_floor_day_starting_inside_the_last_48_hours_excludes_an_earlier_order(): void
+    {
+        $this->connect();
+        \config(['quickbooks.backfill_floor_date' => '2031-07-14']);
+        $this->insertOrder(890000001, '2031-07-13 23:00:00+00');
+        $this->insertOrder(890000002, '2031-07-13 22:59:59+00');
+
+        $this->handle();
+
+        self::assertSame([890000001], $this->queuedReferences());
+    }
+
     #[Test]
     public function a_run_with_no_candidates_queues_nothing(): void
     {
@@ -375,7 +403,7 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
     public static function refusedSettings(): iterable
     {
         yield 'floor unset' => [['quickbooks.backfill_floor_date' => null], CatchUpOrderSyncResult::REFUSED_FLOOR_UNSET];
-        yield 'schedule start not a date' => [['quickbooks.order_sync_schedule_from' => '11/07/2031'], CatchUpOrderSyncResult::REFUSED_SCHEDULE_FROM_MALFORMED];
+        yield 'floor not a date' => [['quickbooks.backfill_floor_date' => '01/07/2031'], CatchUpOrderSyncResult::REFUSED_FLOOR_MALFORMED];
     }
 
     /**
@@ -383,7 +411,7 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
      */
     #[Test]
     #[DataProvider('refusedSettings')]
-    public function a_missing_floor_or_a_malformed_schedule_start_refuses_the_run(array $config, string $reason): void
+    public function a_missing_or_malformed_floor_refuses_the_run(array $config, string $reason): void
     {
         $this->connect();
         $this->insertFixture();
@@ -512,6 +540,14 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
     private function chunkJobs(): array
     {
         return \array_values(Queue::pushed(SyncQuickBooksOrderChunkJob::class)->all());
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function queuedReferences(): array
+    {
+        return \array_merge(...\array_map(static fn(SyncQuickBooksOrderChunkJob $job): array => $job->run->chunk->references, $this->chunkJobs()));
     }
 
     /**

@@ -19,7 +19,6 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Str;
-use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -55,19 +54,8 @@ final class SyncQuickBooksOrderCatchUpJob extends AbstractJob implements ShouldB
      * @throws LockAcquisitionException
      * @throws Throwable what queueing a chunk threw
      */
-    public function handle(LoggerInterface $logger): void
+    public function handle(RunCatchUpOrderSyncUseCase $useCase): void
     {
-        // intentional: read before the use case is resolved, which builds the QuickBooks config and throws on blank
-        // credentials; unset, the integration stays off (docs/adr/0015-blank-credentials-switch-integrations-off.md).
-        $scheduleFrom = \config('quickbooks.order_sync_schedule_from');
-        if ($scheduleFrom === null || $scheduleFrom === '') {
-            $logger->info('Skipped QuickBooks order catch-up sync', ['reason' => 'switched_off']);
-
-            return;
-        }
-
-        /** @var RunCatchUpOrderSyncUseCase $useCase */
-        $useCase = \app(RunCatchUpOrderSyncUseCase::class);
         $useCase->execute($this->runId, CarbonImmutable::now()->toDateTimeImmutable());
     }
 
