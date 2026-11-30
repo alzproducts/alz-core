@@ -35,6 +35,7 @@ use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Error;
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,6 +69,8 @@ final class SyncOrderChunkOutcomesTest extends TestCase
     private const int REFERENCE = 890000001;
 
     private const int OTHER_REFERENCE = 890000002;
+
+    private const int LAST_REFERENCE = self::REFERENCE + 9;
 
     private const array LIVE = [
         'status' => 'processing',
@@ -131,13 +134,13 @@ final class SyncOrderChunkOutcomesTest extends TestCase
     {
         $this->insertOrder(self::REFERENCE);
         $this->insertSync(['status' => 'failed', 'last_error_code' => 'item_missing']);
-        $before = DB::table('quickbooks.order_syncs')->get()->toArray();
+        $before = self::ownSyncs()->orderBy('reference')->get()->toArray();
 
         $this->sync(['references' => [self::REFERENCE]])
             ->assertOk()
             ->assertJsonPath('results.0.outcome', 'skipped')
             ->assertJsonPath('results.0.reason.code', 'previously_failed');
-        self::assertEquals($before, DB::table('quickbooks.order_syncs')->get()->toArray());
+        self::assertEquals($before, self::ownSyncs()->orderBy('reference')->get()->toArray());
         self::assertSame([], $this->posting->calls);
     }
 
@@ -308,8 +311,8 @@ final class SyncOrderChunkOutcomesTest extends TestCase
             ->assertJsonPath('results.0.reason.retryable', true);
 
         self::assertStringContainsString('mapping_missing', (string) \json_encode($response->json('results.0.reason.message')));
-        self::assertStringContainsString('mapping_missing', (string) \json_encode(DB::table('quickbooks.order_syncs')->value('last_error_message')));
-        self::assertSame(['mapping_missing'], DB::table('quickbooks.order_sync_errors')->pluck('reason_code')->all());
+        self::assertStringContainsString('mapping_missing', (string) \json_encode(self::ownSyncs()->where('reference', self::REFERENCE)->value('last_error_message')));
+        self::assertSame(['mapping_missing'], self::ownErrors()->pluck('reason_code')->all());
     }
 
     #[Test]
@@ -410,7 +413,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
     {
         $this->insertOrder(self::REFERENCE);
         $this->posting->duringCreate = static function (): void {
-            DB::table('quickbooks.order_syncs')->update(['claim_token' => '00000000-0000-4000-8000-000000000002']);
+            self::ownSyncs()->update(['claim_token' => '00000000-0000-4000-8000-000000000002']);
         };
         $errors = [];
         Event::listen(MessageLogged::class, static function (MessageLogged $log) use (&$errors): void {
@@ -466,7 +469,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
         $synced = self::REFERENCE + 5;
         $this->insertOrder($synced);
         $this->insertSync(['status' => 'synced', 'doc_type' => 'invoice', 'qbo_doc_number' => 'DOC-1', 'qbo_txn_id' => 'txn-1'], $synced);
-        $before = DB::table('quickbooks.order_syncs')->orderBy('reference')->get()->toArray();
+        $before = self::ownSyncs()->orderBy('reference')->get()->toArray();
 
         $response = $this->sync(['references' => [...$references, $synced], 'force_retry' => true], Deadline::at(new DateTimeImmutable('-1 second')))
             ->assertOk();
@@ -479,7 +482,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
             ),
             self::expected($synced, 'already_synced', 'invoice', 'DOC-1', 'txn-1'),
         ], self::withoutMessages($response));
-        self::assertEquals($before, DB::table('quickbooks.order_syncs')->orderBy('reference')->get()->toArray());
+        self::assertEquals($before, self::ownSyncs()->orderBy('reference')->get()->toArray());
         self::assertSame([], $this->posting->calls);
     }
 
@@ -592,7 +595,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
             ->assertJsonPath('results.0.reason.retryable', true);
 
         self::assertStringContainsString('qbo_unavailable', (string) \json_encode($response->json('results.0.reason.message')));
-        self::assertStringContainsString('qbo_unavailable', (string) \json_encode(DB::table('quickbooks.order_syncs')->value('last_error_message')));
+        self::assertStringContainsString('qbo_unavailable', (string) \json_encode(self::ownSyncs()->where('reference', self::REFERENCE)->value('last_error_message')));
         self::assertEquals([(object) ['trigger' => 'manual', 'reason_code' => 'qbo_unavailable']], self::errors(self::REFERENCE));
     }
 
@@ -710,7 +713,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
         $this->sync(['references' => $references, 'force_retry' => true])->assertStatus($status);
 
         $this->assertReleased($references);
-        self::assertSame(0, DB::table('quickbooks.order_syncs')->where('last_error_code', 'qbo_unavailable')->count());
+        self::assertSame(0, self::ownSyncs()->where('last_error_code', 'qbo_unavailable')->count());
         self::assertSame(['findDocuments', 'findItems'], $this->posting->calls);
     }
 
@@ -796,7 +799,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
             $this->assertRow($reference, ['status' => 'failed', 'last_error_code' => 'outcome_unknown', 'claim_token' => null]);
             self::assertEquals([(object) ['trigger' => 'manual', 'reason_code' => 'outcome_unknown']], self::errors($reference));
         }
-        self::assertSame(0, DB::table('quickbooks.order_syncs')->whereIn('status', ['pending', 'processing'])->count());
+        self::assertSame(0, self::ownSyncs()->whereIn('status', ['pending', 'processing'])->count());
         self::assertSame(['findDocuments', 'findItems', 'findOrCreateCustomers', 'createDocuments'], $this->posting->calls);
     }
 
@@ -981,7 +984,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
             ->assertJsonPath('results.0.reason.retryable', true);
 
         self::assertStringContainsString($code, (string) \json_encode($response->json('results.0.reason.message')));
-        self::assertStringContainsString($code, (string) \json_encode(DB::table('quickbooks.order_syncs')->value('last_error_message')));
+        self::assertStringContainsString($code, (string) \json_encode(self::ownSyncs()->where('reference', self::REFERENCE)->value('last_error_message')));
         self::assertEquals([(object) ['trigger' => 'manual', 'reason_code' => $code]], self::errors(self::REFERENCE));
     }
 
@@ -1006,7 +1009,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
         foreach ($references as $index => $reference) {
             self::assertEquals([(object) ['trigger' => 'manual', 'reason_code' => $codes[$index]]], self::errors($reference));
         }
-        self::assertSame(6, DB::table('quickbooks.order_sync_errors')->count());
+        self::assertSame(6, self::ownErrors()->count());
     }
 
     #[Test]
@@ -1025,7 +1028,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
             ->assertJsonPath('results.*.outcome', ['synced', 'already_synced', 'skipped', 'not_attempted']);
 
         $this->assertRow($new, ['status' => 'synced']);
-        self::assertSame(0, DB::table('quickbooks.order_sync_errors')->count());
+        self::assertSame(0, self::ownErrors()->count());
     }
 
     /**
@@ -1051,12 +1054,22 @@ final class SyncOrderChunkOutcomesTest extends TestCase
         }
     }
 
+    private static function ownSyncs(): Builder
+    {
+        return DB::table('quickbooks.order_syncs')->where('realm_id', self::REALM)->whereBetween('reference', [self::REFERENCE, self::LAST_REFERENCE]);
+    }
+
+    private static function ownErrors(): Builder
+    {
+        return DB::table('quickbooks.order_sync_errors')->whereIn('order_sync_id', self::ownSyncs()->select('id'));
+    }
+
     /**
      * @return list<object>
      */
     private static function errors(int $reference): array
     {
-        $id = DB::table('quickbooks.order_syncs')->where('reference', $reference)->value('id');
+        $id = self::ownSyncs()->where('reference', $reference)->value('id');
 
         return \array_values(DB::table('quickbooks.order_sync_errors')->where('order_sync_id', $id)->get(['trigger', 'reason_code'])->all());
     }
@@ -1098,7 +1111,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
                 'lease_expires_at' => null,
             ]);
         }
-        $ids = DB::table('quickbooks.order_syncs')->whereIn('reference', $references)->pluck('id');
+        $ids = self::ownSyncs()->whereIn('reference', $references)->pluck('id');
         self::assertSame(0, DB::table('quickbooks.order_sync_errors')->whereIn('order_sync_id', $ids)->count());
     }
 
@@ -1176,7 +1189,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
      */
     private function assertRow(int $reference, array $expected): void
     {
-        self::assertSame($expected, (array) DB::table('quickbooks.order_syncs')->where('reference', $reference)->first(\array_keys($expected)));
+        self::assertSame($expected, (array) self::ownSyncs()->where('reference', $reference)->first(\array_keys($expected)));
     }
 
     private function cacheToken(): void

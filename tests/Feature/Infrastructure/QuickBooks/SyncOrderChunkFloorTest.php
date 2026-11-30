@@ -22,6 +22,7 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderChunkJob;
 use App\Infrastructure\QuickBooks\QuickBooksOrderChunkSlot;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -110,7 +111,7 @@ final class SyncOrderChunkFloorTest extends TestCase
         self::assertSame(['failed', 'before_floor_date'], [$result->outcome->value, $result->reason?->value]);
         self::assertSame([], $this->posting->calls);
         $this->assertRow(self::REFERENCE, ['status' => 'failed', 'last_error_code' => 'before_floor_date']);
-        self::assertSame(['before_floor_date'], DB::table('quickbooks.order_sync_errors')->pluck('reason_code')->all());
+        self::assertSame(['before_floor_date'], $this->ownErrors()->pluck('reason_code')->all());
     }
 
     #[Test]
@@ -163,8 +164,8 @@ final class SyncOrderChunkFloorTest extends TestCase
         self::assertSame(['failed', 'outcome_unknown'], [$result->outcome->value, $result->reason?->value]);
         self::assertSame([], $this->posting->calls);
         $this->assertRow(self::REFERENCE, ['status' => 'failed', 'last_error_code' => 'outcome_unknown']);
-        self::assertStringContainsString('before_floor_date', (string) DB::table('quickbooks.order_syncs')->value('last_error_message'));
-        self::assertSame(['before_floor_date'], DB::table('quickbooks.order_sync_errors')->pluck('reason_code')->all());
+        self::assertStringContainsString('before_floor_date', (string) $this->ownSyncs()->where('reference', self::REFERENCE)->value('last_error_message'));
+        self::assertSame(['before_floor_date'], $this->ownErrors()->pluck('reason_code')->all());
     }
 
     #[Test]
@@ -180,7 +181,7 @@ final class SyncOrderChunkFloorTest extends TestCase
             'last_error_message' => 'QuickBooks was unavailable and nothing was posted.',
         ]);
         DB::table('quickbooks.order_sync_errors')->insert([
-            'order_sync_id' => DB::table('quickbooks.order_syncs')->value('id'),
+            'order_sync_id' => $this->ownSyncs()->where('reference', self::OTHER_REFERENCE)->value('id'),
             'trigger' => 'manual',
             'reason_code' => 'qbo_unavailable',
             'message' => 'QuickBooks was unavailable and nothing was posted.',
@@ -198,7 +199,7 @@ final class SyncOrderChunkFloorTest extends TestCase
             self::assertSame('QUICKBOOKS_BACKFILL_FLOOR_DATE', $e->configKey);
         }
 
-        self::assertSame(0, DB::table('quickbooks.order_syncs')->where('reference', self::REFERENCE)->count());
+        self::assertSame(0, $this->ownSyncs()->where('reference', self::REFERENCE)->count());
         self::assertEquals($rows, $this->syncTables());
         self::assertSame([], $this->posting->calls);
     }
@@ -208,9 +209,19 @@ final class SyncOrderChunkFloorTest extends TestCase
      */
     private function syncTables(): array
     {
-        $rows = static fn(string $table): array => DB::table($table)->orderBy('id')->get()->map(static fn(object $row): array => (array) $row)->all();
+        $rows = static fn(Builder $table): array => $table->orderBy('id')->get()->map(static fn(object $row): array => (array) $row)->all();
 
-        return [$rows('quickbooks.order_syncs'), $rows('quickbooks.order_sync_errors')];
+        return [$rows($this->ownSyncs()), $rows($this->ownErrors())];
+    }
+
+    private function ownSyncs(): Builder
+    {
+        return DB::table('quickbooks.order_syncs')->where('realm_id', self::REALM)->whereIn('reference', [self::REFERENCE, self::OTHER_REFERENCE]);
+    }
+
+    private function ownErrors(): Builder
+    {
+        return DB::table('quickbooks.order_sync_errors')->whereIn('order_sync_id', $this->ownSyncs()->select('id'));
     }
 
     /**
@@ -263,7 +274,7 @@ final class SyncOrderChunkFloorTest extends TestCase
      */
     private function assertRow(int $reference, array $expected): void
     {
-        self::assertSame($expected, (array) DB::table('quickbooks.order_syncs')->where('reference', $reference)->first(\array_keys($expected)));
+        self::assertSame($expected, (array) $this->ownSyncs()->where('reference', $reference)->first(\array_keys($expected)));
     }
 
     /**

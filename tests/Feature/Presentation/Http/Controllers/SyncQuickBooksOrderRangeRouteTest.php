@@ -13,6 +13,7 @@ use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderRangeJob;
 use App\Infrastructure\QuickBooks\QuickBooksConfig;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -348,6 +349,12 @@ final class SyncQuickBooksOrderRangeRouteTest extends TestCase
 
         $this->asRole('guest')->postJson(self::URL, self::RANGE)->assertForbidden();
         $this->assertDispatched(0);
+    }
+
+    #[Override]
+    private function ownRuns(Builder $runs): Builder
+    {
+        return $runs->whereBetween('range_from', ['2031-01-01', '2031-12-31'])->whereBetween('range_to', ['2031-01-01', '2031-12-31']);
     }
 
     private function arriveAt(string $instant): void
