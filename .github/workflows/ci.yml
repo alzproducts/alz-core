@@ -29,6 +29,7 @@ jobs:
     outputs:
       code: ${{ steps.filter.outputs.code }}
       dev_image: ${{ steps.filter.outputs.dev_image }}
+      prod_image: ${{ steps.filter.outputs.prod_image }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -296,6 +297,34 @@ jobs:
       - name: Run test suite offline
         # intentional: the image excludes .git, so the git-listing static tests would fail closed
         run: docker run --rm --network none alz-core-dev make test TEST_ARGS=--exclude-group=repo-static
+
+  # Production image (Dockerfile) — build only, no push or run
+  prod-image:
+    name: Production Image Build
+    runs-on: ubuntu-24.04
+    needs: changes
+    # intentional: no job-level if — a skipped required check passes unbuilt, so each step is gated instead
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        if: needs.changes.outputs.prod_image == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        if: needs.changes.outputs.prod_image == 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build production image
+        if: needs.changes.outputs.prod_image == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: false
+          # intentional: own scope — sharing dev-image's default scope makes each build evict the other's cache
+          cache-from: type=gha,scope=prod-image
+          cache-to: type=gha,scope=prod-image,mode=max
 
   # Psalm Taint Analysis (60-90 seconds)
   taint-analysis:

@@ -40,6 +40,9 @@ final class MakefileDbTargetsTest extends TestCase
     /** Targets that branch on bin/worktree-db --is-worktree instead. */
     private const array BRANCHING_TARGETS = ['install', 'db-reset-full'];
 
+    /** The paired status's DB_URL connection, postgresql://postgres:postgres@127.0.0.1:40022/postgres. */
+    private const string PAIRED_CONNECTION = 'host=127.0.0.1 port=40022 user=postgres password=postgres url=';
+
     private WorktreeDbFixture $fixture;
 
     #[Override]
@@ -96,7 +99,7 @@ final class MakefileDbTargetsTest extends TestCase
         $this->assertSame(['artisan key:generate'], $this->phpCommands(), 'no migrate');
         $this->assertSame([], $this->composeCalls(), 'no Redis or stack start');
         $this->assertSame(
-            "APP_ENV=local\nDB_CONNECTION=pgsql\nDB_HOST=127.0.0.1\nDB_PORT=9\nDB_DATABASE=postgres\nDB_USERNAME=postgres\nDB_PASSWORD=postgres\nDB_URL=\nSHARED_DB_PORT=54322\n",
+            "APP_ENV=local\nDB_CONNECTION=pgsql\nDB_HOST=127.0.0.1\nDB_PORT=9\nDB_DATABASE=postgres\nDB_USERNAME=postgres\nDB_PASSWORD=postgres\nDB_URL=\n",
             \file_get_contents("{$this->fixture->worktree}/.env"),
         );
         $this->assertSame(WorktreeDbFixture::ENV, \file_get_contents("{$this->fixture->main}/.env"), 'the main checkout .env is untouched');
@@ -113,9 +116,9 @@ final class MakefileDbTargetsTest extends TestCase
 
             $this->assertSame(0, $make->getExitCode(), "install run {$run}: " . $make->getErrorOutput());
             $this->assertSame(
-                "APP_KEY=base64:kept\nDB_HOST=127.0.0.1\nDB_PORT=9\nFOO=bar\nDB_URL=\n# DB_PORT=1 comment\nSHARED_DB_PORT=6001\n",
+                "APP_KEY=base64:kept\nDB_HOST=127.0.0.1\nDB_PORT=9\nFOO=bar\nDB_URL=\n# DB_PORT=1 comment\n",
                 \file_get_contents("{$this->fixture->worktree}/.env"),
-                "install run {$run} keeps the shared port and every other line",
+                "install run {$run} keeps every other line",
             );
         }
 
@@ -127,12 +130,13 @@ final class MakefileDbTargetsTest extends TestCase
     public function a_main_checkout_install_still_starts_supabase_redis_and_migrates(): void
     {
         $this->fixture->dbUp();
+        $this->mainStack();
 
         $make = $this->fixture->make($this->fixture->main, [], 'install');
 
         $this->assertSame(0, $make->getExitCode(), $make->getOutput() . $make->getErrorOutput());
         $this->assertSame(WorktreeDbFixture::ENV, \file_get_contents("{$this->fixture->main}/.env"));
-        $this->assertContains('pnpm exec supabase status', $this->fixture->calls('tool-calls'));
+        $this->assertContains('pnpm exec supabase status -o json', $this->fixture->calls('tool-calls'));
         $this->assertContains('compose up -d redis', $this->fixture->calls('docker-calls'));
         $this->assertSame(['artisan key:generate | ' . WorktreeDbFixture::MAIN_CONNECTION, 'artisan migrate | ' . WorktreeDbFixture::MAIN_CONNECTION], $this->fixture->calls('php-calls'));
     }
@@ -189,10 +193,12 @@ final class MakefileDbTargetsTest extends TestCase
     #[Test]
     public function a_main_checkout_db_reset_full_still_resets_supabase(): void
     {
+        $this->mainStack();
+
         $make = $this->fixture->make($this->fixture->main, [], 'db-reset-full');
 
         $this->assertSame(0, $make->getExitCode(), $make->getOutput() . $make->getErrorOutput());
-        $this->assertSame(['pnpm db:setup-local'], $this->fixture->calls('tool-calls'));
+        $this->assertSame(['pnpm exec supabase status -o json', 'pnpm db:setup-local'], $this->fixture->calls('tool-calls'));
         $this->assertSame(['artisan dev:seed-fake --dry-run', 'artisan dev:seed-fake'], $this->phpCommands());
         $this->assertSame([WorktreeDbFixture::MAIN_CONNECTION, WorktreeDbFixture::MAIN_CONNECTION], $this->fixture->connections());
     }
@@ -202,33 +208,24 @@ final class MakefileDbTargetsTest extends TestCase
      */
     public static function supabaseTargets(): iterable
     {
-        foreach (['supabase-start', 'supabase-reset', 'supabase-seed-users', 'supabase-stop'] as $target) {
+        foreach (['supabase-start', 'supabase-reset', 'supabase-seed-users', 'supabase-stop', 'supabase-status'] as $target) {
             yield $target => [$target];
         }
     }
 
     #[Test]
     #[DataProvider('supabaseTargets')]
-    public function a_worktree_supabase_target_refuses_with_75(string $target): void
+    public function an_unpaired_worktree_supabase_target_refuses_naming_make_pair_even_with_alz_admin_set(string $target): void
     {
+        $this->mainStack();
+
         $make = $this->fixture->make($this->fixture->worktree, [], $target);
 
-        $this->assertNotSame(0, $make->getExitCode());
-        $this->assertStringContainsString("make {$target} acts on the shared Supabase; run it in the main checkout", $make->getErrorOutput());
-        $this->assertMakeError(75, $target, $make, 'the refusing recipe line exits 75');
-        $this->assertSame([], $this->fixture->calls('tool-calls'), 'no pnpm call');
-        $this->assertSame([], $this->fixture->calls('php-calls'));
-    }
-
-    #[Test]
-    #[DataProvider('supabaseTargets')]
-    public function a_worktree_supabase_target_without_alz_admin_still_refuses_with_75(string $target): void
-    {
-        $make = $this->fixture->run($this->fixture->worktree, [], 'make', '--no-print-directory', $target, "EXEC={$this->fixture->stubs}/php");
-
-        $this->assertMakeError(75, $target, $make);
+        $this->assertMakeError(78, $target, $make, 'the resolver refusal passes through');
+        $this->assertStringContainsString('this worktree is not paired with an alz-admin worktree; run make pair', $make->getErrorOutput());
         $this->assertStringNotContainsString('ALZ_ADMIN not set', $make->getErrorOutput());
-        $this->assertSame([], $this->fixture->calls('tool-calls'), 'no pnpm call');
+        $this->assertSame([], $this->fixture->calls('tool-calls'), 'no pnpm call into the ALZ_ADMIN checkout');
+        $this->assertSame([], $this->fixture->calls('php-calls'));
     }
 
     /**
@@ -279,6 +276,8 @@ final class MakefileDbTargetsTest extends TestCase
     #[DataProvider('supabaseTargets')]
     public function a_main_checkout_supabase_target_still_runs(string $target): void
     {
+        $this->mainStack();
+
         $make = $this->fixture->make($this->fixture->main, [], $target);
 
         $this->assertSame(0, $make->getExitCode(), $make->getOutput() . $make->getErrorOutput());
@@ -305,6 +304,37 @@ final class MakefileDbTargetsTest extends TestCase
 
         $this->assertSame(0, $make->getExitCode(), $make->getOutput() . $make->getErrorOutput());
         $this->assertSame(\array_fill(0, $calls, WorktreeDbFixture::OWN_CONNECTION), $this->dbConnections());
+    }
+
+    #[Test]
+    #[DataProvider('dbTargets')]
+    public function a_paired_worktree_target_resolves_to_the_paired_stack(string $target, int $calls): void
+    {
+        $this->fixture->admin();
+        $this->fixture->pair();
+        $this->fixture->stack(40021, 40022, WorktreeDbFixture::ADMIN_WORKTREE_ID);
+
+        $make = $this->fixture->make($this->fixture->worktree, [], $target);
+
+        $this->assertSame(0, $make->getExitCode(), $make->getOutput() . $make->getErrorOutput());
+        $this->assertSame(\array_fill(0, $calls, self::PAIRED_CONNECTION), $this->dbConnections());
+        $this->assertSame([], \preg_grep('/ port pgsql /', $this->fixture->calls('docker-calls')), 'the compose Postgres is never asked');
+    }
+
+    #[Test]
+    #[DataProvider('refusingTargets')]
+    public function a_paired_worktree_target_passes_the_resolver_refusal_through(string $target): void
+    {
+        $this->fixture->admin();
+        $this->fixture->pair();
+        $this->fixture->status(null, (string) \file_get_contents(\dirname(__DIR__, 2) . '/Fixtures/supabase-status/stopped-removed.stderr'), 1);
+
+        $make = $this->fixture->make($this->fixture->worktree, [], $target);
+
+        $this->assertNotSame(0, $make->getExitCode());
+        $this->assertStringContainsString('is stopped; run make supabase-start', $make->getErrorOutput());
+        $this->assertStringNotContainsString('make db-up', $make->getErrorOutput());
+        $this->assertSame([], $this->dbConnections(), 'nothing that opens the database ran');
     }
 
     #[Test]
@@ -370,6 +400,12 @@ final class MakefileDbTargetsTest extends TestCase
         $this->assertNotSame(0, $make->getExitCode());
         $this->assertStringContainsString("refusing a destructive run: its database port '54322'", $make->getErrorOutput());
         $this->assertSame([], $this->fixture->calls('php-calls'));
+    }
+
+    private function mainStack(): void
+    {
+        $this->fixture->admin();
+        $this->fixture->stack(54321, 54322, WorktreeDbFixture::ADMIN_COMMITTED_ID);
     }
 
     /**

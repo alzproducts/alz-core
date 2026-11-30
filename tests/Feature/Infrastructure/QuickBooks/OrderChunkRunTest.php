@@ -181,6 +181,7 @@ final class OrderChunkRunTest extends TestCase
         self::assertSame(
             [['trigger' => 'range', 'run_id' => self::RUN_ID], ['trigger' => 'range', 'run_id' => self::RUN_ID]],
             DB::table('quickbooks.order_sync_errors')
+                ->whereIn('order_sync_id', DB::table('quickbooks.order_syncs')->where('realm_id', self::REALM)->whereIn('reference', [self::REFERENCE, self::OTHER_REFERENCE])->select('id'))
                 ->get(['trigger', 'run_id'])->map(static fn(object $row): array => (array) $row)->all(),
         );
     }

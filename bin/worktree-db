@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Runs a DB-opening command (the Makefile's $(DB_RUN)) against this checkout's database, or refuses before it opens one.
 # Usage: bin/worktree-db [--destructive] <command> [args...]   |   bin/worktree-db --is-worktree   (prints 1 or 0)
-# In a linked worktree, the command gets bin/stack db-env's connection; the main checkout keeps .env's. A caller's
-# DB_URL/DB_HOST/DB_PORT, CI=true and container runs pass through unchanged. --destructive first refuses any run whose
-# connection would not be the worktree's own Postgres. Exit codes follow bin/stack: 64 usage, 75 precondition.
+# In a linked worktree, the command gets bin/stack db-env's connection, or bin/supabase-pair env's when the worktree has a
+# pair file (tmp/alz-admin-pair); the main checkout keeps .env's. A caller's DB_URL/DB_HOST/DB_PORT, CI=true and container
+# runs pass through unchanged. --destructive first refuses any run whose connection would not be the worktree's own
+# database. Exit codes follow bin/stack: 64 usage, 75 precondition; a paired resolver refusal keeps its own code.
 # Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
 set -euo pipefail
 
-STACK="$(cd "$(dirname "$0")" && pwd -P)/stack"
+BIN="$(cd "$(dirname "$0")" && pwd -P)"
+STACK="$BIN/stack"
+PAIR_FILE="$(dirname "$BIN")/tmp/alz-admin-pair"
 NO_DB='no database for this worktree: run make db-up (or make serve)'
 # intentional: a test seam, since a test cannot create /.dockerenv; setting it only widens what CI=true already passes.
 DOCKERENV="${WORKTREE_DB_DOCKERENV:-/.dockerenv}"
@@ -62,20 +65,32 @@ effective() {
     if [ -n "${!1+x}" ]; then printf '%s\n' "${!1}"; else dotenv_value "$1"; fi
 }
 
-db_env() { "$STACK" db-env 2>/dev/null; }
+paired() { [ -e "$PAIR_FILE" ]; }
 
-# check_destructive: exit 75 unless the run's connection is the worktree's own Postgres on loopback.
+# own_env <refusal prefix>: this worktree's connection lines. A paired worktree's resolver refusal passes through with its
+# own message and exit code, never the db-up hint.
+own_env() {
+    if paired; then
+        "$BIN/supabase-pair" env
+    else
+        "$STACK" db-env 2>/dev/null || die 75 "$1$NO_DB"
+    fi
+}
+
+# check_destructive <lines>: exit 75 unless the run's connection is the worktree's own database on loopback.
 check_destructive() {
-    local lines own_port url host port
-    lines="$(db_env)" || die 75 "refusing a destructive run: $NO_DB"
+    local own_port url host port own="this worktree's Postgres" fix='then run make db-up'
     passes_through || return 0
-    own_port="$(printf '%s\n' "$lines" | sed -n 's/^DB_PORT=//p')"
+    if paired; then own="the paired stack's database" && fix='so the paired stack is used'; fi
+    own_port="$(printf '%s\n' "$1" | sed -n 's/^DB_PORT=//p')"
     url="$(effective DB_URL)"
     if [ -n "$url" ]; then
         [[ "$url" =~ ^[a-z0-9+]+://([^@/]*@)?(\[[^]]*\]|[^:/?]*)(:([0-9]+))? ]] ||
             die 75 'refusing a destructive run: DB_URL is not a URL this check can read'
         host="${BASH_REMATCH[2]}"
         port="${BASH_REMATCH[4]:-5432}"
+        [[ "$url" != *\?* || ! "&${url#*\?}" =~ \&(host|hostaddr|port)= ]] ||
+            die 75 'refusing a destructive run: DB_URL sets its host or port in the query string; unset DB_URL'
     else
         host="$(effective DB_HOST)"
         port="$(effective DB_PORT)"
@@ -84,10 +99,10 @@ check_destructive() {
     fi
     case "$host" in
         127.0.0.1 | localhost | ::1 | '[::1]') ;;
-        *) die 75 "refusing a destructive run: its database host '$host' is not loopback (this worktree's Postgres is 127.0.0.1:$own_port)" ;;
+        *) die 75 "refusing a destructive run: its database host '$host' is not loopback ($own is 127.0.0.1:$own_port)" ;;
     esac
     [ "$port" = "$own_port" ] ||
-        die 75 "refusing a destructive run: its database port '$port' is not this worktree's Postgres ($own_port); unset DB_URL, DB_HOST and DB_PORT, then run make db-up"
+        die 75 "refusing a destructive run: its database port '$port' is not $own ($own_port); unset DB_URL, DB_HOST and DB_PORT, $fix"
 }
 
 destructive=no
@@ -103,12 +118,17 @@ esac
 
 # intentional: the destructive check reads git before the CI and container exemptions; a plain run in the offline dev
 # image (no .git) must pass through without touching git.
-if [ "$destructive" = yes ] && is_worktree; then check_destructive; fi
+lines=''
+if [ "$destructive" = yes ] && is_worktree; then
+    lines="$(own_env 'refusing a destructive run: ')" || exit $?
+    check_destructive "$lines"
+fi
 
 passes_through && exec "$@"
 is_worktree || exec "$@"
 
-lines="$(db_env)" || die 75 "$NO_DB"
+# intentional: only DB keys reach the command; bin/supabase-pair env without --stack prints no SUPABASE_URL (P14).
+[ -n "$lines" ] || lines="$(own_env '')" || exit $?
 while IFS= read -r line; do
     [ -n "$line" ] && export "${line?}"
 done <<EOF

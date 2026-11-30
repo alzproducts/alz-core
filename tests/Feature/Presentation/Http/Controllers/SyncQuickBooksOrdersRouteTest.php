@@ -21,6 +21,7 @@ use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderChunkJob;
 use App\Infrastructure\QuickBooks\QuickBooksConfig;
 use App\Infrastructure\QuickBooks\QuickBooksOrderChunkSlot;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
@@ -62,6 +63,8 @@ final class SyncQuickBooksOrdersRouteTest extends TestCase
 
     private const int OTHER_REFERENCE = 890000002;
 
+    private const int LAST_REFERENCE = self::REFERENCE + 9;
+
     private FakeQuickBooksOrderPosting $posting;
 
     #[Override]
@@ -98,7 +101,7 @@ final class SyncQuickBooksOrdersRouteTest extends TestCase
     public function staff_are_allowed(array $extra, bool $forceRetry): void
     {
         $this->connect();
-        $references = \range(self::REFERENCE, self::REFERENCE + 9);
+        $references = $this->ownReferences();
         $this->insertOrder(self::REFERENCE);
 
         $response = $this->sync(['references' => $references, ...$extra])->assertStatus(202);
@@ -426,8 +429,22 @@ final class SyncQuickBooksOrdersRouteTest extends TestCase
 
     private function assertNothingSynced(): void
     {
-        self::assertSame(0, DB::table('quickbooks.order_syncs')->count());
+        self::assertSame(0, DB::table('quickbooks.order_syncs')->where('realm_id', self::REALM)->whereIn('reference', $this->ownReferences())->count());
         self::assertSame([], $this->posting->calls);
+    }
+
+    #[Override]
+    private function ownRuns(Builder $runs): Builder
+    {
+        return $runs->whereRaw('order_references && ?::integer[]', ['{' . \implode(',', $this->ownReferences()) . '}']);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function ownReferences(): array
+    {
+        return \range(self::REFERENCE, self::LAST_REFERENCE);
     }
 
     private function connect(): void

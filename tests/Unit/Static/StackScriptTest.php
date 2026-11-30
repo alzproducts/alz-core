@@ -25,9 +25,6 @@ final class StackScriptTest extends TestCase
 {
     private StackStubRun $run;
 
-    /** @var array<int, resource> */
-    private array $listeners = [];
-
     #[Override]
     protected function setUp(): void
     {
@@ -39,10 +36,6 @@ final class StackScriptTest extends TestCase
     #[Override]
     protected function tearDown(): void
     {
-        foreach ($this->listeners as $listener) {
-            \fclose($listener);
-        }
-
         $this->run->remove();
 
         parent::tearDown();
@@ -91,15 +84,15 @@ final class StackScriptTest extends TestCase
     }
 
     #[Test]
-    public function up_with_shared_supabase_names_the_relay_in_its_summary(): void
+    public function a_paired_up_names_the_relay_and_the_paired_stack_in_its_summary(): void
     {
-        $this->sharedSupabase();
+        $this->run->pair();
 
-        $up = $this->run->stack([], 'up', '--shared-supabase');
+        $up = $this->run->stack([], 'up');
 
         $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
-        $this->assertStringContainsString("bin/stack: {$this->run->project} up in shared-Supabase mode, started all services\n", $up->getErrorOutput());
-        $this->assertStringContainsString("  db      relay to the shared local Supabase, never migrated or seeded\n", $up->getErrorOutput());
+        $this->assertStringContainsString("bin/stack: {$this->run->project} up in paired-Supabase mode, started all services\n", $up->getErrorOutput());
+        $this->assertStringContainsString("  db      relay to the paired stack at http://127.0.0.1:40021, migrated forward from the host, never seeded\n", $up->getErrorOutput());
     }
 
     #[Test]
@@ -579,105 +572,284 @@ final class StackScriptTest extends TestCase
     }
 
     #[Test]
-    public function up_with_shared_supabase_layers_the_override_without_the_own_postgres_profile(): void
+    public function a_paired_up_layers_the_paired_override_migrates_from_the_host_and_writes_the_paired_keys(): void
     {
-        [$db, $api] = $this->sharedSupabase();
+        $this->run->pair();
+        $this->run->write('tmp/stack-paired-uncached-config.php', "<?php return [];\n");
 
-        $up = $this->run->stack([], 'up', '--shared-supabase');
+        $up = $this->run->stack([], 'up');
 
         $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
         $this->assertSame("project={$this->run->project}\nurl=http://127.0.0.1:5000\nport=5000\n", $up->getOutput());
+        $this->assertMatchesRegularExpression('#\A(\S+/tmp/stack-paired-uncached-config\.php absent\n){2}\z#', $this->run->phpConfigCaches());
         $calls = $this->run->calls();
-        $this->assertMatchesRegularExpression('/^compose -p \S+ .*-f \S+\/compose\.local\.yaml -f \S+\/compose\.local\.shared-supabase\.yaml .*up -d --wait --wait-timeout 900 app worker$/m', $calls);
+        $this->assertMatchesRegularExpression('/^compose -p \S+ .*-f \S+\/compose\.local\.yaml -f \S+\/compose\.local\.paired\.yaml .*up -d --wait --wait-timeout 900 app worker$/m', $calls);
         $this->assertStringNotContainsString('--profile own-postgres', $calls);
         $this->assertStringContainsString('exec -T app php artisan db:ping', $calls);
         $this->assertStringContainsString('port relay 8000', $calls);
         $this->assertContains("container/{$this->run->project}__relay", $this->run->resources($this->run->project));
         $this->assertNotContains("container/{$this->run->project}__seed", $this->run->resources($this->run->project));
+        $this->assertSame("checkout\nenv --stack\n", $this->run->pairCalls());
+        $paired = 'DB_HOST=127.0.0.1 DB_PORT=40022 DB_URL= DB_PASSWORD=set';
+        $this->assertSame("-r | {$paired}\nartisan migrate --force --no-interaction | {$paired}\n", $this->run->phpCalls());
 
         $env = $this->run->read('tmp/stack/compose.env');
-        $this->assertStringContainsString("STACK_SHARED_DB_PORT={$db}\nSTACK_SHARED_API_PORT={$api}\n", $env);
+        $this->assertStringContainsString(
+            "STACK_PAIRED_SUPABASE_URL=http://127.0.0.1:40021\nSTACK_PAIRED_API_PORT=40021\nSTACK_PAIRED_DB_PORT=40022\n"
+            . "STACK_PAIRED_DB_DATABASE=postgres\nSTACK_PAIRED_DB_USERNAME=postgres\nSTACK_PAIRED_DB_PASSWORD=stub-paired\n"
+            . "STACK_PAIRED_SHOPWIRED_SALE_CATEGORY_ID=2000000001\n",
+            $env,
+        );
         $this->assertStringContainsString("STACK_RELAY_IMAGE=alz-dev-relay:{$this->run->project}\n", $env);
-        $this->assertStringContainsString("STACK_PROJECT={$this->run->project}\n", $env);
+        $this->assertStringNotContainsString('5432', $env);
     }
 
     #[Test]
-    public function up_with_shared_supabase_on_a_running_shared_stack_recreates_only_app_and_worker(): void
+    public function a_paired_up_takes_the_sale_category_from_the_env(): void
     {
-        $this->sharedSupabase();
-        $this->assertSame(0, $this->run->stack([], 'up', '--shared-supabase')->getExitCode());
-        $this->run->clearCalls();
+        $this->run->pair();
+        $this->run->write('.env', "SHOPWIRED_SALE_CATEGORY_ID=123\n");
 
-        $again = $this->run->stack([], 'up', '--shared-supabase');
-
-        $this->assertSame(0, $again->getExitCode(), $again->getErrorOutput());
-        $this->assertMatchesRegularExpression('/^compose .*shared-supabase\.yaml .*up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker$/m', $this->run->calls());
-        $this->assertStringContainsString('exec -T app php artisan db:ping', $this->run->calls());
-    }
-
-    #[Test]
-    public function up_refuses_a_mode_other_than_the_running_one_and_names_down(): void
-    {
-        $this->sharedSupabase();
         $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
 
-        $this->assertRefusal($this->run->stack([], 'up', '--shared-supabase'), 75, 'is up in own-Postgres mode; run bin/stack down before an up in shared-Supabase mode');
-
-        $this->assertSame(0, $this->run->stack([], 'down')->getExitCode());
-        $this->assertSame(0, $this->run->stack([], 'up', '--shared-supabase')->getExitCode());
-
-        $this->assertRefusal($this->run->stack([], 'up'), 75, 'is up in shared-Supabase mode; run bin/stack down before an up in own-Postgres mode');
+        $this->assertStringContainsString("STACK_PAIRED_SHOPWIRED_SALE_CATEGORY_ID=123\n", $this->run->read('tmp/stack/compose.env'));
     }
 
     #[Test]
-    public function up_with_shared_supabase_refuses_a_shared_supabase_that_does_not_answer(): void
+    public function every_compose_call_runs_without_the_callers_stack_keys(): void
     {
-        $closed = $this->freePort();
-        $this->run->write('.env', "DB_PORT={$closed}\nSUPABASE_URL=http://127.0.0.1:{$closed}\n");
+        $this->run->pair();
 
-        $up = $this->run->stack([], 'up', '--shared-supabase');
+        $up = $this->run->stack(['STACK_PAIRED_DB_PORT' => '54322', 'STACK_PROJECT' => 'not-this-stack'], 'up');
 
-        $this->assertRefusedBeforeBuild($up, 75, "the shared Supabase is not answering on 127.0.0.1:{$closed}");
-        $this->assertStringContainsString('make supabase-start runs db-reset-full', $up->getErrorOutput());
+        $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
+        $this->assertStringContainsString('compose ', $this->run->calls());
+        $this->assertSame('', $this->run->composeStackEnv());
+    }
+
+    #[Test]
+    public function a_paired_re_up_with_unchanged_keys_recreates_only_app_and_worker_and_migrates_again(): void
+    {
+        $this->run->pair();
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $this->run->clearCalls();
+
+        $again = $this->run->stack([], 'up');
+
+        $this->assertSame(0, $again->getExitCode(), $again->getErrorOutput());
+        $this->assertMatchesRegularExpression('/^compose .*paired\.yaml .*up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker$/m', $this->run->calls());
+        $this->assertStringNotContainsString('relay app worker', $this->run->calls());
+        $this->assertStringContainsString('exec -T app php artisan db:ping', $this->run->calls());
+        $this->assertSame(2, \mb_substr_count($this->run->phpCalls(), 'artisan migrate --force'));
+    }
+
+    #[Test]
+    public function a_paired_re_up_follows_moved_ports_rewriting_only_the_paired_keys_and_recreating_the_relay(): void
+    {
+        $this->run->pair();
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $before = $this->run->read('tmp/stack/compose.env');
+        $fill = $this->run->read('tmp/stack/fill.env');
+        $this->run->knob('pair-env', \str_replace(['40021', '40022'], ['40031', '40032'], StackStubRun::PAIRED_ENV));
+        $this->run->clearCalls();
+
+        $again = $this->run->stack([], 'up');
+
+        $this->assertSame(0, $again->getExitCode(), $again->getErrorOutput());
+        $this->assertMatchesRegularExpression('/^compose .*paired\.yaml .*up -d --wait --wait-timeout 900 --force-recreate --no-deps relay app worker$/m', $this->run->calls());
+        $after = $this->run->read('tmp/stack/compose.env');
+        $this->assertSame(\str_replace(['40021', '40022'], ['40031', '40032'], $before), $after);
+        $this->assertStringContainsString("STACK_PAIRED_API_PORT=40031\nSTACK_PAIRED_DB_PORT=40032\n", $after);
+        $this->assertSame($fill, $this->run->read('tmp/stack/fill.env'));
+        $this->assertSame('0600', \mb_substr(\sprintf('%o', \fileperms("{$this->run->repo}/tmp/stack/compose.env")), -4));
+    }
+
+    #[Test]
+    public function up_refuses_a_mode_other_than_the_running_one_and_names_stack_down(): void
+    {
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $this->run->pair();
+
+        $this->assertRefusal($this->run->stack([], 'up'), 75, 'is up in own-Postgres mode; run make stack-down before an up in paired-Supabase mode');
+
+        $this->assertSame(0, $this->run->stack([], 'down')->getExitCode());
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $this->run->knob('pair-checkout', '78');
+
+        $this->assertRefusal($this->run->stack([], 'up'), 75, 'is up in paired-Supabase mode; run make stack-down before an up in own-Postgres mode');
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{list<string>}>
      */
-    public static function sharedEnvRefusals(): iterable
+    public static function upArguments(): iterable
     {
-        yield 'no DB_PORT' => ["SUPABASE_URL=http://127.0.0.1:54321\n", '--shared-supabase needs SHARED_DB_PORT or DB_PORT in .env'];
-        yield 'SHARED_DB_PORT not a port' => ["SHARED_DB_PORT=pg\nSUPABASE_URL=http://127.0.0.1:54321\n", 'SHARED_DB_PORT in .env is not a port number: pg'];
-        yield 'no SUPABASE_URL' => ["DB_PORT=54322\n", '--shared-supabase needs SUPABASE_URL in .env'];
-        yield 'DB_PORT not a port' => ["DB_PORT=pg\nSUPABASE_URL=http://127.0.0.1:54321\n", 'DB_PORT in .env is not a port number: pg'];
-        yield 'remote SUPABASE_URL' => ["DB_PORT=54322\nSUPABASE_URL=https://example.supabase.co\n", 'to be http://127.0.0.1:<port>; got https://example.supabase.co'];
+        yield 'the removed shared flag' => [['--shared-supabase']];
+        yield 'any other' => [['--paired']];
+    }
+
+    /**
+     * @param list<string> $arguments
+     */
+    #[Test]
+    #[DataProvider('upArguments')]
+    public function up_takes_no_arguments(array $arguments): void
+    {
+        $this->assertRefusedBeforeBuild($this->run->stack([], 'up', ...$arguments), 64, "up: unknown argument: {$arguments[0]}");
+        $this->assertSame('', $this->run->pairCalls());
     }
 
     #[Test]
-    #[DataProvider('sharedEnvRefusals')]
-    public function up_with_shared_supabase_refuses_an_env_without_a_loopback_shared_supabase(string $env, string $message): void
+    public function up_passes_a_pair_refusal_through_with_its_code(): void
     {
-        $this->run->write('.env', $env);
+        $this->run->knob('pair-checkout', '75');
 
-        $this->assertRefusedBeforeBuild($this->run->stack([], 'up', '--shared-supabase'), 64, $message);
+        $this->assertRefusedBeforeBuild($this->run->stack([], 'up'), 75, 'stub pair checkout refusal');
     }
 
     #[Test]
-    public function up_with_shared_supabase_fails_when_the_app_cannot_reach_the_shared_database(): void
+    public function up_in_a_worktree_with_a_pair_file_that_fails_its_checks_refuses_rather_than_running_unpaired(): void
     {
-        $this->sharedSupabase();
+        $this->run->write('tmp/alz-admin-pair', "/gone\n");
+
+        $this->assertRefusedBeforeBuild($this->run->stack([], 'up'), 78, 'stub pair checkout refusal');
+    }
+
+    #[Test]
+    public function the_main_checkout_with_alz_admin_set_refuses_a_failed_pair_rather_than_running_unpaired(): void
+    {
+        $this->run->knob('is-worktree', '0');
+
+        $this->assertRefusedBeforeBuild($this->run->stack(['ALZ_ADMIN' => '/gone'], 'up'), 78, 'stub pair checkout refusal');
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode(), 'the main checkout without ALZ_ADMIN is unpaired');
+    }
+
+    #[Test]
+    public function a_paired_up_passes_an_unresolved_paired_stack_through(): void
+    {
+        $this->run->pair();
+        $this->run->knob('pair-env-code', '78');
+
+        $this->assertRefusedBeforeBuild($this->run->stack([], 'up'), 78, 'stub pair env refusal');
+    }
+
+    #[Test]
+    public function a_paired_up_refuses_a_supabase_url_that_is_not_loopback_http(): void
+    {
+        $this->run->pair();
+        $this->run->knob('pair-env', \str_replace('http://127.0.0.1:40021', 'https://example.supabase.co', StackStubRun::PAIRED_ENV));
+
+        $this->assertRefusedBeforeBuild($this->run->stack([], 'up'), 78, 'the paired SUPABASE_URL is not http://<loopback>:<port>: https://example.supabase.co');
+        $this->assertFileDoesNotExist("{$this->run->repo}/tmp/stack/compose.env");
+    }
+
+    #[Test]
+    public function a_paired_up_refuses_beside_the_worktrees_own_postgres_and_names_stack_down(): void
+    {
+        $this->assertSame(0, $this->run->stack([], 'db-up')->getExitCode());
+        $this->run->pair();
+        $this->run->clearCalls();
+        $php = $this->run->phpCalls();
+
+        $up = $this->run->stack([], 'up');
+
+        $this->assertRefusedBeforeBuild($up, 75, "project {$this->run->project} has its own Postgres (pgsql), which a paired stack never uses; run make stack-down first");
+        $this->assertSame($php, $this->run->phpCalls());
+    }
+
+    #[Test]
+    public function a_paired_up_refuses_a_paired_database_that_ran_a_migration_this_worktree_lacks(): void
+    {
+        $this->run->pair();
+        $this->run->write('database/migrations/2026_01_01_000000_known.php', "<?php\n");
+        $this->run->knob('php-r', "2026_01_01_000000_known\n2026_02_02_000000_stray\n");
+
+        $up = $this->run->stack([], 'up');
+
+        $this->assertRefusedBeforeBuild($up, 75, 'the paired database ran 1 migration(s) with no file in this worktree\'s database/migrations ( 2026_02_02_000000_stray ); run make db-reset-full');
+        $this->assertStringNotContainsString('artisan migrate', $this->run->phpCalls());
+    }
+
+    #[Test]
+    public function a_main_checkout_paired_up_refuses_a_migration_it_lacks_and_never_names_a_reset(): void
+    {
+        $this->run->pair();
+        $this->run->knob('is-worktree', '0');
+        $this->run->write('database/migrations/2026_01_01_000000_known.php', "<?php\n");
+        $this->run->knob('php-r', "2026_01_01_000000_known\n2026_02_02_000000_stray\n");
+
+        $up = $this->run->stack(['ALZ_ADMIN' => '/stub/alz-admin'], 'up');
+
+        $this->assertRefusedBeforeBuild($up, 75, 'the paired database ran 1 migration(s) with no file in this checkout\'s database/migrations ( 2026_02_02_000000_stray ); pull or merge develop so this checkout has them, then retry');
+        $this->assertStringNotContainsString('db-reset-full', $up->getErrorOutput());
+        $this->assertStringNotContainsString('artisan migrate', $this->run->phpCalls());
+    }
+
+    #[Test]
+    public function a_paired_up_migrates_a_paired_database_whose_migrations_this_worktree_has(): void
+    {
+        $this->run->pair();
+        $this->run->write('database/migrations/2026_01_01_000000_known.php', "<?php\n");
+        $this->run->knob('php-r', "2026_01_01_000000_known\n");
+
+        $up = $this->run->stack([], 'up');
+
+        $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
+        $this->assertStringContainsString('artisan migrate --force --no-interaction', $this->run->phpCalls());
+    }
+
+    #[Test]
+    public function a_paired_up_fails_when_the_app_cannot_reach_the_paired_database(): void
+    {
+        $this->run->pair();
         $this->run->knob('fail', 'exec');
 
-        $up = $this->run->stack([], 'up', '--shared-supabase');
-
-        $this->assertRefusal($up, 1, 'the app cannot reach the shared database; check DB_DATABASE, DB_USERNAME and DB_PASSWORD in .env');
+        $this->assertRefusal($this->run->stack([], 'up'), 1, 'the app cannot reach the paired database through the relay');
     }
 
     #[Test]
-    public function port_logs_curl_and_down_take_the_shared_mode_from_the_relay_container(): void
+    public function db_up_refuses_in_a_paired_checkout_and_names_unpair(): void
     {
-        $this->sharedSupabase();
-        $this->assertSame(0, $this->run->stack([], 'up', '--shared-supabase')->getExitCode());
+        $this->run->pair();
+
+        $this->assertRefusedBeforeBuild($this->run->stack([], 'db-up'), 75, 'this checkout is paired, so its database is the paired stack\'s; run make unpair to use its own Postgres');
+        $this->assertSame([], $this->containers());
+    }
+
+    #[Test]
+    public function db_up_refuses_in_a_main_checkout_paired_through_alz_admin_and_names_unsetting_it(): void
+    {
+        $this->run->pair();
+        $this->run->knob('is-worktree', '0');
+
+        $this->assertRefusedBeforeBuild($this->run->stack(['ALZ_ADMIN' => '/stub/alz-admin'], 'db-up'), 75, 'this checkout is paired, so its database is the paired stack\'s; unset ALZ_ADMIN to use its own Postgres');
+        $this->assertSame([], $this->containers());
+    }
+
+    #[Test]
+    public function status_exits_0_with_app_containers_1_without_and_69_when_docker_cannot_be_read(): void
+    {
+        $down = $this->run->stack([], 'status');
+        $this->assertSame(1, $down->getExitCode(), $down->getErrorOutput());
+        $this->assertSame("down project={$this->run->project}\n", $down->getOutput());
+
+        $this->run->pair();
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $up = $this->run->stack([], 'status');
+        $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
+        $this->assertSame("up project={$this->run->project}\n", $up->getOutput());
+
+        $this->run->knob('fail', 'ps');
+        $this->assertRefusal($this->run->stack([], 'status'), 69, "cannot read docker's containers (project {$this->run->project})");
+        $this->assertRefusal($this->run->stack([], 'status', 'extra'), 64, 'status takes no arguments');
+    }
+
+    #[Test]
+    public function port_logs_curl_and_down_take_the_paired_mode_from_the_relay_container(): void
+    {
+        $this->run->pair();
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $this->run->knob('pair-checkout', '78');
         $this->run->clearCalls();
 
         $this->assertSame("5000\n", $this->run->stack([], 'port')->getOutput());
@@ -689,7 +861,7 @@ final class StackScriptTest extends TestCase
         $this->assertCount(4, $composeCalls);
 
         foreach ($composeCalls as $call) {
-            $this->assertStringContainsString('compose.local.shared-supabase.yaml', $call);
+            $this->assertStringContainsString('compose.local.paired.yaml', $call);
             $this->assertStringNotContainsString('--profile own-postgres', $call);
         }
 
@@ -698,34 +870,44 @@ final class StackScriptTest extends TestCase
     }
 
     #[Test]
-    public function the_shared_override_replaces_the_dependencies_and_takes_the_shared_database_from_the_env(): void
+    public function the_paired_override_merges_the_paired_keys_into_the_stack_env_and_relays_the_paired_ports(): void
     {
         $root = \dirname(__DIR__, 3);
         $base = Yaml::parseFile("{$root}/compose.local.yaml", Yaml::PARSE_CUSTOM_TAGS);
-        $shared = Yaml::parseFile("{$root}/compose.local.shared-supabase.yaml", Yaml::PARSE_CUSTOM_TAGS);
+        $paired = Yaml::parseFile("{$root}/compose.local.paired.yaml", Yaml::PARSE_CUSTOM_TAGS);
         $this->assertIsArray($base);
-        $this->assertIsArray($shared);
-        $fromEnv = ['DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'SUPABASE_URL', 'SHOPWIRED_SALE_CATEGORY_ID'];
-        $expected = \array_diff_key($base['x-stack-env'], \array_flip($fromEnv));
-        $expected['DB_HOST'] = '127.0.0.1';
-        $expected['DB_PORT'] = '${STACK_SHARED_DB_PORT:?}';
+        $this->assertIsArray($paired);
+        $expected = [
+            'SUPABASE_URL' => '${STACK_PAIRED_SUPABASE_URL:?}',
+            'DB_HOST' => '127.0.0.1',
+            'DB_PORT' => '${STACK_PAIRED_DB_PORT:?}',
+            'DB_DATABASE' => '${STACK_PAIRED_DB_DATABASE:?}',
+            'DB_USERNAME' => '${STACK_PAIRED_DB_USERNAME:?}',
+            'DB_PASSWORD' => '${STACK_PAIRED_DB_PASSWORD:?}',
+            'DB_URL' => '',
+            'SHOPWIRED_SALE_CATEGORY_ID' => '${STACK_PAIRED_SHOPWIRED_SALE_CATEGORY_ID:?}',
+        ];
+        $this->assertSame([], \array_diff_key($expected, $base['x-stack-env']), 'every paired key overrides an x-stack-env key');
 
         foreach (['app', 'worker'] as $service) {
-            $definition = $shared['services'][$service];
+            $definition = $paired['services'][$service];
             $this->assertSame('service:relay', $definition['network_mode']);
             $this->assertInstanceOf(TaggedValue::class, $definition['depends_on']);
             $this->assertSame('override', $definition['depends_on']->getTag());
             $this->assertSame(['relay', 'redis'], \array_keys($definition['depends_on']->getValue()));
-            $this->assertInstanceOf(TaggedValue::class, $definition['environment']);
-            $this->assertSame('override', $definition['environment']->getTag());
-            $environment = $definition['environment']->getValue();
-            \ksort($environment);
-            \ksort($expected);
-            $this->assertSame($expected, $environment);
+            $this->assertSame($expected, $definition['environment'], 'a plain merge, never !override');
         }
 
+        $this->assertInstanceOf(TaggedValue::class, $paired['services']['app']['ports']);
+        $this->assertSame('reset', $paired['services']['app']['ports']->getTag());
+        $relay = $paired['services']['relay']['environment'];
+        $this->assertSame('${STACK_PAIRED_API_PORT:?}', $relay['RELAY_API_PORT']);
+        $this->assertSame('${STACK_PAIRED_DB_PORT:?}', $relay['PGPORT']);
+        $this->assertDoesNotMatchRegularExpression('/5432[12]/', (string) \file_get_contents("{$root}/compose.local.paired.yaml"));
+        $this->assertFileDoesNotExist("{$root}/compose.local.shared-supabase.yaml");
+
         foreach (['seed', 'pgsql', 'auth-migrate', 'realtime-migrate'] as $service) {
-            $this->assertArrayNotHasKey($service, $shared['services']);
+            $this->assertArrayNotHasKey($service, $paired['services']);
             $this->assertSame(['own-postgres'], $base['services'][$service]['profiles']);
         }
     }
@@ -925,30 +1107,6 @@ final class StackScriptTest extends TestCase
     }
 
     #[Test]
-    public function up_with_shared_supabase_after_a_db_only_start_is_not_a_mode_switch(): void
-    {
-        $this->sharedSupabase();
-        $this->assertSame(0, $this->run->stack([], 'db-up')->getExitCode());
-
-        $up = $this->run->stack([], 'up', '--shared-supabase');
-
-        $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
-        $this->assertStringContainsString('up in shared-Supabase mode, started all services', $up->getErrorOutput());
-    }
-
-    #[Test]
-    public function up_with_shared_supabase_takes_the_shared_port_from_shared_db_port_over_a_closed_db_port(): void
-    {
-        [$db, $api] = $this->sharedSupabase();
-        $this->run->write('.env', "DB_PORT=9\nSHARED_DB_PORT={$db}\nSUPABASE_URL=http://127.0.0.1:{$api}\n");
-
-        $up = $this->run->stack([], 'up', '--shared-supabase');
-
-        $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
-        $this->assertStringContainsString("STACK_SHARED_DB_PORT={$db}\n", $this->run->read('tmp/stack/compose.env'));
-    }
-
-    #[Test]
     public function the_stack_postgres_publishes_an_ephemeral_loopback_port(): void
     {
         $base = Yaml::parseFile(\dirname(__DIR__, 3) . '/compose.local.yaml');
@@ -978,27 +1136,6 @@ final class StackScriptTest extends TestCase
     private function dbOnlyContainers(): array
     {
         return \array_map(fn(string $service): string => "container/{$this->run->project}__{$service}", ['auth-migrate', 'pgsql', 'realtime-migrate']);
-    }
-
-    /**
-     * Two loopback listeners standing in for the shared Postgres and Auth API, and a .env pointing at them.
-     *
-     * @return array{int, int}
-     */
-    private function sharedSupabase(): array
-    {
-        $ports = [];
-
-        foreach ([0, 1] as $i) {
-            $server = \stream_socket_server('tcp://127.0.0.1:0');
-            $this->assertIsResource($server);
-            $this->listeners[$i] = $server;
-            $ports[$i] = (int) \mb_substr((string) \stream_socket_get_name($server, false), \mb_strlen('127.0.0.1:'));
-        }
-
-        $this->run->write('.env', "DB_PORT={$ports[0]}\nSUPABASE_URL=http://127.0.0.1:{$ports[1]}\n");
-
-        return [$ports[0], $ports[1]];
     }
 
     private function freePort(): int

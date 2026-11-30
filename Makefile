@@ -1,4 +1,4 @@
-.PHONY: git-hooks-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve db-up stack-down stack-logs pail
+.PHONY: git-hooks-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve db-up stack-down stack-logs pail
 
 # Enable strict shell mode for robust error handling
 SHELL := bash
@@ -26,9 +26,9 @@ ALZ_ADMIN ?=
 DB_RUN := bin/worktree-db
 # intentional: a failed worktree check exits 75 rather than falling through to the main checkout's shared-Supabase branch.
 IN_WORKTREE = { in_worktree="$$($(DB_RUN) --is-worktree)" || exit 75; [ "$$in_worktree" = 1 ]; }
-REFUSE_IN_WORKTREE = if $(IN_WORKTREE); then echo "make $@ acts on the shared Supabase; run it in the main checkout (this worktree's database: make db-up)" >&2; exit 75; fi
-# intentional: a recipe-line check, not $(error), so a worktree's REFUSE_IN_WORKTREE runs first.
+# intentional: a recipe-line check, not $(error), so a worktree skips it; a worktree never reads ALZ_ADMIN (bin/supabase-pair).
 REQUIRE_ALZ_ADMIN = [ -n "$(ALZ_ADMIN)" ] || { echo "ALZ_ADMIN not set. Add to ~/.zshrc: export ALZ_ADMIN=/path/to/alz-admin" >&2; exit 1; }
+PAIR := bin/supabase-pair
 GIT_HOOKS_TEST := tests/Unit/Static/GitHooksInstalledTest.php
 # intentional: the empty-suite flag is added only when TEST_ARGS is set (the offline dev image's `--exclude-group=repo-static`), so a missing guard file still fails a plain `make lint`.
 GIT_HOOKS_ARGS := $(TEST_ARGS)$(if $(TEST_ARGS), --do-not-fail-on-empty-test-suite)
@@ -324,7 +324,14 @@ db-reset-full: ## Full database reset (Supabase auth + Laravel migrations + synt
 	@echo "$(YELLOW)This resets Supabase auth tables AND re-runs Laravel migrations + the synthetic seed.$(NC)"
 	@echo ""
 	@echo "$(YELLOW)Preflight: checking the seed guard and generating the seed (no writes)...$(NC)"
-	@if $(IN_WORKTREE); then \
+	@if $(IN_WORKTREE) && [ -e tmp/alz-admin-pair ]; then \
+		$(DB_RUN) --destructive $(EXEC) artisan dev:seed-fake --dry-run && echo "" && \
+		echo "$(YELLOW)Step 1/2: Resetting the paired alz-admin stack (auth tables, test users)...$(NC)" && \
+		$(MAKE) supabase-reset && echo "" && \
+		echo "$(YELLOW)Step 2/2: Migrating + running the synthetic seed...$(NC)" && \
+		$(DB_RUN) --destructive $(EXEC) artisan dev:seed-fake && \
+		bin/stack recreate; \
+	elif $(IN_WORKTREE); then \
 		$(DB_RUN) --destructive $(EXEC) artisan dev:seed-fake --dry-run && echo "" && \
 		echo "$(YELLOW)Step 1/2: Recreating this worktree's Postgres empty (auth tables re-applied)...$(NC)" && \
 		bin/stack db-reset && echo "" && \
@@ -350,44 +357,50 @@ seed-fake: ## Seed the synthetic, production-shaped data (add ARGS=--fresh to re
 # =============================================================================
 # Supabase (Local Development)
 # =============================================================================
-# Requires ALZ_ADMIN env var pointing to alz-admin project
-# Add to ~/.zshrc: export ALZ_ADMIN=/path/to/alz-admin
+# Each target acts on the paired alz-admin checkout's own stack through bin/supabase-pair: a worktree's pair file
+# (make pair WITH=<alz-admin worktree>), or ALZ_ADMIN in the main checkout. Add to ~/.zshrc: export ALZ_ADMIN=/path/to/alz-admin
 
-supabase-start: ## Start Supabase services; a stopped stack is started then reset from empty (make db-reset-full)
-	@$(REFUSE_IN_WORKTREE)
-	@$(REQUIRE_ALZ_ADMIN)
+pair: ## Pair this worktree with an alz-admin worktree's own Supabase stack (WITH=<alz-admin worktree>)
+	@[ -n "$(WITH)" ] || { echo "usage: make pair WITH=<alz-admin worktree>" >&2; exit 64; }
+	@$(PAIR) pair "$(WITH)"
+
+unpair: ## Remove this worktree's alz-admin pairing (its dev stack must be down: make stack-down)
+	@$(PAIR) unpair
+
+# intentional: only a stopped stack (exit 69) is started and reset; any other status failure stops here (D6).
+supabase-start: ## Start the paired Supabase stack; a stopped stack is started then reset from empty (make db-reset-full)
+	@$(IN_WORKTREE) || $(REQUIRE_ALZ_ADMIN)
 ifneq ($(CI),true)
-	@if (cd $(ALZ_ADMIN) && pnpm exec supabase status >/dev/null 2>&1); then \
-		echo "Supabase already running"; \
-	else \
-		(cd $(ALZ_ADMIN) && pnpm exec supabase start) && \
-		$(MAKE) db-reset-full; \
-	fi
+	@code=0; $(PAIR) status >/dev/null || code=$$?; \
+	case $$code in \
+		0) $(PAIR) env >/dev/null && echo "Supabase already running" ;; \
+		69) $(PAIR) run -- pnpm supabase:start && $(MAKE) db-reset-full ;; \
+		*) exit $$code ;; \
+	esac
 endif
 
-supabase-stop: ## Stop Supabase services
-	@$(REFUSE_IN_WORKTREE)
-ifdef ALZ_ADMIN
-	cd $(ALZ_ADMIN) && pnpm exec supabase stop
-endif
+supabase-stop: ## Stop the paired Supabase stack
+	@$(PAIR) run -- pnpm exec supabase stop
 
-supabase-status: ## Check Supabase status
-ifdef ALZ_ADMIN
-	cd $(ALZ_ADMIN) && pnpm exec supabase status
-endif
+supabase-status: ## Print the paired Supabase stack's status (JSON)
+	@$(PAIR) status
 
-supabase-reset: ## Reset Supabase DB, regenerate types, seed test users
-	@$(REFUSE_IN_WORKTREE)
-	@$(REQUIRE_ALZ_ADMIN)
+supabase-reset: ## Reset the paired Supabase DB, regenerate types, seed test users
+	@$(IN_WORKTREE) || $(REQUIRE_ALZ_ADMIN)
+	@$(PAIR) env >/dev/null
 	@echo "$(YELLOW)Running full Supabase reset...$(NC)"
-	cd $(ALZ_ADMIN) && ALZ_CORE_PATH="$(CURDIR)" pnpm db:setup-local
+	ALZ_CORE_PATH="$(CURDIR)" $(PAIR) run -- pnpm db:setup-local
 	@echo "$(GREEN)Supabase reset complete. Database ready with test users.$(NC)"
 
-supabase-seed-users: ## Seed test users only (no DB reset)
-	@$(REFUSE_IN_WORKTREE)
-	@$(REQUIRE_ALZ_ADMIN)
+supabase-seed-users: ## Seed test users only into the paired stack (no DB reset)
+	@$(IN_WORKTREE) || $(REQUIRE_ALZ_ADMIN)
+	@$(PAIR) env >/dev/null
 	@echo "$(YELLOW)Seeding test users...$(NC)"
-	cd $(ALZ_ADMIN) && pnpm tsx scripts/seed-test-users.ts
+	$(PAIR) run -- bash -euo pipefail -c 'c="$$(pnpm exec tsx scripts/worktree-stack.ts coords)"; \
+		url="$$(printf "%s\n" "$$c" | sed -n "s/^SUPABASE_URL=//p" | tail -n 1)"; \
+		key="$$(printf "%s\n" "$$c" | sed -n "s/^SUPABASE_SECRET_KEY=//p" | tail -n 1)"; \
+		[ -n "$$url" ] && [ -n "$$key" ] || { echo "the paired stack coordinates lack SUPABASE_URL or SUPABASE_SECRET_KEY" >&2; exit 1; }; \
+		SUPABASE_URL="$$url" SUPABASE_SECRET_KEY="$$key" exec pnpm exec tsx scripts/seed-test-users.ts'
 	@echo "$(GREEN)Test users seeded.$(NC)"
 
 # Redis (Docker - used alongside Supabase PostgreSQL)
@@ -398,10 +411,10 @@ redis-recreate: ## Recreate Redis container (fixes dropped host-port bindings)
 	docker compose up -d --force-recreate redis
 
 # Development Tools
-serve: ## Bring this worktree's stack up (app, Horizon worker, Redis, own Postgres) and print its port
+serve: ## Bring this worktree's stack up (app, Horizon worker, Redis; own Postgres, or the paired Supabase once make pair) and print its port
 	bin/stack up
 
-db-up: ## Start only this worktree's Postgres and migrate it (host Pest, migrate, seed)
+db-up: ## Start only this unpaired worktree's Postgres and migrate it (host Pest, migrate, seed); refused once paired
 	bin/stack db-up
 
 stack-down: ## Take this worktree's stack down (containers, volumes, network, images)
