@@ -159,7 +159,9 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         $runId = $this->chunkJobs()[0]->run->chunk->runId;
         self::assertSame(
             [['trigger' => 'schedule', 'run_id' => $runId]],
-            DB::table('quickbooks.order_sync_errors')->get(['trigger', 'run_id'])->map(static fn(object $row): array => (array) $row)->all(),
+            DB::table('quickbooks.order_sync_errors')
+                ->whereIn('order_sync_id', DB::table('quickbooks.order_syncs')->where('realm_id', self::REALM)->whereIn('reference', self::CANDIDATES)->select('id'))
+                ->get(['trigger', 'run_id'])->map(static fn(object $row): array => (array) $row)->all(),
         );
     }
 
