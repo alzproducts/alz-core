@@ -30,6 +30,10 @@ This is intentional PHPStan v2 behavior. See [PHPStan Issue #12153](https://gith
 
 Seeders and factories are analysed too: an interface lives in a `Contracts` namespace with an `Interface` suffix, and an abstract class takes an `Abstract` prefix.
 
+### Pint Turns Byte Lengths into Character Counts
+
+Pint's `mb_str_functions` fixer rewrites `strlen()` to `mb_strlen()` on commit. Where the code needs a byte count, such as checking `file_put_contents()`'s return, write `mb_strlen($s, '8bit')`.
+
 ---
 
 ## shipmonk.checkedExceptionInCallable
