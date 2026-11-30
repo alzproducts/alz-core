@@ -328,8 +328,7 @@ final class SupabasePairResolverTest extends TestCase
         \mkdir("{$dir}/bin", 0o700, true);
 
         foreach (['worktree-db', 'supabase-pair'] as $script) {
-            \copy("{$this->fixture->main}/bin/{$script}", "{$dir}/bin/{$script}");
-            \chmod("{$dir}/bin/{$script}", 0o755);
+            \symlink((string) \readlink("{$this->fixture->main}/bin/{$script}"), "{$dir}/bin/{$script}");
         }
 
         $run = $this->fixture->run($dir, ['ALZ_ADMIN' => $this->fixture->adminMain()], 'bin/supabase-pair', 'checkout');

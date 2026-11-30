@@ -120,9 +120,12 @@ final readonly class WorktreeDbFixture
 
         $repo = \dirname(__DIR__, 4);
 
-        foreach (['Makefile', 'bin/worktree-db', 'bin/supabase-pair', 'bin/stack', 'bin/install-env', 'bin/install-git-hooks', 'database/baseline/versions.env'] as $file) {
+        foreach (['Makefile', 'database/baseline/versions.env'] as $file) {
             \copy("{$repo}/{$file}", "{$this->main}/{$file}");
-            \chmod("{$this->main}/{$file}", (int) \fileperms("{$repo}/{$file}") & 0o777);
+        }
+
+        foreach (['worktree-db', 'supabase-pair', 'stack', 'install-env', 'install-git-hooks'] as $script) {
+            WarmExecutables::link((string) \file_get_contents("{$repo}/bin/{$script}"), "{$this->main}/bin/{$script}", (int) \fileperms("{$repo}/bin/{$script}") & 0o777);
         }
 
         $this->script("{$this->main}/bin/changed-tests", self::CHANGED_TESTS);
@@ -296,8 +299,7 @@ final readonly class WorktreeDbFixture
 
     private function script(string $path, string $contents): void
     {
-        \file_put_contents($path, $contents);
-        \chmod($path, 0o755);
+        WarmExecutables::link($contents, $path);
     }
 
     private function git(string $cwd, string ...$arguments): void
