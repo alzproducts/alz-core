@@ -40,7 +40,7 @@ This runs a preflight and two steps in sequence:
 
 **`make supabase-start` runs this same reset whenever it starts a stopped stack**; on a running stack it resets nothing. A failed start-triggered reset fails `make supabase-start`; recover with `make db-reset-full`.
 
-**In a paired git worktree (`make pair`), `make db-reset-full` resets the paired alz-admin worktree's Supabase stack**, never alz-admin main's. It needs that stack running (`make supabase-start`). Every step resolves the paired stack through `bin/supabase-pair`, and the preflight and step 2 also run through `bin/worktree-db --destructive`; both refuse the main stack's ports 54321/54322 and its committed `project_id`. A running dev stack is recreated afterwards.
+**In a paired git worktree (`make pair`), `make db-reset-full` resets the paired alz-admin worktree's stack**, never alz-admin main's; it needs that stack running (`make supabase-start`).
 
 **In an unpaired git worktree, `make db-reset-full` resets only the worktree's own compose Postgres**, never the shared Supabase. It needs that Postgres up (`make db-up` or `make serve`). The preflight and step 2 run through `bin/worktree-db --destructive`, which refuses any connection but that Postgres. Step 1 is `bin/stack db-reset`, which recreates the Postgres empty, re-applies the auth and Realtime schemas, and recreates a running app and worker. Nothing is wiped through `db:wipe`, which would leave the `shopwired` and other app schemas behind.
 
