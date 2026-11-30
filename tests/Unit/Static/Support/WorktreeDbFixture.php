@@ -7,7 +7,7 @@ namespace Tests\Unit\Static\Support;
 use Symfony\Component\Process\Process;
 
 /**
- * A main checkout and a linked worktree holding the real Makefile, bin/worktree-db and bin/stack, run under `env -i` with a
+ * A main checkout and a linked worktree holding the real Makefile, bin/worktree-db, bin/stack and its Supabase pin file, run under `env -i` with a
  * stub-only PATH: `docker` answers for the worktree's Postgres while it is up, and `php` logs the connection Laravel would
  * build (a process-env key, even blank, over the checkout's .env). Every .env names the main database, 127.0.0.1:54322.
  * `composer`, `pnpm` and `psql` log to tool-calls; bin/install-git-hooks is the real one, writing the fixture's own hooks.
@@ -79,7 +79,7 @@ final readonly class WorktreeDbFixture
         $this->worktree = "{$this->root}/wt";
         $this->stubs = "{$this->root}/bin";
 
-        foreach (['bin', 'home', 'main/bin'] as $dir) {
+        foreach (['bin', 'home', 'main/bin', 'main/database/baseline'] as $dir) {
             \mkdir("{$this->root}/{$dir}", 0o700, true);
         }
 
@@ -89,14 +89,14 @@ final readonly class WorktreeDbFixture
 
         $repo = \dirname(__DIR__, 4);
 
-        foreach (['Makefile', 'bin/worktree-db', 'bin/stack', 'bin/install-env', 'bin/install-git-hooks'] as $file) {
+        foreach (['Makefile', 'bin/worktree-db', 'bin/stack', 'bin/install-env', 'bin/install-git-hooks', 'database/baseline/versions.env'] as $file) {
             \copy("{$repo}/{$file}", "{$this->main}/{$file}");
             \chmod("{$this->main}/{$file}", (int) \fileperms("{$repo}/{$file}") & 0o777);
         }
 
         $this->script("{$this->main}/bin/changed-tests", self::CHANGED_TESTS);
         $this->git($this->main, 'init', '-q');
-        $this->git($this->main, 'add', 'Makefile', 'bin');
+        $this->git($this->main, 'add', 'Makefile', 'bin', 'database');
         $this->git($this->main, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
         $this->git($this->main, 'worktree', 'add', '-q', $this->worktree, '-b', 'wt');
 
