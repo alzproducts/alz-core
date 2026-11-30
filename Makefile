@@ -407,10 +407,10 @@ redis-recreate: ## Recreate Redis container (fixes dropped host-port bindings)
 	docker compose up -d --force-recreate redis
 
 # Development Tools
-serve: ## Bring this worktree's stack up (app, Horizon worker, Redis, own Postgres) and print its port
+serve: ## Bring this worktree's stack up (app, Horizon worker, Redis; own Postgres, or the paired Supabase once make pair) and print its port
 	bin/stack up
 
-db-up: ## Start only this worktree's Postgres and migrate it (host Pest, migrate, seed)
+db-up: ## Start only this unpaired worktree's Postgres and migrate it (host Pest, migrate, seed); refused once paired
 	bin/stack db-up
 
 stack-down: ## Take this worktree's stack down (containers, volumes, network, images)
