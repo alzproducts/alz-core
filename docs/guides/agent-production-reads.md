@@ -1,23 +1,23 @@
 # Agent production reads
 
-Agents read production through `bin/agent-db` as the Postgres role `agent_readonly`. The role's grants are the boundary: `USAGE` on the allowlisted schemas and column-level `SELECT` on the columns in `database/agent-read/read-allowlist.php`, nothing else. Its `default_transaction_read_only` and `statement_timeout` are session defaults only, which the role can `SET` back, and `pgaudit.log = 'read'` logs every query it runs.
+Agents read production through `bin/agent-db` as the Postgres role `agent_readonly`. The role's grants are the boundary: `USAGE` on the allowlisted schemas and column-level `SELECT` on the columns `database/agent-read/grants.sql` lists, nothing else. Its `default_transaction_read_only` and `statement_timeout` are session defaults only, which the role can `SET` back: `default_transaction_read_only` is not a security boundary. `pgaudit.log = 'read'` logs every query the role runs, and only a superuser can change it.
 
 ## How it is kept
 
 - A migration creates the role `NOLOGIN`. It never grants anything.
-- `AgentReadGrantSync` runs after every forward `migrate`, including a run with nothing pending: locally, in CI, in verify and on deploy. It revokes everything the role holds and grants exactly the Read allowlist. A view a later migration drops and recreates gets its grants back on the same run, and a grant made by hand is undone on the next deploy.
-- A new table or column stays unreadable until it is added to the allowlist. Every grant names its columns, so `SELECT *` fails on every relation.
-- `AgentReadAllowlistRules` refuses an allowlist that names:
-  - a relation outside the nine business schemas;
-  - a column whose name marks a person's identifier, customer-written free text, a staff identifier or a secret;
-  - a `json`/`jsonb` column missing from `database/agent-read/json-exceptions.php`.
-  
-  The JSON exception list may name no order, customer, basket, contact or call relation. A refused allowlist fails the migrate.
-- `database/agent-read/privilege-audit.sql`, run as the role, lists every privilege it can use beyond the allowlist and the PUBLIC set accepted for every role (`CONNECT` and `TEMPORARY` on the database, `USAGE` on `public`, catalog reads). It reports PUBLIC grants too. No rows means clean. CI runs it on the Supabase baseline, and the human step below runs it in production.
+- `database/agent-read/grants.sql` is the Read allowlist. A listener runs it after every forward `migrate`, including a run with nothing pending: locally, in CI, in verify and on deploy. The file revokes everything the role holds, then grants exactly what it lists. A view a later migration drops and recreates gets its grants back on the same run, and a grant made by hand is undone on the next deploy.
+- A new table or column stays unreadable until `grants.sql` lists it. Every grant names its columns, so `SELECT *` fails on every relation.
+- `database/agent-read/privilege-audit.sql`, run as the role, lists every privilege it can use beyond its own grants and the PUBLIC set accepted for every role (`CONNECT` and `TEMPORARY` on the database, `USAGE` on `public`, catalog reads): any role attribute or membership, any write or `CREATE`, any read reached through PUBLIC, and any executable `SECURITY DEFINER` function. No rows means clean. CI runs it as the role after migrating and fails on any row, and the human step below runs it in production.
 
 ## Changing the allowlist
 
-Edit `database/agent-read/read-allowlist.php` (and `json-exceptions.php` for product JSON). No migration is needed: the next `migrate` applies it, and `AgentReadPrivilegesTest` fails until the role's effective privileges match. Leave out every column that identifies a person or their parcel (names, emails, phones, street, town, postcode, IP addresses, ad click IDs, tracking numbers, date of birth, user agent), every customer-written free-text column, and every secret or token. Keep opaque keys (order reference, external IDs, `customer_id`) and system-written error text.
+Edit `database/agent-read/grants.sql`. No migration is needed: the next `migrate` applies it. PR review is the check on what it lists:
+
+- Name every column; never grant `SELECT` on a whole table or on all tables in a schema.
+- Only the nine business schemas: `catalog`, `linnworks`, `shopwired`, `operations`, `reviews_io`, `marketing`, `checkout`, `customer_service` and `quickbooks`.
+- Leave out every column that identifies a person or their parcel (names, emails, phones, street, town, postcode, IP addresses, ad click IDs, tracking numbers, date of birth, user agent, company names on orders and customers, staff identifiers such as `added_by` and `updated_by`), every customer-written free-text column, and every secret or token.
+- Grant `json`/`jsonb` columns only in the file's Product JSON block, which names no order, customer, basket, contact or call relation.
+- Keep opaque keys (order reference, external IDs, `customer_id`), supplier business names and system-written error text.
 
 ## One-time production set-up (human)
 

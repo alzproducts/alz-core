@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-use App\Infrastructure\Database\AgentRead\AgentReadGrantSync;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Creates the Agent database login without LOGIN: a human enables login and sets its password in production
- * (docs/guides/agent-production-reads.md). Its grants come from AgentReadGrantSync after every migrate, never from here.
+ * (docs/guides/agent-production-reads.md). Its grants come from database/agent-read/grants.sql, run after every
+ * migrate, never from here.
  *
  * Re-runnable. Forward-only.
  */
 return new class extends Migration {
     public function up(): void
     {
-        $role = AgentReadGrantSync::ROLE;
+        $role = 'agent_readonly';
 
         // intentional: an existing role is left as it is, so a re-run never undoes the human's LOGIN step.
         DB::statement(<<<SQL

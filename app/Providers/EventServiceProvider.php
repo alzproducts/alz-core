@@ -11,7 +11,7 @@ use App\Domain\ContactSubmission\Events\ContactFormProcessingFailedEvent;
 use App\Domain\Inventory\Events\VariantSkusGeneratedEvent;
 use App\Domain\Notifications\Events\AdminAlertEvent;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
-use App\Infrastructure\Database\AgentRead\Listeners\SyncAgentReadGrantsListener;
+use App\Infrastructure\Database\AgentRead\Listeners\RunAgentReadGrantsListener;
 use App\Infrastructure\Linnworks\Listeners\UpdateLinnworksSellingPriceEpsListener;
 use App\Infrastructure\Notifications\Listeners\AdminAlertSlackListener;
 use App\Infrastructure\Notifications\Listeners\ContactFormFailedSlackListener;
@@ -21,7 +21,6 @@ use App\Infrastructure\Notifications\Listeners\ManagerAlertSlackListener;
 use App\Infrastructure\Notifications\Listeners\ProductPricingUpdatedSlackListener;
 use App\Infrastructure\Notifications\Listeners\VariantSkusGeneratedSlackListener;
 use App\Infrastructure\Operations\Listeners\RecordPricePeriodListener;
-use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\NoPendingMigrations;
 use Illuminate\Log\Logger;
@@ -70,7 +69,7 @@ final class EventServiceProvider extends ServiceProvider
 
     private function registerMigrationListeners(): void
     {
-        Event::listen([CommandStarting::class, MigrationsEnded::class, NoPendingMigrations::class], SyncAgentReadGrantsListener::class);
+        Event::listen([MigrationsEnded::class, NoPendingMigrations::class], RunAgentReadGrantsListener::class);
     }
 
     private function registerLogFlushListeners(): void
