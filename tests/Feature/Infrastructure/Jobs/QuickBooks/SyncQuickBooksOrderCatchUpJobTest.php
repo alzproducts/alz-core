@@ -71,6 +71,9 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
 
     private const string RECENT = '2031-07-15 10:00:00+00';
 
+    /** intentional: the job's and this test's runs are on the 2031 clock; other writers of the table stamp the real one. */
+    private const string OWN_RUNS_FROM = '2031-01-01 00:00:00+00';
+
     /** @var list<int> the fixture's candidates, by reference */
     private const array CANDIDATES = [890000001, 890000002, 890000003];
 
@@ -127,7 +130,7 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         self::assertCount(1, $chunks);
         self::assertSame(self::CANDIDATES, $chunks[0]->run->chunk->references);
         self::assertSame([OrderSyncTrigger::Schedule, false, self::REALM, 1], [$chunks[0]->run->chunk->trigger, $chunks[0]->run->chunk->forceRetry, $chunks[0]->run->chunk->realmId, $chunks[0]->run->attempt]);
-        self::assertSame($this->runRow()->id, $chunks[0]->run->chunk->runId);
+        self::assertSame([$chunks[0]->run->chunk->runId], $this->ownRunIds());
     }
 
     #[Test]
@@ -153,7 +156,7 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         $this->handle();
         self::assertFalse($this->work($this->chunkJobs()[0])->hasFailed());
 
-        $runId = $this->runRow()->id;
+        $runId = $this->chunkJobs()[0]->run->chunk->runId;
         self::assertSame(
             [['trigger' => 'schedule', 'run_id' => $runId]],
             DB::table('quickbooks.order_sync_errors')->get(['trigger', 'run_id'])->map(static fn(object $row): array => (array) $row)->all(),
@@ -183,7 +186,7 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         $this->insertFixture();
         $seen = [];
         $this->dispatchThrough(function (QueuedOrderSyncDispatcher $real, OrderChunkRunDTO $run) use (&$seen): void {
-            $row = $this->runRow();
+            $row = $this->runRow($run->chunk->runId);
             $seen[] = [$row->trigger, $row->status, $row->candidate_count, $row->started_at];
             $real->dispatchChunk($run);
         });
@@ -211,11 +214,11 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
 
         $this->work($chunks[0]);
         self::assertSame(['running', false, 1], $this->runState());
-        self::assertNotNull($this->runRow()->started_at);
+        self::assertNotNull($this->runRow($chunks[0]->run->chunk->runId)->started_at);
 
         $this->work($chunks[1]);
         self::assertSame(['completed', true, 0], $this->runState());
-        self::assertSame(\count($references), $this->runRow()->synced);
+        self::assertSame(\count($references), $this->runRow($chunks[0]->run->chunk->runId)->synced);
     }
 
     #[Test]
@@ -253,6 +256,32 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         $this->assertNothingRun('info', 'Skipped QuickBooks order catch-up sync', CatchUpOrderSyncResult::SKIPPED_NO_CANDIDATES);
     }
 
+    #[Test]
+    public function a_run_row_committed_by_another_session_leaves_the_dispatched_run_readable(): void
+    {
+        $this->connect();
+        $this->insertFixture();
+        $this->commitForeignRun();
+
+        $this->handle();
+
+        $runId = $this->chunkJobs()[0]->run->chunk->runId;
+        self::assertSame(['queued', false, 1], $this->runState());
+        self::assertSame(\count(self::CANDIDATES), $this->runRow($runId)->candidate_count);
+        self::assertSame([$runId], $this->ownRunIds());
+    }
+
+    #[Test]
+    public function a_run_row_committed_by_another_session_does_not_count_as_a_run_by_a_refused_job(): void
+    {
+        $this->insertFixture();
+        $this->commitForeignRun();
+
+        $this->handle();
+
+        $this->assertNothingRun('error', 'Refused QuickBooks order catch-up sync', CatchUpOrderSyncResult::REFUSED_NO_CONNECTION);
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */
@@ -273,7 +302,7 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         $this->handle();
 
         self::assertSame([], $this->chunkJobs());
-        self::assertSame([$runId], DB::table('quickbooks.order_sync_runs')->pluck('id')->all());
+        self::assertSame([$runId], $this->ownRunIds());
         $this->assertLogged('info', 'Skipped QuickBooks order catch-up sync', CatchUpOrderSyncResult::SKIPPED_PREVIOUS_RUN_OPEN);
     }
 
@@ -297,7 +326,7 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         $this->handle();
 
         self::assertSame(self::CANDIDATES, $this->chunkJobs()[0]->run->chunk->references);
-        self::assertSame(2, DB::table('quickbooks.order_sync_runs')->count());
+        self::assertSame([$runId, $this->chunkJobs()[0]->run->chunk->runId], $this->ownRunIds());
         self::assertNotSame($runId, $this->chunkJobs()[0]->run->chunk->runId);
     }
 
@@ -361,6 +390,27 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         $this->handle();
 
         $this->assertNothingRun('error', 'Refused QuickBooks order catch-up sync', $reason);
+    }
+
+    /**
+     * intentional: its own session autocommits, so this test's transaction sees the row and its rollback keeps it.
+     */
+    private function commitForeignRun(): void
+    {
+        \config(['database.connections.foreign_session' => \config('database.connections.' . DB::getDefaultConnection())]);
+        $session = DB::connection('foreign_session');
+        $runId = (string) Str::uuid();
+        $this->beforeApplicationDestroyed(static function () use ($session, $runId): void {
+            $session->table('quickbooks.order_sync_runs')->where('id', $runId)->delete();
+            $session->disconnect();
+        });
+        $session->table('quickbooks.order_sync_runs')->insert([
+            'id' => $runId,
+            'trigger' => OrderSyncTrigger::Schedule->value,
+            'force_retry' => false,
+            'candidate_count' => 99,
+            'requested_at' => '2026-01-01 00:00:00+00',
+        ]);
     }
 
     private function insertFixture(): void
@@ -463,21 +513,29 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
     }
 
     /**
-     * @return array{string, bool, int} status, whether finished, open jobs
+     * @return array{string, bool, int} the dispatched run's status, whether finished, open jobs
      */
     private function runState(): array
     {
-        $run = $this->runRow();
+        $run = $this->runRow($this->chunkJobs()[0]->run->chunk->runId);
 
         return [$run->status, $run->finished_at !== null, $run->open_jobs];
     }
 
-    private function runRow(): stdClass
+    private function runRow(string $runId): stdClass
     {
-        $run = DB::table('quickbooks.order_sync_runs')->sole();
+        $run = DB::table('quickbooks.order_sync_runs')->where('id', $runId)->sole();
         self::assertInstanceOf(stdClass::class, $run);
 
         return $run;
+    }
+
+    /**
+     * @return array<mixed> ids of the runs requested on this test's clock, oldest first
+     */
+    private function ownRunIds(): array
+    {
+        return DB::table('quickbooks.order_sync_runs')->where('requested_at', '>=', self::OWN_RUNS_FROM)->orderBy('requested_at')->pluck('id')->all();
     }
 
     /**
@@ -486,7 +544,7 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
     private function assertNothingRun(string $level, string $message, string $reason): array
     {
         self::assertSame([], $this->chunkJobs());
-        self::assertSame(0, DB::table('quickbooks.order_sync_runs')->count());
+        self::assertSame([], $this->ownRunIds());
 
         return $this->assertLogged($level, $message, $reason);
     }
