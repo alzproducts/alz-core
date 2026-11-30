@@ -377,7 +377,7 @@ final class StackScriptTest extends TestCase
         $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
 
         $process = new Process(
-            [\dirname(__DIR__, 3) . '/bin/stack', 'curl', 'POST', '/api/thing'],
+            [$this->run->script, 'curl', 'POST', '/api/thing'],
             $this->run->repo,
             ['PATH' => "{$this->run->root}/bin:" . \getenv('PATH'), 'ALZ_STACK_PORT' => false, ...GitHooksInstalledCheck::cleanGitEnv()],
             '{"a":1}',
@@ -434,7 +434,42 @@ final class StackScriptTest extends TestCase
         );
         $process->run();
 
-        $this->assertRefusal($process, 64, 'run from inside the worktree');
+        $this->assertRefusal($process, 64, 'run from inside the worktree (cwd is not a git work tree)');
+    }
+
+    #[Test]
+    public function down_refuses_a_cwd_in_another_git_work_tree_without_calling_docker(): void
+    {
+        $other = "{$this->run->root}/other";
+        \mkdir($other, 0o700);
+        (new Process(['git', 'init', '-q'], $other, GitHooksInstalledCheck::cleanGitEnv()))->mustRun();
+
+        $down = new Process(
+            [$this->run->script, 'down'],
+            $other,
+            ['PATH' => "{$this->run->root}/bin:" . \getenv('PATH'), ...GitHooksInstalledCheck::cleanGitEnv()],
+        );
+        $down->run();
+
+        $this->assertRefusal($down, 64, "run from inside the worktree that holds this script (script: {$this->run->script}, cwd work tree: {$other})");
+        $this->assertSame('', $this->run->calls());
+    }
+
+    #[Test]
+    public function a_cwd_below_its_own_work_tree_root_resolves_the_same_project_name(): void
+    {
+        $subdirectory = "{$this->run->repo}/storage/logs";
+        \mkdir($subdirectory, 0o700, true);
+
+        $down = new Process(
+            ['../../bin/stack', 'down'],
+            $subdirectory,
+            ['PATH' => "{$this->run->root}/bin:" . \getenv('PATH'), ...GitHooksInstalledCheck::cleanGitEnv()],
+        );
+        $down->run();
+
+        $this->assertSame(0, $down->getExitCode(), $down->getErrorOutput());
+        $this->assertSame("down ok project={$this->run->project}\n", $down->getOutput());
     }
 
     #[Test]

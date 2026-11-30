@@ -7,8 +7,8 @@ namespace Tests\Unit\Static\Support;
 use Symfony\Component\Process\Process;
 
 /**
- * The real bin/stack against a fixture git worktree, with `docker` and `curl` stubs first on PATH that record each call
- * and keep the stack's labelled resources as files, one directory per kind.
+ * A copy of the real bin/stack inside a fixture git worktree, with `docker` and `curl` stubs first on PATH that record
+ * each call and keep the stack's labelled resources as files, one directory per kind.
  */
 final readonly class StackStubRun
 {
@@ -115,6 +115,8 @@ final readonly class StackStubRun
 
     public string $repo;
 
+    public string $script;
+
     public string $project;
 
     public function __construct()
@@ -123,6 +125,7 @@ final readonly class StackStubRun
         \mkdir($root, 0o700, true);
         $this->root = (string) \realpath($root);
         $this->repo = "{$this->root}/repo";
+        $this->script = "{$this->repo}/bin/stack";
         $this->project = 'alz-dev-repo-' . \mb_substr(\hash('sha256', $this->repo), 0, 8);
 
         foreach (['bin', 'repo', 'knobs', ...\array_map(static fn(string $kind): string => "resources/{$kind}", self::KINDS)] as $dir) {
@@ -135,6 +138,9 @@ final readonly class StackStubRun
         }
 
         (new Process(['git', 'init', '-q'], $this->repo, GitHooksInstalledCheck::cleanGitEnv()))->mustRun();
+        \mkdir("{$this->repo}/bin", 0o700, true);
+        \copy(\dirname(__DIR__, 4) . '/bin/stack', $this->script);
+        \chmod($this->script, 0o755);
         $this->write('vendor/autoload.php', "<?php\n");
         $this->write('database/baseline/versions.env', "SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\n");
         $this->write('package-lock.json', '{"packages": {"node_modules/chokidar": {"version": "' . self::CHOKIDAR . '"}}}');
@@ -204,7 +210,7 @@ final readonly class StackStubRun
     public function stack(array $env, string ...$arguments): Process
     {
         $process = new Process(
-            [\dirname(__DIR__, 4) . '/bin/stack', ...\array_values($arguments)],
+            [$this->script, ...\array_values($arguments)],
             $this->repo,
             ['PATH' => "{$this->root}/bin:" . \getenv('PATH'), 'ALZ_STACK_PORT' => false, ...GitHooksInstalledCheck::cleanGitEnv(), ...$env],
         );

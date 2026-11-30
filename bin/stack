@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The worktree's local dev stack: app, Horizon worker, Redis and its own seeded Postgres, from the prod runtime image.
-# Usage: bin/stack <up|down|port|logs|curl> [args]   (cwd = anywhere in the worktree)
+# Usage: bin/stack <up|down|port|logs|curl> [args]   (cwd = anywhere in the script's own worktree)
 # Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
 # intentional: SC2016 — single-quoted strings are shell run inside the container; SC2086 — id lists split on purpose.
 # shellcheck disable=SC2016,SC2086
@@ -31,6 +31,7 @@ EOF
 
 REPO="$(git rev-parse --show-toplevel 2>/dev/null)" || die 64 "run from inside the worktree (cwd is not a git work tree)"
 REPO="$(cd "$REPO" && pwd -P)"
+[ "$(dirname "$0")/.." -ef "$REPO" ] || die 64 "run from inside the worktree that holds this script (script: $0, cwd work tree: $REPO)"
 PROJECT="alz-dev-$(basename "$REPO" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-\n' '-')-$(printf '%s' "$REPO" | shasum -a 256 | cut -c1-8)"
 STATE="$REPO/tmp/stack"
 COMPOSE_ENV="$STATE/compose.env"
