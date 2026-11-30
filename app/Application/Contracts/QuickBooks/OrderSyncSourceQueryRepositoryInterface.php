@@ -48,7 +48,7 @@ interface OrderSyncSourceQueryRepositoryInterface
 
     /**
      * Orders not cancelled, placed in the window, with no sync row for the realm, a row neither `synced` nor
-     * `failed`, or a `failed` `item_missing` row placed from the window's `$itemMissingSince`.
+     * `failed`, or a `failed` `item_missing` row.
      *
      * @return list<int> distinct, ascending
      *

@@ -8,7 +8,8 @@ use App\Domain\Exceptions\InvalidConfigurationException;
 
 /**
  * Secret credentials whose presence switches an integration on: all set binds the real client,
- * any blank binds a stand-in outside production. See docs/adr/0015-blank-credentials-switch-integrations-off.md.
+ * any blank switches it off outside production, for those in ALL by binding a stand-in.
+ * See docs/adr/0015-blank-credentials-switch-integrations-off.md.
  */
 final class IntegrationCredentials
 {
@@ -33,6 +34,14 @@ final class IntegrationCredentials
     ];
 
     public const array ALL = [...self::HELPSCOUT, ...self::SLACK, ...self::GOOGLE_ADS, ...self::BING_ADS];
+
+    /**
+     * intentional: not in ALL, as QuickBooks has no stand-in and production boots without it. Its catch-up job
+     * reads this to skip outside production.
+     */
+    public const array QUICKBOOKS = [
+        'quickbooks.client_secret' => 'QuickBooks client secret (QUICKBOOKS_CLIENT_SECRET)',
+    ];
 
     /**
      * Whether every credential is set. A blank one in production throws instead, because the boot

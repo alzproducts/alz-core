@@ -52,8 +52,6 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
 
     private ?DateTimeImmutable $floor;
 
-    private ?DateTimeImmutable $scheduleFrom;
-
     private ?InvalidConfigurationException $settingsThrow = null;
 
     private ?OrderSyncRunDTO $latest = null;
@@ -80,7 +78,6 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
         parent::setUp();
 
         $this->floor = new DateTimeImmutable('2031-07-01');
-        $this->scheduleFrom = new DateTimeImmutable('2031-07-11');
         $this->candidates = [101, 102, 103];
         $this->tokens = $this->createStub(QuickBooksTokenService::class);
         $this->tokens->method('accessToken')->willReturn(new ApiKeyToken('test-access-token'));
@@ -112,51 +109,35 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function the_window_runs_from_the_start_date_to_one_hour_before_the_handle_retaking_item_misses_for_48_hours(): void
+    public function the_window_runs_from_48_hours_to_one_hour_before_the_handle(): void
     {
         $this->execute();
 
         self::assertEquals(new CatchUpCandidateWindowDTO(
             self::REALM,
-            new DateTimeImmutable('2031-07-10T23:00:00+00:00'),
-            new DateTimeImmutable('2031-07-15T11:00:00+00:00'),
             new DateTimeImmutable('2031-07-13T12:00:00+00:00'),
+            new DateTimeImmutable('2031-07-15T11:00:00+00:00'),
         ), $this->window);
     }
 
     /**
-     * @return iterable<string, array{string, string, string}>
+     * @return iterable<string, array{string, string}>
      */
-    public static function startDates(): iterable
+    public static function windowStarts(): iterable
     {
-        yield 'schedule start after the floor' => ['2031-07-01', '2031-07-11', '2031-07-10T23:00:00+00:00'];
-        yield 'floor after the schedule start' => ['2031-07-12', '2031-07-02', '2031-07-11T23:00:00+00:00'];
-        yield 'both on one day' => ['2031-01-05', '2031-01-05', '2031-01-05T00:00:00+00:00'];
+        yield 'floor day starting before the last 48 hours' => ['2031-07-13', '2031-07-13T12:00:00+00:00'];
+        yield 'floor day starting inside the last 48 hours, at London midnight' => ['2031-07-14', '2031-07-13T23:00:00+00:00'];
     }
 
     #[Test]
-    #[DataProvider('startDates')]
-    public function the_start_date_is_the_later_of_the_floor_and_the_schedule_start_from_london_midnight(string $floor, string $scheduleFrom, string $start): void
+    #[DataProvider('windowStarts')]
+    public function the_window_start_is_the_later_of_the_floor_and_48_hours_before(string $floor, string $start): void
     {
         $this->floor = new DateTimeImmutable($floor);
-        $this->scheduleFrom = new DateTimeImmutable($scheduleFrom);
 
         $this->execute();
 
         self::assertEquals(new DateTimeImmutable($start), $this->window?->from);
-    }
-
-    #[Test]
-    public function an_unset_schedule_start_skips_at_info_before_anything_else_is_read(): void
-    {
-        $this->scheduleFrom = null;
-        $this->floor = null;
-
-        $result = $this->execute();
-
-        self::assertEquals(CatchUpOrderSyncResult::skipped(CatchUpOrderSyncResult::SKIPPED_SWITCHED_OFF), $result);
-        $this->assertNothingWritten(['info', 'info'], 'switched_off');
-        self::assertNull($this->window);
     }
 
     #[Test]
@@ -217,7 +198,6 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
      */
     public static function settingsRefusals(): iterable
     {
-        yield 'malformed schedule start' => [CatchUpOrderSyncResult::REFUSED_SCHEDULE_FROM_MALFORMED];
         yield 'malformed floor' => [CatchUpOrderSyncResult::REFUSED_FLOOR_MALFORMED];
         yield 'unset floor' => [CatchUpOrderSyncResult::REFUSED_FLOOR_UNSET];
     }
@@ -227,7 +207,6 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
     public function a_settings_refusal_logs_at_error_and_writes_no_run(string $reason): void
     {
         match ($reason) {
-            CatchUpOrderSyncResult::REFUSED_SCHEDULE_FROM_MALFORMED => $this->settingsThrow = new InvalidConfigurationException('QUICKBOOKS_ORDER_SYNC_SCHEDULE_FROM', 'Expected YYYY-MM-DD'),
             CatchUpOrderSyncResult::REFUSED_FLOOR_MALFORMED => $this->settingsThrow = new InvalidConfigurationException('QUICKBOOKS_BACKFILL_FLOOR_DATE', 'Expected YYYY-MM-DD'),
             default => $this->floor = null,
         };
@@ -353,7 +332,6 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
     private function useCase(): RunCatchUpOrderSyncUseCase
     {
         $settings = $this->createStub(OrderSyncSettingsInterface::class);
-        $settings->method('scheduleFrom')->willReturnCallback(fn(): ?DateTimeImmutable => $this->setting('QUICKBOOKS_ORDER_SYNC_SCHEDULE_FROM', $this->scheduleFrom));
         $settings->method('backfillFloor')->willReturnCallback(fn(): ?DateTimeImmutable => $this->setting('QUICKBOOKS_BACKFILL_FLOOR_DATE', $this->floor));
 
         $runHistory = $this->createStub(OrderSyncRunQueryRepositoryInterface::class);
