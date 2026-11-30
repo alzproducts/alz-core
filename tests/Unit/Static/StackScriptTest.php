@@ -800,6 +800,16 @@ final class StackScriptTest extends TestCase
     }
 
     #[Test]
+    public function db_up_refuses_in_a_main_checkout_paired_through_alz_admin_and_names_unsetting_it(): void
+    {
+        $this->run->pair();
+        $this->run->knob('is-worktree', '0');
+
+        $this->assertRefusedBeforeBuild($this->run->stack(['ALZ_ADMIN' => '/stub/alz-admin'], 'db-up'), 75, 'this checkout is paired, so its database is the paired stack\'s; unset ALZ_ADMIN to use its own Postgres');
+        $this->assertSame([], $this->containers());
+    }
+
+    #[Test]
     public function status_exits_0_with_app_containers_1_without_and_69_when_docker_cannot_be_read(): void
     {
         $down = $this->run->stack([], 'status');

@@ -53,7 +53,12 @@ committed_project_id() {
 
 # identity_project_id <checkout>: SUPABASE_PROJECT_ID in its supabase/.env, the stack identity ADM-96 writes.
 identity_project_id() {
-    [ -f "$1/supabase/.env" ] || return 1
+    env_project_id "$1/supabase/.env"
+}
+
+# env_project_id <file>: the last SUPABASE_PROJECT_ID the dotenv file sets; fails when it sets none.
+env_project_id() {
+    [ -f "$1" ] || return 1
     awk '
         {
             line = $0
@@ -65,7 +70,7 @@ identity_project_id() {
             gsub(/^["\047]|["\047]$/, "", line)
             val = line
         }
-        END { if (val == "") exit 1; print val }' "$1/supabase/.env"
+        END { if (val == "") exit 1; print val }' "$1"
 }
 
 is_git_main() {
@@ -96,7 +101,7 @@ EOF
 
 # checkout_dir: the paired alz-admin checkout, re-checked on every call; never $ALZ_ADMIN in a worktree.
 checkout_dir() {
-    local dir
+    local dir own other file
     if in_worktree; then
         [ -f "$PAIR_FILE" ] ||
             die 78 "this worktree is not paired with an alz-admin worktree; run make pair WITH=<alz-admin worktree>"
@@ -105,8 +110,13 @@ checkout_dir() {
             die 78 "the paired path in tmp/alz-admin-pair ($(head -1 "$PAIR_FILE")) is not a directory; run make unpair"
         check_admin "$dir" '; run make unpair'
         # intentional: on every verb, run and status included, so no CLI call resolves the committed (main) identity.
-        [ -n "$(identity_project_id "$dir")" ] ||
+        own="$(identity_project_id "$dir")" ||
             die 78 "$dir/supabase/.env sets no SUPABASE_PROJECT_ID; set the worktree up with its own stack (ADM-96)"
+        for file in .env .env.local; do
+            other="$(env_project_id "$dir/$file")" || continue
+            [ "$other" = "$own" ] ||
+                die 78 "$dir/$file sets SUPABASE_PROJECT_ID=$other, not the stack identity $own in supabase/.env; remove it or make it match"
+        done
     else
         [ -n "${ALZ_ADMIN:-}" ] ||
             die 78 'the main checkout pairs through ALZ_ADMIN, which is not set; export ALZ_ADMIN=<alz-admin main checkout>'

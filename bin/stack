@@ -602,8 +602,11 @@ cmd_db_up() {
     [ -f "$REPO/vendor/autoload.php" ] || die 75 "no vendor/autoload.php in this worktree; run make install first"
     command -v php >/dev/null 2>&1 || die 75 "db-up migrates from the host and needs php"
     pick_mode
-    [ "$MODE" = default ] ||
-        die 75 "this checkout is paired, so its database is the paired stack's; run make unpair to use its own Postgres"
+    if [ "$MODE" = paired ]; then
+        local how='run make unpair'
+        [ "$("$REPO/bin/worktree-db" --is-worktree)" = 1 ] || how='unset ALZ_ADMIN'
+        die 75 "this checkout is paired, so its database is the paired stack's; $how to use its own Postgres"
+    fi
     if ! db_ready >/dev/null; then
         [ -f "$COMPOSE_ENV" ] || write_env
         echo "bin/stack: starting $PROJECT's Postgres only (pgsql, ${DB_ONESHOTS// /, })" >&2

@@ -169,6 +169,44 @@ final class SupabasePairResolverTest extends TestCase
         $this->assertSame('', $run->getOutput());
     }
 
+    #[Test]
+    #[DataProvider('rootEnvFiles')]
+    public function a_worktree_refuses_a_paired_checkout_whose_root_env_names_another_project(string $file): void
+    {
+        $this->fixture->pair();
+        \file_put_contents($this->fixture->adminWorktree() . "/{$file}", "SUPABASE_PROJECT_ID=not-this-stack\n");
+        $this->fixture->stack(40021, 40022, self::OWN);
+
+        $run = $this->pairScript($this->fixture->worktree, [], 'env');
+
+        $this->assertSame(78, $run->getExitCode());
+        $this->assertStringContainsString("/{$file} sets SUPABASE_PROJECT_ID=not-this-stack, not the stack identity " . self::OWN, $run->getErrorOutput());
+        $this->assertSame('', $run->getOutput());
+    }
+
+    #[Test]
+    #[DataProvider('rootEnvFiles')]
+    public function a_worktree_accepts_a_root_env_that_names_its_own_stack(string $file): void
+    {
+        $this->fixture->pair();
+        \file_put_contents($this->fixture->adminWorktree() . "/{$file}", 'SUPABASE_PROJECT_ID=' . self::OWN . "\n");
+        $this->fixture->stack(40021, 40022, self::OWN);
+
+        $run = $this->pairScript($this->fixture->worktree, [], 'env');
+
+        $this->assertSame(0, $run->getExitCode(), $run->getErrorOutput());
+        $this->assertStringContainsString('DB_PORT=40022', $run->getOutput());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function rootEnvFiles(): iterable
+    {
+        yield '.env' => ['.env'];
+        yield '.env.local' => ['.env.local'];
+    }
+
     /**
      * @return iterable<string, array{list<string>}>
      */
