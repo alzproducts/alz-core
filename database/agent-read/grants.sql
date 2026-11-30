@@ -218,8 +218,8 @@ GRANT SELECT (
     postage_cost, postage_cost_ex_tax, ship_country, bill_country, created_at, updated_at
 ) ON TABLE linnworks.orders TO agent_readonly;
 GRANT SELECT (
-    id, linnworks_purchase_id, linnworks_additional_cost_item_id, additional_cost_type_id, reference,
-    sub_total_line_cost, tax_rate, tax, currency, conversion_rate, total_line_cost, allocation_locked,
+    id, linnworks_purchase_id, linnworks_additional_cost_item_id, additional_cost_type_id, sub_total_line_cost,
+    tax_rate, tax, currency, conversion_rate, total_line_cost, allocation_locked,
     additional_cost_type_name, additional_cost_type_is_shipping_type, additional_cost_type_is_partial_allocation,
     print, allocation_method, created_at, updated_at
 ) ON TABLE linnworks.purchase_order_additional_costs TO agent_readonly;
