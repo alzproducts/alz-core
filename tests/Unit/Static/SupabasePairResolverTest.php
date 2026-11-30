@@ -169,6 +169,25 @@ final class SupabasePairResolverTest extends TestCase
         $this->assertSame('', $run->getOutput());
     }
 
+    /**
+     * @param list<string> $args
+     */
+    #[Test]
+    #[DataProvider('identityVerbs')]
+    public function a_worktree_refuses_a_paired_checkout_whose_identity_is_the_main_stacks(array $args): void
+    {
+        $this->fixture->pair();
+        \file_put_contents($this->fixture->adminWorktree() . '/supabase/.env', 'SUPABASE_PROJECT_ID=' . WorktreeDbFixture::ADMIN_COMMITTED_ID . "\n");
+        $this->fixture->stack(40021, 40022, self::OWN);
+
+        $run = $this->pairScript($this->fixture->worktree, [], ...$args);
+
+        $this->assertSame(78, $run->getExitCode());
+        $this->assertStringContainsString('supabase/.env names the committed project_id ' . WorktreeDbFixture::ADMIN_COMMITTED_ID . ", alz-admin's main stack identity", $run->getErrorOutput());
+        $this->assertSame('', $run->getOutput());
+        $this->assertSame([], $this->fixture->calls('tool-calls'));
+    }
+
     #[Test]
     #[DataProvider('rootEnvFiles')]
     public function a_worktree_refuses_a_paired_checkout_whose_root_env_names_another_project(string $file): void

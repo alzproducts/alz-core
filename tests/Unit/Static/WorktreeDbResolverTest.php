@@ -179,6 +179,10 @@ final class WorktreeDbResolverTest extends TestCase
         yield 'a portless DB_URL' => [['DB_URL' => 'postgres://postgres:postgres@127.0.0.1/postgres'], "its database port '5432' is not this worktree's Postgres"];
         yield 'a DB_URL on 54322' => [['DB_URL' => 'postgres://postgres:postgres@localhost:54322/postgres', 'DB_PORT' => (string) WorktreeDbFixture::PORT], "its database port '54322' is not this worktree's Postgres"];
         yield 'CI=true with the .env 54322' => [['CI' => 'true'], "its database port '54322' is not this worktree's Postgres"];
+        $own = WorktreeDbFixture::PORT;
+        $query = 'DB_URL sets its host or port in the query string';
+        yield 'a DB_URL whose query sets the port' => [['DB_URL' => "postgres://postgres:postgres@127.0.0.1:{$own}/postgres?sslmode=disable&port=54322"], $query];
+        yield 'a DB_URL whose query sets the host' => [['DB_URL' => "postgres://postgres:postgres@127.0.0.1:{$own}/postgres?host=10.0.0.7"], $query];
     }
 
     /**

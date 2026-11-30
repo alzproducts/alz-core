@@ -117,6 +117,7 @@ final readonly class StackStubRun
         S="$(cd "$(dirname "$0")/.." && pwd -P)"
         args="$*"; [ "$1" = -r ] && args=-r
         echo "$args | DB_HOST=${DB_HOST-unset} DB_PORT=${DB_PORT-unset} DB_URL=${DB_URL-unset} DB_PASSWORD=${DB_PASSWORD:+set}" >>"$S/php-calls"
+        echo "${APP_CONFIG_CACHE-unset} $([ -e "${APP_CONFIG_CACHE:-/nonexistent}" ] && echo exists || echo absent)" >>"$S/php-config-cache"
         [ "$(cat "$S/knobs/fail" 2>/dev/null)" = php ] && echo 'stub php error' >&2 && exit 1
         [ "$1" = -r ] && cat "$S/knobs/php-r" 2>/dev/null
         exit 0
@@ -308,6 +309,12 @@ final readonly class StackStubRun
     public function phpCalls(): string
     {
         return \is_file("{$this->root}/php-calls") ? (string) \file_get_contents("{$this->root}/php-calls") : '';
+    }
+
+    /** Per php call: the APP_CONFIG_CACHE it was handed and whether that file existed. */
+    public function phpConfigCaches(): string
+    {
+        return \is_file("{$this->root}/php-config-cache") ? (string) \file_get_contents("{$this->root}/php-config-cache") : '';
     }
 
     /** Every STACK_* key a compose call inherited from its process env, one per line. */

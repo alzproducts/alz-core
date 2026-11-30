@@ -101,7 +101,7 @@ EOF
 
 # checkout_dir: the paired alz-admin checkout, re-checked on every call; never $ALZ_ADMIN in a worktree.
 checkout_dir() {
-    local dir own other file
+    local dir own other file committed
     if in_worktree; then
         [ -f "$PAIR_FILE" ] ||
             die 78 "this worktree is not paired with an alz-admin worktree; run make pair WITH=<alz-admin worktree>"
@@ -112,6 +112,9 @@ checkout_dir() {
         # intentional: on every verb, run and status included, so no CLI call resolves the committed (main) identity.
         own="$(identity_project_id "$dir")" ||
             die 78 "$dir/supabase/.env sets no SUPABASE_PROJECT_ID; set the worktree up with its own stack (ADM-96)"
+        committed="$(committed_project_id "$dir")" || die 78 "$dir/supabase/config.toml has no project_id"
+        [ "$own" != "$committed" ] ||
+            die 78 "$dir/supabase/.env names the committed project_id $committed, alz-admin's main stack identity"
         for file in .env .env.local; do
             other="$(env_project_id "$dir/$file")" || continue
             [ "$other" = "$own" ] ||
@@ -264,8 +267,6 @@ cmd_env() {
             die 78 "the paired stack's DB_URL is on $MAIN_DB_PORT, alz-admin's main stack port; run make unpair"
         expected="$(identity_project_id "$dir")" ||
             die 78 "$dir/supabase/.env sets no SUPABASE_PROJECT_ID; set the worktree up with its own stack (ADM-96)"
-        [ "$expected" != "$committed" ] ||
-            die 78 "$dir/supabase/.env names the committed project_id $committed, alz-admin's main stack identity"
     else
         expected="$committed"
     fi

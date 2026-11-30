@@ -333,6 +333,9 @@ with_paired_db() {
         while IFS= read -r line; do
             case "$line" in DB_*) export "${line?}" ;; esac
         done <<<"$PAIRED_LINES"
+        # intentional: a cached host config would ignore the exported DB_* keys and migrate whatever it cached.
+        export APP_CONFIG_CACHE="$REPO/tmp/stack-paired-uncached-config.php"
+        rm -f "$APP_CONFIG_CACHE"
         cd "$REPO"
         "$@"
     )

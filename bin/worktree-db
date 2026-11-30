@@ -87,6 +87,8 @@ check_destructive() {
     if [ -n "$url" ]; then
         [[ "$url" =~ ^[a-z0-9+]+://([^@/]*@)?(\[[^]]*\]|[^:/?]*)(:([0-9]+))? ]] ||
             die 75 'refusing a destructive run: DB_URL is not a URL this check can read'
+        [[ "$url" != *\?* || ! "&${url#*\?}" =~ \&(host|hostaddr|port)= ]] ||
+            die 75 'refusing a destructive run: DB_URL sets its host or port in the query string; unset DB_URL'
         host="${BASH_REMATCH[2]}"
         port="${BASH_REMATCH[4]:-5432}"
     else

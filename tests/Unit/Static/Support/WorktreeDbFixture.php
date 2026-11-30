@@ -76,6 +76,9 @@ final readonly class WorktreeDbFixture
         if [ "$*" = 'supabase:start' ] && [ -d "$S/status-started" ]; then
             rm -rf "$S/status" && mv "$S/status-started" "$S/status"
         fi
+        if [ "$*" = 'exec tsx scripts/worktree-stack.ts coords' ]; then
+            printf 'DB_PORT=40022\nSUPABASE_URL=http://127.0.0.1:40021\nSUPABASE_SECRET_KEY=stub-secret\n'
+        fi
         if [ "$*" = 'exec supabase status -o json' ]; then
             [ ! -f "$S/status/stderr" ] || cat "$S/status/stderr" >&2
             [ ! -f "$S/status/json" ] || cat "$S/status/json"

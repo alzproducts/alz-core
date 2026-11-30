@@ -201,7 +201,6 @@ final class MakefilePairTargetsTest extends TestCase
      */
     public static function pairedRuns(): iterable
     {
-        yield 'supabase-seed-users' => ['supabase-seed-users', 'pnpm tsx scripts/seed-test-users.ts'];
         yield 'supabase-stop' => ['supabase-stop', 'pnpm exec supabase stop'];
         yield 'supabase-status' => ['supabase-status', 'pnpm exec supabase status -o json'];
     }
@@ -218,6 +217,26 @@ final class MakefilePairTargetsTest extends TestCase
         $this->assertSame(0, $make->getExitCode(), $make->getErrorOutput());
         $this->assertSame($call, \array_slice($this->fixture->calls('tool-calls'), -1)[0] ?? null);
         $this->assertSame([], \array_values(\array_diff($this->fixture->calls('pnpm-env'), [$this->fixture->adminWorktree() . ' | '])));
+    }
+
+    #[Test]
+    public function supabase_seed_users_seeds_the_paired_stack_with_its_own_coordinates_not_the_callers(): void
+    {
+        $this->fixture->pair();
+        $this->fixture->stack(40021, 40022, self::OWN);
+
+        $make = $this->fixture->make($this->fixture->worktree, ['SUPABASE_URL' => 'http://127.0.0.1:54321', 'SUPABASE_SECRET_KEY' => 'not-this-stack'], 'supabase-seed-users');
+
+        $this->assertSame(0, $make->getExitCode(), $make->getErrorOutput());
+        $this->assertSame(
+            ['pnpm exec tsx scripts/worktree-stack.ts coords', 'pnpm exec tsx scripts/seed-test-users.ts'],
+            \array_slice($this->fixture->calls('tool-calls'), -2),
+        );
+        $admin = $this->fixture->adminWorktree();
+        $this->assertSame(
+            ["{$admin} | ", "{$admin} | SUPABASE_SECRET_KEY=stub-secret SUPABASE_URL=http://127.0.0.1:40021 "],
+            \array_slice($this->fixture->calls('pnpm-env'), -2),
+        );
     }
 
     #[Test]

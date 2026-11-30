@@ -62,7 +62,7 @@ make serve
 ```
 
 - `make pair` writes the untracked `tmp/alz-admin-pair`. It refuses an alz-admin main checkout, a path that is not alz-admin, an alz-admin worktree another alz-core checkout has paired, and a worktree already paired.
-- Every paired route refuses when the alz-admin worktree's `supabase/.env` sets no `SUPABASE_PROJECT_ID`, or its root `.env` or `.env.local` sets a different one.
+- Every paired route refuses when the alz-admin worktree's `supabase/.env` sets no `SUPABASE_PROJECT_ID` or sets alz-admin's committed `project_id`, or its root `.env` or `.env.local` sets a different one.
 - The `supabase-*` targets then act on the paired stack. `make supabase-start` on a stopped stack starts it and runs `make db-reset-full` on it; a running stack is never reset.
 - Every DB-opening target, `make db-reset-full` included, resolves the paired stack's connection from its `supabase status`, and refuses ports 54321/54322 and alz-admin's committed `project_id`. `make db-up` refuses, naming `make unpair`.
 - `make serve` relays the app and worker to the paired stack's ports and migrates the paired database forward from the host on every up; it never seeds it. It refuses while the worktree's own Postgres exists (`make stack-down` first), and when the paired database ran a migration this worktree has no file for (`make db-reset-full`). A re-up after the paired stack's ports moved follows them.

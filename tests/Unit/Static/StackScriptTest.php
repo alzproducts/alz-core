@@ -575,11 +575,13 @@ final class StackScriptTest extends TestCase
     public function a_paired_up_layers_the_paired_override_migrates_from_the_host_and_writes_the_paired_keys(): void
     {
         $this->run->pair();
+        $this->run->write('tmp/stack-paired-uncached-config.php', "<?php return [];\n");
 
         $up = $this->run->stack([], 'up');
 
         $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
         $this->assertSame("project={$this->run->project}\nurl=http://127.0.0.1:5000\nport=5000\n", $up->getOutput());
+        $this->assertMatchesRegularExpression('#\A(\S+/tmp/stack-paired-uncached-config\.php absent\n){2}\z#', $this->run->phpConfigCaches());
         $calls = $this->run->calls();
         $this->assertMatchesRegularExpression('/^compose -p \S+ .*-f \S+\/compose\.local\.yaml -f \S+\/compose\.local\.paired\.yaml .*up -d --wait --wait-timeout 900 app worker$/m', $calls);
         $this->assertStringNotContainsString('--profile own-postgres', $calls);

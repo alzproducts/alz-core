@@ -396,7 +396,10 @@ supabase-seed-users: ## Seed test users only into the paired stack (no DB reset)
 	@$(IN_WORKTREE) || $(REQUIRE_ALZ_ADMIN)
 	@$(PAIR) env >/dev/null
 	@echo "$(YELLOW)Seeding test users...$(NC)"
-	$(PAIR) run -- pnpm tsx scripts/seed-test-users.ts
+	$(PAIR) run -- bash -euo pipefail -c 'c="$$(pnpm exec tsx scripts/worktree-stack.ts coords)"; \
+		SUPABASE_URL="$$(printf "%s\n" "$$c" | sed -n "s/^SUPABASE_URL=//p" | tail -n 1)" \
+		SUPABASE_SECRET_KEY="$$(printf "%s\n" "$$c" | sed -n "s/^SUPABASE_SECRET_KEY=//p" | tail -n 1)" \
+		exec pnpm exec tsx scripts/seed-test-users.ts'
 	@echo "$(GREEN)Test users seeded.$(NC)"
 
 # Redis (Docker - used alongside Supabase PostgreSQL)
