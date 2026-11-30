@@ -209,5 +209,7 @@ services:
             <<: *stack-env
             APP_KEY: '${VERIFY_TEST_APP_KEY:-}'
             API_KEY_ENCRYPTION_SECRET: '${VERIFY_TEST_API_KEY_ENCRYPTION_SECRET:-}'
+            # intentional: the sidecar runs the whole suite in one process, past the image's 256M default.
+            PHP_MEMORY_LIMIT: 1G
         volumes:
             - '${VERIFY_LOGS:?}/test:/var/www/html/storage/logs'
