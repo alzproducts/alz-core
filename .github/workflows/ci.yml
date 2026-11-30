@@ -138,6 +138,7 @@ jobs:
           dc=(docker compose -p baseline -f database/baseline/compose.yaml --env-file database/baseline/versions.env)
           "${dc[@]}" up -d --wait pgsql
           "${dc[@]}" run --rm auth-migrate
+          "${dc[@]}" run --rm realtime-migrate
           published="$("${dc[@]}" port pgsql 5432)"
           port="${published##*:}"
           if [[ ! "$port" =~ ^[0-9]+$ ]]; then
@@ -187,6 +188,31 @@ jobs:
 
       - name: Run database migrations
         run: make migrate
+
+      - name: Audit the Agent database login's privileges
+        # Runs the audit as agent_readonly; any row is a privilege outside its Read allowlist and the accepted PUBLIC set.
+        run: |
+          rows="$(psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -q -At -F ' | ' -v ON_ERROR_STOP=1 -1 \
+            -c 'GRANT agent_readonly TO CURRENT_USER WITH SET TRUE' \
+            -c 'SET ROLE agent_readonly' \
+            -f database/agent-read/privilege-audit.sql \
+            -c 'RESET ROLE' \
+            -c 'REVOKE agent_readonly FROM CURRENT_USER')"
+          if [[ -n "$rows" ]]; then
+            echo "::error::agent_readonly holds privileges outside its Read allowlist"
+            echo "$rows"
+            exit 1
+          fi
+
+      - name: List the Agent database login's known limits
+        # Informational only: large-object writes reachable through PUBLIC, which only supabase_admin can revoke.
+        run: |
+          psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -q -At -F ' | ' -v ON_ERROR_STOP=1 -1 \
+            -c 'GRANT agent_readonly TO CURRENT_USER WITH SET TRUE' \
+            -c 'SET ROLE agent_readonly' \
+            -f database/agent-read/known-limits.sql \
+            -c 'RESET ROLE' \
+            -c 'REVOKE agent_readonly FROM CURRENT_USER'
 
       - name: Setup problem matchers for PHP
         run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
@@ -248,7 +274,7 @@ jobs:
       - name: Read the Supabase baseline pin
         id: pin
         run: |
-          for key in SUPABASE_POSTGRES_VERSION SUPABASE_AUTH_VERSION; do
+          for key in SUPABASE_POSTGRES_VERSION SUPABASE_AUTH_VERSION SUPABASE_REALTIME_VERSION; do
             value="$(sed -n "s/^${key}=//p" database/baseline/versions.env)"
             [[ -n "$value" ]] || { echo "::error::$key missing from database/baseline/versions.env"; exit 1; }
             echo "$key=$value" >> "$GITHUB_OUTPUT"
@@ -261,6 +287,7 @@ jobs:
           build-args: |
             SUPABASE_POSTGRES_VERSION=${{ steps.pin.outputs.SUPABASE_POSTGRES_VERSION }}
             SUPABASE_AUTH_VERSION=${{ steps.pin.outputs.SUPABASE_AUTH_VERSION }}
+            SUPABASE_REALTIME_VERSION=${{ steps.pin.outputs.SUPABASE_REALTIME_VERSION }}
           load: true
           tags: alz-core-dev
           cache-from: type=gha
