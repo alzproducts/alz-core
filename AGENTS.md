@@ -12,10 +12,10 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 ## Local environment
 
 - Native PHP 8.4 for host tooling (`make test`, `make lint`) and Redis in Docker. The main checkout uses the local Supabase PostgreSQL shared with the frontend repo.
-- A worktree runs its own compose Postgres (`make db-up`, or `make serve`). Serve, run queued jobs and call the API (`bin/stack curl`, which sends `X-Local-Bypass`) through the worktree's `bin/stack` (`bin/stack help`).
-- In a worktree, every host DB route (Pest, the pre-push hook, `make migrate`, seeds, raw `php artisan`) uses the worktree's own database or refuses (raw `php artisan` reaches no database; the rest name `make db-up`). The `supabase-*` targets refuse there: run them in the main checkout.
+- A worktree runs its own compose Postgres (`make db-up`, or `make serve`) until `make pair WITH=<alz-admin worktree>` pairs it with that alz-admin worktree's own Supabase stack, never alz-admin's main checkout; `make unpair` (after `make stack-down`) undoes it. Serve, run queued jobs and call the API (`bin/stack curl`, which sends `X-Local-Bypass`) through the worktree's `bin/stack` (`bin/stack help`).
+- In a worktree, every host DB route (Pest, the pre-push hook, `make migrate`, seeds, raw `php artisan`) uses the worktree's own database, or the paired stack's once paired, or refuses (raw `php artisan` reaches no database; the rest name `make db-up`). The `supabase-*` targets act on the paired stack, and refuse naming `make pair` while unpaired.
 - Fresh worktree: `make install` first, never `composer install` or an `APP_ENV` override by hand ([local setup](docs/guides/local-setup.md)).
-- Start a needed service without asking: `make db-up`, `make redis`, `make supabase-start` (including the `make db-reset-full` it runs on a stopped stack). A manual `make db-reset-full` (wipes local data, reseeds via `dev:seed-fake`; in a worktree, only its own Postgres) still needs the user's go-ahead until COR-377, as do `make supabase-reset` and seeds.
+- Start a needed service without asking: `make db-up`, `make redis`, `make supabase-start` (including the `make db-reset-full` it runs on a stopped stack). A manual `make db-reset-full` (wipes local data, reseeds via `dev:seed-fake`; in a worktree, only its own Postgres or paired stack) still needs the user's go-ahead until COR-377, as do `make supabase-reset` and seeds.
 - Auth rejections log to `storage/logs/security-*.log`, not `laravel.log`. Only the stack app and the product-list bench write `octane.log`.
 
 ## Decisions

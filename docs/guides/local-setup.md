@@ -36,7 +36,7 @@ Re-running it is safe: it keeps `.env` and `APP_KEY` as they are.
 
 ## Fresh git worktree
 
-A git worktree gets its own database, a compose Postgres on an ephemeral loopback port, instead of the shared Supabase:
+A git worktree gets its own database instead of the shared Supabase: a compose Postgres on an ephemeral loopback port, or, once paired, an alz-admin worktree's own Supabase stack.
 
 ```bash
 make install
@@ -46,10 +46,27 @@ make test
 
 A worktree does not carry the main checkout's untracked `.env`, so `make install` copies the main checkout's `.env` into the worktree. The copy keeps `API_KEY_ENCRYPTION_SECRET`, the local-bypass secrets and `APP_KEY`, and the worktree shares the main checkout's Redis. When the main checkout has no `.env`, `.env` is created from `.env.example` and gets a new `APP_KEY`.
 
-In a worktree, `make install` stops after the app key: it needs no `ALZ_ADMIN` and runs no Supabase, Redis or migrate. It also rewrites the copied `.env`'s DB keys to `DB_HOST=127.0.0.1`, the closed `DB_PORT=9` and a blank `DB_URL`, and keeps the shared database's port as `SHARED_DB_PORT` for `bin/stack up --shared-supabase`. Raw `php artisan` then reaches no database. Every other line of `.env` is kept.
+In a worktree, `make install` stops after the app key: it needs no `ALZ_ADMIN` and runs no Supabase, Redis or migrate. It also rewrites the copied `.env`'s DB keys to `DB_HOST=127.0.0.1`, the closed `DB_PORT=9` and a blank `DB_URL`. Raw `php artisan` then reaches no database. Every other line of `.env` is kept.
 
 - `make db-up` starts and migrates the worktree's Postgres alone; `make serve` starts it with the app. Every DB-opening `make` target (and the pre-push hook) runs through `bin/worktree-db`. That gives it the worktree's Postgres, or refuses with `run make db-up` when the Postgres is not up. A `DB_URL`, `DB_HOST` or `DB_PORT` set in your shell, `CI=true` and in-container runs keep their own connection.
-- `make db-reset-full` recreates the worktree's Postgres empty and reseeds it, never the shared Supabase (see [`database/AGENTS.md`](../../database/AGENTS.md)). The `supabase-*` targets refuse in a worktree: run them in the main checkout.
+- `make db-reset-full` recreates the worktree's Postgres empty and reseeds it, never the shared Supabase (see [`database/AGENTS.md`](../../database/AGENTS.md)). The `supabase-*` targets refuse in an unpaired worktree, naming `make pair`.
+
+### Pairing with an alz-admin worktree
+
+For real sign-in, pair the worktree with an alz-admin worktree that has its own Supabase stack (alz-admin's `pnpm worktree:setup`). Never pair with alz-admin's main checkout: its stack is the shared one.
+
+```bash
+make pair WITH=<alz-admin worktree>
+make supabase-start
+make serve
+```
+
+- `make pair` writes the untracked `tmp/alz-admin-pair`. It refuses an alz-admin main checkout, a path that is not alz-admin, an alz-admin worktree another alz-core checkout has paired, and a worktree already paired.
+- The `supabase-*` targets then act on the paired stack. `make supabase-start` on a stopped stack starts it and runs `make db-reset-full` on it; a running stack is never reset.
+- Every DB-opening target, `make db-reset-full` included, resolves the paired stack's connection from its `supabase status`, and refuses ports 54321/54322 and alz-admin's committed `project_id`. `make db-up` refuses, naming `make unpair`.
+- `make serve` relays the app and worker to the paired stack's ports and migrates the paired database forward from the host on every up; it never seeds it. It refuses while the worktree's own Postgres exists (`make stack-down` first), and when the paired database ran a migration this worktree has no file for (`make db-reset-full`). A re-up after the paired stack's ports moved follows them.
+- `make unpair` removes the pair file; it refuses while the dev stack is up (`make stack-down` first).
+- The main checkout pairs through `ALZ_ADMIN` as before; `make serve` there relays to alz-admin main's stack.
 - **An older worktree** whose `.env` still names the shared database's 54322: re-run `make install` there to rewrite its DB keys.
 
 The main checkout is the first entry of `git worktree list`.
@@ -57,5 +74,5 @@ The main checkout is the first entry of `git worktree list`.
 ## Next steps
 
 - **Synthetic data:** `make db-reset-full` resets Supabase (in a worktree, its own Postgres), migrates and seeds the synthetic, production-shaped data (see [`database/AGENTS.md`](../../database/AGENTS.md)). It is destructive on a machine with existing local data. `make supabase-start` runs it whenever it starts a stopped stack, so every fresh boot starts from this seed.
-- **Dev server:** `bin/stack up` (`make serve`), or `bin/stack up --shared-supabase` for real sign-in; it prints what it booted and the next commands, and `bin/stack help` lists the rest.
+- **Dev server:** `bin/stack up` (`make serve`), against the paired Supabase once `make pair` has run; it prints what it booted and the next commands, and `bin/stack help` lists the rest.
 - **Integration tests:** `make test-integration`, after `make db-reset-full`.
