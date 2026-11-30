@@ -63,12 +63,19 @@ final readonly class WorktreeDbFixture
         exit 0
         SH;
 
-    /** Logs like LOGGER, plus its cwd and the SUPABASE_* and AUTH_HOOK_SECRET keys it was handed; status answers from status/. */
+    /**
+     * Logs like LOGGER, plus its cwd and the SUPABASE_* and AUTH_HOOK_SECRET keys it was handed (ALZ_CORE_PATH on db:setup-local);
+     * status answers from status/, which `supabase:start` replaces with status-started/ when there is one.
+     */
     private const string PNPM = <<<'SH'
         #!/bin/sh
         S="$(cd "$(dirname "$0")/.." && pwd -P)"
         echo "pnpm $*" >>"$S/tool-calls"
         echo "$(pwd -P) | $(env | grep -E '^(SUPABASE_[A-Z_]*|AUTH_HOOK_SECRET)=' | sort | tr '\n' ' ')" >>"$S/pnpm-env"
+        [ "$*" != 'db:setup-local' ] || echo "ALZ_CORE_PATH=${ALZ_CORE_PATH:-}" >>"$S/pnpm-env"
+        if [ "$*" = 'supabase:start' ] && [ -d "$S/status-started" ]; then
+            rm -rf "$S/status" && mv "$S/status-started" "$S/status"
+        fi
         if [ "$*" = 'exec supabase status -o json' ]; then
             [ ! -f "$S/status/stderr" ] || cat "$S/status/stderr" >&2
             [ ! -f "$S/status/json" ] || cat "$S/status/json"
@@ -204,6 +211,16 @@ final readonly class WorktreeDbFixture
     }
 
     /**
+     * A stopped stack (the pinned CLI's not-running stderr, exit 1) that `pnpm supabase:start` brings up as stack() would.
+     */
+    public function stoppedUntilStart(int $apiPort, int $dbPort, string $label): void
+    {
+        $this->stack($apiPort, $dbPort, $label);
+        (new Process(['mv', "{$this->root}/status", "{$this->root}/status-started"]))->mustRun();
+        $this->status(null, (string) \file_get_contents(\dirname(__DIR__, 3) . '/Fixtures/supabase-status/stopped-not-running.stderr'), 1);
+    }
+
+    /**
      * The containers `docker ps --filter publish=<port>` lists, by their com.supabase.cli.project label ('' for none).
      */
     public function publish(int $port, string ...$labels): void
@@ -238,7 +255,7 @@ final readonly class WorktreeDbFixture
      */
     public function make(string $cwd, array $env, string $target): Process
     {
-        return $this->run($cwd, $env, 'make', '--no-print-directory', $target, "EXEC={$this->stubs}/php", "ALZ_ADMIN={$this->root}/home");
+        return $this->run($cwd, $env, 'make', '--no-print-directory', $target, "EXEC={$this->stubs}/php", "ALZ_ADMIN={$this->adminMain()}");
     }
 
     /**

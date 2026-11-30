@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The worktree's local dev stack: app, Horizon worker, Redis and its own seeded Postgres, from the prod runtime image.
-# Usage: bin/stack <up|down|port|logs|curl|db-up|db-env|db-reset> [args]   (cwd = anywhere in the script's own worktree)
+# Usage: bin/stack <up|down|port|logs|curl|db-up|db-env|db-reset|recreate> [args]   (cwd = anywhere in the script's own worktree)
 # Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
 # intentional: SC2016 — single-quoted strings are shell run inside the container; SC2086 — id lists split on purpose.
 # shellcheck disable=SC2016,SC2086
@@ -29,6 +29,7 @@ Usage: bin/stack <command>
   db-up                  start only the stack's Postgres (no images, app or seed) and migrate it from the host
   db-env                 print the stack's Postgres as host connection keys (DB_HOST, DB_PORT, ...) for bin/worktree-db
   db-reset               recreate the stack's Postgres empty under the same password; recreates a running app and worker
+  recreate               recreate the app and worker when the stack has them (after a paired make db-reset-full)
 Env: ALZ_STACK_PORT=<n> pins the app to 127.0.0.1:<n> on the host (default: a free port)
 EOF
     exit 64
@@ -522,12 +523,22 @@ cmd_db_reset() {
         die 75 "no database for this worktree (project $PROJECT); run make db-up"
     echo "bin/stack: recreating $PROJECT's Postgres empty (pgsql, ${DB_ONESHOTS// /, })" >&2
     start_db --force-recreate
-    if [ -n "$(app_containers)" ]; then
-        # No Octane or Horizon process keeps a connection to the removed container.
-        MODE="$(running_mode)"
-        dc up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker >&2 || report_failed_start
-    fi
+    recreate_app
     echo "db-reset ok project=$PROJECT"
+}
+
+# recreate_app: recreates app and worker when the stack has them, so no Octane or Horizon process keeps a connection to
+# a database that was just reset.
+recreate_app() {
+    [ -n "$(app_containers)" ] || return 0
+    MODE="$(running_mode)"
+    dc up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker >&2 || report_failed_start
+}
+
+cmd_recreate() {
+    [ "$#" -eq 0 ] || die 64 "recreate takes no arguments"
+    recreate_app
+    echo "recreate ok project=$PROJECT"
 }
 
 # sweep_project: removes everything labelled with this project, never another's.
@@ -608,6 +619,7 @@ case "$verb" in
     db-env) cmd_db_env "$@" ;;
     db-up) cmd_db_up "$@" ;;
     db-reset) cmd_db_reset "$@" ;;
+    recreate) cmd_recreate "$@" ;;
     -h | --help | help) usage ;;
     *) die 64 "unknown command: $verb" ;;
 esac
