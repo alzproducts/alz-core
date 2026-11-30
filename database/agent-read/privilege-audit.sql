@@ -1,6 +1,7 @@
 -- Privilege audit for the Agent database login: run it as that role (bin/agent-db -f <this file>).
 -- Each row is a privilege the current role can use beyond its direct Read allowlist grants and the accepted
--- PUBLIC set (CONNECT and TEMPORARY on the database, USAGE on schema public, catalog reads). No rows = clean.
+-- PUBLIC set (CONNECT and TEMPORARY on the database, USAGE on schema public, catalog reads, USAGE on a schema that
+-- holds no objects). No rows = clean.
 WITH me AS (
     SELECT oid, rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls
     FROM pg_roles
@@ -59,6 +60,12 @@ FROM (
     SELECT 'schema', s.nspname::text, 'USAGE'
     FROM user_schema s
     WHERE s.usable AND NOT s.direct AND s.nspname <> 'public'
+      -- intentional: pg_depend covers every kind of object in a schema; default privileges depend on it but are none.
+      AND EXISTS (
+          SELECT 1 FROM pg_depend d
+          WHERE d.refclassid = 'pg_namespace'::regclass AND d.refobjid = s.oid
+            AND d.classid <> 'pg_default_acl'::regclass
+      )
 
     UNION ALL
     SELECT 'schema', s.nspname::text, 'CREATE'
