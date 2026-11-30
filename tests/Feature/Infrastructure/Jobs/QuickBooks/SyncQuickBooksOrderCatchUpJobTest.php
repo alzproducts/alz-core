@@ -22,6 +22,7 @@ use App\Application\QuickBooks\OrderSync\Results\OrderSyncResultsResult;
 use App\Application\QuickBooks\OrderSync\UseCases\RunCatchUpOrderSyncUseCase;
 use App\Application\QuickBooks\OrderSync\UseCases\SyncOrderChunkUseCase;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
+use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Domain\ValueObjects\DateRange;
@@ -358,6 +359,36 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
         self::assertSame(self::CANDIDATES, $this->chunkJobs()[0]->run->chunk->references);
         self::assertSame([$runId, $this->chunkJobs()[0]->run->chunk->runId], $this->ownRunIds());
         self::assertNotSame($runId, $this->chunkJobs()[0]->run->chunk->runId);
+    }
+
+    #[Test]
+    public function a_blank_client_secret_outside_production_skips_the_run(): void
+    {
+        $this->connect();
+        $this->insertFixture();
+        \config(['quickbooks.client_secret' => '']);
+
+        self::assertFalse($this->handle()->hasFailed());
+
+        $this->assertNothingRun('info', 'Skipped QuickBooks order catch-up sync', 'credentials_unset');
+    }
+
+    #[Test]
+    public function a_blank_client_secret_in_production_fails_the_run_with_a_configuration_error(): void
+    {
+        $this->connect();
+        $this->insertFixture();
+        \config(['quickbooks.client_secret' => '']);
+        $this->app->detectEnvironment(static fn(): string => 'production');
+
+        self::assertTrue($this->handle()->hasFailed());
+
+        self::assertSame([], $this->chunkJobs());
+        self::assertSame([], $this->ownRunIds());
+        self::assertContains(
+            InvalidConfigurationException::class,
+            \array_map(static fn(array $log): mixed => $log[2]['exception'] ?? null, \array_filter($this->logs, static fn(array $log): bool => $log[1] === 'QuickBooks order catch-up run failed')),
+        );
     }
 
     #[Test]

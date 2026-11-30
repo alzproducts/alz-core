@@ -14,11 +14,14 @@ use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
+use App\Domain\Exceptions\InvalidConfigurationException;
+use App\Infrastructure\Integrations\IntegrationCredentials;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Str;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -50,12 +53,23 @@ final class SyncQuickBooksOrderCatchUpJob extends AbstractJob implements ShouldB
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws InvalidConfigurationException when a QuickBooks credential is blank in production
      * @throws KeyEncryptionFailedException
      * @throws LockAcquisitionException
      * @throws Throwable what queueing a chunk threw
      */
-    public function handle(RunCatchUpOrderSyncUseCase $useCase): void
+    public function handle(LoggerInterface $logger): void
     {
+        // intentional: checked before the use case is resolved, which builds the QuickBooks config and throws on
+        // blank credentials. areSet() throws in production, so only a non-production run skips.
+        if (!IntegrationCredentials::areSet(IntegrationCredentials::QUICKBOOKS)) {
+            $logger->info('Skipped QuickBooks order catch-up sync', ['reason' => 'credentials_unset']);
+
+            return;
+        }
+
+        /** @var RunCatchUpOrderSyncUseCase $useCase */
+        $useCase = \app(RunCatchUpOrderSyncUseCase::class);
         $useCase->execute($this->runId, CarbonImmutable::now()->toDateTimeImmutable());
     }
 
