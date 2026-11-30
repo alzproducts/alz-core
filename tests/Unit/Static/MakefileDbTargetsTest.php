@@ -204,6 +204,46 @@ final class MakefileDbTargetsTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string, array<string, string>, string}>
+     */
+    public static function mainCheckoutRefusals(): iterable
+    {
+        $port = "its database port '6543' is not the shared local Supabase (54322)";
+
+        yield 'db-reset-full with a caller DB_PORT' => ['db-reset-full', ['DB_PORT' => '6543'], $port];
+        yield 'db-reset-full with a caller non-loopback DB_URL' => ['db-reset-full', ['DB_URL' => 'postgres://u:p@10.0.0.7:54322/postgres'], "its database host '10.0.0.7' is not loopback"];
+        yield 'seed-fake with a caller DB_PORT' => ['seed-fake', ['DB_PORT' => '6543'], $port];
+    }
+
+    /**
+     * @param array<string, string> $env
+     */
+    #[Test]
+    #[DataProvider('mainCheckoutRefusals')]
+    public function a_main_checkout_destructive_target_refuses_a_caller_connection_elsewhere(string $target, array $env, string $reason): void
+    {
+        $this->mainStack();
+
+        $make = $this->fixture->make($this->fixture->main, $env, $target);
+
+        $this->assertMakeError(75, $target, $make, $make->getErrorOutput());
+        $this->assertStringContainsString("refusing a destructive run: {$reason}", $make->getErrorOutput());
+        $this->assertSame([], $this->fixture->calls('php-calls'), 'no artisan command');
+        $this->assertSame([], $this->fixture->calls('tool-calls'), 'no Supabase reset');
+    }
+
+    #[Test]
+    public function a_main_checkout_db_reset_full_accepts_a_caller_connection_to_the_shared_supabase(): void
+    {
+        $this->mainStack();
+
+        $make = $this->fixture->make($this->fixture->main, ['DB_HOST' => '127.0.0.1', 'DB_PORT' => '54322'], 'db-reset-full');
+
+        $this->assertSame(0, $make->getExitCode(), $make->getOutput() . $make->getErrorOutput());
+        $this->assertSame(['artisan dev:seed-fake --dry-run', 'artisan dev:seed-fake'], $this->phpCommands());
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function supabaseTargets(): iterable

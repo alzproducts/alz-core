@@ -338,11 +338,11 @@ db-reset-full: ## Full database reset (Supabase auth + Laravel migrations + synt
 		echo "$(YELLOW)Step 2/2: Migrating + running the synthetic seed...$(NC)" && \
 		$(DB_RUN) --destructive $(EXEC) artisan dev:seed-fake; \
 	else \
-		$(EXEC) artisan dev:seed-fake --dry-run && echo "" && \
+		$(DB_RUN) --destructive $(EXEC) artisan dev:seed-fake --dry-run && echo "" && \
 		echo "$(YELLOW)Step 1/2: Resetting Supabase (auth tables, test users)...$(NC)" && \
 		$(MAKE) supabase-reset && echo "" && \
 		echo "$(YELLOW)Step 2/2: Migrating + running the synthetic seed...$(NC)" && \
-		$(EXEC) artisan dev:seed-fake; \
+		$(DB_RUN) --destructive $(EXEC) artisan dev:seed-fake; \
 	fi
 	@echo ""
 	@echo "$(GREEN)Full database reset complete.$(NC)"
