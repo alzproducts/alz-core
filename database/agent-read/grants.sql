@@ -1,5 +1,5 @@
 -- Read allowlist for the Agent database login (agent_readonly): the only place its schema USAGE and column SELECT
--- grants are written. docs/guides/agent-production-reads.md gives the rules a change here must follow.
+-- grants are written. A change here follows the schema and column rules below; PR review is the check.
 --
 -- Idempotent: revokes every privilege the role holds, then grants the list below. RunAgentReadGrantsListener runs it
 -- after every forward migrate, so a dropped and recreated view regains its grants and a hand-made grant is undone.
@@ -43,9 +43,11 @@ $$;
 GRANT USAGE ON SCHEMA catalog, checkout, customer_service, linnworks, marketing, operations, quickbooks, reviews_io, shopwired TO agent_readonly;
 
 -- Columns: no person's identifier (names, emails, phones, street, town, postcode, IP addresses, ad click IDs, date
--- of birth, user agent, company names on orders and customers, tracking numbers, staff identifiers), no
--- customer-written free text, no secret or token, and no json/jsonb column (those go in the Product JSON block only).
--- Opaque keys, supplier business names and system-written error text stay readable.
+-- of birth, user agent, company names on orders and customers, tracking numbers, staff identifiers), no order
+-- reference or number, payment transaction ID, QuickBooks document number, call SID or support-conversation ID, no
+-- UTM value beyond source, medium and campaign on call-tracking visits, no refund label, discount name or voucher,
+-- no customer-written free text, no secret or token, and no json/jsonb column (those go in the Product JSON block
+-- only). Row IDs, external IDs, supplier business names, consent flags and system-written error text stay readable.
 
 GRANT SELECT (
     id, sku, supplier_id, supplier_name, old_cost_price, new_cost_price, changed_at
@@ -88,8 +90,8 @@ GRANT SELECT (
     id, low_max_pct, standard_max_pct, updated_at
 ) ON TABLE catalog.margin_tier_thresholds TO agent_readonly;
 GRANT SELECT (
-    id, external_id, reference, placed_at, total, status_id, status_name, status_type, status_sort_order,
-    lifecycle_status, customer_id
+    id, external_id, placed_at, total, status_id, status_name, status_type, status_sort_order, lifecycle_status,
+    customer_id
 ) ON TABLE catalog.orders_view TO agent_readonly;
 GRANT SELECT (
     id, sku, rrp, created_at, updated_at
@@ -184,7 +186,7 @@ GRANT SELECT (
     processing_started_at, completed_at
 ) ON TABLE customer_service.call_tracking_actions TO agent_readonly;
 GRANT SELECT (
-    id, tracking_number_dialled, helpscout_conversation_id, call_status, created_at, call_sid, updated_at
+    id, tracking_number_dialled, call_status, created_at, updated_at
 ) ON TABLE customer_service.call_tracking_calls TO agent_readonly;
 GRANT SELECT (
     id, active, sort_order, created_at, updated_at
@@ -193,8 +195,7 @@ GRANT SELECT (
     id, counter, updated_at
 ) ON TABLE customer_service.call_tracking_rotation_counter TO agent_readonly;
 GRANT SELECT (
-    id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, marketing_consent_granted,
-    tracking_number_shown, created_at
+    id, utm_source, utm_medium, utm_campaign, marketing_consent_granted, tracking_number_shown, created_at
 ) ON TABLE customer_service.call_tracking_visits TO agent_readonly;
 GRANT SELECT (
     id, contact_submission_id, action_type, status, external_id, error_message, attempts, created_at, updated_at,
@@ -211,11 +212,10 @@ GRANT SELECT (
     added_date, created_at, updated_at
 ) ON TABLE linnworks.order_items TO agent_readonly;
 GRANT SELECT (
-    id, linnworks_order_id, num_order_id, processed, last_updated, processed_on, paid_on, received_date,
-    reference_num, external_reference_num, secondary_reference, status, is_cancelled, hold_or_cancel, marker,
-    is_parked, source, sub_source, despatch_by_date, fulfilment_location_id, location, total_charge, subtotal, tax,
-    payment_method, payment_method_id, currency, postal_service_name, vendor, postage_cost, postage_cost_ex_tax,
-    ship_country, bill_country, created_at, updated_at
+    id, linnworks_order_id, num_order_id, processed, last_updated, processed_on, paid_on, received_date, status,
+    is_cancelled, hold_or_cancel, marker, is_parked, source, sub_source, despatch_by_date, fulfilment_location_id,
+    location, total_charge, subtotal, tax, payment_method, payment_method_id, currency, postal_service_name, vendor,
+    postage_cost, postage_cost_ex_tax, ship_country, bill_country, created_at, updated_at
 ) ON TABLE linnworks.orders TO agent_readonly;
 GRANT SELECT (
     id, linnworks_purchase_id, linnworks_additional_cost_item_id, additional_cost_type_id, reference,
@@ -264,9 +264,8 @@ GRANT SELECT (
     id, source_id, is_potential_quote, quoted_at, dismissed_at, created_at, updated_at
 ) ON TABLE marketing.potential_conversion_annotations TO agent_readonly;
 GRANT SELECT (
-    id, source, reason, customer_type, order_number, quantity, shopwired_customer_id, utm_source, utm_medium,
-    utm_campaign, created_at, is_potential_quote, quoted_at, lead_status, quote_status, helpscout_external_id,
-    dismissed_at, has_ad_id
+    id, source, reason, customer_type, quantity, shopwired_customer_id, created_at, is_potential_quote, quoted_at,
+    lead_status, quote_status, dismissed_at, has_ad_id
 ) ON TABLE marketing.potential_conversions_view TO agent_readonly;
 GRANT SELECT (
     id, sku, base_price_gross, sale_price_gross, effective_price_gross, price_has_tax, effective_from, effective_to,
@@ -282,17 +281,16 @@ GRANT SELECT (
     id, order_sync_id, trigger, run_id, reason_code, qbo_fault_code, qbo_fault_element, created_at
 ) ON TABLE quickbooks.order_sync_errors TO agent_readonly;
 GRANT SELECT (
-    id, trigger, force_retry, range_from, range_to, order_references, status, candidate_count, synced,
-    already_synced, skipped, failed, not_attempted, open_jobs, job_failed, requested_at, started_at, finished_at
+    id, trigger, force_retry, range_from, range_to, status, candidate_count, synced, already_synced, skipped,
+    failed, not_attempted, open_jobs, job_failed, requested_at, started_at, finished_at
 ) ON TABLE quickbooks.order_sync_runs TO agent_readonly;
 GRANT SELECT (
-    reference, external_id, order_placed_at, lifecycle_status, payment_method_raw, billing_country,
-    delivery_country, shipping_method, shipping_total_net, shipping_vat_rate, transaction_id
+    external_id, order_placed_at, lifecycle_status, payment_method_raw, billing_country, delivery_country,
+    shipping_method, shipping_total_net, shipping_vat_rate
 ) ON TABLE quickbooks.order_sync_source TO agent_readonly;
 GRANT SELECT (
-    id, realm_id, reference, order_external_id, doc_type, status, qbo_txn_id, qbo_doc_number, attempts,
-    last_attempted_at, last_error_code, lease_expires_at, payload_hash, synced_at, created_at,
-    updated_at
+    id, realm_id, order_external_id, doc_type, status, qbo_txn_id, attempts, last_attempted_at, last_error_code,
+    lease_expires_at, payload_hash, synced_at, created_at, updated_at
 ) ON TABLE quickbooks.order_syncs TO agent_readonly;
 GRANT SELECT (
     id, sku, average_rating, num_ratings, created_at, updated_at
@@ -320,7 +318,7 @@ GRANT SELECT (
     id, order_id, order_external_id, external_id, status_id, created_at_shopwired, created_at, updated_at
 ) ON TABLE shopwired.order_admin_comments TO agent_readonly;
 GRANT SELECT (
-    id, order_id, order_external_id, name, value, type, voucher_id, offer_id, created_at, updated_at
+    id, order_id, order_external_id, value, type, offer_id, created_at, updated_at
 ) ON TABLE shopwired.order_discounts TO agent_readonly;
 GRANT SELECT (
     id, order_external_id, external_id, variation_hash, sku_override, created_at, updated_at
@@ -334,23 +332,23 @@ GRANT SELECT (
     cost_price, quantity, vat_rate, is_preorder, preorder_date, variation_hash, created_at, updated_at
 ) ON TABLE shopwired.order_products_resolved TO agent_readonly;
 GRANT SELECT (
-    id, order_id, order_external_id, external_id, name, value, created_at_shopwired, created_at, updated_at
+    id, order_id, order_external_id, external_id, value, created_at_shopwired, created_at, updated_at
 ) ON TABLE shopwired.order_refunds TO agent_readonly;
 GRANT SELECT (
-    id, external_id, reference, total, sub_total_net, shipping_total_net, status_id, status_name, status_type,
+    id, external_id, total, sub_total_net, shipping_total_net, status_id, status_name, status_type,
     lifecycle_status, customer_id, customer_type, billing_country, delivery_country, shipping_method,
     shipping_charge_net, shipping_vat_rate, payment_method, marketing, has_vat_relief, order_placed_at, created_at,
     updated_at, status_sort_order, is_archived, is_anonymized, shipping_id, original_shipping_total_net,
-    transaction_id, delivery_date, package_weight, tax_value, line_item_vat_calculation, billing_country_id,
-    delivery_country_id, pre_order_status, payment_method_raw
+    delivery_date, package_weight, tax_value, line_item_vat_calculation, billing_country_id, delivery_country_id,
+    pre_order_status, payment_method_raw
 ) ON TABLE shopwired.orders TO agent_readonly;
 GRANT SELECT (
-    id, external_id, reference, total, sub_total_net, shipping_total_net, status_id, status_name, status_type,
+    id, external_id, total, sub_total_net, shipping_total_net, status_id, status_name, status_type,
     lifecycle_status, customer_id, customer_type, billing_country, delivery_country, shipping_method,
     shipping_charge_net, shipping_vat_rate, payment_method, marketing, has_vat_relief, order_placed_at, created_at,
     updated_at, status_sort_order, is_archived, is_anonymized, shipping_id, original_shipping_total_net,
-    transaction_id, delivery_date, package_weight, tax_value, line_item_vat_calculation, billing_country_id,
-    delivery_country_id, pre_order_status, payment_method_raw
+    delivery_date, package_weight, tax_value, line_item_vat_calculation, billing_country_id, delivery_country_id,
+    pre_order_status, payment_method_raw
 ) ON TABLE shopwired.orders_deduplicated TO agent_readonly;
 GRANT SELECT (
     id, product_external_id, sale_reason, sale_start_date, sale_end_date, sale_ends_stock, created_at, updated_at

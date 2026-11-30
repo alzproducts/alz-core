@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
  * (docs/guides/agent-production-reads.md). Its grants come from database/agent-read/grants.sql, run after every
  * migrate, never from here.
  *
- * Re-runnable. Forward-only.
+ * Re-runnable. down() drops the role with every privilege it holds.
  */
 return new class extends Migration {
     public function up(): void
@@ -36,6 +36,20 @@ return new class extends Migration {
 
     public function down(): void
     {
-        throw new LogicException('forward-only');
+        $role = 'agent_readonly';
+
+        // intentional: DROP OWNED BY needs the privileges of the role, and the non-superuser creator holds only ADMIN
+        // OPTION on it; the inheriting grant goes with the role. It runs only when the role exists.
+        DB::statement(<<<SQL
+            DO $$
+            BEGIN
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{$role}') THEN
+                    GRANT {$role} TO CURRENT_USER WITH INHERIT TRUE;
+                    DROP OWNED BY {$role};
+                END IF;
+            END
+            $$
+        SQL);
+        DB::statement("DROP ROLE IF EXISTS {$role}");
     }
 };
