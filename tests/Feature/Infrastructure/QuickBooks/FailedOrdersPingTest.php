@@ -6,8 +6,10 @@ namespace Tests\Feature\Infrastructure\QuickBooks;
 
 use App\Domain\Access\Enums\Role;
 use App\Domain\Access\Enums\RoleTier;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -27,6 +29,23 @@ final class FailedOrdersPingTest extends TestCase
     private const string REALM = 'realm-failed-ping';
 
     private int $nextReference = 2147460000;
+
+    /**
+     * intentional: a shared local Supabase keeps pings committed by real sync runs; reads skip them.
+     *
+     * @var list<string>
+     */
+    private array $preexistingMessageIds = [];
+
+    #[Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        /** @var list<string> $ids */
+        $ids = DB::table('realtime.messages')->pluck('id')->all();
+        $this->preexistingMessageIds = $ids;
+    }
 
     #[Test]
     public function processing_to_failed_adds_one_private_broadcast_on_the_failed_orders_topic(): void
@@ -190,7 +209,7 @@ final class FailedOrdersPingTest extends TestCase
     public function a_staff_session_on_another_quickbooks_topic_reads_nothing(): void
     {
         DB::statement("SELECT realtime.send('{}'::jsonb, 'changed', 'quickbooks:other', true)");
-        self::assertSame(1, DB::table('realtime.messages')->where('topic', 'quickbooks:other')->count());
+        self::assertSame(1, $this->newMessages()->where('topic', 'quickbooks:other')->count());
 
         self::assertSame([], $this->visibleMessageIds(topic: 'quickbooks:other'));
     }
@@ -202,7 +221,7 @@ final class FailedOrdersPingTest extends TestCase
             "INSERT INTO realtime.messages (topic, extension, private, inserted_at) VALUES (?, 'presence', true, now() AT TIME ZONE 'utc')",
             [self::TOPIC],
         );
-        self::assertSame(1, DB::table('realtime.messages')->where('topic', self::TOPIC)->count());
+        self::assertSame(1, $this->newMessages()->where('topic', self::TOPIC)->count());
 
         self::assertSame([], $this->visibleMessageIds());
     }
@@ -226,6 +245,11 @@ final class FailedOrdersPingTest extends TestCase
 
         self::assertContains('postgres', $grantees, 'role_table_grants shows no grant at all on order_syncs');
         self::assertSame([], \array_values(\array_intersect($grantees, ['anon', 'authenticated', 'service_role'])));
+    }
+
+    private function newMessages(): Builder
+    {
+        return DB::table('realtime.messages')->whereNotIn('id', $this->preexistingMessageIds);
     }
 
     private function failedPingMessage(): stdClass
@@ -299,7 +323,7 @@ final class FailedOrdersPingTest extends TestCase
 
         try {
             /** @var list<string> $ids */
-            $ids = DB::table('realtime.messages')->pluck('id')->all();
+            $ids = $this->newMessages()->pluck('id')->all();
         } finally {
             DB::statement('RESET ROLE');
         }
