@@ -6,6 +6,7 @@ namespace Tests\Feature\Infrastructure\QuickBooks;
 
 use App\Application\Contracts\QuickBooks\OrderSyncRepositoryInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksOrderPostingInterface;
+use App\Application\QuickBooks\OrderSync\DTOs\OrderChunkRunDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncChunkDTO;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use App\Application\QuickBooks\OrderSync\UseCases\SyncOrderChunkUseCase;
@@ -43,6 +44,7 @@ final class SyncOrderChunkUseCaseTest extends TestCase
     {
         parent::setUp();
 
+        \config(['quickbooks.backfill_floor_date' => '2026-01-01']);
         DB::table('quickbooks.order_syncs')->delete();
         $this->posting = new FakeQuickBooksOrderPosting();
         $this->app->instance(QuickBooksOrderPostingInterface::class, $this->posting);
@@ -104,7 +106,7 @@ final class SyncOrderChunkUseCaseTest extends TestCase
 
         $this->app->make(SyncOrderChunkUseCase::class)->execute(
             new ApiKeyToken('test-access-token'),
-            new OrderSyncChunkDTO(self::REALM, $references, false, OrderSyncTrigger::Manual, null),
+            new OrderChunkRunDTO(new OrderSyncChunkDTO(self::REALM, $references, false, OrderSyncTrigger::Manual, null)),
             Deadline::at($deadline),
         );
     }

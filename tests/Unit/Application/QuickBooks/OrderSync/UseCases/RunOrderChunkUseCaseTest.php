@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\QuickBooks\OrderSync\UseCases;
 
+use App\Application\Contracts\QuickBooks\OrderSyncSettingsInterface;
+use App\Application\Contracts\QuickBooks\QuickBooksMappingRepositoryInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksRealmInterface;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderChunkRunDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncChunkDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncResultDTO;
+use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncRunCountsDTO;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
 use App\Application\QuickBooks\OrderSync\Exceptions\OrderChunkUnfinishedException;
 use App\Application\QuickBooks\OrderSync\Results\OrderSyncResultsResult;
+use App\Application\QuickBooks\OrderSync\Services\OrderSyncFloorService;
+use App\Application\QuickBooks\OrderSync\Services\OrderSyncPreflightService;
 use App\Application\QuickBooks\OrderSync\UseCases\RunOrderChunkUseCase;
 use App\Application\QuickBooks\OrderSync\UseCases\SyncOrderChunkUseCase;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
@@ -32,10 +37,12 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncDispatcher;
+use Tests\Fixtures\QuickBooks\SpyOrderSyncRunRepository;
 use Throwable;
 
 #[CoversClass(RunOrderChunkUseCase::class)]
 #[CoversClass(OrderChunkRunDTO::class)]
+#[CoversClass(OrderSyncPreflightService::class)]
 final class RunOrderChunkUseCaseTest extends TestCase
 {
     private const string REALM = '9130000000000001';
@@ -44,11 +51,15 @@ final class RunOrderChunkUseCaseTest extends TestCase
 
     private SpyOrderSyncDispatcher $dispatcher;
 
+    private SpyOrderSyncRunRepository $runs;
+
     private QuickBooksTokenService&Stub $tokens;
 
     private SyncOrderChunkUseCase&Stub $syncChunk;
 
     private Deadline $deadline;
+
+    private ?DateTimeImmutable $floor;
 
     #[Override]
     protected function setUp(): void
@@ -56,9 +67,11 @@ final class RunOrderChunkUseCaseTest extends TestCase
         parent::setUp();
 
         $this->dispatcher = new SpyOrderSyncDispatcher();
+        $this->runs = new SpyOrderSyncRunRepository();
         $this->tokens = $this->createStub(QuickBooksTokenService::class);
         $this->syncChunk = $this->createStub(SyncOrderChunkUseCase::class);
         $this->deadline = Deadline::at(new DateTimeImmutable('2026-11-24 12:00:00+00'));
+        $this->floor = new DateTimeImmutable('2026-07-01');
     }
 
     #[Test]
@@ -67,14 +80,17 @@ final class RunOrderChunkUseCaseTest extends TestCase
         $token = new ApiKeyToken('test-access-token');
         $run = self::chunkRun();
         $this->tokens = $tokens = $this->createMock(QuickBooksTokenService::class);
-        $tokens->expects($this->once())->method('assertConnected');
         $tokens->expects($this->once())->method('accessToken')->willReturn($token);
         $this->syncChunk = $syncChunk = $this->createMock(SyncOrderChunkUseCase::class);
-        $syncChunk->expects($this->once())->method('execute')->with($token, $run->chunk, $this->deadline)->willReturn(self::results([]));
+        $syncChunk->expects($this->once())->method('execute')->with($token, $run, $this->deadline)->willReturn(self::results([]));
 
         $this->runChunk($run);
 
         self::assertSame([], $this->dispatcher->chunks);
+        self::assertEquals([
+            ['markStarted', self::RUN_ID],
+            ['endJob', self::RUN_ID, new OrderSyncRunCountsDTO(0, 0, 4, 0, 0), false],
+        ], $this->runs->calls);
     }
 
     /**
@@ -84,6 +100,7 @@ final class RunOrderChunkUseCaseTest extends TestCase
     {
         yield 'first' => [1];
         yield 'second' => [2];
+        yield 'fifth' => [5];
     }
 
     #[Test]
@@ -95,6 +112,20 @@ final class RunOrderChunkUseCaseTest extends TestCase
         $this->runChunk(self::chunkRun($attempt));
 
         self::assertEquals([self::chunkRun($attempt + 1, [2, 4])], $this->dispatcher->chunks);
+        self::assertEquals([
+            ['markStarted', self::RUN_ID],
+            ['endJob', self::RUN_ID, new OrderSyncRunCountsDTO(0, 0, 1, 0, 1), false],
+        ], $this->runs->calls, 'The re-attempted references count at the attempt that ends them.');
+    }
+
+    #[Test]
+    public function a_reference_recorded_failed_as_unavailable_is_not_re_attempted(): void
+    {
+        $this->syncReturns(self::results([2 => SyncReasonCode::QboUnavailable]));
+
+        $this->runChunk(self::chunkRun());
+
+        self::assertSame([], $this->dispatcher->chunks);
     }
 
     #[Test]
@@ -113,13 +144,17 @@ final class RunOrderChunkUseCaseTest extends TestCase
         $this->syncReturns(self::results([2 => SyncReasonCode::DeadlineExceeded, 3 => SyncReasonCode::InProgress]));
 
         try {
-            $this->runChunk(self::chunkRun(3));
+            $this->runChunk(self::chunkRun(6));
             self::fail('The chunk did not fail.');
         } catch (OrderChunkUnfinishedException $e) {
             self::assertSame([2], $e->references);
             self::assertSame(['references' => [2]], $e->context());
         }
         self::assertSame([], $this->dispatcher->chunks);
+        self::assertEquals([
+            ['markStarted', self::RUN_ID],
+            ['addCounts', self::RUN_ID, new OrderSyncRunCountsDTO(0, 0, 2, 0, 2), true],
+        ], $this->runs->calls, 'The finished outcomes and the unfinished reference count before the throw; the failure handler ends the job.');
     }
 
     /**
@@ -127,7 +162,6 @@ final class RunOrderChunkUseCaseTest extends TestCase
      */
     public static function transientTokenFailures(): iterable
     {
-        yield 'connection read' => ['assertConnected', new ExternalServiceUnavailableException('Database')];
         yield 'token refresh' => ['accessToken', new ExternalServiceUnavailableException('QuickBooks')];
         yield 'token lock' => ['accessToken', new LockAcquisitionException('test', 1)];
     }
@@ -136,7 +170,7 @@ final class RunOrderChunkUseCaseTest extends TestCase
     #[DataProvider('transientTokenFailures')]
     public function a_transient_token_failure_re_attempts_the_whole_chunk(string $method, Throwable $failure): void
     {
-        foreach ([1, 2] as $attempt) {
+        foreach ([1, 2, 5] as $attempt) {
             $this->setUp();
             $this->tokens->method($method)->willThrowException($failure);
             $this->syncIsNeverCalled();
@@ -144,6 +178,10 @@ final class RunOrderChunkUseCaseTest extends TestCase
             $this->runChunk(self::chunkRun($attempt));
 
             self::assertEquals([self::chunkRun($attempt + 1)], $this->dispatcher->chunks);
+            self::assertEquals([
+                ['markStarted', self::RUN_ID],
+                ['endJob', self::RUN_ID, OrderSyncRunCountsDTO::zero(), false],
+            ], $this->runs->calls);
         }
     }
 
@@ -154,13 +192,17 @@ final class RunOrderChunkUseCaseTest extends TestCase
         $this->tokens->method($method)->willThrowException($failure);
 
         try {
-            $this->runChunk(self::chunkRun(3, [2, 4]));
+            $this->runChunk(self::chunkRun(6, [2, 4]));
             self::fail('The chunk did not fail.');
         } catch (OrderChunkUnfinishedException $e) {
             self::assertSame([2, 4], $e->references);
             self::assertSame($failure, $e->getPrevious());
         }
         self::assertSame([], $this->dispatcher->chunks);
+        self::assertEquals([
+            ['markStarted', self::RUN_ID],
+            ['addCounts', self::RUN_ID, new OrderSyncRunCountsDTO(0, 0, 0, 0, 2), true],
+        ], $this->runs->calls);
     }
 
     /**
@@ -168,7 +210,6 @@ final class RunOrderChunkUseCaseTest extends TestCase
      */
     public static function otherTokenFailures(): iterable
     {
-        yield 'connection gone' => ['assertConnected', new AuthenticationExpiredException('QuickBooks')];
         yield 'revoked grant' => ['accessToken', new AuthenticationExpiredException('QuickBooks')];
         yield 'invalid response' => ['accessToken', new InvalidApiResponseException('QuickBooks', 'test')];
     }
@@ -209,7 +250,6 @@ final class RunOrderChunkUseCaseTest extends TestCase
     public function a_run_for_another_company_fails_before_any_token(): void
     {
         $this->tokens = $tokens = $this->createMock(QuickBooksTokenService::class);
-        $tokens->expects($this->never())->method('assertConnected');
         $tokens->expects($this->never())->method('accessToken');
         $this->syncIsNeverCalled();
 
@@ -218,6 +258,23 @@ final class RunOrderChunkUseCaseTest extends TestCase
             self::fail('The chunk did not fail.');
         } catch (InvalidConfigurationException $e) {
             self::assertSame('QUICKBOOKS_REALM_ID', $e->configKey);
+        }
+        self::assertSame([], $this->dispatcher->chunks);
+    }
+
+    #[Test]
+    public function an_unset_floor_fails_before_any_token_and_is_not_re_attempted(): void
+    {
+        $this->floor = null;
+        $this->tokens = $tokens = $this->createMock(QuickBooksTokenService::class);
+        $tokens->expects($this->never())->method('accessToken');
+        $this->syncIsNeverCalled();
+
+        try {
+            $this->runChunk(self::chunkRun());
+            self::fail('The chunk did not fail.');
+        } catch (InvalidConfigurationException $e) {
+            self::assertSame('QUICKBOOKS_BACKFILL_FLOOR_DATE', $e->configKey);
         }
         self::assertSame([], $this->dispatcher->chunks);
     }
@@ -250,7 +307,12 @@ final class RunOrderChunkUseCaseTest extends TestCase
         $realm = $this->createStub(QuickBooksRealmInterface::class);
         $realm->method('realmId')->willReturn($realmId);
 
-        new RunOrderChunkUseCase($realm, $this->tokens, $this->syncChunk, $this->dispatcher, new NullLogger())->execute($run, $this->deadline);
+        $settings = $this->createStub(OrderSyncSettingsInterface::class);
+        $settings->method('backfillFloor')->willReturn($this->floor);
+        $floor = new OrderSyncFloorService($settings);
+        $preflight = new OrderSyncPreflightService($this->tokens, $realm, $this->createStub(QuickBooksMappingRepositoryInterface::class));
+
+        new RunOrderChunkUseCase($preflight, $this->tokens, $floor, $this->syncChunk, $this->dispatcher, $this->runs, new NullLogger())->execute($run, $this->deadline);
     }
 
     /**

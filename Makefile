@@ -1,4 +1,4 @@
-.PHONY: git-hooks-check help install migrate db-reset-full seed-fake pint pint-test test test-integration test-seed-command test-redis test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app supabase-start supabase-functions supabase-stop supabase-status supabase-reset supabase-seed-users redis serve pail
+.PHONY: git-hooks-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve stack-down stack-logs pail
 
 # Enable strict shell mode for robust error handling
 SHELL := bash
@@ -194,13 +194,25 @@ refactor: ## Run Rector + Pint combo
 	@$(MAKE) fix
 
 # Testing (layer-based, see tests/TestingStrategy.md)
-test: ## Run Pest test suite (all layers, excludes integration, seed-command, list-parity, real-Slack and real-Redis tests; matches CI)
+test: ## Run Pest test suite (all layers, excludes integration, seed-command, list-parity, real-Slack, real-Redis and Docker tests; matches CI)
 	@echo "$(MODE)"
-	$(EXEC) vendor/bin/pest --parallel --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --no-coverage $(TEST_ARGS)
+	$(EXEC) vendor/bin/pest --parallel --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker --no-coverage $(TEST_ARGS)
+
+test-changed: ## Run only the tests changed since the merge-base with origin/HEAD, as the pre-push hook does (CI runs the full suite)
+	@echo "$(MODE)"
+	@config="$$(mktemp phpunit-changed.XXXXXX)" && trap 'rm -f "$$config"' EXIT && \
+		bin/changed-tests --phpunit-config "$$config" && \
+		if [ -s "$$config" ]; then \
+			$(EXEC) vendor/bin/pest --configuration="$$config" --parallel --processes=4 --no-coverage --do-not-fail-on-empty-test-suite --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker $(TEST_ARGS); \
+		fi
 
 test-redis: ## Run the tests that need a live Redis (start it with make redis)
 	@echo "$(MODE)"
 	$(EXEC) vendor/bin/pest --group=redis --no-coverage $(TEST_ARGS)
+
+test-docker: ## Run the tests that need a Docker daemon (verify's bench helpers against throwaway containers)
+	@echo "$(MODE)"
+	$(EXEC) vendor/bin/pest --group=docker --no-coverage $(TEST_ARGS)
 
 test-integration: ## Run integration tests only (needs local Supabase DB seeded by make db-reset-full; excludes real-Slack and QuickBooks sandbox tests)
 	@echo "$(MODE)"
@@ -241,17 +253,17 @@ test-coverage: ## Run Domain (90%) + Application (70%) coverage checks in parall
 
 test-coverage-ci: ## Generate coverage.xml for CI/Codecov upload (all tests)
 	@echo "$(MODE)"
-	$(EXEC) -d xdebug.mode=coverage vendor/bin/pest --exclude-group=list-parity --exclude-group=quickbooks-sandbox --coverage-clover=coverage.xml
+	$(EXEC) -d xdebug.mode=coverage vendor/bin/pest --exclude-group=list-parity --exclude-group=quickbooks-sandbox --exclude-group=docker --coverage-clover=coverage.xml
 
 coverage-html: ## Generate HTML coverage report (open coverage-report/index.html)
 	@echo "$(MODE)"
 	@mkdir -p coverage-report
-	$(EXEC) -d xdebug.mode=coverage vendor/bin/pest --exclude-group=list-parity --exclude-group=quickbooks-sandbox --coverage-html=coverage-report
+	$(EXEC) -d xdebug.mode=coverage vendor/bin/pest --exclude-group=list-parity --exclude-group=quickbooks-sandbox --exclude-group=docker --coverage-html=coverage-report
 	@echo "$(GREEN)Coverage report generated: coverage-report/index.html$(NC)"
 
 pest-mutate: ## Run Pest mutation testing
 	@echo "$(MODE)"
-	$(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate --everything --covered-only --min=85 --parallel --processes=9 --exclude-group=quickbooks-sandbox --exclude-group=list-parity
+	$(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate --everything --covered-only --min=85 --parallel --processes=9 --exclude-group=quickbooks-sandbox --exclude-group=list-parity --exclude-group=docker
 
 # Layer-specific mutation testing (see tests/TestingStrategy.md)
 
@@ -340,12 +352,6 @@ ifneq ($(CI),true)
 	fi
 endif
 
-supabase-functions: ## Start Supabase Edge Functions dev server (long-running)
-ifndef ALZ_ADMIN
-	$(error ALZ_ADMIN not set. Add to ~/.zshrc: export ALZ_ADMIN=/path/to/alz-admin)
-endif
-	cd $(ALZ_ADMIN) && pnpm exec supabase functions serve --no-verify-jwt
-
 supabase-stop: ## Stop Supabase services
 ifdef ALZ_ADMIN
 	cd $(ALZ_ADMIN) && pnpm exec supabase stop
@@ -380,8 +386,14 @@ redis-recreate: ## Recreate Redis container (fixes dropped host-port bindings)
 	docker compose up -d --force-recreate redis
 
 # Development Tools
-serve: ## Start full dev environment (Docker + Octane + Queue)
-	bin/serve
+serve: ## Bring this worktree's stack up (app, Horizon worker, Redis, own Postgres) and print its port
+	bin/stack up
+
+stack-down: ## Take this worktree's stack down (containers, volumes, network, images)
+	bin/stack down
+
+stack-logs: ## Follow the stack app's log (bin/stack logs <service> for another)
+	bin/stack logs
 
 pail: ## Tail logs (respects LOG_LEVEL from .env, defaults to info)
 	@LOG_LEVEL=$$(grep -E '^LOG_LEVEL=' .env 2>/dev/null | cut -d'=' -f2 | tr -d '"'"'" || echo "info"); \

@@ -10,8 +10,12 @@ use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksDeadlineExceededException;
+use App\Domain\Shared\ValueObjects\Deadline;
+use App\Infrastructure\QuickBooks\QuickBooksCall;
+use App\Infrastructure\QuickBooks\QuickBooksCallSpec;
 use App\Infrastructure\QuickBooks\QuickBooksMappingCandidateReader;
 use App\Infrastructure\QuickBooks\QuickBooksTransport;
+use DateTimeImmutable;
 use Mockery;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
@@ -197,12 +201,23 @@ final class QuickBooksMappingCandidateReaderTest extends TestCase
         $this->candidates(MappingEntity::Account);
     }
 
+    #[Test]
+    public function a_candidate_read_is_sent_as_a_mapping_candidates_call_with_a_15_second_curl_timeout(): void
+    {
+        $this->transport->shouldReceive('query')->once()
+            ->with(Mockery::any(), Mockery::any(), Mockery::on(static fn(QuickBooksCallSpec $spec): bool => $spec->call === QuickBooksCall::MappingCandidates))
+            ->andReturn([]);
+
+        $this->assertSame([], $this->candidates(MappingEntity::Term));
+        $this->assertSame(15, QuickBooksCall::MappingCandidates->timeoutSeconds());
+    }
+
     /**
      * @return list<MappingCandidateDTO>
      */
     private function candidates(MappingEntity $entity): array
     {
-        return $this->reader()->candidates(new ApiKeyToken('access'), $entity);
+        return $this->reader()->candidates(new ApiKeyToken('access'), $entity, Deadline::after(new DateTimeImmutable(), 60));
     }
 
     private function reader(): QuickBooksMappingCandidateReader

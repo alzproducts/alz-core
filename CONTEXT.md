@@ -34,6 +34,14 @@ _Avoid_: role hierarchy, "manager and up" (tiers are explicit sets, not a rankin
 A custom field whose values and definition only the **Admin-area tier** may see or write.
 _Avoid_: "admin" meaning the `admin` **Role** alone — managers see admin-only fields too
 
+**Agent database login**:
+The dedicated production database login agents use for read-only SQL; it can read only the **Read allowlist**.
+_Avoid_: "role" alone (that is the Admin Dashboard **Role**), read replica, service account
+
+**Read allowlist**:
+The committed list of tables and columns the **Agent database login** may read; anything not on it, including any table or column added later, stays unreadable.
+_Avoid_: whitelist, column blacklist, exclusion list
+
 ### Catalog & ShopWired sync
 
 **Margin tier**:
@@ -236,6 +244,10 @@ _Avoid_: sync job, sync run (a run is one trigger that processes many order sync
 What one trigger did for one **reference**: `synced`, `already_synced`, `skipped`, `failed` or `not_attempted`.
 _Avoid_: status (the row's stored state; `already_synced`, `skipped` and `not_attempted` are outcomes only)
 
+**Sync run**:
+One accepted trigger (a range, a set of references, or a scheduled catch-up) and every chunk job it dispatches, recorded with the **sync outcome** counts of its **references**; a retry is a forced run by reference, not a trigger of its own.
+_Avoid_: batch (a QBO batch call is one chunk's create request), retry run
+
 **Retry mark**:
 A time-limited mark on a failed **order sync** that a forced retry is queued for, hiding it from the failed list until the retry ends or the mark expires.
 _Avoid_: retrying status (the row's status stays `failed`)
@@ -251,15 +263,24 @@ _Avoid_: calling a mapping key a QBO ID (committed text never holds one)
 A **mapping key** whose row holds a QBO ref for the connected company's realm; a null ref or another realm's ref leaves it unresolved.
 _Avoid_: treating "mapped" and "resolved" as different states
 
+**Mapping candidate**:
+An active entity of a **mapping key**'s QBO entity type in the connected company, read live from QBO; a key can be resolved only to one of its candidates.
+_Avoid_: offering an inactive entity as a candidate
+
 **Backfill floor date**:
-The earliest ShopWired order date the sync accepts, at both entry points: a date-range sync may not start before it, and a sync by **reference** rejects any reference whose order was placed before it.
+The earliest ShopWired order date the sync accepts: a date-range sync may not start before it, a sync by **reference** rejects any reference whose order was placed before it, and each chunk checks it again as it runs, recording an order placed before it as a failed **order sync** with reason `before_floor_date` instead of posting it. A failed **order sync** already holding `outcome_unknown` keeps that reason, with a message naming the floor refusal, as a marker to check QuickBooks by hand that no request can retry.
 
 **Run labels**:
 The DocNumber prefix (`quickbooks.doc_number_prefix`) and customer-name suffix (`quickbooks.customer_name_suffix`) that keep one verify run's sandbox documents apart from another's; blank by default.
 
+**Catch-up run**:
+The hourly sync run, with trigger `schedule`, over every live order since its own start date (never earlier than the **backfill floor date**) that was placed more than an hour ago and has no `synced` or `failed` **order sync**, bar a recent `item_missing` failure.
+_Avoid_: nightly sync, auto-retry (the only failed **order sync** a catch-up run retries is a recent `item_missing` one)
+
 ## Relationships (QuickBooks order sync)
 
 - A ShopWired order **reference** has at most one **order sync** per QBO company
+- A **catch-up run** waits out an unfinished earlier **catch-up run**, but runs alongside staff runs
 - An **order sync** records at most one posted document (an unrecorded post can repeat: ADR-0019)
 - One trigger yields exactly one **sync outcome** per **reference** it was asked about (an unknown reference has no **order sync** but still gets one)
 

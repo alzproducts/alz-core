@@ -80,10 +80,11 @@
             <file>app/Application/ContactSubmission/Results/SubmitContactFormResult.php</file>
         </exclude>
     </source>
-    <!-- Opt-in: the list-parity group runs only when selected with Pest's group flag. A command-line exclude-group flag replaces this default, so a target passing its own must name list-parity too. -->
+    <!-- Opt-in: the list-parity and docker groups run only when selected with Pest's group flag. A command-line exclude-group flag replaces this default, so a target passing its own must name both too. -->
     <groups>
         <exclude>
             <group>list-parity</group>
+            <group>docker</group>
         </exclude>
     </groups>
     <php>
@@ -100,6 +101,10 @@
         <env name="SENTRY_LARAVEL_DSN" value="" force="true"/>
         <env name="HELPSCOUT_SYSTEM_USER_ID" value="999999"/>
         <env name="SUPABASE_URL" value="https://test.supabase.co"/>
+        <!-- .env.example turns MFA off for local dev: the suite runs enforced unless a test sets it -->
+        <env name="SUPABASE_REQUIRE_MFA" value="true" force="true"/>
+        <!-- $_SERVER is read first: an exported or container env value would otherwise outrank the pin -->
+        <server name="SUPABASE_REQUIRE_MFA" value="true"/>
         <env name="SHOPWIRED_SALE_CATEGORY_ID" value="2000000001"/>
         <!-- Blank secrets switch HelpScout, Slack, Google Ads and Bing to stand-ins (ADR-0015) -->
         <env name="HELPSCOUT_APP_SECRET" value="" force="true"/>
