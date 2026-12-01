@@ -7,8 +7,7 @@ namespace App\Application\QuickBooks\OrderSync\DTOs;
 use DateTimeImmutable;
 
 /**
- * The orders a catch-up run may queue: placed from `$from` up to but not including `$before`, with a `failed`
- * `item_missing` row re-taken only for an order placed from `$itemMissingSince`.
+ * The placement window a catch-up run may queue orders from: `$from` up to but not including `$before`.
  */
 final readonly class CatchUpCandidateWindowDTO
 {
@@ -16,6 +15,5 @@ final readonly class CatchUpCandidateWindowDTO
         public string $realmId,
         public DateTimeImmutable $from,
         public DateTimeImmutable $before,
-        public DateTimeImmutable $itemMissingSince,
     ) {}
 }

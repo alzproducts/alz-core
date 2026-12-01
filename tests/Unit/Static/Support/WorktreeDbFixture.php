@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
+use RuntimeException;
 use Symfony\Component\Process\Process;
+use Throwable;
 
 /**
  * A main checkout and a linked worktree holding the real Makefile, bin/worktree-db, bin/stack and its Supabase pin file, run under `env -i` with a
@@ -103,33 +105,11 @@ final readonly class WorktreeDbFixture
 
     public function __construct()
     {
-        $root = \sys_get_temp_dir() . '/worktree-db-' . \bin2hex(\random_bytes(6));
-        \mkdir($root, 0o700, true);
-        $this->root = (string) \realpath($root);
+        $this->root = self::copy(self::template('main', self::build(...)), 'worktree-db', 'main', 'wt', 'bin', 'home');
         $this->main = "{$this->root}/main";
         $this->worktree = "{$this->root}/wt";
         $this->stubs = "{$this->root}/bin";
-
-        foreach (['bin', 'home', 'main/bin', 'main/database/baseline'] as $dir) {
-            \mkdir("{$this->root}/{$dir}", 0o700, true);
-        }
-
-        foreach (['docker' => self::DOCKER, 'php' => self::PHP, 'composer' => self::LOGGER, 'pnpm' => self::PNPM, 'psql' => self::LOGGER] as $name => $script) {
-            $this->script("{$this->stubs}/{$name}", $script);
-        }
-
-        $repo = \dirname(__DIR__, 4);
-
-        foreach (['Makefile', 'bin/worktree-db', 'bin/supabase-pair', 'bin/stack', 'bin/install-env', 'bin/install-git-hooks', 'database/baseline/versions.env'] as $file) {
-            \copy("{$repo}/{$file}", "{$this->main}/{$file}");
-            \chmod("{$this->main}/{$file}", (int) \fileperms("{$repo}/{$file}") & 0o777);
-        }
-
-        $this->script("{$this->main}/bin/changed-tests", self::CHANGED_TESTS);
-        $this->git($this->main, 'init', '-q');
-        $this->git($this->main, 'add', 'Makefile', 'bin', 'database');
-        $this->git($this->main, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
-        $this->git($this->main, 'worktree', 'add', '-q', $this->worktree, '-b', 'wt');
+        self::relink($this->root, $this->main, $this->worktree);
 
         foreach ([$this->main, $this->worktree] as $checkout) {
             \file_put_contents("{$checkout}/.env", self::ENV);
@@ -160,15 +140,9 @@ final readonly class WorktreeDbFixture
      */
     public function admin(): void
     {
-        $main = "{$this->root}/admin";
-        \mkdir("{$main}/supabase", 0o700, true);
-        \mkdir("{$main}/scripts", 0o700, true);
-        \file_put_contents("{$main}/supabase/config.toml", 'project_id = "' . self::ADMIN_COMMITTED_ID . "\"\n\n[auth.third_party.firebase]\nproject_id = \"not-this-one\"\n");
-        \file_put_contents("{$main}/scripts/worktree-stack.ts", "export {};\n");
-        $this->git($main, 'init', '-q');
-        $this->git($main, 'add', '.');
-        $this->git($main, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'admin');
-        $this->git($main, 'worktree', 'add', '-q', $this->adminWorktree(), '-b', 'wt');
+        $template = self::template('admin', self::buildAdmin(...));
+        (new Process(['cp', '-RP', "{$template}/admin", "{$template}/admin-wt", $this->root]))->mustRun();
+        self::relink($this->root, $this->adminMain(), $this->adminWorktree());
         \file_put_contents("{$this->adminWorktree()}/supabase/.env", 'SUPABASE_PROJECT_ID=' . self::ADMIN_WORKTREE_ID . "\nAUTH_HOOK_SECRET=own\n");
     }
 
@@ -294,14 +268,110 @@ final readonly class WorktreeDbFixture
         }
     }
 
-    private function script(string $path, string $contents): void
+    /**
+     * The per-process template root $build makes on first use; tests copy it, so each still gets its own root.
+     *
+     * @param callable(string): void $build
+     */
+    private static function template(string $name, callable $build): string
     {
-        \file_put_contents($path, $contents);
-        \chmod($path, 0o755);
+        /** @var array<string, string> $templates */
+        static $templates = [];
+
+        if (isset($templates[$name]) && \is_dir($templates[$name])) {
+            return $templates[$name];
+        }
+
+        $root = \sys_get_temp_dir() . '/worktree-db-template-' . \bin2hex(\random_bytes(6));
+        \mkdir($root, 0o700, true);
+        $root = (string) \realpath($root);
+
+        try {
+            $build($root);
+        } catch (Throwable $failure) {
+            (new Process(['rm', '-rf', $root]))->run();
+
+            throw $failure;
+        }
+
+        \register_shutdown_function(static fn(): int => (new Process(['rm', '-rf', $root]))->run());
+
+        return $templates[$name] = $root;
     }
 
-    private function git(string $cwd, string ...$arguments): void
+    private static function build(string $root): void
     {
-        (new Process(['git', ...\array_values($arguments)], $cwd, ['HOME' => "{$this->root}/home", ...GitHooksInstalledCheck::cleanGitEnv()]))->mustRun();
+        foreach (['bin', 'home', 'main/bin', 'main/database/baseline'] as $dir) {
+            \mkdir("{$root}/{$dir}", 0o700, true);
+        }
+
+        foreach (['docker' => self::DOCKER, 'php' => self::PHP, 'composer' => self::LOGGER, 'pnpm' => self::PNPM, 'psql' => self::LOGGER] as $name => $script) {
+            WarmExecutables::link($script, "{$root}/bin/{$name}");
+        }
+
+        $repo = \dirname(__DIR__, 4);
+
+        foreach (['Makefile', 'database/baseline/versions.env'] as $file) {
+            \copy("{$repo}/{$file}", "{$root}/main/{$file}");
+        }
+
+        foreach (['worktree-db', 'supabase-pair', 'stack', 'install-env', 'install-git-hooks'] as $script) {
+            WarmExecutables::link((string) \file_get_contents("{$repo}/bin/{$script}"), "{$root}/main/bin/{$script}", (int) \fileperms("{$repo}/bin/{$script}") & 0o777);
+        }
+
+        WarmExecutables::link(self::CHANGED_TESTS, "{$root}/main/bin/changed-tests");
+        self::git($root, "{$root}/main", 'init', '-q');
+        self::git($root, "{$root}/main", 'add', 'Makefile', 'bin', 'database');
+        self::git($root, "{$root}/main", '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
+        self::git($root, "{$root}/main", 'worktree', 'add', '-q', "{$root}/wt", '-b', 'wt');
+    }
+
+    private static function buildAdmin(string $root): void
+    {
+        $main = "{$root}/admin";
+        \mkdir("{$root}/home", 0o700, true);
+        \mkdir("{$main}/supabase", 0o700, true);
+        \mkdir("{$main}/scripts", 0o700, true);
+        \file_put_contents("{$main}/supabase/config.toml", 'project_id = "' . self::ADMIN_COMMITTED_ID . "\"\n\n[auth.third_party.firebase]\nproject_id = \"not-this-one\"\n");
+        \file_put_contents("{$main}/scripts/worktree-stack.ts", "export {};\n");
+        self::git($root, $main, 'init', '-q');
+        self::git($root, $main, 'add', '.');
+        self::git($root, $main, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'admin');
+        self::git($root, $main, 'worktree', 'add', '-q', "{$root}/admin-wt", '-b', 'wt');
+    }
+
+    /**
+     * A fresh root holding a portable copy (`cp -RP`, links kept as links) of the template's named entries.
+     */
+    private static function copy(string $template, string $prefix, string ...$entries): string
+    {
+        $root = \sys_get_temp_dir() . "/{$prefix}-" . \bin2hex(\random_bytes(6));
+        \mkdir($root, 0o700, true);
+        $root = (string) \realpath($root);
+        (new Process(['cp', '-RP', ...\array_map(static fn(string $entry): string => "{$template}/{$entry}", $entries), $root]))->mustRun();
+
+        return $root;
+    }
+
+    /**
+     * Points a copied main checkout and its linked worktree at each other instead of at the template.
+     *
+     * intentional: the copy's gitdir is written first so `git worktree repair` has one inconsistency to fix, inside the
+     * copy; with both pointers still on the (valid) template, a git older than this machine's can rewrite the template.
+     */
+    private static function relink(string $root, string $main, string $worktree): void
+    {
+        $admin = "{$main}/.git/worktrees/" . \basename($worktree);
+        \file_put_contents("{$admin}/gitdir", "{$worktree}/.git\n");
+        self::git($root, $main, 'worktree', 'repair', $worktree);
+
+        if (\mb_trim((string) \file_get_contents("{$worktree}/.git")) !== "gitdir: {$admin}" || \mb_trim((string) \file_get_contents("{$admin}/gitdir")) !== "{$worktree}/.git") {
+            throw new RuntimeException("git worktree repair left {$worktree} pointing outside its fixture copy");
+        }
+    }
+
+    private static function git(string $root, string $cwd, string ...$arguments): void
+    {
+        (new Process(['git', ...\array_values($arguments)], $cwd, ['HOME' => "{$root}/home", ...GitHooksInstalledCheck::cleanGitEnv()]))->mustRun();
     }
 }

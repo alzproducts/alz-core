@@ -274,8 +274,8 @@ The earliest ShopWired order date the sync accepts: a date-range sync may not st
 The DocNumber prefix (`quickbooks.doc_number_prefix`) and customer-name suffix (`quickbooks.customer_name_suffix`) that keep one verify run's sandbox documents apart from another's; blank by default.
 
 **Catch-up run**:
-The hourly sync run, with trigger `schedule`, over every live order since its own start date (never earlier than the **backfill floor date**) that was placed more than an hour ago and has no `synced` or `failed` **order sync**, bar a recent `item_missing` failure.
-_Avoid_: nightly sync, auto-retry (the only failed **order sync** a catch-up run retries is a recent `item_missing` one)
+The hourly sync run, with trigger `schedule`, over every live order placed between 48 hours and one hour ago (never earlier than the **backfill floor date**) that has no `synced` or `failed` **order sync**, bar an `item_missing` failure.
+_Avoid_: nightly sync, auto-retry (the only failed **order sync** a catch-up run retries is an `item_missing` one)
 
 ## Relationships (QuickBooks order sync)
 

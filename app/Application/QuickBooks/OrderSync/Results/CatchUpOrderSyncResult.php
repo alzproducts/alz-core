@@ -9,8 +9,6 @@ namespace App\Application\QuickBooks\OrderSync\Results;
  */
 final readonly class CatchUpOrderSyncResult
 {
-    public const string SKIPPED_SWITCHED_OFF = 'switched_off';
-
     public const string SKIPPED_PREVIOUS_RUN_OPEN = 'previous_run_open';
 
     public const string SKIPPED_NO_CANDIDATES = 'no_candidates';
@@ -24,8 +22,6 @@ final readonly class CatchUpOrderSyncResult
     public const string REFUSED_FLOOR_UNSET = 'floor_unset';
 
     public const string REFUSED_FLOOR_MALFORMED = 'floor_malformed';
-
-    public const string REFUSED_SCHEDULE_FROM_MALFORMED = 'schedule_from_malformed';
 
     private function __construct(
         public ?string $runId,

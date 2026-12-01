@@ -9,8 +9,8 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
-use Tests\TestCase;
 use Tests\Unit\Static\Support\WorktreeDbFixture;
 
 /**
@@ -106,8 +106,7 @@ final class WorktreeDbResolverTest extends TestCase
     {
         $dir = "{$this->fixture->root}/no-git";
         \mkdir("{$dir}/bin", 0o700, true);
-        \copy("{$this->fixture->main}/bin/worktree-db", "{$dir}/bin/worktree-db");
-        \chmod("{$dir}/bin/worktree-db", 0o755);
+        \symlink((string) \readlink("{$this->fixture->main}/bin/worktree-db"), "{$dir}/bin/worktree-db");
         \file_put_contents("{$this->fixture->root}/dockerenv", '');
 
         $run = $this->fixture->run($dir, ['WORKTREE_DB_DOCKERENV' => "{$this->fixture->root}/dockerenv"], 'bin/worktree-db', 'php', 'vendor/bin/pest');
@@ -133,8 +132,7 @@ final class WorktreeDbResolverTest extends TestCase
     {
         $dir = "{$this->fixture->root}/no-git";
         \mkdir("{$dir}/bin", 0o700, true);
-        \copy("{$this->fixture->main}/bin/worktree-db", "{$dir}/bin/worktree-db");
-        \chmod("{$dir}/bin/worktree-db", 0o755);
+        \symlink((string) \readlink("{$this->fixture->main}/bin/worktree-db"), "{$dir}/bin/worktree-db");
 
         foreach ([['php', 'artisan', 'migrate'], ['--is-worktree']] as $arguments) {
             $run = $this->fixture->run($dir, [], 'bin/worktree-db', ...$arguments);

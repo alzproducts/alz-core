@@ -29,15 +29,6 @@ final readonly class QuickBooksOrderSyncSettings implements OrderSyncSettingsInt
     }
 
     /**
-     * @throws InvalidConfigurationException when the date is malformed
-     */
-    #[Override]
-    public function scheduleFrom(): ?DateTimeImmutable
-    {
-        return self::date('quickbooks.order_sync_schedule_from', 'QUICKBOOKS_ORDER_SYNC_SCHEDULE_FROM');
-    }
-
-    /**
      * @throws InvalidConfigurationException when a label is set outside the sandbox environment
      */
     #[Override]
