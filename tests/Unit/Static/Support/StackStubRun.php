@@ -187,18 +187,16 @@ final readonly class StackStubRun
         }
 
         foreach (['docker' => self::DOCKER, 'curl' => self::CURL, 'php' => self::PHP] as $name => $script) {
-            \file_put_contents("{$this->root}/bin/{$name}", $script);
-            \chmod("{$this->root}/bin/{$name}", 0o755);
+            WarmExecutables::link($script, "{$this->root}/bin/{$name}");
         }
 
         (new Process(['git', 'init', '-q'], $this->repo, GitHooksInstalledCheck::cleanGitEnv()))->mustRun();
         \mkdir("{$this->repo}/bin", 0o700, true);
-        \copy(\dirname(__DIR__, 4) . '/bin/stack', $this->script);
-        \chmod($this->script, 0o755);
+        $stack = \dirname(__DIR__, 4) . '/bin/stack';
+        WarmExecutables::link((string) \file_get_contents($stack), $this->script, (int) \fileperms($stack) & 0o777);
 
         foreach (['supabase-pair' => self::PAIR, 'worktree-db' => self::WORKTREE_DB] as $name => $script) {
-            \file_put_contents("{$this->repo}/bin/{$name}", $script);
-            \chmod("{$this->repo}/bin/{$name}", 0o755);
+            WarmExecutables::link($script, "{$this->repo}/bin/{$name}");
         }
 
         $this->knob('pair-env', self::PAIRED_ENV);
