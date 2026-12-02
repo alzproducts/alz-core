@@ -85,7 +85,7 @@ The business grouping of a **Raw payment method** (`card`, `paypal`, `credit`, `
 A ShopWired order edit that creates a new order with a new `external_id` and the same **reference**, cancelling the original.
 
 **ShopWired order link**:
-The surviving ShopWired order for the **reference** a Linnworks order was created from, recorded as that order's `external_id`. After a **major edit** it names the replacement order once the Linnworks order next syncs.
+The pairing of a surviving ShopWired order with a Linnworks order related to it, found by reference or through Linnworks order relations, and labelled with how they relate (`direct`, `split`, `merge_source`, `merged`, `resend`, `exchange`).
 _Avoid_: "source order", which suggests the original order a **major edit** cancelled.
 
 ### Pricing & margin
@@ -102,6 +102,17 @@ _Avoid_: reading the product-level `is_on_sale` as "anything on sale" — it cov
 
 **Has any sale**:
 A product whose master SKU or any of its variation SKUs is **on sale** (`has_any_sale`).
+
+**Fulfilling Linnworks order**:
+A non-cancelled Linnworks order linked to a ShopWired order as `direct`, `split` or `merged`; resend and exchange orders are not fulfilling orders.
+_Avoid_: "linked order" alone, which hides whether merged or cancelled Linnworks orders count.
+
+**Despatch cost**:
+The stock unit cost Linnworks recorded when it despatched an order line (`despatch_stock_unit_cost`); a composite parent's comes from its child lines.
+_Avoid_: "unit cost" for the Linnworks `unit_cost` column, which is never populated.
+
+**Substitute line**:
+A Linnworks order line despatched in place of a different ordered SKU, such as another colour or a replacement product.
 
 ### Local data
 
@@ -142,7 +153,8 @@ _Avoid_: "matches the capture", which names a reference the PR's author made.
 - The design intent is for each **ShopWired custom_label_N** to be written by exactly one sync feature; multi-writer co-ownership creates clobbering risk because these are single-select string fields, not value-lists
 - The **margin midpoint** is derived from the **net margin (single unit)** min/max columns in `catalog.products_view`
 - A product belongs in the ShopWired sale category exactly when it **has any sale**
-- A Linnworks order has at most one **ShopWired order link**; split Linnworks orders share their parent's link, and a merged Linnworks order has none
+- A merged Linnworks order links to every ShopWired order whose original orders it merged; both halves of a split link to the same ShopWired order
+- A ShopWired order line takes the quantity-weighted **despatch cost** of its matched lines across all its **fulfilling Linnworks orders**, a **substitute line** included
 - Each **seed slice** is generated from exactly one **seed profile**; a slice's tables are seeded together or not at all
 - A database on the **Supabase baseline** already holds every Supabase-owned object, so no migration needs a **Supabase look-alike**
 - A **tracking number** belongs to exactly one **number pool**
