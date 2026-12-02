@@ -84,8 +84,12 @@ The business grouping of a **Raw payment method** (`card`, `paypal`, `credit`, `
 **Major edit**:
 A ShopWired order edit that creates a new order with a new `external_id` and the same **reference**, cancelling the original.
 
+**Linnworks order relation**:
+A Linnworks record pairing a parent order with a child order under a link type: `ORDER MERGE` (parent is the merged order), `SPLIT`, `Order item resend` or `Order item exchange` (parent is the original order in the last three).
+_Avoid_: "linked order", which is a **ShopWired order link**, not a relation between two Linnworks orders.
+
 **ShopWired order link**:
-The pairing of a surviving ShopWired order with a Linnworks order related to it, found by reference or through Linnworks order relations, and labelled with how they relate (`direct`, `split`, `merge_source`, `merged`, `resend`, `exchange`).
+The pairing of a surviving ShopWired order with a Linnworks order related to it, found by reference or through **Linnworks order relations**, and labelled with how they relate (`direct`, `split`, `merge_source`, `merged`, `resend`, `exchange`).
 _Avoid_: "source order", which suggests the original order a **major edit** cancelled.
 
 ### Pricing & margin
