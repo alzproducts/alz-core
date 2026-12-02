@@ -89,8 +89,12 @@ A Linnworks record pairing a parent order with a child order under a link type: 
 _Avoid_: "linked order", which is a **ShopWired order link**, not a relation between two Linnworks orders.
 
 **ShopWired order link**:
-The pairing of a surviving ShopWired order with a Linnworks order related to it, found by reference or through **Linnworks order relations**, and labelled with how they relate (`direct`, `split`, `merge_source`, `merged`, `resend`, `exchange`).
+The pairing of a surviving ShopWired order with a **related Linnworks order**, labelled with how they relate (`direct`, `split`, `merge_source`, `merged`, `resend`, `exchange`) and its relation depth from the order the sale created.
 _Avoid_: "source order", which suggests the original order a **major edit** cancelled.
+
+**Related Linnworks order**:
+A Linnworks order reached from a ShopWired order by reference or through **Linnworks order relations**, not proven to hold any of that ShopWired order's lines.
+_Avoid_: "the order's Linnworks orders" or "orders holding its items", which claim line ownership the link does not prove.
 
 ### Pricing & margin
 
@@ -107,9 +111,9 @@ _Avoid_: reading the product-level `is_on_sale` as "anything on sale" — it cov
 **Has any sale**:
 A product whose master SKU or any of its variation SKUs is **on sale** (`has_any_sale`).
 
-**Fulfilling Linnworks order**:
-A non-cancelled Linnworks order linked to a ShopWired order as `direct`, `split` or `merged`; resend and exchange orders are not fulfilling orders.
-_Avoid_: "linked order" alone, which hides whether merged or cancelled Linnworks orders count.
+**Candidate Linnworks order**:
+A **related Linnworks order** linked as `direct`, `split` or `merged`, which may hold the ShopWired order's despatched lines; only its lines that match the ShopWired order's lines count.
+_Avoid_: "fulfilling Linnworks order", which claims the order despatched the sale; "linked order" alone, which hides whether merged-away, resend or exchange orders count.
 
 **Despatch cost**:
 The stock unit cost Linnworks recorded when it despatched an order line (`despatch_stock_unit_cost`); a composite parent's comes from its child lines.
@@ -158,7 +162,7 @@ _Avoid_: "matches the capture", which names a reference the PR's author made.
 - The **margin midpoint** is derived from the **net margin (single unit)** min/max columns in `catalog.products_view`
 - A product belongs in the ShopWired sale category exactly when it **has any sale**
 - A merged Linnworks order links to every ShopWired order whose original orders it merged; both halves of a split link to the same ShopWired order
-- A ShopWired order line takes the quantity-weighted **despatch cost** of its matched lines across all its **fulfilling Linnworks orders**, a **substitute line** included
+- A ShopWired order line takes the quantity-weighted **despatch cost** of its matched lines across all its **candidate Linnworks orders**, a **substitute line** included
 - Each **seed slice** is generated from exactly one **seed profile**; a slice's tables are seeded together or not at all
 - A database on the **Supabase baseline** already holds every Supabase-owned object, so no migration needs a **Supabase look-alike**
 - A **tracking number** belongs to exactly one **number pool**
