@@ -51,7 +51,7 @@ return new class extends Migration {
         DB::statement(<<<'SQL'
             COMMENT ON VIEW catalog.sku_stock_items IS
             'One row per distinct non-blank Linnworks item number: the stock item it resolves to (not logically deleted '
-            'first, then newest) and that item''s default supplier purchase price, VAT exclusive. default_supplier_cost '
+            'first, then not archived, then newest) and that item''s default supplier purchase price, VAT exclusive. default_supplier_cost '
             'is NULL when there is no default supplier, its price is not above zero, or its currency is set and not GBP. '
             'Resolves by item number only; no alias or channel SKU resolution.'
             SQL);
