@@ -37,7 +37,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $linnworks = $this->linnworksOrder((string) $order);
         $stockItem = $this->linnworksLine($linnworks, sku: 'A', quantity: 1, cost: '7.5000');
 
-        $this->assertSame(['7.5000', $stockItem, 'sku'], $this->row($lines['A']));
+        $this->assertSame(['7.5000', $stockItem], $this->row($lines['A']));
     }
 
     #[Test]
@@ -68,8 +68,8 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $stockA = $this->linnworksLine($merged, sku: 'A', quantity: 1, cost: '4.0000');
         $stockB = $this->linnworksLine($merged, sku: 'B', quantity: 1, cost: '6.0000');
 
-        $this->assertSame(['4.0000', $stockA, 'sku'], $this->row($firstLines['A']));
-        $this->assertSame(['6.0000', $stockB, 'sku'], $this->row($secondLines['B']));
+        $this->assertSame(['4.0000', $stockA], $this->row($firstLines['A']));
+        $this->assertSame(['6.0000', $stockB], $this->row($secondLines['B']));
     }
 
     #[Test]
@@ -78,7 +78,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         [, $lines] = $this->shopwiredOrder(['A']);
 
         $this->assertSame(1, $this->rowCount($lines['A']));
-        $this->assertSame([null, null, null], $this->row($lines['A']));
+        $this->assertSame([null, null], $this->row($lines['A']));
     }
 
     #[Test]
@@ -100,7 +100,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $this->linnworksLine($linnworks, sku: 'A', quantity: 1, cost: '5.0000');
         $this->linnworksLine($linnworks, sku: 'C', quantity: 1, cost: '6.0000');
 
-        $this->assertSame([null, null, null], $this->row($lines['B']));
+        $this->assertSame([null, null], $this->row($lines['B']));
     }
 
     #[Test]
@@ -131,7 +131,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $stockItem = $this->stockItem('A');
         $this->linnworksLine($linnworks, sku: '', quantity: 1, cost: '8.0000', itemNumber: 'OLD-A', stockItemId: $stockItem);
 
-        $this->assertSame(['8.0000', $stockItem, 'sku'], $this->row($lines['A']));
+        $this->assertSame(['8.0000', $stockItem], $this->row($lines['A']));
     }
 
     #[Test]
@@ -142,7 +142,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $stockItem = $this->stockItem('A', upperCase: true);
         $this->linnworksLine($linnworks, sku: '', quantity: 1, cost: '8.0000', itemNumber: 'OLD-A', stockItemId: $stockItem);
 
-        $this->assertSame(['8.0000', $stockItem, 'sku'], $this->row($lines['A']));
+        $this->assertSame(['8.0000', $stockItem], $this->row($lines['A']));
     }
 
     #[Test]
@@ -176,7 +176,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $linnworks = $this->linnworksOrder((string) $order);
         $stockItem = $this->linnworksLine($linnworks, sku: 'A', quantity: 1, cost: '0.0000');
 
-        $this->assertSame([null, $stockItem, 'sku'], $this->row($lines['A']));
+        $this->assertSame([null, $stockItem], $this->row($lines['A']));
     }
 
     #[Test]
@@ -190,7 +190,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $this->linnworksLine($merged, sku: 'E', quantity: 1, cost: '3.0000');
 
         $this->assertFalse((bool) DB::table('linnworks.orders')->where('linnworks_order_id', $original)->value('is_cancelled'));
-        $this->assertSame([null, null, null], $this->row($lines['D']));
+        $this->assertSame([null, null], $this->row($lines['D']));
     }
 
     #[Test]
@@ -200,7 +200,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $linnworks = $this->linnworksOrder((string) $order);
         $stockItem = $this->linnworksLine($linnworks, sku: 'X', quantity: 1, cost: '6.0000', channelSku: 'A', itemNumber: 'Y');
 
-        $this->assertSame(['6.0000', $stockItem, 'sku'], $this->row($lines['A']));
+        $this->assertSame(['6.0000', $stockItem], $this->row($lines['A']));
     }
 
     #[Test]
@@ -216,11 +216,11 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $this->linnworksLine($resend, sku: 'A', quantity: 1, cost: '5.0000');
         $this->linnworksLine($exchange, sku: 'A', quantity: 1, cost: '5.0000');
 
-        $this->assertSame([null, null, null], $this->row($lines['A']));
+        $this->assertSame([null, null], $this->row($lines['A']));
     }
 
     #[Test]
-    public function the_view_exposes_only_its_four_columns_and_no_reference_column(): void
+    public function the_view_exposes_only_its_three_columns_and_no_reference_column(): void
     {
         $exposed = DB::table('information_schema.columns')
             ->where('table_schema', 'catalog')
@@ -229,7 +229,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
             ->pluck('column_name')
             ->all();
 
-        $this->assertSame(['shopwired_order_line_id', 'despatch_unit_cost', 'stock_item_id', 'match_type'], $this->viewColumns());
+        $this->assertSame(['shopwired_order_line_id', 'despatch_unit_cost', 'stock_item_id'], $this->viewColumns());
         $this->assertSame([], $exposed);
     }
 
@@ -242,7 +242,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $this->linnworksLine($linnworks, sku: '', quantity: 1, cost: '4.0000', itemNumber: 'OLD-2', stockItemId: $this->stockItem('A'));
 
         $this->assertSame(1, $this->rowCount($lines['A']));
-        $this->assertSame(['4.0000', null, 'sku'], $this->row($lines['A']));
+        $this->assertSame(['4.0000', null], $this->row($lines['A']));
     }
 
     #[Test]
@@ -252,7 +252,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $linnworks = $this->linnworksOrder((string) $order);
         $stockItem = $this->linnworksLine($linnworks, sku: 'X', quantity: 1, cost: '6.5000', channelSku: 'Y', itemNumber: 'A');
 
-        $this->assertSame(['6.5000', $stockItem, 'sku'], $this->row($lines['A']));
+        $this->assertSame(['6.5000', $stockItem], $this->row($lines['A']));
     }
 
     #[Test]
@@ -267,14 +267,26 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
     }
 
     #[Test]
-    public function the_stock_item_with_the_largest_matched_quantity_is_exposed(): void
+    public function two_matched_stock_items_give_the_weighted_cost_and_no_stock_item(): void
     {
         [$order, $lines] = $this->shopwiredOrder(['A']);
         $linnworks = $this->linnworksOrder((string) $order);
-        $this->linnworksLine($linnworks, sku: 'A', quantity: 1, cost: '5.0000');
-        $stockY = $this->linnworksLine($linnworks, sku: 'A', quantity: 2, cost: '5.0000');
+        $this->linnworksLine($linnworks, sku: 'A', quantity: 1, cost: '10.0000');
+        $this->linnworksLine($linnworks, sku: 'A', quantity: 2, cost: '13.0000');
 
-        $this->assertSame($stockY, $this->row($lines['A'])[1]);
+        $this->assertSame(['12.0000', null], $this->row($lines['A']));
+    }
+
+    #[Test]
+    public function stock_item_ids_differing_only_in_capitals_give_that_stock_item_in_lower_case(): void
+    {
+        [$order, $lines] = $this->shopwiredOrder(['A']);
+        $linnworks = $this->linnworksOrder((string) $order);
+        $stockItem = $this->linnworksLine($linnworks, sku: 'A', quantity: 1, cost: '10.0000');
+        $this->stockItem('A', upperCase: true, stockItemId: $stockItem);
+        $this->linnworksLine($linnworks, sku: '', quantity: 1, cost: '10.0000', itemNumber: 'OLD-A', stockItemId: $stockItem);
+
+        $this->assertSame(\mb_strtolower($stockItem), $this->row($lines['A'])[1]);
     }
 
     #[Test]
@@ -295,7 +307,7 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $linnworks = $this->linnworksOrder((string) $order);
         $this->linnworksLine($linnworks, sku: '', quantity: 1, cost: '5.0000');
 
-        $this->assertSame([null, null, null], $this->row($lines['']));
+        $this->assertSame([null, null], $this->row($lines['']));
     }
 
     #[Test]
@@ -309,18 +321,18 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         $this->assertSame(1, $this->rowCount($survivingLines['A']));
     }
 
-    /** @return array{string|null, string|null, string|null} despatch_unit_cost (4dp), stock_item_id, match_type */
+    /** @return array{string|null, string|null} despatch_unit_cost (4dp), stock_item_id */
     private function row(string $lineId): array
     {
         $row = DB::selectOne(
-            'SELECT round(despatch_unit_cost, 4)::text AS cost, stock_item_id::text AS stock_item_id, match_type FROM '
+            'SELECT round(despatch_unit_cost, 4)::text AS cost, stock_item_id::text AS stock_item_id FROM '
             . self::VIEW . ' WHERE shopwired_order_line_id = ?',
             [$lineId],
         );
         $this->assertNotNull($row);
 
-        /** @var object{cost: string|null, stock_item_id: string|null, match_type: string|null} $row */
-        return [$row->cost, $row->stock_item_id, $row->match_type];
+        /** @var object{cost: string|null, stock_item_id: string|null} $row */
+        return [$row->cost, $row->stock_item_id];
     }
 
     private function rowCount(string $lineId): int
