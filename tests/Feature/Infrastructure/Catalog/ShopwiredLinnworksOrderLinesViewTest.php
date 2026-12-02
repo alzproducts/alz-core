@@ -135,6 +135,30 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
     }
 
     #[Test]
+    public function a_stock_item_stored_in_upper_case_still_matches(): void
+    {
+        [$order, $lines] = $this->shopwiredOrder(['A']);
+        $linnworks = $this->linnworksOrder((string) $order);
+        $stockItem = $this->stockItem('A', upperCase: true);
+        $this->linnworksLine($linnworks, sku: '', quantity: 1, cost: '8.0000', itemNumber: 'OLD-A', stockItemId: $stockItem);
+
+        $this->assertSame(['8.0000', $stockItem, 'sku'], $this->row($lines['A']));
+    }
+
+    #[Test]
+    public function a_stock_item_stored_in_both_cases_counts_its_line_once(): void
+    {
+        [$order, $lines] = $this->shopwiredOrder(['A']);
+        $linnworks = $this->linnworksOrder((string) $order);
+        $stockItem = $this->stockItem('A', upperCase: true);
+        $this->stockItem('A', stockItemId: $stockItem);
+        $this->linnworksLine($linnworks, sku: '', quantity: 1, cost: '8.0000', itemNumber: 'OLD-A', stockItemId: $stockItem);
+        $this->linnworksLine($linnworks, sku: 'A', quantity: 1, cost: '10.0000');
+
+        $this->assertSame('9.0000', $this->row($lines['A'])[0]);
+    }
+
+    #[Test]
     public function an_uncosted_matched_line_leaves_the_costed_lines_average(): void
     {
         [$order, $lines] = $this->shopwiredOrder(['A']);
@@ -476,12 +500,13 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         return $stockItemId;
     }
 
-    private function stockItem(string $itemNumber): string
+    /** @return string the lowercase stock item id, as an order line's uuid column holds it */
+    private function stockItem(string $itemNumber, bool $upperCase = false, ?string $stockItemId = null): string
     {
-        $stockItemId = (string) Str::uuid();
+        $stockItemId ??= (string) Str::uuid();
 
         DB::table('linnworks.stock_items')->insert([
-            'stock_item_id' => $stockItemId,
+            'stock_item_id' => $upperCase ? \mb_strtoupper($stockItemId) : $stockItemId,
             'item_number' => $itemNumber,
             'item_title' => 'Stock ' . $itemNumber,
             'created_at' => '2026-11-01 10:00:00+00',

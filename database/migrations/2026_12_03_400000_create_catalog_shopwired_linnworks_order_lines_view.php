@@ -15,6 +15,7 @@ return new class extends Migration {
     {
         // intentional: candidates leave by link_type, never linnworks.orders.is_cancelled — stale after a merge (ADR 0025).
         // intentional: an unmatched line stays unmatched; no line is paired by elimination.
+        // intentional: stock item ids are case-folded and grouped — synced GUID casing varies, and a uuid renders lowercase.
         DB::statement(<<<'SQL'
             CREATE VIEW catalog.shopwired_linnworks_order_lines AS
             WITH
@@ -22,6 +23,11 @@ return new class extends Migration {
                 SELECT op.id, op.order_external_id, op.sku
                 FROM shopwired.orders_deduplicated s
                 JOIN shopwired.order_products_resolved op ON op.order_external_id = s.external_id
+            ),
+            stock_item AS (
+                SELECT lower(stock_item_id) AS stock_item_id, array_agg(item_number) AS item_numbers
+                FROM linnworks.stock_items
+                GROUP BY lower(stock_item_id)
             ),
             per_stock_item AS (
                 SELECT
@@ -37,9 +43,9 @@ return new class extends Migration {
                     ON r.shopwired_order_external_id = l.order_external_id
                     AND r.link_type IN ('direct', 'split', 'merged')
                 JOIN linnworks.order_item_costs c ON c.linnworks_order_id = r.linnworks_order_id
-                LEFT JOIN linnworks.stock_items si ON si.stock_item_id = c.stock_item_id::text
+                LEFT JOIN stock_item si ON si.stock_item_id = c.stock_item_id::text
                 WHERE l.sku <> ''
-                    AND (l.sku IN (c.sku, c.channel_sku, c.item_number) OR si.item_number = l.sku)
+                    AND (l.sku IN (c.sku, c.channel_sku, c.item_number) OR l.sku = ANY (si.item_numbers))
                 GROUP BY l.id, c.stock_item_id
             ),
             ranked AS (
