@@ -212,6 +212,9 @@ GRANT SELECT (
     added_date, created_at, updated_at
 ) ON TABLE linnworks.order_items TO agent_readonly;
 GRANT SELECT (
+    id, linnworks_relation_id, parent_linnworks_order_id, child_linnworks_order_id, link_type, created_at, updated_at
+) ON TABLE linnworks.order_relations TO agent_readonly;
+GRANT SELECT (
     id, linnworks_order_id, num_order_id, processed, last_updated, processed_on, paid_on, received_date, status,
     is_cancelled, hold_or_cancel, marker, is_parked, source, sub_source, despatch_by_date, fulfilment_location_id,
     location, total_charge, subtotal, tax, payment_method, payment_method_id, currency, postal_service_name, vendor,
