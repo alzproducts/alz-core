@@ -81,6 +81,10 @@ _Avoid_: "payment method" alone — it means the grouped **Payment method**
 **Payment method**:
 The business grouping of a **Raw payment method** (`card`, `paypal`, `credit`, `admin`, `unknown`), which merges Opayo, Sagepay and ShopWired Payments into `card`; `unknown` covers `Offline`.
 
+**Payment type**:
+Whether an order came in through the storefront checkout or was entered without it, however the customer later pays.
+_Avoid_: "payment method", which is the grouped **Payment method**; "credit", which is how an account customer pays, not how the order came in.
+
 **Major edit**:
 A ShopWired order edit that creates a new order with a new `external_id` and the same **reference**, cancelling the original.
 
@@ -97,6 +101,10 @@ A Linnworks order reached from a ShopWired order by reference or through **Linnw
 _Avoid_: "the order's Linnworks orders" or "orders holding its items", which claim line ownership the link does not prove.
 
 ### Pricing & margin
+
+**Absorbed delivery estimate**:
+Our estimated carrier cost for an order the customer paid no shipping on.
+_Avoid_: "delivery cost", which suggests an actual carrier charge; "shipping cost" or "shipping total", which is what the customer was charged.
 
 **Net margin (single unit)**:
 Worst-case gross margin % when a single unit of a product absorbs the full free-delivery shipping cost. Distinct from `profit_margin`, which excludes shipping. Sourced from `catalog.products_view.net_margin_single_unit_min/max`.
