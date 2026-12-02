@@ -7,11 +7,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Adds `payment_type` and `delivery_cost` to `catalog.orders_view` (COR-424).
+ * Adds `payment_type` and `absorbed_delivery_estimate` to `catalog.orders_view` (COR-424).
  *
  * `payment_type` mirrors `DocType::forPaymentMethod()`: `ACCOUNT` where it returns an invoice, else `CHECKOUT`.
  * Orders stored before `payment_method_raw` existed fall back to the grouped `payment_method`.
- * `delivery_cost` is the free-delivery rate for an order shipped free (`shipping_total_net = 0`):
+ * `absorbed_delivery_estimate` is the free-delivery rate for an order shipped free (`shipping_total_net = 0`):
  * Express when `shipping_method` names an Express service, else Standard, rates read from
  * `catalog.free_delivery_shipping_costs`.
  *
@@ -56,7 +56,7 @@ return new class extends Migration {
                         END
                     )
                     ELSE 0
-                END AS delivery_cost
+                END AS absorbed_delivery_estimate
             FROM shopwired.orders_deduplicated
             SQL);
     }

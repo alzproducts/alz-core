@@ -91,7 +91,7 @@ GRANT SELECT (
 ) ON TABLE catalog.margin_tier_thresholds TO agent_readonly;
 GRANT SELECT (
     id, external_id, placed_at, total, status_id, status_name, status_type, status_sort_order, lifecycle_status,
-    customer_id, payment_type, delivery_cost
+    customer_id, payment_type, absorbed_delivery_estimate
 ) ON TABLE catalog.orders_view TO agent_readonly;
 GRANT SELECT (
     id, sku, rrp, created_at, updated_at

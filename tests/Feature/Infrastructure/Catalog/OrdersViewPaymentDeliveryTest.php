@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Schema test for migration 2026_12_03_400000: `payment_type` and `delivery_cost` on `catalog.orders_view` (COR-424).
+ * Schema test for migration 2026_12_03_400000: `payment_type` and `absorbed_delivery_estimate` on `catalog.orders_view` (COR-424).
  */
 #[CoversNothing]
 final class OrdersViewPaymentDeliveryTest extends TestCase
@@ -55,7 +55,7 @@ final class OrdersViewPaymentDeliveryTest extends TestCase
     {
         $id = $this->insertOrder(['shipping_total_net' => '0.000000', 'shipping_method' => 'Free Standard (2-3 Working Days)']);
 
-        self::assertSame(3.5, (float) $this->viewValue($id, 'delivery_cost'));
+        self::assertSame(3.5, (float) $this->viewValue($id, 'absorbed_delivery_estimate'));
     }
 
     #[Test]
@@ -63,7 +63,7 @@ final class OrdersViewPaymentDeliveryTest extends TestCase
     {
         $id = $this->insertOrder(['shipping_total_net' => '0.000000', 'shipping_method' => 'Free Express - Next Working Day']);
 
-        self::assertSame(4.5, (float) $this->viewValue($id, 'delivery_cost'));
+        self::assertSame(4.5, (float) $this->viewValue($id, 'absorbed_delivery_estimate'));
     }
 
     #[Test]
@@ -71,7 +71,7 @@ final class OrdersViewPaymentDeliveryTest extends TestCase
     {
         $id = $this->insertOrder(['shipping_total_net' => '0.000000', 'shipping_method' => null]);
 
-        self::assertSame(3.5, (float) $this->viewValue($id, 'delivery_cost'));
+        self::assertSame(3.5, (float) $this->viewValue($id, 'absorbed_delivery_estimate'));
     }
 
     #[Test]
@@ -83,16 +83,16 @@ final class OrdersViewPaymentDeliveryTest extends TestCase
             'shipping_method' => 'Express - Next Working Day',
         ]);
 
-        self::assertSame(0.0, (float) $this->viewValue($id, 'delivery_cost'));
+        self::assertSame(0.0, (float) $this->viewValue($id, 'absorbed_delivery_estimate'));
     }
 
     #[Test]
-    public function delivery_cost_follows_the_rate_table(): void
+    public function absorbed_delivery_estimate_follows_the_rate_table(): void
     {
         DB::table('catalog.free_delivery_shipping_costs')->where('delivery_type', 'Standard')->update(['cost' => '3.90']);
         $id = $this->insertOrder(['shipping_total_net' => '0.000000', 'shipping_method' => 'Free Standard (2-3 Working Days)']);
 
-        self::assertSame(3.9, (float) $this->viewValue($id, 'delivery_cost'));
+        self::assertSame(3.9, (float) $this->viewValue($id, 'absorbed_delivery_estimate'));
     }
 
     private function viewValue(int $externalId, string $column): mixed
