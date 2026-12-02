@@ -81,6 +81,13 @@ _Avoid_: "payment method" alone — it means the grouped **Payment method**
 **Payment method**:
 The business grouping of a **Raw payment method** (`card`, `paypal`, `credit`, `admin`, `unknown`), which merges Opayo, Sagepay and ShopWired Payments into `card`; `unknown` covers `Offline`.
 
+**Major edit**:
+A ShopWired order edit that creates a new order with a new `external_id` and the same **reference**, cancelling the original.
+
+**ShopWired order link**:
+The surviving ShopWired order for the **reference** a Linnworks order was created from, recorded as that order's `external_id`. After a **major edit** it names the replacement order once the Linnworks order next syncs.
+_Avoid_: "source order", which suggests the original order a **major edit** cancelled.
+
 ### Pricing & margin
 
 **Net margin (single unit)**:
@@ -135,6 +142,7 @@ _Avoid_: "matches the capture", which names a reference the PR's author made.
 - The design intent is for each **ShopWired custom_label_N** to be written by exactly one sync feature; multi-writer co-ownership creates clobbering risk because these are single-select string fields, not value-lists
 - The **margin midpoint** is derived from the **net margin (single unit)** min/max columns in `catalog.products_view`
 - A product belongs in the ShopWired sale category exactly when it **has any sale**
+- A Linnworks order has at most one **ShopWired order link**; split Linnworks orders share their parent's link, and a merged Linnworks order has none
 - Each **seed slice** is generated from exactly one **seed profile**; a slice's tables are seeded together or not at all
 - A database on the **Supabase baseline** already holds every Supabase-owned object, so no migration needs a **Supabase look-alike**
 - A **tracking number** belongs to exactly one **number pool**
