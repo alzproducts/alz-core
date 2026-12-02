@@ -82,8 +82,8 @@ _Avoid_: "payment method" alone — it means the grouped **Payment method**
 The business grouping of a **Raw payment method** (`card`, `paypal`, `credit`, `admin`, `unknown`), which merges Opayo, Sagepay and ShopWired Payments into `card`; `unknown` covers `Offline`.
 
 **Payment type**:
-Whether an order went through the ShopWired checkout (`CHECKOUT`: PayPal, Opayo, Sagepay, ShopWired Payments) or was entered without it (`ACCOUNT`: Admin Order, Offline, Credit), however the customer later pays. SQL consumers read `catalog.orders_view.payment_type` rather than re-deriving it.
-_Avoid_: "payment method" for this split, which is the grouped **Payment method**; "paid" and "credit", which name a payment status rather than the route the order came in by.
+Whether an order came in through the storefront checkout or was entered without it, however the customer later pays.
+_Avoid_: "payment method", which is the grouped **Payment method**; "credit", which is how an account customer pays, not how the order came in.
 
 **Major edit**:
 A ShopWired order edit that creates a new order with a new `external_id` and the same **reference**, cancelling the original.
@@ -102,9 +102,9 @@ _Avoid_: "the order's Linnworks orders" or "orders holding its items", which cla
 
 ### Pricing & margin
 
-**Delivery cost**:
-The carrier cost the business absorbs on an order the customer paid no shipping for, at the Standard or Express free-delivery rate by the shipping service chosen; an order with a shipping charge has none.
-_Avoid_: "shipping cost" or "shipping total", which is what the customer was charged.
+**Absorbed delivery estimate**:
+Our estimated carrier cost for an order the customer paid no shipping on.
+_Avoid_: "delivery cost", which suggests an actual carrier charge; "shipping cost" or "shipping total", which is what the customer was charged.
 
 **Net margin (single unit)**:
 Worst-case gross margin % when a single unit of a product absorbs the full free-delivery shipping cost. Distinct from `profit_margin`, which excludes shipping. Sourced from `catalog.products_view.net_margin_single_unit_min/max`.
