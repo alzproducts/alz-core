@@ -23,6 +23,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 
 - Resolve forks by the nearest sibling pattern and flag any new or deviating pattern in the PR. Stop only for irreversible actions, live data or external mutation, or a fork with no precedent and no sensible default.
 - A cross-layer contract lives with its consumer, normally `Application/Contracts`, not with the implementation.
+- Schemas: `shopwired`, `linnworks`, `quickbooks` and `reviews_io` hold synced source data; `catalog` holds views that combine systems for products and orders, plus alz-core's own catalog config and ranking tables; a planned `reporting` schema will hold final sums, totals and calculations.
 - Webhooks respond immediately and process on the queue.
 - Octane: jobs compute timestamps in `handle()`, never the constructor.
 - Presentation dates (CLI and dev command output, human-readable messages and reports) use British `d/m/Y` (`DD/MM/YYYY`) through the `DateFormat` constants; machine formats stay ISO 8601.
@@ -30,6 +31,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 - Security controls enforce (fail fast), never only warn.
 - Rate limits use Laravel's `Redis::throttle` / `RateLimiter` wherever they cover the need.
 - A merged feature runs in production once deployed. Env vars for real configuration (credentials, endpoints, tuning) are fine; add none whose job is to switch a feature off or hold back its start, such as an off-by-default flag or a go-live date, and put a one-time value in code. An exception needs the user's own words in chat: a Captain or agent decision, or "safer off by default", never counts.
+- Add no artisan command whose only use is a one-off or ad hoc run of a job: dispatching the job from `php artisan tinker` does the same.
 
 ## Linting
 
