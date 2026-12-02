@@ -166,7 +166,7 @@ _Avoid_: "matches the capture", which names a reference the PR's author made.
 - The **margin midpoint** is derived from the **net margin (single unit)** min/max columns in `catalog.products_view`
 - A product belongs in the ShopWired sale category exactly when it **has any sale**
 - A merged Linnworks order links to every ShopWired order whose original orders it merged; both halves of a split link to the same ShopWired order
-- A ShopWired order line takes the quantity-weighted **despatch cost** of its matched lines across all its **candidate Linnworks orders**, a **substitute line** included
+- A ShopWired order line takes the quantity-weighted **despatch cost** of its matched lines across all its **candidate Linnworks orders**; a **substitute line** matches no ShopWired line
 - Each **seed slice** is generated from exactly one **seed profile**; a slice's tables are seeded together or not at all
 - A database on the **Supabase baseline** already holds every Supabase-owned object, so no migration needs a **Supabase look-alike**
 - A **tracking number** belongs to exactly one **number pool**
