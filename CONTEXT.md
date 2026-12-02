@@ -82,8 +82,8 @@ _Avoid_: "payment method" alone — it means the grouped **Payment method**
 The business grouping of a **Raw payment method** (`card`, `paypal`, `credit`, `admin`, `unknown`), which merges Opayo, Sagepay and ShopWired Payments into `card`; `unknown` covers `Offline`.
 
 **Payment type**:
-Whether an order was paid at checkout (`PAID`) or is settled later on account (`CREDIT`), split the same way as the QuickBooks sales-receipt and invoice paths.
-_Avoid_: "payment method" for this split, which is the grouped **Payment method**.
+Whether an order went through the ShopWired checkout (`CHECKOUT`: PayPal, Opayo, Sagepay, ShopWired Payments) or was entered without it (`ACCOUNT`: Admin Order, Offline, Credit), however the customer later pays. SQL consumers read `catalog.orders_view.payment_type` rather than re-deriving it.
+_Avoid_: "payment method" for this split, which is the grouped **Payment method**; "paid" and "credit", which name a payment status rather than the route the order came in by.
 
 **Major edit**:
 A ShopWired order edit that creates a new order with a new `external_id` and the same **reference**, cancelling the original.
