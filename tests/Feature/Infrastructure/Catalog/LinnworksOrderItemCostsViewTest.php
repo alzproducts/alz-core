@@ -61,6 +61,28 @@ final class LinnworksOrderItemCostsViewTest extends TestCase
     }
 
     #[Test]
+    public function a_composite_whose_children_all_have_zero_quantity_is_null(): void
+    {
+        $order = $this->order();
+        $parent = $this->item($order, quantity: 1, despatchCost: '0.0000');
+        $this->item($order, quantity: 0, despatchCost: '3.0000', parent: $parent);
+        $this->item($order, quantity: 0, despatchCost: '4.0000', parent: $parent);
+
+        $this->assertSame([$parent => null], $this->costs($order));
+    }
+
+    #[Test]
+    public function a_composite_of_quantity_two_averages_two_unit_children(): void
+    {
+        $order = $this->order();
+        $parent = $this->item($order, quantity: 2, despatchCost: '0.0000');
+        $this->item($order, quantity: 1, despatchCost: '3.0000', parent: $parent);
+        $this->item($order, quantity: 1, despatchCost: '4.0000', parent: $parent);
+
+        $this->assertEquals(3.5, (float) $this->costs($order)[$parent]);
+    }
+
+    #[Test]
     public function children_get_no_row_of_their_own(): void
     {
         $order = $this->order();
