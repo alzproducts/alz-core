@@ -117,7 +117,11 @@ _Avoid_: "fulfilling Linnworks order", which claims the order despatched the sal
 
 **Despatch cost**:
 The stock unit cost Linnworks recorded when it despatched an order line (`despatch_stock_unit_cost`); a composite parent's comes from its child lines.
-_Avoid_: "unit cost" for the Linnworks `unit_cost` column, which is never populated.
+_Avoid_: "unit cost" for the Linnworks `unit_cost` column, which is zero on almost every line.
+
+**Default supplier cost**:
+The VAT-exclusive purchase price of a stock item's default Linnworks supplier, counted only when above zero and in GBP.
+_Avoid_: the stock item's own `purchase_price`, which is not the supplier's current price; "cost price" alone, which `catalog.products_view` also uses for a zero price.
 
 **Substitute line**:
 A Linnworks order line despatched in place of a different ordered SKU, such as another colour or a replacement product.
