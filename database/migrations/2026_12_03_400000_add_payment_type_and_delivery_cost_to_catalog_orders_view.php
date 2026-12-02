@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Adds `payment_type` and `delivery_cost` to `catalog.orders_view` (COR-424).
  *
- * `payment_type` mirrors `DocType::forPaymentMethod()`: `CREDIT` where it returns an invoice, else `PAID`.
+ * `payment_type` mirrors `DocType::forPaymentMethod()`: `ACCOUNT` where it returns an invoice, else `CHECKOUT`.
  * Orders stored before `payment_method_raw` existed fall back to the grouped `payment_method`.
  * `delivery_cost` is the free-delivery rate for an order shipped free (`shipping_total_net = 0`):
  * Express when `shipping_method` names an Express service, else Standard, rates read from
@@ -38,13 +38,13 @@ return new class extends Migration {
                 billing_name,
                 customer_id,
                 CASE
-                    WHEN payment_method_raw IN ('Admin Order', 'Offline', 'Credit') THEN 'CREDIT'
+                    WHEN payment_method_raw IN ('Admin Order', 'Offline', 'Credit') THEN 'ACCOUNT'
                     WHEN payment_method_raw IN (
                         'PayPal', 'Opayo Hosted', 'Opayo Direct', 'Opayo Form',
                         'Sagepay Direct', 'Sagepay Form', 'Sagepay Hosted', 'ShopWired Payments'
-                    ) THEN 'PAID'
-                    WHEN payment_method_raw IS NULL AND payment_method IN ('admin', 'credit', 'unknown') THEN 'CREDIT'
-                    WHEN payment_method_raw IS NULL AND payment_method IN ('card', 'paypal') THEN 'PAID'
+                    ) THEN 'CHECKOUT'
+                    WHEN payment_method_raw IS NULL AND payment_method IN ('admin', 'credit', 'unknown') THEN 'ACCOUNT'
+                    WHEN payment_method_raw IS NULL AND payment_method IN ('card', 'paypal') THEN 'CHECKOUT'
                 END AS payment_type,
                 CASE
                     WHEN shipping_total_net = 0 THEN (

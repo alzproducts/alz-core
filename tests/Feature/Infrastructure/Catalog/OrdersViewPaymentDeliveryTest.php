@@ -28,7 +28,7 @@ final class OrdersViewPaymentDeliveryTest extends TestCase
         foreach (RawPaymentMethod::cases() as $case) {
             $id = $this->insertOrder(['payment_method_raw' => $case->value]);
 
-            $expected = DocType::forPaymentMethod($case) === DocType::Invoice ? 'CREDIT' : 'PAID';
+            $expected = DocType::forPaymentMethod($case) === DocType::Invoice ? 'ACCOUNT' : 'CHECKOUT';
 
             self::assertSame($expected, $this->viewValue($id, 'payment_type'), $case->value);
         }
@@ -39,7 +39,7 @@ final class OrdersViewPaymentDeliveryTest extends TestCase
     {
         $id = $this->insertOrder(['payment_method_raw' => null, 'payment_method' => 'admin']);
 
-        self::assertSame('CREDIT', $this->viewValue($id, 'payment_type'));
+        self::assertSame('ACCOUNT', $this->viewValue($id, 'payment_type'));
     }
 
     #[Test]
@@ -47,7 +47,7 @@ final class OrdersViewPaymentDeliveryTest extends TestCase
     {
         $id = $this->insertOrder(['payment_method_raw' => null, 'payment_method' => 'card']);
 
-        self::assertSame('PAID', $this->viewValue($id, 'payment_type'));
+        self::assertSame('CHECKOUT', $this->viewValue($id, 'payment_type'));
     }
 
     #[Test]
