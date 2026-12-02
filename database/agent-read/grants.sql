@@ -215,6 +215,9 @@ GRANT SELECT (
     added_date, created_at, updated_at
 ) ON TABLE linnworks.order_items TO agent_readonly;
 GRANT SELECT (
+    linnworks_order_id, row_id, stock_item_id, sku, channel_sku, item_number, quantity, despatch_unit_cost
+) ON TABLE linnworks.order_item_costs TO agent_readonly;
+GRANT SELECT (
     id, linnworks_relation_id, parent_linnworks_order_id, child_linnworks_order_id, link_type, created_at, updated_at
 ) ON TABLE linnworks.order_relations TO agent_readonly;
 GRANT SELECT (
