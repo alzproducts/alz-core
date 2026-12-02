@@ -20,10 +20,11 @@ return new class extends Migration {
                     si.item_number,
                     si.stock_item_id
                 FROM linnworks.stock_items si
-                WHERE btrim(si.item_number) <> ''
+                WHERE si.item_number ~ '\S'
                 ORDER BY
                     si.item_number,
                     si.is_logically_deleted,
+                    si.is_archived,
                     si.linnworks_created_at DESC NULLS LAST,
                     si.stock_item_id
             ),

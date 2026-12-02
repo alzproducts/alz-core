@@ -51,8 +51,9 @@ final class SkuStockItemsViewTest extends TestCase
     {
         $this->stockItem('');
         $this->stockItem('   ');
+        $this->stockItem("\t");
 
-        $this->assertSame(0, DB::table('catalog.sku_stock_items')->whereRaw("btrim(sku) = ''")->count());
+        $this->assertSame(0, DB::table('catalog.sku_stock_items')->whereRaw("sku !~ '\\S'")->count());
     }
 
     #[Test]
@@ -62,6 +63,15 @@ final class SkuStockItemsViewTest extends TestCase
         $live = $this->stockItem('B', linnworksCreatedAt: '2026-01-01');
 
         $this->assertSame([[$live, null]], $this->rowsFor('B'));
+    }
+
+    #[Test]
+    public function an_older_active_stock_item_beats_a_newer_archived_one(): void
+    {
+        $this->stockItem('B2', archived: true, linnworksCreatedAt: '2026-06-01');
+        $active = $this->stockItem('B2', linnworksCreatedAt: '2026-01-01');
+
+        $this->assertSame([[$active, null]], $this->rowsFor('B2'));
     }
 
     #[Test]
@@ -120,7 +130,7 @@ final class SkuStockItemsViewTest extends TestCase
         );
     }
 
-    private function stockItem(string $sku, float $purchasePrice = 0, bool $deleted = false, ?string $linnworksCreatedAt = null): string
+    private function stockItem(string $sku, float $purchasePrice = 0, bool $deleted = false, ?string $linnworksCreatedAt = null, bool $archived = false): string
     {
         $stockItemId = (string) Str::uuid();
         $itemNumber = \mb_trim($sku) === '' ? $sku : self::SKU_PREFIX . $sku;
@@ -131,6 +141,7 @@ final class SkuStockItemsViewTest extends TestCase
             'item_title' => 'Test item',
             'purchase_price' => $purchasePrice,
             'is_logically_deleted' => $deleted,
+            'is_archived' => $archived,
             'linnworks_created_at' => $linnworksCreatedAt,
             'created_at' => \now(),
             'updated_at' => \now(),
