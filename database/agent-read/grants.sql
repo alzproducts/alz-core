@@ -158,6 +158,9 @@ GRANT SELECT (
     shopwired_order_external_id, linnworks_order_id, link_type, depth, parent_linnworks_order_id
 ) ON TABLE catalog.shopwired_linnworks_related_orders TO agent_readonly;
 GRANT SELECT (
+    shopwired_order_line_id, despatch_unit_cost, stock_item_id, match_type
+) ON TABLE catalog.shopwired_linnworks_order_lines TO agent_readonly;
+GRANT SELECT (
     live_sku, map_sku
 ) ON TABLE catalog.sku_aliases TO agent_readonly;
 GRANT SELECT (
