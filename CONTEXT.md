@@ -100,6 +100,10 @@ _Avoid_: "source order", which suggests the original order a **major edit** canc
 A Linnworks order reached from a ShopWired order by reference or through **Linnworks order relations**, not proven to hold any of that ShopWired order's lines.
 _Avoid_: "the order's Linnworks orders" or "orders holding its items", which claim line ownership the link does not prove.
 
+**Actioned refund**:
+A refund Linnworks records as completed: money returned to the customer.
+_Avoid_: bare "refund", which can also mean a ShopWired order-level refund or a pending Linnworks refund.
+
 ### Pricing & margin
 
 **Absorbed delivery estimate**:
