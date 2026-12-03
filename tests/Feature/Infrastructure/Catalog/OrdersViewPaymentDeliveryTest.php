@@ -95,6 +95,46 @@ final class OrdersViewPaymentDeliveryTest extends TestCase
         self::assertSame(3.9, (float) $this->viewValue($id, 'absorbed_delivery_estimate'));
     }
 
+    #[Test]
+    public function free_order_with_an_adhoc_shipping_line_costs_nothing(): void
+    {
+        foreach (['100324', '1005688'] as $sku) {
+            $id = $this->insertOrder(['shipping_total_net' => '0.000000', 'shipping_method' => 'Free Standard (2-3 Working Days)']);
+            $this->insertLine($id, $sku);
+
+            self::assertSame(0.0, (float) $this->viewValue($id, 'absorbed_delivery_estimate'), $sku);
+        }
+    }
+
+    #[Test]
+    public function free_order_with_only_other_lines_costs_the_standard_rate(): void
+    {
+        $id = $this->insertOrder(['shipping_total_net' => '0.000000', 'shipping_method' => 'Free Standard (2-3 Working Days)']);
+        $this->insertLine($id, 'ORDINARY-SKU');
+
+        self::assertSame(3.5, (float) $this->viewValue($id, 'absorbed_delivery_estimate'));
+    }
+
+    private function insertLine(int $orderExternalId, string $sku): void
+    {
+        DB::table('shopwired.order_products')->insert([
+            'order_id' => DB::table('shopwired.orders')->where('external_id', $orderExternalId)->value('id'),
+            'order_external_id' => $orderExternalId,
+            'external_id' => 1,
+            'title' => 'Test line',
+            'sku' => $sku,
+            'price' => '1.000000',
+            'price_vat' => '1.200000',
+            'total' => '1.000000',
+            'total_vat' => '1.200000',
+            'original_price' => '1.000000',
+            'quantity' => 1,
+            'vat_rate' => '20.0',
+            'created_at' => '2026-11-01 10:00:00+00',
+            'updated_at' => '2026-11-01 10:00:00+00',
+        ]);
+    }
+
     private function viewValue(int $externalId, string $column): mixed
     {
         $row = DB::selectOne("SELECT {$column} AS value FROM catalog.orders_view WHERE external_id = ?", [$externalId]);
