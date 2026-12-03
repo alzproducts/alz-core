@@ -48,7 +48,6 @@ final readonly class ProductUpdateController
         private DispatchProductFreeDeliveryJobsUseCase $dispatchUseCase,
         private UpdateProductCustomFieldsUseCase $customFieldsUseCase,
         private UpdateProductFieldsUseCase $fieldsUseCase,
-        private GenerateVariantSkusUseCase $generateVariantSkusUseCase,
     ) {}
 
     /**
@@ -117,6 +116,8 @@ final readonly class ProductUpdateController
     /**
      * Generate Linnworks inventory items for SKU-less product variations.
      *
+     * intentional: method-injected so a blank Linnworks config fails only this route (docs/adr/0015-blank-credentials-switch-integrations-off.md).
+     *
      * @throws InvalidSkuException When template SKU format is invalid (422)
      * @throws InvalidTemplateException When template has no default supplier (422)
      * @throws InvalidCustomFieldValueException When product custom fields invalid
@@ -131,9 +132,12 @@ final readonly class ProductUpdateController
      * @throws DatabaseOperationFailedException When local refresh fails
      * @throws DuplicateRecordException When local refresh encounters duplicate
      */
-    public function generateVariantSkus(int $productId, GenerateVariantSkusRequestDTO $data): GenerateVariantSkusResponseDTO
-    {
-        $result = $this->generateVariantSkusUseCase->execute($data->toCommand(IntId::from($productId)));
+    public function generateVariantSkus(
+        int $productId,
+        GenerateVariantSkusRequestDTO $data,
+        GenerateVariantSkusUseCase $useCase,
+    ): GenerateVariantSkusResponseDTO {
+        $result = $useCase->execute($data->toCommand(IntId::from($productId)));
 
         return GenerateVariantSkusResponseDTO::fromResult($result);
     }
