@@ -63,6 +63,43 @@ final class LinnworksScheduleTest extends TestCase
         $this->assertNull($job->to);
     }
 
+    #[Test]
+    public function at_the_weekly_run_the_hourly_entry_stands_aside_so_the_full_sync_is_queued(): void
+    {
+        Queue::fake();
+        $this->travelTo(new DateTimeImmutable('2026-12-05 03:00:00'));
+
+        foreach ($this->refundsReturnsEntries() as $event) {
+            if ($event->isDue($this->app) && $event->filtersPass($this->app)) {
+                $event->run($this->app);
+            }
+        }
+
+        $jobs = \array_values(Queue::pushed(SyncLinnworksRefundsReturnsJob::class)->all());
+        $this->assertCount(1, $jobs);
+        $this->assertInstanceOf(SyncLinnworksRefundsReturnsJob::class, $jobs[0]);
+        $this->assertNull($jobs[0]->from);
+        new UniqueLock(Cache::driver())->release($jobs[0]);
+
+        $this->travelTo(new DateTimeImmutable('2026-12-05 04:00:00'));
+        $this->assertTrue($this->refundsReturnsEntries()[0]->filtersPass($this->app));
+    }
+
+    /**
+     * @return list<Event> the hourly entry, then the weekly one, in registration order
+     */
+    private function refundsReturnsEntries(): array
+    {
+        return \array_values(\array_filter(
+            $this->app->make(Schedule::class)->events(),
+            static fn(Event $e): bool => \in_array(
+                $e->description,
+                ['sync-linnworks-refunds-returns', 'sync-linnworks-refunds-returns-weekly'],
+                true,
+            ),
+        ));
+    }
+
     private function runRefundsReturnsEntry(string $name, string $expression): SyncLinnworksRefundsReturnsJob
     {
         Queue::fake();

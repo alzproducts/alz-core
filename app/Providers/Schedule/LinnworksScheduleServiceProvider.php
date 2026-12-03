@@ -128,7 +128,9 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
                 \now()->subDays(7)->toDateTimeImmutable(),
                 \now()->toDateTimeImmutable(),
             );
-        })->name('sync-linnworks-refunds-returns')->hourly()->onOneServer()->withoutOverlapping(10);
+        })->name('sync-linnworks-refunds-returns')->hourly()->onOneServer()->withoutOverlapping(10)
+            // intentional: both modes share one unique lock, so an hourly dispatch here would drop the weekly full sync.
+            ->skip(static fn(): bool => \now()->isSaturday() && \now()->hour === 3);
 
         // WEEKLY (Saturday 03:00 UTC): clear of the Sunday archived-item and Wednesday monthly order runs
         Schedule::call(static function (): void {
