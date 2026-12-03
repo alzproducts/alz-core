@@ -26,7 +26,7 @@ Preconditions:
 
 ## Gotchas
 
-- ShopWired calls go to the run's vendor fake (`shopwired-fake`), which answers from the seeded rows and keeps no writes. Drivable: `PUT /api/products/{id}`, `PUT /api/products/{id}/custom-fields`, `PUT /api/products/{id}/prices`, `POST /api/products/free-delivery` (queued: the fake's line appears once Horizon runs the job). A write's proof is its `http` status plus the fake's line in `logs/shopwired-fake/requests.log` (method, path, query, body, status; never headers).
+- ShopWired calls go to the run's vendor fake (`shopwired-fake`), which answers from the seeded rows and keeps no writes. Drivable: `PUT /api/products/{id}`, `PUT /api/products/{id}/custom-fields`, `PUT /api/products/{id}/prices`, `POST /api/products/free-delivery` (queued: the fake's line appears once Horizon runs the job). A write's proof is its `http` status plus the fake's line in `logs/shopwired-fake/requests.log`.
 - Not driven, because they also reach Linnworks: `POST /api/products/refresh`, `POST /api/products/{id}/refresh`, `POST /api/products/{id}/generate-variant-skus`, `PUT /api/products/cost-prices`, `PUT /api/products/inventory` (COR-430).
 - `GET /api/products/{id}/custom-fields` on stale custom-field data enqueues a ShopWired sync on the `low` queue and still returns an error; Horizon runs that job against the vendor fake.
 - The run's data is synthetic: never compare ids, names or prices against production.
