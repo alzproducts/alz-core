@@ -150,25 +150,7 @@ final class ShopwiredClientFactory
      */
     private static function createTransport(TransientLogThrottle $logThrottle): ShopwiredTransportInterface
     {
-        $apiKey = \config('shopwired.api_key');
-        $apiSecret = \config('shopwired.api_secret');
-
-        if (!\is_string($apiKey) || ($apiKey === '')) {
-            throw new InvalidConfigurationException('SHOPWIRED_API_KEY');
-        }
-
-        if (!\is_string($apiSecret) || ($apiSecret === '')) {
-            throw new InvalidConfigurationException('SHOPWIRED_API_SECRET');
-        }
-
-        $config = new ShopwiredConfig(
-            apiKey: $apiKey,
-            apiSecret: $apiSecret,
-            timeout: Config::integer('shopwired.timeout', 30),
-        );
-
-        $errorHandler = new ShopwiredErrorHandler($logThrottle);
-        $baseTransport = new ShopwiredHttpTransport($config, $errorHandler);
+        $baseTransport = new ShopwiredHttpTransport(self::createConfig(), new ShopwiredErrorHandler($logThrottle));
 
         $logLevel = \config('shopwired.log_level');
 
@@ -186,6 +168,37 @@ final class ShopwiredClientFactory
         }
 
         return new LoggingShopwiredTransport($baseTransport, $parsedLogLevel);
+    }
+
+    /**
+     * A blank base URL means the production API.
+     *
+     * @throws InvalidConfigurationException When credentials missing
+     */
+    private static function createConfig(): ShopwiredConfig
+    {
+        $baseUrl = \config('shopwired.base_url');
+
+        return new ShopwiredConfig(
+            apiKey: self::requireStringConfig('shopwired.api_key', 'SHOPWIRED_API_KEY'),
+            apiSecret: self::requireStringConfig('shopwired.api_secret', 'SHOPWIRED_API_SECRET'),
+            baseUrl: \is_string($baseUrl) && ($baseUrl !== '') ? $baseUrl : ShopwiredConfig::DEFAULT_BASE_URL,
+            timeout: Config::integer('shopwired.timeout', 30),
+        );
+    }
+
+    /**
+     * @throws InvalidConfigurationException When the value is missing or blank
+     */
+    private static function requireStringConfig(string $key, string $envVar): string
+    {
+        $value = \config($key);
+
+        if (!\is_string($value) || ($value === '')) {
+            throw new InvalidConfigurationException($envVar);
+        }
+
+        return $value;
     }
 
     /**

@@ -25,6 +25,6 @@ Preconditions:
 
 ## Gotchas
 
-- Not driven, because they write to ShopWired through the env file's keys: `PUT /api/categories/{id}`, `PUT /api/categories/{id}/custom-fields`, `POST /api/categories/refresh`, `POST /api/categories/{id}/refresh`. HTTP fakes that make them coverable are COR-259.
-- `GET /api/categories/{id}/custom-fields` on stale custom-field data enqueues a ShopWired sync on the `low` queue and still returns an error; Horizon runs that job against ShopWired with the env file's keys.
+- ShopWired calls go to the run's vendor fake (`shopwired-fake`), which answers from the seeded rows and keeps no writes. Drivable: `PUT /api/categories/{id}`, `PUT /api/categories/{id}/custom-fields`, `POST /api/categories/refresh`, `POST /api/categories/{id}/refresh`. Proof is the `http` status plus the fake's line in `logs/shopwired-fake/requests.log`; back a refresh with a `db` read of `shopwired.categories`.
+- `GET /api/categories/{id}/custom-fields` on stale custom-field data enqueues a ShopWired sync on the `low` queue and still returns an error; Horizon runs that job against the vendor fake.
 - The stack sets `SHOPWIRED_SALE_CATEGORY_ID=2000000001`, the seed's own sale slot, whatever the env file says; `up` refuses an override of it (exit 64).

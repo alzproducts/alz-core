@@ -25,6 +25,11 @@ x-app-env: &app-env
     # intentional: no Supabase in a verify run; X-Local-Bypass authenticates, so this URL only has to refuse.
     SUPABASE_URL: 'http://127.0.0.1:9'
     SHOPWIRED_SALE_CATEGORY_ID: '2000000001'
+    # intentional: the seed's ids exist in no ShopWired store, so every ShopWired call goes to the run's vendor fake;
+    # placeholder keys keep the env file's real ones out of a base run whose code predates SHOPWIRED_BASE_URL (ADR-0020).
+    SHOPWIRED_BASE_URL: 'http://shopwired-fake:8080/v1'
+    SHOPWIRED_API_KEY: verify-placeholder
+    SHOPWIRED_API_SECRET: verify-placeholder
     # intentional: the main .env may skip the entrypoint's DB check; a run always exercises it.
     SKIP_DB_CHECK: 'false'
 
@@ -116,6 +121,31 @@ services:
             timeout: 5s
             retries: 30
 
+    # The ShopWired vendor fake: stateless, answers from the seed's ids, logs each request to logs/shopwired-fake/.
+    # intentional: built from the head's stack files, never ./src, so a base run from an older commit still has it.
+    shopwired-fake:
+        image: '${VERIFY_SHOPWIRED_FAKE_IMAGE:?}'
+        build:
+            context: ./shopwired-fake
+            args:
+                RUNTIME_IMAGE: '${VERIFY_RUNTIME_IMAGE:?}'
+        environment:
+            FAKE_LOG: /logs/requests.log
+            DB_HOST: pgsql
+            DB_PORT: '5432'
+            DB_PASSWORD: '${VERIFY_DB_PASSWORD:?}'
+        healthcheck:
+            test:
+                - CMD
+                - php
+                - '-r'
+                - 'exit(@file_get_contents("http://127.0.0.1:8080/health") === "ok" ? 0 : 1);'
+            interval: 2s
+            timeout: 5s
+            retries: 30
+        volumes:
+            - '${VERIFY_LOGS:?}/shopwired-fake:/logs'
+
     # Migrates once (dev:seed-fake runs migrate) and seeds; app and worker start only after it exits 0.
     # intentional: Postgres's network namespace, so the seed's loopback-only host guard holds (COR-320 D2).
     seed:
@@ -156,6 +186,8 @@ services:
                 condition: service_completed_successfully
             redis:
                 condition: service_healthy
+            shopwired-fake:
+                condition: service_healthy
         ports:
             - '127.0.0.1::8000'
         env_file: *env-files
@@ -180,6 +212,8 @@ services:
             seed:
                 condition: service_completed_successfully
             redis:
+                condition: service_healthy
+            shopwired-fake:
                 condition: service_healthy
         env_file: *env-files
         environment: *app-env

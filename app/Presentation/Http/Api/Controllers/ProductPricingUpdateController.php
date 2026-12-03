@@ -36,7 +36,6 @@ final readonly class ProductPricingUpdateController
 {
     public function __construct(
         private UpdateProductPricesUseCase $priceUseCase,
-        private UpdateCostPriceBySupplierUseCase $costPriceUseCase,
     ) {}
 
     /**
@@ -72,6 +71,8 @@ final readonly class ProductPricingUpdateController
     /**
      * Bulk update cost prices for multiple SKUs with a shared supplier.
      *
+     * intentional: method-injected so a blank Linnworks config fails only this route (docs/adr/0015-blank-credentials-switch-integrations-off.md).
+     *
      * @throws InvalidSkuException When any SKU format is invalid
      * @throws ValidationFailedException When any SKU lacks the specified supplier (422)
      * @throws ResourceNotFoundException When supplier not found in Linnworks (404)
@@ -82,15 +83,17 @@ final readonly class ProductPricingUpdateController
      * @throws DatabaseOperationFailedException On local DB query failure
      * @throws DuplicateRecordException On local DB constraint violation
      */
-    public function updateCostPrices(UpdateCostPricesRequestDTO $data): BulkUpdateResponseDTO
-    {
+    public function updateCostPrices(
+        UpdateCostPricesRequestDTO $data,
+        UpdateCostPriceBySupplierUseCase $useCase,
+    ): BulkUpdateResponseDTO {
         /** @var list<UpdateCostPriceCommand> $commands */
         $commands = \array_map(
             static fn(CostPriceItemDTO $item): UpdateCostPriceCommand => $item->toCommand(),
             \iterator_to_array($data->items, preserve_keys: false),
         );
 
-        $result = $this->costPriceUseCase->execute($data->supplierName, $commands);
+        $result = $useCase->execute($data->supplierName, $commands);
 
         return BulkUpdateResponseDTO::fromCostPriceResult($result);
     }
