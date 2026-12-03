@@ -278,12 +278,12 @@ These steps test the deployment configuration itself (`docker-compose.prod.yml`,
 ### Step 1: Generate APP_KEY
 
 ```bash
-# With native PHP 8.4 (docs/guides/local-setup.md); prints the key without writing it
-php artisan key:generate --show
+# Without booting Laravel (a production .env with a blank APP_KEY fails at boot)
+echo "base64:$(openssl rand -base64 32)"
 
 # OR using Docker directly
-docker run --rm -v $(pwd):/app -w /app \
-    serversideup/php:8.4-cli php artisan key:generate
+docker run --rm serversideup/php:8.4-cli \
+    php -r 'echo "base64:".base64_encode(random_bytes(32)), PHP_EOL;'
 ```
 
 Copy the generated key to your `.env` file.

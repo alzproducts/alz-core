@@ -17,9 +17,9 @@ allowed-tools: Bash(git *), Bash(make *), Bash(php *), Bash(bin/stack *), Bash(.
 
 1. Send HTTP requests through `bin/stack curl <METHOD> <path>` once `bin/stack up` has run, or, against a committed HEAD, through the verify skill (`.agents/skills/verify/SKILL.md`)
 2. Reproduce the issue first, then diagnose
-3. Read the relevant log after reproducing (`bin/stack logs [<service>]`) — don't guess the cause
-4. To check config resolution, run `php artisan` in the verify run (`.agents/skills/verify/verify exec --evidence <dir> -- php artisan tinker --execute=...`); raw `php artisan` in a worktree reaches no database
-5. Pipe responses through `jq` (not `python3` — blocked by hook)
+3. Read the relevant log after reproducing, from the stack that reproduced it (`bin/stack logs [<service>]` or `verify logs`) — don't guess the cause
+4. To check config resolution, run `php artisan` in a verify run (`.agents/skills/verify/verify exec --evidence <dir> -- php artisan tinker --execute=...`), started with `--env-override` for any key the reproducing run set (verify loads only the main checkout's `.env`); raw `php artisan` in a worktree reaches no database
+5. Pipe the response body through `jq`, without the helpers' `status=` line (not `python3` — blocked by hook)
 
 ## Input
 

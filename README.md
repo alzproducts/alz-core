@@ -225,7 +225,7 @@ Every change gets its own Linear issue, branch, and pull request, and larger wor
 
 ### Local database
 
-Local data is synthetic: `make db-reset-full` resets the checkout's database (the main checkout's Supabase, or a worktree's own Postgres), runs the migrations and seeds the synthetic, production-shaped data with `php artisan dev:seed-fake` (no sync jobs, no external calls; `SeedFakeDataCommand` defines the contents). `make supabase-start` runs the same reset whenever it starts a stopped stack, and leaves a running stack's data alone.
+Local data is synthetic: `make db-reset-full` resets the checkout's database (the main checkout's Supabase, a worktree's own Postgres, or a paired worktree's alz-admin stack), runs the migrations and seeds the synthetic, production-shaped data with `php artisan dev:seed-fake` (no sync jobs, no external calls; `SeedFakeDataCommand` defines the contents). `make supabase-start` runs the same reset whenever it starts a stopped stack, and leaves a running stack's data alone.
 
 - **Sale category:** `dev:seed-fake` refuses a `SHOPWIRED_SALE_CATEGORY_ID` outside its reserved IDs, 2000000000 to 2000000099 (see `.env.example`).
 - **Blank vendor secrets switch integrations off outside production ([ADR-0015](docs/adr/0015-blank-credentials-switch-integrations-off.md)):** with its secret blank, HelpScout contact writes, Slack and the Google Ads and Bing conversion uploads bind stand-ins that log each call; every other integration (ShopWired, Linnworks, Mixpanel and the rest) fails on use.

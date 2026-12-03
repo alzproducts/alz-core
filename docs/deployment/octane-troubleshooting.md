@@ -57,8 +57,9 @@ The stack's app mounts the checkout and runs `octane:start --watch`, so workers 
 bin/stack down
 bin/stack up
 ```
+`bin/stack down` removes the stack's volumes, so an unpaired worktree's database comes back empty and reseeded: any rows added to reproduce an issue are lost.
 
-**Option 3: Verify a commit**: the verify skill (`.agents/skills/verify/SKILL.md`) builds its run from `git archive HEAD`, so commit first and run `verify down`, then `verify up`, to pick up a change.
+**Option 3: Verify a commit**: the verify skill (`.agents/skills/verify/SKILL.md`) builds its run from `git archive HEAD`, so commit first and run `verify down --evidence <dir>`, then `verify up --evidence <new dir>` (a fresh evidence dir), to pick up a change.
 
 **What NOT to do**:
 - ❌ Don't rebuild the stack's images (`bin/stack down --images`) for code changes
@@ -175,8 +176,9 @@ OCTANE_WORKERS=2          # Down from 4
 OCTANE_TASK_WORKERS=2     # Down from 6
 ```
 
-**3. Monitor worker memory** in a verify run (`.agents/skills/verify/SKILL.md`), which runs the production image:
+**3. Monitor worker memory** in a verify run (`.agents/skills/verify/SKILL.md`), which runs the production image. The run loads the main checkout's `.env`, not the worktree's, so pass the settings under test as overrides:
 ```bash
+.agents/skills/verify/verify up --evidence <dir> --env-override OCTANE_WORKERS=2 --env-override OCTANE_TASK_WORKERS=2
 .agents/skills/verify/verify exec --evidence <dir> -- ps aux
 ```
 
