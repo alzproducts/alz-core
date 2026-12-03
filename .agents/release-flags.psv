@@ -1,0 +1,23 @@
+# Repo-specific release flags read by the global /pr release mode.
+# Built-in `migration` glob **/migrations/** already covers database/migrations/.
+emoji|name|glob
+🔐|access|database/agent-read/**
+🔐|access|database/baseline/roles.sql
+🔐|access|database/migrations/*rls*
+🔐|access|database/migrations/*polic*
+🔐|access|database/migrations/*grant*
+🔐|access|database/migrations/*role*
+🔐|access|app/Domain/Access/**
+🔐|access|app/Infrastructure/Access/**
+🔐|access|app/Infrastructure/Database/AgentRead/**
+🔐|access|app/Presentation/Http/Auth/**
+🔐|access|app/Presentation/Http/Middleware/Authenticate*Middleware.php
+🔐|access|app/Presentation/Http/Middleware/Ensure*Middleware.php
+🔐|access|app/Presentation/Http/Middleware/SetRlsContextMiddleware.php
+🔐|access|app/Presentation/Http/Middleware/Verify*SignatureMiddleware.php
+🔐|access|app/Presentation/Http/Middleware/HorizonBasicAuthMiddleware.php
+🔐|access|app/Providers/AuthServiceProvider.php
+🔐|access|app/Providers/RlsDatabaseServiceProvider.php
+🔐|access|config/auth.php
+⏰|schedule|app/Providers/Schedule/**
+⏰|schedule|app/Infrastructure/Jobs/**
