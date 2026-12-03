@@ -7,6 +7,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 - Production operations (commands, shells, deploys, variables, data) are human-only, except reads the Read allowlist (`database/agent-read/grants.sql`) permits; Railway CLI and MCP are denied.
 - Production logs are in Grafana: `{app="alz-core",env="production"}`, labels `service` and `level` (`debug`, `info`, `warn`, `error`). Application log records only, `info` and above by default, sensitive context keys redacted. Boot, Swoole and crash output stays in Railway: ask the user for it.
 - Prod database reads the Read allowlist permits: run `bin/agent-db -c '<SQL>'` yourself, naming columns (`SELECT *` is denied; [guide](docs/guides/agent-production-reads.md)).
+- The agent read role never decides what is stored: store sensitive columns and leave them out of `grants.sql`.
 - Every other prod database query: hand over paste-ready SQL for the Supabase dashboard SQL editor, never a `psql` or connection-string command, unless the user agrees another route for that query.
 - Every value in a local `.env`, the trunk checkout's included, is non-production: copying it into any worktree, test or verify run is safe. A blank vendor secret switches that integration off ([ADR-0015](docs/adr/0015-blank-credentials-switch-integrations-off.md)).
 
@@ -24,6 +25,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 - Resolve forks by the nearest sibling pattern and flag any new or deviating pattern in the PR. Stop only for irreversible actions, live data or external mutation, or a fork with no precedent and no sensible default.
 - A cross-layer contract lives with its consumer, normally `Application/Contracts`, not with the implementation.
 - Schemas: `shopwired`, `linnworks`, `quickbooks` and `reviews_io` hold synced source data; `catalog` holds views that combine systems for products and orders, plus alz-core's own catalog config and ranking tables; a planned `reporting` schema will hold final sums, totals and calculations.
+- A sync from an external source stores every row and column it can read; filtering (by status, kind or date) happens in our own queries, never in the sync.
 - Webhooks respond immediately and process on the queue.
 - Octane: jobs compute timestamps in `handle()`, never the constructor.
 - Presentation dates (CLI and dev command output, human-readable messages and reports) use British `d/m/Y` (`DD/MM/YYYY`) through the `DateFormat` constants; machine formats stay ISO 8601.
