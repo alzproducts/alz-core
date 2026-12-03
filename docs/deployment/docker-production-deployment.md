@@ -267,6 +267,8 @@ docker compose -f docker-compose.prod.yml up --build
 
 ## Local Testing
 
+These steps test the deployment configuration itself (`docker-compose.prod.yml`, on fixed port 8000). To prove a change's behaviour on the production image, use the verify skill (`.agents/skills/verify/SKILL.md`), which runs one private stack per worktree; for day-to-day development, use `bin/stack up`.
+
 ### Prerequisites
 
 - Docker Desktop installed
@@ -276,8 +278,8 @@ docker compose -f docker-compose.prod.yml up --build
 ### Step 1: Generate APP_KEY
 
 ```bash
-# Using Sail (if containers running)
-./vendor/bin/sail artisan key:generate
+# With native PHP 8.4 (docs/guides/local-setup.md); prints the key without writing it
+php artisan key:generate --show
 
 # OR using Docker directly
 docker run --rm -v $(pwd):/app -w /app \

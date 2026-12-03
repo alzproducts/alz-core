@@ -69,7 +69,7 @@ When Pest Mutate reports escaped mutants:
 # Run tests
 make test-quick        # Domain tests only (~5s, no external deps)
 make test              # All tests except integration (matches CI)
-make test-integration  # Integration tests (needs local Supabase seeded by make db-reset-full, i.e. dev:seed-fake)
+make test-integration  # Integration tests (needs this checkout's database seeded by make db-reset-full, i.e. dev:seed-fake; worktree: make db-up first)
 
 # Quick validation
 make test-ai           # Tests + Pest Mutate (85% threshold)
