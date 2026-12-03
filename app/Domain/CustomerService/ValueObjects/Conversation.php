@@ -22,7 +22,7 @@ final readonly class Conversation
     public function __construct(
         public int $id,
         public int $number,
-        public string $subject,
+        public ?string $subject,
         public string $status,
         public int $mailboxId,
         public DateTimeImmutable $createdAt,
@@ -38,7 +38,7 @@ final readonly class Conversation
     ) {
         Assert::greaterThan($id, 0, 'Conversation ID must be positive');
         Assert::greaterThan($number, 0, 'Conversation number must be positive');
-        Assert::notEmpty($subject, 'Conversation subject cannot be empty');
+        Assert::nullOrNotEmpty($subject, 'Conversation subject cannot be empty');
     }
 
     /**
