@@ -289,6 +289,9 @@ final readonly class VerifyStubRun
             \file_put_contents("{$evidence}/.verify/{$file}", "VERIFY=1\n");
         }
 
+        \mkdir("{$evidence}/.verify/shopwired-fake", 0o700);
+        \file_put_contents("{$evidence}/.verify/shopwired-fake/Dockerfile", "FROM scratch\n");
+
         $this->addResource('container', $project, 'app');
     }
 }
