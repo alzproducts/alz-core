@@ -266,6 +266,16 @@ final class ConversationApiContractTest
         \expect($result)->toHaveKey('tags');
     });
 
+    \it('omits subject when the conversation has none', function (): void {
+        $conversation = ConversationApiContractTest::createConversation(['subject' => null]);
+        $resource = new ConversationResource($conversation);
+
+        $result = $resource->toArray($this->request);
+
+        \expect($result)->not->toHaveKey('subject');
+        \expect($result)->toHaveKey('id');
+    });
+
     \it('transforms tags using TagResource', function (): void {
         $tags = [
             ConversationApiContractTest::createTag(['id' => 1, 'name' => 'urgent', 'color' => '#ff0000']),

@@ -26,7 +26,6 @@ final class ConversationResponse extends Data implements DomainConvertibleInterf
     public function __construct(
         public readonly int $id,
         public readonly int $number,
-        public readonly string $subject,
         public readonly string $status,
         public readonly string $type,
         public readonly ?int $mailboxId,
@@ -43,6 +42,8 @@ final class ConversationResponse extends Data implements DomainConvertibleInterf
         public readonly ?array $tags,
         public readonly ?string $preview,
         public readonly ?int $threads,
+        // intentional: HelpScout omits the key for subject-less conversations; Spatie needs a default to accept a missing key, which must sit last.
+        public readonly ?string $subject = null,
     ) {}
 
     /**

@@ -211,6 +211,38 @@ final class GetEscalationsUseCaseTest extends TestCase
     }
 
     #[Test]
+    public function execute_returns_a_conversation_that_has_no_subject(): void
+    {
+        $subjectless = new Conversation(
+            id: 7,
+            number: 1007,
+            subject: null,
+            status: 'active',
+            mailboxId: 100,
+            createdAt: new DateTimeImmutable('2024-12-14'),
+            updatedAt: null,
+            userUpdatedAt: null,
+            customerWaitingSince: new DateTimeImmutable('2024-12-01'),
+            snooze: null,
+            tags: [],
+            customer: null,
+            assignee: null,
+        );
+
+        $this->mockService->expects('getEscalationsConfig')
+            ->andReturn($this->createConfig());
+
+        $this->mockService->expects('getConversationsBatch')
+            ->andReturn([$subjectless]);
+
+        $result = $this->useCase->execute();
+
+        $this->assertCount(1, $result);
+        $this->assertSame(7, $result[0]->id);
+        $this->assertNull($result[0]->subject);
+    }
+
+    #[Test]
     public function execute_keeps_first_occurrence_when_deduplicating(): void
     {
         // Create two conversations with same ID but different subjects
