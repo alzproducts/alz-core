@@ -4,30 +4,48 @@ declare(strict_types=1);
 
 namespace App\Application\Linnworks\DTOs;
 
-use App\Domain\ValueObjects\Guid;
 use DateTimeImmutable;
 
 /**
- * One Linnworks return row (`[OrderReturn]`), an exchange included, actioned or not, logically deleted or not.
+ * One Linnworks return row (`[Order].[OrderReturn]`), every column, each named as its Linnworks column.
  *
- * Every value is Linnworks' own, unchanged; `refundRowId` pairs the return with its refund row.
+ * Every value is Linnworks' own, unchanged; ids are uuid strings validated at parse time.
  */
 final readonly class LinnworksOrderReturnDTO
 {
     public function __construct(
-        public int $returnId,
-        public Guid $orderId,
-        public ?Guid $orderItemRowId,
-        public int $returnQuantity,
-        public bool $isScrapped,
-        public int $scrapQuantity,
-        public int $exchangeQuantity,
-        public ?Guid $exchangeOrderId,
-        public ?Guid $refundRowId,
-        public bool $isActioned,
-        public ?DateTimeImmutable $actionedDate,
+        public int $pkReturnId,
+        public string $rowType,
+        public string $returnReference,
+        public string $fkOrderId,
+        public ?string $fkOrderItemRowId,
+        public ?string $channelReason,
+        public ?string $channelReasonSec,
+        public string $reason,
+        public string $category,
+        public int $returnQty,
+        public ?string $fkReturnLocationId,
+        public bool $scrapped,
+        public ?int $scrapQty,
+        public DateTimeImmutable $lastDate,
+        public ?string $fkNewOrderId,
+        public ?string $fkNewOrderItemRowId,
+        public ?string $fkNewStockItemId,
+        public ?int $newQty,
+        public ?float $pendingRefundAmount,
+        public ?float $additionalCost,
+        public ?string $fkRefundRowId,
         public DateTimeImmutable $returnDate,
-        public ?DateTimeImmutable $lastDate,
-        public bool $isLogicallyDeleted,
+        public bool $bLogicalDelete,
+        public ?int $fkOrderItemBatchId,
+        public int $rmaHeaderId,
+        public int $statusHeader,
+        public ?string $statusTag,
+        public bool $actioned,
+        public ?DateTimeImmutable $actionedDate,
+        public ?string $despatchLocationId,
+        public ?int $batchInventoryId,
+        public ?string $lastState,
+        public ?string $binrackOverride,
     ) {}
 }

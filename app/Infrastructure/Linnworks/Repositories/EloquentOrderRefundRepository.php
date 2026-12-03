@@ -22,15 +22,9 @@ final class EloquentOrderRefundRepository extends AbstractEloquentRepository imp
     /** @var class-string<LinnworksOrderRefundModel> */
     private const string MODEL_CLASS = LinnworksOrderRefundModel::class;
 
-    private const string UPSERT_KEY = 'linnworks_refund_row_id';
+    private const string UPSERT_KEY = 'pk_refund_row_id';
 
     private const int UPSERT_CHUNK = 500;
-
-    private const array UPDATE_COLUMNS = [
-        'linnworks_refund_header_id', 'linnworks_order_id', 'order_item_row_id', 'order_item_return_id', 'amount',
-        'create_date', 'action_date', 'refund_status', 'cancellation_quantity', 'is_shipping_refund',
-        'is_additional_refund', 'is_actioned', 'is_header_actioned', 'updated_at',
-    ];
 
     /**
      * {@inheritDoc}
@@ -43,12 +37,18 @@ final class EloquentOrderRefundRepository extends AbstractEloquentRepository imp
      */
     public function upsertAll(array $refunds): void
     {
+        if ($refunds === []) {
+            return;
+        }
+
         $rows = \array_map($this->entityToAttributes(...), $refunds);
+        // intentional: created_at is left out, so an update keeps the row's first-stored time.
+        $update = [...\array_values(\array_diff(\array_keys($rows[0]), [self::UPSERT_KEY])), 'updated_at'];
 
         // intentional: upsertMany, not saveManyBulk — its per-row fallback swallows failures, and a sync must fail loudly.
-        $this->eloquentGateway->transact(function () use ($rows): void {
+        $this->eloquentGateway->transact(function () use ($rows, $update): void {
             foreach (\array_chunk($rows, self::UPSERT_CHUNK) as $chunk) {
-                $this->eloquentGateway->upsertMany(self::MODEL_CLASS, $chunk, [self::UPSERT_KEY], self::UPDATE_COLUMNS);
+                $this->eloquentGateway->upsertMany(self::MODEL_CLASS, $chunk, [self::UPSERT_KEY], $update);
             }
         });
     }
@@ -75,7 +75,7 @@ final class EloquentOrderRefundRepository extends AbstractEloquentRepository imp
     protected function getEntityIdentifier(object $entity): string
     {
         /** @var LinnworksOrderRefundDTO $entity */
-        return $entity->refundRowId->value;
+        return $entity->pkRefundRowId;
     }
 
     /**

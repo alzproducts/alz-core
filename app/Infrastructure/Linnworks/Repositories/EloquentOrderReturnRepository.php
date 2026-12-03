@@ -22,15 +22,9 @@ final class EloquentOrderReturnRepository extends AbstractEloquentRepository imp
     /** @var class-string<LinnworksOrderReturnModel> */
     private const string MODEL_CLASS = LinnworksOrderReturnModel::class;
 
-    private const string UPSERT_KEY = 'linnworks_return_id';
+    private const string UPSERT_KEY = 'pk_return_id';
 
     private const int UPSERT_CHUNK = 500;
-
-    private const array UPDATE_COLUMNS = [
-        'linnworks_order_id', 'order_item_row_id', 'return_quantity', 'is_scrapped', 'scrap_quantity', 'exchange_quantity',
-        'exchange_linnworks_order_id', 'linnworks_refund_row_id', 'is_actioned', 'actioned_date', 'return_date',
-        'last_date', 'is_logically_deleted', 'updated_at',
-    ];
 
     /**
      * {@inheritDoc}
@@ -43,12 +37,18 @@ final class EloquentOrderReturnRepository extends AbstractEloquentRepository imp
      */
     public function upsertAll(array $returns): void
     {
+        if ($returns === []) {
+            return;
+        }
+
         $rows = \array_map($this->entityToAttributes(...), $returns);
+        // intentional: created_at is left out, so an update keeps the row's first-stored time.
+        $update = [...\array_values(\array_diff(\array_keys($rows[0]), [self::UPSERT_KEY])), 'updated_at'];
 
         // intentional: upsertMany, not saveManyBulk — its per-row fallback swallows failures, and a sync must fail loudly.
-        $this->eloquentGateway->transact(function () use ($rows): void {
+        $this->eloquentGateway->transact(function () use ($rows, $update): void {
             foreach (\array_chunk($rows, self::UPSERT_CHUNK) as $chunk) {
-                $this->eloquentGateway->upsertMany(self::MODEL_CLASS, $chunk, [self::UPSERT_KEY], self::UPDATE_COLUMNS);
+                $this->eloquentGateway->upsertMany(self::MODEL_CLASS, $chunk, [self::UPSERT_KEY], $update);
             }
         });
     }
@@ -75,7 +75,7 @@ final class EloquentOrderReturnRepository extends AbstractEloquentRepository imp
     protected function getEntityIdentifier(object $entity): int
     {
         /** @var LinnworksOrderReturnDTO $entity */
-        return $entity->returnId;
+        return $entity->pkReturnId;
     }
 
     /**

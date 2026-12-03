@@ -11,8 +11,10 @@ use App\Infrastructure\Jobs\Linnworks\SyncLinnworksRefundsReturnsJob;
 use App\Infrastructure\Linnworks\Clients\DashboardsClient;
 use App\Infrastructure\Linnworks\Clients\OrderDashboardsClient;
 use App\Infrastructure\Linnworks\Contracts\LinnworksTransportInterface;
+use App\Infrastructure\Linnworks\Queries\OrderRefundHeadersQuery;
 use App\Infrastructure\Linnworks\Queries\OrderRefundsQuery;
 use App\Infrastructure\Linnworks\Queries\OrderReturnsQuery;
+use App\Infrastructure\Linnworks\Repositories\EloquentOrderRefundHeaderRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentOrderRefundRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentOrderReturnRepository;
 use DateTimeImmutable;
@@ -22,26 +24,211 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Mockery;
-use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 #[CoversClass(SyncOrderRefundsAndReturnsUseCase::class)]
+#[CoversClass(EloquentOrderRefundHeaderRepository::class)]
 #[CoversClass(EloquentOrderRefundRepository::class)]
 #[CoversClass(EloquentOrderReturnRepository::class)]
+#[CoversClass(OrderRefundHeadersQuery::class)]
 #[CoversClass(OrderRefundsQuery::class)]
 #[CoversClass(OrderReturnsQuery::class)]
 final class SyncLinnworksRefundsReturnsTest extends TestCase
 {
     use DatabaseTransactions;
 
+    private const string HEADERS = 'linnworks.order_refund_headers';
+
     private const string REFUNDS = 'linnworks.order_refunds';
 
     private const string RETURNS = 'linnworks.order_returns';
 
-    private LinnworksTransportInterface&MockInterface $transport;
+    private const array KEYS = [
+        self::HEADERS => ['pkRefundHeaderId', 'pk_refund_header_id'],
+        self::REFUNDS => ['pkRefundRowId', 'pk_refund_row_id'],
+        self::RETURNS => ['pkReturnId', 'pk_return_id'],
+    ];
+
+    /**
+     * Every Linnworks column, by table: Linnworks name => [stored column, faked value, value read back from the store].
+     */
+    private const array FULL = [
+        self::REFUNDS => [
+            'HeaderActioned' => ['header_actioned', 'True', true],
+            'pkRefundRowId' => ['pk_refund_row_id', '00000001-0000-4000-8000-000000000001', '00000001-0000-4000-8000-000000000001'],
+            'fkOrderId' => ['fk_order_id', '00000002-0000-4000-8000-000000000002', '00000002-0000-4000-8000-000000000002'],
+            'Reason' => ['reason', 'v3', 'v3'],
+            'Amount' => ['amount', '12.345678', '12.345678'],
+            'fkBankId' => ['fk_bank_id', '00000005-0000-4000-8000-000000000005', '00000005-0000-4000-8000-000000000005'],
+            'fkOrderItemId' => ['fk_order_item_id', '00000006-0000-4000-8000-000000000006', '00000006-0000-4000-8000-000000000006'],
+            'Actioned' => ['actioned', 'True', true],
+            'AccountingExported' => ['accounting_exported', 'True', true],
+            'CreateDate' => ['create_date', '2026-05-04T03:02:01.123', '2026-05-04 03:02:01.123'],
+            'RefundReference' => ['refund_reference', 'v10', 'v10'],
+            'CancellationQuantity' => ['cancellation_quantity', '1011', 1011],
+            'fkOrderItemReturnId' => ['fk_order_item_return_id', '00000012-0000-4000-8000-000000000012', '00000012-0000-4000-8000-000000000012'],
+            'ActionDate' => ['action_date', '2026-05-04T03:02:01.123', '2026-05-04 03:02:01.123'],
+            'RefundStatus' => ['refund_status', 'v14', 'v14'],
+            'ChannelReason' => ['channel_reason', 'v15', 'v15'],
+            'ChannelReasonSec' => ['channel_reason_sec', 'v16', 'v16'],
+            'RetryCount' => ['retry_count', '1017', 1017],
+            'IsShippingRefund' => ['is_shipping_refund', 'True', true],
+            'IsAdditionalRefund' => ['is_additional_refund', 'True', true],
+            'IsChannelInitiated' => ['is_channel_initiated', 'True', true],
+            'SubStatusTag' => ['sub_status_tag', 'v21', 'v21'],
+            'fkRefundHeaderId' => ['fk_refund_header_id', '1022', 1022],
+            'RefundedUnit' => ['refunded_unit', '123', 123],
+            'Internal' => ['internal', 'True', true],
+            'IgnoredValidation' => ['ignored_validation', 'True', true],
+            'ReasonCategory' => ['reason_category', 'v26', 'v26'],
+            'InsufficientRefundTag' => ['insufficient_refund_tag', 'v27', 'v27'],
+            'InsufficientRefundNote' => ['insufficient_refund_note', 'v28', 'v28'],
+        ],
+        self::HEADERS => [
+            'pkRefundHeaderId' => ['pk_refund_header_id', '1029', 1029],
+            'fkOrderId' => ['fk_order_id', '00000030-0000-4000-8000-000000000030', '00000030-0000-4000-8000-000000000030'],
+            'CreatedDate' => ['created_date', '2026-05-04T03:02:01.123', '2026-05-04 03:02:01.123'],
+            'LastActionedDate' => ['last_actioned_date', '2026-05-04T03:02:01.123', '2026-05-04 03:02:01.123'],
+            'NumOrderId' => ['num_order_id', '1033', 1033],
+            'OrderSource' => ['order_source', 'v34', 'v34'],
+            'OrderSubSource' => ['order_sub_source', 'v35', 'v35'],
+            'Status' => ['status', '136', 136],
+            'SubStatus' => ['sub_status', 'v37', 'v37'],
+            'ExternalReference' => ['external_reference', 'v38', 'v38'],
+            'Actioned' => ['actioned', 'True', true],
+            'Amount' => ['amount', '12.345678', '12.345678'],
+            'Currency' => ['currency', 'XYZ', 'XYZ'],
+            'ChannelInitiated' => ['channel_initiated', 'True', true],
+        ],
+        self::RETURNS => [
+            'pkReturnId' => ['pk_return_id', '1043', 1043],
+            'RowType' => ['row_type', 'v44', 'v44'],
+            'ReturnReference' => ['return_reference', 'v45', 'v45'],
+            'fkOrderID' => ['fk_order_id', '00000046-0000-4000-8000-000000000046', '00000046-0000-4000-8000-000000000046'],
+            'fkOrderItemRowId' => ['fk_order_item_row_id', '00000047-0000-4000-8000-000000000047', '00000047-0000-4000-8000-000000000047'],
+            'ChannelReason' => ['channel_reason', 'v48', 'v48'],
+            'ChannelReasonSec' => ['channel_reason_sec', 'v49', 'v49'],
+            'Reason' => ['reason', 'v50', 'v50'],
+            'Category' => ['category', 'v51', 'v51'],
+            'ReturnQty' => ['return_qty', '1052', 1052],
+            'fkReturnLocationId' => ['fk_return_location_id', '00000053-0000-4000-8000-000000000053', '00000053-0000-4000-8000-000000000053'],
+            'Scrapped' => ['scrapped', 'True', true],
+            'ScrapQty' => ['scrap_qty', '1055', 1055],
+            'LastDate' => ['last_date', '2026-05-04T03:02:01.123', '2026-05-04 03:02:01.123'],
+            'fkNewOrderId' => ['fk_new_order_id', '00000057-0000-4000-8000-000000000057', '00000057-0000-4000-8000-000000000057'],
+            'fkNewOrderItemRowId' => ['fk_new_order_item_row_id', '00000058-0000-4000-8000-000000000058', '00000058-0000-4000-8000-000000000058'],
+            'fkNewStockItemId' => ['fk_new_stock_item_id', '00000059-0000-4000-8000-000000000059', '00000059-0000-4000-8000-000000000059'],
+            'NewQty' => ['new_qty', '1060', 1060],
+            'PendingRefundAmount' => ['pending_refund_amount', '1.5', 1.5],
+            'AdditionalCost' => ['additional_cost', '1.5', 1.5],
+            'fkRefundRowId' => ['fk_refund_row_id', '00000063-0000-4000-8000-000000000063', '00000063-0000-4000-8000-000000000063'],
+            'ReturnDate' => ['return_date', '2026-05-04T03:02:01.123', '2026-05-04 03:02:01.123'],
+            'bLogicalDelete' => ['b_logical_delete', 'True', true],
+            'fkOrderItemBatchId' => ['fk_order_item_batch_id', '1066', 1066],
+            'RMAHeaderId' => ['rma_header_id', '1067', 1067],
+            'StatusHeader' => ['status_header', '168', 168],
+            'StatusTag' => ['status_tag', 'v69', 'v69'],
+            'Actioned' => ['actioned', 'True', true],
+            'ActionedDate' => ['actioned_date', '2026-05-04T03:02:01.123', '2026-05-04 03:02:01.123'],
+            'DespatchLocationId' => ['despatch_location_id', '00000072-0000-4000-8000-000000000072', '00000072-0000-4000-8000-000000000072'],
+            'BatchInventoryId' => ['batch_inventory_id', '1073', 1073],
+            'LastState' => ['last_state', 'v74', 'v74'],
+            'BinrackOverride' => ['binrack_override', 'v75', 'v75'],
+        ],
+    ];
+
+    /**
+     * Every Linnworks column's store, by table: column => [data_type, character_maximum_length, numeric_precision,
+     * numeric_scale, is_nullable], from the full Linnworks probe of 03/12/2026.
+     */
+    private const array EXPECTED_TYPES = [
+        self::REFUNDS => [
+            'header_actioned' => ['boolean', null, null, null, 'YES'],
+            'pk_refund_row_id' => ['uuid', null, null, null, 'NO'],
+            'fk_order_id' => ['uuid', null, null, null, 'NO'],
+            'reason' => ['character varying', 255, null, null, 'YES'],
+            'amount' => ['numeric', null, 16, 6, 'YES'],
+            'fk_bank_id' => ['uuid', null, null, null, 'NO'],
+            'fk_order_item_id' => ['uuid', null, null, null, 'YES'],
+            'actioned' => ['boolean', null, null, null, 'NO'],
+            'accounting_exported' => ['boolean', null, null, null, 'NO'],
+            'create_date' => ['timestamp without time zone', null, null, null, 'NO'],
+            'refund_reference' => ['character varying', 255, null, null, 'YES'],
+            'cancellation_quantity' => ['integer', null, null, null, 'YES'],
+            'fk_order_item_return_id' => ['uuid', null, null, null, 'YES'],
+            'action_date' => ['timestamp without time zone', null, null, null, 'YES'],
+            'refund_status' => ['character varying', 32, null, null, 'YES'],
+            'channel_reason' => ['character varying', 64, null, null, 'YES'],
+            'channel_reason_sec' => ['character varying', 64, null, null, 'YES'],
+            'retry_count' => ['integer', null, null, null, 'NO'],
+            'is_shipping_refund' => ['boolean', null, null, null, 'YES'],
+            'is_additional_refund' => ['boolean', null, null, null, 'YES'],
+            'is_channel_initiated' => ['boolean', null, null, null, 'NO'],
+            'sub_status_tag' => ['character varying', 32, null, null, 'YES'],
+            'fk_refund_header_id' => ['integer', null, null, null, 'YES'],
+            'refunded_unit' => ['smallint', null, null, null, 'NO'],
+            'internal' => ['boolean', null, null, null, 'YES'],
+            'ignored_validation' => ['boolean', null, null, null, 'YES'],
+            'reason_category' => ['character varying', 64, null, null, 'YES'],
+            'insufficient_refund_tag' => ['character varying', 64, null, null, 'YES'],
+            'insufficient_refund_note' => ['character varying', 255, null, null, 'YES'],
+        ],
+        self::HEADERS => [
+            'pk_refund_header_id' => ['integer', null, null, null, 'NO'],
+            'fk_order_id' => ['uuid', null, null, null, 'NO'],
+            'created_date' => ['timestamp without time zone', null, null, null, 'NO'],
+            'last_actioned_date' => ['timestamp without time zone', null, null, null, 'YES'],
+            'num_order_id' => ['integer', null, null, null, 'NO'],
+            'order_source' => ['character varying', 50, null, null, 'NO'],
+            'order_sub_source' => ['character varying', 50, null, null, 'NO'],
+            'status' => ['smallint', null, null, null, 'NO'],
+            'sub_status' => ['character varying', 255, null, null, 'YES'],
+            'external_reference' => ['character varying', 64, null, null, 'YES'],
+            'actioned' => ['boolean', null, null, null, 'NO'],
+            'amount' => ['numeric', null, 16, 6, 'YES'],
+            'currency' => ['character', 3, null, null, 'YES'],
+            'channel_initiated' => ['boolean', null, null, null, 'YES'],
+        ],
+        self::RETURNS => [
+            'pk_return_id' => ['integer', null, null, null, 'NO'],
+            'row_type' => ['character varying', 32, null, null, 'NO'],
+            'return_reference' => ['character varying', 32, null, null, 'NO'],
+            'fk_order_id' => ['uuid', null, null, null, 'NO'],
+            'fk_order_item_row_id' => ['uuid', null, null, null, 'YES'],
+            'channel_reason' => ['character varying', 64, null, null, 'YES'],
+            'channel_reason_sec' => ['character varying', 64, null, null, 'YES'],
+            'reason' => ['character varying', 255, null, null, 'NO'],
+            'category' => ['character varying', 50, null, null, 'NO'],
+            'return_qty' => ['integer', null, null, null, 'NO'],
+            'fk_return_location_id' => ['uuid', null, null, null, 'YES'],
+            'scrapped' => ['boolean', null, null, null, 'NO'],
+            'scrap_qty' => ['integer', null, null, null, 'YES'],
+            'last_date' => ['timestamp without time zone', null, null, null, 'NO'],
+            'fk_new_order_id' => ['uuid', null, null, null, 'YES'],
+            'fk_new_order_item_row_id' => ['uuid', null, null, null, 'YES'],
+            'fk_new_stock_item_id' => ['uuid', null, null, null, 'YES'],
+            'new_qty' => ['integer', null, null, null, 'YES'],
+            'pending_refund_amount' => ['double precision', null, null, null, 'YES'],
+            'additional_cost' => ['double precision', null, null, null, 'YES'],
+            'fk_refund_row_id' => ['uuid', null, null, null, 'YES'],
+            'return_date' => ['timestamp without time zone', null, null, null, 'NO'],
+            'b_logical_delete' => ['boolean', null, null, null, 'NO'],
+            'fk_order_item_batch_id' => ['integer', null, null, null, 'YES'],
+            'rma_header_id' => ['integer', null, null, null, 'NO'],
+            'status_header' => ['smallint', null, null, null, 'NO'],
+            'status_tag' => ['character varying', 255, null, null, 'YES'],
+            'actioned' => ['boolean', null, null, null, 'NO'],
+            'actioned_date' => ['timestamp without time zone', null, null, null, 'YES'],
+            'despatch_location_id' => ['uuid', null, null, null, 'YES'],
+            'batch_inventory_id' => ['integer', null, null, null, 'YES'],
+            'last_state' => ['character varying', 16, null, null, 'YES'],
+            'binrack_override' => ['character varying', 64, null, null, 'YES'],
+        ],
+    ];
 
     /** @var list<string> */
     private array $scripts = [];
@@ -51,72 +238,67 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
     {
         parent::setUp();
 
-        $this->transport = Mockery::mock(LinnworksTransportInterface::class);
-        $this->app->instance(
-            OrderDashboardsClientInterface::class,
-            new OrderDashboardsClient(new DashboardsClient($this->transport)),
-        );
-        DB::table(self::REFUNDS)->delete();
-        DB::table(self::RETURNS)->delete();
+        foreach ([self::HEADERS, self::REFUNDS, self::RETURNS] as $table) {
+            DB::table($table)->delete();
+        }
     }
 
     #[Test]
     public function it_stores_an_actioned_line_refund_against_its_stored_order_line(): void
     {
         $rowId = $this->storeOrderLine();
-        $this->respondWith(refunds: [self::refundRow(['fkOrderItemId' => $rowId, 'Amount' => '12.50'])]);
+        $this->respondWith(refunds: [self::row(self::REFUNDS, ['fkOrderItemId' => $rowId, 'Amount' => '12.50'])]);
 
         $this->runWindowedSync();
 
-        $this->assertSame([[$rowId, '12.5000']], $this->stored(self::REFUNDS, ['order_item_row_id', 'amount']));
+        $this->assertSame([[$rowId, '12.500000']], $this->stored(self::REFUNDS, ['fk_order_item_id', 'amount']));
     }
 
     #[Test]
     public function it_stores_an_actioned_return_against_its_stored_order_line(): void
     {
         $rowId = $this->storeOrderLine();
-        $this->respondWith(returns: [self::returnRow(['fkOrderItemRowId' => $rowId, 'ReturnQty' => '1', 'ScrapQty' => '0'])]);
+        $this->respondWith(returns: [
+            self::row(self::RETURNS, ['fkOrderItemRowId' => $rowId, 'ReturnQty' => '1', 'ScrapQty' => '0']),
+        ]);
 
         $this->runWindowedSync();
 
-        $this->assertSame(
-            [[$rowId, 1, 0]],
-            $this->stored(self::RETURNS, ['order_item_row_id', 'return_quantity', 'scrap_quantity']),
-        );
+        $this->assertSame([[$rowId, 1, 0]], $this->stored(self::RETURNS, ['fk_order_item_row_id', 'return_qty', 'scrap_qty']));
     }
 
     #[Test]
     public function running_twice_on_the_same_responses_leaves_the_same_rows_as_once(): void
     {
-        $this->respondWith(refunds: [self::refundRow()], returns: [self::returnRow()]);
-        $refundColumns = ['id', 'linnworks_refund_row_id', 'amount', 'create_date', 'action_date', 'created_at'];
-        $returnColumns = ['id', 'linnworks_return_id', 'return_quantity', 'return_date', 'last_date', 'created_at'];
+        $this->respondWith(
+            headers: [self::row(self::HEADERS)],
+            refunds: [self::row(self::REFUNDS)],
+            returns: [self::row(self::RETURNS)],
+        );
 
         $this->runWindowedSync();
-        $refunds = $this->stored(self::REFUNDS, $refundColumns);
-        $returns = $this->stored(self::RETURNS, $returnColumns);
+        $once = \array_map(fn(string $table): array => $this->stored($table, self::columnsOf($table)), \array_keys(self::FULL));
         $this->runWindowedSync();
+        $twice = \array_map(fn(string $table): array => $this->stored($table, self::columnsOf($table)), \array_keys(self::FULL));
 
-        $this->assertCount(1, $refunds);
-        $this->assertCount(1, $returns);
-        $this->assertSame($refunds, $this->stored(self::REFUNDS, $refundColumns));
-        $this->assertSame($returns, $this->stored(self::RETURNS, $returnColumns));
+        $this->assertSame([1, 1, 1], \array_map(\count(...), $once));
+        $this->assertSame($once, $twice);
     }
 
     #[Test]
     public function it_stores_a_shipping_refund_with_no_order_line(): void
     {
-        $this->respondWith(refunds: [self::refundRow(['fkOrderItemId' => null, 'IsShippingRefund' => 'True'])]);
+        $this->respondWith(refunds: [self::row(self::REFUNDS, ['fkOrderItemId' => null, 'IsShippingRefund' => 'True'])]);
 
         $this->runWindowedSync();
 
-        $this->assertSame([[null, true]], $this->stored(self::REFUNDS, ['order_item_row_id', 'is_shipping_refund']));
+        $this->assertSame([[null, true]], $this->stored(self::REFUNDS, ['fk_order_item_id', 'is_shipping_refund']));
     }
 
     #[Test]
     public function it_stores_a_refund_whose_order_is_not_stored(): void
     {
-        $refund = self::refundRow();
+        $refund = self::row(self::REFUNDS);
         $this->assertFalse(DB::table('linnworks.orders')->where('linnworks_order_id', $refund['fkOrderId'])->exists());
         $this->respondWith(refunds: [$refund]);
 
@@ -124,36 +306,47 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
 
         $this->assertSame(
             [[$refund['pkRefundRowId'], $refund['fkOrderId']]],
-            $this->stored(self::REFUNDS, ['linnworks_refund_row_id', 'linnworks_order_id']),
+            $this->stored(self::REFUNDS, ['pk_refund_row_id', 'fk_order_id']),
         );
     }
 
     #[Test]
     public function it_stores_an_unactioned_refund_row_with_its_actioned_flag_false(): void
     {
-        $refund = self::refundRow(['Actioned' => 'False', 'ActionDate' => null]);
+        $refund = self::row(self::REFUNDS, ['Actioned' => 'False', 'ActionDate' => null]);
         $this->respondWith(refunds: [$refund]);
 
         $this->runWindowedSync();
 
         $this->assertSame(
             [[$refund['pkRefundRowId'], false, null]],
-            $this->stored(self::REFUNDS, ['linnworks_refund_row_id', 'is_actioned', 'action_date']),
+            $this->stored(self::REFUNDS, ['pk_refund_row_id', 'actioned', 'action_date']),
         );
     }
 
     #[Test]
     public function it_stores_an_actioned_refund_row_under_an_unactioned_header_with_both_flags(): void
     {
-        $refund = self::refundRow(['Actioned' => 'True', 'HeaderActioned' => 'False']);
+        $refund = self::row(self::REFUNDS, ['Actioned' => 'True', 'HeaderActioned' => 'False']);
         $this->respondWith(refunds: [$refund]);
 
         $this->runWindowedSync();
 
         $this->assertSame(
             [[$refund['pkRefundRowId'], true, false]],
-            $this->stored(self::REFUNDS, ['linnworks_refund_row_id', 'is_actioned', 'is_header_actioned']),
+            $this->stored(self::REFUNDS, ['pk_refund_row_id', 'actioned', 'header_actioned']),
         );
+    }
+
+    #[Test]
+    public function it_stores_a_refund_with_no_header_row_with_a_null_header_actioned_flag(): void
+    {
+        $refund = self::row(self::REFUNDS, ['HeaderActioned' => null]);
+        $this->respondWith(refunds: [$refund]);
+
+        $this->runWindowedSync();
+
+        $this->assertSame([[$refund['pkRefundRowId'], null]], $this->stored(self::REFUNDS, ['pk_refund_row_id', 'header_actioned']));
     }
 
     #[Test]
@@ -161,7 +354,7 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
     {
         $exchangeOrderId = (string) Str::uuid();
         $refundRowId = (string) Str::uuid();
-        $this->respondWith(returns: [self::returnRow([
+        $this->respondWith(returns: [self::row(self::RETURNS, [
             'NewQty' => '1', 'fkNewOrderId' => $exchangeOrderId, 'fkRefundRowId' => $refundRowId,
         ])]);
 
@@ -169,21 +362,21 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
 
         $this->assertSame(
             [[1, $exchangeOrderId, $refundRowId]],
-            $this->stored(self::RETURNS, ['exchange_quantity', 'exchange_linnworks_order_id', 'linnworks_refund_row_id']),
+            $this->stored(self::RETURNS, ['new_qty', 'fk_new_order_id', 'fk_refund_row_id']),
         );
     }
 
     #[Test]
     public function it_stores_an_unactioned_logically_deleted_return_with_both_flags(): void
     {
-        $return = self::returnRow(['Actioned' => 'False', 'ActionedDate' => null, 'bLogicalDelete' => 'True']);
+        $return = self::row(self::RETURNS, ['Actioned' => 'False', 'ActionedDate' => null, 'bLogicalDelete' => 'True']);
         $this->respondWith(returns: [$return]);
 
         $this->runWindowedSync();
 
         $this->assertSame(
             [[(int) $return['pkReturnId'], false, true]],
-            $this->stored(self::RETURNS, ['linnworks_return_id', 'is_actioned', 'is_logically_deleted']),
+            $this->stored(self::RETURNS, ['pk_return_id', 'actioned', 'b_logical_delete']),
         );
     }
 
@@ -191,15 +384,15 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
     public function it_stores_a_refund_row_with_its_order_item_return_id(): void
     {
         $orderItemReturnId = (string) Str::uuid();
-        $this->respondWith(refunds: [self::refundRow(['fkOrderItemReturnId' => $orderItemReturnId])]);
+        $this->respondWith(refunds: [self::row(self::REFUNDS, ['fkOrderItemReturnId' => $orderItemReturnId])]);
 
         $this->runWindowedSync();
 
-        $this->assertSame([[$orderItemReturnId]], $this->stored(self::REFUNDS, ['order_item_return_id']));
+        $this->assertSame([[$orderItemReturnId]], $this->stored(self::REFUNDS, ['fk_order_item_return_id']));
     }
 
     #[Test]
-    public function the_windowed_sync_matches_refunds_on_create_or_action_date_and_returns_on_last_date(): void
+    public function the_windowed_sync_matches_each_table_on_its_own_dates(): void
     {
         $this->respondWith();
 
@@ -208,8 +401,13 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
             new DateTimeImmutable('2026-10-15 12:00:00'),
         );
 
-        $this->assertCount(2, $this->scripts);
-        [$refundScript, $returnScript] = $this->scripts;
+        $this->assertCount(3, $this->scripts);
+        [$headerScript, $refundScript, $returnScript] = $this->scripts;
+        $this->assertStringContainsString(
+            "WHERE (orh.CreatedDate >= '2026-10-01 00:00:00' AND orh.CreatedDate < '2026-10-15 12:00:00')"
+            . " OR (orh.LastActionedDate >= '2026-10-01 00:00:00' AND orh.LastActionedDate < '2026-10-15 12:00:00')",
+            $headerScript,
+        );
         $this->assertStringContainsString(
             "WHERE (orf.CreateDate >= '2026-10-01 00:00:00' AND orf.CreateDate < '2026-10-15 12:00:00')"
             . " OR (orf.ActionDate >= '2026-10-01 00:00:00' AND orf.ActionDate < '2026-10-15 12:00:00')",
@@ -228,108 +426,131 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
 
         SyncLinnworksRefundsReturnsJob::dispatch();
 
-        $this->assertCount(2, $this->scripts);
-        [$refundScript, $returnScript] = $this->scripts;
-        $this->assertStringContainsString('[Order_Refund]', $refundScript);
-        $this->assertStringContainsString('[Order].[OrderReturn]', $returnScript);
-        $this->assertDoesNotMatchRegularExpression('/\bWHERE\b/i', $refundScript);
-        $this->assertDoesNotMatchRegularExpression('/\bWHERE\b/i', $returnScript);
+        $this->assertCount(3, $this->scripts);
+        [$headerScript, $refundScript, $returnScript] = $this->scripts;
+        $this->assertStringContainsString('FROM [Order].[Order_Refund_Header] AS orh', $headerScript);
+        $this->assertStringContainsString('FROM [Order_Refund] AS orf', $refundScript);
+        $this->assertStringContainsString('FROM [Order].[OrderReturn] AS orr', $returnScript);
+        foreach ($this->scripts as $script) {
+            $this->assertDoesNotMatchRegularExpression('/\bWHERE\b/i', $script);
+        }
     }
 
     #[Test]
     public function the_full_sync_deletes_stored_rows_absent_from_its_result(): void
     {
-        $this->respondWith(refunds: [self::refundRow()], returns: [self::returnRow()]);
-        $this->runWindowedSync();
-        $kept = [self::refundRow(), self::returnRow()];
-        $this->respondWith(refunds: [$kept[0]], returns: [$kept[1]]);
+        $this->storeOneOfEach();
+        $kept = [self::row(self::HEADERS), self::row(self::REFUNDS), self::row(self::RETURNS)];
+        $this->respondWith(headers: [$kept[0]], refunds: [$kept[1]], returns: [$kept[2]]);
 
         $this->runFullSync();
 
-        $this->assertSame([[$kept[0]['pkRefundRowId']]], $this->stored(self::REFUNDS, ['linnworks_refund_row_id']));
-        $this->assertSame([[(int) $kept[1]['pkReturnId']]], $this->stored(self::RETURNS, ['linnworks_return_id']));
+        $this->assertSame([[(int) $kept[0]['pkRefundHeaderId']]], $this->stored(self::HEADERS, ['pk_refund_header_id']));
+        $this->assertSame([[$kept[1]['pkRefundRowId']]], $this->stored(self::REFUNDS, ['pk_refund_row_id']));
+        $this->assertSame([[(int) $kept[2]['pkReturnId']]], $this->stored(self::RETURNS, ['pk_return_id']));
     }
 
     #[Test]
     public function a_full_sync_with_empty_responses_deletes_nothing(): void
     {
-        $this->respondWith(refunds: [self::refundRow()], returns: [self::returnRow()]);
-        $this->runWindowedSync();
+        $this->storeOneOfEach();
         $this->respondWith();
 
         $this->runFullSync();
 
-        $this->assertCount(1, $this->stored(self::REFUNDS, ['id']));
-        $this->assertCount(1, $this->stored(self::RETURNS, ['id']));
+        $this->assertSame([1, 1, 1], $this->counts());
     }
 
     #[Test]
-    public function a_full_sync_whose_refund_query_fails_deletes_nothing(): void
+    #[TestWith([self::HEADERS])]
+    #[TestWith([self::REFUNDS])]
+    #[TestWith([self::RETURNS])]
+    public function a_full_sync_whose_query_fails_deletes_nothing_from_that_table(string $failing): void
     {
-        $this->respondWith(refunds: [self::refundRow()], returns: [self::returnRow()]);
-        $this->runWindowedSync();
-        $this->respondWith(returns: [self::returnRow()], refundsFail: true);
+        $this->storeOneOfEach();
+        $this->respondWith(
+            headers: [self::row(self::HEADERS)],
+            refunds: [self::row(self::REFUNDS)],
+            returns: [self::row(self::RETURNS)],
+            failing: $failing,
+        );
 
-        try {
-            $this->runFullSync();
-            $this->fail('The full sync should fail when its refund query fails.');
-        } catch (InvalidApiResponseException) {
-            // the stored rows below must survive the failure
-        }
+        $this->assertFullSyncFails();
 
-        $this->assertCount(1, $this->stored(self::REFUNDS, ['id']));
-        $this->assertCount(1, $this->stored(self::RETURNS, ['id']));
+        $this->assertSame(1, DB::table($failing)->count());
+    }
+
+    #[Test]
+    #[TestWith([self::HEADERS])]
+    #[TestWith([self::REFUNDS])]
+    #[TestWith([self::RETURNS])]
+    public function a_full_sync_whose_result_is_truncated_deletes_nothing_from_that_table(string $truncated): void
+    {
+        $this->storeOneOfEach();
+        $this->respondWith(
+            headers: [self::row(self::HEADERS)],
+            refunds: [self::row(self::REFUNDS)],
+            returns: [self::row(self::RETURNS)],
+            truncated: $truncated,
+        );
+
+        $this->assertFullSyncFails();
+
+        $this->assertSame(1, DB::table($truncated)->count());
     }
 
     #[Test]
     public function the_windowed_sync_deletes_no_row_absent_from_its_result(): void
     {
-        $this->respondWith(refunds: [self::refundRow()], returns: [self::returnRow()]);
-        $this->runWindowedSync();
-        $this->respondWith(refunds: [self::refundRow()], returns: [self::returnRow()]);
+        $this->storeOneOfEach();
+        $this->respondWith(
+            headers: [self::row(self::HEADERS)],
+            refunds: [self::row(self::REFUNDS)],
+            returns: [self::row(self::RETURNS)],
+        );
 
         $this->runWindowedSync();
 
-        $this->assertCount(2, $this->stored(self::REFUNDS, ['id']));
-        $this->assertCount(2, $this->stored(self::RETURNS, ['id']));
+        $this->assertSame([2, 2, 2], $this->counts());
     }
 
     #[Test]
-    public function the_linnworks_ids_are_stored_in_their_linnworks_types(): void
+    public function each_linnworks_column_is_stored_in_the_type_its_probe_gives(): void
     {
-        $types = DB::table('information_schema.columns')
-            ->where('table_schema', 'linnworks')
-            ->whereIn('table_name', ['order_refunds', 'order_returns'])
-            ->get(['table_name', 'column_name', 'data_type'])
-            ->mapWithKeys(static fn(object $c): array => ["{$c->table_name}.{$c->column_name}" => $c->data_type])
-            ->all();
+        foreach (self::EXPECTED_TYPES as $table => $expected) {
+            [$schema, $name] = \explode('.', $table);
+            $actual = DB::table('information_schema.columns')
+                ->where('table_schema', $schema)
+                ->where('table_name', $name)
+                ->whereIn('column_name', \array_keys($expected))
+                ->get(['column_name', 'data_type', 'character_maximum_length', 'numeric_precision', 'numeric_scale', 'is_nullable'])
+                ->mapWithKeys(static fn(object $c): array => [(string) $c->column_name => [
+                    $c->data_type,
+                    $c->character_maximum_length === null ? null : (int) $c->character_maximum_length,
+                    $c->data_type === 'numeric' ? (int) $c->numeric_precision : null,
+                    $c->data_type === 'numeric' ? (int) $c->numeric_scale : null,
+                    $c->is_nullable,
+                ]])
+                ->all();
 
-        $expected = [
-            'order_refunds.linnworks_refund_row_id' => 'uuid',
-            'order_refunds.linnworks_order_id' => 'uuid',
-            'order_refunds.order_item_row_id' => 'uuid',
-            'order_refunds.order_item_return_id' => 'uuid',
-            'order_refunds.linnworks_refund_header_id' => 'integer',
-            'order_returns.linnworks_order_id' => 'uuid',
-            'order_returns.order_item_row_id' => 'uuid',
-            'order_returns.exchange_linnworks_order_id' => 'uuid',
-            'order_returns.linnworks_refund_row_id' => 'uuid',
-            'order_returns.linnworks_return_id' => 'integer',
-        ];
-        $actual = \array_map(static fn(string $column): ?string => $types[$column] ?? null, \array_keys($expected));
-        $this->assertSame(\array_values($expected), $actual);
+            \ksort($expected);
+            \ksort($actual);
+            $this->assertSame($expected, $actual, $table);
+        }
     }
 
     #[Test]
-    public function neither_query_names_a_personal_or_free_text_column(): void
+    public function it_stores_every_linnworks_column_value(): void
     {
-        $from = new DateTimeImmutable('2026-10-01');
-        $to = new DateTimeImmutable('2026-10-08');
+        $faked = static fn(string $table): array => \array_map(static fn(array $c): string => $c[1], self::FULL[$table]);
+        $this->respondWith(headers: [$faked(self::HEADERS)], refunds: [$faked(self::REFUNDS)], returns: [$faked(self::RETURNS)]);
 
-        foreach ([new OrderRefundsQuery($from, $to), new OrderReturnsQuery($from, $to)] as $query) {
-            foreach (['Reason', 'Category', 'ReturnReference', 'cFullName', 'cEmailAddress'] as $column) {
-                $this->assertDoesNotMatchRegularExpression("/\\b{$column}\\b/i", $query->buildSql());
-            }
+        $this->runWindowedSync();
+
+        foreach (self::FULL as $table => $columns) {
+            $expected = \array_combine(\array_column($columns, 0), \array_column($columns, 2));
+            $actual = (array) DB::table($table)->sole(\array_keys($expected));
+            $this->assertSame($expected, $actual, $table);
         }
     }
 
@@ -346,79 +567,104 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
         $this->app->call([new SyncLinnworksRefundsReturnsJob(), 'handle']);
     }
 
+    private function assertFullSyncFails(): void
+    {
+        try {
+            $this->runFullSync();
+            $this->fail('The full sync should fail.');
+        } catch (InvalidApiResponseException) {
+            // the stored rows the caller checks must survive the failure
+        }
+    }
+
+    private function storeOneOfEach(): void
+    {
+        $this->respondWith(
+            headers: [self::row(self::HEADERS)],
+            refunds: [self::row(self::REFUNDS)],
+            returns: [self::row(self::RETURNS)],
+        );
+        $this->runWindowedSync();
+        $this->assertSame([1, 1, 1], $this->counts());
+    }
+
     /**
+     * @return list<int>
+     */
+    private function counts(): array
+    {
+        return \array_map(static fn(string $table): int => DB::table($table)->count(), [self::HEADERS, self::REFUNDS, self::RETURNS]);
+    }
+
+    /**
+     * @param list<array<string, string|null>> $headers
      * @param list<array<string, string|null>> $refunds
      * @param list<array<string, string|null>> $returns
      */
-    private function respondWith(array $refunds = [], array $returns = [], bool $refundsFail = false): void
-    {
-        $this->transport = Mockery::mock(LinnworksTransportInterface::class);
-        $this->app->instance(
-            OrderDashboardsClientInterface::class,
-            new OrderDashboardsClient(new DashboardsClient($this->transport)),
-        );
-        $this->transport->allows('post')->andReturnUsing(
-            function (string $endpoint, array $data) use ($refunds, $returns, $refundsFail): Response {
-                $script = (string) $data['Script'];
-                $this->scripts[] = $script;
-                $isRefund = \str_contains($script, '[Order_Refund]');
-                $rows = $isRefund ? $refunds : $returns;
+    private function respondWith(
+        array $headers = [],
+        array $refunds = [],
+        array $returns = [],
+        ?string $failing = null,
+        ?string $truncated = null,
+    ): void {
+        $this->scripts = [];
+        $transport = Mockery::mock(LinnworksTransportInterface::class);
+        $this->app->instance(OrderDashboardsClientInterface::class, new OrderDashboardsClient(new DashboardsClient($transport)));
+        $byTable = [self::HEADERS => $headers, self::REFUNDS => $refunds, self::RETURNS => $returns];
 
-                return new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], \json_encode([
-                    'IsError' => $isRefund && $refundsFail, 'TotalResults' => \count($rows), 'Columns' => [], 'Results' => $rows,
-                ], \JSON_THROW_ON_ERROR)));
-            },
-        );
+        $transport->allows('post')->andReturnUsing(function (string $endpoint, array $data) use ($byTable, $failing, $truncated): Response {
+            $script = (string) $data['Script'];
+            $this->scripts[] = $script;
+            $table = self::tableOf($script);
+            $rows = $byTable[$table];
+
+            return new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], \json_encode([
+                'IsError' => $table === $failing,
+                'TotalResults' => \count($rows) + ($table === $truncated ? 1 : 0),
+                'Columns' => [],
+                'Results' => $rows,
+            ], \JSON_THROW_ON_ERROR)));
+        });
+    }
+
+    private static function tableOf(string $script): string
+    {
+        return match (true) {
+            \str_contains($script, 'FROM [Order].[Order_Refund_Header]') => self::HEADERS,
+            \str_contains($script, 'FROM [Order_Refund]') => self::REFUNDS,
+            default => self::RETURNS,
+        };
     }
 
     /**
+     * A faked Linnworks row holding a value in every column, with a fresh key and order id.
+     *
      * @param array<string, string|null> $overrides
      *
      * @return array<string, string|null>
      */
-    private static function refundRow(array $overrides = []): array
+    private static function row(string $table, array $overrides = []): array
     {
-        return \array_replace([
-            'pkRefundRowId' => (string) Str::uuid(),
-            'fkRefundHeaderId' => (string) \random_int(1, 2_000_000_000),
-            'fkOrderId' => (string) Str::uuid(),
-            'fkOrderItemId' => (string) Str::uuid(),
-            'fkOrderItemReturnId' => null,
-            'Amount' => '5.0000',
-            'CreateDate' => '2026-11-02T10:00:00',
-            'ActionDate' => '2026-11-03T10:00:00',
-            'RefundStatus' => '1',
-            'CancellationQuantity' => '0',
-            'IsShippingRefund' => 'False',
-            'IsAdditionalRefund' => 'False',
-            'Actioned' => 'True',
-            'HeaderActioned' => 'True',
-        ], $overrides);
+        $key = self::KEYS[$table][0];
+        $orderKey = $table === self::RETURNS ? 'fkOrderID' : 'fkOrderId';
+
+        return \array_replace(
+            \array_map(static fn(array $c): string => $c[1], self::FULL[$table]),
+            [
+                $key => $table === self::REFUNDS ? (string) Str::uuid() : (string) \random_int(1, 2_000_000_000),
+                $orderKey => (string) Str::uuid(),
+            ],
+            $overrides,
+        );
     }
 
     /**
-     * @param array<string, string|null> $overrides
-     *
-     * @return array<string, string|null>
+     * @return list<string> every stored column but updated_at
      */
-    private static function returnRow(array $overrides = []): array
+    private static function columnsOf(string $table): array
     {
-        return \array_replace([
-            'pkReturnId' => (string) \random_int(1, 2_000_000_000),
-            'fkOrderId' => (string) Str::uuid(),
-            'fkOrderItemRowId' => (string) Str::uuid(),
-            'ReturnQty' => '1',
-            'Scrapped' => 'False',
-            'ScrapQty' => '0',
-            'NewQty' => '0',
-            'fkNewOrderId' => null,
-            'fkRefundRowId' => null,
-            'Actioned' => 'True',
-            'ActionedDate' => '2026-11-04T09:00:00',
-            'ReturnDate' => '2026-11-02T09:00:00',
-            'LastDate' => '2026-11-04T09:00:00',
-            'bLogicalDelete' => 'False',
-        ], $overrides);
+        return ['id', ...\array_column(self::FULL[$table], 0), 'created_at'];
     }
 
     /**

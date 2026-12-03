@@ -37,13 +37,10 @@ final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements Should
         $this->onQueue(QueueName::Low->value);
     }
 
+    // intentional: one id for both modes, so a windowed run never overlaps the full sync's delete of absent rows.
     public function uniqueId(): string
     {
-        if ($this->from === null || $this->to === null) {
-            return 'sync-linnworks-refunds-returns-full';
-        }
-
-        return 'sync-linnworks-refunds-returns-' . $this->from->format('YmdHis') . '-' . $this->to->format('YmdHis');
+        return 'sync-linnworks-refunds-returns';
     }
 
     /**

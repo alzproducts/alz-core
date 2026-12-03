@@ -5,31 +5,50 @@ declare(strict_types=1);
 namespace App\Infrastructure\Linnworks\Models;
 
 use App\Application\Linnworks\DTOs\LinnworksOrderReturnDTO;
+use App\Infrastructure\Concerns\AutoDomainMappingTrait;
 use App\Infrastructure\Contracts\EloquentDomainMappableInterface;
-use App\Infrastructure\Linnworks\Mappers\OrderReturnMapper;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for linnworks.order_returns, every row of Linnworks' [OrderReturn].
+ * Eloquent model for linnworks.order_returns, every row and column of Linnworks' [Order].[OrderReturn].
  *
  * @property string $id Internal UUID
- * @property int $linnworks_return_id Linnworks pkReturnId
- * @property string $linnworks_order_id
- * @property string|null $order_item_row_id Linnworks [OrderItem].rowid
- * @property int $return_quantity
- * @property bool $is_scrapped
- * @property int $scrap_quantity
- * @property int $exchange_quantity Linnworks NewQty
- * @property string|null $exchange_linnworks_order_id Linnworks fkNewOrderId
- * @property string|null $linnworks_refund_row_id Linnworks fkRefundRowId
- * @property bool $is_actioned
- * @property CarbonImmutable|null $actioned_date
+ * @property int $pk_return_id
+ * @property string $row_type
+ * @property string $return_reference
+ * @property string $fk_order_id
+ * @property string|null $fk_order_item_row_id
+ * @property string|null $channel_reason
+ * @property string|null $channel_reason_sec
+ * @property string $reason
+ * @property string $category
+ * @property int $return_qty
+ * @property string|null $fk_return_location_id
+ * @property bool $scrapped
+ * @property int|null $scrap_qty
+ * @property CarbonImmutable $last_date
+ * @property string|null $fk_new_order_id
+ * @property string|null $fk_new_order_item_row_id
+ * @property string|null $fk_new_stock_item_id
+ * @property int|null $new_qty
+ * @property float|null $pending_refund_amount
+ * @property float|null $additional_cost
+ * @property string|null $fk_refund_row_id
  * @property CarbonImmutable $return_date
- * @property CarbonImmutable|null $last_date
- * @property bool $is_logically_deleted Linnworks bLogicalDelete
+ * @property bool $b_logical_delete
+ * @property int|null $fk_order_item_batch_id
+ * @property int $rma_header_id
+ * @property int $status_header
+ * @property string|null $status_tag
+ * @property bool $actioned
+ * @property CarbonImmutable|null $actioned_date
+ * @property string|null $despatch_location_id
+ * @property int|null $batch_inventory_id
+ * @property string|null $last_state
+ * @property string|null $binrack_override
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  *
@@ -37,11 +56,15 @@ use Override;
  */
 final class LinnworksOrderReturnModel extends Model implements EloquentDomainMappableInterface
 {
+    use AutoDomainMappingTrait;
     use HasUuids;
 
     protected $table = 'linnworks.order_returns';
 
     protected $guarded = [];
+
+    // intentional: Linnworks dates carry fractional seconds; the default format would truncate them.
+    protected $dateFormat = 'Y-m-d H:i:s.u';
 
     /**
      * @return array<string, string>
@@ -50,33 +73,29 @@ final class LinnworksOrderReturnModel extends Model implements EloquentDomainMap
     protected function casts(): array
     {
         return [
-            'linnworks_return_id' => 'integer',
-            'return_quantity' => 'integer',
-            'is_scrapped' => 'boolean',
-            'scrap_quantity' => 'integer',
-            'exchange_quantity' => 'integer',
-            'is_actioned' => 'boolean',
-            'actioned_date' => 'immutable_datetime',
-            'return_date' => 'immutable_datetime',
+            'pk_return_id' => 'integer',
+            'return_qty' => 'integer',
+            'scrapped' => 'boolean',
+            'scrap_qty' => 'integer',
             'last_date' => 'immutable_datetime',
-            'is_logically_deleted' => 'boolean',
+            'new_qty' => 'integer',
+            'pending_refund_amount' => 'float',
+            'additional_cost' => 'float',
+            'return_date' => 'immutable_datetime',
+            'b_logical_delete' => 'boolean',
+            'fk_order_item_batch_id' => 'integer',
+            'rma_header_id' => 'integer',
+            'status_header' => 'integer',
+            'actioned' => 'boolean',
+            'actioned_date' => 'immutable_datetime',
+            'batch_inventory_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
     }
 
-    public function toDomain(): LinnworksOrderReturnDTO
+    protected function domainClass(): string
     {
-        return OrderReturnMapper::fromModel($this);
-    }
-
-    /**
-     * @param LinnworksOrderReturnDTO $entity
-     *
-     * @return array<string, mixed>
-     */
-    public static function fromDomainAttributes(object $entity): array
-    {
-        return OrderReturnMapper::toModelAttributes($entity);
+        return LinnworksOrderReturnDTO::class;
     }
 }

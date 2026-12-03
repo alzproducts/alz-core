@@ -6,6 +6,7 @@ namespace App\Infrastructure\Linnworks\Clients;
 
 use App\Application\Contracts\Linnworks\OrderDashboardsClientInterface;
 use App\Application\Linnworks\DTOs\LinnworksOrderRefundDTO;
+use App\Application\Linnworks\DTOs\LinnworksOrderRefundHeaderDTO;
 use App\Application\Linnworks\DTOs\LinnworksOrderRelationDTO;
 use App\Application\Linnworks\DTOs\LinnworksOrderReturnDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
@@ -15,6 +16,7 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Linnworks\Queries\OpenOrderIdsQuery;
+use App\Infrastructure\Linnworks\Queries\OrderRefundHeadersQuery;
 use App\Infrastructure\Linnworks\Queries\OrderRefundsQuery;
 use App\Infrastructure\Linnworks\Queries\OrderRelationsQuery;
 use App\Infrastructure\Linnworks\Queries\OrderReturnsQuery;
@@ -86,6 +88,23 @@ final readonly class OrderDashboardsClient implements OrderDashboardsClientInter
     {
         /** @var list<LinnworksOrderRelationDTO> */
         return $this->dashboardsClient->execute(new OrderRelationsQuery());
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @return list<LinnworksOrderRefundHeaderDTO>
+     *
+     * @throws InvalidApiResponseException When query fails, any row is malformed or the result is truncated
+     * @throws InvalidApiRequestException When request parameters are invalid
+     * @throws AuthenticationExpiredException When credentials invalid
+     * @throws ResourceNotFoundException When resource not found
+     * @throws ExternalServiceUnavailableException When API unavailable
+     */
+    public function getRefundHeaders(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array
+    {
+        /** @var list<LinnworksOrderRefundHeaderDTO> */
+        return $this->dashboardsClient->execute(new OrderRefundHeadersQuery($from, $to));
     }
 
     /**
