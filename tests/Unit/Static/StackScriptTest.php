@@ -1152,6 +1152,8 @@ final class StackScriptTest extends TestCase
         $this->assertRefusal($this->run->stack(['ALZ_STACK_PORT' => '8000'], 'up'), 75, 'runs on port 5000, not ALZ_STACK_PORT=8000');
         $this->assertDoesNotMatchRegularExpression('/^(build|run) |^compose .* up /m', $this->run->calls());
         $this->assertSame(0, $this->run->stack(['ALZ_STACK_PORT' => '5000'], 'up')->getExitCode(), 'the running port re-ups');
+        $this->run->knob('fail', 'port');
+        $this->assertRefusal($this->run->stack(['ALZ_STACK_PORT' => '5000'], 'up'), 75, 'runs on port unknown, not ALZ_STACK_PORT=5000');
     }
 
     #[Test]
