@@ -763,6 +763,10 @@ up_preflight() {
         [ "$RUNNING" = "$MODE" ] ||
             die 75 "project $PROJECT is up in $(mode_label "$RUNNING") mode; run make stack-down before an up in $(mode_label "$MODE") mode"
         [ -f "$COMPOSE_ENV" ] || die 75 "project $PROJECT has containers but no tmp/stack/compose.env; run bin/stack down first"
+        local published
+        published="$(host_port)"
+        [ -z "${ALZ_STACK_PORT:-}" ] || [ "$ALZ_STACK_PORT" = "$published" ] ||
+            die 75 "project $PROJECT runs on port ${published:-unknown}, not ALZ_STACK_PORT=$ALZ_STACK_PORT, and a re-up keeps its port; run bin/stack down first"
         if [ "$MODE" = default ]; then
             case "$(service_state seed '{{.State.Status}} {{.State.ExitCode}}')" in
                 'exited 0') ;;

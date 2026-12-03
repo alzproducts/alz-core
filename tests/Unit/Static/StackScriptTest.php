@@ -1144,6 +1144,17 @@ final class StackScriptTest extends TestCase
     }
 
     #[Test]
+    public function a_re_up_refuses_an_alz_stack_port_other_than_the_running_port(): void
+    {
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $this->run->clearCalls();
+
+        $this->assertRefusal($this->run->stack(['ALZ_STACK_PORT' => '8000'], 'up'), 75, 'runs on port 5000, not ALZ_STACK_PORT=8000');
+        $this->assertDoesNotMatchRegularExpression('/^(build|run) |^compose .* up /m', $this->run->calls());
+        $this->assertSame(0, $this->run->stack(['ALZ_STACK_PORT' => '5000'], 'up')->getExitCode(), 'the running port re-ups');
+    }
+
+    #[Test]
     public function an_admin_up_leaves_a_running_paired_stack_to_its_owner_on_down(): void
     {
         $this->run->pair();
