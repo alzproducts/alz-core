@@ -59,7 +59,7 @@ return new class extends Migration {
                     END AS unit_cost
                 FROM linnworks.stock_item_suppliers
                 WHERE is_default
-                ORDER BY lower(stock_item_id), supplier_id
+                ORDER BY lower(stock_item_id), supplier_id, updated_at DESC, id
             ),
             sku_stock_item AS (
                 SELECT item_number, min(lower(stock_item_id)) AS stock_item_id

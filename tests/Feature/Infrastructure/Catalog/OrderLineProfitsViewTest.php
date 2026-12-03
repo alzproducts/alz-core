@@ -240,6 +240,17 @@ final class OrderLineProfitsViewTest extends TestCase
         $this->assertSame([null, null], $this->cost($lines['A']));
     }
 
+    #[Test]
+    public function the_newer_of_two_supplier_rows_differing_only_in_capitals_gives_the_cost(): void
+    {
+        [$order, $lines] = $this->order([['sku' => 'A']]);
+        $stockItem = $this->despatched($order, 'A', '0.0000');
+        $this->supplier(\mb_strtoupper($stockItem), '5.0000', 'S1', '2026-11-01 10:00:00+00');
+        $this->supplier($stockItem, '6.0000', 'S1', '2026-11-02 10:00:00+00');
+
+        $this->assertSame(['6.0000', 'default_supplier'], $this->cost($lines['A']));
+    }
+
     /** @return array{string|null, string|null} unit_cost (4dp), cost_source */
     private function cost(string $lineId): array
     {
@@ -457,18 +468,22 @@ final class OrderLineProfitsViewTest extends TestCase
         return $stockItemId;
     }
 
-    private function supplier(string $stockItemId, string $purchasePrice): void
-    {
+    private function supplier(
+        string $stockItemId,
+        string $purchasePrice,
+        ?string $supplierId = null,
+        string $updatedAt = '2026-11-01 10:00:00+00',
+    ): void {
         DB::table('linnworks.stock_item_suppliers')->insert([
             'id' => (string) Str::uuid(),
             'stock_item_id' => $stockItemId,
-            'supplier_id' => (string) Str::uuid(),
+            'supplier_id' => $supplierId ?? (string) Str::uuid(),
             'supplier_name' => 'Supplier',
             'purchase_price' => $purchasePrice,
             'is_default' => true,
             'supplier_currency' => 'GBP',
             'created_at' => '2026-11-01 10:00:00+00',
-            'updated_at' => '2026-11-01 10:00:00+00',
+            'updated_at' => $updatedAt,
         ]);
     }
 }
