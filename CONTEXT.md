@@ -167,6 +167,10 @@ _Avoid_: "Supabase stack", which names the full Supabase CLI stack in local deve
 An object a migration creates in a non-Supabase database to imitate one Supabase owns (an `auth` table, type or function, a `realtime` schema object such as `realtime.messages` or `realtime.send`, or a Supabase role).
 _Avoid_: "stand-in", which names the integration class of ADR-0015.
 
+**Vendor fake**:
+An HTTP service inside a verify run that answers in place of a vendor's API, so a journey that writes to that vendor finishes without reaching it.
+_Avoid_: "stand-in", which runs in the app (ADR-0015); "mock", which names a Pest test double.
+
 **Response parity**:
 A PR's head and its merge base answering the same GET requests identically, on the same seed, setup and persona, in every field the criterion does not name as ignored.
 _Avoid_: "matches the capture", which names a reference the PR's author made.
