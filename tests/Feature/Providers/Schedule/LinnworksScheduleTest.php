@@ -50,8 +50,8 @@ final class LinnworksScheduleTest extends TestCase
         $job = $this->runRefundsReturnsEntry('sync-linnworks-refunds-returns', '0 * * * *');
 
         $now = new DateTimeImmutable('2026-12-05 03:00:00');
-        $this->assertSame($now->modify('-7 days')->format(\DATE_ATOM), $job->from?->format(\DATE_ATOM));
-        $this->assertSame($now->format(\DATE_ATOM), $job->to?->format(\DATE_ATOM));
+        $this->assertSame($now->modify('-7 days')->format(\DATE_ATOM), $job->window?->from->format(\DATE_ATOM));
+        $this->assertSame($now->format(\DATE_ATOM), $job->window?->to->format(\DATE_ATOM));
     }
 
     #[Test]
@@ -59,8 +59,7 @@ final class LinnworksScheduleTest extends TestCase
     {
         $job = $this->runRefundsReturnsEntry('sync-linnworks-refunds-returns-weekly', '0 3 * * 6');
 
-        $this->assertNull($job->from);
-        $this->assertNull($job->to);
+        $this->assertNull($job->window);
     }
 
     #[Test]
@@ -78,7 +77,7 @@ final class LinnworksScheduleTest extends TestCase
         $jobs = \array_values(Queue::pushed(SyncLinnworksRefundsReturnsJob::class)->all());
         $this->assertCount(1, $jobs);
         $this->assertInstanceOf(SyncLinnworksRefundsReturnsJob::class, $jobs[0]);
-        $this->assertNull($jobs[0]->from);
+        $this->assertNull($jobs[0]->window);
         new UniqueLock(Cache::driver())->release($jobs[0]);
 
         $this->travelTo(new DateTimeImmutable('2026-12-05 04:00:00'));

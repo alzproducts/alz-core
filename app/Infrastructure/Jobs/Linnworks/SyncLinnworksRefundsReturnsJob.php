@@ -7,6 +7,7 @@ namespace App\Infrastructure\Jobs\Linnworks;
 use App\Application\Linnworks\UseCases\SyncOrderRefundsAndReturnsUseCase;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
@@ -15,7 +16,7 @@ use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 /**
- * Store Linnworks refund and return rows: the window [from, to) when both dates are given, else a full sync of every row.
+ * Store Linnworks refund and return rows: the window [from, to) when one is given, else a full sync of every row.
  */
 final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements ShouldBeUnique
 {
@@ -31,8 +32,7 @@ final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements Should
     public int $uniqueFor = 7200;
 
     public function __construct(
-        public readonly ?DateTimeImmutable $from = null,
-        public readonly ?DateTimeImmutable $to = null,
+        public readonly ?DateRange $window = null,
     ) {
         $this->onQueue(QueueName::Low->value);
     }
@@ -66,12 +66,6 @@ final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements Should
      */
     public function handle(SyncOrderRefundsAndReturnsUseCase $useCase): void
     {
-        if ($this->from === null || $this->to === null) {
-            $useCase->syncAll();
-
-            return;
-        }
-
-        $useCase->syncWindow($this->from, $this->to);
+        $useCase->sync($this->window);
     }
 }

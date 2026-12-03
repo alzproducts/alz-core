@@ -18,7 +18,7 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use DateTimeImmutable;
+use App\Domain\ValueObjects\DateRange;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -38,7 +38,10 @@ final readonly class SyncOrderRefundsAndReturnsUseCase
     ) {}
 
     /**
-     * Upsert the header and refund rows created or actioned, and the return rows last changed, in [from, to).
+     * Sync the given window, or every row when none is given.
+     *
+     * A window upserts the header and refund rows created or actioned, and the return rows last changed, in [from, to).
+     * No window upserts every row, then deletes the stored rows Linnworks no longer holds.
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
@@ -48,14 +51,34 @@ final readonly class SyncOrderRefundsAndReturnsUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    public function syncWindow(DateTimeImmutable $from, DateTimeImmutable $to): void
+    public function sync(?DateRange $window = null): void
+    {
+        if ($window === null) {
+            $this->syncAll();
+
+            return;
+        }
+
+        $this->syncWindow($window);
+    }
+
+    /**
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function syncWindow(DateRange $window): void
     {
         $this->logger->info('Starting Linnworks refund and return window sync', [
-            'from' => $from->format(\DATE_ATOM),
-            'to' => $to->format(\DATE_ATOM),
+            'from' => $window->from->format(\DATE_ATOM),
+            'to' => $window->to->format(\DATE_ATOM),
         ]);
 
-        [$headers, $refunds, $returns] = $this->upsertWindow($from, $to);
+        [$headers, $refunds, $returns] = $this->upsertWindow($window);
 
         $this->logger->info('Linnworks refund and return window sync completed', [
             'refund_headers' => $headers,
@@ -75,23 +98,21 @@ final readonly class SyncOrderRefundsAndReturnsUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    private function upsertWindow(DateTimeImmutable $from, DateTimeImmutable $to): array
+    private function upsertWindow(DateRange $window): array
     {
-        $headers = $this->dashboardsClient->getRefundHeaders($from, $to);
+        $headers = $this->dashboardsClient->getRefundHeaders($window->from, $window->to);
         $this->headerRepository->upsertAll($headers);
 
-        $refunds = $this->dashboardsClient->getRefunds($from, $to);
+        $refunds = $this->dashboardsClient->getRefunds($window->from, $window->to);
         $this->refundRepository->upsertAll($refunds);
 
-        $returns = $this->dashboardsClient->getReturns($from, $to);
+        $returns = $this->dashboardsClient->getReturns($window->from, $window->to);
         $this->returnRepository->upsertAll($returns);
 
         return [\count($headers), \count($refunds), \count($returns)];
     }
 
     /**
-     * Upsert every refund header, refund and return row, then delete the stored rows Linnworks no longer holds.
-     *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
@@ -100,7 +121,7 @@ final readonly class SyncOrderRefundsAndReturnsUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    public function syncAll(): void
+    private function syncAll(): void
     {
         $this->logger->info('Starting Linnworks refund and return full sync');
 

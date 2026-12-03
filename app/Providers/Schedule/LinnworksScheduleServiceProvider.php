@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers\Schedule;
 
 use App\Application\Linnworks\Enums\OrderSyncTier;
+use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\Jobs\Linnworks\SyncAllOpenLinnworksOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncAllPurchaseOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncArchivedStockItemFlagsJob;
@@ -124,10 +125,10 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
     private function registerRefundsReturnsSchedules(): void
     {
         Schedule::call(static function (): void {
-            SyncLinnworksRefundsReturnsJob::dispatch(
+            SyncLinnworksRefundsReturnsJob::dispatch(new DateRange(
                 \now()->subDays(7)->toDateTimeImmutable(),
                 \now()->toDateTimeImmutable(),
-            );
+            ));
         })->name('sync-linnworks-refunds-returns')->hourly()->onOneServer()->withoutOverlapping(10)
             // intentional: both modes share one unique lock, so an hourly dispatch here would drop the weekly full sync.
             ->skip(static fn(): bool => \now()->isSaturday() && \now()->hour === 3);

@@ -7,6 +7,7 @@ namespace Tests\Feature\Infrastructure\Linnworks;
 use App\Application\Contracts\Linnworks\OrderDashboardsClientInterface;
 use App\Application\Linnworks\UseCases\SyncOrderRefundsAndReturnsUseCase;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
+use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksRefundsReturnsJob;
 use App\Infrastructure\Linnworks\Clients\DashboardsClient;
 use App\Infrastructure\Linnworks\Clients\OrderDashboardsClient;
@@ -396,10 +397,10 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
     {
         $this->respondWith();
 
-        SyncLinnworksRefundsReturnsJob::dispatch(
+        SyncLinnworksRefundsReturnsJob::dispatch(new DateRange(
             new DateTimeImmutable('2026-10-01 00:00:00'),
             new DateTimeImmutable('2026-10-15 12:00:00'),
-        );
+        ));
 
         $this->assertCount(3, $this->scripts);
         [$headerScript, $refundScript, $returnScript] = $this->scripts;
@@ -556,10 +557,10 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
 
     private function runWindowedSync(): void
     {
-        $this->app->call([new SyncLinnworksRefundsReturnsJob(
+        $this->app->call([new SyncLinnworksRefundsReturnsJob(new DateRange(
             new DateTimeImmutable('2026-11-01 00:00:00'),
             new DateTimeImmutable('2026-11-08 00:00:00'),
-        ), 'handle']);
+        )), 'handle']);
     }
 
     private function runFullSync(): void
