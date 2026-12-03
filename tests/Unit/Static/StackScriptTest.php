@@ -770,6 +770,146 @@ final class StackScriptTest extends TestCase
         $this->assertSame('', $this->run->pairCalls());
     }
 
+    /**
+     * AC6: each refusal, in a paired worktree unless the state names another; `<admin port>` is the fixture's.
+     *
+     * @return iterable<string, array{list<string>, string, string}>
+     */
+    public static function upRefusals(): iterable
+    {
+        yield 'up --admin in an unpaired worktree' => [['--admin'], 'unpaired', 'make pair'];
+        yield 'up --admin in the main checkout' => [['--admin'], 'main', 'worktree'];
+        yield 'an owned --env key' => [['--env', 'DB_HOST=x'], 'paired', 'DB_HOST'];
+        yield 'admin-env PORT' => [['--admin', '--admin-env', 'PORT=1'], 'paired', 'PORT'];
+        yield 'admin-env CORE_API_URL' => [['--admin', '--admin-env', 'CORE_API_URL=x'], 'paired', 'CORE_API_URL'];
+        yield 'admin-env AUTH_HOOK_SECRET' => [['--admin', '--admin-env', 'AUTH_HOOK_SECRET=x'], 'paired', 'AUTH_HOOK_SECRET'];
+        yield 'an --env pair without =' => [['--env', 'NOEQUALS'], 'paired', 'KEY=VALUE'];
+        yield 'an --env value with a backslash' => [['--env', 'FOO=a\b'], 'paired', 'FOO'];
+        yield '--admin-env without --admin' => [['--admin-env', 'X=1'], 'paired', '--admin'];
+        yield 'the admin port held' => [['--admin'], 'admin-port-held', '<admin port>'];
+        yield 'ALZ_STACK_PORT on the admin port' => [['--admin'], 'stack-port-is-admin-port', 'ALZ_STACK_PORT'];
+        yield 'a bad ALZ_STACK_ADMIN_WAIT' => [['--admin'], 'bad-wait', 'ALZ_STACK_ADMIN_WAIT'];
+        yield 'the worktree own Postgres exists' => [['--admin'], 'own-pgsql', 'pgsql'];
+        yield 'a plain up while the admin server runs' => [[], 'admin-runs', 'up --admin'];
+    }
+
+    /**
+     * @param list<string> $arguments
+     */
+    #[Test]
+    #[DataProvider('upRefusals')]
+    public function up_refuses_before_it_builds_starts_or_touches_the_paired_stack(array $arguments, string $state, string $message): void
+    {
+        $env = [];
+        $server = null;
+        $admin = null;
+
+        match ($state) {
+            'unpaired' => null,
+            'main' => $this->run->knob('is-worktree', '0'),
+            'own-pgsql' => $this->assertSame(0, $this->run->stack([], 'db-up')->getExitCode()),
+            default => null,
+        };
+
+        if ($state !== 'unpaired') {
+            $this->run->pair();
+        }
+
+        if ($state === 'admin-port-held') {
+            $server = \stream_socket_server('tcp://127.0.0.1:0');
+            $this->assertIsResource($server);
+            $this->run->adminPort((int) \mb_substr((string) \stream_socket_get_name($server, false), \mb_strlen('127.0.0.1:')));
+        }
+
+        $port = (string) $this->run->readAdminPort();
+        $env = match ($state) {
+            'stack-port-is-admin-port' => ['ALZ_STACK_PORT' => $port],
+            'bad-wait' => ['ALZ_STACK_ADMIN_WAIT' => 'x'],
+            default => $env,
+        };
+
+        if ($state === 'admin-runs') {
+            $admin = $this->run->recordAdminServer();
+        }
+
+        $this->run->clearCalls();
+        $pairCalls = $this->run->pairCalls();
+
+        $up = $this->run->stack($env, 'up', ...$arguments);
+
+        if ($server !== null) {
+            \fclose($server);
+        }
+
+        $admin?->stop(0);
+        $this->assertNotSame(0, $up->getExitCode(), $up->getErrorOutput());
+        $this->assertStringContainsString(\str_replace('<admin port>', $port, $message), $up->getErrorOutput());
+        $this->assertSame('', $up->getOutput());
+        $this->assertDoesNotMatchRegularExpression('/^(build|run) |^compose .* up /m', $this->run->calls());
+        $this->assertSame('', $this->run->makeCalls());
+        $this->assertDoesNotMatchRegularExpression('/^run /m', \mb_substr($this->run->pairCalls(), \mb_strlen($pairCalls)));
+    }
+
+    #[Test]
+    public function every_env_key_the_stack_owns_is_refused_and_the_list_matches_the_compose_files(): void
+    {
+        $root = \dirname(__DIR__, 3);
+        $this->assertSame(1, \preg_match("/^OWNED_KEYS='([^']*)'/m", (string) \file_get_contents("{$root}/bin/stack"), $match));
+        $listed = \preg_split('/\s+/', \mb_trim($match[1])) ?: [];
+        $keys = [];
+
+        foreach (['compose.local.yaml', 'compose.local.paired.yaml'] as $file) {
+            $compose = Yaml::parseFile("{$root}/{$file}", Yaml::PARSE_CUSTOM_TAGS);
+            $this->assertIsArray($compose);
+            $keys = [...$keys, ...\array_keys($compose['services']['app']['environment'])];
+        }
+
+        $keys = \array_values(\array_unique($keys));
+        \sort($keys);
+        \sort($listed);
+        $this->assertSame($keys, $listed);
+    }
+
+    #[Test]
+    public function up_writes_the_env_values_last_and_a_re_up_replaces_them(): void
+    {
+        $up = $this->run->stack([], 'up', '--env', 'QUICKBOOKS_BACKFILL_FLOOR_DATE=2026-10-01', '--env', 'SPACED=a b$c');
+
+        $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
+        $this->assertSame("QUICKBOOKS_BACKFILL_FLOOR_DATE='2026-10-01'\nSPACED='a b\$c'\n", $this->run->read('tmp/stack/run.env'));
+        $this->assertSame('0600', \mb_substr(\sprintf('%o', \fileperms("{$this->run->repo}/tmp/stack/run.env")), -4));
+        $this->assertStringContainsString("STACK_RUN_ENV={$this->run->repo}/tmp/stack/run.env\n", $this->run->read('tmp/stack/compose.env'));
+
+        $again = $this->run->stack([], 'up', '--env', 'OTHER=1');
+
+        $this->assertSame(0, $again->getExitCode(), $again->getErrorOutput());
+        $this->assertSame("OTHER='1'\n", $this->run->read('tmp/stack/run.env'));
+    }
+
+    #[Test]
+    public function the_run_env_is_the_last_env_file_and_required(): void
+    {
+        $base = Yaml::parseFile(\dirname(__DIR__, 3) . '/compose.local.yaml');
+        $this->assertIsArray($base);
+
+        $this->assertSame(['path' => '${STACK_RUN_ENV:?}', 'required' => true], $base['x-env-files'][\count($base['x-env-files']) - 1]);
+        $this->assertSame($base['x-env-files'], $base['services']['worker']['env_file']);
+    }
+
+    #[Test]
+    public function a_compose_call_on_a_stack_minted_before_run_env_backfills_it(): void
+    {
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $older = \str_replace("STACK_RUN_ENV={$this->run->repo}/tmp/stack/run.env\n", '', $this->run->read('tmp/stack/compose.env'));
+        $this->run->write('tmp/stack/compose.env', $older);
+        $this->run->write('tmp/stack/run.env', null);
+
+        $this->assertSame(0, $this->run->stack([], 'recreate')->getExitCode());
+
+        $this->assertSame($older . "STACK_RUN_ENV={$this->run->repo}/tmp/stack/run.env\n", $this->run->read('tmp/stack/compose.env'));
+        $this->assertSame('', $this->run->read('tmp/stack/run.env'));
+    }
+
     #[Test]
     public function up_passes_a_pair_refusal_through_with_its_code(): void
     {

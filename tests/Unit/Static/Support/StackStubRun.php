@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
+use RuntimeException;
 use Symfony\Component\Process\Process;
 
 /**
@@ -134,7 +135,11 @@ final readonly class StackStubRun
     /** The paired stack's keys the `pair-env` knob replaces. */
     public const string PAIRED_ENV = "DB_CONNECTION=pgsql\nDB_HOST=127.0.0.1\nDB_PORT=40022\nDB_DATABASE=postgres\nDB_USERNAME=postgres\nDB_PASSWORD=stub-paired\nDB_SSLMODE=disable\nDB_URL=\nSUPABASE_URL=http://127.0.0.1:40021\n";
 
-    /** `checkout` exits with the `pair-checkout` knob (78, unpaired, by default); `env` prints the `pair-env` knob. */
+    /**
+     * `checkout` exits with the `pair-checkout` knob (78, unpaired, by default) and prints the fixture's alz-admin
+     * checkout; `env` prints the `pair-env` knob; `status` exits with the `pair-status` knob (0, running, by default);
+     * `run` exits with the `pair-run` knob (0 by default). Every call is logged to pair-calls.
+     */
     private const string PAIR = <<<'SH'
         #!/bin/sh
         S="$(cd "$(dirname "$0")/../.." && pwd -P)"
@@ -143,7 +148,7 @@ final readonly class StackStubRun
         case "$1" in
             checkout)
                 code="$(knob pair-checkout)"; code="${code:-78}"
-                [ "$code" = 0 ] && echo /stub/alz-admin && exit 0
+                [ "$code" = 0 ] && echo "$S/alz-admin" && exit 0
                 echo 'stub pair checkout refusal' >&2
                 exit "$code"
                 ;;
@@ -153,8 +158,47 @@ final readonly class StackStubRun
                 knob pair-env
                 exit 0
                 ;;
+            status)
+                code="$(knob pair-status)"; code="${code:-0}"
+                [ "$code" = 0 ] && echo '{"stub": "status"}' && exit 0
+                echo 'stub pair status refusal' >&2
+                exit "$code"
+                ;;
+            run)
+                echo "stub pair run $*"
+                code="$(knob pair-run)"; exit "${code:-0}"
+                ;;
         esac
         exit 64
+        SH;
+
+    /** Logs its argv to make-calls and exits with the `make` knob (0 by default). */
+    private const string MAKE = <<<'SH'
+        #!/bin/sh
+        S="$(cd "$(dirname "$0")/.." && pwd -P)"
+        echo "$*" >>"$S/make-calls"
+        echo "stub make $*"
+        code="$(cat "$S/knobs/make" 2>/dev/null)"; exit "${code:-0}"
+        SH;
+
+    /**
+     * Logs its argv to pnpm-calls. `dev` is the admin server: it logs its environment to pnpm-env, then listens on
+     * 127.0.0.1:$PORT, or with the `admin-listen` knob `no` never listens, until a signal stops it.
+     */
+    private const string PNPM = <<<'SH'
+        #!/bin/sh
+        S="$(cd "$(dirname "$0")/.." && pwd -P)"
+        echo "$*" >>"$S/pnpm-calls"
+        case " $* " in *' dev '*) ;; *) exit 0 ;; esac
+        env | sort >"$S/pnpm-env"
+        echo "stub admin server on port $PORT"
+        [ "$(cat "$S/knobs/admin-listen" 2>/dev/null)" = no ] && exec sleep 600
+        exec perl -MIO::Socket::INET -e '
+            $| = 1;
+            my $s = IO::Socket::INET->new(LocalAddr => "127.0.0.1", LocalPort => $ENV{PORT}, Listen => 5, ReuseAddr => 1)
+                or die "stub admin server cannot listen: $!\n";
+            print "stub admin server listening\n";
+            while (my $c = $s->accept) { close $c }'
         SH;
 
     /** `--is-worktree` prints the `is-worktree` knob, 1 by default. */
@@ -194,7 +238,7 @@ final readonly class StackStubRun
             \mkdir("{$this->root}/{$dir}", 0o700, true);
         }
 
-        foreach (['docker' => self::DOCKER, 'curl' => self::CURL, 'php' => self::PHP] as $name => $script) {
+        foreach (['docker' => self::DOCKER, 'curl' => self::CURL, 'php' => self::PHP, 'make' => self::MAKE, 'pnpm' => self::PNPM] as $name => $script) {
             WarmExecutables::link($script, "{$this->root}/bin/{$name}");
         }
 
@@ -214,6 +258,57 @@ final readonly class StackStubRun
         $this->write('Dockerfile', "FROM stub AS runtime\n");
         $this->write('Dockerfile.local', "FROM \${RUNTIME_IMAGE}\n");
         $this->write('compose.local.paired.yaml', "services: {}\n");
+        \mkdir("{$this->root}/alz-admin/supabase", 0o700, true);
+        $this->adminPort(self::freePort());
+    }
+
+    public static function freePort(): int
+    {
+        $server = \stream_socket_server('tcp://127.0.0.1:0');
+
+        if (!\is_resource($server)) {
+            throw new RuntimeException('cannot open a loopback socket');
+        }
+
+        $port = (int) \mb_substr((string) \stream_socket_get_name($server, false), \mb_strlen('127.0.0.1:'));
+        \fclose($server);
+
+        return $port;
+    }
+
+    /** Sets the paired checkout's admin port (ALZ_WORKTREE_APP_PORT in its supabase/.env). */
+    public function adminPort(int|string $port): void
+    {
+        \file_put_contents("{$this->root}/alz-admin/supabase/.env", "SUPABASE_PROJECT_ID=stub\nALZ_WORKTREE_APP_PORT={$port}\n");
+    }
+
+    public function admin(): string
+    {
+        return "{$this->root}/alz-admin";
+    }
+
+    /** The admin port the fixture's paired checkout names. */
+    public function readAdminPort(): int
+    {
+        \preg_match('/^ALZ_WORKTREE_APP_PORT=(\d+)$/m', (string) \file_get_contents("{$this->root}/alz-admin/supabase/.env"), $match);
+
+        return (int) ($match[1] ?? 0);
+    }
+
+    /**
+     * A process in its own session and group, recorded in tmp/stack/admin.pid as the stack's admin server; the caller
+     * keeps the returned Process, whose destructor stops it.
+     */
+    public function recordAdminServer(): Process
+    {
+        $server = new Process(['perl', '-MPOSIX', '-e', 'POSIX::setsid(); exec @ARGV', 'sleep', '600']);
+        $server->start();
+        $pid = (int) $server->getPid();
+        $lstart = new Process(['ps', '-o', 'lstart=', '-p', (string) $pid], null, ['LC_ALL' => 'C']);
+        $lstart->mustRun();
+        $this->write('tmp/stack/admin.pid', "{$pid}\n" . \mb_rtrim($lstart->getOutput(), "\n") . "\n{$this->readAdminPort()}\n");
+
+        return $server;
     }
 
     /**
@@ -244,6 +339,13 @@ final readonly class StackStubRun
 
     public function remove(): void
     {
+        $record = "{$this->repo}/tmp/stack/admin.pid";
+        $pid = \is_file($record) ? (int) \mb_strstr(\file_get_contents($record) . "\n", "\n", true) : 0;
+
+        if ($pid > 0) {
+            (new Process(['kill', '-KILL', '--', "-{$pid}"]))->run();
+        }
+
         (new Process(['rm', '-rf', $this->root]))->mustRun();
     }
 
@@ -335,6 +437,22 @@ final readonly class StackStubRun
     public function pairCalls(): string
     {
         return \is_file("{$this->root}/pair-calls") ? (string) \file_get_contents("{$this->root}/pair-calls") : '';
+    }
+
+    public function makeCalls(): string
+    {
+        return \is_file("{$this->root}/make-calls") ? (string) \file_get_contents("{$this->root}/make-calls") : '';
+    }
+
+    public function pnpmCalls(): string
+    {
+        return \is_file("{$this->root}/pnpm-calls") ? (string) \file_get_contents("{$this->root}/pnpm-calls") : '';
+    }
+
+    /** The environment the stub admin server started with, `env | sort`. */
+    public function adminEnv(): string
+    {
+        return \is_file("{$this->root}/pnpm-env") ? (string) \file_get_contents("{$this->root}/pnpm-env") : '';
     }
 
     /**

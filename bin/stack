@@ -46,6 +46,10 @@ PROJECT="alz-dev-$(basename "$REPO" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9
 STATE="$REPO/tmp/stack"
 COMPOSE_ENV="$STATE/compose.env"
 FILL_ENV="$STATE/fill.env"
+# RUN_ENV: up's --env values, the last env file compose loads, so they beat .env and fill.env.
+RUN_ENV="$STATE/run.env"
+# ADMIN_PID: the admin server's PID (its session and group leader), LC_ALL=C start time and admin port, one per line.
+ADMIN_PID="$STATE/admin.pid"
 ENV_FILE="$REPO/.env"
 PAIR="$REPO/bin/supabase-pair"
 PAIR_FILE="$REPO/tmp/alz-admin-pair"
@@ -53,11 +57,28 @@ PAIR_FILE="$REPO/tmp/alz-admin-pair"
 MODE=default
 # PAIRED_LINES: bin/supabase-pair env --stack's KEY=VALUE lines, read once per paired up.
 PAIRED_LINES=''
+# up's options: ADMIN (--admin), and the --env and --admin-env KEY=VALUE pairs, one per line (values hold no newline).
+ADMIN=no
+ENV_LINES=''
+ADMIN_ENV_LINES=''
+# The admin up's paired checkout (bin/supabase-pair checkout, pwd -P) and its ALZ_WORKTREE_APP_PORT.
+ADMIN_CHECKOUT=''
+ADMIN_PORT=''
+# RUNNING: the mode an up found the stack's app containers in; blank for a fresh up.
+RUNNING=''
+# OWNED_KEYS: the app service's environment: keys across compose.local.yaml and compose.local.paired.yaml, which --env
+# may not set; StackScriptTest asserts the list matches both files.
+OWNED_KEYS='DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_SSLMODE DB_URL REDIS_HOST REDIS_PORT
+    REDIS_PASSWORD REDIS_URL REDIS_USERNAME APP_ENV APP_URL PORT QUEUE_CONNECTION CACHE_STORE LOG_CHANNEL LOG_STACK
+    OCTANE_STATE_FILE SUPABASE_URL SHOPWIRED_SALE_CATEGORY_ID APP_CONFIG_CACHE APP_ROUTES_CACHE APP_EVENTS_CACHE
+    APP_SERVICES_CACHE APP_PACKAGES_CACHE'
 
 # compose: docker compose with every STACK_* variable unset, so only compose.env sets them (a shell value would win).
 compose() {
     local name
     local unset=()
+    backfill_pins
+    backfill_run_env
     for name in $(compgen -e); do
         case "$name" in STACK_*) unset+=(-u "$name") ;; esac
     done
@@ -65,7 +86,6 @@ compose() {
 }
 
 dc() {
-    backfill_pins
     if [ "$MODE" = paired ]; then
         compose -p "$PROJECT" --project-directory "$REPO" -f "$REPO/compose.local.yaml" \
             -f "$REPO/compose.local.paired.yaml" --env-file "$COMPOSE_ENV" "$@"
@@ -233,6 +253,126 @@ check_fixed_port() {
     fi
 }
 
+port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+valid_port() { [[ "$1" =~ ^[1-9][0-9]{0,4}$ ]] && [ "$1" -le 65535 ]; }
+
+# take_pair <flag> <KEY=VALUE>: validates one --env or --admin-env pair and appends it to that flag's lines.
+take_pair() {
+    local flag="$1" pair="$2" key value owned
+    case "$pair" in *=*) ;; *) die 64 "$flag wants KEY=VALUE, got: $pair" ;; esac
+    key="${pair%%=*}"
+    value="${pair#*=}"
+    [[ "$key" =~ ^[A-Z][A-Z0-9_]*$ ]] || die 64 "$flag: the key '$key' is not KEY=VALUE with KEY matching ^[A-Z][A-Z0-9_]*\$"
+    # intentional: in a single-quoted env-file value a backslash escapes the closing quote.
+    case "$value" in *"'"* | *\\* | *$'\n'*) die 64 "$flag $key: the value may not hold a single quote, a backslash or a newline" ;; esac
+    if [ "$flag" = --env ]; then
+        owned=no
+        case " PATH HOME $(printf '%s' "$OWNED_KEYS" | tr -s ' \n' '  ') " in *" $key "*) owned=yes ;; esac
+        [ "$owned" = no ] || die 64 "--env $key: the stack owns that key (compose environment:), so it cannot be set"
+        ENV_LINES="$ENV_LINES$key=$value"$'\n'
+    else
+        case "$key" in
+            PORT | CORE_API_URL | PATH | HOME | AUTH_HOOK_SECRET | *SUPABASE*)
+                die 64 "--admin-env $key: the admin up owns that key (the stack identity and ports), so it cannot be set" ;;
+        esac
+        ADMIN_ENV_LINES="$ADMIN_ENV_LINES$key=$value"$'\n'
+    fi
+}
+
+# parse_up <args...>: sets ADMIN, ENV_LINES and ADMIN_ENV_LINES; refuses before anything starts.
+parse_up() {
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --admin) ADMIN=yes ;;
+            --env | --admin-env)
+                [ "$#" -ge 2 ] || die 64 "$1 wants KEY=VALUE"
+                take_pair "$1" "$2"
+                shift
+                ;;
+            *) die 64 "up: unknown argument: $1" ;;
+        esac
+        shift
+    done
+    [ "$ADMIN" = yes ] || [ -z "$ADMIN_ENV_LINES" ] || die 64 "--admin-env needs --admin"
+    [[ "${ALZ_STACK_ADMIN_WAIT:-120}" =~ ^[1-9][0-9]*$ ]] ||
+        die 64 "ALZ_STACK_ADMIN_WAIT is not a positive integer of seconds: $ALZ_STACK_ADMIN_WAIT"
+}
+
+# admin_group_alive <pid>: 0 while a non-zombie process is in the process group <pid>.
+admin_group_alive() {
+    ps -A -o pgid= -o stat= 2>/dev/null | awk -v g="$1" '$1 == g && $2 !~ /^Z/ { found = 1 } END { exit !found }'
+}
+
+# admin_running: 0 while the recorded admin server runs: its leader with the recorded start time, or, once the leader
+# is gone, its process group (a PID is never reused while its group lives). A live PID with another start time is a
+# reused PID and is never ours (COR-376/D19).
+admin_running() {
+    local pid started now
+    [ -f "$ADMIN_PID" ] || return 1
+    pid="$(sed -n 1p "$ADMIN_PID")"
+    started="$(sed -n 2p "$ADMIN_PID")"
+    [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+    if kill -0 "$pid" 2>/dev/null; then
+        now="$(LC_ALL=C ps -o lstart= -p "$pid" 2>/dev/null)" || return 1
+        [ "$now" = "$started" ]
+        return
+    fi
+    admin_group_alive "$pid"
+}
+
+# stop_admin: stops the recorded admin server's process group, TERM then KILL after 10 s; 1, keeping admin.pid, when
+# the group survives.
+stop_admin() {
+    local pid tries=0
+    [ -f "$ADMIN_PID" ] || return 0
+    if admin_running; then
+        pid="$(sed -n 1p "$ADMIN_PID")"
+        echo "bin/stack: stopping the admin server (process group $pid)" >&2
+        kill -TERM -- "-$pid" 2>/dev/null || true
+        while admin_group_alive "$pid" && [ "$tries" -lt 20 ]; do
+            sleep 0.5
+            tries=$((tries + 1))
+        done
+        if admin_group_alive "$pid"; then
+            kill -KILL -- "-$pid" 2>/dev/null || true
+            sleep 0.5
+        fi
+        # intentional: reaps the leader when this process started it; a no-op for any other.
+        wait "$pid" 2>/dev/null || true
+        if admin_group_alive "$pid"; then
+            echo "bin/stack: the admin server's process group $pid survived SIGKILL; kept tmp/stack/admin.pid" >&2
+            return 1
+        fi
+    fi
+    rm -f "$ADMIN_PID"
+}
+
+# admin_preflight: the paired checkout and its admin port, for up --admin only (COR-376/D2).
+admin_preflight() {
+    local out code=0
+    [ "$("$REPO/bin/worktree-db" --is-worktree)" = 1 ] ||
+        die 75 "up --admin runs only in an alz-core worktree, never the main checkout, whose pair is alz-admin main's shared stack"
+    out="$("$PAIR" checkout 2>&1)" || code=$?
+    if [ "$code" -ne 0 ]; then
+        [ -e "$PAIR_FILE" ] || die 75 "up --admin needs a paired worktree; run make pair WITH=<alz-admin worktree>"
+        printf '%s\n' "$out" >&2
+        exit "$code"
+    fi
+    ADMIN_CHECKOUT="$(cd "$out" && pwd -P)" || die 78 "the paired checkout is not a directory: $out"
+    ADMIN_PORT="$(env_file_value "$ADMIN_CHECKOUT/supabase/.env" ALZ_WORKTREE_APP_PORT || true)"
+    valid_port "$ADMIN_PORT" ||
+        die 78 "$ADMIN_CHECKOUT/supabase/.env holds no valid ALZ_WORKTREE_APP_PORT ('$ADMIN_PORT'); run pnpm worktree:setup there"
+    [ "${ALZ_STACK_PORT:-}" != "$ADMIN_PORT" ] ||
+        die 64 "ALZ_STACK_PORT ($ALZ_STACK_PORT) is the admin port, ALZ_WORKTREE_APP_PORT of $ADMIN_CHECKOUT; pick another"
+}
+
+# require_admin_port_free: refuses when something other than this stack's admin server holds the admin port.
+require_admin_port_free() {
+    ! port_open "$ADMIN_PORT" ||
+        die 75 "the admin port $ADMIN_PORT (ALZ_WORKTREE_APP_PORT of $ADMIN_CHECKOUT) is held by another process; free it"
+}
+
 host_port() {
     local svc=app
     [ "$MODE" = default ] || svc=relay
@@ -259,6 +399,27 @@ backfill_pins() {
     grep -q '^SUPABASE_REALTIME_VERSION=' "$COMPOSE_ENV" || echo "SUPABASE_REALTIME_VERSION=$realtime" >>"$COMPOSE_ENV"
 }
 
+# backfill_run_env: STACK_RUN_ENV and an empty run.env for a compose env minted before --env existed.
+backfill_run_env() {
+    [ -f "$COMPOSE_ENV" ] || return 0
+    (
+        umask 077
+        grep -q '^STACK_RUN_ENV=' "$COMPOSE_ENV" || echo "STACK_RUN_ENV=$RUN_ENV" >>"$COMPOSE_ENV"
+        [ -f "$RUN_ENV" ] || : >"$RUN_ENV"
+    )
+}
+
+# write_run_env: this up's --env values as KEY='value' lines; a re-up replaces the earlier set (COR-376/D5).
+write_run_env() {
+    local line
+    (
+        umask 077
+        while IFS= read -r line; do
+            [ -z "$line" ] || printf "%s='%s'\n" "${line%%=*}" "${line#*=}"
+        done <<<"$ENV_LINES" >"$RUN_ENV"
+    )
+}
+
 # write_env: the generated compose env and the fill-if-blank keys; minted once per stack.
 # Keeps an existing STACK_DB_PASSWORD, so a pgsql from a DB-only start keeps its credentials.
 write_env() {
@@ -276,6 +437,7 @@ write_env() {
             echo "STACK_WORKTREE=$REPO"
             echo "STACK_ENV_FILE=$ENV_FILE"
             echo "STACK_FILL_ENV=$FILL_ENV"
+            echo "STACK_RUN_ENV=$RUN_ENV"
             echo "STACK_DB_PASSWORD=$db_password"
             echo "STACK_REDIS_PASSWORD=$(openssl rand -hex 24)"
             echo "STACK_PORT=${ALZ_STACK_PORT:-}"
@@ -285,6 +447,7 @@ write_env() {
             paired_keys
         } >"$COMPOSE_ENV"
         : >"$FILL_ENV"
+        [ -f "$RUN_ENV" ] || : >"$RUN_ENV"
         env_file_sets "$ENV_FILE" APP_KEY || echo "APP_KEY='base64:$(openssl rand -base64 32)'" >>"$FILL_ENV"
         env_file_sets "$ENV_FILE" API_KEY_ENCRYPTION_SECRET || echo "API_KEY_ENCRYPTION_SECRET='$(openssl rand -hex 32)'" >>"$FILL_ENV"
         env_file_sets "$ENV_FILE" SUPABASE_LOCAL_BYPASS_SECRET || echo "SUPABASE_LOCAL_BYPASS_SECRET='$(openssl rand -hex 24)'" >>"$FILL_ENV"
@@ -351,8 +514,6 @@ if ($d->query("select to_regclass(\x27public.migrations\x27)")->fetchColumn() !=
 # database forward from the host; never resets or seeds it (COR-375/D7, D15).
 prepare_paired() {
     local ran name stray='' count=0
-    [ -z "$(service_state pgsql '{{.State.Status}}')" ] ||
-        die 75 "project $PROJECT has its own Postgres (pgsql), which a paired stack never uses; run make stack-down first"
     command -v php >/dev/null 2>&1 || die 75 "a paired up migrates from the host and needs php"
     ran="$(with_paired_db php -r "$MIGRATIONS_PHP")" || die 1 "cannot read the paired database's migrations table"
     while IFS= read -r name; do
@@ -484,8 +645,8 @@ ping_paired_db() {
         die 1 "the app cannot reach the paired database through the relay (run bin/stack down to clean up)"
 }
 
-cmd_up() {
-    [ "$#" -eq 0 ] || die 64 "up: unknown argument: $1"
+# up_preflight: the argument-free refusals; sets RUNNING to the stack's mode when it has app containers, else blank.
+up_preflight() {
     command -v docker >/dev/null 2>&1 || die 75 "docker not found"
     docker info >/dev/null 2>&1 || die 75 "docker daemon not reachable"
     [ -f "$REPO/vendor/autoload.php" ] || die 75 "no vendor/autoload.php in this worktree; run make install first"
@@ -497,45 +658,44 @@ cmd_up() {
     fi
 
     pick_mode
-    # intentional: on every up, fresh or re-up, so a paired stack whose ports moved is followed (P11).
-    if [ "$MODE" = paired ]; then
-        PAIRED_LINES="$("$PAIR" env --stack)" || exit $?
-        paired_keys >/dev/null
-    fi
-
+    RUNNING=''
     if [ -n "$(app_containers)" ]; then
-        local running
-        running="$(running_mode)"
-        [ "$running" = "$MODE" ] ||
-            die 75 "project $PROJECT is up in $(mode_label "$running") mode; run make stack-down before an up in $(mode_label "$MODE") mode"
+        RUNNING="$(running_mode)"
+        [ "$RUNNING" = "$MODE" ] ||
+            die 75 "project $PROJECT is up in $(mode_label "$RUNNING") mode; run make stack-down before an up in $(mode_label "$MODE") mode"
         [ -f "$COMPOSE_ENV" ] || die 75 "project $PROJECT has containers but no tmp/stack/compose.env; run bin/stack down first"
         if [ "$MODE" = default ]; then
             case "$(service_state seed '{{.State.Status}} {{.State.ExitCode}}')" in
                 'exited 0') ;;
                 *) die 75 "the seed of project $PROJECT did not complete; run bin/stack down, then bin/stack up" ;;
             esac
-        else
-            prepare_paired
         fi
-        fill_mfa_default
-        if [ "$MODE" = paired ] && rewrite_paired_keys; then
-            # intentional: app and worker share the relay's network, so a moved relay takes them with it (P16).
-            echo "bin/stack: the paired stack's ports or credentials changed; recreating relay, app and worker" >&2
-            dc up -d --wait --wait-timeout 900 --force-recreate --no-deps relay app worker || report_failed_start
-        else
-            # Recreates only app and worker: keeps the database, Redis and generated env, and re-reads the .env.
-            dc up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker || report_failed_start
-        fi
-        ping_paired_db
-        print_port
-        print_summary recreated
-        return
+    else
+        check_fixed_port
     fi
+    [ "$MODE" = default ] || [ -z "$(service_state pgsql '{{.State.Status}}')" ] ||
+        die 75 "project $PROJECT has its own Postgres (pgsql), which a paired stack never uses; run make stack-down first"
+}
 
-    check_fixed_port
+# reup_stack: recreates app and worker (and a moved relay), keeping the database, Redis and generated env.
+reup_stack() {
     [ "$MODE" = default ] || prepare_paired
+    fill_mfa_default
+    write_run_env
+    if [ "$MODE" = paired ] && rewrite_paired_keys; then
+        # intentional: app and worker share the relay's network, so a moved relay takes them with it (P16).
+        echo "bin/stack: the paired stack's ports or credentials changed; recreating relay, app and worker" >&2
+        dc up -d --wait --wait-timeout 900 --force-recreate --no-deps relay app worker || report_failed_start
+    else
+        # Recreates only app and worker, which re-reads the .env and run.env.
+        dc up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker || report_failed_start
+    fi
+}
 
+fresh_stack() {
+    [ "$MODE" = default ] || prepare_paired
     write_env
+    write_run_env
     prepare_mount
     build_images
     if [ "$MODE" = default ] && [ -n "$(service_state pgsql '{{.State.Status}}')" ]; then
@@ -545,9 +705,33 @@ cmd_up() {
     fi
     echo "bin/stack: starting $PROJECT ($(mode_label "$MODE") mode)" >&2
     dc up -d --wait --wait-timeout 900 app worker || report_failed_start
+}
+
+cmd_up() {
+    parse_up "$@"
+    [ "$ADMIN" = yes ] || ! admin_running ||
+        die 75 "this stack's admin server runs (tmp/stack/admin.pid); re-up with bin/stack up --admin, or run bin/stack down first"
+    [ "$ADMIN" = no ] || admin_preflight
+    up_preflight
+    if [ "$ADMIN" = yes ]; then
+        stop_admin || die 1 "cannot stop the previous admin server; run bin/stack down"
+        require_admin_port_free
+    fi
+
+    # intentional: on every up, fresh or re-up, so a paired stack whose ports moved is followed (P11).
+    if [ "$MODE" = paired ]; then
+        PAIRED_LINES="$("$PAIR" env --stack)" || exit $?
+        paired_keys >/dev/null
+    fi
+
+    if [ -n "$RUNNING" ]; then
+        reup_stack
+    else
+        fresh_stack
+    fi
     ping_paired_db
     print_port
-    print_summary started
+    if [ -n "$RUNNING" ]; then print_summary recreated; else print_summary started; fi
 }
 
 # db_ready: 0 when pgsql runs and every one of DB_ONESHOTS has applied; the reason on stdout otherwise.
