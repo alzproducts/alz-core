@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Contracts\Linnworks;
 
+use App\Application\Linnworks\DTOs\LinnworksOrderRefundDTO;
 use App\Application\Linnworks\DTOs\LinnworksOrderRelationDTO;
+use App\Application\Linnworks\DTOs\LinnworksOrderReturnDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -71,4 +73,30 @@ interface OrderDashboardsClientInterface
      * @throws ExternalServiceUnavailableException When API unavailable
      */
     public function getOrderRelations(): array;
+
+    /**
+     * Retrieve every refund row actioned under an actioned refund header, with its action date in [from, to).
+     *
+     * @return list<LinnworksOrderRefundDTO>
+     *
+     * @throws InvalidApiResponseException When query fails or any row is malformed
+     * @throws InvalidApiRequestException When request parameters are invalid
+     * @throws AuthenticationExpiredException When credentials invalid
+     * @throws ResourceNotFoundException When resource not found
+     * @throws ExternalServiceUnavailableException When API unavailable
+     */
+    public function getActionedRefunds(DateTimeImmutable $from, DateTimeImmutable $to): array;
+
+    /**
+     * Retrieve every actioned return row with its actioned date in [from, to).
+     *
+     * @return list<LinnworksOrderReturnDTO>
+     *
+     * @throws InvalidApiResponseException When query fails or any row is malformed
+     * @throws InvalidApiRequestException When request parameters are invalid
+     * @throws AuthenticationExpiredException When credentials invalid
+     * @throws ResourceNotFoundException When resource not found
+     * @throws ExternalServiceUnavailableException When API unavailable
+     */
+    public function getActionedReturns(DateTimeImmutable $from, DateTimeImmutable $to): array;
 }

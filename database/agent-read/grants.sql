@@ -221,8 +221,16 @@ GRANT SELECT (
     linnworks_order_id, row_id, stock_item_id, sku, channel_sku, item_number, quantity, despatch_unit_cost
 ) ON TABLE linnworks.order_item_costs TO agent_readonly;
 GRANT SELECT (
+    id, linnworks_refund_row_id, linnworks_refund_header_id, linnworks_order_id, order_item_row_id, amount, action_date,
+    refund_status, cancellation_quantity, is_shipping_refund, is_additional_refund, created_at, updated_at
+) ON TABLE linnworks.order_refunds TO agent_readonly;
+GRANT SELECT (
     id, linnworks_relation_id, parent_linnworks_order_id, child_linnworks_order_id, link_type, created_at, updated_at
 ) ON TABLE linnworks.order_relations TO agent_readonly;
+GRANT SELECT (
+    id, linnworks_return_id, linnworks_order_id, order_item_row_id, return_quantity, is_scrapped, scrap_quantity,
+    exchange_quantity, exchange_linnworks_order_id, linnworks_refund_row_id, actioned_date, created_at, updated_at
+) ON TABLE linnworks.order_returns TO agent_readonly;
 GRANT SELECT (
     id, linnworks_order_id, num_order_id, processed, last_updated, processed_on, paid_on, received_date, status,
     is_cancelled, hold_or_cancel, marker, is_parked, source, sub_source, despatch_by_date, fulfilment_location_id,

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Providers\Schedule;
 
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrderRelationsJob;
+use App\Infrastructure\Jobs\Linnworks\SyncLinnworksRefundsReturnsJob;
 use App\Providers\Schedule\LinnworksScheduleServiceProvider;
+use DateTimeImmutable;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -39,6 +41,41 @@ final class LinnworksScheduleTest extends TestCase
 
         $jobs = \array_values(Queue::pushed(SyncLinnworksOrderRelationsJob::class)->all());
         $this->assertCount(1, $jobs);
+        new UniqueLock(Cache::driver())->release($jobs[0]);
+    }
+
+    #[Test]
+    public function the_refund_and_return_sync_runs_hourly_over_the_last_7_days(): void
+    {
+        $this->assertRefundsReturnsEntry('sync-linnworks-refunds-returns', '0 * * * *', 7);
+    }
+
+    #[Test]
+    public function the_weekly_refund_and_return_sync_runs_over_the_last_35_days(): void
+    {
+        $this->assertRefundsReturnsEntry('sync-linnworks-refunds-returns-weekly', '0 3 * * 6', 35);
+    }
+
+    private function assertRefundsReturnsEntry(string $name, string $expression, int $lookbackDays): void
+    {
+        Queue::fake();
+        $this->travelTo(new DateTimeImmutable('2026-12-05 03:00:00'));
+        $event = \array_find(
+            $this->app->make(Schedule::class)->events(),
+            static fn(Event $e): bool => $e->description === $name,
+        );
+        $this->assertInstanceOf(Event::class, $event);
+        $this->assertSame($expression, $event->expression);
+        $this->assertTrue($event->onOneServer);
+
+        $event->run($this->app);
+
+        $jobs = \array_values(Queue::pushed(SyncLinnworksRefundsReturnsJob::class)->all());
+        $this->assertCount(1, $jobs);
+        $this->assertInstanceOf(SyncLinnworksRefundsReturnsJob::class, $jobs[0]);
+        $now = new DateTimeImmutable('2026-12-05 03:00:00');
+        $this->assertSame($now->modify("-{$lookbackDays} days")->format(\DATE_ATOM), $jobs[0]->from->format(\DATE_ATOM));
+        $this->assertSame($now->format(\DATE_ATOM), $jobs[0]->to->format(\DATE_ATOM));
         new UniqueLock(Cache::driver())->release($jobs[0]);
     }
 }

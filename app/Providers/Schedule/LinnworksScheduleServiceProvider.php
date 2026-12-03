@@ -14,6 +14,7 @@ use App\Infrastructure\Jobs\Linnworks\SyncFastPurchaseOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrderRelationsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrdersByCursorJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrdersJob;
+use App\Infrastructure\Jobs\Linnworks\SyncLinnworksRefundsReturnsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksStockItemsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksSuppliersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncPurchaseOrdersByDateRangeJob;
@@ -113,6 +114,29 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
         $this->registerOrderTierSchedules();
         $this->registerOpenOrdersSchedule();
         $this->registerOrderRelationsSchedule();
+        $this->registerRefundsReturnsSchedules();
+    }
+
+    /**
+     * Register the actioned refund and return sync: hourly over 7 days, and a weekly 35-day rerun that recovers a
+     * longer outage. Dates are computed when each entry runs.
+     */
+    private function registerRefundsReturnsSchedules(): void
+    {
+        Schedule::call(static function (): void {
+            SyncLinnworksRefundsReturnsJob::dispatch(
+                \now()->subDays(7)->toDateTimeImmutable(),
+                \now()->toDateTimeImmutable(),
+            );
+        })->name('sync-linnworks-refunds-returns')->hourly()->onOneServer()->withoutOverlapping(10);
+
+        // WEEKLY (Saturday 03:00 UTC): clear of the Sunday archived-item and Wednesday monthly order runs
+        Schedule::call(static function (): void {
+            SyncLinnworksRefundsReturnsJob::dispatch(
+                \now()->subDays(35)->toDateTimeImmutable(),
+                \now()->toDateTimeImmutable(),
+            );
+        })->name('sync-linnworks-refunds-returns-weekly')->weeklyOn(6, '03:00')->onOneServer()->withoutOverlapping(60);
     }
 
     /**

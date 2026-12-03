@@ -16,7 +16,9 @@ use App\Application\Contracts\Linnworks\LinnworksOrderRepositoryInterface;
 use App\Application\Contracts\Linnworks\LinnworksSyncDispatcherInterface;
 use App\Application\Contracts\Linnworks\OrderClientInterface;
 use App\Application\Contracts\Linnworks\OrderDashboardsClientInterface;
+use App\Application\Contracts\Linnworks\OrderRefundRepositoryInterface;
 use App\Application\Contracts\Linnworks\OrderRelationRepositoryInterface;
+use App\Application\Contracts\Linnworks\OrderReturnRepositoryInterface;
 use App\Application\Contracts\Linnworks\PurchaseDashboardsClientInterface;
 use App\Application\Contracts\Linnworks\PurchaseOrderBackfillDispatcherInterface;
 use App\Application\Contracts\Linnworks\PurchaseOrderClientInterface;
@@ -35,7 +37,9 @@ use App\Infrastructure\Linnworks\LinnworksClientFactory;
 use App\Infrastructure\Linnworks\LinnworksConfig;
 use App\Infrastructure\Linnworks\LinnworksSessionManager;
 use App\Infrastructure\Linnworks\Repositories\EloquentLinnworksOrderRepository;
+use App\Infrastructure\Linnworks\Repositories\EloquentOrderRefundRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentOrderRelationRepository;
+use App\Infrastructure\Linnworks\Repositories\EloquentOrderReturnRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentPurchaseOrderSyncRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentStockItemRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentStockItemSupplierRepository;
@@ -84,6 +88,7 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
         $this->registerSupplierRepository();
         $this->registerOrderRepositories();
         $this->registerOrderRelationRepository();
+        $this->registerOrderRefundAndReturnRepositories();
         $this->registerDispatchers();
     }
 
@@ -200,6 +205,24 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
         );
     }
 
+    private function registerOrderRefundAndReturnRepositories(): void
+    {
+        $this->app->singleton(
+            OrderRefundRepositoryInterface::class,
+            static fn(Container $app): OrderRefundRepositoryInterface => new EloquentOrderRefundRepository(
+                $app->make(DatabaseGatewayInterface::class),
+                $app->make(EloquentGateway::class),
+            ),
+        );
+        $this->app->singleton(
+            OrderReturnRepositoryInterface::class,
+            static fn(Container $app): OrderReturnRepositoryInterface => new EloquentOrderReturnRepository(
+                $app->make(DatabaseGatewayInterface::class),
+                $app->make(EloquentGateway::class),
+            ),
+        );
+    }
+
     private function registerOrderRepositories(): void
     {
         $this->app->singleton(
@@ -248,7 +271,9 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
             LinnworksSessionManager::class,
             OrderClientInterface::class,
             OrderDashboardsClientInterface::class,
+            OrderRefundRepositoryInterface::class,
             OrderRelationRepositoryInterface::class,
+            OrderReturnRepositoryInterface::class,
             PurchaseOrderBackfillDispatcherInterface::class,
             PurchaseDashboardsClientInterface::class,
             PurchaseOrderClientInterface::class,

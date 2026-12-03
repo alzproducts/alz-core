@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Providers;
 
+use App\Application\Contracts\Linnworks\OrderRefundRepositoryInterface;
 use App\Application\Contracts\Linnworks\OrderRelationRepositoryInterface;
+use App\Application\Contracts\Linnworks\OrderReturnRepositoryInterface;
+use App\Infrastructure\Linnworks\Repositories\EloquentOrderRefundRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentOrderRelationRepository;
+use App\Infrastructure\Linnworks\Repositories\EloquentOrderReturnRepository;
 use App\Providers\LinnworksServiceProvider;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -19,5 +23,16 @@ final class LinnworksServiceProviderTest extends TestCase
     {
         $this->assertContains(OrderRelationRepositoryInterface::class, new LinnworksServiceProvider($this->app)->provides());
         $this->assertInstanceOf(EloquentOrderRelationRepository::class, $this->app->make(OrderRelationRepositoryInterface::class));
+    }
+
+    #[Test]
+    public function the_deferred_provider_resolves_the_refund_and_return_repositories(): void
+    {
+        $provides = new LinnworksServiceProvider($this->app)->provides();
+
+        $this->assertContains(OrderRefundRepositoryInterface::class, $provides);
+        $this->assertContains(OrderReturnRepositoryInterface::class, $provides);
+        $this->assertInstanceOf(EloquentOrderRefundRepository::class, $this->app->make(OrderRefundRepositoryInterface::class));
+        $this->assertInstanceOf(EloquentOrderReturnRepository::class, $this->app->make(OrderReturnRepositoryInterface::class));
     }
 }
