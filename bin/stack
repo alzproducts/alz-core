@@ -50,6 +50,9 @@ FILL_ENV="$STATE/fill.env"
 RUN_ENV="$STATE/run.env"
 # ADMIN_PID: the admin server's PID (its session and group leader), LC_ALL=C start time and admin port, one per line.
 ADMIN_PID="$STATE/admin.pid"
+ADMIN_LOG="$STATE/admin.log"
+# ADMIN_MARKER: the paired checkout whose stopped stack an up --admin started, so down stops it (COR-376/D9).
+ADMIN_MARKER="$STATE/admin-started-paired-stack"
 ENV_FILE="$REPO/.env"
 PAIR="$REPO/bin/supabase-pair"
 PAIR_FILE="$REPO/tmp/alz-admin-pair"
@@ -373,6 +376,90 @@ require_admin_port_free() {
         die 75 "the admin port $ADMIN_PORT (ALZ_WORKTREE_APP_PORT of $ADMIN_CHECKOUT) is held by another process; free it"
 }
 
+# ensure_paired_stack: starts a stopped paired stack through make supabase-start (edge functions, reset and seed),
+# marking it first so a down after any later failure stops it (COR-376/D11, D21). A running one is left alone.
+ensure_paired_stack() {
+    local code=0
+    "$PAIR" status >/dev/null || code=$?
+    [ "$code" -ne 0 ] || return 0
+    [ "$code" -eq 69 ] || exit "$code"
+    mkdir -p "$STATE"
+    (
+        umask 077
+        printf '%s\n' "$ADMIN_CHECKOUT" >"$ADMIN_MARKER"
+    )
+    echo "bin/stack: the paired stack is stopped; starting it (make supabase-start resets and seeds it)" >&2
+    code=0
+    make -C "$REPO" supabase-start >&2 || code=$?
+    if [ "$code" -ne 0 ]; then
+        stop_paired_stack || true
+        die "$code" "make supabase-start failed for the paired stack at $ADMIN_CHECKOUT"
+    fi
+}
+
+# stop_paired_stack: stops, with its volumes, the paired stack an up --admin started, only while the pair still
+# resolves to the checkout recorded in the marker; the marker goes only once the stop succeeds.
+stop_paired_stack() {
+    local recorded current
+    [ -f "$ADMIN_MARKER" ] || return 0
+    recorded="$(head -1 "$ADMIN_MARKER")"
+    current="$("$PAIR" checkout 2>/dev/null)" && current="$(cd "$current" && pwd -P)" || current=''
+    if [ -z "$recorded" ] || [ "$current" != "$recorded" ]; then
+        echo "bin/stack: this stack started the paired stack at ${recorded:-?}, which is no longer this worktree's pair; stop it there with pnpm exec supabase stop --no-backup, then rm tmp/stack/admin-started-paired-stack" >&2
+        return 1
+    fi
+    echo "bin/stack: stopping the paired stack this stack started ($recorded), removing its volumes" >&2
+    "$PAIR" run -- pnpm exec supabase stop --no-backup >&2 || {
+        echo "bin/stack: supabase stop failed for the paired stack at $recorded; kept tmp/stack/admin-started-paired-stack" >&2
+        return 1
+    }
+    rm -f "$ADMIN_MARKER"
+}
+
+# start_admin <alz-core port>: the paired checkout's dev server, detached into its own session and process group under
+# an allowlisted env, bound to loopback; recorded in admin.pid (COR-376/D18, D19).
+start_admin() {
+    local pid started line
+    local envs=("PATH=$PATH" "HOME=$HOME")
+    [ -z "${LANG:-}" ] || envs+=("LANG=$LANG")
+    [ -z "${TMPDIR:-}" ] || envs+=("TMPDIR=$TMPDIR")
+    envs+=("PORT=$ADMIN_PORT" "CORE_API_URL=http://127.0.0.1:$1/api")
+    while IFS= read -r line; do
+        [ -z "$line" ] || envs+=("$line")
+    done <<<"$ADMIN_ENV_LINES"
+    (
+        umask 077
+        : >>"$ADMIN_LOG"
+    )
+    echo "bin/stack: starting the admin server on 127.0.0.1:$ADMIN_PORT (log: tmp/stack/admin.log)" >&2
+    # intentional: macOS has no setsid binary; perl and env each exec, so the recorded PID is pnpm's.
+    perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' env -i "${envs[@]}" \
+        pnpm --dir "$ADMIN_CHECKOUT" dev --hostname 127.0.0.1 </dev/null >>"$ADMIN_LOG" 2>&1 &
+    pid=$!
+    started="$(LC_ALL=C ps -o lstart= -p "$pid")" || die 1 "the admin server exited at once; see $ADMIN_LOG, then run bin/stack down"
+    (
+        umask 077
+        printf '%s\n%s\n%s\n' "$pid" "$started" "$ADMIN_PORT" >"$ADMIN_PID"
+    )
+}
+
+# wait_admin: until the admin port accepts while the recorded admin server runs; stops it and fails otherwise.
+wait_admin() {
+    local limit="${ALZ_STACK_ADMIN_WAIT:-120}" start="$SECONDS"
+    while :; do
+        if ! admin_running; then
+            stop_admin || true
+            die 1 "the admin server exited before it listened on 127.0.0.1:$ADMIN_PORT; see $ADMIN_LOG, then run bin/stack down"
+        fi
+        ! port_open "$ADMIN_PORT" || return 0
+        if [ $((SECONDS - start)) -ge "$limit" ]; then
+            stop_admin || true
+            die 1 "the admin server did not listen on 127.0.0.1:$ADMIN_PORT within ${limit}s; see $ADMIN_LOG, then run bin/stack down"
+        fi
+        sleep 1
+    done
+}
+
 host_port() {
     local svc=app
     [ "$MODE" = default ] || svc=relay
@@ -608,12 +695,16 @@ print_port() {
 
 # print_summary <started|recreated>: what the up booted and the next useful commands, on stderr; stdout stays key=value.
 print_summary() {
-    local db scope='all services'
+    local db admin='' up='up        ' scope='all services'
     [ "$1" = started ] || scope='app and worker only, database kept'
     if [ "$MODE" = paired ]; then
         db="relay to the paired stack at $(paired_value SUPABASE_URL), migrated forward from the host, never seeded"
     else
         db='pgsql, its own Postgres seeded by dev:seed-fake'
+    fi
+    if [ "$ADMIN" = yes ]; then
+        admin="  admin   http://127.0.0.1:$ADMIN_PORT   alz-admin dev server from $ADMIN_CHECKOUT (bin/stack logs admin)"$'\n'
+        up='up --admin'
     fi
     cat >&2 <<EOF
 bin/stack: $PROJECT up in $(mode_label "$MODE") mode, $1 $scope
@@ -621,11 +712,11 @@ bin/stack: $PROJECT up in $(mode_label "$MODE") mode, $1 $scope
   worker  Horizon, runs the queued jobs
   redis   the stack's own
   db      $db
-Next:
+${admin}Next:
   bin/stack curl GET /api/...   consumer API as the X-Local-Bypass user, body on stdin; host curl fails the loopback gate
-  bin/stack logs [<service>]    follow a log (default app; worker for jobs)
-  bin/stack up                  apply .env edits (recreates app and worker)
-  bin/stack down                remove the stack; run it before switching modes
+  bin/stack logs [<service>]    follow a log (default app; worker for jobs; admin for the admin server)
+  bin/stack $up          apply .env edits (recreates app and worker)
+  bin/stack down                remove the stack, keeping its images; run it before switching modes
 EOF
 }
 
@@ -716,6 +807,7 @@ cmd_up() {
     if [ "$ADMIN" = yes ]; then
         stop_admin || die 1 "cannot stop the previous admin server; run bin/stack down"
         require_admin_port_free
+        ensure_paired_stack
     fi
 
     # intentional: on every up, fresh or re-up, so a paired stack whose ports moved is followed (P11).
@@ -730,7 +822,16 @@ cmd_up() {
         fresh_stack
     fi
     ping_paired_db
+    if [ "$ADMIN" = yes ]; then
+        local port
+        port="$(host_port)"
+        [ -n "$port" ] || die 1 "the app publishes no host port"
+        require_admin_port_free
+        start_admin "$port"
+        wait_admin
+    fi
     print_port
+    [ "$ADMIN" = no ] || echo "admin_url=http://127.0.0.1:$ADMIN_PORT"
     if [ -n "$RUNNING" ]; then print_summary recreated; else print_summary started; fi
 }
 
@@ -877,31 +978,73 @@ cmd_down() {
         esac
         shift
     done
+    local record admin_port keep='' file
+    if [ -f "$ADMIN_PID" ]; then
+        record="$(cat "$ADMIN_PID")"
+        admin_port="$(sed -n 3p "$ADMIN_PID")"
+        if ! stop_admin; then
+            fail=1
+            keep="$keep admin.pid"
+        elif valid_port "$admin_port" && port_open "$admin_port"; then
+            (
+                umask 077
+                printf '%s\n' "$record" >"$ADMIN_PID"
+            )
+            echo "bin/stack: the admin port $admin_port still accepts connections after the admin server stopped; kept tmp/stack/admin.pid" >&2
+            fail=1
+            keep="$keep admin.pid"
+        fi
+    fi
     if [ -f "$COMPOSE_ENV" ]; then
         dc down -v --remove-orphans --timeout 20 >&2 || echo "bin/stack: compose down failed; removing by label" >&2
     fi
     sweep_project "$images"
+    stop_paired_stack || { fail=1; keep="$keep admin-started-paired-stack"; }
     for kind in 'ps -a' 'volume ls' 'network ls' 'image ls'; do
         [ "$kind" != 'image ls' ] || [ "$images" = yes ] || continue
         ids="$(docker $kind -q --filter "label=com.docker.compose.project=$PROJECT")"
         [ -z "$ids" ] || { echo "bin/stack: down left $kind residue: $(printf '%s' "$ids" | tr '\n' ' ')" >&2; fail=1; }
     done
-    rm -rf "$STATE"
+    if [ -z "$keep" ]; then
+        rm -rf "$STATE"
+    else
+        for file in "$STATE"/* "$STATE"/.[!.]*; do
+            [ -e "$file" ] || continue
+            case " $keep " in *" ${file##*/} "*) ;; *) rm -rf "$file" ;; esac
+        done
+    fi
     [ "$fail" -eq 0 ] || exit 1
     echo "down ok project=$PROJECT"
 }
 
-# cmd_status: exit 0 when the project has app, worker or relay containers, running or stopped; 1 when it has none.
+# cmd_status: exit 0 when the project has app, worker or relay containers, running or stopped, when the recorded admin
+# server runs, or when a paired stack this stack started awaits its stop; 1 otherwise (COR-376/D22).
 cmd_status() {
     [ "$#" -eq 0 ] || die 64 "status takes no arguments"
     local ids
     ids="$(app_containers 2>/dev/null)" || die 69 "cannot read docker's containers (project $PROJECT)"
-    if [ -n "$ids" ]; then
+    if [ -n "$ids" ] || admin_running || [ -f "$ADMIN_MARKER" ]; then
         echo "up project=$PROJECT"
         exit 0
     fi
     echo "down project=$PROJECT"
     exit 1
+}
+
+# logs_admin: the admin server's log from its first line, followed while the recorded admin server runs.
+logs_admin() {
+    [ -f "$ADMIN_LOG" ] || die 1 "no admin server log (tmp/stack/admin.log); run bin/stack up --admin"
+    if ! admin_running; then
+        cat "$ADMIN_LOG"
+        return
+    fi
+    # intentional: macOS tail has no --pid, so a poll on the recorded server ends the follow.
+    tail -n +1 -f "$ADMIN_LOG" &
+    TAIL_PID=$!
+    trap 'kill "$TAIL_PID" 2>/dev/null || true' EXIT
+    while admin_running; do sleep 1; done
+    # intentional: one more tail poll, so the lines the server wrote as it stopped are printed.
+    sleep 1
 }
 
 cmd_port() {
@@ -916,6 +1059,10 @@ cmd_port() {
 cmd_logs() {
     [ "$#" -le 1 ] || die 64 "logs takes at most one service"
     local svc="${1:-app}"
+    if [ "$svc" = admin ]; then
+        logs_admin
+        return
+    fi
     case " $SERVICES " in *" $svc "*) ;; *) die 64 "unknown service: $svc (one of: $SERVICES)" ;; esac
     [ -f "$COMPOSE_ENV" ] || die 1 "the stack is not up (project $PROJECT); run bin/stack up"
     dc logs -f "$svc"

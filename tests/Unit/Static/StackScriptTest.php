@@ -1081,6 +1081,191 @@ final class StackScriptTest extends TestCase
     }
 
     #[Test]
+    public function an_admin_up_starts_a_stopped_paired_stack_then_the_stack_then_an_allowlisted_loopback_admin_server(): void
+    {
+        $this->run->pair();
+        $this->run->knob('pair-status', '69');
+        $port = $this->run->readAdminPort();
+        $shell = ['ENABLE_QUICKBOOKS_SYNC' => 'from-shell', 'QUICKBOOKS_BACKFILL_FLOOR_DATE' => '1999-01-01', 'SUPABASE_URL' => 'http://shell', 'AUTH_HOOK_SECRET' => 'shell'];
+
+        $up = $this->run->stack($shell, 'up', '--admin', '--env', 'QUICKBOOKS_BACKFILL_FLOOR_DATE=2026-10-01', '--admin-env', 'ENABLE_QUICKBOOKS_SYNC=true');
+
+        $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
+        $this->assertSame("project={$this->run->project}\nurl=http://127.0.0.1:5000\nport=5000\nadmin_url=http://127.0.0.1:{$port}\n", $up->getOutput());
+        $this->assertSame("-C {$this->run->repo} supabase-start\n", $this->run->makeCalls());
+        $this->assertSame("{$this->run->admin()}\n", $this->run->read('tmp/stack/admin-started-paired-stack'));
+        $this->assertSame("QUICKBOOKS_BACKFILL_FLOOR_DATE='2026-10-01'\n", $this->run->read('tmp/stack/run.env'));
+        $this->assertSame("--dir {$this->run->admin()} dev --hostname 127.0.0.1\n", $this->run->pnpmCalls());
+        $env = $this->run->adminEnv();
+        $this->assertStringContainsString("\nPORT={$port}\n", "\n{$env}");
+        $this->assertStringContainsString("\nCORE_API_URL=http://127.0.0.1:5000/api\n", "\n{$env}");
+        $this->assertStringContainsString("\nENABLE_QUICKBOOKS_SYNC=true\n", "\n{$env}");
+
+        foreach (['QUICKBOOKS_BACKFILL_FLOOR_DATE', 'SUPABASE_URL', 'AUTH_HOOK_SECRET'] as $key) {
+            $this->assertStringNotContainsString("\n{$key}=", "\n{$env}");
+        }
+
+        $this->assertTrue(StackStubRun::accepts($port));
+        $this->assertSame("{$port}\n", \explode("\n", $this->run->read('tmp/stack/admin.pid'), 3)[2]);
+        $this->assertStringContainsString("  admin   http://127.0.0.1:{$port}   alz-admin dev server", $up->getErrorOutput());
+        $this->assertStringContainsString("\n  bin/stack up --admin          apply", $up->getErrorOutput());
+        $this->assertSame(0, $this->run->stack([], 'status')->getExitCode());
+
+        $down = $this->run->stack([], 'down');
+
+        $this->assertSame(0, $down->getExitCode(), $down->getErrorOutput());
+        $this->assertStringContainsString("run -- pnpm exec supabase stop --no-backup\n", $this->run->pairCalls());
+        $this->assertFalse(StackStubRun::accepts($port));
+        $this->assertSame(1, $this->run->stack([], 'status')->getExitCode());
+        $this->assertDirectoryDoesNotExist("{$this->run->repo}/tmp/stack");
+    }
+
+    #[Test]
+    public function an_admin_up_leaves_a_running_paired_stack_to_its_owner_on_down(): void
+    {
+        $this->run->pair();
+
+        $this->assertSame(0, $this->run->stack([], 'up', '--admin')->getExitCode());
+        $this->assertSame('', $this->run->makeCalls());
+        $this->assertFileDoesNotExist("{$this->run->repo}/tmp/stack/admin-started-paired-stack");
+
+        $this->assertSame(0, $this->run->stack([], 'down')->getExitCode());
+        $this->assertDoesNotMatchRegularExpression('/^run /m', $this->run->pairCalls());
+    }
+
+    #[Test]
+    public function a_second_admin_up_restarts_the_admin_server_on_the_current_port(): void
+    {
+        $this->run->pair();
+        $this->assertSame(0, $this->run->stack([], 'up', '--admin')->getExitCode());
+        $first = (int) $this->run->read('tmp/stack/admin.pid');
+        $this->run->knob('port-relay', "127.0.0.1:5001\n");
+
+        $again = $this->run->stack([], 'up', '--admin');
+
+        $this->assertSame(0, $again->getExitCode(), $again->getErrorOutput());
+        $second = (int) $this->run->read('tmp/stack/admin.pid');
+        $this->assertNotSame($first, $second);
+        $this->assertSame(1, (new Process(['kill', '-0', "{$first}"]))->run(), 'the first admin server is gone');
+        $this->assertStringContainsString("\nCORE_API_URL=http://127.0.0.1:5001/api\n", "\n{$this->run->adminEnv()}");
+        $this->assertStringContainsString('recreated app and worker only', $again->getErrorOutput());
+    }
+
+    #[Test]
+    public function an_admin_up_whose_server_never_listens_fails_after_its_wait_naming_the_log(): void
+    {
+        $this->run->pair();
+        $this->run->knob('pair-status', '69');
+        $this->run->knob('admin-listen', 'no');
+
+        $up = $this->run->stack(['ALZ_STACK_ADMIN_WAIT' => '1'], 'up', '--admin');
+
+        $this->assertNotSame(0, $up->getExitCode());
+        $this->assertStringContainsString("{$this->run->repo}/tmp/stack/admin.log", $up->getErrorOutput());
+        $this->assertStringContainsString('run bin/stack down', $up->getErrorOutput());
+        $this->assertFileDoesNotExist("{$this->run->repo}/tmp/stack/admin.pid", 'the failed wait stopped the server it started');
+        $this->assertSame('', $up->getOutput());
+    }
+
+    #[Test]
+    public function down_after_a_failed_admin_up_stops_the_paired_stack_it_started_with_its_volumes(): void
+    {
+        $this->run->pair();
+        $this->run->knob('pair-status', '69');
+        $this->run->knob('admin-listen', 'no');
+        $this->assertNotSame(0, $this->run->stack(['ALZ_STACK_ADMIN_WAIT' => '1'], 'up', '--admin')->getExitCode());
+
+        $down = $this->run->stack([], 'down');
+
+        $this->assertSame(0, $down->getExitCode(), $down->getErrorOutput());
+        $this->assertStringContainsString("run -- pnpm exec supabase stop --no-backup\n", $this->run->pairCalls());
+        $this->assertDirectoryDoesNotExist("{$this->run->repo}/tmp/stack");
+    }
+
+    #[Test]
+    public function a_failed_paired_stack_start_stops_it_and_exits_with_the_start_code(): void
+    {
+        $this->run->pair();
+        $this->run->knob('pair-status', '69');
+        $this->run->knob('make', '2');
+
+        $up = $this->run->stack([], 'up', '--admin');
+
+        $this->assertSame(2, $up->getExitCode(), $up->getErrorOutput());
+        $this->assertStringContainsString("run -- pnpm exec supabase stop --no-backup\n", $this->run->pairCalls());
+        $this->assertFileDoesNotExist("{$this->run->repo}/tmp/stack/admin-started-paired-stack");
+        $this->assertDoesNotMatchRegularExpression('/^build |^compose .* up /m', $this->run->calls());
+    }
+
+    #[Test]
+    public function down_never_stops_a_marked_paired_stack_once_the_pair_moved(): void
+    {
+        $this->run->pair();
+        $this->run->write('tmp/stack/admin-started-paired-stack', "/elsewhere/alz-admin\n");
+
+        $down = $this->run->stack([], 'down');
+
+        $this->assertSame(1, $down->getExitCode());
+        $this->assertStringContainsString('/elsewhere/alz-admin, which is no longer this worktree\'s pair', $down->getErrorOutput());
+        $this->assertDoesNotMatchRegularExpression('/^run /m', $this->run->pairCalls());
+        $this->assertSame("/elsewhere/alz-admin\n", $this->run->read('tmp/stack/admin-started-paired-stack'));
+        $this->assertSame(['admin-started-paired-stack'], \array_values(\array_diff(\scandir("{$this->run->repo}/tmp/stack") ?: [], ['.', '..'])));
+        $this->assertSame(0, $this->run->stack([], 'status')->getExitCode(), 'a pending paired-stack stop keeps the stack up');
+    }
+
+    #[Test]
+    public function status_exits_0_while_the_recorded_admin_server_runs_without_containers(): void
+    {
+        $admin = $this->run->recordAdminServer();
+
+        $status = $this->run->stack([], 'status');
+
+        $admin->stop(0);
+        $this->assertSame(0, $status->getExitCode(), $status->getErrorOutput());
+        $this->assertSame("up project={$this->run->project}\n", $status->getOutput());
+    }
+
+    #[Test]
+    public function a_recorded_pid_with_another_start_time_is_never_the_admin_server(): void
+    {
+        $other = $this->run->recordAdminServer();
+        $record = \explode("\n", $this->run->read('tmp/stack/admin.pid'));
+        $this->run->write('tmp/stack/admin.pid', "{$record[0]}\nMon Jan  1 00:00:00 2001\n{$record[2]}\n");
+
+        $status = $this->run->stack([], 'status');
+        $down = $this->run->stack([], 'down');
+
+        $this->assertSame(1, $status->getExitCode());
+        $this->assertSame(0, $down->getExitCode(), $down->getErrorOutput());
+        $this->assertTrue($other->isRunning(), 'down never signals a reused PID');
+        $other->stop(0);
+    }
+
+    #[Test]
+    public function logs_admin_prints_the_admin_log_and_follows_it_until_the_server_exits(): void
+    {
+        $this->run->write('tmp/stack/admin.log', "first admin line\nsecond admin line\n");
+        $admin = $this->run->recordAdminServer();
+
+        $logs = $this->run->startStack([], 'logs', 'admin');
+
+        for ($i = 0; $i < 100 && !\str_contains($logs->getOutput(), 'second admin line'); $i++) {
+            \usleep(100_000);
+        }
+
+        $admin->stop(0);
+        $logs->wait();
+        $this->assertSame(0, $logs->getExitCode(), $logs->getErrorOutput());
+        $this->assertSame("first admin line\nsecond admin line\n", $logs->getOutput());
+    }
+
+    #[Test]
+    public function logs_admin_refuses_a_stack_without_an_admin_log(): void
+    {
+        $this->assertRefusal($this->run->stack([], 'logs', 'admin'), 1, 'no admin server log');
+    }
+
+    #[Test]
     public function the_paired_override_merges_the_paired_keys_into_the_stack_env_and_relays_the_paired_ports(): void
     {
         $root = \dirname(__DIR__, 3);

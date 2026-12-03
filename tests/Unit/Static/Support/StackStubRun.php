@@ -381,14 +381,49 @@ final readonly class StackStubRun
      */
     public function stack(array $env, string ...$arguments): Process
     {
-        $process = new Process(
-            [$this->script, ...\array_values($arguments)],
-            $this->repo,
-            ['PATH' => "{$this->root}/bin:" . \getenv('PATH'), 'ALZ_STACK_PORT' => false, 'ALZ_ADMIN' => false, ...GitHooksInstalledCheck::cleanGitEnv(), ...$env],
-        );
+        $process = $this->process($env, $arguments);
         $process->run();
 
         return $process;
+    }
+
+    /**
+     * bin/stack started without waiting, for a command that runs until something else stops it (logs admin).
+     *
+     * @param array<string, string> $env
+     */
+    public function startStack(array $env, string ...$arguments): Process
+    {
+        $process = $this->process($env, $arguments);
+        $process->start();
+
+        return $process;
+    }
+
+    /** Whether something accepts a TCP connection on 127.0.0.1:<port>. */
+    public static function accepts(int $port): bool
+    {
+        return (new Process(['bash', '-c', "exec 3<>/dev/tcp/127.0.0.1/{$port}"]))->run() === 0;
+    }
+
+    /**
+     * @param array<string, string> $env
+     * @param array<array-key, string> $arguments
+     */
+    private function process(array $env, array $arguments): Process
+    {
+        return new Process(
+            [$this->script, ...\array_values($arguments)],
+            $this->repo,
+            [
+                'PATH' => "{$this->root}/bin:" . \getenv('PATH'),
+                'ALZ_STACK_PORT' => false,
+                'ALZ_ADMIN' => false,
+                'ALZ_STACK_ADMIN_WAIT' => false,
+                ...GitHooksInstalledCheck::cleanGitEnv(),
+                ...$env,
+            ],
+        );
     }
 
     /**
