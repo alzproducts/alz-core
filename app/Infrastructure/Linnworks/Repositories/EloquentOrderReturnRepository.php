@@ -13,7 +13,7 @@ use App\Infrastructure\Linnworks\Models\LinnworksOrderReturnModel;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 
 /**
- * Eloquent implementation of the actioned Linnworks return store.
+ * Eloquent implementation of the Linnworks return store.
  *
  * @extends AbstractEloquentRepository<LinnworksOrderReturnDTO>
  */
@@ -28,7 +28,8 @@ final class EloquentOrderReturnRepository extends AbstractEloquentRepository imp
 
     private const array UPDATE_COLUMNS = [
         'linnworks_order_id', 'order_item_row_id', 'return_quantity', 'is_scrapped', 'scrap_quantity', 'exchange_quantity',
-        'exchange_linnworks_order_id', 'linnworks_refund_row_id', 'actioned_date', 'updated_at',
+        'exchange_linnworks_order_id', 'linnworks_refund_row_id', 'is_actioned', 'actioned_date', 'return_date',
+        'last_date', 'is_logically_deleted', 'updated_at',
     ];
 
     /**
@@ -50,6 +51,20 @@ final class EloquentOrderReturnRepository extends AbstractEloquentRepository imp
                 $this->eloquentGateway->upsertMany(self::MODEL_CLASS, $chunk, [self::UPSERT_KEY], self::UPDATE_COLUMNS);
             }
         });
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param list<int> $keepReturnIds
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function deleteAllExcept(array $keepReturnIds): int
+    {
+        return $this->reconcileDelete(self::UPSERT_KEY, $keepReturnIds);
     }
 
     protected function getModelClass(): string

@@ -15,7 +15,7 @@ use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 /**
- * Store the Linnworks refunds and returns actioned in [from, to); a backfill is a tinker dispatch with a wide range.
+ * Store Linnworks refund and return rows: the window [from, to) when both dates are given, else a full sync of every row.
  */
 final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements ShouldBeUnique
 {
@@ -31,14 +31,18 @@ final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements Should
     public int $uniqueFor = 7200;
 
     public function __construct(
-        public readonly DateTimeImmutable $from,
-        public readonly DateTimeImmutable $to,
+        public readonly ?DateTimeImmutable $from = null,
+        public readonly ?DateTimeImmutable $to = null,
     ) {
         $this->onQueue(QueueName::Low->value);
     }
 
     public function uniqueId(): string
     {
+        if ($this->from === null || $this->to === null) {
+            return 'sync-linnworks-refunds-returns-full';
+        }
+
         return 'sync-linnworks-refunds-returns-' . $this->from->format('YmdHis') . '-' . $this->to->format('YmdHis');
     }
 
@@ -65,6 +69,12 @@ final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements Should
      */
     public function handle(SyncOrderRefundsAndReturnsUseCase $useCase): void
     {
-        $useCase->execute($this->from, $this->to);
+        if ($this->from === null || $this->to === null) {
+            $useCase->syncAll();
+
+            return;
+        }
+
+        $useCase->syncWindow($this->from, $this->to);
     }
 }

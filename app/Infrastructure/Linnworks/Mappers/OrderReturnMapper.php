@@ -24,8 +24,12 @@ final class OrderReturnMapper
             scrapQuantity: $model->scrap_quantity,
             exchangeQuantity: $model->exchange_quantity,
             exchangeOrderId: $model->exchange_linnworks_order_id === null ? null : new Guid($model->exchange_linnworks_order_id),
-            refundRowId: $model->linnworks_refund_row_id,
-            actionedDate: $model->actioned_date->toDateTimeImmutable(),
+            refundRowId: $model->linnworks_refund_row_id === null ? null : new Guid($model->linnworks_refund_row_id),
+            isActioned: $model->is_actioned,
+            actionedDate: $model->actioned_date?->toDateTimeImmutable(),
+            returnDate: $model->return_date->toDateTimeImmutable(),
+            lastDate: $model->last_date?->toDateTimeImmutable(),
+            isLogicallyDeleted: $model->is_logically_deleted,
         );
     }
 
@@ -42,8 +46,12 @@ final class OrderReturnMapper
             'scrap_quantity' => $return->scrapQuantity,
             'exchange_quantity' => $return->exchangeQuantity,
             'exchange_linnworks_order_id' => $return->exchangeOrderId?->value,
-            'linnworks_refund_row_id' => $return->refundRowId,
+            'linnworks_refund_row_id' => $return->refundRowId?->value,
+            'is_actioned' => $return->isActioned,
             'actioned_date' => $return->actionedDate,
+            'return_date' => $return->returnDate,
+            'last_date' => $return->lastDate,
+            'is_logically_deleted' => $return->isLogicallyDeleted,
         ];
     }
 }

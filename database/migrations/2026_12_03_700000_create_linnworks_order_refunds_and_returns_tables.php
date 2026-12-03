@@ -13,23 +13,26 @@ return new class extends Migration {
         // not stored, and order lines cascade-delete with their order, which would silently drop refunds.
         Schema::create('linnworks.order_refunds', static function (Blueprint $table): void {
             $table->uuid('id')->primary();
-            // intentional: text, not uuid — the Linnworks type of pkRefundRowId and pkRefundHeaderId is unverified.
-            $table->string('linnworks_refund_row_id', 64)->unique();
-            $table->string('linnworks_refund_header_id', 64)->index();
+            $table->uuid('linnworks_refund_row_id')->unique();
+            $table->integer('linnworks_refund_header_id')->index();
             $table->uuid('linnworks_order_id')->index();
             $table->uuid('order_item_row_id')->nullable()->index();
+            $table->uuid('order_item_return_id')->nullable()->index();
             $table->decimal('amount', 18, 4);
-            $table->timestampTz('action_date')->index();
+            $table->timestampTz('create_date')->index();
+            $table->timestampTz('action_date')->nullable()->index();
             $table->integer('refund_status');
             $table->integer('cancellation_quantity');
             $table->boolean('is_shipping_refund');
             $table->boolean('is_additional_refund');
+            $table->boolean('is_actioned');
+            $table->boolean('is_header_actioned');
             $table->timestampsTz();
         });
 
         Schema::create('linnworks.order_returns', static function (Blueprint $table): void {
             $table->uuid('id')->primary();
-            $table->bigInteger('linnworks_return_id')->unique();
+            $table->integer('linnworks_return_id')->unique();
             $table->uuid('linnworks_order_id')->index();
             $table->uuid('order_item_row_id')->nullable()->index();
             $table->integer('return_quantity');
@@ -37,8 +40,12 @@ return new class extends Migration {
             $table->integer('scrap_quantity');
             $table->integer('exchange_quantity');
             $table->uuid('exchange_linnworks_order_id')->nullable();
-            $table->string('linnworks_refund_row_id', 64)->nullable()->index();
-            $table->timestampTz('actioned_date')->index();
+            $table->uuid('linnworks_refund_row_id')->nullable()->index();
+            $table->boolean('is_actioned');
+            $table->timestampTz('actioned_date')->nullable()->index();
+            $table->timestampTz('return_date')->index();
+            $table->timestampTz('last_date')->nullable();
+            $table->boolean('is_logically_deleted');
             $table->timestampsTz();
         });
     }

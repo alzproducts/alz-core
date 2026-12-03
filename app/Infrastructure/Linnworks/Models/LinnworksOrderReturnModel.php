@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for linnworks.order_returns, the actioned rows of Linnworks' [OrderReturn].
+ * Eloquent model for linnworks.order_returns, every row of Linnworks' [OrderReturn].
  *
  * @property string $id Internal UUID
  * @property int $linnworks_return_id Linnworks pkReturnId
@@ -24,8 +24,12 @@ use Override;
  * @property int $scrap_quantity
  * @property int $exchange_quantity Linnworks NewQty
  * @property string|null $exchange_linnworks_order_id Linnworks fkNewOrderId
- * @property string|null $linnworks_refund_row_id Linnworks fkRefundRowId, as text
- * @property CarbonImmutable $actioned_date
+ * @property string|null $linnworks_refund_row_id Linnworks fkRefundRowId
+ * @property bool $is_actioned
+ * @property CarbonImmutable|null $actioned_date
+ * @property CarbonImmutable $return_date
+ * @property CarbonImmutable|null $last_date
+ * @property bool $is_logically_deleted Linnworks bLogicalDelete
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  *
@@ -51,7 +55,11 @@ final class LinnworksOrderReturnModel extends Model implements EloquentDomainMap
             'is_scrapped' => 'boolean',
             'scrap_quantity' => 'integer',
             'exchange_quantity' => 'integer',
+            'is_actioned' => 'boolean',
             'actioned_date' => 'immutable_datetime',
+            'return_date' => 'immutable_datetime',
+            'last_date' => 'immutable_datetime',
+            'is_logically_deleted' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

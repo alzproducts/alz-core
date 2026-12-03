@@ -11,7 +11,7 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
 /**
- * Repository for actioned Linnworks return rows.
+ * Repository for Linnworks return rows.
  *
  * @extends RepositoryWriteInterface<LinnworksOrderReturnDTO>
  */
@@ -27,4 +27,17 @@ interface OrderReturnRepositoryInterface extends RepositoryWriteInterface
      * @throws ExternalServiceUnavailableException When database temporarily unavailable
      */
     public function upsertAll(array $returns): void;
+
+    /**
+     * Delete every stored return whose Linnworks return id is not in the list; an empty list deletes nothing.
+     *
+     * @param list<int> $keepReturnIds
+     *
+     * @return int Rows deleted
+     *
+     * @throws DatabaseOperationFailedException On write failure
+     * @throws DuplicateRecordException On constraint violation
+     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     */
+    public function deleteAllExcept(array $keepReturnIds): int;
 }

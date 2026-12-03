@@ -8,9 +8,9 @@ use App\Domain\ValueObjects\Guid;
 use DateTimeImmutable;
 
 /**
- * One actioned Linnworks return row (`[OrderReturn]`), an exchange included.
+ * One Linnworks return row (`[OrderReturn]`), an exchange included, actioned or not, logically deleted or not.
  *
- * Every value is Linnworks' own, unchanged; `refundRowId` pairs the return with its refund row, in the same text form.
+ * Every value is Linnworks' own, unchanged; `refundRowId` pairs the return with its refund row.
  */
 final readonly class LinnworksOrderReturnDTO
 {
@@ -23,7 +23,11 @@ final readonly class LinnworksOrderReturnDTO
         public int $scrapQuantity,
         public int $exchangeQuantity,
         public ?Guid $exchangeOrderId,
-        public ?string $refundRowId,
-        public DateTimeImmutable $actionedDate,
+        public ?Guid $refundRowId,
+        public bool $isActioned,
+        public ?DateTimeImmutable $actionedDate,
+        public DateTimeImmutable $returnDate,
+        public ?DateTimeImmutable $lastDate,
+        public bool $isLogicallyDeleted,
     ) {}
 }

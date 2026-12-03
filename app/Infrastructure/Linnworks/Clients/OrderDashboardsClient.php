@@ -14,10 +14,10 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\ValueObjects\Guid;
-use App\Infrastructure\Linnworks\Queries\ActionedOrderRefundsQuery;
-use App\Infrastructure\Linnworks\Queries\ActionedOrderReturnsQuery;
 use App\Infrastructure\Linnworks\Queries\OpenOrderIdsQuery;
+use App\Infrastructure\Linnworks\Queries\OrderRefundsQuery;
 use App\Infrastructure\Linnworks\Queries\OrderRelationsQuery;
+use App\Infrastructure\Linnworks\Queries\OrderReturnsQuery;
 use App\Infrastructure\Linnworks\Queries\ProcessedOrderIdsQuery;
 use DateTimeImmutable;
 
@@ -99,10 +99,10 @@ final readonly class OrderDashboardsClient implements OrderDashboardsClientInter
      * @throws ResourceNotFoundException When resource not found
      * @throws ExternalServiceUnavailableException When API unavailable
      */
-    public function getActionedRefunds(DateTimeImmutable $from, DateTimeImmutable $to): array
+    public function getRefunds(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array
     {
         /** @var list<LinnworksOrderRefundDTO> */
-        return $this->dashboardsClient->execute(new ActionedOrderRefundsQuery($from, $to));
+        return $this->dashboardsClient->execute(new OrderRefundsQuery($from, $to));
     }
 
     /**
@@ -116,9 +116,9 @@ final readonly class OrderDashboardsClient implements OrderDashboardsClientInter
      * @throws ResourceNotFoundException When resource not found
      * @throws ExternalServiceUnavailableException When API unavailable
      */
-    public function getActionedReturns(DateTimeImmutable $from, DateTimeImmutable $to): array
+    public function getReturns(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array
     {
         /** @var list<LinnworksOrderReturnDTO> */
-        return $this->dashboardsClient->execute(new ActionedOrderReturnsQuery($from, $to));
+        return $this->dashboardsClient->execute(new OrderReturnsQuery($from, $to));
     }
 }

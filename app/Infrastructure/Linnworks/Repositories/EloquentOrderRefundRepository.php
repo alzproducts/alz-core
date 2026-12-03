@@ -13,7 +13,7 @@ use App\Infrastructure\Linnworks\Models\LinnworksOrderRefundModel;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 
 /**
- * Eloquent implementation of the actioned Linnworks refund store.
+ * Eloquent implementation of the Linnworks refund store.
  *
  * @extends AbstractEloquentRepository<LinnworksOrderRefundDTO>
  */
@@ -27,8 +27,9 @@ final class EloquentOrderRefundRepository extends AbstractEloquentRepository imp
     private const int UPSERT_CHUNK = 500;
 
     private const array UPDATE_COLUMNS = [
-        'linnworks_refund_header_id', 'linnworks_order_id', 'order_item_row_id', 'amount', 'action_date',
-        'refund_status', 'cancellation_quantity', 'is_shipping_refund', 'is_additional_refund', 'updated_at',
+        'linnworks_refund_header_id', 'linnworks_order_id', 'order_item_row_id', 'order_item_return_id', 'amount',
+        'create_date', 'action_date', 'refund_status', 'cancellation_quantity', 'is_shipping_refund',
+        'is_additional_refund', 'is_actioned', 'is_header_actioned', 'updated_at',
     ];
 
     /**
@@ -52,6 +53,20 @@ final class EloquentOrderRefundRepository extends AbstractEloquentRepository imp
         });
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * @param list<string> $keepRefundRowIds
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function deleteAllExcept(array $keepRefundRowIds): int
+    {
+        return $this->reconcileDelete(self::UPSERT_KEY, $keepRefundRowIds);
+    }
+
     protected function getModelClass(): string
     {
         return self::MODEL_CLASS;
@@ -60,7 +75,7 @@ final class EloquentOrderRefundRepository extends AbstractEloquentRepository imp
     protected function getEntityIdentifier(object $entity): string
     {
         /** @var LinnworksOrderRefundDTO $entity */
-        return $entity->refundRowId;
+        return $entity->refundRowId->value;
     }
 
     /**

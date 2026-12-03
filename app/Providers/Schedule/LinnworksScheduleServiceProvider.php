@@ -118,8 +118,8 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the actioned refund and return sync: hourly over 7 days, and a weekly 35-day rerun that recovers a
-     * longer outage. Dates are computed when each entry runs.
+     * Register the refund and return sync: hourly over a 7-day window, and a weekly full sync that recovers any outage
+     * or edit the window misses. Dates are computed when each entry runs.
      */
     private function registerRefundsReturnsSchedules(): void
     {
@@ -132,10 +132,7 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
 
         // WEEKLY (Saturday 03:00 UTC): clear of the Sunday archived-item and Wednesday monthly order runs
         Schedule::call(static function (): void {
-            SyncLinnworksRefundsReturnsJob::dispatch(
-                \now()->subDays(35)->toDateTimeImmutable(),
-                \now()->toDateTimeImmutable(),
-            );
+            SyncLinnworksRefundsReturnsJob::dispatch();
         })->name('sync-linnworks-refunds-returns-weekly')->weeklyOn(6, '03:00')->onOneServer()->withoutOverlapping(60);
     }
 

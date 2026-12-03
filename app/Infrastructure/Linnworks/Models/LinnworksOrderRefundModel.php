@@ -13,19 +13,23 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for linnworks.order_refunds, the actioned rows of Linnworks' [Order_Refund].
+ * Eloquent model for linnworks.order_refunds, every row of Linnworks' [Order_Refund].
  *
  * @property string $id Internal UUID
- * @property string $linnworks_refund_row_id Linnworks pkRefundRowId, as text
- * @property string $linnworks_refund_header_id Linnworks fkRefundHeaderId, as text
+ * @property string $linnworks_refund_row_id Linnworks pkRefundRowId
+ * @property int $linnworks_refund_header_id Linnworks fkRefundHeaderId
  * @property string $linnworks_order_id
  * @property string|null $order_item_row_id Linnworks [OrderItem].rowid
+ * @property string|null $order_item_return_id Linnworks fkOrderItemReturnId
  * @property string $amount
- * @property CarbonImmutable $action_date
+ * @property CarbonImmutable $create_date
+ * @property CarbonImmutable|null $action_date
  * @property int $refund_status
  * @property int $cancellation_quantity
  * @property bool $is_shipping_refund
  * @property bool $is_additional_refund
+ * @property bool $is_actioned
+ * @property bool $is_header_actioned
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  *
@@ -46,11 +50,15 @@ final class LinnworksOrderRefundModel extends Model implements EloquentDomainMap
     protected function casts(): array
     {
         return [
+            'linnworks_refund_header_id' => 'integer',
+            'create_date' => 'immutable_datetime',
             'action_date' => 'immutable_datetime',
             'refund_status' => 'integer',
             'cancellation_quantity' => 'integer',
             'is_shipping_refund' => 'boolean',
             'is_additional_refund' => 'boolean',
+            'is_actioned' => 'boolean',
+            'is_header_actioned' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

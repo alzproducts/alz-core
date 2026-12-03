@@ -47,16 +47,23 @@ final class LinnworksScheduleTest extends TestCase
     #[Test]
     public function the_refund_and_return_sync_runs_hourly_over_the_last_7_days(): void
     {
-        $this->assertRefundsReturnsEntry('sync-linnworks-refunds-returns', '0 * * * *', 7);
+        $job = $this->runRefundsReturnsEntry('sync-linnworks-refunds-returns', '0 * * * *');
+
+        $now = new DateTimeImmutable('2026-12-05 03:00:00');
+        $this->assertSame($now->modify('-7 days')->format(\DATE_ATOM), $job->from?->format(\DATE_ATOM));
+        $this->assertSame($now->format(\DATE_ATOM), $job->to?->format(\DATE_ATOM));
     }
 
     #[Test]
-    public function the_weekly_refund_and_return_sync_runs_over_the_last_35_days(): void
+    public function the_weekly_refund_and_return_sync_is_a_full_sync(): void
     {
-        $this->assertRefundsReturnsEntry('sync-linnworks-refunds-returns-weekly', '0 3 * * 6', 35);
+        $job = $this->runRefundsReturnsEntry('sync-linnworks-refunds-returns-weekly', '0 3 * * 6');
+
+        $this->assertNull($job->from);
+        $this->assertNull($job->to);
     }
 
-    private function assertRefundsReturnsEntry(string $name, string $expression, int $lookbackDays): void
+    private function runRefundsReturnsEntry(string $name, string $expression): SyncLinnworksRefundsReturnsJob
     {
         Queue::fake();
         $this->travelTo(new DateTimeImmutable('2026-12-05 03:00:00'));
@@ -73,9 +80,8 @@ final class LinnworksScheduleTest extends TestCase
         $jobs = \array_values(Queue::pushed(SyncLinnworksRefundsReturnsJob::class)->all());
         $this->assertCount(1, $jobs);
         $this->assertInstanceOf(SyncLinnworksRefundsReturnsJob::class, $jobs[0]);
-        $now = new DateTimeImmutable('2026-12-05 03:00:00');
-        $this->assertSame($now->modify("-{$lookbackDays} days")->format(\DATE_ATOM), $jobs[0]->from->format(\DATE_ATOM));
-        $this->assertSame($now->format(\DATE_ATOM), $jobs[0]->to->format(\DATE_ATOM));
         new UniqueLock(Cache::driver())->release($jobs[0]);
+
+        return $jobs[0];
     }
 }

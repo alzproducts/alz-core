@@ -75,7 +75,7 @@ interface OrderDashboardsClientInterface
     public function getOrderRelations(): array;
 
     /**
-     * Retrieve every refund row actioned under an actioned refund header, with its action date in [from, to).
+     * Retrieve every refund row of every kind, actioned or not; with both dates, only rows created or actioned in [from, to).
      *
      * @return list<LinnworksOrderRefundDTO>
      *
@@ -85,10 +85,10 @@ interface OrderDashboardsClientInterface
      * @throws ResourceNotFoundException When resource not found
      * @throws ExternalServiceUnavailableException When API unavailable
      */
-    public function getActionedRefunds(DateTimeImmutable $from, DateTimeImmutable $to): array;
+    public function getRefunds(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array;
 
     /**
-     * Retrieve every actioned return row with its actioned date in [from, to).
+     * Retrieve every return row, actioned or not, logically deleted included; with both dates, only rows last changed in [from, to).
      *
      * @return list<LinnworksOrderReturnDTO>
      *
@@ -98,5 +98,5 @@ interface OrderDashboardsClientInterface
      * @throws ResourceNotFoundException When resource not found
      * @throws ExternalServiceUnavailableException When API unavailable
      */
-    public function getActionedReturns(DateTimeImmutable $from, DateTimeImmutable $to): array;
+    public function getReturns(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array;
 }
