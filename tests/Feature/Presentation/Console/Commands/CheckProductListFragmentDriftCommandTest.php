@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Console\Commands;
 
 use App\Application\Catalog\Results\ProductListFragmentDTO;
+use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\ErrorReporterInterface;
 use App\Domain\Catalog\Product\Exceptions\ProductListFragmentDriftException;
 use App\Presentation\Console\Commands\CheckProductListFragmentDriftCommand;
+use App\Presentation\Http\Api\Responses\ProductListFragmentBodyFactory;
 use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
 use Override;
@@ -72,6 +74,12 @@ final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnes
         self::assertFalse($this->fragmentExists($tampered), 'The drifted fragment must be deleted');
         self::assertFalse($this->fragmentExists(self::orphanId()), 'The orphaned fragment must be deleted');
         self::assertTrue($this->fragmentExists($untouched), 'A fragment matching its rebuild must be kept');
+    }
+
+    #[Test]
+    public function the_container_resolves_the_renderer_contract_to_the_presentation_implementation(): void
+    {
+        self::assertInstanceOf(ProductListFragmentBodyFactory::class, $this->app->make(ProductListFragmentBodyRendererInterface::class));
     }
 
     #[Override]

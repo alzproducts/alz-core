@@ -6,6 +6,7 @@ namespace App\Application\Linnworks\UseCases;
 
 use App\Application\Contracts\Linnworks\LinnworksOrderRepositoryInterface;
 use App\Application\Contracts\Linnworks\OrderClientInterface;
+use App\Application\Linnworks\Results\BackfillTotalsResult;
 use App\Application\Results\SaveManyResult;
 use App\Application\Results\SyncResult;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;

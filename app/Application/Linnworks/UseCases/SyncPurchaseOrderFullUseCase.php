@@ -7,6 +7,7 @@ namespace App\Application\Linnworks\UseCases;
 use App\Application\Contracts\Linnworks\PurchaseOrderClientInterface;
 use App\Application\Contracts\Linnworks\PurchaseOrderSyncRepositoryInterface;
 use App\Application\Linnworks\Enums\PurchaseOrderDepth;
+use App\Application\Linnworks\Results\PurchaseOrderSyncTotalsResult;
 use App\Application\Results\SyncResult;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;

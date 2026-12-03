@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Application\Catalog\UseCases;
 
 use App\Application\Catalog\Results\ProductListEntryDTO;
+use App\Application\Catalog\Results\ProductListFragmentDriftCheckResult;
 use App\Application\Catalog\Results\ProductListFragmentDTO;
 use App\Application\Catalog\Results\ProductListFragmentSampleDTO;
+use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\ErrorReporterInterface;
@@ -22,7 +24,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Safety net for the fingerprinted products list: rebuilds a sample of stored fragments from live
- * inputs so the caller can compare bodies, drops the fragments it reports as drifted, and sweeps
+ * inputs, reports and drops those whose body differs under a matching fingerprint, and sweeps
  * fragments whose product no longer exists.
  */
 final readonly class CheckProductListFragmentDriftUseCase
@@ -32,9 +34,27 @@ final readonly class CheckProductListFragmentDriftUseCase
     public function __construct(
         private ProductListFragmentStoreInterface $store,
         private ProductListReaderInterface $reader,
+        private ProductListFragmentBodyRendererInterface $renderer,
         private ErrorReporterInterface $errorReporter,
         private LoggerInterface $logger,
     ) {}
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws InvalidEnumValueException When a stored shape names an unknown include
+     * @throws MissingRequiredDataException
+     */
+    public function check(int $limit): ProductListFragmentDriftCheckResult
+    {
+        $samples = $this->sample($limit);
+        $drifted = $this->drifted($samples);
+        $this->recordDrift($drifted);
+
+        return new ProductListFragmentDriftCheckResult(\count($samples), $drifted, $this->deleteOrphans());
+    }
 
     /**
      * A fragment whose product no longer exists has no rebuilt entry and is left out; the orphan sweep deletes it.
@@ -48,7 +68,7 @@ final readonly class CheckProductListFragmentDriftUseCase
      * @throws InvalidEnumValueException When a stored shape names an unknown include
      * @throws MissingRequiredDataException
      */
-    public function sample(int $limit): array
+    private function sample(int $limit): array
     {
         $this->logger->info('Sampling product list fragments for drift', ['limit' => $limit]);
 
@@ -67,13 +87,38 @@ final readonly class CheckProductListFragmentDriftUseCase
     }
 
     /**
+     * A matching fingerprint with a different body: some input reached the body but not the fingerprint.
+     * A differing fingerprint is an ordinary stale fragment the next read replaces.
+     *
+     * @param list<ProductListFragmentSampleDTO> $samples
+     *
+     * @return list<ProductListFragmentDTO>
+     */
+    private function drifted(array $samples): array
+    {
+        $drifted = [];
+
+        foreach ($samples as $sample) {
+            if ($sample->rebuilt->fingerprint !== $sample->stored->fingerprint) {
+                continue;
+            }
+
+            if ($this->renderer->render($sample->rebuilt) !== $sample->stored->body) {
+                $drifted[] = $sample->stored;
+            }
+        }
+
+        return $drifted;
+    }
+
+    /**
      * @param list<ProductListFragmentDTO> $drifted
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function recordDrift(array $drifted): void
+    private function recordDrift(array $drifted): void
     {
         $this->logger->info('Recording product list fragment drift', ['drifted' => \count($drifted)]);
 
@@ -99,7 +144,7 @@ final readonly class CheckProductListFragmentDriftUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function deleteOrphans(): int
+    private function deleteOrphans(): int
     {
         $this->logger->info('Deleting orphaned product list fragments');
 
