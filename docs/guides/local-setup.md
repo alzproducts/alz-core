@@ -66,6 +66,14 @@ make serve
 
 `make pair` refuses alz-admin's main checkout, a path that is not alz-admin, and either side already paired. `make unpair` undoes it, after `make stack-down`.
 
+Once paired, one command starts the whole cross-repo stack: `bin/stack up --admin` (`make serve-admin`) starts the paired stack if it is stopped, then this worktree's stack, then the alz-admin dev server on the paired worktree's app port, and prints `admin_url=`. Add run-only keys with `--env KEY=VALUE` (app and worker) and `--admin-env KEY=VALUE` (the dev server), each repeatable. `bin/stack down` stops all three, the paired stack only when the up started it, and keeps the built images; `bin/stack down --images` removes them too. `bin/stack logs admin` follows the dev server's log.
+
+A QuickBooks connect still needs `ALZ_STACK_PORT=8000` with `--admin`, for its fixed OAuth callback (`QUICKBOOKS_REDIRECT_URI`):
+
+```bash
+ALZ_STACK_PORT=8000 bin/stack up --admin
+```
+
 ## Next steps
 
 - **Synthetic data:** `make db-reset-full` resets Supabase (in a worktree, its own or paired database), migrates and seeds the synthetic, production-shaped data (see [`database/AGENTS.md`](../../database/AGENTS.md)). It is destructive on a machine with existing local data. `make supabase-start` runs it whenever it starts a stopped stack, so every fresh boot starts from this seed.

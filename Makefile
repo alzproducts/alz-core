@@ -1,4 +1,4 @@
-.PHONY: git-hooks-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve db-up stack-down stack-logs pail
+.PHONY: git-hooks-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve serve-admin db-up stack-down stack-logs pail
 
 # Enable strict shell mode for robust error handling
 SHELL := bash
@@ -417,10 +417,13 @@ serve: ## Bring this worktree's stack up (app, Horizon worker, Redis; own Postgr
 db-up: ## Start only this unpaired worktree's Postgres and migrate it (host Pest, migrate, seed); refused once paired
 	bin/stack db-up
 
-stack-down: ## Take this worktree's stack down (containers, volumes, network, images)
+serve-admin: ## Bring the paired stack, this worktree's stack and the alz-admin dev server up (bin/stack up --admin; needs make pair)
+	bin/stack up --admin
+
+stack-down: ## Take this worktree's stack down (admin dev server, containers, volumes, network; keeps images: bin/stack down --images)
 	bin/stack down
 
-stack-logs: ## Follow the stack app's log (bin/stack logs <service> for another)
+stack-logs: ## Follow the stack app's log (bin/stack logs <service> for another, bin/stack logs admin for the admin dev server)
 	bin/stack logs
 
 pail: ## Tail logs (respects LOG_LEVEL from .env, defaults to info)

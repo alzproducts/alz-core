@@ -22,12 +22,19 @@ die() {
 usage() {
     cat >&2 <<'EOF'
 Usage: bin/stack <command>
-  up                     build the images, bring the stack up and print the app's host port; a paired checkout runs
-                         against the paired stack through a relay and migrates it forward from the host
-  down                   remove the stack's containers, volumes, network, images and generated env
-  status                 exit 0 when the stack has app, worker or relay containers, 1 when it has none
+  up [--admin] [--env KEY=VALUE]... [--admin-env KEY=VALUE]...
+                         build the images when an input changed, bring the stack up and print the app's host port; a
+                         paired checkout runs against the paired stack through a relay and migrates it forward from the
+                         host. --admin (paired worktree only) also starts a stopped paired stack, then the alz-admin dev
+                         server on the paired worktree's app port, and prints admin_url=. --env sets a run-only key in
+                         the app and worker; --admin-env one in the admin dev server (needs --admin)
+  down [--images]        stop the admin dev server and remove the stack's containers, volumes, network and generated
+                         env, keeping the built images; stops the paired stack only when the up started it.
+                         down --images also removes the images
+  status                 exit 0 when the stack has app, worker or relay containers or its admin dev server runs, 1 when
+                         it has none
   port                   print the app's host port (exit 1 when the stack is not up)
-  logs [<service>]       follow a service's container log (default app)
+  logs [<service>|admin] follow a service's container log (default app), or the admin dev server's log
   curl <METHOD> <path>   one request inside the app container as the X-Local-Bypass user; body on stdin
   db-up                  start only the stack's Postgres (no images, app or seed) and migrate it from the host;
                          refused in a paired checkout
@@ -35,6 +42,7 @@ Usage: bin/stack <command>
   db-reset               recreate the stack's Postgres empty under the same password; recreates a running app and worker
   recreate               recreate the app and worker when the stack has them (after a paired make db-reset-full)
 Env: ALZ_STACK_PORT=<n> pins the app to 127.0.0.1:<n> on the host (default: a free port)
+     ALZ_STACK_ADMIN_WAIT=<seconds> how long up --admin waits for the admin dev server to listen (default 120)
 EOF
     exit 64
 }

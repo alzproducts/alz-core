@@ -494,7 +494,30 @@ final class StackScriptTest extends TestCase
     #[Test]
     public function help_prints_the_usage(): void
     {
-        $this->assertRefusal($this->run->stack([], '--help'), 64, 'curl <METHOD> <path>');
+        $help = $this->run->stack([], 'help');
+        $this->assertRefusal($help, 64, 'curl <METHOD> <path>');
+        $usage = $help->getErrorOutput();
+
+        foreach (['--admin', '--env', '--admin-env', 'down --images'] as $flag) {
+            $this->assertMatchesRegularExpression('/^.*' . \preg_quote($flag, '/') . '.*$/m', $usage, "bin/stack help names {$flag}");
+        }
+
+        $make = new Process(['make', '--no-print-directory', '-C', \dirname(__DIR__, 3), 'help']);
+        $this->assertSame(0, $make->run(), $make->getErrorOutput());
+        $makeHelp = $make->getOutput();
+        $this->assertStringContainsString('serve-admin', $makeHelp);
+
+        foreach (['bin/stack help' => $usage, 'make help' => $makeHelp] as $source => $text) {
+            $this->assertStringNotContainsString('ALZ_STACK_PORT=8000', $text, "{$source} never pins port 8000");
+        }
+
+        $this->assertMatchesRegularExpression('/^  down \[--images\] [^\n]*\n[^\n]*keeping the built images/m', $usage);
+        $this->assertMatchesRegularExpression('/^\s+stack-down\s.*keeps images/m', $makeHelp);
+
+        foreach (['bin/stack down' => '/^  down .*$/m', 'make stack-down' => '/^\s+stack-down\s.*$/m'] as $source => $line) {
+            \preg_match($line, $source === 'bin/stack down' ? $usage : $makeHelp, $match);
+            $this->assertDoesNotMatchRegularExpression('/remove[sd]?[^;]*\bimages\b/', $match[0] ?? '', "{$source}'s usage line never says images go by default");
+        }
     }
 
     #[Test]
