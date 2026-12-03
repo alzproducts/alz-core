@@ -16,6 +16,7 @@ use App\Application\Contracts\Linnworks\LinnworksOrderRepositoryInterface;
 use App\Application\Contracts\Linnworks\LinnworksSyncDispatcherInterface;
 use App\Application\Contracts\Linnworks\OrderClientInterface;
 use App\Application\Contracts\Linnworks\OrderDashboardsClientInterface;
+use App\Application\Contracts\Linnworks\OrderRelationRepositoryInterface;
 use App\Application\Contracts\Linnworks\PurchaseDashboardsClientInterface;
 use App\Application\Contracts\Linnworks\PurchaseOrderBackfillDispatcherInterface;
 use App\Application\Contracts\Linnworks\PurchaseOrderClientInterface;
@@ -34,6 +35,7 @@ use App\Infrastructure\Linnworks\LinnworksClientFactory;
 use App\Infrastructure\Linnworks\LinnworksConfig;
 use App\Infrastructure\Linnworks\LinnworksSessionManager;
 use App\Infrastructure\Linnworks\Repositories\EloquentLinnworksOrderRepository;
+use App\Infrastructure\Linnworks\Repositories\EloquentOrderRelationRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentPurchaseOrderSyncRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentStockItemRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentStockItemSupplierRepository;
@@ -81,6 +83,7 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
         $this->registerCostPriceChangeLogRepository();
         $this->registerSupplierRepository();
         $this->registerOrderRepositories();
+        $this->registerOrderRelationRepository();
         $this->registerDispatchers();
     }
 
@@ -186,6 +189,17 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
         );
     }
 
+    private function registerOrderRelationRepository(): void
+    {
+        $this->app->singleton(
+            OrderRelationRepositoryInterface::class,
+            static fn(Container $app): OrderRelationRepositoryInterface => new EloquentOrderRelationRepository(
+                $app->make(DatabaseGatewayInterface::class),
+                $app->make(EloquentGateway::class),
+            ),
+        );
+    }
+
     private function registerOrderRepositories(): void
     {
         $this->app->singleton(
@@ -234,6 +248,7 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
             LinnworksSessionManager::class,
             OrderClientInterface::class,
             OrderDashboardsClientInterface::class,
+            OrderRelationRepositoryInterface::class,
             PurchaseOrderBackfillDispatcherInterface::class,
             PurchaseDashboardsClientInterface::class,
             PurchaseOrderClientInterface::class,

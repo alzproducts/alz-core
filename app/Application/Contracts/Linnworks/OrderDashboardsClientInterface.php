@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Contracts\Linnworks;
 
+use App\Application\Linnworks\DTOs\LinnworksOrderRelationDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -57,4 +58,17 @@ interface OrderDashboardsClientInterface
      * @throws ExternalServiceUnavailableException When API unavailable
      */
     public function getOpenOrderIds(): array;
+
+    /**
+     * Retrieve every order relation (merge, split, resend, exchange) Linnworks holds.
+     *
+     * @return list<LinnworksOrderRelationDTO>
+     *
+     * @throws InvalidApiResponseException When query fails or any row is malformed
+     * @throws InvalidApiRequestException When request parameters are invalid
+     * @throws AuthenticationExpiredException When credentials invalid
+     * @throws ResourceNotFoundException When resource not found
+     * @throws ExternalServiceUnavailableException When API unavailable
+     */
+    public function getOrderRelations(): array;
 }

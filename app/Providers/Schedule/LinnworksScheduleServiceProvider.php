@@ -11,6 +11,7 @@ use App\Infrastructure\Jobs\Linnworks\SyncArchivedStockItemFlagsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncArchivedStockItemsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncCompositeStockItemFlagsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncFastPurchaseOrdersJob;
+use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrderRelationsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrdersByCursorJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksStockItemsJob;
@@ -111,6 +112,17 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
         $this->registerOrderCursorSchedule();
         $this->registerOrderTierSchedules();
         $this->registerOpenOrdersSchedule();
+        $this->registerOrderRelationsSchedule();
+    }
+
+    /**
+     * Register the hourly order relation mirror, its own entry so an order sync failure never holds it up.
+     */
+    private function registerOrderRelationsSchedule(): void
+    {
+        Schedule::job(new SyncLinnworksOrderRelationsJob())
+            ->name('sync-linnworks-order-relations')
+            ->hourly()->onOneServer()->withoutOverlapping(10);
     }
 
     /**

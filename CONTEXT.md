@@ -81,7 +81,34 @@ _Avoid_: "payment method" alone — it means the grouped **Payment method**
 **Payment method**:
 The business grouping of a **Raw payment method** (`card`, `paypal`, `credit`, `admin`, `unknown`), which merges Opayo, Sagepay and ShopWired Payments into `card`; `unknown` covers `Offline`.
 
+**Payment type**:
+Whether an order came in through the storefront checkout or was entered without it, however the customer later pays.
+_Avoid_: "payment method", which is the grouped **Payment method**; "credit", which is how an account customer pays, not how the order came in.
+
+**Major edit**:
+A ShopWired order edit that creates a new order with a new `external_id` and the same **reference**, cancelling the original.
+
+**Linnworks order relation**:
+A Linnworks record pairing a parent order with a child order under a link type: `ORDER MERGE` (parent is the merged order), `SPLIT`, `Order item resend` or `Order item exchange` (parent is the original order in the last three).
+_Avoid_: "linked order", which is a **ShopWired order link**, not a relation between two Linnworks orders.
+
+**ShopWired order link**:
+The pairing of a surviving ShopWired order with a **related Linnworks order**, labelled with how they relate (`direct`, `split`, `merge_source`, `merged`, `resend`, `exchange`) and its relation depth from the order the sale created.
+_Avoid_: "source order", which suggests the original order a **major edit** cancelled.
+
+**Related Linnworks order**:
+A Linnworks order reached from a ShopWired order by reference or through **Linnworks order relations**, not proven to hold any of that ShopWired order's lines.
+_Avoid_: "the order's Linnworks orders" or "orders holding its items", which claim line ownership the link does not prove.
+
+**Actioned refund**:
+A refund Linnworks records as completed: money returned to the customer.
+_Avoid_: bare "refund", which can also mean a ShopWired order-level refund or a pending Linnworks refund.
+
 ### Pricing & margin
+
+**Absorbed delivery estimate**:
+Our estimated carrier cost for an order the customer paid no shipping on.
+_Avoid_: "delivery cost", which suggests an actual carrier charge; "shipping cost" or "shipping total", which is what the customer was charged.
 
 **Net margin (single unit)**:
 Worst-case gross margin % when a single unit of a product absorbs the full free-delivery shipping cost. Distinct from `profit_margin`, which excludes shipping. Sourced from `catalog.products_view.net_margin_single_unit_min/max`.
@@ -95,6 +122,21 @@ _Avoid_: reading the product-level `is_on_sale` as "anything on sale" — it cov
 
 **Has any sale**:
 A product whose master SKU or any of its variation SKUs is **on sale** (`has_any_sale`).
+
+**Candidate Linnworks order**:
+A **related Linnworks order** linked as `direct`, `split` or `merged`, which may hold the ShopWired order's despatched lines; only its lines that match the ShopWired order's lines count.
+_Avoid_: "fulfilling Linnworks order", which claims the order despatched the sale; "linked order" alone, which hides whether merged-away, resend or exchange orders count.
+
+**Despatch cost**:
+The stock unit cost Linnworks recorded when it despatched an order line (`despatch_stock_unit_cost`); a composite parent's comes from its child lines.
+_Avoid_: "unit cost" for the Linnworks `unit_cost` column, which is zero on almost every line.
+
+**Default supplier cost**:
+The VAT-exclusive purchase price of a stock item's default Linnworks supplier, counted only when above zero and in GBP.
+_Avoid_: the stock item's own `purchase_price`, which is not the supplier's current price; "cost price" alone, which `catalog.products_view` also uses for a zero price.
+
+**Substitute line**:
+A Linnworks order line despatched in place of a different ordered SKU, such as another colour or a replacement product.
 
 ### Local data
 
@@ -125,6 +167,10 @@ _Avoid_: "Supabase stack", which names the full Supabase CLI stack in local deve
 An object a migration creates in a non-Supabase database to imitate one Supabase owns (an `auth` table, type or function, a `realtime` schema object such as `realtime.messages` or `realtime.send`, or a Supabase role).
 _Avoid_: "stand-in", which names the integration class of ADR-0015.
 
+**Vendor fake**:
+An HTTP service inside a verify run that answers in place of a vendor's API, so a journey that writes to that vendor finishes without reaching it.
+_Avoid_: "stand-in", which runs in the app (ADR-0015); "mock", which names a Pest test double.
+
 **Response parity**:
 A PR's head and its merge base answering the same GET requests identically, on the same seed, setup and persona, in every field the criterion does not name as ignored.
 _Avoid_: "matches the capture", which names a reference the PR's author made.
@@ -135,6 +181,8 @@ _Avoid_: "matches the capture", which names a reference the PR's author made.
 - The design intent is for each **ShopWired custom_label_N** to be written by exactly one sync feature; multi-writer co-ownership creates clobbering risk because these are single-select string fields, not value-lists
 - The **margin midpoint** is derived from the **net margin (single unit)** min/max columns in `catalog.products_view`
 - A product belongs in the ShopWired sale category exactly when it **has any sale**
+- A merged Linnworks order links to every ShopWired order whose original orders it merged; both halves of a split link to the same ShopWired order
+- A ShopWired order line takes the quantity-weighted **despatch cost** of its matched lines across all its **candidate Linnworks orders**; a **substitute line** matches no ShopWired line
 - Each **seed slice** is generated from exactly one **seed profile**; a slice's tables are seeded together or not at all
 - A database on the **Supabase baseline** already holds every Supabase-owned object, so no migration needs a **Supabase look-alike**
 - A **tracking number** belongs to exactly one **number pool**

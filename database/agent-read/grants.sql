@@ -91,7 +91,7 @@ GRANT SELECT (
 ) ON TABLE catalog.margin_tier_thresholds TO agent_readonly;
 GRANT SELECT (
     id, external_id, placed_at, total, status_id, status_name, status_type, status_sort_order, lifecycle_status,
-    customer_id
+    customer_id, payment_type, absorbed_delivery_estimate
 ) ON TABLE catalog.orders_view TO agent_readonly;
 GRANT SELECT (
     id, sku, rrp, created_at, updated_at
@@ -155,6 +155,12 @@ GRANT SELECT (
     default_popularity, exclude_compare_list, is_active, created_at
 ) ON TABLE catalog.related_products_algorithm_params TO agent_readonly;
 GRANT SELECT (
+    shopwired_order_external_id, linnworks_order_id, link_type, depth, parent_linnworks_order_id
+) ON TABLE catalog.shopwired_linnworks_related_orders TO agent_readonly;
+GRANT SELECT (
+    shopwired_order_line_id, despatch_unit_cost, stock_item_id
+) ON TABLE catalog.shopwired_linnworks_order_lines TO agent_readonly;
+GRANT SELECT (
     live_sku, map_sku
 ) ON TABLE catalog.sku_aliases TO agent_readonly;
 GRANT SELECT (
@@ -211,6 +217,12 @@ GRANT SELECT (
     channel_sku, channel_title, batch_number_scan_required, serial_number_scan_required, is_service, is_unlinked,
     added_date, created_at, updated_at
 ) ON TABLE linnworks.order_items TO agent_readonly;
+GRANT SELECT (
+    linnworks_order_id, row_id, stock_item_id, sku, channel_sku, item_number, quantity, despatch_unit_cost
+) ON TABLE linnworks.order_item_costs TO agent_readonly;
+GRANT SELECT (
+    id, linnworks_relation_id, parent_linnworks_order_id, child_linnworks_order_id, link_type, created_at, updated_at
+) ON TABLE linnworks.order_relations TO agent_readonly;
 GRANT SELECT (
     id, linnworks_order_id, num_order_id, processed, last_updated, processed_on, paid_on, received_date, status,
     is_cancelled, hold_or_cancel, marker, is_parked, source, sub_source, despatch_by_date, fulfilment_location_id,

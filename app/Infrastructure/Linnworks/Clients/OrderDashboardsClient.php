@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Linnworks\Clients;
 
 use App\Application\Contracts\Linnworks\OrderDashboardsClientInterface;
+use App\Application\Linnworks\DTOs\LinnworksOrderRelationDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -12,6 +13,7 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Linnworks\Queries\OpenOrderIdsQuery;
+use App\Infrastructure\Linnworks\Queries\OrderRelationsQuery;
 use App\Infrastructure\Linnworks\Queries\ProcessedOrderIdsQuery;
 use DateTimeImmutable;
 
@@ -63,5 +65,22 @@ final readonly class OrderDashboardsClient implements OrderDashboardsClientInter
     {
         /** @var list<Guid> */
         return $this->dashboardsClient->execute(new OpenOrderIdsQuery());
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @return list<LinnworksOrderRelationDTO>
+     *
+     * @throws InvalidApiResponseException When query fails or any row is malformed
+     * @throws InvalidApiRequestException When request parameters are invalid
+     * @throws AuthenticationExpiredException When credentials invalid
+     * @throws ResourceNotFoundException When resource not found
+     * @throws ExternalServiceUnavailableException When API unavailable
+     */
+    public function getOrderRelations(): array
+    {
+        /** @var list<LinnworksOrderRelationDTO> */
+        return $this->dashboardsClient->execute(new OrderRelationsQuery());
     }
 }

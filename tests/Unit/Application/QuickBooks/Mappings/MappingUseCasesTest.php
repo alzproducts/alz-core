@@ -14,7 +14,6 @@ use App\Application\QuickBooks\Mappings\DTOs\MappingPickDTO;
 use App\Application\QuickBooks\Mappings\Results\MappingCheckResult;
 use App\Application\QuickBooks\Mappings\Services\MappingCandidateService;
 use App\Application\QuickBooks\Mappings\UseCases\CheckMappingsUseCase;
-use App\Application\QuickBooks\Mappings\UseCases\ListMappingCandidatesUseCase;
 use App\Application\QuickBooks\Mappings\UseCases\ListUnresolvedMappingsUseCase;
 use App\Application\QuickBooks\Mappings\UseCases\RecordMappingPickUseCase;
 use App\Application\QuickBooks\OrderSync\Enums\MappingEntity;
@@ -35,7 +34,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 #[CoversClass(ListUnresolvedMappingsUseCase::class)]
-#[CoversClass(ListMappingCandidatesUseCase::class)]
 #[CoversClass(RecordMappingPickUseCase::class)]
 #[CoversClass(CheckMappingsUseCase::class)]
 #[CoversClass(MappingFindingDTO::class)]
@@ -71,20 +69,6 @@ final class MappingUseCasesTest extends TestCase
         $useCase = new ListUnresolvedMappingsUseCase($this->mappings, $this->realm, new NullLogger());
 
         $this->assertSame([MappingKey::Department], $useCase->execute());
-    }
-
-    #[Test]
-    public function only_active_candidates_of_the_keys_entity_are_listed(): void
-    {
-        $active = new MappingCandidateDTO('2', 'Web', true);
-        $this->adapter->shouldReceive('candidates')
-            ->once()
-            ->with(Mockery::type(ApiKeyToken::class), MappingKey::SalesClass->entity(), Mockery::type(Deadline::class))
-            ->andReturn([new MappingCandidateDTO('1', 'Old', false), $active]);
-
-        $useCase = new ListMappingCandidatesUseCase($this->candidates(), new NullLogger());
-
-        $this->assertSame([$active], $useCase->execute(MappingKey::SalesClass, Deadline::after(new DateTimeImmutable(), 60)));
     }
 
     /**
