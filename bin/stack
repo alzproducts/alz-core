@@ -381,19 +381,38 @@ fill_mfa_default() {
     )
 }
 
-# build_images: the runtime target, then Dockerfile.local FROM it; both labelled so down removes them.
+# image_inputs <chokidar>: the SHA-256 over what the worktree mount does not supply to the images: both Dockerfiles,
+# the paired overlay (the relay's inline Dockerfile) and the locked chokidar version (COR-376/D10).
+image_inputs() {
+    {
+        shasum -a 256 "$REPO/Dockerfile" "$REPO/Dockerfile.local" "$REPO/compose.local.paired.yaml" | cut -c1-64
+        printf 'chokidar=%s\n' "$1"
+    } | shasum -a 256 | cut -c1-64
+}
+
+# build_images: the runtime target, then Dockerfile.local FROM it, both labelled with the project (down --images removes
+# them) and their inputs; skipped while alz-dev-local carries the current inputs, since the worktree mount supplies the
+# source and vendor that run.
 build_images() {
-    local chokidar label="com.docker.compose.project=$PROJECT"
+    local chokidar inputs built label="com.docker.compose.project=$PROJECT"
     command -v jq >/dev/null 2>&1 || die 75 "up needs jq"
     chokidar="$(jq -r '.packages["node_modules/chokidar"].version // empty' "$REPO/package-lock.json" 2>/dev/null)" || chokidar=''
     [ -n "$chokidar" ] || die 1 "package-lock.json locks no chokidar version"
+    inputs="$(image_inputs "$chokidar")" || die 1 "cannot read the image inputs (Dockerfile, Dockerfile.local, compose.local.paired.yaml)"
+    built="$(docker image inspect -f '{{index .Config.Labels "alz.dev.inputs"}}' "alz-dev-local:$PROJECT" 2>/dev/null)" || built=''
+    if [ "$built" = "$inputs" ]; then
+        echo "bin/stack: alz-dev-local:$PROJECT is current; skipping the image builds (bin/stack down --images forces them)" >&2
+        return
+    fi
     echo "bin/stack: building alz-dev-runtime:$PROJECT (log: tmp/stack/build-runtime.log)" >&2
-    docker build --progress plain --target runtime --label "$label" -t "alz-dev-runtime:$PROJECT" "$REPO" \
-        >"$STATE/build-runtime.log" 2>&1 || build_failed runtime
+    docker build --progress plain --target runtime --label "$label" --label "alz.dev.inputs=$inputs" \
+        -t "alz-dev-runtime:$PROJECT" "$REPO" >"$STATE/build-runtime.log" 2>&1 || build_failed runtime
     echo "bin/stack: building alz-dev-local:$PROJECT (log: tmp/stack/build-local.log)" >&2
     docker build --progress plain -f "$REPO/Dockerfile.local" --build-arg "RUNTIME_IMAGE=alz-dev-runtime:$PROJECT" \
-        --build-arg "CHOKIDAR_VERSION=$chokidar" --label "$label" -t "alz-dev-local:$PROJECT" "$REPO" \
-        >"$STATE/build-local.log" 2>&1 || build_failed local
+        --build-arg "CHOKIDAR_VERSION=$chokidar" --label "$label" --label "alz.dev.inputs=$inputs" \
+        -t "alz-dev-local:$PROJECT" "$REPO" >"$STATE/build-local.log" 2>&1 || build_failed local
+    # intentional: compose builds the relay only when its tag is missing, so a changed overlay needs it gone.
+    docker image rm -f "alz-dev-relay:$PROJECT" >/dev/null 2>&1 || true
 }
 
 build_failed() {
@@ -650,7 +669,8 @@ cmd_recreate() {
     echo "recreate ok project=$PROJECT"
 }
 
-# sweep_project: removes everything labelled with this project, never another's.
+# sweep_project <images>: removes everything labelled with this project, never another's; its images only when
+# <images> is yes, since a kept image lets the next up skip the build (COR-376/D8).
 sweep_project() {
     local ids label="label=com.docker.compose.project=$PROJECT"
     ids="$(project_containers)"
@@ -659,18 +679,26 @@ sweep_project() {
     [ -z "$ids" ] || docker network rm $ids >/dev/null 2>&1 || true
     ids="$(docker volume ls -q --filter "$label")"
     [ -z "$ids" ] || docker volume rm -f $ids >/dev/null 2>&1 || true
+    [ "$1" = yes ] || return 0
     ids="$(docker image ls -q --filter "$label" | sort -u)"
     [ -z "$ids" ] || docker image rm -f $ids >/dev/null 2>&1 || true
 }
 
 cmd_down() {
-    [ "$#" -eq 0 ] || die 64 "down takes no arguments"
-    local kind ids fail=0
+    local images=no kind ids fail=0
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --images) images=yes ;;
+            *) die 64 "down: unknown argument: $1" ;;
+        esac
+        shift
+    done
     if [ -f "$COMPOSE_ENV" ]; then
         dc down -v --remove-orphans --timeout 20 >&2 || echo "bin/stack: compose down failed; removing by label" >&2
     fi
-    sweep_project
+    sweep_project "$images"
     for kind in 'ps -a' 'volume ls' 'network ls' 'image ls'; do
+        [ "$kind" != 'image ls' ] || [ "$images" = yes ] || continue
         ids="$(docker $kind -q --filter "label=com.docker.compose.project=$PROJECT")"
         [ -z "$ids" ] || { echo "bin/stack: down left $kind residue: $(printf '%s' "$ids" | tr '\n' ' ')" >&2; fail=1; }
     done

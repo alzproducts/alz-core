@@ -49,6 +49,13 @@ final readonly class StackStubRun
             "rm "*) shift; remove container "$@" ;;
             "network ls" | "volume ls" | "image ls") list "$@" ;;
             "network rm" | "volume rm" | "image rm") k="$1"; shift 2; remove "$k" "$@" ;;
+            "image inspect")
+                # The alz.dev.inputs label the build stored for alz-dev-local:<project>; no image exits 1, as docker does.
+                for a in "$@"; do case "$a" in alz-dev-local:*) f="$S/resources/image/${a#alz-dev-local:}__local" ;; esac; done
+                [ -e "${f:-/nonexistent}" ] || { echo 'Error: No such image' >&2; exit 1; }
+                cat "$f"
+                exit 0
+                ;;
             "inspect "*)
                 svc="${4##*__}"
                 knob "state-$svc" && exit 0
@@ -57,14 +64,15 @@ final readonly class StackStubRun
                 exit 0
                 ;;
             "build "*)
-                project=''; kind=runtime
+                project=''; kind=runtime; inputs=''
                 for a in "$@"; do
                     case "$a" in
                         com.docker.compose.project=*) project="${a#com.docker.compose.project=}" ;;
+                        alz.dev.inputs=*) inputs="${a#alz.dev.inputs=}" ;;
                         */Dockerfile.local) kind=local ;;
                     esac
                 done
-                : >"$S/resources/image/${project}__$kind"
+                echo "$inputs" >"$S/resources/image/${project}__$kind"
                 [ "$(knob fail)" = "build-$kind" ] && echo "stub $kind build error" && exit 1
                 exit 0
                 ;;
@@ -203,6 +211,9 @@ final readonly class StackStubRun
         $this->write('vendor/autoload.php', "<?php\n");
         $this->write('database/baseline/versions.env', "SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\nSUPABASE_REALTIME_VERSION=v1.0.0\n");
         $this->write('package-lock.json', '{"packages": {"node_modules/chokidar": {"version": "' . self::CHOKIDAR . '"}}}');
+        $this->write('Dockerfile', "FROM stub AS runtime\n");
+        $this->write('Dockerfile.local', "FROM \${RUNTIME_IMAGE}\n");
+        $this->write('compose.local.paired.yaml', "services: {}\n");
     }
 
     /**

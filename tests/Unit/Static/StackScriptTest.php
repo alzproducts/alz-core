@@ -51,7 +51,8 @@ final class StackScriptTest extends TestCase
         $this->assertStringStartsWith('alz-dev-repo-', $this->run->project);
 
         $calls = $this->run->calls();
-        $this->assertStringContainsString("build --progress plain --target runtime --label com.docker.compose.project={$this->run->project} -t alz-dev-runtime:{$this->run->project}", $calls);
+        $project = \preg_quote($this->run->project, '/');
+        $this->assertMatchesRegularExpression("/^build --progress plain --target runtime --label com\\.docker\\.compose\\.project={$project} --label alz\\.dev\\.inputs=[0-9a-f]{64} -t alz-dev-runtime:{$project} /m", $calls);
         $this->assertStringContainsString("--build-arg RUNTIME_IMAGE=alz-dev-runtime:{$this->run->project} --build-arg CHOKIDAR_VERSION=" . StackStubRun::CHOKIDAR, $calls);
         $this->assertMatchesRegularExpression('/^compose -p ' . \preg_quote($this->run->project, '/') . ' .*--profile own-postgres .*up -d --wait --wait-timeout 900 app worker$/m', $calls);
 
@@ -300,26 +301,96 @@ final class StackScriptTest extends TestCase
     }
 
     #[Test]
-    public function down_removes_every_resource_of_its_project_and_no_other(): void
+    public function down_removes_every_resource_of_its_project_but_its_images_and_no_other(): void
     {
         $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
         $this->run->addResource('container', $this->run->project, 'orphan');
         $this->run->addResource('container', 'alz-dev-other-12345678', 'app');
+        $this->run->clearCalls();
 
         $down = $this->run->stack([], 'down');
 
         $this->assertSame(0, $down->getExitCode(), $down->getErrorOutput());
         $this->assertSame("down ok project={$this->run->project}\n", $down->getOutput());
-        $this->assertSame([], $this->run->resources($this->run->project));
+        $this->assertSame($this->images(), $this->run->resources($this->run->project));
         $this->assertSame(['container/alz-dev-other-12345678__app'], $this->run->resources('alz-dev-other-12345678'));
         $this->assertDirectoryDoesNotExist("{$this->run->repo}/tmp/stack");
         $this->assertStringContainsString('down -v --remove-orphans', $this->run->calls());
+        $this->assertStringNotContainsString('image ', $this->run->calls(), 'neither removes nor residue-checks the kept images');
     }
 
     #[Test]
-    public function down_refuses_arguments(): void
+    public function down_with_images_also_removes_the_images_and_checks_their_residue(): void
     {
-        $this->assertRefusal($this->run->stack([], 'down', 'app'), 64, 'down takes no arguments');
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $this->run->clearCalls();
+
+        $down = $this->run->stack([], 'down', '--images');
+
+        $this->assertSame(0, $down->getExitCode(), $down->getErrorOutput());
+        $this->assertSame([], $this->run->resources($this->run->project));
+        $this->assertStringContainsString('image rm -f ', $this->run->calls());
+        $this->assertSame(2, \mb_substr_count($this->run->calls(), "image ls -q --filter label=com.docker.compose.project={$this->run->project}"), 'the sweep and the residue check');
+    }
+
+    #[Test]
+    public function down_with_images_fails_when_an_image_survives(): void
+    {
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $this->run->knob('sticky', 'image');
+
+        $this->assertRefusal($this->run->stack([], 'down', '--images'), 1, "down left image ls residue: {$this->run->project}__local");
+    }
+
+    #[Test]
+    public function down_refuses_an_unknown_argument(): void
+    {
+        $this->assertRefusal($this->run->stack([], 'down', 'app'), 64, 'down: unknown argument: app');
+    }
+
+    /**
+     * AC18: the docker build calls an up makes after an earlier up and a down, per change made in between.
+     *
+     * @return iterable<string, array{string, int}>
+     */
+    public static function buildSkipCases(): iterable
+    {
+        yield 'nothing changed' => ['none', 0];
+        yield 'a tracked PHP file under app/ edited' => ['app', 0];
+        yield 'Dockerfile edited' => ['Dockerfile', 2];
+        yield 'Dockerfile.local edited' => ['Dockerfile.local', 2];
+        yield 'a different chokidar version locked' => ['chokidar', 2];
+        yield 'the down was down --images' => ['images', 2];
+    }
+
+    #[Test]
+    #[DataProvider('buildSkipCases')]
+    public function an_up_after_a_down_rebuilds_only_when_an_image_input_changed(string $change, int $builds): void
+    {
+        $this->run->write('app/Kept.php', "<?php\n");
+        $this->assertSame(0, $this->run->stack([], 'up')->getExitCode());
+        $this->assertSame(0, $this->run->stack([], 'down', ...($change === 'images' ? ['--images'] : []))->getExitCode());
+
+        match ($change) {
+            'app' => $this->run->write('app/Kept.php', "<?php\n// edited\n"),
+            'Dockerfile', 'Dockerfile.local' => $this->run->write($change, $this->run->read($change) . "# edited\n"),
+            'chokidar' => $this->run->write('package-lock.json', '{"packages": {"node_modules/chokidar": {"version": "9.9.9"}}}'),
+            default => null,
+        };
+        $this->run->clearCalls();
+
+        $up = $this->run->stack([], 'up');
+
+        $this->assertSame(0, $up->getExitCode(), $up->getErrorOutput());
+        $buildCalls = \array_filter(\explode("\n", $this->run->calls()), static fn(string $call): bool => \str_starts_with($call, 'build '));
+        $this->assertCount($builds, $buildCalls);
+
+        if ($builds > 0) {
+            $this->assertStringContainsString("image rm -f alz-dev-relay:{$this->run->project}", $this->run->calls(), 'a rebuild drops the relay so compose rebuilds it');
+        } else {
+            $this->assertStringNotContainsString('image rm', $this->run->calls());
+            $this->assertStringContainsString('skipping the image builds', $up->getErrorOutput());
+        }
     }
 
     #[Test]
@@ -866,7 +937,7 @@ final class StackScriptTest extends TestCase
         }
 
         $this->assertStringContainsString('port relay 8000', $composeCalls[0]);
-        $this->assertSame([], $this->run->resources($this->run->project));
+        $this->assertSame($this->images(), $this->run->resources($this->run->project));
     }
 
     #[Test]
@@ -1136,6 +1207,14 @@ final class StackScriptTest extends TestCase
     private function dbOnlyContainers(): array
     {
         return \array_map(fn(string $service): string => "container/{$this->run->project}__{$service}", ['auth-migrate', 'pgsql', 'realtime-migrate']);
+    }
+
+    /**
+     * @return list<string> the two images an up builds, which a plain down keeps
+     */
+    private function images(): array
+    {
+        return ["image/{$this->run->project}__local", "image/{$this->run->project}__runtime"];
     }
 
     private function freePort(): int
