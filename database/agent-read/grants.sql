@@ -221,8 +221,26 @@ GRANT SELECT (
     linnworks_order_id, row_id, stock_item_id, sku, channel_sku, item_number, quantity, despatch_unit_cost
 ) ON TABLE linnworks.order_item_costs TO agent_readonly;
 GRANT SELECT (
+    id, pk_refund_header_id, fk_order_id, created_date, last_actioned_date, num_order_id, order_source, order_sub_source,
+    status, sub_status, actioned, amount, currency, channel_initiated, created_at, updated_at
+) ON TABLE linnworks.order_refund_headers TO agent_readonly;
+GRANT SELECT (
+    id, pk_refund_row_id, fk_order_id, amount, fk_bank_id, fk_order_item_id, actioned, accounting_exported, create_date,
+    refund_reference, cancellation_quantity, fk_order_item_return_id, action_date, refund_status, channel_reason_sec,
+    retry_count, is_shipping_refund, is_additional_refund, is_channel_initiated, sub_status_tag, fk_refund_header_id,
+    refunded_unit, internal, ignored_validation, reason_category, insufficient_refund_tag, insufficient_refund_note,
+    header_actioned, created_at, updated_at
+) ON TABLE linnworks.order_refunds TO agent_readonly;
+GRANT SELECT (
     id, linnworks_relation_id, parent_linnworks_order_id, child_linnworks_order_id, link_type, created_at, updated_at
 ) ON TABLE linnworks.order_relations TO agent_readonly;
+GRANT SELECT (
+    id, pk_return_id, row_type, return_reference, fk_order_id, fk_order_item_row_id, channel_reason_sec, category,
+    return_qty, fk_return_location_id, scrapped, scrap_qty, last_date, fk_new_order_id, fk_new_order_item_row_id,
+    fk_new_stock_item_id, new_qty, pending_refund_amount, additional_cost, fk_refund_row_id, return_date, b_logical_delete,
+    fk_order_item_batch_id, rma_header_id, status_header, status_tag, actioned, actioned_date, despatch_location_id,
+    batch_inventory_id, last_state, binrack_override, created_at, updated_at
+) ON TABLE linnworks.order_returns TO agent_readonly;
 GRANT SELECT (
     id, linnworks_order_id, num_order_id, processed, last_updated, processed_on, paid_on, received_date, status,
     is_cancelled, hold_or_cancel, marker, is_parked, source, sub_source, despatch_by_date, fulfilment_location_id,

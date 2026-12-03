@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Application\Contracts\Linnworks;
 
+use App\Application\Linnworks\DTOs\LinnworksOrderRefundDTO;
+use App\Application\Linnworks\DTOs\LinnworksOrderRefundHeaderDTO;
 use App\Application\Linnworks\DTOs\LinnworksOrderRelationDTO;
+use App\Application\Linnworks\DTOs\LinnworksOrderReturnDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -71,4 +74,43 @@ interface OrderDashboardsClientInterface
      * @throws ExternalServiceUnavailableException When API unavailable
      */
     public function getOrderRelations(): array;
+
+    /**
+     * Retrieve every refund header row; with both dates, only rows created or last actioned in [from, to).
+     *
+     * @return list<LinnworksOrderRefundHeaderDTO>
+     *
+     * @throws InvalidApiResponseException When query fails, any row is malformed or the result is truncated
+     * @throws InvalidApiRequestException When request parameters are invalid
+     * @throws AuthenticationExpiredException When credentials invalid
+     * @throws ResourceNotFoundException When resource not found
+     * @throws ExternalServiceUnavailableException When API unavailable
+     */
+    public function getRefundHeaders(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array;
+
+    /**
+     * Retrieve every refund row of every kind, actioned or not; with both dates, only rows created or actioned in [from, to).
+     *
+     * @return list<LinnworksOrderRefundDTO>
+     *
+     * @throws InvalidApiResponseException When query fails or any row is malformed
+     * @throws InvalidApiRequestException When request parameters are invalid
+     * @throws AuthenticationExpiredException When credentials invalid
+     * @throws ResourceNotFoundException When resource not found
+     * @throws ExternalServiceUnavailableException When API unavailable
+     */
+    public function getRefunds(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array;
+
+    /**
+     * Retrieve every return row, actioned or not, logically deleted included; with both dates, only rows last changed in [from, to).
+     *
+     * @return list<LinnworksOrderReturnDTO>
+     *
+     * @throws InvalidApiResponseException When query fails or any row is malformed
+     * @throws InvalidApiRequestException When request parameters are invalid
+     * @throws AuthenticationExpiredException When credentials invalid
+     * @throws ResourceNotFoundException When resource not found
+     * @throws ExternalServiceUnavailableException When API unavailable
+     */
+    public function getReturns(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array;
 }

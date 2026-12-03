@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers\Schedule;
 
 use App\Application\Linnworks\Enums\OrderSyncTier;
+use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\Jobs\Linnworks\SyncAllOpenLinnworksOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncAllPurchaseOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncArchivedStockItemFlagsJob;
@@ -14,6 +15,7 @@ use App\Infrastructure\Jobs\Linnworks\SyncFastPurchaseOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrderRelationsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrdersByCursorJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrdersJob;
+use App\Infrastructure\Jobs\Linnworks\SyncLinnworksRefundsReturnsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksStockItemsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksSuppliersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncPurchaseOrdersByDateRangeJob;
@@ -113,6 +115,28 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
         $this->registerOrderTierSchedules();
         $this->registerOpenOrdersSchedule();
         $this->registerOrderRelationsSchedule();
+        $this->registerRefundsReturnsSchedules();
+    }
+
+    /**
+     * Register the refund and return sync: hourly over a 7-day window, and a weekly full sync that recovers any outage
+     * or edit the window misses. Dates are computed when each entry runs.
+     */
+    private function registerRefundsReturnsSchedules(): void
+    {
+        Schedule::call(static function (): void {
+            SyncLinnworksRefundsReturnsJob::dispatch(new DateRange(
+                \now()->subDays(7)->toDateTimeImmutable(),
+                \now()->toDateTimeImmutable(),
+            ));
+        })->name('sync-linnworks-refunds-returns')->hourly()->onOneServer()->withoutOverlapping(10)
+            // intentional: both modes share one unique lock, so an hourly dispatch here would drop the weekly full sync.
+            ->skip(static fn(): bool => \now()->isSaturday() && \now()->hour === 3);
+
+        // WEEKLY (Saturday 03:00 UTC): clear of the Sunday archived-item and Wednesday monthly order runs
+        Schedule::call(static function (): void {
+            SyncLinnworksRefundsReturnsJob::dispatch();
+        })->name('sync-linnworks-refunds-returns-weekly')->weeklyOn(6, '03:00')->onOneServer()->withoutOverlapping(60);
     }
 
     /**
