@@ -40,6 +40,9 @@ x-env-files: &env-files
     # Fill-if-blank keys bin/stack minted; listed last, so they win over a blank .env value.
     - path: '${STACK_FILL_ENV:?}'
       required: true
+    # Run-specific values from bin/stack up --env; last, so they beat .env and the fill keys (environment: beats all three).
+    - path: '${STACK_RUN_ENV:?}'
+      required: true
 
 x-php: &php
     image: '${STACK_IMAGE:?}'
