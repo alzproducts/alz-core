@@ -7,6 +7,7 @@ namespace Tests\Unit\Application\Catalog\UseCases;
 use App\Application\Catalog\Results\ProductListEntryDTO;
 use App\Application\Catalog\Results\ProductListFragmentDTO;
 use App\Application\Catalog\UseCases\CheckProductListFragmentDriftUseCase;
+use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\ErrorReporterInterface;
@@ -30,6 +31,8 @@ final class CheckProductListFragmentDriftUseCaseTest extends TestCase
 
     private ProductListReaderInterface&MockInterface $reader;
 
+    private ProductListFragmentBodyRendererInterface&MockInterface $renderer;
+
     private ErrorReporterInterface&MockInterface $errorReporter;
 
     private CheckProductListFragmentDriftUseCase $useCase;
@@ -41,85 +44,100 @@ final class CheckProductListFragmentDriftUseCaseTest extends TestCase
 
         $this->store = Mockery::mock(ProductListFragmentStoreInterface::class);
         $this->reader = Mockery::mock(ProductListReaderInterface::class);
+        $this->renderer = Mockery::mock(ProductListFragmentBodyRendererInterface::class);
         $this->errorReporter = Mockery::mock(ErrorReporterInterface::class);
 
         $this->useCase = new CheckProductListFragmentDriftUseCase(
             $this->store,
             $this->reader,
+            $this->renderer,
             $this->errorReporter,
             Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing(),
         );
     }
 
     #[Test]
-    public function sample_rebuilds_each_shape_with_its_includes_and_pairs_fragments_by_product(): void
+    public function check_rebuilds_each_shape_with_its_includes_and_counts_the_paired_fragments(): void
     {
-        $plain = self::fragment('p1', 'none');
-        $stocked = self::fragment('p2', 'inventory,stock');
-        $orphan = self::fragment('p3', 'inventory,stock');
-        $this->store->expects('sample')->with(50)->andReturn([$plain, $stocked, $orphan]);
-
-        $plainEntry = self::entry('p1');
-        $stockedEntry = self::entry('p2');
-        $this->reader->expects('rebuild')->with(['p1'], [])->andReturn([$plainEntry]);
+        $this->store->expects('sample')->with(50)->andReturn([
+            self::fragment('p1', 'none'),
+            self::fragment('p2', 'inventory,stock'),
+            self::fragment('p3', 'inventory,stock'),
+        ]);
+        $this->reader->expects('rebuild')->with(['p1'], [])->andReturn([self::entry('p1')]);
         $this->reader->expects('rebuild')
             ->with(['p2', 'p3'], [ProductInclude::Inventory, ProductInclude::Stock])
-            ->andReturn([$stockedEntry]);
+            ->andReturn([self::entry('p2')]);
+        $this->renderer->allows('render')->andReturn('{"id":1}');
+        $this->store->expects('deleteOrphans')->andReturn(1);
 
-        $samples = $this->useCase->sample(50);
+        $result = $this->useCase->check(50);
 
-        self::assertCount(2, $samples);
-        self::assertSame($plain, $samples[0]->stored);
-        self::assertSame($plainEntry, $samples[0]->rebuilt);
-        self::assertSame($stocked, $samples[1]->stored);
-        self::assertSame($stockedEntry, $samples[1]->rebuilt);
+        self::assertSame(2, $result->checked);
+        self::assertSame([], $result->drifted);
+        self::assertSame(1, $result->orphansDeleted);
     }
 
     #[Test]
-    public function sample_rejects_a_shape_naming_an_unknown_include(): void
+    public function check_rejects_a_shape_naming_an_unknown_include(): void
     {
         $this->store->expects('sample')->andReturn([self::fragment('p1', 'stock,bogus')]);
         $this->reader->expects('rebuild')->never();
+        $this->store->expects('deleteOrphans')->never();
 
         $this->expectException(InvalidEnumValueException::class);
 
-        $this->useCase->sample(50);
+        $this->useCase->check(50);
     }
 
     #[Test]
-    public function record_drift_reports_each_fragment_and_deletes_them(): void
+    public function check_reports_and_deletes_a_fragment_whose_body_differs_under_a_matching_fingerprint(): void
     {
-        $this->errorReporter->expects('report')->with(
+        $drifted = self::fragment('p1', 'none');
+        $this->store->expects('sample')->andReturn([$drifted, self::fragment('p2', 'none')]);
+        $this->reader->expects('rebuild')->andReturn([self::entry('p1'), self::entry('p2')]);
+        $this->renderer->expects('render')
+            ->with(Mockery::on(static fn(ProductListEntryDTO $entry): bool => $entry->productId === 'p1'))
+            ->andReturn('{"id":2}');
+        $this->renderer->expects('render')
+            ->with(Mockery::on(static fn(ProductListEntryDTO $entry): bool => $entry->productId === 'p2'))
+            ->andReturn('{"id":1}');
+        $this->errorReporter->expects('report')->once()->with(
             Mockery::on(static fn(mixed $e): bool => $e instanceof ProductListFragmentDriftException && $e->productId === 'p1' && $e->shape === 'none'),
             ['product_id' => 'p1', 'shape' => 'none'],
         );
-        $this->errorReporter->expects('report')->with(
-            Mockery::on(static fn(mixed $e): bool => $e instanceof ProductListFragmentDriftException && $e->productId === 'p2' && $e->shape === 'stock'),
-            ['product_id' => 'p2', 'shape' => 'stock'],
-        );
-        $this->store->expects('deleteMany')->with([
-            ['productId' => 'p1', 'shape' => 'none'],
-            ['productId' => 'p2', 'shape' => 'stock'],
-        ]);
+        $this->store->expects('deleteMany')->once()->with([['productId' => 'p1', 'shape' => 'none']]);
+        $this->store->expects('deleteOrphans')->andReturn(0);
 
-        $this->useCase->recordDrift([self::fragment('p1', 'none'), self::fragment('p2', 'stock')]);
+        $result = $this->useCase->check(50);
+
+        self::assertSame([$drifted], $result->drifted);
+        self::assertSame(2, $result->checked);
     }
 
     #[Test]
-    public function record_drift_with_nothing_drifted_reports_and_deletes_nothing(): void
+    public function check_ignores_a_fragment_whose_fingerprint_changed(): void
     {
+        $this->store->expects('sample')->andReturn([new ProductListFragmentDTO('p1', 'none', 'old-fingerprint', '{"id":9}')]);
+        $this->reader->expects('rebuild')->andReturn([self::entry('p1')]);
+        $this->renderer->expects('render')->never();
         $this->errorReporter->expects('report')->never();
         $this->store->expects('deleteMany')->never();
+        $this->store->expects('deleteOrphans')->andReturn(0);
 
-        $this->useCase->recordDrift([]);
+        self::assertSame([], $this->useCase->check(50)->drifted);
     }
 
     #[Test]
-    public function delete_orphans_returns_the_store_count(): void
+    public function check_returns_the_orphan_count_from_the_store(): void
     {
+        $this->store->expects('sample')->andReturn([]);
         $this->store->expects('deleteOrphans')->andReturn(3);
 
-        self::assertSame(3, $this->useCase->deleteOrphans());
+        $result = $this->useCase->check(50);
+
+        self::assertSame(3, $result->orphansDeleted);
+        self::assertSame(0, $result->checked);
     }
 
     private static function fragment(string $productId, string $shape): ProductListFragmentDTO

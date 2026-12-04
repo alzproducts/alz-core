@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Console\Commands;
 
 use App\Application\Catalog\Results\ProductListFragmentDTO;
+use App\Application\Catalog\UseCases\CheckProductListFragmentDriftUseCase;
+use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\ErrorReporterInterface;
 use App\Domain\Catalog\Product\Exceptions\ProductListFragmentDriftException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Presentation\Console\Commands\CheckProductListFragmentDriftCommand;
+use App\Presentation\Http\Api\Responses\ProductListFragmentBodyFactory;
 use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
 use Override;
@@ -72,6 +76,45 @@ final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnes
         self::assertFalse($this->fragmentExists($tampered), 'The drifted fragment must be deleted');
         self::assertFalse($this->fragmentExists(self::orphanId()), 'The orphaned fragment must be deleted');
         self::assertTrue($this->fragmentExists($untouched), 'A fragment matching its rebuild must be kept');
+    }
+
+    #[Test]
+    public function reports_no_drift_and_keeps_untouched_fragments(): void
+    {
+        $this->warm(0);
+        self::assertNotNull($this->fragmentFingerprint(1), 'Listing must store the second product fragment');
+        $first = $this->productUuid(0);
+        $second = $this->productUuid(1);
+        $this->pinSampleTo([$first, $second]);
+
+        $this->mock(ErrorReporterInterface::class, static function (MockInterface $mock): void {
+            $mock->expects('report')->never();
+        });
+
+        $this->artisan('catalog:check-list-fragment-drift')
+            ->expectsOutputToContain('Checked 2 fragments: 0 drifted,')
+            ->assertSuccessful();
+
+        self::assertTrue($this->fragmentExists($first), 'A fragment matching its rebuild must be kept');
+        self::assertTrue($this->fragmentExists($second), 'A fragment matching its rebuild must be kept');
+    }
+
+    #[Test]
+    public function fails_with_the_error_when_the_check_throws(): void
+    {
+        $this->mock(CheckProductListFragmentDriftUseCase::class, static function (MockInterface $mock): void {
+            $mock->expects('check')->with(50)->andThrow(new DatabaseOperationFailedException('sample', 'connection lost'));
+        });
+
+        $this->artisan('catalog:check-list-fragment-drift')
+            ->expectsOutputToContain('Product list fragment drift check failed: Database operation failed')
+            ->assertFailed();
+    }
+
+    #[Test]
+    public function the_container_resolves_the_renderer_contract_to_the_presentation_implementation(): void
+    {
+        self::assertInstanceOf(ProductListFragmentBodyFactory::class, $this->app->make(ProductListFragmentBodyRendererInterface::class));
     }
 
     #[Override]

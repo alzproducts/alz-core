@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Application\Linnworks\UseCases;
+namespace App\Application\Linnworks\Results;
 
 use App\Application\Results\SaveManyResult;
 use App\Application\Results\SyncResult;
