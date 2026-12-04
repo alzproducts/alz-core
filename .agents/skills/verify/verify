@@ -493,11 +493,13 @@ start_stack() { dc up -d --wait --wait-timeout 900 app worker >"$EVIDENCE/logs/c
 
 # log_failed_start <service>...: container states and those services' output, into compose-up.log.
 log_failed_start() {
+    local svc
     {
         echo '--- ps'
         dc ps -a
         echo '--- seed'
-        dc logs --no-color "$@"
+        # intentional: one call per service; a base run reuses the head run's compose.yaml, which may predate a service.
+        for svc in "$@"; do dc logs --no-color "$svc" || true; done
     } >>"$EVIDENCE/logs/compose-up.log" 2>&1 || true
 }
 
