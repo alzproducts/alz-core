@@ -12,52 +12,15 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversNothing]
-final class OrderLineProfitsViewTest extends TestCase
+final class OrderLineCostsViewTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private const string VIEW = 'catalog.order_line_profits';
-
-    private const string FREE_STANDARD = 'Free Standard (2-3 Working Days)';
+    private const string VIEW = 'catalog.order_line_costs';
 
     private int $nextShopwiredExternalId = 2_130_000_000;
 
     private int $nextNumOrderId = 920_000_000;
-
-    #[Test]
-    public function the_absorbed_delivery_estimate_splits_by_line_total(): void
-    {
-        $this->standardDeliveryCosts('3.50');
-        [, $lines] = $this->order([
-            ['sku' => 'A', 'total' => '30.000000'],
-            ['sku' => 'B', 'total' => '10.000000'],
-        ], ['shipping_total_net' => '0.000000', 'shipping_method' => self::FREE_STANDARD]);
-
-        $this->assertSame('2.6250', $this->value($lines['A'], 'round(absorbed_delivery_estimate, 4)'));
-        $this->assertSame('0.8750', $this->value($lines['B'], 'round(absorbed_delivery_estimate, 4)'));
-    }
-
-    #[Test]
-    public function the_absorbed_delivery_estimate_splits_by_quantity_when_the_totals_are_zero(): void
-    {
-        $this->standardDeliveryCosts('3.50');
-        [, $lines] = $this->order([
-            ['sku' => 'A', 'total' => '0.000000', 'quantity' => 1],
-            ['sku' => 'B', 'total' => '0.000000', 'quantity' => 3],
-        ], ['shipping_total_net' => '0.000000', 'shipping_method' => self::FREE_STANDARD]);
-
-        $this->assertSame('0.8750', $this->value($lines['A'], 'round(absorbed_delivery_estimate, 4)'));
-        $this->assertSame('2.6250', $this->value($lines['B'], 'round(absorbed_delivery_estimate, 4)'));
-    }
-
-    #[Test]
-    public function the_payment_type_is_the_orders(): void
-    {
-        [$order, $lines] = $this->order([['sku' => 'A']], ['payment_method_raw' => 'Admin Order']);
-
-        $this->assertSame('ACCOUNT', DB::table('catalog.orders_view')->where('external_id', $order)->value('payment_type'));
-        $this->assertSame('ACCOUNT', $this->value($lines['A'], 'payment_type'));
-    }
 
     #[Test]
     public function a_linnworks_despatch_cost_outranks_the_default_supplier_cost(): void
@@ -85,14 +48,6 @@ final class OrderLineProfitsViewTest extends TestCase
 
         $this->assertSame(1, $this->rowCount($lines['A']));
         $this->assertSame([null, null], $this->cost($lines['A']));
-    }
-
-    #[Test]
-    public function a_cancelled_order_gives_no_rows(): void
-    {
-        [, $lines] = $this->order([['sku' => 'A']], ['lifecycle_status' => 'cancelled']);
-
-        $this->assertSame(0, $this->rowCount($lines['A']));
     }
 
     #[Test]
@@ -128,6 +83,25 @@ final class OrderLineProfitsViewTest extends TestCase
     }
 
     #[Test]
+    public function the_view_carries_exactly_the_line_id_unit_cost_and_cost_source(): void
+    {
+        $this->assertSame(['shopwired_order_line_id', 'unit_cost', 'cost_source'], $this->viewColumns());
+    }
+
+    #[Test]
+    public function every_line_keeps_its_row_whatever_its_order_or_sku(): void
+    {
+        [, $cancelled] = $this->order([['sku' => 'A']], ['lifecycle_status' => 'cancelled']);
+        [, $refunded] = $this->order([['sku' => 'A']], ['lifecycle_status' => 'refunded']);
+        [, $adhoc] = $this->order([['sku' => '100324'], ['sku' => '1005688']]);
+
+        $this->assertSame(1, $this->rowCount($cancelled['A']));
+        $this->assertSame(1, $this->rowCount($refunded['A']));
+        $this->assertSame(1, $this->rowCount($adhoc['100324']));
+        $this->assertSame(1, $this->rowCount($adhoc['1005688']));
+    }
+
+    #[Test]
     public function the_linked_stock_items_supplier_cost_outranks_the_skus_stock_item(): void
     {
         [$order, $lines] = $this->order([['sku' => 'A']]);
@@ -157,34 +131,6 @@ final class OrderLineProfitsViewTest extends TestCase
     }
 
     #[Test]
-    public function a_refunded_despatched_order_gives_no_rows(): void
-    {
-        [$order, $lines] = $this->order([['sku' => 'A']], ['lifecycle_status' => 'refunded']);
-        $this->despatched($order, 'A', '4.0000');
-
-        $this->assertSame(0, $this->rowCount($lines['A']));
-    }
-
-    #[Test]
-    public function a_part_refunded_order_keeps_its_rows(): void
-    {
-        [, $lines] = $this->order([['sku' => 'A'], ['sku' => 'B']], ['lifecycle_status' => 'part_refunded']);
-
-        $this->assertSame(1, $this->rowCount($lines['A']));
-        $this->assertSame(1, $this->rowCount($lines['B']));
-    }
-
-    #[Test]
-    public function adhoc_shipping_charge_lines_give_no_rows(): void
-    {
-        [, $lines] = $this->order([['sku' => '100324'], ['sku' => '1005688'], ['sku' => 'A']]);
-
-        $this->assertSame(0, $this->rowCount($lines['100324']));
-        $this->assertSame(0, $this->rowCount($lines['1005688']));
-        $this->assertSame(1, $this->rowCount($lines['A']));
-    }
-
-    #[Test]
     public function an_unlinked_sku_carried_by_two_stock_items_is_not_costed(): void
     {
         [, $lines] = $this->order([['sku' => 'A']]);
@@ -192,32 +138,6 @@ final class OrderLineProfitsViewTest extends TestCase
         $this->supplier($this->stockItem('A'), '7.0000');
 
         $this->assertSame([null, null], $this->cost($lines['A']));
-    }
-
-    #[Test]
-    public function a_row_carries_the_lines_sales_and_the_orders_identity_and_placed_at(): void
-    {
-        [$order, $lines] = $this->order(
-            [['sku' => 'A', 'quantity' => 2, 'total' => '30.000000']],
-            ['order_placed_at' => '2026-11-01 23:30:00+00'],
-        );
-
-        $row = DB::selectOne(
-            'SELECT sku, order_external_id, quantity, net_sales::text AS net_sales, '
-            . "placed_at = '2026-11-01 23:30:00+00'::timestamptz AS placed_matches, "
-            . 'placed_at = (SELECT placed_at FROM catalog.orders_view WHERE external_id = ?) AS placed_unchanged FROM '
-            . self::VIEW . ' WHERE shopwired_order_line_id = ?',
-            [$order, $lines['A']],
-        );
-        $this->assertNotNull($row);
-
-        /** @var object{sku: string, order_external_id: int, quantity: int, net_sales: string, placed_matches: bool, placed_unchanged: bool} $row */
-        $this->assertSame('A', $row->sku);
-        $this->assertSame($order, $row->order_external_id);
-        $this->assertSame(2, $row->quantity);
-        $this->assertSame('30.000000', $row->net_sales);
-        $this->assertTrue($row->placed_matches);
-        $this->assertTrue($row->placed_unchanged);
     }
 
     #[Test]
@@ -265,18 +185,6 @@ final class OrderLineProfitsViewTest extends TestCase
         return [$row->unit_cost, $row->cost_source];
     }
 
-    private function value(string $lineId, string $expression): mixed
-    {
-        $row = DB::selectOne(
-            'SELECT (' . $expression . ')::text AS value FROM ' . self::VIEW . ' WHERE shopwired_order_line_id = ?',
-            [$lineId],
-        );
-        $this->assertNotNull($row);
-
-        /** @var object{value: mixed} $row */
-        return $row->value;
-    }
-
     private function rowCount(string $lineId): int
     {
         return DB::table(self::VIEW)->where('shopwired_order_line_id', $lineId)->count();
@@ -288,15 +196,10 @@ final class OrderLineProfitsViewTest extends TestCase
         /** @var list<string> */
         return DB::table('information_schema.columns')
             ->where('table_schema', 'catalog')
-            ->where('table_name', 'order_line_profits')
+            ->where('table_name', 'order_line_costs')
             ->orderBy('ordinal_position')
             ->pluck('column_name')
             ->all();
-    }
-
-    private function standardDeliveryCosts(string $cost): void
-    {
-        DB::table('catalog.free_delivery_shipping_costs')->where('delivery_type', 'Standard')->update(['cost' => $cost]);
     }
 
     /**
