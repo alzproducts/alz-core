@@ -6,7 +6,7 @@ namespace Tests\Feature\Infrastructure\Linnworks;
 
 use App\Infrastructure\Linnworks\LinnworksSessionManager;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -26,7 +26,7 @@ final class LinnworksSessionManagerAuthUrlTest extends TestCase
             'linnworks.application_secret' => 'verify-placeholder',
             'linnworks.installation_token' => 'verify-placeholder',
         ]);
-        Cache::flush();
+        $this->app->make(LinnworksSessionManager::class)->invalidate();
         $this->app->forgetInstance(LinnworksSessionManager::class);
         Http::fake(['*' => Http::response(['Token' => 'token', 'Server' => 'http://linnworks-fake:8080', 'TTL' => 3600])]);
     }
@@ -44,6 +44,10 @@ final class LinnworksSessionManagerAuthUrlTest extends TestCase
     #[Test]
     public function an_unset_auth_url_sends_the_auth_post_to_production(): void
     {
+        $linnworks = Config::array('linnworks');
+        unset($linnworks['auth_url']);
+        \config(['linnworks' => $linnworks]);
+
         $this->app->make(LinnworksSessionManager::class)->getSession();
 
         $this->assertAuthPostSentTo('https://api.linnworks.net/api/Auth/AuthorizeByApplication');

@@ -413,7 +413,7 @@ function itemsByIds(array $fields): array
         $item = $created[\mb_strtolower($id)] ?? null;
 
         if ($item !== null) {
-            $items[] = stockItem(['stock_item_id' => text($item, 'StockItemId'), 'item_number' => text($item, 'ItemNumber'), 'item_title' => text($item, 'ItemTitle'), 'category_id' => optText($item, 'CategoryId'), 'purchase_price' => optDecimal($item, 'PurchasePrice'), 'retail_price' => optDecimal($item, 'RetailPrice')], [], []);
+            $items[] = stockItem(['stock_item_id' => text($item, 'StockItemId'), 'item_number' => text($item, 'ItemNumber'), 'item_title' => text($item, 'ItemTitle'), 'category_id' => optText($item, 'CategoryId'), 'purchase_price' => optDecimal($item, 'PurchasePrice'), 'retail_price' => optDecimal($item, 'RetailPrice'), 'tax_rate' => optDecimal($item, 'TaxRate'), 'barcode' => optText($item, 'BarcodeNumber')], [], []);
         }
     }
 
