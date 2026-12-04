@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Catalog\UseCases;
+
+use App\Application\Catalog\Queries\ProductProfitReportQueryParams;
+use App\Application\Catalog\Results\ProductProfitReportResult;
+use App\Application\Contracts\Catalog\ProductProfitReportQueryRepositoryInterface;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use Psr\Log\LoggerInterface;
+
+final readonly class GetProductProfitReportUseCase
+{
+    public function __construct(
+        private ProductProfitReportQueryRepositoryInterface $reports,
+        private LoggerInterface $logger,
+    ) {}
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function execute(ProductProfitReportQueryParams $params): ProductProfitReportResult
+    {
+        $this->logger->info('Building product profit report', [
+            'from' => $params->placedOn->from->format('Y-m-d'),
+            'to' => $params->placedOn->to->format('Y-m-d'),
+            'payment_type' => $params->paymentType->value,
+            'sku_count' => \count($params->skus),
+            'page' => $params->pagination->page,
+            'per_page' => $params->pagination->perPage,
+        ]);
+
+        $result = $this->reports->report($params);
+
+        $this->logger->info('Built product profit report', [
+            'total' => $result->rows->total,
+            'returned' => \count($result->rows->items),
+        ]);
+
+        return $result;
+    }
+}

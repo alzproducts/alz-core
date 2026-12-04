@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Presentation\Http\Api\Controllers;
+
+use App\Application\Catalog\UseCases\GetProductProfitReportUseCase;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\ValidationFailedException;
+use App\Presentation\Http\Api\DTOs\ProductProfitReportRequestDTO;
+use App\Presentation\Http\Api\Resources\ProductProfitReportRowResource;
+use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
+use Illuminate\Http\Resources\Json\ResourceCollection;
+
+/**
+ * @throws DatabaseOperationFailedException
+ * @throws DuplicateRecordException
+ * @throws ExternalServiceUnavailableException
+ * @throws ValidationFailedException
+ */
+final readonly class ProductProfitReportController
+{
+    use BuildsPaginatedResponseTrait;
+
+    public function __construct(
+        private GetProductProfitReportUseCase $getReport,
+    ) {}
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws ValidationFailedException
+     */
+    public function __invoke(ProductProfitReportRequestDTO $data): ResourceCollection
+    {
+        $report = $this->getReport->execute($data->toQuery());
+        $totals = $report->totals;
+
+        return $this->paginatedResponse($report->rows, ProductProfitReportRowResource::class)->additional([
+            'totals' => [
+                'orders' => $totals->orders,
+                'units' => $totals->units,
+                'net_sales' => $totals->netSales,
+                'cost' => $totals->cost,
+                'absorbed_delivery_estimate' => $totals->absorbedDeliveryEstimate,
+                'profit' => $totals->profit,
+                'margin_pct' => $totals->marginPct,
+                'lines_without_cost' => $totals->linesWithoutCost,
+            ],
+        ]);
+    }
+}
