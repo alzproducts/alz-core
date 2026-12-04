@@ -16,27 +16,22 @@ Extension swoole is not installed
 
 **Solutions**:
 
-**Local Development (Sail)**:
+**Local development (native PHP)**:
 1. Verify `ext-swoole` is in `composer.json`:
    ```json
    "require": {
        "ext-swoole": "*"
    }
    ```
-2. Restart Sail containers:
+2. Verify the host PHP loads Swoole (the [local setup prerequisites](../guides/local-setup.md#prerequisites)):
    ```bash
-   ./vendor/bin/sail down
-   ./vendor/bin/sail up -d
+   php -m | grep swoole
    ```
-3. Verify Swoole is loaded:
-   ```bash
-   ./vendor/bin/sail exec laravel.test php -m | grep swoole
-   ```
+3. The dev stack (`bin/stack up`) and the verify skill build their own images with Swoole, so neither needs it on the host. Rebuild the stack's images with `bin/stack down --images`, then `bin/stack up`.
 
 **Production (Railway)**:
-- Railway Nixpacks auto-detects `ext-swoole` in `composer.json` and installs it during build
-- Check build logs for: `Installing PHP extensions: swoole`
-- If missing, ensure `ext-swoole` is in the `require` section (not `require-dev`)
+- The `Dockerfile` compiles Swoole from PECL ([Docker Production Deployment](docker-production-deployment.md))
+- If missing, check the build log and ensure `ext-swoole` is in the `require` section (not `require-dev`)
 
 ---
 
@@ -51,26 +46,23 @@ Extension swoole is not installed
 
 **Solutions**:
 
-**Option 1: Use watch mode** (recommended for development)
+**Option 1: Use the dev stack** (recommended for development)
 ```bash
-./vendor/bin/sail artisan octane:start --watch
+bin/stack up
 ```
-Automatically reloads workers when files change.
+The stack's app mounts the checkout and runs `octane:start --watch`, so workers reload when files change. `bin/stack logs` follows its log.
 
-**Option 2: Manual reload**
+**Option 2: Restart the stack**
 ```bash
-./vendor/bin/sail artisan octane:reload
+bin/stack down
+bin/stack up
 ```
+`bin/stack down` removes the stack's volumes, so an unpaired worktree's database comes back empty and reseeded: any rows added to reproduce an issue are lost.
 
-**Option 3: Restart server**
-```bash
-# Stop: Ctrl+C in terminal where Octane is running
-# Start:
-./vendor/bin/sail artisan octane:start
-```
+**Option 3: Verify a commit**: the verify skill (`.agents/skills/verify/SKILL.md`) builds its run from `git archive HEAD`, so commit first and run `verify down --evidence <dir>`, then `verify up --evidence <new dir>` (a fresh evidence dir), to pick up a change.
 
 **What NOT to do**:
-- ❌ Don't restart Sail containers for code changes
+- ❌ Don't rebuild the stack's images (`bin/stack down --images`) for code changes
 - ❌ Don't clear cache (Octane already handles this)
 
 ---
@@ -184,9 +176,10 @@ OCTANE_WORKERS=2          # Down from 4
 OCTANE_TASK_WORKERS=2     # Down from 6
 ```
 
-**3. Monitor worker memory**:
+**3. Monitor worker memory** in a verify run (`.agents/skills/verify/SKILL.md`), which runs the production image. The run loads the main checkout's `.env`, not the worktree's, so pass the settings under test as overrides:
 ```bash
-./vendor/bin/sail artisan octane:status
+.agents/skills/verify/verify up --evidence <dir> --env-override OCTANE_WORKERS=2 --env-override OCTANE_TASK_WORKERS=2
+.agents/skills/verify/verify exec --evidence <dir> -- ps aux
 ```
 
 **4. Check for memory leaks**:
@@ -218,19 +211,19 @@ OCTANE_TASK_WORKERS=2     # Down from 6
 
 **Diagnosis**:
 
-**1. Check worker count**:
+**1. Check worker count** in a verify run:
 ```bash
-./vendor/bin/sail artisan octane:status
+.agents/skills/verify/verify exec --evidence <dir> -- ps aux
 ```
-Should show configured number of workers running.
+Should show the configured number of Swoole workers.
 
 **2. Verify worker reuse**:
 Check logs for frequent worker restarts (indicates max_request too low).
 
-**3. Profile with Telescope**:
+**3. Profile with Telescope**, when it is enabled:
 ```bash
-./vendor/bin/sail artisan octane:start
-# Visit: http://localhost:8000/telescope
+bin/stack up
+# Visit: http://127.0.0.1:<port>/telescope (bin/stack port prints the port)
 ```
 Look for:
 - Database query counts (N+1 queries)
@@ -258,11 +251,10 @@ dispatch(new ProcessSlowApi());
 
 **Solutions**:
 
-**1. Run tests without Octane server**:
+**1. Run tests outside the Octane server**: `make test` runs Pest on the host, never through Octane. To run a test file against a migrated, seeded stack, use the verify skill's `test` verb:
 ```bash
-# Stop Octane server (Ctrl+C)
-# Run tests
 make test
+.agents/skills/verify/verify test --evidence <dir> tests/Feature/<path>Test.php
 ```
 
 **2. Use RefreshDatabase trait**:
@@ -338,10 +330,10 @@ Route::get('/up', function () {
 });
 ```
 
-**2. Test locally**:
+**2. Test locally** on the production image, through the verify skill: its `up` waits for `/up` to answer healthy.
 ```bash
-./vendor/bin/sail artisan octane:start
-curl http://localhost:8000/up
+.agents/skills/verify/verify up --evidence <dir>
+.agents/skills/verify/verify http --evidence <dir> GET /up
 ```
 
 **3. Check Octane binding**:
@@ -360,34 +352,25 @@ php artisan octane:start --server=swoole --host=0.0.0.0 --port=${PORT:-8000}
 
 ### Q: Should I use Octane for development?
 
-**A**: Use `--watch` mode for best experience:
+**A**: Yes: `bin/stack up` runs Octane with `--watch`, plus a Horizon worker, Redis and the checkout's database, so development matches production's runtime.
 ```bash
-./vendor/bin/sail artisan octane:start --watch
+bin/stack up
 ```
-
-Alternatively, use `php artisan serve` for development and Octane only for production.
 
 ---
 
 ### Q: How do I debug issues in Octane?
 
 **A**:
-1. **Use Telescope**: http://localhost:8000/telescope
-2. **Check worker status**: `octane:status`
-3. **Review logs**: `./vendor/bin/sail logs -f`
-4. **Add debug output**: Use `logger()->info()` (appears in logs)
+1. **Use Telescope**, when it is enabled: `http://127.0.0.1:<port>/telescope` (`bin/stack port`)
+2. **Review logs**: `bin/stack logs` (the app) or `bin/stack logs worker`
+3. **Add debug output**: Use `logger()->info()` (appears in logs)
 
 ---
 
 ### Q: Can I use XDebug with Octane?
 
-**A**: Yes, but with caveats:
-```bash
-# Disable Swoole coroutines for debugging
-SWOOLE_USE_SHORTNAME=Off ./vendor/bin/sail artisan octane:start
-```
-
-For better debugging experience, use `php artisan serve` during debugging sessions.
+**A**: Not in the dev stack: its image has no XDebug. Reproduce the issue in a Pest test and step through that on the host with XDebug instead.
 
 ---
 
@@ -395,8 +378,8 @@ For better debugging experience, use `php artisan serve` during debugging sessio
 
 **A**:
 ```bash
-# SSH into Railway container
-railway run bash
+# SSH into the Railway container (railway run runs locally, not on Railway)
+railway ssh
 
 # Check worker status
 php artisan octane:status
@@ -412,20 +395,17 @@ ps aux | grep swoole
 ### Useful Commands
 
 ```bash
-# Start Octane (development with auto-reload)
-./vendor/bin/sail artisan octane:start --watch
+# Start the dev stack (Octane with auto-reload, Horizon, Redis, database)
+bin/stack up
+
+# Follow the app's log
+bin/stack logs
+
+# Stop the dev stack (keeps the built images)
+bin/stack down
 
 # Start Octane (production)
 php artisan octane:start --server=swoole --host=0.0.0.0 --port=8000
-
-# Reload workers (after code changes)
-./vendor/bin/sail artisan octane:reload
-
-# Check worker status
-./vendor/bin/sail artisan octane:status
-
-# Stop Octane
-./vendor/bin/sail artisan octane:stop
 ```
 
 ### Configuration Files

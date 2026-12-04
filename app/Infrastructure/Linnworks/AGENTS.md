@@ -32,7 +32,7 @@ $client = app(InventoryClientInterface::class);
 
 **Linnworks docs are often wrong.** The legacy `alz-connect` project has working implementations.
 
-**Legacy location:** `/Users/tom/code/alz-connect/legacy/src/`
+**Legacy location:** `legacy/src/` in a local checkout of the `alz-connect` repo
 - `Alz/ProductsA.php` - Stock/inventory endpoints
 - `Linnworks/LinnFactory.php` - HTTP transport
 

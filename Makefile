@@ -221,7 +221,7 @@ test-docker: ## Run the tests that need a Docker daemon (verify's bench helpers 
 	@echo "$(MODE)"
 	$(EXEC) vendor/bin/pest --group=docker --no-coverage $(TEST_ARGS)
 
-test-integration: ## Run integration tests only (needs local Supabase DB seeded by make db-reset-full; excludes real-Slack and QuickBooks sandbox tests)
+test-integration: ## Run integration tests only (needs this checkout's database seeded by make db-reset-full; excludes real-Slack and QuickBooks sandbox tests)
 	@echo "$(MODE)"
 	$(DB_RUN) $(EXEC) vendor/bin/pest --parallel --group=integration --exclude-group=slack --exclude-group=quickbooks-sandbox
 
@@ -229,7 +229,7 @@ test-quickbooks-sandbox: ## Run the QuickBooks sandbox tests against the realm i
 	@echo "$(MODE)"
 	$(DB_RUN) $(EXEC) vendor/bin/pest --configuration=phpunit-quickbooks-sandbox.xml --group=quickbooks-sandbox --no-coverage $(TEST_ARGS)
 
-test-seed-command: ## Run the dev:seed-fake command tests (serial; needs local Supabase DB, writes inside a rolled-back transaction)
+test-seed-command: ## Run the dev:seed-fake command tests (serial; needs this checkout's database, writes inside a rolled-back transaction)
 	@echo "$(MODE)"
 	$(DB_RUN) $(EXEC) vendor/bin/pest --group=seed-command --no-coverage
 
@@ -319,7 +319,7 @@ migrate: ## Run database migrations
 
 # intentional: never calls supabase-start, which calls this target on a stopped stack (COR-253 Pitfall 2).
 # intentional: a worktree recreates only its own compose Postgres, never db:wipe, which leaves the shopwired schemas (database/AGENTS.md).
-db-reset-full: ## Full database reset (Supabase auth + Laravel migrations + synthetic seed); supabase-start also runs it on a stopped stack
+db-reset-full: ## Full reset of this checkout's database (auth + Laravel migrations + synthetic seed; worktree: its own or paired one); supabase-start also runs it on a stopped stack
 	@echo "$(YELLOW)=== FULL DATABASE RESET ===$(NC)"
 	@echo "$(YELLOW)This resets Supabase auth tables AND re-runs Laravel migrations + the synthetic seed.$(NC)"
 	@echo ""
