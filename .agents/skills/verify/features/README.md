@@ -5,7 +5,7 @@ The maintained source for verifying alz-core's HTTP API. Read this index, then u
 ## Baseline preconditions
 
 - A run brought up with `.agents/skills/verify/verify up` from the worktree under test; `doctor` exits 0 on its evidence dir.
-- Data comes only from `dev:seed-fake` (see `SeedFakeDataCommand`).
+- Data comes only from `dev:seed-fake` (see `SeedFakeDataCommand`), plus, in an own-Postgres run, the stack's `auth.users` row for each bypass persona ([`SKILL.md`](../SKILL.md) §Workflow, step 3).
 
 ## Driving conventions
 

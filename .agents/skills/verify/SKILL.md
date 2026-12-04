@@ -70,6 +70,7 @@ Exit codes: 0 ok; 1 check failed (doctor, residue, journey, test, `http` status 
    ```
    - **Requests and reads:**
      - `http` picks its persona by `SUPABASE_LOCAL_TEST_EMAIL`, filled with `dev@alzadmin.test` (admin, approved) when the env file leaves it blank; `/api/user` returns the env file's `EMAIL_PRIMARY` as the email. The bypass secret stays inside the container.
+     - An own-Postgres run, base runs included, holds an `auth.users` row per persona: `00000000-0000-0000-0000-000000000001` (`dev@alzadmin.test`) and `00000000-0000-0000-0000-000000000002` (`default-guest@alzadmin.test`).
      - `http` prints `status=<code>` and the body.
      - `db` runs in a read-only transaction, so a write exits non-zero.
      - Run artisan commands through `exec -- php artisan <command> --no-interaction`.
@@ -127,10 +128,11 @@ For a dependent that boots alz-core beside its own local Supabase, so both share
   --supabase-db-url postgresql://postgres:<password>@127.0.0.1:<db port>/postgres
 ```
 
-`up` starts no Postgres, no `auth-migrate` and no `realtime-migrate`. A `relay` container forwards the caller's two ports, and `up` migrates and seeds the caller's Postgres.
+`up` starts no Postgres, no `auth-migrate`, no `realtime-migrate` and no `personas`, so it writes no persona users. A `relay` container forwards the caller's two ports, and `up` migrates and seeds the caller's Postgres.
 
 **The caller provides:**
 - A running Supabase with its own migrations applied and its users created before `up`.
+- When its journeys write a persona's user id: `auth.users` rows with ids `00000000-0000-0000-0000-000000000001` and `00000000-0000-0000-0000-000000000002`, from its own seed, each with an email of its choosing and `first_name` and `last_name` in `raw_user_meta_data` (the signup trigger copies `first_name` into `public.profiles`, where it is `NOT NULL`). Nothing in alz-core checks for these rows.
 - A Postgres without alz-core's seed. A second `up` on the same Postgres exits 1 naming `logs/seed/seed.log` and leaves the seeded rows as they were. `down` never removes rows from the caller's Postgres.
 - aal2 tokens for its own requests to `base_url`: `GET /api/user` with an aal1 token returns 403 "MFA verification required.".
 
@@ -158,7 +160,7 @@ Both probes connect to `127.0.0.1` whichever spelling was passed. After the buil
 | `db` | Read-only `psql` in the relay, against the caller's Postgres |
 | `test` | Exits 69 |
 | `baseline`, `parity` | Exit 69 |
-| `exec`, `logs` | Exit 69 for `pgsql`, `auth-migrate` and `realtime-migrate`; accept `relay` |
+| `exec`, `logs` | Exit 69 for `pgsql`, `auth-migrate`, `realtime-migrate` and `personas`; accept `relay` |
 | `down` | Removes this run's own resources only; the caller's Supabase keeps running |
 
 Every verb that needs the app running also needs the relay running, and exits 75 naming it when it is gone. `http` keeps the X-Local-Bypass persona.
