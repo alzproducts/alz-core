@@ -92,12 +92,16 @@ A ShopWired order edit that creates a new order with a new `external_id` and the
 A Linnworks record pairing a parent order with a child order under a link type: `ORDER MERGE` (parent is the merged order), `SPLIT`, `Order item resend` or `Order item exchange` (parent is the original order in the last three).
 _Avoid_: "linked order", which is a **ShopWired order link**, not a relation between two Linnworks orders.
 
+**Resend or exchange row**:
+A Linnworks return record, typed resend or exchange, that names the new order the resend or exchange created.
+_Avoid_: "return" alone, which covers plain returns that create no order.
+
 **ShopWired order link**:
-The pairing of a surviving ShopWired order with a **related Linnworks order**, labelled with how they relate (`direct`, `split`, `merge_source`, `merged`, `resend`, `exchange`) and its relation depth from the order the sale created.
+The pairing of a surviving ShopWired order with a **related Linnworks order**, labelled with how they relate (`direct`, `split`, `merge_source`, `merged`, `resend`, `exchange`, or `unclassified` when Linnworks' records give no class or conflicting ones) and its relation depth from the order the sale created.
 _Avoid_: "source order", which suggests the original order a **major edit** cancelled.
 
 **Related Linnworks order**:
-A Linnworks order reached from a ShopWired order by reference or through **Linnworks order relations**, not proven to hold any of that ShopWired order's lines.
+A Linnworks order reached from a ShopWired order by reference, through **Linnworks order relations**, or through **resend or exchange rows**, not proven to hold any of that ShopWired order's lines.
 _Avoid_: "the order's Linnworks orders" or "orders holding its items", which claim line ownership the link does not prove.
 
 **Actioned refund**:
