@@ -6,7 +6,6 @@ namespace Tests\Feature\Infrastructure\Catalog;
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SeedsRelatedLinnworksOrders;
@@ -96,9 +95,9 @@ final class OrderLineCostsBetweenTest extends TestCase
                 [$original, $target] = $this->decisionTableFixture($row, $externalId, $externalId - 2_095_000_000, $placedAt, '2025-01-15 10:00:00+00');
                 $sku = 'C' . $externalId;
                 $this->line($externalId, $sku, $inRange);
-                $this->item($original, $sku, '2.5000');
+                $this->linnworksItem($original, $sku, '2.5000');
                 if ($target !== $original) {
-                    $this->item($target, $sku, '4.0000', 3);
+                    $this->linnworksItem($target, $sku, '4.0000', 3);
                 }
             }
         }
@@ -114,67 +113,23 @@ final class OrderLineCostsBetweenTest extends TestCase
         $this->line(2_100_003_901, 'X901', true);
         $this->shopwiredOrder(2_100_003_902, 5_103_901, placedAt: '2026-11-15 10:00:00+00');
         $this->line(2_100_003_902, 'X901', false);
-        $this->item($this->linnworksOrder('2100003902', 'A5103901'), 'X901', '1.2500');
+        $this->linnworksItem($this->linnworksOrder('2100003902', 'A5103901'), 'X901', '1.2500');
 
         $this->shopwiredOrder(2_100_003_903, 5_103_903, 'cancelled', '2026-09-15 10:00:00+00');
         $this->line(2_100_003_903, 'X903', false);
         $this->shopwiredOrder(2_100_003_904, 5_103_903, placedAt: '2026-10-15 10:00:00+00');
         $this->line(2_100_003_904, 'X903', true);
-        $this->item($this->linnworksOrder('2100003904', 'A5103903'), 'X903', '1.7500');
+        $this->linnworksItem($this->linnworksOrder('2100003904', 'A5103903'), 'X903', '1.7500');
     }
 
     private function line(int $externalId, string $sku, bool $inRange): void
     {
-        $lineId = (string) Str::uuid();
-        DB::table('shopwired.order_products')->insert([
-            'id' => $lineId,
-            'order_id' => DB::table('shopwired.orders')->where('external_id', $externalId)->value('id'),
-            'order_external_id' => $externalId,
-            'external_id' => 1,
-            'title' => 'Line ' . $sku,
-            'sku' => $sku,
-            'price' => '10.000000', 'price_vat' => '0.000000', 'total' => '10.000000', 'total_vat' => '0.000000',
-            'original_price' => '10.000000',
-            'cost_price' => null,
-            'quantity' => 1,
-            'vat_rate' => '20.0',
-            'created_at' => '2026-11-01 10:00:00+00',
-            'updated_at' => '2026-11-01 10:00:00+00',
-        ]);
-
+        $lineId = $this->shopwiredLine($externalId, $sku);
         if ($inRange) {
             $this->inside[] = $lineId;
         } else {
             $this->outside[] = $lineId;
         }
-    }
-
-    private function item(string $linnworksOrderId, string $sku, string $cost, int $quantity = 1): void
-    {
-        DB::table('linnworks.order_items')->insert([
-            'id' => (string) Str::uuid(),
-            'linnworks_order_id' => $linnworksOrderId,
-            'row_id' => (string) Str::uuid(),
-            'parent_item_id' => null,
-            'stock_item_id' => (string) Str::uuid(),
-            'item_number' => 'N',
-            'sku' => $sku,
-            'item_source' => 'x',
-            'title' => 't',
-            'category_id' => (string) Str::uuid(),
-            'quantity' => $quantity,
-            'price_per_unit' => '1.0000',
-            'unit_cost' => '0.0000',
-            'despatch_stock_unit_cost' => $cost,
-            'discount' => '0', 'tax_rate' => '0', 'cost' => '0', 'cost_inc_tax' => '0', 'sales_tax' => '0',
-            'tax_cost_inclusive' => false,
-            'discount_value' => '0', 'weight' => '0',
-            'channel_sku' => '', 'channel_title' => '',
-            'batch_number_scan_required' => false, 'serial_number_scan_required' => false,
-            'is_service' => false, 'is_unlinked' => false,
-            'added_date' => '2026-11-01 10:00:00+00',
-            'created_at' => '2026-11-01 10:00:00+00', 'updated_at' => '2026-11-01 10:00:00+00',
-        ]);
     }
 
     /**

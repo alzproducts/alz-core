@@ -1,5 +1,6 @@
--- Read allowlist for the Agent database login (agent_readonly): the only place its schema USAGE and column SELECT
--- grants are written. A change here follows the schema and column rules below; PR review is the check.
+-- Read allowlist for the Agent database login (agent_readonly): the only place its schema USAGE, column SELECT and
+-- routine EXECUTE grants are written. A change here follows the schema, column and routine rules below; PR review is
+-- the check.
 --
 -- Idempotent: revokes every privilege the role holds, then grants the list below. RunAgentReadGrantsListener runs it
 -- after every forward migrate, so a dropped and recreated view regains its grants and a hand-made grant is undone.
@@ -402,6 +403,13 @@ GRANT SELECT (
 GRANT SELECT (
     id, subject_id, topic, webhook_id, event_time, created_at, updated_at
 ) ON TABLE shopwired.webhook_events TO agent_readonly;
+
+-- Routines: every output column of a granted routine meets the column rules above, since a SECURITY DEFINER
+-- routine reads as its owner and so its output counts as the role's reads. Each one returns exactly the columns
+-- granted on the view that wraps it.
+GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_related_orders_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_lines_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.order_line_costs_between(timestamptz, timestamptz) TO agent_readonly;
 
 -- Product JSON block: the only json/jsonb columns granted. Product and catalogue JSON only, never a column of an
 -- order, customer, basket, contact or call relation: their JSON holds personal data.
