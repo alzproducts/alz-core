@@ -8,25 +8,183 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Feature\Concerns\SeedsRelatedLinnworksOrders;
 use Tests\TestCase;
 
 #[CoversNothing]
 final class ShopwiredLinnworksRelatedOrdersViewTest extends TestCase
 {
     use DatabaseTransactions;
+    use SeedsRelatedLinnworksOrders;
 
     private const string VIEW = 'catalog.shopwired_linnworks_related_orders';
 
-    private const string SPLIT = 'SPLIT';
-
-    private const string MERGE = 'ORDER MERGE';
-
-    private const string RESEND = 'Order item resend';
-
-    private const string EXCHANGE = 'Order item exchange';
-
     private int $nextNumOrderId = 900_000_000;
+
+    /** @return iterable<string, array{string, string}> */
+    public static function decisionTableRows(): iterable
+    {
+        foreach (self::DECISION_TABLE as $row => $class) {
+            yield "{$row} gives {$class}" => [$row, $class];
+        }
+    }
+
+    #[Test]
+    #[DataProvider('decisionTableRows')]
+    public function each_decision_table_row_gives_its_fixture_order_that_rows_class(string $row, string $class): void
+    {
+        $externalId = 2_100_001_000 + (int) \mb_substr($row, 1);
+        [, $target] = $this->decisionTableFixture($row, $externalId, $externalId - 2_095_000_000);
+
+        $this->assertSame($class, $this->rowsFor($externalId)[$target][0]);
+    }
+
+    #[Test]
+    public function a_resend_child_carrying_the_sales_reference_is_a_resend_under_the_original(): void
+    {
+        $this->shopwiredOrder(2_100_001_101, 5_101_101);
+        $original = $this->linnworksOrder('2100001101', 'A5101101');
+        $resend = $this->linnworksOrder('2100001101', 'A5101101');
+        $this->relation(self::RESEND, $original, $resend);
+
+        $this->assertSame(['resend', 1, $original], $this->rowsFor(2_100_001_101)[$resend]);
+    }
+
+    #[Test]
+    public function an_exchange_child_carrying_the_sales_reference_is_an_exchange(): void
+    {
+        $this->shopwiredOrder(2_100_001_102, 5_101_102);
+        $original = $this->linnworksOrder('2100001102', 'A5101102');
+        $exchange = $this->linnworksOrder('2100001102', 'A5101102');
+        $this->relation(self::EXCHANGE, $original, $exchange);
+
+        $this->assertSame('exchange', $this->rowsFor(2_100_001_102)[$exchange][0]);
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function returnRowsWithoutRelation(): iterable
+    {
+        yield 'row type 2 is a resend' => ['2', 'resend'];
+        yield 'row type 1 is an exchange' => ['1', 'exchange'];
+        yield 'row type RESEND is a resend' => ['RESEND', 'resend'];
+        yield 'row type EXCHANGE is an exchange' => ['EXCHANGE', 'exchange'];
+        yield 'row type 0 is no evidence' => ['0', 'direct'];
+        yield 'an unknown row type is unclassified' => ['9', 'unclassified'];
+    }
+
+    #[Test]
+    #[DataProvider('returnRowsWithoutRelation')]
+    public function a_reference_matched_order_named_by_a_return_row_and_no_relation_takes_the_rows_class(
+        string $rowType,
+        string $class,
+    ): void {
+        $this->shopwiredOrder(2_100_001_103, 5_101_103);
+        $original = $this->linnworksOrder('2100001103', 'A5101103');
+        $named = $this->linnworksOrder('2100001103', 'A5101103');
+        $this->returnRow($rowType, $original, $named);
+
+        $this->assertSame($class, $this->rowsFor(2_100_001_103)[$named][0]);
+    }
+
+    #[Test]
+    public function a_deleted_resend_row_is_no_evidence(): void
+    {
+        $this->shopwiredOrder(2_100_001_104, 5_101_104);
+        $original = $this->linnworksOrder('2100001104', 'A5101104');
+        $named = $this->linnworksOrder('2100001104', 'A5101104');
+        $this->returnRow('2', $original, $named, deleted: true);
+
+        $this->assertSame(['direct', 0, null], $this->rowsFor(2_100_001_104)[$named]);
+    }
+
+    #[Test]
+    public function an_order_reached_only_through_an_unknown_relation_type_is_unclassified(): void
+    {
+        $this->shopwiredOrder(2_100_001_105, 5_101_105);
+        $original = $this->linnworksOrder('2100001105', 'A5101105');
+        $other = $this->linnworksOrder(null, 'OTHER');
+        $this->relation('Order item replacement', $original, $other);
+
+        $this->assertSame(['unclassified', 1, $original], $this->rowsFor(2_100_001_105)[$other]);
+    }
+
+    #[Test]
+    public function an_exchange_row_outranks_a_resend_relation_naming_the_same_child(): void
+    {
+        $this->shopwiredOrder(2_100_001_106, 5_101_106);
+        $original = $this->linnworksOrder('2100001106', 'A5101106');
+        $child = $this->linnworksOrder(null, 'EXCHANGE');
+        $this->relation(self::RESEND, $original, $child);
+        $this->returnRow('1', $original, $child);
+
+        $this->assertSame(['exchange', 1, $original], $this->rowsFor(2_100_001_106)[$child]);
+        $this->assertSame(1, $this->rowCount(2_100_001_106, $child));
+    }
+
+    #[Test]
+    public function an_unmatched_split_child_is_split(): void
+    {
+        $this->shopwiredOrder(2_100_001_107, 5_101_107);
+        $original = $this->linnworksOrder('2100001107', 'A5101107');
+        $piece = $this->linnworksOrder(null, 'PIECE');
+        $this->relation(self::SPLIT, $original, $piece);
+
+        $this->assertSame(['split', 1, $original], $this->rowsFor(2_100_001_107)[$piece]);
+    }
+
+    #[Test]
+    public function the_unmatched_split_child_of_a_reference_matched_resend_is_a_resend_at_depth_two(): void
+    {
+        $this->shopwiredOrder(2_100_001_108, 5_101_108);
+        $original = $this->linnworksOrder('2100001108', 'A5101108');
+        $resend = $this->linnworksOrder('2100001108', 'A5101108');
+        $piece = $this->linnworksOrder(null, 'PIECE');
+        $this->relation(self::RESEND, $original, $resend);
+        $this->relation(self::SPLIT, $resend, $piece);
+
+        $this->assertSame(['resend', 2, $resend], $this->rowsFor(2_100_001_108)[$piece]);
+    }
+
+    #[Test]
+    public function the_reference_matched_split_child_of_a_reference_matched_resend_is_a_resend_at_depth_two(): void
+    {
+        $this->shopwiredOrder(2_100_001_109, 5_101_109);
+        $original = $this->linnworksOrder('2100001109', 'A5101109');
+        $resend = $this->linnworksOrder('2100001109', 'A5101109');
+        $piece = $this->linnworksOrder('2100001109', 'A5101109');
+        $this->relation(self::RESEND, $original, $resend);
+        $this->relation(self::SPLIT, $resend, $piece);
+
+        $this->assertSame(['resend', 2, $resend], $this->rowsFor(2_100_001_109)[$piece]);
+        $this->assertSame(1, $this->rowCount(2_100_001_109, $piece));
+    }
+
+    #[Test]
+    public function a_return_row_of_a_return_only_type_is_no_edge(): void
+    {
+        $this->shopwiredOrder(2_100_001_110, 5_101_110);
+        $original = $this->linnworksOrder('2100001110', 'A5101110');
+        $other = $this->linnworksOrder(null, 'OTHER');
+        $this->returnRow('RETURN', $original, $other);
+
+        $this->assertSame([$original], \array_keys($this->rowsFor(2_100_001_110)));
+    }
+
+    #[Test]
+    public function the_reference_matched_merge_parent_of_a_resend_is_a_resend(): void
+    {
+        $this->shopwiredOrder(2_100_001_111, 5_101_111);
+        $original = $this->linnworksOrder('2100001111', 'A5101111');
+        $resend = $this->linnworksOrder(null, 'RESEND');
+        $merged = $this->linnworksOrder('2100001111', 'A5101111');
+        $this->relation(self::RESEND, $original, $resend);
+        $this->relation(self::MERGE, $merged, $resend);
+
+        $this->assertSame(['resend', 2, $resend], $this->rowsFor(2_100_001_111)[$merged]);
+        $this->assertSame(1, $this->rowCount(2_100_001_111, $merged));
+    }
 
     #[Test]
     public function an_order_naming_the_shopwired_external_id_is_direct(): void
@@ -124,7 +282,7 @@ final class ShopwiredLinnworksRelatedOrdersViewTest extends TestCase
             $original => ['direct', 0, null],
             $piece => ['merge_source', 1, $merged],
             $merged => ['merged', 2, $piece],
-            $mergedPiece => ['merged', 3, $merged],
+            $mergedPiece => ['split', 3, $merged],
         ], $this->rowsFor(2_100_000_009));
     }
 
@@ -162,7 +320,7 @@ final class ShopwiredLinnworksRelatedOrdersViewTest extends TestCase
     }
 
     #[Test]
-    public function an_order_reached_by_both_sale_and_resend_paths_takes_the_sale_type_and_depth(): void
+    public function an_order_reached_by_both_sale_and_resend_paths_takes_its_resend_evidence_and_depth(): void
     {
         $this->shopwiredOrder(2_100_000_012, 5_100_012);
         $original = $this->linnworksOrder('2100000012', 'A5100012');
@@ -176,7 +334,7 @@ final class ShopwiredLinnworksRelatedOrdersViewTest extends TestCase
 
         $rows = $this->rowsFor(2_100_000_012);
 
-        $this->assertSame(['merged', 3, $firstMerge], $rows[$mergedPiece]);
+        $this->assertSame(['resend', 1, $original], $rows[$mergedPiece]);
         $this->assertSame(1, $this->rowCount(2_100_000_012, $mergedPiece));
     }
 
@@ -279,7 +437,7 @@ final class ShopwiredLinnworksRelatedOrdersViewTest extends TestCase
     }
 
     #[Test]
-    public function an_order_reached_through_both_a_resend_and_an_exchange_is_a_resend(): void
+    public function an_order_merged_from_both_a_resend_and_an_exchange_is_unclassified(): void
     {
         $this->shopwiredOrder(2_100_000_019, 5_100_019);
         $original = $this->linnworksOrder('2100000019', 'A5100019');
@@ -291,7 +449,7 @@ final class ShopwiredLinnworksRelatedOrdersViewTest extends TestCase
         $this->relation(self::MERGE, $merged, $resend);
         $this->relation(self::MERGE, $merged, $exchange);
 
-        $this->assertSame(['resend', 2, $resend], $this->rowsFor(2_100_000_019)[$merged]);
+        $this->assertSame(['unclassified', 2, $exchange], $this->rowsFor(2_100_000_019)[$merged]);
     }
 
     #[Test]
@@ -374,107 +532,5 @@ final class ShopwiredLinnworksRelatedOrdersViewTest extends TestCase
             ->where('shopwired_order_external_id', $shopwiredExternalId)
             ->where('linnworks_order_id', $linnworksOrderId)
             ->count();
-    }
-
-    private function shopwiredOrder(int $externalId, int $reference, string $lifecycleStatus = 'processing'): void
-    {
-        DB::table('shopwired.orders')->insert([
-            'external_id' => $externalId,
-            'reference' => $reference,
-            'total' => '10.000000',
-            'sub_total_net' => '10.000000',
-            'shipping_total_net' => '0.000000',
-            'status_name' => 'Processing',
-            'status_type' => 'processing',
-            'lifecycle_status' => $lifecycleStatus,
-            'customer_id' => 1,
-            'customer_type' => 1,
-            'billing_name' => 'Test Buyer',
-            'billing_email' => 'buyer@example.test',
-            'billing_address_line1' => '1 Test Street',
-            'billing_city' => 'Testville',
-            'billing_postcode' => 'TE1 1ST',
-            'billing_country' => 'United Kingdom',
-            'delivery_name' => 'Test Buyer',
-            'delivery_email' => 'buyer@example.test',
-            'delivery_address_line1' => '1 Test Street',
-            'delivery_city' => 'Testville',
-            'delivery_postcode' => 'TE1 1ST',
-            'delivery_country' => 'United Kingdom',
-            'shipping_charge_net' => '0.000000',
-            'payment_method' => 'card',
-            'order_placed_at' => '2026-11-01 10:00:00+00',
-            'created_at' => '2026-11-01 10:00:00+00',
-            'updated_at' => '2026-11-01 10:00:00+00',
-        ]);
-    }
-
-    /** Orders are numbered in creation order unless a test pins the number. */
-    private function linnworksOrder(?string $secondaryReference, string $referenceNum, ?int $numOrderId = null): string
-    {
-        $linnworksOrderId = (string) Str::uuid();
-
-        DB::table('linnworks.orders')->insert([
-            'id' => (string) Str::uuid(),
-            'linnworks_order_id' => $linnworksOrderId,
-            'num_order_id' => $numOrderId ?? $this->nextNumOrderId++,
-            'processed' => false,
-            'last_updated' => '2026-11-01 10:00:00+00',
-            'reference_num' => $referenceNum,
-            'external_reference_num' => '',
-            'secondary_reference' => $secondaryReference,
-            'status' => 1,
-            'is_cancelled' => false,
-            'source' => 'SHOPWIRED',
-            'sub_source' => '',
-            'fulfilment_location_id' => (string) Str::uuid(),
-            'folder_names' => '[]',
-            'total_charge' => '10.00',
-            'subtotal' => '10.00',
-            'tax' => '0.00',
-            'payment_method' => 'card',
-            'payment_method_id' => (string) Str::uuid(),
-            'currency' => 'GBP',
-            'postal_service_name' => '',
-            'vendor' => '',
-            'postage_cost' => '0.00',
-            'postage_cost_ex_tax' => '0.00',
-            'tracking_number' => '',
-            'channel_buyer_name' => '',
-            'ship_email' => '',
-            'ship_full_name' => '',
-            'ship_company' => '',
-            'ship_address1' => '',
-            'ship_address2' => '',
-            'ship_address3' => '',
-            'ship_town' => '',
-            'ship_postcode' => '',
-            'ship_country' => '',
-            'bill_full_name' => '',
-            'bill_company' => '',
-            'bill_address1' => '',
-            'bill_address2' => '',
-            'bill_address3' => '',
-            'bill_town' => '',
-            'bill_postcode' => '',
-            'bill_country' => '',
-            'created_at' => '2026-11-01 10:00:00+00',
-            'updated_at' => '2026-11-01 10:00:00+00',
-        ]);
-
-        return $linnworksOrderId;
-    }
-
-    private function relation(string $linkType, string $parent, string $child): void
-    {
-        DB::table('linnworks.order_relations')->insert([
-            'id' => (string) Str::uuid(),
-            'linnworks_relation_id' => (string) Str::uuid(),
-            'parent_linnworks_order_id' => $parent,
-            'child_linnworks_order_id' => $child,
-            'link_type' => $linkType,
-            'created_at' => '2026-11-01 10:00:00+00',
-            'updated_at' => '2026-11-01 10:00:00+00',
-        ]);
     }
 }

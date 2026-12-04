@@ -2,7 +2,7 @@
 
 ## Decision
 
-`catalog.shopwired_linnworks_related_orders` lists every Linnworks order reached from a ShopWired order by reference or through Linnworks order relations (split, merge, resend, exchange). A listed order may hold none of that order's lines: a merged order can hold other orders' lines, and its split pieces may hold only another order's items. Consumers attribute a line only by line matching (SKU); `link_type` and `depth` narrow the candidates and never prove ownership.
+`catalog.shopwired_linnworks_related_orders` lists every Linnworks order reached from a ShopWired order by reference or through Linnworks order relations and return records. A listed order may hold none of that order's lines: a merged order can hold other orders' lines, and its split pieces may hold only another order's items. Consumers attribute a line only by line matching (SKU); `link_type` and `depth` narrow the candidates and never prove ownership.
 
 ## Rejected options
 
