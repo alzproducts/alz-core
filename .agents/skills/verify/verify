@@ -8,7 +8,7 @@ set -euo pipefail
 umask 077
 
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate test shopwired-fake'
+SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate personas test shopwired-fake'
 TRUNK=develop
 
 # The base run's boot limit in seconds, also the most `baseline --time-limit` accepts (COR-262 D8).
@@ -75,7 +75,7 @@ HELP='up --evidence <abs dir> [--env-override KEY=VALUE]... [--supabase-url <ori
 down --evidence <dir>   remove the run stack and images, its base run included; keeps the evidence
 doctor --evidence <dir>   pass/FAIL report: SHA, Compose project, relay health in caller-supabase mode, image digest, DB/Redis hosts, drivers, credential defaults and names
 http --evidence <dir> <METHOD> <path> [--data <json>] [--expect <code>]   one request from inside the app container, as the X-Local-Bypass test user
-exec --evidence <dir> [<service>] [--] <argv>...   run argv in a service container (default app; no pgsql, auth-migrate or realtime-migrate in caller-supabase mode)
+exec --evidence <dir> [<service>] [--] <argv>...   run argv in a service container (default app; no pgsql, auth-migrate, realtime-migrate or personas in caller-supabase mode)
 logs --evidence <dir> [<service>]   container stdout, then <evidence>/logs/<service>/ files
 db --evidence <dir> <sql>   read-only SQL against the run Postgres (in caller-supabase mode, the Postgres up was given)
 test --evidence <dir> [--all-groups] <paths>...   Pest in the test sidecar, excluding the groups CI excludes (integration, seed-command, list-parity, docker) and repo-static; --all-groups excludes only repo-static and docker (the sidecar has no Docker); --group/--exclude-group exit 64; an excluded file beside selected ones is omitted silently (exit 69 in caller-supabase mode)
@@ -493,11 +493,13 @@ start_stack() { dc up -d --wait --wait-timeout 900 app worker >"$EVIDENCE/logs/c
 
 # log_failed_start <service>...: container states and those services' output, into compose-up.log.
 log_failed_start() {
+    local svc
     {
         echo '--- ps'
         dc ps -a
         echo '--- seed'
-        dc logs --no-color "$@"
+        # intentional: one call per service; a base run reuses the head run's compose.yaml, which may predate a service.
+        for svc in "$@"; do dc logs --no-color "$svc" || true; done
     } >>"$EVIDENCE/logs/compose-up.log" 2>&1 || true
 }
 
@@ -636,7 +638,7 @@ cmd_up() {
     rm -rf "$STATE/src"
 
     t0="$(date +%s)"
-    local up_rc=0 seed_logs='seed auth-migrate realtime-migrate'
+    local up_rc=0 seed_logs='seed auth-migrate realtime-migrate personas'
     start_stack || up_rc=1
     if [ "$MODE" != own-postgres ]; then
         seed_logs='seed relay'
@@ -891,7 +893,7 @@ cmd_exec() {
     [ "$#" -gt 0 ] && [ "$1" = -- ] && shift
     [ "$#" -gt 0 ] || die 64 "exec wants [<service>] [--] <argv>"
     set_evidence "$EVIDENCE_ARG" existing
-    case "$svc" in pgsql | auth-migrate | realtime-migrate) refuse_in_mode "exec $svc" ;; esac
+    case "$svc" in pgsql | auth-migrate | realtime-migrate | personas) refuse_in_mode "exec $svc" ;; esac
     require_run
     note "exec $svc $*"
     capture exec "$svc.txt" "\$ [$svc] $*" "exec $svc" dc exec -T "$svc" "$@"
@@ -905,7 +907,7 @@ cmd_logs() {
         in_list "$svc" "$SERVICES" || die 64 "unknown service: $svc (one of: $SERVICES)"
     fi
     set_evidence "$EVIDENCE_ARG" existing
-    case "$svc" in pgsql | auth-migrate | realtime-migrate) refuse_in_mode "logs $svc" ;; esac
+    case "$svc" in pgsql | auth-migrate | realtime-migrate | personas) refuse_in_mode "logs $svc" ;; esac
     [ -f "$STATE/compose.env" ] || die 75 "no run in this evidence dir (run up first): $EVIDENCE"
     out="$(unique_file "$EVIDENCE/logs" "${svc:-all}.txt")"
     note "logs ${svc:-all}"
@@ -1071,7 +1073,7 @@ boot_base() {
     rm -rf "$STATE/src"
     base_stage boot "$compose_log"
     start_stack && return 0
-    log_failed_start seed auth-migrate realtime-migrate
+    log_failed_start seed auth-migrate realtime-migrate personas
     dc logs --no-color --no-log-prefix seed >"$seed_log" 2>&1 || true
     local migrate
     for migrate in auth-migrate realtime-migrate; do
