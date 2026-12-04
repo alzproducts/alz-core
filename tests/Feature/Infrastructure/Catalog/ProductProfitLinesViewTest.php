@@ -153,6 +153,16 @@ final class ProductProfitLinesViewTest extends TestCase
     }
 
     #[Test]
+    public function the_supabase_client_roles_cannot_read_the_view(): void
+    {
+        foreach (['authenticated', 'anon'] as $role) {
+            $row = DB::selectOne("SELECT has_table_privilege(?, ?, 'SELECT') AS readable", [$role, self::VIEW]);
+
+            $this->assertFalse((bool) ($row->readable ?? true), $role);
+        }
+    }
+
+    #[Test]
     public function the_migration_reads_the_cost_view_inside_a_materialized_cte(): void
     {
         $sql = (string) \file_get_contents(\base_path(self::MIGRATION));

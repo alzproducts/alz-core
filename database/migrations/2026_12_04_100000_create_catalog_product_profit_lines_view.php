@@ -77,6 +77,9 @@ return new class extends Migration {
             'absorbed_delivery_estimate: the order''s estimate split across its rows here by total, or by quantity when '
             'the totals sum to zero.'
             SQL);
+
+        // intentional: the catalog default privileges grant authenticated SELECT; the report is staff-only, enforced by its route.
+        DB::statement('REVOKE ALL ON catalog.product_profit_lines FROM authenticated, anon');
     }
 
     public function down(): void
