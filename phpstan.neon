@@ -146,6 +146,20 @@ parameters:
 
     # Ignore overly strict ShipMonk rules not suitable for Laravel
     ignoreErrors:
+        # Domain-purity baseline: these predate alz.domainPurity. New Domain code passes the clock and randomness in.
+        -
+            identifier: alz.domainPurity
+            path: app/Domain/Catalog/Product/ValueObjects/SaleSettings.php
+            count: 1
+        -
+            identifier: alz.domainPurity
+            path: app/Domain/Linnworks/ValueObjects/PurchaseOrderReference.php
+            count: 2
+        -
+            identifier: alz.domainPurity
+            paths:
+                - app/Domain/Notifications/Events/AdminAlertEvent.php
+                - app/Domain/Notifications/Events/ManagerAlertEvent.php
         # GitHooks framework injects Command via setCommand() before handle() is called.
         # PHPStan cannot verify this framework contract, so we suppress the false positive.
         -

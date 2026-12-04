@@ -5,5 +5,5 @@ paths:
 
 # PHP — Comment Hygiene
 
-- DO comment only the non-obvious WHY: hidden constraint, subtle invariant, real prior bug, surprising behaviour.
-- DO NOT restate the identifier name, narrate visible code, reference a task/PR/issue/caller, document another layer's concern, or restate framework convention.
+- DO comment only the non-obvious why: hidden constraint, subtle invariant, prior bug, surprising behaviour.
+- DO NOT restate the identifier, narrate visible code, document another layer, restate framework convention, or reference a task, PR, issue or caller.

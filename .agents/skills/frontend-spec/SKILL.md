@@ -1,10 +1,10 @@
 ---
 name: frontend-spec
-description: Generate frontend specification from backend feature for either the internal dashboard or the public storefront
+description: Generate a frontend specification from a backend feature for the internal dashboard or the public storefront. Use when asked to spec the frontend work for a backend file or endpoint.
 argument-hint: "[--public|--internal] app/path/to/File.php {/api/endpoint GET description}"
 model: opus
 effort: medium
-allowed-tools: mcp__phpstorm__*, mcp__intellij__*, mcp__sequential-thinking__sequentialthinking, Read, Grep, Glob, Agent, AskUserQuestion, Write
+allowed-tools: Read, Grep, Glob, Agent, AskUserQuestion, Write
 ---
 
 # Generate Frontend Specification
@@ -56,7 +56,7 @@ From the given backend file, produce a specification document in `${TARGET_APP_P
 
 ## Process
 
-Use JetBrains MCP tools and Explore agents in parallel for speed.
+Use Explore agents in parallel for speed.
 
 1. **Read & trace** — Read the input file. Trace to the HTTP layer: find the controller, route, request DTO/FormRequest, and response shape. If no HTTP endpoint exists, ask user how to proceed.
 2. **Catalogue** — Collect all relevant backend files. Verify each exists. Note business rules and domain concepts that affect the frontend.

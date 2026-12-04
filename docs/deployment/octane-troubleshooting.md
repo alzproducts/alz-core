@@ -118,38 +118,11 @@ class OrderService {
 
 **Root Cause**: Uncommitted transactions persist across Octane worker reuse.
 
-**Bad Pattern**:
-```php
-DB::beginTransaction();
-// ... queries
-DB::commit();  // If exception occurs, transaction never committed
-```
-
-**Good Pattern**:
-```php
-// Preferred: Automatic rollback on exception
-DB::transaction(function () {
-    // ... queries
-});
-
-// If manual control needed:
-try {
-    DB::beginTransaction();
-    // ... queries
-    DB::commit();
-} catch (\Exception $e) {
-    DB::rollback();
-    throw $e;
-}
-```
+**Pattern**: run transactions through `DatabaseGateway`'s closure-based transaction, which rolls back on exception. The `DB` facade is banned in `app/` (`NoDbFacadeRule`), so a manual `DB::beginTransaction()` cannot be added.
 
 **Fix**:
-1. Search for manual transactions:
-   ```bash
-   grep -r "DB::beginTransaction()" app/
-   ```
-2. Refactor to use closure pattern or proper try/catch/finally
-3. Add tests for transaction rollback on exceptions
+1. Find manual begin/commit pairs and move them into the gateway's closure form.
+2. Add tests for transaction rollback on exceptions.
 
 ---
 
@@ -187,17 +160,7 @@ OCTANE_TASK_WORKERS=2     # Down from 6
 - Uncleared event listeners
 - Circular references preventing garbage collection
 
-**5. Enable garbage collection** (config/octane.php):
-```php
-'listeners' => [
-    OperationTerminated::class => [
-        FlushOnce::class,
-        FlushTemporaryContainerInstances::class,
-        DisconnectFromDatabases::class,  // Uncomment this
-        CollectGarbage::class,            // Uncomment this
-    ],
-],
-```
+**5. Garbage collection**: `CollectGarbage` is already enabled in the `OperationTerminated` listeners in `config/octane.php`; `DisconnectFromDatabases` is commented out there.
 
 ---
 
@@ -323,12 +286,7 @@ Prevents excessive worker restarts.
 
 **Solutions**:
 
-**1. Verify health check route exists** (routes/web.php):
-```php
-Route::get('/up', function () {
-    return response()->json(['status' => 'ok'], 200);
-});
-```
+**1. Verify the health check route exists**: `/up` is registered by `withRouting(health: '/up')` in `bootstrap/app.php`.
 
 **2. Test locally** on the production image, through the verify skill: its `up` waits for `/up` to answer healthy.
 ```bash

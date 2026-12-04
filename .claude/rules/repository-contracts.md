@@ -5,21 +5,9 @@ paths:
 
 # Repository Contract Interface Rules
 
-## @throws Declarations
-
-- DO declare every `@throws` the implementation can raise — PHPStan cannot verify `@throws` on interface methods, so gaps silently propagate up the call chain
-- DO include `DatabaseOperationFailedException`, `DuplicateRecordException`, `ExternalServiceUnavailableException` on any interface whose implementation calls `DatabaseGateway::transact()` / `query()` — applies to both write and query interfaces
-- DO include every translated domain exception the implementation can throw on interfaces backed by external-API transport
-
-## Write Repositories — `*RepositoryInterface.php`
-
-- DO extend `RepositoryWriteInterface`
-- DO expose only write operations (`save`, `delete`, `upsert`, etc.)
-- EXCEPTION — infrastructure-state repositories (sync cursors, singleton config) MAY omit `RepositoryWriteInterface`. Canonical: `SyncCursorRepositoryInterface`
-- DO accept the merge-patch Command shape (two-map split + field enum) for partial-update writes — see `.claude/rules/application-commands.md`.
-
-## Query Repositories — `*QueryRepositoryInterface.php`
-
-- DO NOT extend `RepositoryWriteInterface`
-- DO NOT declare `save()`, `update()`, `delete()`, or `upsert()`
-- DO pair the implementation with a `*ViewModel` under `app/Infrastructure/**/Models/` (typically backed by a PostgreSQL view)
+- DO include `DatabaseOperationFailedException`, `DuplicateRecordException` and `ExternalServiceUnavailableException` in `@throws` on any interface (write or query) whose implementation calls `DatabaseGateway::transact()` / `query()`.
+- DO include every translated domain exception on interfaces backed by an external-API transport.
+- DO extend `RepositoryWriteInterface` on `*RepositoryInterface` and expose only write operations (`save`, `delete`, `upsert`).
+- EXCEPTION: infrastructure-state repositories (sync cursors, singleton config) may omit it. Canonical: `SyncCursorRepositoryInterface`.
+- DO accept the merge-patch command shape for partial-update writes (`application-commands.md`).
+- DO NOT extend `RepositoryWriteInterface` or declare `save` / `update` / `delete` / `upsert` on `*QueryRepositoryInterface`; pair its implementation with a `*ViewModel`.

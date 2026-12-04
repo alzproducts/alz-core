@@ -75,10 +75,6 @@ final readonly class ContactSubmissionDashboardQuery
      */
     private static function applyCompleted(Builder $q): void
     {
-        // CarbonImmutable::now() is resolved at query time, not at class-load time —
-        // required on Octane workers where static state would otherwise carry stale
-        // timestamps. startOfMonth() before subMonths() avoids the month-boundary gap
-        // documented in docs/guides/critical-pitfalls.md.
         $cutoff = CarbonImmutable::now()->startOfMonth()->subMonths(4);
 
         $q->where('has_ad_id', true)

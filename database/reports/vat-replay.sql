@@ -3,7 +3,7 @@
 -- It returns no names, emails, addresses, countries, order references, external IDs, prices, costs or margins.
 -- Cohort: winning orders of orders_deduplicated with at least one line, none of whose same-reference orders has a refund.
 -- Each excluded order counts under its first matching reason; null_original_shipping applies to zap_as_built only.
--- Run command and method: docs/reports/money-vat-flow-review.md section 3. psql must pass -v sql_sha256=<sha256 of this file>.
+-- Run command: docs/reports/money-vat-flow-review.md, "Running the VAT replay". psql must pass -v sql_sha256=<sha256 of this file>.
 WITH src_orders AS (
     SELECT d.external_id AS order_key,
         d.tax_value,

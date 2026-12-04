@@ -1,3 +1,4 @@
+    docs/guides/assertion-validation-reference.md
 #!/usr/bin/env bash
 # Strips agent instruction files, architecture lint enforcement and rulebook docs
 # from a separate copy of this repo, then removes itself and the copy's .git
@@ -95,9 +96,7 @@ remove \
     tests/TestingStrategy.md \
     docs/guides/validation.md \
     docs/guides/common-linting-errors.md \
-    docs/guides/assertion-validation-reference.md \
-    docs/reports/phpstan-static-analysis-research-2025.md
-rmdir "$target/docs/reports" || die "docs/reports is not empty"
+    docs/guides/assertion-validation-reference.md
 
 # ── Answer-key and rule lines in kept docs ────────────────────────────
 cut_block README.md '^### Linting and tooling$' 'schema-qualified.*Custom PHPStan rule'

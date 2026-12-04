@@ -98,7 +98,7 @@ graph TD
 Violations surface in the editor and in git hooks, not in code review.
 
 - **PHPArkitect and Deptrac** validate layer dependencies on every commit and push.
-- **PHPStan** runs at max level with bleeding edge and disallowed calls. 27 custom rules cover job resilience, exception taxonomy, complexity limits, and per-layer naming. Methods cap at four parameters, class length is tiered by layer, and cognitive complexity is limited to 10 per function.
+- **PHPStan** runs at max level with bleeding edge and disallowed calls. 28 custom rules cover job resilience, exception taxonomy, complexity limits, and per-layer naming. Methods cap at four parameters, class length is tiered by layer, and cognitive complexity is limited to 10 per function.
 - **Type coverage** targets 99%, and cognitive complexity limits are enforced per function.
 
 ### Invariants

@@ -77,8 +77,8 @@ C4Container
     Container_Boundary(railway, "Railway Platform") {
         Container(web, "Web Service", "PHP 8.4 / Swoole (Octane)", "HTTP: webhooks, authenticated APIs, product feeds, ops endpoints")
         Container(worker, "Worker Service", "Laravel Horizon", "Queue jobs: sync, reconciliation, analytics")
-        Container(scheduler, "Scheduler Service", "schedule:work", "Cron-triggered tasks across 10 schedule providers")
-        ContainerDb(redis, "Redis", "Redis", "Queues (high/default/low), cache, sessions, locks")
+        Container(scheduler, "Scheduler Service", "schedule:work", "Cron-triggered tasks (app/Providers/Schedule)")
+        ContainerDb(redis, "Redis", "Redis", "Five queue tiers, cache, sessions, locks")
     }
 
     ContainerDb(supabase, "Supabase PostgreSQL", "PostgreSQL", "Shared DB: auth.*, shopwired.*, public.*, access.*")
@@ -186,7 +186,7 @@ flowchart LR
     JOB -->|"Forward to\ndownstream"| DEST[Destination API]
 ```
 
-Roughly a dozen dedicated schedule providers orchestrate background work across domains: ShopWired entity syncs (orders, customers, products, brands, categories, sales), Linnworks stock and order sync, inventory push back to ShopWired, ad-spend ingestion (Google/Bing) and forwarding to Mixpanel, product feeds, Reviews.io ratings, catalog-derived filter syncs (rating, VAT relief, offers, shipping) and popularity-ranking snapshots, contact-form maintenance, and queue maintenance.
+Dedicated schedule providers (`app/Providers/Schedule`) orchestrate background work across domains: ShopWired entity syncs (orders, customers, products, brands, categories, sales), Linnworks stock and order sync, inventory push back to ShopWired, ad-spend ingestion (Google/Bing) and forwarding to Mixpanel, product feeds, Reviews.io ratings, catalog-derived filter syncs (rating, VAT relief, offers, shipping) and popularity-ranking snapshots, contact-form maintenance, and queue maintenance.
 
 ### Customer Service (request-driven)
 
@@ -241,4 +241,3 @@ Infrastructure catches SDK exceptions, logs technical details, and translates to
 
 - [README](../README.md) — Project overview, conventions, enforced invariants
 - [tests/TestingStrategy.md](../tests/TestingStrategy.md) — What to test per layer
-- [docs/guides/critical-pitfalls.md](guides/critical-pitfalls.md) — Date range and sync pitfalls

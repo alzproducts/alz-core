@@ -1,14 +1,12 @@
 ---
 name: sweep
-description: Post-implementation quality sweep — review and fix common issues before human review
-allowed-tools: Bash(git *), Bash(make *), Bash(grep *), Agent, mcp__sequential-thinking__sequentialthinking, mcp__phpstorm__*, mcp__webstorm__*, mcp__intellij__*, Read, Edit, Write, AskUserQuestion, TaskCreate, TaskUpdate, TaskList, TaskGet
+description: Post-implementation quality sweep of the changed files, reviewed per architectural layer. Use after implementing a change and before human review, or when asked to sweep.
+allowed-tools: Bash(git *), Bash(make *), Bash(grep *), Agent, Read, Edit, Write, AskUserQuestion, TaskCreate, TaskUpdate, TaskList, TaskGet
 ---
 
 # Post-Implementation Quality Sweep
 
 You are the **orchestrator**. Detect scope, dispatch parallel subagents per architectural layer, handle cross-cutting checks, then lint/test/summarize.
-
-Use ultrathink throughout this review.
 
 ## Scope Discipline
 
@@ -97,9 +95,7 @@ After all subagents complete, handle the **General** checklist yourself — thes
 
 ### Domain Layer
 
-- **Self-sufficient models** — Domain models (entities, value objects) should own their own behavior: serialization (`toArray()`), construction (static factories), comparison, and transformation logic. If external code (use cases, mappers, controllers) is building arrays from model properties or deriving values that the model could compute itself, move that logic onto the model.
-- **Domain types** — Use project-specific types where appropriate: `SKU`, `IntId`, `Money`, etc.
-- **Native exception handling** — For PHP/native exceptions, search the domain layer for existing patterns showing how they are handled. Usually we catch and rethrow as domain exceptions, but there may be other established approaches (e.g., wrapping via Carbon for date handling). If no existing pattern is found, log it as something to discuss with the user.
+- **Self-sufficient models** — Domain models (entities, value objects) own their construction (static factories), comparison and transformation logic. If external code (use cases, mappers, controllers) derives values the model could compute itself, move that logic onto the model.- **Domain types** — Use project-specific types where appropriate: `SKU`, `IntId`, `Money`, etc.
 
 ### General — Orchestrator Only
 

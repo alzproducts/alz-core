@@ -197,7 +197,7 @@ _Avoid_: "matches the capture", which names a reference the PR's author made.
 ## Example dialogue
 
 > **Dev:** "If we change a product's price, does its **margin tier** update right away?"
-> **Domain expert:** "No. The **margin tier** is recomputed by the daily **drift query** at 04:45. The **effective price** change is reflected in `products_view.net_margin_single_unit_min/max` within about a minute, at the materialized view's next refresh, but the **drift query** only fires on the schedule — so `custom_label_1` lags by up to 24h."
+> **Domain expert:** "No. The **margin tier** is recomputed by the daily **drift query** at 04:45. The **effective price** change is reflected in `products_view.net_margin_single_unit_min/max` immediately, because `products_view` is a live view, but the **drift query** only fires on the schedule — so `custom_label_1` lags by up to 24h."
 
 > **Dev:** "Can two syncs write to the same **ShopWired custom_label_N**?"
 > **Domain expert:** "By design no — we want each `custom_label_N` written by exactly one sync. We learned the hard way that these are single-select string fields; if two syncs wrote to the same field they'd clobber each other on every cycle."

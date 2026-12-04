@@ -77,7 +77,7 @@ Railway discontinued Nixpacks, and Railpacks do not support Swoole extensions. W
 
 **Stage 1: Builder**
 - Installs build dependencies (gcc, make, autoconf)
-- Compiles Swoole from PECL (latest stable 6.x)
+- Compiles Swoole from PECL (version pinned in the `Dockerfile`)
 - Installs Composer dependencies
 - **Discarded after build** (keeps final image small)
 
@@ -95,16 +95,11 @@ Railway discontinued Nixpacks, and Railpacks do not support Swoole extensions. W
 - `bcmath` - Arbitrary precision math (e-commerce calculations)
 - `opcache` - Bytecode caching (2-3x performance boost)
 
-**Installed via PECL (latest stable):**
-- `swoole` (latest 6.x) - Async server for Octane, PHP 8.4 compatible
+**Installed via PECL (pinned in the `Dockerfile`, currently `swoole-6.1.2`):**
+- `swoole` - Async server for Octane, PHP 8.4 compatible
 - Redis extension - Provided by serversideup/php base image
 
-**Why latest instead of pinned version?**
-- ✅ Swoole 6.0+ required for PHP 8.4 compatibility (curl extension synchronization)
-- ✅ Automatic security patches
-- ✅ Stable 6.x branch with Laravel Octane support
-- ✅ Railway rebuilds containers on every deploy (reproducibility maintained)
-- ❌ Swoole 5.1.4 incompatible with PHP 8.4 (build failures)
+Swoole 6.0+ is required for PHP 8.4 compatibility; 5.1.x fails to build.
 
 ### 4. Security Hardening
 
@@ -161,7 +156,7 @@ php artisan event:cache    # Cache event listeners
 - Safe for Railway: Every deployment rebuilds the container automatically
 
 **Local Development:**
-Use `docker-compose.yml` (development) which sets `opcache.validate_timestamps=1` for auto-reload.
+Use `compose.local.yaml` (development) which sets `opcache.validate_timestamps=1` for auto-reload.
 The production image (`docker-compose.prod.yml`) uses `validate_timestamps=0` for maximum performance.
 
 ### 6. Health Checks
@@ -178,13 +173,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 - Fails after 3 consecutive failures
 - Railway uses this to restart unhealthy containers
 
-**Your `/up` endpoint** (already configured in `routes/web.php:16`):
-```php
-Route::get('/up', function () {
-    Event::dispatch(new DiagnosingHealth);
-    return View::file('up.blade.php');
-})->middleware('throttle:60,1');
-```
+**The `/up` endpoint** is registered by `withRouting(health: '/up')` in `bootstrap/app.php`.
 
 ---
 
@@ -245,7 +234,7 @@ SKIP_DB_CHECK=false         # Set true to skip DB connectivity check
 
 # Octane configuration
 OCTANE_WORKERS=4            # Auto-tuned if not set
-OCTANE_TASK_WORKERS=6
+OCTANE_TASK_WORKERS=1
 OCTANE_MAX_REQUESTS=500
 ```
 
@@ -416,8 +405,10 @@ railway logs
 
 **First deployment only:**
 ```bash
-# Via Railway CLI
-railway run php artisan migrate --force
+# Via Railway CLI: `railway ssh` runs on the Railway container;
+# `railway run` executes locally, so it cannot migrate production.
+railway ssh
+php artisan migrate --force
 
 # OR set AUTO_MIGRATE=true in environment variables
 # (Not recommended for production - manual is safer)
@@ -479,6 +470,8 @@ https://your-app.up.railway.app/horizon
 
 ## Troubleshooting
 
+`railway run` executes locally with Railway's variables; it is not a shell on the production container. The `railway run php ...` commands below mean `railway ssh`, then the command.
+
 ### Build Failures
 
 #### Error: "pecl install swoole failed"
@@ -526,12 +519,9 @@ railway logs --tail 100
 
 2. **Database connection failed:**
    ```
-   [ERROR] Failed to connect to database after 30 attempts
+   [ERROR] Failed to connect to database after 90 attempts
    ```
-   **Fix:** Verify Supabase credentials:
-   ```bash
-   railway run php artisan db:show
-   ```
+   **Fix:** Verify Supabase credentials with `php artisan db:show` inside `railway ssh`.
 
 3. **Port binding failed:**
    ```
@@ -704,23 +694,14 @@ RUN echo "opcache.memory_consumption=128" >> /usr/local/etc/php/conf.d/opcache-p
 
 ### Database Connection Pooling
 
-**PostgreSQL connection limit (Supabase Free: 100 connections):**
-```env
-DB_POOL_MIN=2
-DB_POOL_MAX=10
-```
-
-**With 4 workers:**
-- 4 workers × 10 connections = 40 max connections
-- Leaves 60 connections for Next.js frontend
+**PostgreSQL connection limit (Supabase Free: 100 connections):** each Octane worker holds its own connection, and the frontend shares the same limit. Keep `OCTANE_WORKERS` low enough to leave connections for the Next.js frontend.
 
 ### Redis Optimization
 
 **Use Redis for everything except sessions:**
 ```env
-CACHE_DRIVER=redis
+CACHE_STORE=redis
 QUEUE_CONNECTION=redis
-BROADCAST_DRIVER=redis
 SESSION_DRIVER=database  # Database for session persistence
 ```
 
@@ -775,7 +756,7 @@ RUN apt-get update && apt-get install -y software-properties-common && \
     php8.4-pcntl
 
 # Install Swoole via PECL
-RUN pecl install swoole-5.1.4 && \
+RUN pecl install swoole-6.1.2 && \
     echo "extension=swoole.so" > /etc/php/8.4/cli/conf.d/20-swoole.ini
 
 # ... rest of Dockerfile similar to current version
@@ -818,7 +799,7 @@ RUN apk add --no-cache \
 RUN docker-php-ext-install pdo pdo_pgsql pcntl zip bcmath opcache
 
 # Install Swoole
-RUN pecl install swoole-5.1.4 && docker-php-ext-enable swoole
+RUN pecl install swoole-6.1.2 && docker-php-ext-enable swoole
 
 # ... rest of Dockerfile
 ```
@@ -879,7 +860,7 @@ https://your-app.up.railway.app/horizon
 - Updated `.env.production.example`
 
 **Key Features:**
-- PHP 8.4 + Swoole 5.1.4 (pinned versions)
+- PHP 8.4 + Swoole (pinned version)
 - Non-root user (`www-data`)
 - Health checks (`/up` endpoint)
 - Graceful shutdown (tini init)

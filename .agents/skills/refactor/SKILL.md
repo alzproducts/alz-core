@@ -1,7 +1,7 @@
 ---
 name: refactor
-description: "Safe behavioral-preserving refactor with implementation log and deviation tracking"
-allowed-tools: Bash(git *), Bash(make *), mcp__sequential-thinking__sequentialthinking, mcp__phpstorm__*, mcp__webstorm__*, mcp__intellij__*, Read, Grep, Glob, Edit, Write, AskUserQuestion, TaskCreate, TaskUpdate, TaskList, TaskGet
+description: "Behaviour-preserving refactor with an implementation log and deviation tracking. Use when asked to refactor, extract or move code with zero behavioural change."
+allowed-tools: Bash(git *), Bash(make *), Read, Grep, Glob, Edit, Write, AskUserQuestion, TaskCreate, TaskUpdate, TaskList, TaskGet
 ---
 
 # Refactor Command
@@ -34,7 +34,7 @@ Before modifying ANY method: read the complete original on disk. After modifying
 
 ## Plan Adherence
 
-If a plan document exists (`.ai/plans/`), follow it exactly — schema names, class names, file locations, approach. If deviating: **STOP**, log the deviation and justification in the implementation log BEFORE proceeding.
+If a plan document exists for the issue, follow it exactly — schema names, class names, file locations, approach. If deviating: **STOP**, log the deviation and justification in the implementation log BEFORE proceeding.
 
 If no plan exists, define scope from the argument and proceed. Create an implementation log if the scope is non-trivial (3+ files).
 
@@ -46,7 +46,7 @@ Test **assertions and expectations must not change**. Tests may only change to a
 
 ### Step 1 — Load Context
 
-1. Find and read the plan document (`.ai/plans/` matching the issue), if one exists
+1. Find and read the issue's plan document, if one exists
 2. Find or create the implementation log (in the run home, following `~/.agents/references/implementation-log.md`)
 3. If resuming: read the implementation log to understand current state
 4. Break scope into sections of ~5-10 files, grouped by module or dependency order
@@ -83,4 +83,4 @@ NONE — or list any user-approved changes with the decision context
 [Any items skipped, blocked, or deferred]
 ```
 
-Stop hooks will run `make fix`, `make lint`, and `make test` automatically on completion.
+Run `make fix`, `make lint` and `make test` before reporting done.

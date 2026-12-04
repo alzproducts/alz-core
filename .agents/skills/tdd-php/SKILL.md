@@ -47,10 +47,9 @@ RIGHT (vertical):
 Before writing any code:
 
 - [ ] Identify which architectural layer this code lives in (Domain, Application, Infrastructure, Presentation)
-- [ ] Read the project's testing strategy for layer-specific test depth and focus areas
+- [ ] Read `tests/TestingStrategy.md` for layer-specific test depth
 - [ ] Confirm with user what interface changes are needed
 - [ ] Confirm with user which behaviors to test (prioritize)
-- [ ] Identify opportunities for [deep modules](deep-modules.md) (small interface, deep implementation)
 - [ ] Design interfaces for [testability](interface-design.md)
 - [ ] List the behaviors to test (not implementation steps)
 - [ ] Get user approval on the plan
@@ -88,25 +87,13 @@ Rules:
 
 ### 4. Refactor
 
-After all tests pass, look for [refactor candidates](refactoring.md):
-
-- [ ] Extract duplication
-- [ ] Deepen modules (move complexity behind simple interfaces)
-- [ ] Apply SOLID principles where natural
-- [ ] Consider what new code reveals about existing code
-- [ ] Run tests after each refactor step
+After all tests pass, refactor: extract duplication, move complexity behind simple interfaces, and run the tests after each step.
 
 **Never refactor while RED.** Get to GREEN first.
 
 ### 5. Validate Test Quality
 
-After refactoring, verify your tests actually catch regressions — don't skip this:
-
-- [ ] Run mutation testing if the project has it configured (e.g., Infection, Pest Mutate)
-- [ ] Fix escaped mutants by strengthening assertions until layer thresholds are met
-- [ ] Replace any weak assertions (`assertNotNull` → `assertSame`, `assertTrue($x > 0)` → `assertSame(42, $x)`)
-
-This step catches the #1 weakness in AI-generated tests: assertions that are too loose to catch real regressions.
+After refactoring, replace weak assertions (`assertNotNull` → `assertSame`, `assertTrue($x > 0)` → `assertSame(42, $x)`) and run the mutation targets in `tests/AGENTS.md`, strengthening assertions until escaped mutants are killed.
 
 ## Checklist Per Cycle
 

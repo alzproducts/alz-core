@@ -1,7 +1,7 @@
 ---
 name: check-migrations
-description: Pre-commit review of database migrations for correctness, safety, readability, and project conventions. Catches PostgreSQL issues, data safety problems, shared-DB concerns, view consistency, and performance gaps.
-allowed-tools: Bash(git *), Bash(php artisan tinker *), Bash(make *), mcp__sequential-thinking__sequentialthinking, mcp__intellij__*, mcp__phpstorm__*, Read, Grep, Glob, Edit, Write, AskUserQuestion
+description: Pre-commit review of database migrations for PostgreSQL correctness, data safety, shared-DB concerns, view consistency and performance. Use before committing a migration.
+allowed-tools: Bash(git *), Bash(php artisan tinker *), Bash(make *), Read, Grep, Glob, Edit, Write, AskUserQuestion
 model: opus
 effort: xhigh
 ---
@@ -22,15 +22,9 @@ Pre-commit migration review skill. Validates database migrations against six cat
 #$ARGUMENTS
 </review_target>
 
-## Critical Rule: User Decisions via AskUserQuestion
-
-**You MUST use the AskUserQuestion tool for ANY decision that requires user input.** Do NOT output questions or choices as plain text. Every question, clarification, or choice MUST go through AskUserQuestion.
-
 ## Review Process
 
 ### Phase 1: Gather Context
-
-Use `mcp__sequential-thinking__sequentialthinking` to begin structured analysis.
 
 1. Read each migration file to review
 2. Identify the migration type: table creation, table alteration, view creation/recreation, schema creation, data migration, index/constraint, function/trigger
@@ -43,19 +37,14 @@ Run all checks against each migration file. Flag findings by severity.
 
 #### Category 1: Structural & Convention Compliance
 
-- [ ] Schema name present in filename (e.g., `_catalog_`, `_shopwired_`, `_linnworks_`)
-  - EXCEPTION: framework/package migrations (`cache`, `jobs`, `telescope`, `horizon`) live in `public` without schema prefix
-- [ ] All table/view references are schema-qualified (e.g., `catalog.products_view`, not just `products_view`)
-- [ ] Schema creation uses idempotent guard (`SELECT EXISTS FROM pg_namespace` before `CREATE SCHEMA`)
+- [ ] Filename, schema qualification and `CREATE SCHEMA` guard follow `.claude/rules/migrations.md`
 - [ ] `down()` method exists and is reversible
 - [ ] `declare(strict_types=1)` present
 - [ ] Anonymous class migration format (not named class)
 
 #### Category 2: PostgreSQL Correctness
 
-- [ ] Identifier length: all table names, column names, index names, and constraint names are under 63 characters
-  - Pay special attention to auto-generated names from `->unique()` and `->foreign()` on long table+column combos
-  - Flag any name that exceeds 50 characters as MEDIUM (approaching limit)
+- [ ] Identifier length: flag any table, column, index or constraint name over 50 characters as MEDIUM (the 63-character limit is in `.claude/rules/migrations.md`)
 - [ ] `DROP VIEW IF EXISTS` before `CREATE VIEW` (views cannot be ALTERed in PostgreSQL)
 - [ ] Valid SQL syntax in heredocs (look for common mistakes: trailing commas before FROM, unclosed parentheses, missing JOIN conditions)
 - [ ] `IF EXISTS` / `IF NOT EXISTS` guards where appropriate

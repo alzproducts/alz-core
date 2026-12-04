@@ -39,6 +39,9 @@ rules:
     - App\DevTools\PHPStan\Rules\Architecture\UseCaseSinglePublicMethodRule
     - App\DevTools\PHPStan\Rules\Architecture\NoEventDispatchOutsideApplicationRule
     - App\DevTools\PHPStan\Rules\Architecture\NoEventListenOutsideEventServiceProviderRule
+    - App\DevTools\PHPStan\Rules\Architecture\MonthWindowRule
+    - App\DevTools\PHPStan\Rules\Architecture\DomainPurityRule
+    - App\DevTools\PHPStan\Rules\Architecture\NoDecimalMoneyIdentityComparisonRule
     # Batch 3: Job rules
     - App\DevTools\PHPStan\Rules\Jobs\JobMustImplementShouldQueueRule
     - App\DevTools\PHPStan\Rules\Jobs\JobRequiredPropertiesRule
@@ -46,6 +49,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Jobs\JobMustCallOnQueueRule
     - App\DevTools\PHPStan\Rules\Jobs\JobNamingPrefixRule
     - App\DevTools\PHPStan\Rules\Jobs\JobHandleMustCatchThrowableRule
+    - App\DevTools\PHPStan\Rules\Jobs\JobTimestampInConstructorRule
     # Batch 4: Exception rules
     - App\DevTools\PHPStan\Rules\Exceptions\DomainExceptionMustExtendBaseRule
     - App\DevTools\PHPStan\Rules\Exceptions\NoCatchReturnEmptyRule

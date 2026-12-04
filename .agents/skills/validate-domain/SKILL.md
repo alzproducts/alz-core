@@ -25,7 +25,7 @@ If no argument is given, ask via AskUserQuestion which class or directory to val
 ## Workflow
 
 1. **Resolve target.**
-   - Class name → use `mcp__phpstorm__search_symbol` or Glob for `**/{ArgName}.php`
+   - Class name → Glob for `**/{ArgName}.php`
    - File path → Read directly
    - Directory → Glob for `**/*.php` under it; focus on classes under `ValueObjects/` or single-purpose data classes
    - Multiple files → validate each, group findings per file
@@ -80,10 +80,8 @@ Files with `0 defects` are passing the whole ruleset. Files with `B skipped` fai
 
 ## Notes
 
-- Use JetBrains MCP tools for navigation (`mcp__phpstorm__search_symbol`, `mcp__phpstorm__search_in_files_by_text`) when the project name matches the working directory.
 - Do not validate test files — point them at the source they test instead.
 - Do not run this skill on classes outside `app/Domain/` — its rules are Domain-specific. If the target is in Application/Infrastructure/Presentation, report that and stop.
-- Do not commit changes — follow project policy (commits only when the user explicitly asks).
 
 ## Rules
 

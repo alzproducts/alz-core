@@ -16,7 +16,7 @@ Tracked issues that aren't blockers but should be documented for future investig
 
 **Added:** 2026-01-15
 **Severity:** Low
-**Impact:** Edge case (~7 customers with duplicate emails)
+**Impact:** Edge case (customers with duplicate emails)
 
 ### Problem
 
@@ -43,7 +43,7 @@ None needed currently. Use `external_id` for precise customer lookup.
 
 **Added:** 2026-01-22
 **Severity:** Low
-**Impact:** ~1,000 variations across 19 products lack SKUs, mostly on inactive/legacy products
+**Impact:** Some variations lack SKUs, mostly on inactive/legacy products
 
 ### Problem
 
