@@ -248,10 +248,11 @@ return new class extends Migration {
                 c.sale_id,
                 c.node_id,
                 c.link_type,
-                CASE c.basis
-                    WHEN 'merge_source' THEN CASE WHEN c.on_sale_path THEN c.sale_depth ELSE c.root_depth END
-                    WHEN 'evidence' THEN c.evidence_depth
-                    WHEN 'inherited' THEN c.root_depth
+                CASE
+                    WHEN c.link_type = 'direct' THEN 0
+                    WHEN c.basis = 'merge_source' THEN CASE WHEN c.on_sale_path THEN c.sale_depth ELSE c.root_depth END
+                    WHEN c.basis = 'evidence' THEN c.evidence_depth
+                    WHEN c.basis = 'inherited' THEN c.root_depth
                     ELSE c.sale_depth
                 END,
                 CASE
