@@ -35,6 +35,10 @@ x-app-env: &app-env
     LINNWORKS_APPLICATION_ID: verify-placeholder
     LINNWORKS_APPLICATION_SECRET: verify-placeholder
     LINNWORKS_INSTALLATION_TOKEN: verify-placeholder
+    # intentional: ClickUp keys are per user and saved through the API, so a key a journey saves only ever reaches the fake;
+    # the tasks route throws on a blank list id, and one from the env file would tie a journey to the developer's .env.
+    CLICKUP_BASE_URL: 'http://clickup-fake:8080/api/v2'
+    CLICKUP_LIST_ID_ALZ_PRODUCTS_TEAM_TASKS: '9000000001'
     # intentional: the main .env may skip the entrypoint's DB check; a run always exercises it.
     SKIP_DB_CHECK: 'false'
 
@@ -205,6 +209,27 @@ services:
         volumes:
             - '${VERIFY_LOGS:?}/linnworks-fake:/logs'
 
+    # The ClickUp vendor fake, shaped like shopwired-fake but with no database: it serves a fixed task set.
+    clickup-fake:
+        image: '${VERIFY_CLICKUP_FAKE_IMAGE:?}'
+        build:
+            context: ./clickup-fake
+            args:
+                RUNTIME_IMAGE: '${VERIFY_RUNTIME_IMAGE:?}'
+        environment:
+            FAKE_LOG: /logs/requests.log
+        healthcheck:
+            test:
+                - CMD
+                - php
+                - '-r'
+                - 'exit(@file_get_contents("http://127.0.0.1:8080/health") === "ok" ? 0 : 1);'
+            interval: 2s
+            timeout: 5s
+            retries: 30
+        volumes:
+            - '${VERIFY_LOGS:?}/clickup-fake:/logs'
+
     # Migrates once (dev:seed-fake runs migrate) and seeds; app and worker start only after it exits 0.
     # intentional: Postgres's network namespace, so the seed's loopback-only host guard holds (COR-320 D2).
     seed:
@@ -251,6 +276,8 @@ services:
                 condition: service_healthy
             linnworks-fake:
                 condition: service_healthy
+            clickup-fake:
+                condition: service_healthy
         ports:
             - '127.0.0.1::8000'
         env_file: *env-files
@@ -279,6 +306,8 @@ services:
             shopwired-fake:
                 condition: service_healthy
             linnworks-fake:
+                condition: service_healthy
+            clickup-fake:
                 condition: service_healthy
         env_file: *env-files
         environment: *app-env

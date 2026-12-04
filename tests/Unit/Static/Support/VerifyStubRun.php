@@ -289,7 +289,7 @@ final readonly class VerifyStubRun
             \file_put_contents("{$evidence}/.verify/{$file}", "VERIFY=1\n");
         }
 
-        foreach (['shopwired-fake', 'linnworks-fake'] as $fake) {
+        foreach (['shopwired-fake', 'linnworks-fake', 'clickup-fake'] as $fake) {
             \mkdir("{$evidence}/.verify/{$fake}", 0o700);
             \file_put_contents("{$evidence}/.verify/{$fake}/Dockerfile", "FROM scratch\n");
         }
