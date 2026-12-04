@@ -145,7 +145,7 @@ EOF
 }
 
 cmd_pair() {
-    local target='' dry=no dir common lock
+    local target='' dry=no dir common lock code=0
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --dry-run) dry=yes ;;
@@ -159,6 +159,12 @@ cmd_pair() {
     [ ! -e "$PAIR_FILE" ] ||
         die 78 "this worktree is already paired with $(head -1 "$PAIR_FILE"); run make unpair first"
     dir="$(canonical "$target")" || die 78 "$target is not a directory"
+    (cd "$REPO" && "$BIN/stack" status >/dev/null 2>&1) || code=$?
+    case "$code" in
+        0) die 78 "this worktree's stack is up on its own Postgres; run make stack-down before make pair" ;;
+        1) ;;
+        *) die 78 "cannot tell whether this worktree's stack is up (bin/stack status exited $code); nothing was paired" ;;
+    esac
     if [ "$dry" = no ]; then
         common="$(cd "$REPO" && git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
             die 75 'cannot read the git common dir for the pair lock'
