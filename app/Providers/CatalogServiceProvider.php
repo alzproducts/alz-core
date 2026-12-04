@@ -16,6 +16,7 @@ use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\Catalog\ProductPopularityRankingSnapshotRepositoryInterface;
+use App\Application\Contracts\Catalog\ProductProfitReportQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductSortOrderQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductViewQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\RatingFilterQueryRepositoryInterface;
@@ -39,6 +40,7 @@ use App\Infrastructure\Catalog\Repositories\BestSellersRankingStateQueryReposito
 use App\Infrastructure\Catalog\Repositories\CreditProductPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\OffersFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductPopularityRankingSnapshotRepository;
+use App\Infrastructure\Catalog\Repositories\ProductProfitReportQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductSortOrderQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductViewQueryRepository;
 use App\Infrastructure\Catalog\Repositories\RatingFilterQueryRepository;
@@ -63,6 +65,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->registerRelatedProductsRepositories();
         $this->registerCustomFieldSettingsRepositories();
         $this->registerProductListBindings();
+        $this->app->scoped(ProductProfitReportQueryRepositoryInterface::class, ProductProfitReportQueryRepository::class);
 
         $this->app->scoped(
             CatalogSyncDispatcherInterface::class,
@@ -97,6 +100,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductListReaderInterface::class,
             ProductListFragmentStoreInterface::class,
             ProductListFragmentBodyRendererInterface::class,
+            ProductProfitReportQueryRepositoryInterface::class,
         ];
     }
 

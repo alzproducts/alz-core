@@ -93,6 +93,10 @@ GRANT SELECT (
     shopwired_order_line_id, unit_cost, cost_source
 ) ON TABLE catalog.order_line_costs TO agent_readonly;
 GRANT SELECT (
+    shopwired_order_line_id, order_external_id, placed_at, sku, title, quantity, net_sales, unit_cost, cost_source,
+    absorbed_delivery_estimate, payment_type
+) ON TABLE catalog.product_profit_lines TO agent_readonly;
+GRANT SELECT (
     id, external_id, placed_at, total, status_id, status_name, status_type, status_sort_order, lifecycle_status,
     customer_id, payment_type, absorbed_delivery_estimate
 ) ON TABLE catalog.orders_view TO agent_readonly;

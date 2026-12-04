@@ -25,6 +25,7 @@ use App\Presentation\Http\Api\Controllers\OrderStatusSummaryController;
 use App\Presentation\Http\Api\Controllers\ProductController;
 use App\Presentation\Http\Api\Controllers\ProductInventoryUpdateController;
 use App\Presentation\Http\Api\Controllers\ProductPricingUpdateController;
+use App\Presentation\Http\Api\Controllers\ProductProfitReportController;
 use App\Presentation\Http\Api\Controllers\ProductRefreshController;
 use App\Presentation\Http\Api\Controllers\ProductUpdateController;
 use App\Presentation\Http\Api\Controllers\QuickBooksMappingController;
@@ -242,6 +243,9 @@ Route::middleware([
         Route::post('products/free-delivery', [ProductUpdateController::class, 'updateFreeDelivery']);
         Route::put('products/cost-prices', [ProductPricingUpdateController::class, 'updateCostPrices']);
         Route::put('products/inventory', [ProductInventoryUpdateController::class, 'update']);
+
+        // Report endpoints
+        Route::get('reports/product-profit', ProductProfitReportController::class);
 
         // Variation endpoints
         Route::get('products/variations', [VariationController::class, 'index']);
