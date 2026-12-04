@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Presentation\Http\Controllers;
 
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SeedsProductProfitOrders;
+use Tests\Feature\Concerns\SeedsRelatedLinnworksOrders;
 use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\TestCase;
 
@@ -19,6 +22,7 @@ final class ProductProfitReportRouteTest extends TestCase
 {
     use DatabaseTransactions;
     use SeedsProductProfitOrders;
+    use SeedsRelatedLinnworksOrders;
     use SendsRoleTokens;
 
     private const string URL = '/api/reports/product-profit';
@@ -26,6 +30,8 @@ final class ProductProfitReportRouteTest extends TestCase
     private const string DAY = 'from=2026-11-01&to=2026-11-01';
 
     private int $nextShopwiredExternalId = 2_142_000_000;
+
+    private int $nextNumOrderId = 960_000_000;
 
     #[Override]
     protected function setUp(): void
@@ -224,6 +230,46 @@ final class ProductProfitReportRouteTest extends TestCase
 
         self::assertSame(['PPR-A'], \array_column($june->json('data'), 'sku'));
         self::assertSame([], $may->json('data'));
+    }
+
+    #[Test]
+    public function a_skus_cost_is_its_lines_linnworks_despatch_cost(): void
+    {
+        [$externalId, $lines] = $this->order([['sku' => 'PPR-D', 'total' => '20.000000']]);
+        $this->linnworksItem($this->linnworksOrder((string) $externalId, 'LW'), 'PPR-D', '7.4500');
+        $lineCost = DB::selectOne(
+            'SELECT unit_cost::text AS unit_cost, cost_source FROM catalog.order_line_costs WHERE shopwired_order_line_id = ?',
+            [$lines['PPR-D']],
+        );
+        self::assertNotNull($lineCost);
+
+        $row = $this->report(['PPR-D'])->json('data.0');
+
+        self::assertSame('linnworks_despatch', $lineCost->cost_source);
+        self::assertSame(0, \bccomp($lineCost->unit_cost, '7.45', 20));
+        self::assertSame('7.45', $row['cost']);
+    }
+
+    #[Test]
+    public function one_statement_reads_the_sale_lines_and_the_ranged_costs(): void
+    {
+        $this->order([['sku' => 'PPR-A']]);
+        $this->supplierCost('PPR-A', '2.0000');
+        $statements = [];
+        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
+            $statements[] = $query->sql;
+        });
+
+        $this->report(['PPR-A']);
+
+        $reading = \array_values(\array_filter(
+            $statements,
+            static fn(string $sql): bool => \str_contains($sql, 'catalog.product_profit_sale_lines')
+                || \str_contains($sql, 'catalog.order_line_costs_between'),
+        ));
+        self::assertCount(1, $reading);
+        self::assertStringContainsString('catalog.product_profit_sale_lines', $reading[0]);
+        self::assertStringContainsString('catalog.order_line_costs_between', $reading[0]);
     }
 
     /**
