@@ -26,6 +26,7 @@ final class MonthWindowRuleTest extends RuleTestCase
             ['subMonths() on a date not anchored to the start of its month.', 15, self::TIP],
             ['subMonth() on a date not anchored to the start of its month.', 16, self::TIP],
             ['subMonthsNoOverflow() on a date not anchored to the start of its month.', 17, self::TIP],
+            ['modify() on a date not anchored to the start of its month.', 19, self::TIP],
         ]);
     }
 }

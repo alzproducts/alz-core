@@ -2,7 +2,7 @@
 
 Inventory of float-backed money code, input to the migration to decimal money ([ADR-0022](../adr/0022-decimal-money-value-object.md)), and how to run the VAT replay.
 
-## 4. Float money paths outside the sync path (COR-308 input)
+## Float money paths outside the sync path
 
 These counts come from keyword greps and are lower bounds. None of these paths changes here.
 

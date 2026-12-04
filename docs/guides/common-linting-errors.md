@@ -1,6 +1,6 @@
 # Common Linting Errors & Solutions
 
-Work through this guide before adding a suppression. A suppression that is still needed is a scoped `phpstan.neon` entry or an inline ignore with a parenthetical reason, never a disabled rule.
+Work through this guide before adding a suppression. A suppression that is still needed takes the form its error's section below names; with no section, a scoped `phpstan.neon` entry. Never disable a rule.
 
 ## General
 

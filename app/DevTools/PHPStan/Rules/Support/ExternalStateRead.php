@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\DevTools\PHPStan\Rules\Support;
 
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
@@ -64,15 +66,20 @@ final class ExternalStateRead
             return 'the clock';
         }
 
-        if ($node instanceof FuncCall) {
-            return self::otherFunctionRead($node);
-        }
+        return match (true) {
+            $node instanceof FuncCall => self::otherFunctionRead($node),
+            $node instanceof StaticCall => self::otherStaticRead($node, $scope),
+            $node instanceof Variable && \in_array($node->name, ['_ENV', '_SERVER'], true) => 'the environment',
+            default => null,
+        };
+    }
 
-        if ($node instanceof StaticCall) {
-            foreach (self::OTHER_STATIC_METHODS as $class => $methods) {
-                if (self::isStaticCallOn($node, $scope, [$class], $methods)) {
-                    return 'randomness';
-                }
+    /** @return non-empty-string|null */
+    private static function otherStaticRead(StaticCall $node, Scope $scope): ?string
+    {
+        foreach (self::OTHER_STATIC_METHODS as $class => $methods) {
+            if (self::isStaticCallOn($node, $scope, [$class], $methods)) {
+                return 'randomness';
             }
         }
 
@@ -104,6 +111,10 @@ final class ExternalStateRead
 
         if (\in_array($name, self::CLOCK_FUNCTIONS, true)) {
             return true;
+        }
+
+        if ($name === 'date_create' || $name === 'date_create_immutable') {
+            return self::isNowArgument($node->getArgs()[0] ?? null);
         }
 
         // date('Y') and mktime() read the clock; date('Y', $timestamp) does not.
@@ -142,8 +153,11 @@ final class ExternalStateRead
             return false;
         }
 
-        $first = $node->getArgs()[0] ?? null;
+        return self::isNowArgument($node->getArgs()[0] ?? null);
+    }
 
+    private static function isNowArgument(?Arg $first): bool
+    {
         return $first === null || ($first->value instanceof String_ && \mb_strtolower($first->value->value) === 'now');
     }
 }

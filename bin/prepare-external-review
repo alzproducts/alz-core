@@ -1,4 +1,3 @@
-    docs/guides/assertion-validation-reference.md
 #!/usr/bin/env bash
 # Strips agent instruction files, architecture lint enforcement and rulebook docs
 # from a separate copy of this repo, then removes itself and the copy's .git

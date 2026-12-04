@@ -35,6 +35,9 @@ final class DomainPurityRuleTest extends RuleTestCase
             ['Domain code reads the environment.', 23, self::TIP],
             ['Domain code reads the filesystem.', 24, self::TIP],
             ['Domain code reads the network.', 25, self::TIP],
+            ['Domain code reads the clock.', 26, self::TIP],
+            ['Domain code reads the environment.', 27, self::TIP],
+            ['Domain code reads the environment.', 28, self::TIP],
         ]);
     }
 

@@ -95,7 +95,8 @@ After all subagents complete, handle the **General** checklist yourself — thes
 
 ### Domain Layer
 
-- **Self-sufficient models** — Domain models (entities, value objects) own their construction (static factories), comparison and transformation logic. If external code (use cases, mappers, controllers) derives values the model could compute itself, move that logic onto the model.- **Domain types** — Use project-specific types where appropriate: `SKU`, `IntId`, `Money`, etc.
+- **Self-sufficient models** — Domain models (entities, value objects) own their construction (static factories), comparison and transformation logic. If external code (use cases, mappers, controllers) derives values the model could compute itself, move that logic onto the model.
+- **Domain types** — Use project-specific types where appropriate: `SKU`, `IntId`, `Money`, etc.
 
 ### General — Orchestrator Only
 

@@ -7,7 +7,7 @@ description: Verify alz-core's HTTP API end to end in a private, throwaway Compo
 
 One run is one private Compose stack per worktree ([ADR-0020](../../../docs/adr/0020-verify-runs-prod-image-with-test-sidecar.md)): the production runtime image, its own Postgres and Redis, and a test sidecar. It covers the HTTP API only; the dashboard and storefront live in alz-admin. Journeys live in the feature map, [`features/README.md`](features/README.md). Run every verb with cwd = the worktree under test. Nothing here runs PHP, Octane or a queue worker on the host.
 
-Verbs, flags and exit codes: run `.agents/skills/verify/verify help` (it prints the usage and exits 64). Every verb takes `--evidence <abs dir>`.
+Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every verb takes `--evidence <abs dir>`. `exec` and `test` return the wrapped command's exit code, so a 64 or 75 from them may not be verify's own; `parity` fails on any status of 400 or above unless `--expect` names it.
 
 `up` builds the runtime image from `git archive HEAD`, so uncommitted changes are not in the run: commit first.
 

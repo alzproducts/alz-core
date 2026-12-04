@@ -7,6 +7,7 @@ namespace App\DevTools\PHPStan\Rules\Architecture;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
@@ -32,7 +33,7 @@ final class MonthWindowRule implements Rule
     /** @return list<IdentifierRuleError> */
     public function processNode(Node $node, Scope $scope): array
     {
-        if (! $node->name instanceof Identifier || ! \in_array($node->name->toLowerString(), self::MONTH_SUBTRACTIONS, true)) {
+        if (! $node->name instanceof Identifier || ! (\in_array($node->name->toLowerString(), self::MONTH_SUBTRACTIONS, true) || self::isMonthModify($node))) {
             return [];
         }
 
@@ -47,5 +48,18 @@ final class MonthWindowRule implements Rule
                 ->tip('Chain it straight after startOfMonth(): ->startOfMonth()->subMonths($n).')
                 ->build(),
         ];
+    }
+
+    /** modify('-1 month') overflows the same way; modify('first day of -1 month') anchors itself. */
+    private static function isMonthModify(MethodCall $node): bool
+    {
+        $first = $node->getArgs()[0] ?? null;
+        if (! $node->name instanceof Identifier || $node->name->toLowerString() !== 'modify' || ! $first?->value instanceof String_) {
+            return false;
+        }
+
+        $modifier = \mb_strtolower($first->value->value);
+
+        return \preg_match('/-\s*\d*\s*months?\b/', $modifier) === 1 && ! \str_contains($modifier, 'first day of');
     }
 }

@@ -23,6 +23,9 @@ final class Impure
             \getenv('APP_ENV'),
             \file_get_contents('/etc/hosts'),
             \curl_init(),
+            \date_create_immutable(),
+            $_ENV['APP_ENV'],
+            $_SERVER['HOME'],
         ];
     }
 }

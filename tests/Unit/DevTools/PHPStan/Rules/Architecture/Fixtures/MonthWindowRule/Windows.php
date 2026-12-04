@@ -16,6 +16,9 @@ final class Windows
             $date->subMonth(),
             $date->subMonthsNoOverflow(2),
             $date->subDays(30),
+            $date->modify('-1 month'),
+            $date->modify('first day of -1 month'),
+            $date->modify('+1 month'),
         ];
     }
 }

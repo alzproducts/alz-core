@@ -58,7 +58,7 @@ Apply Section A first to decide whether the class belongs in Domain. If A passes
 **B4. Constructor and factory parameters use Domain types over primitives where available.**
 - ✅ `function __construct(public Sku $sku, public Money $price, public Weight $weight)` — composes Domain types so invariants propagate up.
 - ❌ `function __construct(public string $sku, public float $price, public float $weight)` when `Sku`, `Money`, and `Weight` exist in Domain — primitives bypass the type system and defeat the point of having VOs.
-- Canonical reference: the "Native Domain Types" table in `app/Domain/CLAUDE.md` (Money/Sku/Gtin/Weight/Dimensions/TaxType/TaxRate/DateRange/IntId/Guid).
+- Canonical reference: the "Native Domain Types" list in `app/Domain/AGENTS.md` (Money/Sku/Gtin/Weight/Dimensions/TaxType/TaxRate/DateRange/IntId/Guid).
 
 ## Layered VOs (only when stacking strictness)
 

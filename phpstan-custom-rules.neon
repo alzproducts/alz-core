@@ -40,6 +40,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Architecture\NoEventDispatchOutsideApplicationRule
     - App\DevTools\PHPStan\Rules\Architecture\NoEventListenOutsideEventServiceProviderRule
     - App\DevTools\PHPStan\Rules\Architecture\MonthWindowRule
+    - App\DevTools\PHPStan\Rules\Architecture\NoEchoRule
     - App\DevTools\PHPStan\Rules\Architecture\DomainPurityRule
     - App\DevTools\PHPStan\Rules\Architecture\NoDecimalMoneyIdentityComparisonRule
     # Batch 3: Job rules
