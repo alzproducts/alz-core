@@ -187,6 +187,18 @@ final class ShopwiredLinnworksRelatedOrdersViewTest extends TestCase
     }
 
     #[Test]
+    public function the_reference_matched_merge_parent_of_the_original_is_direct_at_depth_zero(): void
+    {
+        $this->shopwiredOrder(2_100_001_112, 5_101_112);
+        $original = $this->linnworksOrder('2100001112', 'A5101112');
+        $merged = $this->linnworksOrder('2100001112', 'A5101112');
+        $this->relation(self::MERGE, $merged, $original);
+
+        $this->assertSame(['direct', 0, null], $this->rowsFor(2_100_001_112)[$merged]);
+        $this->assertSame(1, $this->rowCount(2_100_001_112, $merged));
+    }
+
+    #[Test]
     public function an_order_naming_the_shopwired_external_id_is_direct(): void
     {
         $this->shopwiredOrder(2_100_000_001, 5_100_001);
