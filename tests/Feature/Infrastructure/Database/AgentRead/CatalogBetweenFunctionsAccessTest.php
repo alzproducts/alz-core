@@ -6,6 +6,7 @@ namespace Tests\Feature\Infrastructure\Database\AgentRead;
 
 use Illuminate\Database\Connection;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -83,6 +84,31 @@ final class CatalogBetweenFunctionsAccessTest extends TestCase
         $this->assertEquals($expected, $rows);
         $this->assertSame('linnworks_despatch', $rows[0]->cost_source);
         $this->assertNotNull($rows[0]->unit_cost);
+    }
+
+    #[Test]
+    public function a_migrate_with_nothing_pending_restores_the_agent_read_roles_execute(): void
+    {
+        foreach (\array_keys(self::FUNCTIONS) as $function) {
+            $this->db()->statement('REVOKE EXECUTE ON FUNCTION catalog.' . $function . '(timestamptz, timestamptz) FROM agent_readonly');
+        }
+
+        Artisan::call('migrate', ['--database' => 'pgsql', '--force' => true]);
+
+        self::assertStringContainsString('Nothing to migrate', Artisan::output());
+        $this->db()->statement('GRANT agent_readonly TO CURRENT_USER WITH SET TRUE');
+        $this->db()->statement('SET LOCAL ROLE agent_readonly');
+        $called = [];
+        foreach (\array_keys(self::FUNCTIONS) as $function) {
+            $this->db()->select(
+                'SELECT * FROM catalog.' . $function . '(?, ?) LIMIT 1',
+                ['2026-10-01 00:00:00+01', '2026-11-01 00:00:00+00'],
+            );
+            $called[] = $function;
+        }
+        $this->db()->statement('RESET ROLE');
+
+        self::assertSame(\array_keys(self::FUNCTIONS), $called);
     }
 
     #[Test]

@@ -25,7 +25,7 @@ Only after COR-393's production check returns no rows and the deploy that create
 
 5. Enable login with the verifier in the dashboard SQL editor: `ALTER ROLE agent_readonly LOGIN PASSWORD 'SCRAM-SHA-256$4096:...';`
 6. Confirm pgaudit is enabled (`SELECT extname FROM pg_extension WHERE extname = 'pgaudit';` returns a row).
-7. `bin/agent-db -f database/agent-read/privilege-audit.sql` must print no rows. It skips a SECURITY DEFINER function only when `database/agent-read/grants.sql` grants the role `EXECUTE` on it directly and PUBLIC holds none; any other route to a definer function is reported.
+7. `bin/agent-db -f database/agent-read/privilege-audit.sql` must print no rows. It skips a SECURITY DEFINER function only when the role holds `EXECUTE` on it by its own grant, as `database/agent-read/grants.sql` writes them, in a schema it holds `USAGE` on directly, and PUBLIC holds none; any other route to a definer function is reported.
 8. Run one `bin/agent-db -c` query, then filter the dashboard's Postgres logs on `AUDIT`: an entry under `agent_readonly` must appear.
 
 Revoke: `ALTER ROLE agent_readonly NOLOGIN;` in the dashboard SQL editor. To rotate, repeat steps 3 to 5.
