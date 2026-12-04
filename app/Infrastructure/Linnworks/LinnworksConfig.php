@@ -18,10 +18,7 @@ use InvalidArgumentException;
  */
 final readonly class LinnworksConfig
 {
-    /**
-     * Linnworks authentication endpoint URL.
-     */
-    public const string AUTH_URL = 'https://api.linnworks.net/api/Auth/AuthorizeByApplication';
+    public const string DEFAULT_AUTH_URL = 'https://api.linnworks.net/api/Auth/AuthorizeByApplication';
 
     /**
      * Maximum allowed timeout in seconds.
@@ -33,12 +30,15 @@ final readonly class LinnworksConfig
      */
     private const int MAX_CACHE_TTL_BUFFER = 3600;
 
+    public string $authUrl;
+
     /**
      * @param string $applicationId Linnworks OAuth application ID
      * @param string $applicationSecret Linnworks OAuth application secret
      * @param string $installationToken User's installation/access token
      * @param int $timeout Request timeout in seconds (1-300)
      * @param int $cacheTtlBuffer Seconds to subtract from session TTL as safety margin (0-3600)
+     * @param string|null $authUrl AuthorizeByApplication endpoint; null or blank means the production one
      *
      * @throws InvalidConfigurationException When required credentials are empty
      * @throws InvalidArgumentException When numeric parameters are out of bounds
@@ -49,6 +49,7 @@ final readonly class LinnworksConfig
         public string $installationToken,
         public int $timeout = 30,
         public int $cacheTtlBuffer = 300,
+        ?string $authUrl = null,
     ) {
         if ($applicationId === '') {
             throw new InvalidConfigurationException('linnworks.application_id', 'Linnworks application ID cannot be empty');
@@ -73,5 +74,7 @@ final readonly class LinnworksConfig
                 \sprintf('Cache TTL buffer must be between 0-%d seconds, got %d', self::MAX_CACHE_TTL_BUFFER, $cacheTtlBuffer),
             );
         }
+
+        $this->authUrl = ($authUrl === null || $authUrl === '') ? self::DEFAULT_AUTH_URL : $authUrl;
     }
 }

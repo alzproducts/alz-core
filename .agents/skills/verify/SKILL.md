@@ -11,9 +11,9 @@ One run is one private Compose stack per worktree ([ADR-0020](../../../docs/adr/
 
 **Env:**
 - The app, worker and seed load the main checkout's `.env`, found through `git rev-parse --git-common-dir`. A missing file gives a blank run, as does a caller-supplied Supabase (§Caller-supplied Supabase).
-- The stack sets its own DB, Redis and app keys, so the env file can never point the run at other services, and fills the keys a run needs when the env file leaves them blank ([ADR-0020](../../../docs/adr/0020-verify-runs-prod-image-with-test-sidecar.md) lists both).
+- The stack sets its own DB, Redis and app keys, so the env file can never point the run at other services, and fills the keys a run needs when the env file leaves them blank; the `verify` script's `STACK_KEYS` lists every key it owns, and `--env-override` refuses them.
 - The network allows outbound calls, so any integration key the env file sets is live. Blank it with `--env-override KEY=` when a journey must not reach the vendor.
-- ShopWired is the exception: the stack owns `SHOPWIRED_BASE_URL` and both ShopWired keys, so every ShopWired call goes to the run's vendor fake with placeholder keys, base runs included.
+- A vendor whose sandbox cannot match the seed's ids (ShopWired, Linnworks) is the exception: the stack owns its endpoint and keys, so every call to it goes to the run's vendor fake with placeholder keys, base runs included ([ADR-0020](../../../docs/adr/0020-verify-runs-prod-image-with-test-sidecar.md)).
 - Single-quote an env-file value that holds `$`, or `up` refuses it (step 1).
 
 ## Verbs
@@ -26,7 +26,7 @@ One run is one private Compose stack per worktree ([ADR-0020](../../../docs/adr/
 | `down` | | Removes the run's and its base run's containers, volumes, networks and images; checks residue |
 | `doctor` | | Pass/FAIL report under `doctor/` |
 | `http` | `<METHOD> <path> [--data <json>] [--expect <code>]` | One request from inside the app container, as the X-Local-Bypass test user |
-| `exec` | `[<service>] [--] <argv>...` | Runs argv in `app` (default), `worker`, `pgsql`, `redis` or `shopwired-fake`; stdin passes through |
+| `exec` | `[<service>] [--] <argv>...` | Runs argv in `app` (default), `worker`, `pgsql`, `redis`, `shopwired-fake` or `linnworks-fake`; stdin passes through |
 | `logs` | `[<service>]` | Container stdout, then the `<evidence>/logs/<service>/` files |
 | `db` | `<sql>` | Read-only psql as `postgres` in the run's Postgres |
 | `test` | `[--all-groups] <paths>...` | Pest in the test sidecar, excluding CI's groups (`integration`, `seed-command`, `list-parity`, `docker`) and `repo-static`; `--all-groups` excludes only `repo-static` and `docker`; `--group` and `--exclude-group` exit 64 |
@@ -175,6 +175,7 @@ The evidence dir survives `down`.
 - `logs/<service>/`: each PHP service's `storage/logs`, e.g. `logs/app/laravel.log`, `logs/worker/laravel.log`. Also `logs/compose-up.log`, `logs/compose-down.log` and `logs/<stamp>-<service>.txt` from `logs`.
 - `logs/seed/seed.log`: the seed's output, on a caller-supplied Supabase only.
 - `logs/shopwired-fake/requests.log`: one JSON line per call to the ShopWired vendor fake (method, path, query, body, status; never headers), the proof of a ShopWired write.
+- `logs/linnworks-fake/requests.log`: the same for the Linnworks vendor fake, except the auth call's body, which is never logged.
 - `build/` holds the image build logs; `.verify/` the run bookkeeping, where `compose.env` and `run.env` hold run secrets, so quote nothing from them.
 
 Proof standard: drive the real route a client calls, capture request and response, and back side effects with a `db` read.
