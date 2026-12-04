@@ -22,6 +22,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Auth URL
+    |--------------------------------------------------------------------------
+    |
+    | Blank means the production AuthorizeByApplication endpoint
+    | (LinnworksConfig::DEFAULT_AUTH_URL). Every later call goes to the
+    | server that endpoint returns. The verify stack points it at its
+    | Linnworks vendor fake.
+    |
+    */
+
+    'auth_url' => env('LINNWORKS_AUTH_URL', ''),
+
+    /*
+    |--------------------------------------------------------------------------
     | Request Configuration
     |--------------------------------------------------------------------------
     |

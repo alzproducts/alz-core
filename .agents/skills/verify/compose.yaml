@@ -30,6 +30,11 @@ x-app-env: &app-env
     SHOPWIRED_BASE_URL: 'http://shopwired-fake:8080/v1'
     SHOPWIRED_API_KEY: verify-placeholder
     SHOPWIRED_API_SECRET: verify-placeholder
+    # intentional: as ShopWired; the auth answer gives the fake's dotless origin as Server, so every later call stays in the run.
+    LINNWORKS_AUTH_URL: 'http://linnworks-fake:8080/api/Auth/AuthorizeByApplication'
+    LINNWORKS_APPLICATION_ID: verify-placeholder
+    LINNWORKS_APPLICATION_SECRET: verify-placeholder
+    LINNWORKS_INSTALLATION_TOKEN: verify-placeholder
     # intentional: the main .env may skip the entrypoint's DB check; a run always exercises it.
     SKIP_DB_CHECK: 'false'
 
@@ -146,6 +151,30 @@ services:
         volumes:
             - '${VERIFY_LOGS:?}/shopwired-fake:/logs'
 
+    # The Linnworks vendor fake, shaped like shopwired-fake; logs each request to logs/linnworks-fake/.
+    linnworks-fake:
+        image: '${VERIFY_LINNWORKS_FAKE_IMAGE:?}'
+        build:
+            context: ./linnworks-fake
+            args:
+                RUNTIME_IMAGE: '${VERIFY_RUNTIME_IMAGE:?}'
+        environment:
+            FAKE_LOG: /logs/requests.log
+            DB_HOST: pgsql
+            DB_PORT: '5432'
+            DB_PASSWORD: '${VERIFY_DB_PASSWORD:?}'
+        healthcheck:
+            test:
+                - CMD
+                - php
+                - '-r'
+                - 'exit(@file_get_contents("http://127.0.0.1:8080/health") === "ok" ? 0 : 1);'
+            interval: 2s
+            timeout: 5s
+            retries: 30
+        volumes:
+            - '${VERIFY_LOGS:?}/linnworks-fake:/logs'
+
     # Migrates once (dev:seed-fake runs migrate) and seeds; app and worker start only after it exits 0.
     # intentional: Postgres's network namespace, so the seed's loopback-only host guard holds (COR-320 D2).
     seed:
@@ -188,6 +217,8 @@ services:
                 condition: service_healthy
             shopwired-fake:
                 condition: service_healthy
+            linnworks-fake:
+                condition: service_healthy
         ports:
             - '127.0.0.1::8000'
         env_file: *env-files
@@ -214,6 +245,8 @@ services:
             redis:
                 condition: service_healthy
             shopwired-fake:
+                condition: service_healthy
+            linnworks-fake:
                 condition: service_healthy
         env_file: *env-files
         environment: *app-env

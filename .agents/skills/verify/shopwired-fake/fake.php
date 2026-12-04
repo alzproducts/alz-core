@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+namespace Verify\ShopwiredFake;
+
+use PDO;
+use PDOException;
+
 /**
  * The verify stack's ShopWired vendor fake (ADR-0020), the router script of `php -S` in the shopwired-fake service.
  *
@@ -11,9 +16,9 @@ declare(strict_types=1);
 
 function setting(string $name, string $default): string
 {
-    $value = getenv($name);
+    $value = \getenv($name);
 
-    return is_string($value) && $value !== '' ? $value : $default;
+    return \is_string($value) && $value !== '' ? $value : $default;
 }
 
 /**
@@ -25,7 +30,7 @@ function db(): PDO
 
     if (!$pdo instanceof PDO) {
         $pdo = new PDO(
-            sprintf('pgsql:host=%s;port=%s;dbname=postgres', setting('DB_HOST', 'pgsql'), setting('DB_PORT', '5432')),
+            \sprintf('pgsql:host=%s;port=%s;dbname=postgres', setting('DB_HOST', 'pgsql'), setting('DB_PORT', '5432')),
             'postgres',
             setting('DB_PASSWORD', ''),
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC],
@@ -54,7 +59,7 @@ function rows(string $sql, array $args = []): array
     $out = [];
 
     foreach ($stmt->fetchAll() as $row) {
-        if (is_array($row)) {
+        if (\is_array($row)) {
             $out[] = $row;
         }
     }
@@ -83,7 +88,7 @@ function optText(array $row, string $key): ?string
 {
     $value = $row[$key] ?? null;
 
-    return is_scalar($value) ? (string) $value : null;
+    return \is_scalar($value) ? (string) $value : null;
 }
 
 /** @param array<array-key, mixed> $row */
@@ -97,7 +102,7 @@ function optWhole(array $row, string $key): ?int
 {
     $value = $row[$key] ?? null;
 
-    return is_numeric($value) ? (int) $value : null;
+    return \is_numeric($value) ? (int) $value : null;
 }
 
 /** @param array<array-key, mixed> $row */
@@ -105,13 +110,13 @@ function optDecimal(array $row, string $key): ?float
 {
     $value = $row[$key] ?? null;
 
-    return is_numeric($value) ? (float) $value : null;
+    return \is_numeric($value) ? (float) $value : null;
 }
 
 /** @param array<array-key, mixed> $row */
 function flag(array $row, string $key): bool
 {
-    return in_array($row[$key] ?? null, [true, 1, '1', 't', 'true'], true);
+    return \in_array($row[$key] ?? null, [true, 1, '1', 't', 'true'], true);
 }
 
 /**
@@ -124,9 +129,9 @@ function flag(array $row, string $key): bool
 function optJson(array $row, string $key): ?array
 {
     $value = $row[$key] ?? null;
-    $decoded = is_string($value) ? json_decode($value, true) : $value;
+    $decoded = \is_string($value) ? \json_decode($value, true) : $value;
 
-    return is_array($decoded) ? $decoded : null;
+    return \is_array($decoded) ? $decoded : null;
 }
 
 /**
@@ -146,7 +151,7 @@ function jsonColumn(array $row, string $key): array
  */
 function jsonRows(array $row, string $key): array
 {
-    return array_values(array_filter(jsonColumn($row, $key), is_array(...)));
+    return \array_values(\array_filter(jsonColumn($row, $key), is_array(...)));
 }
 
 /**
@@ -198,7 +203,7 @@ function parents(array $row): array
     $parents = [];
 
     foreach (jsonColumn($row, 'parent_ids') as $parentId) {
-        $parent = is_numeric($parentId) ? firstRow('select * from shopwired.categories where external_id = ?', (int) $parentId) : null;
+        $parent = \is_numeric($parentId) ? firstRow('select * from shopwired.categories where external_id = ?', (int) $parentId) : null;
 
         if ($parent !== null) {
             $parents[] = category($parent, false);
@@ -240,7 +245,7 @@ function variation(array $row): array
         'gtin' => optText($row, 'gtin'),
         'mpn' => optText($row, 'mpn'),
         'image' => optWhole($row, 'image_index'),
-        'values' => array_map(variationValue(...), jsonRows($row, 'options')),
+        'values' => \array_map(variationValue(...), jsonRows($row, 'options')),
     ];
 }
 
@@ -292,9 +297,9 @@ function product(array $row): array
         'metaDescription' => optText($row, 'meta_description'),
         'createdAt' => text($row, 'shopwired_created_at'),
         'updatedAt' => text($row, 'shopwired_updated_at'),
-        'variations' => array_map(variation(...), $variations),
-        'images' => array_map(image(...), jsonRows($row, 'images')),
-        'categories' => array_map(static fn(float|int|string $id): array => ['id' => (int) $id], array_values(array_filter(jsonColumn($row, 'category_ids'), is_numeric(...)))),
+        'variations' => \array_map(variation(...), $variations),
+        'images' => \array_map(image(...), jsonRows($row, 'images')),
+        'categories' => \array_map(static fn(float|int|string $id): array => ['id' => (int) $id], \array_values(\array_filter(jsonColumn($row, 'category_ids'), is_numeric(...)))),
         'filters' => jsonColumn($row, 'filters'),
         'customFields' => jsonColumn($row, 'custom_fields'),
     ];
@@ -325,7 +330,7 @@ function customField(array $row): array
  */
 function page(array $query): array
 {
-    return [max(1, optWhole($query, 'count') ?? 50), max(0, optWhole($query, 'offset') ?? 0)];
+    return [\max(1, optWhole($query, 'count') ?? 50), \max(0, optWhole($query, 'offset') ?? 0)];
 }
 
 /**
@@ -355,17 +360,35 @@ function single(string $method, string $table, int $id): array
 }
 
 /**
+ * PUT acknowledges a seeded variation of that product and keeps nothing; anything else is a 404 or 405.
+ *
+ * @return array{int, mixed}
+ *
+ * @throws PDOException
+ */
+function variationWrite(string $method, int $productId, int $variationId): array
+{
+    if ($method !== 'PUT') {
+        return [405, ['message' => 'Method not allowed']];
+    }
+
+    $known = rows('select 1 from shopwired.product_variations where product_external_id = ? and external_id = ?', [$productId, $variationId]) !== [];
+
+    return $known ? [200, ['id' => $variationId]] : [404, ['message' => 'Not found']];
+}
+
+/**
  * @return array{int, mixed}
  *
  * @throws PDOException
  */
 function prices(string $body): array
 {
-    $decoded = json_decode($body, true);
-    $items = is_array($decoded) && is_array($decoded['items'] ?? null) ? $decoded['items'] : [];
+    $decoded = \json_decode($body, true);
+    $items = \is_array($decoded) && \is_array($decoded['items'] ?? null) ? $decoded['items'] : [];
     $out = [];
 
-    foreach (array_filter($items, is_array(...)) as $item) {
+    foreach (\array_filter($items, is_array(...)) as $item) {
         $sku = text($item, 'sku');
         $known = rows('select 1 from shopwired.products where sku = ? union select 1 from shopwired.product_variations where sku = ?', [$sku, $sku]) !== [];
         $out[] = ['sku' => $sku, 'updated' => $known];
@@ -383,7 +406,12 @@ function prices(string $body): array
  */
 function listRoute(string $route, array $query): ?array
 {
+    if ($route === '/products/count') {
+        return [200, ['count' => whole(rows('select count(*) as count from shopwired.products')[0] ?? [], 'count')]];
+    }
+
     $table = match ($route) {
+        '/products' => 'products',
         '/categories' => 'categories',
         '/custom-fields' => 'custom_field_definitions',
         default => null,
@@ -396,7 +424,11 @@ function listRoute(string $route, array $query): ?array
     $out = [];
 
     foreach (rows("select * from shopwired.{$table} order by external_id limit ? offset ?", page($query)) as $row) {
-        $out[] = $table === 'categories' ? category($row, true) : customField($row);
+        $out[] = match ($table) {
+            'products' => product($row),
+            'categories' => category($row, true),
+            default => customField($row),
+        };
     }
 
     return [200, $out];
@@ -411,13 +443,17 @@ function listRoute(string $route, array $query): ?array
  */
 function route(string $method, string $path, array $query, string $body): array
 {
-    $route = (string) preg_replace('#^/v1#', '', $path);
+    $route = (string) \preg_replace('#^/v1#', '', $path);
 
-    if (preg_match('#^/products/(\d+)$#', $route, $match) === 1) {
+    if (\preg_match('#^/products/(\d+)$#', $route, $match) === 1) {
         return single($method, 'products', (int) $match[1]);
     }
 
-    if (preg_match('#^/categories/(\d+)$#', $route, $match) === 1) {
+    if (\preg_match('#^/products/(\d+)/variations/(\d+)$#', $route, $match) === 1) {
+        return variationWrite($method, (int) $match[1], (int) $match[2]);
+    }
+
+    if (\preg_match('#^/categories/(\d+)$#', $route, $match) === 1) {
         return single($method, 'categories', (int) $match[1]);
     }
 
@@ -429,9 +465,9 @@ function route(string $method, string $path, array $query, string $body): array
     return ($method === 'GET' ? listRoute($route, $query) : null) ?? [404, ['message' => 'The verify ShopWired fake does not serve this route']];
 }
 
-$requestMethod = is_string($_SERVER['REQUEST_METHOD'] ?? null) ? $_SERVER['REQUEST_METHOD'] : 'GET';
-$requestUri = is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/';
-$requestPath = (string) parse_url($requestUri, PHP_URL_PATH);
+$requestMethod = \is_string($_SERVER['REQUEST_METHOD'] ?? null) ? $_SERVER['REQUEST_METHOD'] : 'GET';
+$requestUri = \is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/';
+$requestPath = (string) \parse_url($requestUri, PHP_URL_PATH);
 
 if ($requestPath === '/health') {
     echo 'ok';
@@ -439,9 +475,9 @@ if ($requestPath === '/health') {
     return true;
 }
 
-$queryString = is_string($_SERVER['QUERY_STRING'] ?? null) ? $_SERVER['QUERY_STRING'] : '';
-parse_str($queryString, $queryParams);
-$requestBody = (string) file_get_contents('php://input');
+$queryString = \is_string($_SERVER['QUERY_STRING'] ?? null) ? $_SERVER['QUERY_STRING'] : '';
+\parse_str($queryString, $queryParams);
+$requestBody = (string) \file_get_contents('php://input');
 
 try {
     [$status, $payload] = route($requestMethod, $requestPath, $queryParams, $requestBody);
@@ -449,13 +485,13 @@ try {
     [$status, $payload] = [500, ['message' => 'fake database error: ' . $e->getMessage()]];
 }
 
-http_response_code($status);
-header('Content-Type: application/json');
-echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+\http_response_code($status);
+\header('Content-Type: application/json');
+echo \json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
 
-file_put_contents(
+\file_put_contents(
     setting('FAKE_LOG', '/logs/requests.log'),
-    json_encode(['method' => $requestMethod, 'path' => $requestPath, 'query' => $queryString, 'body' => $requestBody, 'status' => $status], JSON_UNESCAPED_SLASHES) . PHP_EOL,
+    \json_encode(['method' => $requestMethod, 'path' => $requestPath, 'query' => $queryString, 'body' => $requestBody, 'status' => $status], JSON_UNESCAPED_SLASHES) . PHP_EOL,
     FILE_APPEND | LOCK_EX,
 );
 

@@ -112,7 +112,7 @@ final class LinnworksSessionManager
     private function sendAuthHttpRequest(): array
     {
         $response = Http::timeout($this->config->timeout)
-            ->send('POST', LinnworksConfig::AUTH_URL, [
+            ->send('POST', $this->config->authUrl, [
                 'form_params' => [
                     'applicationId' => $this->config->applicationId,
                     'applicationSecret' => $this->config->applicationSecret,

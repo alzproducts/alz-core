@@ -313,6 +313,7 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
             installationToken: Config::string('linnworks.installation_token', ''),
             timeout: Config::integer('linnworks.timeout', 30),
             cacheTtlBuffer: Config::integer('linnworks.cache_ttl_buffer', 300),
+            authUrl: Config::string('linnworks.auth_url', ''),
         );
     }
 }
