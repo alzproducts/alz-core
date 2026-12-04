@@ -105,6 +105,36 @@ services:
             DB_HOST: pgsql
             DB_PASSWORD: '${VERIFY_DB_PASSWORD:?}'
 
+    # An auth.users row per config/local-development.php test_user_personas entry, so a persona's user id satisfies
+    # the foreign keys to auth.users (COR-340).
+    # intentional: built from the head's stack files, never ./src and never dev:seed-fake, so a base run gets the same rows
+    # and neither the developer's Supabase nor a caller's gets them (COR-340 D2).
+    personas:
+        image: '${VERIFY_PGSQL_IMAGE:?}'
+        profiles:
+            - own-postgres
+        entrypoint:
+            - psql
+            - '-v'
+            - ON_ERROR_STOP=1
+            - '-c'
+        command:
+            - |
+                insert into auth.users (id, email, raw_user_meta_data) values
+                    ('00000000-0000-0000-0000-000000000001', 'dev@alzadmin.test', '{"first_name": "Dev", "last_name": "Persona"}'),
+                    ('00000000-0000-0000-0000-000000000002', 'default-guest@alzadmin.test', '{"first_name": "Guest", "last_name": "Persona"}')
+                on conflict (id) do nothing;
+        restart: 'no'
+        depends_on:
+            auth-migrate:
+                condition: service_completed_successfully
+        environment:
+            PGHOST: pgsql
+            PGPORT: '5432'
+            PGUSER: supabase_auth_admin
+            PGPASSWORD: '${VERIFY_DB_PASSWORD:?}'
+            PGDATABASE: postgres
+
     redis:
         image: 'redis:alpine'
         command:
@@ -166,6 +196,8 @@ services:
             auth-migrate:
                 condition: service_completed_successfully
             realtime-migrate:
+                condition: service_completed_successfully
+            personas:
                 condition: service_completed_successfully
             redis:
                 condition: service_healthy
