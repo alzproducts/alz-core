@@ -62,7 +62,7 @@ final class CatalogWrapperViewsTest extends TestCase
         $tz = '(::timestamp with time zone)?';
 
         $this->assertMatchesRegularExpression(
-            "/^\\s*SELECT\\s[\\w\\s,]+\\sFROM\\s+catalog\\.{$view}_between\\('-infinity'{$tz},\\s*'infinity'{$tz}\\)\\s*[\\w\\s(),]*;?\\s*$/",
+            "/^\\s*SELECT\\s[\\w\\s,]+\\sFROM\\s+catalog\\.{$view}_between\\('-infinity'{$tz},\\s*'infinity'{$tz}\\)(\\s+\\w+\\([\\w\\s,]*\\))?\\s*;?\\s*$/",
             $definition,
         );
         $this->assertDoesNotMatchRegularExpression('/\b(JOIN|WHERE|GROUP\s+BY|ORDER\s+BY)\b/i', $definition);
