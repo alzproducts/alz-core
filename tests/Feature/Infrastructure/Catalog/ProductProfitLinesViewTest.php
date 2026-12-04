@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure\Catalog;
 
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,6 +22,8 @@ final class ProductProfitLinesViewTest extends TestCase
     private const string VIEW = 'catalog.product_profit_lines';
 
     private const string MIGRATION = 'database/migrations/2026_12_04_100000_create_catalog_product_profit_lines_view.php';
+
+    private const string SALE_LINES_MIGRATION = 'database/migrations/2026_12_05_400000_create_catalog_product_profit_sale_lines_view.php';
 
     private int $nextShopwiredExternalId = 2_141_000_000;
 
@@ -170,6 +173,43 @@ final class ProductProfitLinesViewTest extends TestCase
         $this->assertMatchesRegularExpression(
             '/WITH\s+cost\s+AS\s+MATERIALIZED\s*\(\s*SELECT[^)]*FROM\s+catalog\.order_line_costs\s*\)/',
             $sql,
+        );
+    }
+
+    #[Test]
+    public function the_views_columns_are_unchanged_across_the_sale_lines_migration(): void
+    {
+        /** @var Migration $migration */
+        $migration = require \base_path(self::SALE_LINES_MIGRATION);
+        $migration->down();
+        $before = $this->columnShape();
+        $migration->up();
+
+        $this->assertSame($before, $this->columnShape());
+        $this->assertSame([
+            ['shopwired_order_line_id', 'uuid', 1],
+            ['order_external_id', 'integer', 2],
+            ['placed_at', 'timestamp with time zone', 3],
+            ['sku', 'character varying', 4],
+            ['title', 'character varying', 5],
+            ['quantity', 'integer', 6],
+            ['net_sales', 'numeric', 7],
+            ['unit_cost', 'numeric', 8],
+            ['cost_source', 'text', 9],
+            ['absorbed_delivery_estimate', 'numeric', 10],
+            ['payment_type', 'text', 11],
+        ], $before);
+    }
+
+    /** @return list<array{string, string, int}> */
+    private function columnShape(): array
+    {
+        return \array_map(
+            static fn(object $row): array => [$row->column_name, $row->data_type, (int) $row->ordinal_position],
+            DB::select(
+                "SELECT column_name, data_type, ordinal_position FROM information_schema.columns
+                 WHERE table_schema = 'catalog' AND table_name = 'product_profit_lines' ORDER BY ordinal_position",
+            ),
         );
     }
 
