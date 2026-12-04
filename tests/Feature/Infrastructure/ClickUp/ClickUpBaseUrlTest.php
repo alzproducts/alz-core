@@ -30,10 +30,18 @@ final class ClickUpBaseUrlTest extends TestCase
         Http::fake(['*' => Http::response(['user' => ['id' => 1, 'username' => 'Verify User', 'email' => 'verify@example.test']])]);
     }
 
+    #[Override]
+    protected function tearDown(): void
+    {
+        $this->setBaseUrlEnv(null);
+
+        parent::tearDown();
+    }
+
     #[Test]
     public function a_set_base_url_receives_the_get_user_request(): void
     {
-        \config(['clickup.base_url' => 'http://clickup-fake:8080/api/v2']);
+        $this->setBaseUrlEnv('http://clickup-fake:8080/api/v2');
 
         $this->app->make(UsersClientInterface::class)->getUser(new ApiKeyToken('verify-placeholder'));
 
@@ -43,11 +51,26 @@ final class ClickUpBaseUrlTest extends TestCase
     #[Test]
     public function a_blank_base_url_sends_the_get_user_request_to_production(): void
     {
-        \config(['clickup.base_url' => '']);
+        $this->setBaseUrlEnv('');
 
         $this->app->make(UsersClientInterface::class)->getUser(new ApiKeyToken('verify-placeholder'));
 
         $this->assertGetUserSentTo('https://api.clickup.com/api/v2/user');
+    }
+
+    // intentional: sets the env var and re-reads config/clickup.php, so the env-to-config mapping is under test too.
+    private function setBaseUrlEnv(?string $value): void
+    {
+        if ($value === null) {
+            unset($_ENV['CLICKUP_BASE_URL'], $_SERVER['CLICKUP_BASE_URL']);
+            \putenv('CLICKUP_BASE_URL');
+        } else {
+            $_ENV['CLICKUP_BASE_URL'] = $value;
+            $_SERVER['CLICKUP_BASE_URL'] = $value;
+            \putenv("CLICKUP_BASE_URL={$value}");
+        }
+
+        \config(['clickup' => require \config_path('clickup.php')]);
     }
 
     private function assertGetUserSentTo(string $url): void
