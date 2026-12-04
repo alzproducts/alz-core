@@ -138,6 +138,58 @@ trait SeedsRelatedLinnworksOrders
         return $linnworksOrderId;
     }
 
+    /** A quantity-1 line of the SKU on the ShopWired order. */
+    private function shopwiredLine(int $externalId, string $sku): string
+    {
+        $lineId = (string) Str::uuid();
+        DB::table('shopwired.order_products')->insert([
+            'id' => $lineId,
+            'order_id' => DB::table('shopwired.orders')->where('external_id', $externalId)->value('id'),
+            'order_external_id' => $externalId,
+            'external_id' => 1,
+            'title' => 'Line ' . $sku,
+            'sku' => $sku,
+            'price' => '10.000000', 'price_vat' => '0.000000', 'total' => '10.000000', 'total_vat' => '0.000000',
+            'original_price' => '10.000000',
+            'cost_price' => null,
+            'quantity' => 1,
+            'vat_rate' => '20.0',
+            'created_at' => '2026-11-01 10:00:00+00',
+            'updated_at' => '2026-11-01 10:00:00+00',
+        ]);
+
+        return $lineId;
+    }
+
+    /** A despatched Linnworks order line of the SKU at the despatch unit cost. */
+    private function linnworksItem(string $linnworksOrderId, string $sku, string $cost, int $quantity = 1): void
+    {
+        DB::table('linnworks.order_items')->insert([
+            'id' => (string) Str::uuid(),
+            'linnworks_order_id' => $linnworksOrderId,
+            'row_id' => (string) Str::uuid(),
+            'parent_item_id' => null,
+            'stock_item_id' => (string) Str::uuid(),
+            'item_number' => 'N',
+            'sku' => $sku,
+            'item_source' => 'x',
+            'title' => 't',
+            'category_id' => (string) Str::uuid(),
+            'quantity' => $quantity,
+            'price_per_unit' => '1.0000',
+            'unit_cost' => '0.0000',
+            'despatch_stock_unit_cost' => $cost,
+            'discount' => '0', 'tax_rate' => '0', 'cost' => '0', 'cost_inc_tax' => '0', 'sales_tax' => '0',
+            'tax_cost_inclusive' => false,
+            'discount_value' => '0', 'weight' => '0',
+            'channel_sku' => '', 'channel_title' => '',
+            'batch_number_scan_required' => false, 'serial_number_scan_required' => false,
+            'is_service' => false, 'is_unlinked' => false,
+            'added_date' => '2026-11-01 10:00:00+00',
+            'created_at' => '2026-11-01 10:00:00+00', 'updated_at' => '2026-11-01 10:00:00+00',
+        ]);
+    }
+
     private function relation(string $linkType, string $parent, string $child): void
     {
         DB::table('linnworks.order_relations')->insert([
