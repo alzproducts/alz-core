@@ -80,10 +80,7 @@ final readonly class Product
     public function effectivePrice(): float
     {
         if (self::isSaleActive($this->salePrice, $this->price)) {
-            /** @var float $salePrice */
-            $salePrice = $this->salePrice;
-
-            return $salePrice;
+            return $this->salePrice;
         }
 
         return $this->price;
@@ -112,6 +109,9 @@ final readonly class Product
         return $this->images[0] ?? null;
     }
 
+    /**
+     * @phpstan-assert-if-true float $salePrice
+     */
     public static function isSaleActive(?float $salePrice, float $price): bool
     {
         return $salePrice !== null && $salePrice > 0 && $salePrice < $price;

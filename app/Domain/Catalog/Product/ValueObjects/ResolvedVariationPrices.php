@@ -26,10 +26,7 @@ final readonly class ResolvedVariationPrices
     public function effectivePrice(): float
     {
         if (Product::isSaleActive($this->salePrice, $this->price)) {
-            /** @var float $salePrice */
-            $salePrice = $this->salePrice;
-
-            return $salePrice;
+            return $this->salePrice;
         }
 
         return $this->price;
