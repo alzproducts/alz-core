@@ -50,7 +50,10 @@ final class BingAdsClientFactory
         return self::createConfig()->withOfflineLeadConversionGoalName($goalName);
     }
 
-    private static function createConfig(): BingAdsConfig
+    /**
+     * @throws InvalidConfigurationException
+     */
+    public static function createConfig(): BingAdsConfig
     {
         $clientId = \config('bing-ads.client_id');
         $clientSecret = \config('bing-ads.client_secret');
