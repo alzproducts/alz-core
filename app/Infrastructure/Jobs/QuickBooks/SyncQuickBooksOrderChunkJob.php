@@ -33,9 +33,6 @@ final class SyncQuickBooksOrderChunkJob extends AbstractJob
 
     public int $timeout = self::TIMEOUT_SECONDS;
 
-    /** @var array<int> */
-    public array $backoff = [];
-
     public function __construct(
         public readonly OrderChunkRunDTO $run,
     ) {
