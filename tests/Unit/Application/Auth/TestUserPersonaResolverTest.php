@@ -76,3 +76,17 @@ it('throws when resolved email is empty string', function (): void {
     expect(static fn() => $resolver->resolve('emptyemail@test.com'))
         ->toThrow(RuntimeException::class, 'not configured');
 });
+
+it('rejects a configured persona whose fields have the wrong type', function (): void {
+    $personas = ['dev@alzadmin.test' => [...$this->validPersonas['dev@alzadmin.test'], 'is_approved' => 'yes']];
+
+    expect(static fn() => TestUserPersonaResolver::fromConfigValue($personas))
+        ->toThrow(InvalidArgumentException::class);
+});
+
+it('rejects configured departments that are not a list of strings', function (): void {
+    $personas = ['dev@alzadmin.test' => [...$this->validPersonas['dev@alzadmin.test'], 'departments' => [1, 2]]];
+
+    expect(static fn() => TestUserPersonaResolver::fromConfigValue($personas))
+        ->toThrow(InvalidArgumentException::class);
+});

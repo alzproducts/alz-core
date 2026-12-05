@@ -6,6 +6,7 @@ namespace App\Application\Auth;
 
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use RuntimeException;
+use Webmozart\Assert\Assert;
 
 final readonly class TestUserPersonaResolver
 {
@@ -16,21 +17,54 @@ final readonly class TestUserPersonaResolver
         private array $personas,
     ) {}
 
-    public static function fromConfig(): self
+    public static function fromConfigValue(mixed $personas): self
     {
-        /** @var array<string, array{email: string|null, user_id: string, is_approved: bool, role_name: string|null, departments: list<string>|null}>|null $personas */
-        $personas = \config('local-development.test_user_personas');
-
         if (!\is_array($personas)) {
             return new self([]);
         }
 
         $normalizedPersonas = [];
         foreach ($personas as $testEmail => $persona) {
-            $normalizedPersonas[\mb_strtolower($testEmail)] = $persona;
+            Assert::string($testEmail, 'Test user persona keys must be email strings');
+            $normalizedPersonas[\mb_strtolower($testEmail)] = self::parsePersona($persona);
         }
 
         return new self($normalizedPersonas);
+    }
+
+    /**
+     * @return array{email: string|null, user_id: string, is_approved: bool, role_name: string|null, departments: list<string>|null}
+     */
+    private static function parsePersona(mixed $persona): array
+    {
+        Assert::isArray($persona);
+        Assert::nullOrString($persona['email'] ?? null);
+        Assert::string($persona['user_id'] ?? null);
+        Assert::boolean($persona['is_approved'] ?? null);
+        Assert::nullOrString($persona['role_name'] ?? null);
+
+        return [
+            'email' => $persona['email'] ?? null,
+            'user_id' => $persona['user_id'],
+            'is_approved' => $persona['is_approved'],
+            'role_name' => $persona['role_name'] ?? null,
+            'departments' => self::parseDepartments($persona['departments'] ?? null),
+        ];
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    private static function parseDepartments(mixed $departments): ?array
+    {
+        if ($departments === null) {
+            return null;
+        }
+
+        Assert::isList($departments);
+        Assert::allString($departments);
+
+        return $departments;
     }
 
     /**

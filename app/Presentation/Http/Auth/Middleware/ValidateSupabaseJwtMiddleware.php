@@ -175,7 +175,8 @@ final readonly class ValidateSupabaseJwtMiddleware
         $testEmail = \config('services.supabase.local_test_email');
         \assert(\is_string($testEmail) && $testEmail !== '');
 
-        $authenticatedUser = TestUserPersonaResolver::fromConfig()->resolve($testEmail);
+        $authenticatedUser = TestUserPersonaResolver::fromConfigValue(\config('local-development.test_user_personas'))
+            ->resolve($testEmail);
         $this->logLocalBypass($request, $testEmail, $authenticatedUser);
         $request->attributes->set('authenticated_user', $authenticatedUser);
 

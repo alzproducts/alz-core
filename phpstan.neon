@@ -153,9 +153,6 @@ parameters:
             identifier: alz.excessiveParameterCount
             path: app/Infrastructure/Persistence/EloquentGateway.php
         -
-            identifier: alz.noConfigHelper
-            path: app/Application/Auth/TestUserPersonaResolver.php
-        -
             identifier: alz.noStaticProperties
             paths:
                 - app/Infrastructure/HelpScout/HelpScoutClientFactory.php
