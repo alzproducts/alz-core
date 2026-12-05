@@ -7,6 +7,7 @@ namespace Tests\Feature\Infrastructure\ContactSubmission;
 use App\Application\ContactSubmission\DTOs\RecoverableActionDTO;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Conversion\Enums\AdPlatform;
+use App\Domain\ContactSubmission\Enums\ActionStatus;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Infrastructure\Ingest\ContactSubmission\Repositories\EloquentContactSubmissionActionRepository;
@@ -416,6 +417,17 @@ final class EloquentContactSubmissionActionRepositoryTest extends TestCase
 
         self::assertSame(ActionType::LeadReceived, $this->repository->findActionType($id));
         self::assertNull($this->repository->findActionType(Str::uuid()->toString()));
+    }
+
+    #[Test]
+    public function find_action_status_returns_the_highest_precedence_status_across_platforms(): void
+    {
+        $submissionId = $this->insertSubmission();
+        $this->insertAction(['contact_submission_id' => $submissionId, 'action_type' => 'lead_received', 'ad_platform' => 'google', 'status' => 'failed']);
+        $this->insertAction(['contact_submission_id' => $submissionId, 'action_type' => 'lead_received', 'ad_platform' => 'bing', 'status' => 'pending']);
+
+        self::assertSame(ActionStatus::Failed, $this->repository->findActionStatus($submissionId, ActionType::LeadReceived));
+        self::assertNull($this->repository->findActionStatus($submissionId, ActionType::QuoteIssued));
     }
 
     private function insertSubmission(): string
