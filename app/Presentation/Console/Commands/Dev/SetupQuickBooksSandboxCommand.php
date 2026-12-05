@@ -80,7 +80,7 @@ final class SetupQuickBooksSandboxCommand extends Command
     {
         $off = $company->preferencesOff();
         if ($off !== []) {
-            $refused = $company->turnOnPreferences();
+            $refused = $company->turnOnPreferencesOrGetRefusal();
             if ($refused !== null) {
                 $this->warn("QuickBooks refused the Preferences update: {$refused}");
             }
