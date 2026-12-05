@@ -201,6 +201,10 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
      */
     protected function reconcileDelete(string $column, array $idsToKeep): int
     {
+        if ($idsToKeep === []) {
+            return 0;
+        }
+
         return $this->eloquentGateway->reconcileWhereNotIn(
             $this->getModelClass(),
             $column,

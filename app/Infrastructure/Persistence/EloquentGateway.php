@@ -491,9 +491,7 @@ final readonly class EloquentGateway
                 $succeeded++;
             } catch (ExternalServiceUnavailableException $e) {
                 throw $e;
-            } catch (DuplicateRecordException) {
-                $succeeded++;
-            } catch (DatabaseOperationFailedException $e) {
+            } catch (DatabaseOperationFailedException|DuplicateRecordException $e) {
                 $failed++;
                 /** @var int|string $identifier */
                 $identifier = $row[$identifierColumn] ?? 'unknown';
@@ -887,7 +885,7 @@ final readonly class EloquentGateway
 
     /**
      * @param class-string<Model> $modelClass
-     * @param list<int|string> $idsToKeep
+     * @param non-empty-list<int|string> $idsToKeep
      *
      * @return int
      *
@@ -897,10 +895,6 @@ final readonly class EloquentGateway
      */
     public function reconcileWhereNotIn(string $modelClass, string $column, array $idsToKeep): int
     {
-        if ($idsToKeep === []) {
-            return 0;
-        }
-
         $modelName = \class_basename($modelClass);
 
         $deleted = $this->dbGateway->transact(
