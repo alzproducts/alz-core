@@ -8,7 +8,7 @@ use App\Application\QuickBooks\OrderSync\DTOs\DuplicateDocNumberDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\ExistingDocumentDTO;
 use App\Application\QuickBooks\OrderSync\Results\DuplicateDocNumbersResult;
 use App\Application\QuickBooks\OrderSync\UseCases\AuditDuplicateDocNumbersUseCase;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Presentation\Console\Traits\ParsesDateOptionTrait;
 use Illuminate\Console\Command;
 
@@ -43,7 +43,7 @@ final class QuickBooksDuplicateDocNumbersCommand extends Command
             $result = $audit->execute($from, $to);
             $this->writeCsvToStdout($result);
             $this->writeCountsToStderr($result);
-        } catch (DomainException $e) {
+        } catch (AbstractDomainException $e) {
             return $this->fails('Stopped: ' . \class_basename($e), 'the log, then run the command again');
         }
 

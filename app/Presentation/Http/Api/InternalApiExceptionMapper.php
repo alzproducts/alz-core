@@ -7,6 +7,7 @@ namespace App\Presentation\Http\Api;
 use App\Domain\Catalog\CustomFields\Exceptions\ProductSettingsNotApplicableException;
 use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\ContactSubmission\Exceptions\OperationNotSupportedForSourceException;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\MissingApiKeyException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
@@ -15,7 +16,6 @@ use App\Domain\Exceptions\Contracts\NotFoundExceptionInterface;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\DomainException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\Inventory\InvalidTemplateException;
@@ -82,7 +82,7 @@ final class InternalApiExceptionMapper
             $e instanceof MissingApiKeyException,
             $e instanceof CorruptApiKeyException => Response::HTTP_PRECONDITION_FAILED,
             $e instanceof PermanentApiFailure => Response::HTTP_BAD_GATEWAY,
-            $e instanceof DomainException => Response::HTTP_INTERNAL_SERVER_ERROR,
+            $e instanceof AbstractDomainException => Response::HTTP_INTERNAL_SERVER_ERROR,
             default => null,
         };
     }
@@ -162,7 +162,7 @@ final class InternalApiExceptionMapper
             return $fixedMessage;
         }
 
-        if ($e instanceof DomainException || $e instanceof HttpException || $e instanceof ValidationException) {
+        if ($e instanceof AbstractDomainException || $e instanceof HttpException || $e instanceof ValidationException) {
             return $e->getMessage();
         }
 

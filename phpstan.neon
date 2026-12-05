@@ -296,7 +296,6 @@ parameters:
             identifier: symplify.explicitAbstractPrefixName
             paths:
                 - app/Application/Exceptions/ApplicationException.php
-                - app/Domain/Exceptions/DomainException.php
                 - app/Domain/Exceptions/Api/PermanentApiFailure.php
                 - app/Domain/Exceptions/Api/TransientApiFailure.php
                 - app/Infrastructure/Exceptions/InfrastructureException.php

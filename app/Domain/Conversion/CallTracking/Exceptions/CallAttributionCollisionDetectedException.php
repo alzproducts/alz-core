@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Conversion\CallTracking\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 
-final class CallAttributionCollisionDetectedException extends DomainException
+final class CallAttributionCollisionDetectedException extends AbstractDomainException
 {
     /**
      * @param list<string> $visitIds

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Conversion\CallTracking\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 
-final class AmbiguousCallAttributionException extends DomainException
+final class AmbiguousCallAttributionException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $callId,

@@ -12,8 +12,8 @@ use App\Application\QuickBooks\Mappings\UseCases\ListUnresolvedMappingsUseCase;
 use App\Application\QuickBooks\Mappings\UseCases\RecordMappingPickUseCase;
 use App\Application\QuickBooks\OrderSync\Enums\MappingKey;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
-use App\Domain\Exceptions\DomainException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use App\Domain\Shared\ValueObjects\Deadline;
 use App\Infrastructure\QuickBooks\QuickBooksCall;
@@ -38,7 +38,7 @@ final readonly class QuickBooksSandboxMappingFactory
     /**
      * @return list<array{MappingKey, string}>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     public function resolveAll(): array
     {
@@ -61,7 +61,7 @@ final readonly class QuickBooksSandboxMappingFactory
     /**
      * @return list<array{MappingKey, string}>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     public function pending(): array
     {
@@ -75,7 +75,7 @@ final readonly class QuickBooksSandboxMappingFactory
      *
      * @return MappingCandidateDTO|string
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function targetOrReasonLeft(MappingKey $key, array $candidates): MappingCandidateDTO|string
     {
@@ -93,7 +93,7 @@ final readonly class QuickBooksSandboxMappingFactory
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function createdOrReasonLeft(MappingKey $key, string $name): MappingCandidateDTO|string
     {
@@ -117,7 +117,7 @@ final readonly class QuickBooksSandboxMappingFactory
     /**
      * @return list<array{MappingKey, string}>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function withoutRow(): array
     {

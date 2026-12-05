@@ -36,7 +36,7 @@ final class DomainExceptionMustExtendBaseRule implements Rule
 
         return [
             RuleErrorBuilder::message(
-                'Domain exception must extend App\\Domain\\Exceptions\\DomainException '
+                'Domain exception must extend App\\Domain\\Exceptions\\AbstractDomainException '
                 . '(for business rule violations) or LogicException (for programming errors).',
             )
                 ->identifier('alz.domainExceptionMustExtendBase')
@@ -53,7 +53,7 @@ final class DomainExceptionMustExtendBaseRule implements Rule
             return false;
         }
 
-        if ($className === 'App\\Domain\\Exceptions\\DomainException') {
+        if ($className === 'App\\Domain\\Exceptions\\AbstractDomainException') {
             return false;
         }
 
@@ -64,7 +64,7 @@ final class DomainExceptionMustExtendBaseRule implements Rule
     {
         $nativeReflection = $node->getClassReflection()->getNativeReflection();
 
-        return $nativeReflection->isSubclassOf('App\\Domain\\Exceptions\\DomainException')
+        return $nativeReflection->isSubclassOf('App\\Domain\\Exceptions\\AbstractDomainException')
             || $nativeReflection->isSubclassOf('LogicException');
     }
 }

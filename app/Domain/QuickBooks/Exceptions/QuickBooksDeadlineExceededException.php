@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\QuickBooks\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 use Throwable;
 
-final class QuickBooksDeadlineExceededException extends DomainException
+final class QuickBooksDeadlineExceededException extends AbstractDomainException
 {
     public function __construct(
         public readonly float $secondsLeft,

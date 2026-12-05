@@ -9,8 +9,8 @@ use App\Application\QuickBooks\Mappings\DTOs\MappingCandidateDTO;
 use App\Application\QuickBooks\Mappings\Services\MappingCandidateService;
 use App\Application\QuickBooks\OrderSync\Enums\MappingEntity;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
-use App\Domain\Exceptions\DomainException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use App\Domain\Shared\ValueObjects\Deadline;
 use App\Infrastructure\QuickBooks\QuickBooksCall;
@@ -37,7 +37,7 @@ final readonly class QuickBooksSandboxCompanyFactory
     /**
      * @return list<string>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     public function preferencesOff(): array
     {
@@ -54,7 +54,7 @@ final readonly class QuickBooksSandboxCompanyFactory
      *
      * @return string|null
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     public function turnOnPreferencesOrGetRefusal(): ?string
     {
@@ -72,7 +72,7 @@ final readonly class QuickBooksSandboxCompanyFactory
     /**
      * @return array{missing: list<string>, inactive: list<string>}
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     public function unusableItems(): array
     {
@@ -96,7 +96,7 @@ final readonly class QuickBooksSandboxCompanyFactory
     /**
      * @param list<string> $skus
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     public function createItems(array $skus): void
     {
@@ -120,7 +120,7 @@ final readonly class QuickBooksSandboxCompanyFactory
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function preferencesUpdate(): IPPIntuitEntity
     {
@@ -135,7 +135,7 @@ final readonly class QuickBooksSandboxCompanyFactory
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function preferences(): object
     {

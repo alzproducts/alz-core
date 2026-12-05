@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Api;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 use Throwable;
 
-abstract class AbstractApiException extends DomainException
+abstract class AbstractApiException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $serviceName,

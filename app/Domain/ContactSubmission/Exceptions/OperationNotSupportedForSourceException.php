@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\ContactSubmission\Exceptions;
 
 use App\Domain\ContactSubmission\Enums\PotentialConversionSource;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 
-final class OperationNotSupportedForSourceException extends DomainException
+final class OperationNotSupportedForSourceException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $sourceId,

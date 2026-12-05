@@ -6,9 +6,9 @@ namespace App\Domain\ContactSubmission\Exceptions;
 
 use App\Domain\ContactSubmission\Enums\ActionStatus;
 use App\Domain\ContactSubmission\Enums\ActionType;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 
-final class InvalidActionStageException extends DomainException
+final class InvalidActionStageException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $sourceId,
