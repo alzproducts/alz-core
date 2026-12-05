@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Infrastructure\HelpScout\Support;
 
 use Closure;
+use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
+use HelpScout\Api\Http\Authenticator;
 use HelpScout\Api\Http\RestClientBuilder;
 use Override;
 
@@ -33,6 +35,18 @@ final class NoRetryRestClientBuilder extends RestClientBuilder
         }
 
         return $stack;
+    }
+
+    #[Override]
+    protected function getAuthenticator(mixed $tokenRefreshedCallback = null): Authenticator
+    {
+        $authenticator = parent::getAuthenticator($tokenRefreshedCallback);
+
+        if ($this->transport !== null) {
+            $authenticator->setClient(new Client(['handler' => HandlerStack::create($this->transport)]));
+        }
+
+        return $authenticator;
     }
 
     #[Override]

@@ -21,6 +21,7 @@ use App\Infrastructure\HelpScout\Services\NameFormatterService;
 use App\Infrastructure\HelpScout\Services\PhoneFormatterService;
 use App\Infrastructure\HelpScout\Support\NoRetryRestClientBuilder;
 use App\Infrastructure\Support\TransientLogThrottle;
+use Closure;
 use HelpScout\Api\ApiClient;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Config;
@@ -31,6 +32,7 @@ final class HelpScoutClientFactory
     private static ?ApiClient $sdkClient = null;
     private static ?HelpScoutConfig $config = null;
     private static ?CustomerMapper $customerMapper = null;
+    private static ?Closure $sdkTransport = null;
 
     public static function createConversationsClient(TransientLogThrottle $logThrottle): ConversationsClientInterface
     {
@@ -102,7 +104,7 @@ final class HelpScoutClientFactory
         $builder = new NoRetryRestClientBuilder([
             'auth' => $authConfig,
             'guzzle' => ['timeout' => self::getConfig()->timeoutSeconds],
-        ]);
+        ], self::$sdkTransport);
 
         return new ApiClient($builder->build());
     }
@@ -152,5 +154,15 @@ final class HelpScoutClientFactory
         self::$sdkClient = null;
         self::$config = null;
         self::$customerMapper = null;
+        self::$sdkTransport = null;
+    }
+
+    /**
+     * @internal
+     */
+    public static function useSdkTransport(Closure $transport): void
+    {
+        self::reset();
+        self::$sdkTransport = $transport;
     }
 }
