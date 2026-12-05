@@ -36,14 +36,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Covers ProcessQuoteConversionUseCase on the action claim: the type
- * guard, the attempt limit, and the complete / return-to-pending / fail outcomes
- * of the upload. The quote upload carries the payload's value and converted-at.
- *
- * The resolver and failure use case are REAL (both `final readonly`); the
- * adapter and repositories are Mockery mocks.
- */
 #[CoversNothing]
 final class ProcessQuoteConversionUseCaseTest extends TestCase
 {

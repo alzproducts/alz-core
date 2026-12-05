@@ -16,16 +16,6 @@ use Psr\Log\LoggerInterface;
 use SimpleXMLElement;
 use Tests\TestCase;
 
-/**
- * DoofinderItemTransformer Unit Tests.
- *
- * Tests the item transformation logic including:
- * - XML parsing and validation
- * - Title substitution with d_title content
- * - Namespace handling (non-namespaced and g: prefixed)
- * - Error handling for malformed XML
- * - Structure preservation during transformation
- */
 #[CoversClass(DoofinderItemTransformer::class)]
 final class DoofinderItemTransformerTest extends TestCase
 {
@@ -42,12 +32,6 @@ final class DoofinderItemTransformerTest extends TestCase
 
         $this->transformer = new DoofinderItemTransformer($this->mockLogger);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | validateFirstItem() - Non-Namespaced Elements
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function validate_first_item_accepts_valid_non_namespaced_xml(): void
@@ -67,7 +51,6 @@ final class DoofinderItemTransformerTest extends TestCase
 
         $this->transformer->validateFirstItem($itemXml);
 
-        // No exception thrown = success
         $this->assertTrue(true);
     }
 
@@ -98,12 +81,6 @@ final class DoofinderItemTransformerTest extends TestCase
         $this->assertSame('SEO Title', $capturedContext['sample_d_title']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | validateFirstItem() - Google Namespaced Elements
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function validate_first_item_accepts_valid_google_namespaced_xml(): void
     {
@@ -119,7 +96,6 @@ final class DoofinderItemTransformerTest extends TestCase
 
         $this->transformer->validateFirstItem($itemXml);
 
-        // No exception thrown = success
         $this->assertTrue(true);
     }
 
@@ -149,12 +125,6 @@ final class DoofinderItemTransformerTest extends TestCase
         $this->assertSame('G:Product', $capturedContext['sample_title']);
         $this->assertSame('G:Display', $capturedContext['sample_d_title']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | validateFirstItem() - Missing Elements
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function validate_first_item_throws_when_missing_title(): void
@@ -213,12 +183,6 @@ final class DoofinderItemTransformerTest extends TestCase
         $this->transformer->validateFirstItem($malformedXml);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | transform() - Title Substitution
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function transform_substitutes_title_with_d_title_content(): void
     {
@@ -252,12 +216,6 @@ final class DoofinderItemTransformerTest extends TestCase
         $this->assertStringContainsString('Display G:Title', $transformedXml);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | transform() - Empty d_title Handling
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function transform_does_not_substitute_when_d_title_is_empty(): void
     {
@@ -290,12 +248,6 @@ final class DoofinderItemTransformerTest extends TestCase
         $this->assertStringContainsString('Original G:Title', $transformedXml);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | transform() - Missing Elements (No Substitution)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function transform_returns_false_when_missing_d_title(): void
     {
@@ -317,12 +269,6 @@ final class DoofinderItemTransformerTest extends TestCase
         $this->assertFalse($wasSubstituted);
         $this->assertStringContainsString('Display Title', $transformedXml);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | transform() - Error Handling
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function transform_throws_on_malformed_xml(): void
@@ -348,12 +294,6 @@ final class DoofinderItemTransformerTest extends TestCase
             $this->assertStringContainsString('Invalid item XML', $e->reason);
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | transform() - Structure Preservation
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function transform_preserves_other_elements(): void
@@ -409,7 +349,6 @@ XML;
 
         [$transformedXml, $_] = $this->transformer->transform($itemXml);
 
-        // CDATA content should be preserved (may be escaped or in CDATA)
         $this->assertStringContainsString('Bold', $transformedXml);
     }
 
@@ -426,26 +365,16 @@ XML;
         [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
 
         $this->assertTrue($wasSubstituted);
-        // The ampersand and angle brackets should be preserved (escaped or decoded)
         $this->assertMatchesRegularExpression('/Display.*More.*Special/', $transformedXml);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Edge Cases
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function transform_handles_whitespace_only_d_title_as_empty(): void
     {
-        // Whitespace-only d_title should not trigger substitution
         $itemXml = '<item><title>Original</title><d_title>   </d_title></item>';
 
         [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
 
-        // Whitespace is technically not empty, so it may substitute
-        // Check that at least no exception is thrown
         $this->assertIsString($transformedXml);
     }
 
@@ -456,14 +385,12 @@ XML;
 
         [$transformedXml, $_] = $this->transformer->transform($itemXml);
 
-        // Self-closing element should be preserved
         $this->assertStringContainsString('image', $transformedXml);
     }
 
     #[Test]
     public function transform_handles_mixed_namespace_item(): void
     {
-        // Item with both namespaced and non-namespaced elements
         $itemXml = <<<'XML'
 <item xmlns:g="http://base.google.com/ns/1.0">
     <title>Non-namespaced Title</title>
@@ -485,7 +412,6 @@ XML;
     {
         [$transformedXml, $_] = $this->transformer->transform($inputXml);
 
-        // Should be parseable as XML (won't throw)
         $parsed = new SimpleXMLElement($transformedXml);
         $this->assertInstanceOf(SimpleXMLElement::class, $parsed);
     }
@@ -502,12 +428,6 @@ XML;
             'with empty elements' => ['<item><title>T</title><d_title>D</d_title><empty></empty></item>'],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helper Methods
-    |--------------------------------------------------------------------------
-    */
 
     private function createNonNamespacedItem(string $title, string $dTitle): string
     {

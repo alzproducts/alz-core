@@ -15,12 +15,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Unit tests for the adapter resolver's three lookups, using fake in-memory
- * adapters (Google supports every conversion type; Bing supports LeadReceived
- * only). Eligibility is the intersection of "adapter supports the type" and
- * "the attribution carries that adapter's click ID".
- */
 #[CoversClass(AdPlatformAdapterResolverService::class)]
 final class AdPlatformAdapterResolverServiceTest extends TestCase
 {

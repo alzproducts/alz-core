@@ -17,13 +17,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * SyncBingAdsToMixpanelJob Unit Tests.
- *
- * Tests the job's success path and middleware configuration.
- * Exception handling (transient/permanent/unexpected) is tested in HandleApiExceptionsTest.
- * Failed callback logging is handled by the middleware.
- */
 #[CoversClass(SyncBingAdsToMixpanelJob::class)]
 final class SyncBingAdsToMixpanelJobTest extends TestCase
 {
@@ -45,12 +38,6 @@ final class SyncBingAdsToMixpanelJobTest extends TestCase
         $this->mockUseCase = Mockery::mock(SyncAdSpendUseCase::class);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Middleware Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_correct_middleware(): void
     {
@@ -61,12 +48,6 @@ final class SyncBingAdsToMixpanelJobTest extends TestCase
         $this->assertInstanceOf(ServiceCircuitBreaker::class, $middleware[1]);
         $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Success Path Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_executes_use_case_successfully(): void

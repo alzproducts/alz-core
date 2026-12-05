@@ -9,20 +9,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * SyncResult Value Object Unit Tests.
- *
- * Tests the business logic methods: failure detection, success checking, and empty state.
- */
 #[CoversClass(SyncResult::class)]
 final class SyncResultTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | hasFailures() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_failures_returns_true_when_failures_exist(): void
     {
@@ -38,12 +27,6 @@ final class SyncResultTest extends TestCase
 
         $this->assertFalse($result->hasFailures());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | allSaved() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function all_saved_returns_true_when_fetched_equals_saved_with_no_failures(): void
@@ -64,17 +47,10 @@ final class SyncResultTest extends TestCase
     #[Test]
     public function all_saved_returns_false_when_saved_does_not_match_fetched(): void
     {
-        // Edge case: failed=0 but saved != fetched (shouldn't happen, but test the logic)
         $result = new SyncResult(fetched: 10, saved: 8, failed: 0);
 
         $this->assertFalse($result->allSaved());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | isEmpty() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function is_empty_returns_true_when_nothing_fetched(): void
@@ -91,12 +67,6 @@ final class SyncResultTest extends TestCase
 
         $this->assertFalse($result->isEmpty());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Factory Method Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function empty_factory_creates_all_zero_result(): void

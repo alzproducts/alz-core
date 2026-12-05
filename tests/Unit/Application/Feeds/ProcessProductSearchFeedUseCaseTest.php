@@ -18,17 +18,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * ProcessProductSearchFeedUseCase Unit Tests.
- *
- * Tests the use case orchestration:
- * - Delegation to processor with injected config values
- * - Exception propagation (Application layer doesn't catch)
- * - Logging workflow events
- *
- * Note: Config validation is now handled by DoofinderConfig (Infrastructure).
- * The use case receives pre-validated scalar values via constructor injection.
- */
 #[CoversClass(ProcessProductSearchFeedUseCase::class)]
 final class ProcessProductSearchFeedUseCaseTest extends TestCase
 {
@@ -55,12 +44,6 @@ final class ProcessProductSearchFeedUseCaseTest extends TestCase
             $this->mockLogger,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_executes_feed_processing_successfully(): void
@@ -101,12 +84,6 @@ final class ProcessProductSearchFeedUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Exception Propagation Tests (Application layer doesn't catch)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_propagates_external_service_unavailable_exception(): void
@@ -153,12 +130,6 @@ final class ProcessProductSearchFeedUseCaseTest extends TestCase
         $this->useCase->execute();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Logging Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_logs_start_of_processing(): void
     {
@@ -197,12 +168,6 @@ final class ProcessProductSearchFeedUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helper Methods
-    |--------------------------------------------------------------------------
-    */
 
     private function createSuccessResult(): ProductSearchFeedProcessingResult
     {

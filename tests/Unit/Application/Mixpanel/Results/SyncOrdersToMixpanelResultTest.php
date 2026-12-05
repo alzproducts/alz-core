@@ -9,20 +9,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * SyncOrdersToMixpanelResult Value Object Tests.
- *
- * Tests result state queries and factory methods.
- */
 #[CoversClass(SyncOrdersToMixpanelResult::class)]
 final class SyncOrdersToMixpanelResultTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Factory: empty()
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function empty_creates_result_with_all_zero_counts(): void
     {
@@ -34,12 +23,6 @@ final class SyncOrdersToMixpanelResultTest extends TestCase
         $this->assertSame(0, $result->checkoutEventsCreated);
         $this->assertSame(0, $result->productEventsCreated);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | State Query: isEmpty()
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function isEmpty_returns_true_when_no_orders_in_range(): void
@@ -68,12 +51,6 @@ final class SyncOrdersToMixpanelResultTest extends TestCase
 
         $this->assertFalse($result->isEmpty());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | State Query: allSkipped()
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function allSkipped_returns_true_when_all_orders_deduplicated(): void
@@ -106,7 +83,6 @@ final class SyncOrdersToMixpanelResultTest extends TestCase
     #[Test]
     public function allSkipped_returns_false_when_no_orders_in_range(): void
     {
-        // Edge case: can't be "all skipped" if there were no orders
         $result = new SyncOrdersToMixpanelResult(
             ordersInRange: 0,
             skipped: 0,
@@ -121,8 +97,6 @@ final class SyncOrdersToMixpanelResultTest extends TestCase
     #[Test]
     public function allSkipped_returns_true_when_exactly_one_order_skipped(): void
     {
-        // Boundary case: ordersInRange = 1, synced = 0
-        // Catches mutation: ordersInRange > 0 → ordersInRange > 1
         $result = new SyncOrdersToMixpanelResult(
             ordersInRange: 1,
             skipped: 1,
@@ -133,12 +107,6 @@ final class SyncOrdersToMixpanelResultTest extends TestCase
 
         $this->assertTrue($result->allSkipped());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Calculation: totalEventsCreated()
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function totalEventsCreated_sums_checkout_and_product_events(): void
@@ -161,12 +129,6 @@ final class SyncOrdersToMixpanelResultTest extends TestCase
 
         $this->assertSame(0, $result->totalEventsCreated());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Property Exposure
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_exposes_all_properties(): void

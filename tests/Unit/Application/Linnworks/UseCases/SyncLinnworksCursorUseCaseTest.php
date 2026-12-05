@@ -18,15 +18,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncLinnworksCursorUseCase Unit Tests.
- *
- * Tests cursor management orchestration:
- * - Cursor resolution (null, stale, fresh)
- * - Delegation to SyncLinnworksOrdersUseCase
- * - Cursor advancement on success
- * - No cursor advancement on empty results
- */
 #[CoversClass(SyncLinnworksCursorUseCase::class)]
 final class SyncLinnworksCursorUseCaseTest extends TestCase
 {
@@ -54,12 +45,6 @@ final class SyncLinnworksCursorUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Cursor Resolution: No Cursor (First Run)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_uses_default_24_hour_lookback_when_no_cursor_exists(): void
     {
@@ -71,10 +56,9 @@ final class SyncLinnworksCursorUseCaseTest extends TestCase
         $this->ordersUseCase->shouldReceive('execute')
             ->once()
             ->withArgs(static function (DateTimeImmutable $fromDate): bool {
-                // Default lookback is 24 hours
                 $diff = (new DateTimeImmutable())->getTimestamp() - $fromDate->getTimestamp();
 
-                return $diff >= 86_300 && $diff <= 86_500; // 24h +/- ~100s
+                return $diff >= 86_300 && $diff <= 86_500;
             })
             ->andReturn(SyncResult::empty());
 
@@ -83,16 +67,9 @@ final class SyncLinnworksCursorUseCaseTest extends TestCase
         $this->useCase->execute();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Cursor Resolution: Stale Cursor
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_caps_stale_cursor_to_max_2_hour_lookback(): void
     {
-        // Cursor is 7 days old — should be capped to 2 hours
         $staleCursor = new DateTimeImmutable('-7 days');
 
         $this->cursorRepository->shouldReceive('getLastSyncDate')
@@ -103,10 +80,9 @@ final class SyncLinnworksCursorUseCaseTest extends TestCase
         $this->ordersUseCase->shouldReceive('execute')
             ->once()
             ->withArgs(static function (DateTimeImmutable $fromDate): bool {
-                // Max lookback is 2 hours
                 $diff = (new DateTimeImmutable())->getTimestamp() - $fromDate->getTimestamp();
 
-                return $diff >= 7_100 && $diff <= 7_300; // 2h +/- ~100s
+                return $diff >= 7_100 && $diff <= 7_300;
             })
             ->andReturn(SyncResult::empty());
 
@@ -116,12 +92,6 @@ final class SyncLinnworksCursorUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Cursor Resolution: Fresh Cursor
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_cursor_as_is_when_within_max_lookback(): void
@@ -140,12 +110,6 @@ final class SyncLinnworksCursorUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Cursor Advancement
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_advances_cursor_when_orders_have_latest_last_updated(): void
@@ -205,7 +169,6 @@ final class SyncLinnworksCursorUseCaseTest extends TestCase
     {
         $cursor = new DateTimeImmutable('-1 hour');
 
-        // Orders were fetched but latestLastUpdated is null (edge case)
         $syncResult = new SyncResult(
             fetched: 3,
             saved: 0,
@@ -228,12 +191,6 @@ final class SyncLinnworksCursorUseCaseTest extends TestCase
         $this->assertSame(3, $result->fetched);
         $this->assertSame(3, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Return Value Passthrough
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_sync_result_from_orders_use_case(): void

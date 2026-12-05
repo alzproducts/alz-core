@@ -55,10 +55,6 @@ final class SyncCategoryUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_saves_category_and_queues_sync_with_present_embeds(): void
     {
@@ -132,10 +128,6 @@ final class SyncCategoryUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Staleness Guard
-    // ========================================================================
-
     #[Test]
     public function it_discards_stale_webhook(): void
     {
@@ -160,10 +152,6 @@ final class SyncCategoryUseCaseTest extends TestCase
             category: $category,
         );
     }
-
-    // ========================================================================
-    // Idempotency Guard
-    // ========================================================================
 
     #[Test]
     public function it_discards_already_processed_webhook(): void
@@ -192,10 +180,6 @@ final class SyncCategoryUseCaseTest extends TestCase
             category: $category,
         );
     }
-
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
 
     private static function buildCategory(): Category
     {

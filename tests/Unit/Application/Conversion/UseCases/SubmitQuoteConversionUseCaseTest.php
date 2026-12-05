@@ -36,21 +36,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Covers SubmitQuoteConversionUseCase::execute() under the adapter seam.
- * Only Google supports quote conversions; Bing does not:
- * - 404 when the submission row is missing
- * - 422 when the submission has neither gclid nor msclkid
- * - graceful skip (zero rows, no dispatch, no throw) when the only click ID is
- *   msclkid — Bing cannot receive a quote
- * - 422 when there's no completed LeadReceived action
- * - 409 when a quote action already exists for the submission
- * - 202 happy path (gclid → one Google dispatch; the action row stores the quote value and converted-at)
- * - both click IDs → Google dispatched once, Bing skipped
- *
- * The resolver is a REAL {@see AdPlatformAdapterResolverService} wrapping fake
- * in-memory adapters; the dispatcher, repositories remain mocks.
- */
 #[CoversNothing]
 final class SubmitQuoteConversionUseCaseTest extends TestCase
 {

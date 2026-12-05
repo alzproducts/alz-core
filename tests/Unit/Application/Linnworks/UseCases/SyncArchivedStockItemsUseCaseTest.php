@@ -18,18 +18,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Unit tests for the archived stock item sync orchestration.
- *
- * The use case is deliberately thin — its responsibilities are:
- * 1. Fetch rows via the dashboards client
- * 2. Short-circuit on an empty result
- * 3. Upsert via the repository
- * 4. Log the outcome with counts
- *
- * These tests pin that behaviour with tight assertions so mutation testing
- * can't silently relax the contract.
- */
 #[CoversClass(SyncArchivedStockItemsUseCase::class)]
 final class SyncArchivedStockItemsUseCaseTest extends TestCase
 {

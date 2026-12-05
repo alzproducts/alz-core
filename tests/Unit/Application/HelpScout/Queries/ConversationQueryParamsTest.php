@@ -17,12 +17,6 @@ use Tests\TestCase;
 #[CoversClass(ConversationQueryParams::class)]
 final class ConversationQueryParamsTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | assigned() Factory Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function assigned_creates_params_with_agent_id(): void
     {
@@ -67,12 +61,6 @@ final class ConversationQueryParamsTest extends TestCase
         $this->assertNull($params->sortOrder);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | todos() Factory Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function todos_creates_params_with_agent_id_and_tag(): void
     {
@@ -97,12 +85,6 @@ final class ConversationQueryParamsTest extends TestCase
 
         $this->assertSame('todos', $params->queryName);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | negativeReviews() Factory Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function negative_reviews_creates_params_without_agent_id(): void
@@ -135,12 +117,6 @@ final class ConversationQueryParamsTest extends TestCase
 
         $this->assertSame('negative-reviews', $params->queryName);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | latePriority() Factory Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function late_priority_creates_params_with_mailbox_id(): void
@@ -236,12 +212,6 @@ final class ConversationQueryParamsTest extends TestCase
         $this->assertSame('late-priority', $params->queryName);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | lateStandard() Factory Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function late_standard_creates_params_with_mailbox_id(): void
     {
@@ -290,12 +260,6 @@ final class ConversationQueryParamsTest extends TestCase
         $this->assertSame('late-standard', $params->queryName);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | manuallyAssigned() Factory Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function manually_assigned_creates_params_with_tag(): void
     {
@@ -329,12 +293,6 @@ final class ConversationQueryParamsTest extends TestCase
 
         $this->assertSame('manually-assigned', $params->queryName);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | contactFormRetry() Factory Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function contact_form_retry_builds_the_email_and_created_at_query(): void
@@ -423,12 +381,6 @@ final class ConversationQueryParamsTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | getCacheKey() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function get_cache_key_includes_prefix(): void
     {
@@ -458,7 +410,6 @@ final class ConversationQueryParamsTest extends TestCase
     {
         $params = ConversationQueryParams::assigned(agentId: 100);
 
-        // URL encoded comma
         $this->assertStringContainsString('status=active%2Cpending', $params->getCacheKey());
     }
 
@@ -467,7 +418,6 @@ final class ConversationQueryParamsTest extends TestCase
     {
         $params = ConversationQueryParams::todos(agentId: 100);
 
-        // URL encoded space
         $this->assertStringContainsString('tag=server+to-do', $params->getCacheKey());
     }
 
@@ -494,9 +444,7 @@ final class ConversationQueryParamsTest extends TestCase
             thresholdHours: 24,
         );
 
-        // Query should be hashed (xxh3), not raw query syntax
         $this->assertStringContainsString('query=', $params->getCacheKey());
-        // Raw query contains brackets and HOUR - these shouldn't appear
         $this->assertStringNotContainsString('[* TO NOW-', $params->getCacheKey());
         $this->assertStringNotContainsString('HOUR]', $params->getCacheKey());
     }

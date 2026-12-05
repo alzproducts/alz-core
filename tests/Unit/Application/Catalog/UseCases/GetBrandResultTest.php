@@ -20,14 +20,11 @@ final class GetBrandResultTest extends TestCase
     #[Test]
     public function constructor_holds_brand_and_includes_correctly(): void
     {
-        // Arrange
         $brand = self::buildBrandView();
         $includes = [BrandInclude::CustomFields, BrandInclude::Description];
 
-        // Act
         $result = new GetBrandResult(brand: $brand, includes: $includes);
 
-        // Assert
         self::assertSame($brand, $result->brand);
         self::assertSame($includes, $result->includes);
     }
@@ -35,13 +32,11 @@ final class GetBrandResultTest extends TestCase
     #[Test]
     public function has_include_returns_true_when_include_is_present(): void
     {
-        // Arrange
         $result = new GetBrandResult(
             brand: self::buildBrandView(),
             includes: [BrandInclude::CustomFields, BrandInclude::Description],
         );
 
-        // Act & Assert
         self::assertTrue($result->hasInclude(BrandInclude::CustomFields));
         self::assertTrue($result->hasInclude(BrandInclude::Description));
     }
@@ -49,26 +44,22 @@ final class GetBrandResultTest extends TestCase
     #[Test]
     public function has_include_returns_false_when_include_is_absent(): void
     {
-        // Arrange
         $result = new GetBrandResult(
             brand: self::buildBrandView(),
             includes: [BrandInclude::CustomFields],
         );
 
-        // Act & Assert
         self::assertFalse($result->hasInclude(BrandInclude::Description));
     }
 
     #[Test]
     public function has_include_returns_false_when_includes_list_is_empty(): void
     {
-        // Arrange
         $result = new GetBrandResult(
             brand: self::buildBrandView(),
             includes: [],
         );
 
-        // Act & Assert
         self::assertFalse($result->hasInclude(BrandInclude::CustomFields));
     }
 

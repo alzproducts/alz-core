@@ -26,12 +26,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Tests for LinnworksStockItemCreatorService.
- *
- * Tests atomic transaction logic including
- * lock acquisition, item creation, and rollback on failure.
- */
 #[CoversClass(LinnworksStockItemCreatorService::class)]
 final class LinnworksStockItemCreatorServiceTest extends TestCase
 {
@@ -63,12 +57,6 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_complete_stock_item_successfully(): void
     {
@@ -76,11 +64,9 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
         $generatedSku = Sku::fromTrusted('NEW-12345');
         $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440010');
 
-        // Lock executes callback
         $this->lockManager->shouldReceive('withLock')
             ->once()
             ->andReturnUsing(function (string $name, int $timeout, callable $callback) use ($generatedSku, $stockItemId): array {
-                // Simulate what happens inside the lock
                 $this->inventoryClient->shouldReceive('getNewItemNumber')
                     ->once()
                     ->andReturn($generatedSku);
@@ -92,17 +78,14 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
                 return $callback();
             });
 
-        // Supplier linking - verify isDefault=true
         $this->inventoryUpdateClient->shouldReceive('createSupplierStat')
             ->once()
             ->withArgs(static fn(Sku|Guid $id, SupplierLinkParams $params) => $id->value === $stockItemId->value && $params->isDefault === true);
 
-        // Extended properties
         $this->inventoryUpdateClient->shouldReceive('addExtendedProperty')
             ->once()
             ->withArgs(static fn($id, $name, $value) => $name === 'ShopID' && $value === '12345');
 
-        // Image
         $this->inventoryUpdateClient->shouldReceive('addImage')
             ->once()
             ->withArgs(static fn($id, $url) => $url === 'https://example.com/image.jpg');
@@ -142,21 +125,14 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
 
         $this->setupSuccessfulLock($generatedSku, $stockItemId);
 
-        // Supplier and EP called, but NOT image
         $this->inventoryUpdateClient->shouldReceive('createSupplierStat')->once();
         $this->inventoryUpdateClient->shouldReceive('addExtendedProperty')->once();
         $this->inventoryUpdateClient->shouldNotReceive('addImage');
 
         $this->service->create($params);
 
-        $this->assertTrue(true); // Reached without image call
+        $this->assertTrue(true);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Lock Failure Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_when_lock_acquisition_fails(): void
@@ -167,7 +143,6 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
             ->once()
             ->andThrow(new LockAcquisitionException('sku-generation', 30));
 
-        // No API calls should be made
         $this->inventoryClient->shouldNotReceive('getNewItemNumber');
         $this->inventoryUpdateClient->shouldNotReceive('addInventoryItem');
 
@@ -176,12 +151,6 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
 
         $this->service->create($params);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Pre-Item-Creation Failure Tests (No Rollback Needed)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_propagates_sku_generation_failure(): void
@@ -198,7 +167,6 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
                 $callback();
             });
 
-        // No item created = no rollback needed
         $this->inventoryUpdateClient->shouldNotReceive('deleteInventoryItem');
 
         $this->expectException(ExternalServiceUnavailableException::class);
@@ -225,19 +193,12 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
                 $callback();
             });
 
-        // No item created (addInventoryItem failed) = no rollback needed
         $this->inventoryUpdateClient->shouldNotReceive('deleteInventoryItem');
 
         $this->expectException(InvalidApiRequestException::class);
 
         $this->service->create($params);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Post-Item-Creation Failure Tests (Rollback Triggered)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_rolls_back_when_supplier_linking_fails(): void
@@ -248,12 +209,10 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
 
         $this->setupSuccessfulLock($generatedSku, $stockItemId);
 
-        // Supplier linking fails
         $this->inventoryUpdateClient->shouldReceive('createSupplierStat')
             ->once()
             ->andThrow(new ResourceNotFoundException('Linnworks', 'Supplier', 'supplier-id'));
 
-        // Rollback should be triggered
         $this->inventoryUpdateClient->shouldReceive('deleteInventoryItem')
             ->once()
             ->with(Mockery::on(static fn($id) => $id->value === $stockItemId->value));
@@ -272,15 +231,12 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
 
         $this->setupSuccessfulLock($generatedSku, $stockItemId);
 
-        // Supplier succeeds
         $this->inventoryUpdateClient->shouldReceive('createSupplierStat')->once();
 
-        // EP fails
         $this->inventoryUpdateClient->shouldReceive('addExtendedProperty')
             ->once()
             ->andThrow(new ExternalServiceUnavailableException('Linnworks'));
 
-        // Rollback triggered
         $this->inventoryUpdateClient->shouldReceive('deleteInventoryItem')
             ->once()
             ->with(Mockery::on(static fn($id) => $id->value === $stockItemId->value));
@@ -299,17 +255,14 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
 
         $this->setupSuccessfulLock($generatedSku, $stockItemId);
 
-        // Supplier fails
         $this->inventoryUpdateClient->shouldReceive('createSupplierStat')
             ->once()
             ->andThrow(new ResourceNotFoundException('Linnworks', 'Supplier', 'bad-supplier'));
 
-        // Rollback also fails
         $this->inventoryUpdateClient->shouldReceive('deleteInventoryItem')
             ->once()
             ->andThrow(new ExternalServiceUnavailableException('Linnworks'));
 
-        // Critical log for orphaned item
         $this->logger->shouldReceive('critical')
             ->once()
             ->with(
@@ -317,17 +270,10 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
                 Mockery::on(static fn($ctx) => $ctx['stock_item_id'] === '550e8400-e29b-41d4-a716-446655440015'),
             );
 
-        // Original exception still thrown (not rollback exception)
         $this->expectException(ResourceNotFoundException::class);
 
         $this->service->create($params);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Fixtures & Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createParams(?string $imageUrl = null): CreateStockItemParams
     {

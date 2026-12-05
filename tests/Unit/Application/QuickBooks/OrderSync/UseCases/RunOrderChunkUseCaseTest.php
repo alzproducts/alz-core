@@ -325,7 +325,7 @@ final class RunOrderChunkUseCaseTest extends TestCase
     }
 
     /**
-     * @param array<int, SyncReasonCode> $reasons by reference; every other one is skipped
+     * @param array<int, SyncReasonCode> $reasons
      */
     private static function results(array $reasons): OrderSyncResultsResult
     {

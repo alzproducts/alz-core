@@ -18,11 +18,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * DeleteOrderUseCase Unit Tests.
- *
- * Tests the idempotency of order deletion and the admin alert on success.
- */
 #[CoversClass(DeleteOrderUseCase::class)]
 final class DeleteOrderUseCaseTest extends TestCase
 {

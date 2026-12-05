@@ -11,23 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * CreateCustomerRequestDTO Unit Tests.
- *
- * Tests validation (requires email OR phone) and normalization (lowercase, trim).
- * Critical for HelpScout customer creation - missing contact methods prevent customer lookup.
- */
 #[CoversClass(CreateCustomerRequestDTO::class)]
 final class CreateCustomerRequestDTOTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests - CRITICAL BUSINESS LOGIC
-    |--------------------------------------------------------------------------
-    | At least one contact method (email or phone) must be provided.
-    | This is a HelpScout API requirement - customers need a way to be contacted.
-    */
-
     #[Test]
     public function it_accepts_email_only(): void
     {
@@ -96,13 +82,6 @@ final class CreateCustomerRequestDTOTest extends TestCase
         }
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Normalization Tests
-    |--------------------------------------------------------------------------
-    | Email is lowercased and trimmed. Name and phone are trimmed only.
-    */
-
     #[Test]
     public function it_lowercases_email(): void
     {
@@ -168,16 +147,9 @@ final class CreateCustomerRequestDTOTest extends TestCase
         self::assertNull($dto->phone);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Edge Case Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_handles_unicode_email(): void
     {
-        // Some email providers support unicode in local part
         $dto = new CreateCustomerRequestDTO(email: 'Müller@example.com');
 
         self::assertSame('müller@example.com', $dto->email);

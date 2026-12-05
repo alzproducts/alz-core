@@ -37,10 +37,6 @@ final class CustomFieldValueFactoryTest extends TestCase
         $this->factory = new CustomFieldValueFactory($this->repository, CustomFieldItemType::Product);
     }
 
-    // ========================================================================
-    // Write-path choice validation
-    // ========================================================================
-
     #[Test]
     public function from_raw_fields_accepts_valid_choice_value(): void
     {
@@ -97,10 +93,6 @@ final class CustomFieldValueFactoryTest extends TestCase
         $this->factory->fromRawFields(['color' => 123]);
     }
 
-    // ========================================================================
-    // Date field string acceptance
-    // ========================================================================
-
     #[Test]
     public function from_raw_fields_accepts_date_string_for_date_field(): void
     {
@@ -140,10 +132,6 @@ final class CustomFieldValueFactoryTest extends TestCase
         $this->factory->fromRawFields(['preorder_date' => true]);
     }
 
-    // ========================================================================
-    // Null values — "clear this field"
-    // ========================================================================
-
     #[Test]
     public function from_raw_fields_accepts_null_value_to_clear_field(): void
     {
@@ -169,10 +157,6 @@ final class CustomFieldValueFactoryTest extends TestCase
         self::assertCount(1, $result);
         self::assertSame('Red', $result->toList()[0]->rawValue());
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     /**
      * @param list<ConfiguredFieldDefinition> $definitions

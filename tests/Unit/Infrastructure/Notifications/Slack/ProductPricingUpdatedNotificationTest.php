@@ -70,8 +70,6 @@ final class ProductPricingUpdatedNotificationTest extends TestCase
     }
 
     /**
-     * Every `text` string in the blocks, at any depth.
-     *
      * @return list<string>
      */
     private static function texts(ProductPricingUpdatedNotification $notification): array

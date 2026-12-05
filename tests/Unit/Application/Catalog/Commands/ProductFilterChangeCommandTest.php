@@ -14,12 +14,6 @@ use Tests\TestCase;
 #[CoversClass(ProductFilterChangeCommand::class)]
 final class ProductFilterChangeCommandTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | filterValuesForDispatch() — non-empty values
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function filter_values_for_dispatch_returns_values_as_is_when_multiple_values_present(): void
     {
@@ -39,12 +33,6 @@ final class ProductFilterChangeCommandTest extends TestCase
 
         $this->assertSame($values, $command->filterValuesForDispatch());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | filterValuesForDispatch() — empty values (removal case)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function filter_values_for_dispatch_returns_null_when_filter_values_are_empty(): void

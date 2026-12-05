@@ -35,18 +35,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * Covers ProcessLeadConversionUseCase on the action claim:
- *  - type guard: a misrouted action throws before any write; a missing one is skipped
- *  - claim outcomes: unclaimable → no upload; past the attempt limit → failed, no upload
- *  - upload outcomes: success completes with 'uploaded'; a transient returns the row to
- *    pending and rethrows with the delay; the last transient, a permanent API failure or
- *    a data fault fails the row; any other throwable leaves the row alone
- *  - a lost claim on any claim-holder write is logged and swallowed
- *
- * The resolver and failure use case are REAL (both `final readonly`); the
- * adapters and repositories are Mockery mocks.
- */
 #[CoversNothing]
 final class ProcessLeadConversionUseCaseTest extends TestCase
 {
@@ -178,10 +166,6 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         self::assertNull($capturedDto->phone);
     }
 
-    /**
-     * The Google transport absorbs an all-duplicate partial failure and returns normally,
-     * so a retry whose earlier upload landed completes like a first upload.
-     */
     #[Test]
     public function completes_a_retry_whose_upload_returns_normally_after_a_duplicate(): void
     {

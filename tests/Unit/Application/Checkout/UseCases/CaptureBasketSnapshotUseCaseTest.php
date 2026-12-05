@@ -16,13 +16,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * CaptureBasketSnapshotUseCase Unit Tests.
- *
- * Verifies the use case persists exactly once via the repository, logs the
- * received + persisted milestones (with hashed IP, no PII), and lets
- * repository exceptions bubble up unmodified.
- */
 #[CoversNothing]
 final class CaptureBasketSnapshotUseCaseTest extends TestCase
 {

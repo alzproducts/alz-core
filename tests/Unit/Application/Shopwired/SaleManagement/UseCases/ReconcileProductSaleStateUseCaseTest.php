@@ -69,10 +69,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Fast-path: No drift
-    // ========================================================================
-
     #[Test]
     public function returns_early_when_no_drift_detected(): void
     {
@@ -86,7 +82,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
             )
             ->andReturnFalse();
 
-        // Must NOT load product or dispatch anything
         $this->productRepo->shouldNotReceive('findDetailedProductView');
         $this->dispatcher->shouldNotReceive('dispatchAddToSale');
         $this->dispatcher->shouldNotReceive('dispatchRemoveFromSale');
@@ -94,10 +89,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
 
         $this->useCase->execute($productId);
     }
-
-    // ========================================================================
-    // Drift detected: needs add to sale (settings already in DB)
-    // ========================================================================
 
     #[Test]
     public function dispatches_add_to_sale_when_drift_needs_add_and_settings_in_db(): void
@@ -127,7 +118,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
             ->with($view)
             ->andReturn($result);
 
-        // DB has existing settings — no save needed
         $this->saleSettingsRepo->shouldReceive('findByProduct')
             ->once()
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 10))
@@ -142,10 +132,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
 
         $this->useCase->execute($productId);
     }
-
-    // ========================================================================
-    // Drift detected: needs remove from sale
-    // ========================================================================
 
     #[Test]
     public function dispatches_remove_from_sale_and_sku_updates_when_drift_needs_remove(): void
@@ -184,10 +170,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         $this->useCase->execute($productId);
     }
 
-    // ========================================================================
-    // Drift detected but no correction needed
-    // ========================================================================
-
     #[Test]
     public function does_not_dispatch_when_specification_says_no_correction_needed(): void
     {
@@ -212,10 +194,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         $this->useCase->execute($productId);
     }
 
-    // ========================================================================
-    // Drift detected, needs add, no DB row → reconstruct from custom fields and persist
-    // ========================================================================
-
     #[Test]
     public function reconstructs_and_persists_sale_settings_from_custom_fields_when_no_db_row(): void
     {
@@ -238,7 +216,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         $this->productRepo->shouldReceive('findDetailedProductView')->once()->andReturn($view);
         $this->specification->shouldReceive('evaluate')->once()->andReturn($result);
 
-        // No DB row — triggers fallback build + persist
         $this->saleSettingsRepo->shouldReceive('findByProduct')
             ->once()
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 40))
@@ -261,10 +238,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
 
         $this->useCase->execute($productId);
     }
-
-    // ========================================================================
-    // Drift detected, needs add, no DB row, no custom fields → fallback reason
-    // ========================================================================
 
     #[Test]
     public function uses_fallback_reconciliation_reason_when_no_db_row_and_no_custom_fields(): void
@@ -303,10 +276,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
 
         $this->useCase->execute($productId);
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     /**
      * @param list<AbstractCustomFieldValue> $customFields

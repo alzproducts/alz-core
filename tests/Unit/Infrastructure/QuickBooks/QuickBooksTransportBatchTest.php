@@ -432,9 +432,6 @@ final class QuickBooksTransportBatchTest extends TestCase
         return Deadline::after(CarbonImmutable::now(), $seconds);
     }
 
-    /**
-     * Built the way the curl client builds it, so the SDK's own content-type parsing runs.
-     */
     private static function fault(int $status, string $body): FaultHandler
     {
         $fault = QuickBooksXmlParsing::quietly(
@@ -494,7 +491,7 @@ final class QuickBooksTransportBatchTest extends TestCase
     }
 
     /**
-     * @param list<QuickBooksDataServiceSession> $sessions one per expected attempt, in order
+     * @param list<QuickBooksDataServiceSession> $sessions
      */
     private function transport(array $sessions, ?QuickBooksRateLimiter $limiter = null, ?AbstractLogger $logger = null, ?int $timeoutSeconds = null): QuickBooksTransport
     {

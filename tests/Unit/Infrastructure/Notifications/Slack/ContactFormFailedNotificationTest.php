@@ -158,8 +158,6 @@ final class ContactFormFailedNotificationTest extends TestCase
     }
 
     /**
-     * Fallback text plus every `text` string in the blocks, at any depth.
-     *
      * @param array<string, mixed> $payload
      *
      * @return list<string>

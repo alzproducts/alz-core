@@ -23,12 +23,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncOrdersRangeUseCase Unit Tests.
- *
- * Tests the orchestration logic for date-range based sync:
- * empty orders handling, failure logging, result construction.
- */
 #[CoversClass(SyncOrdersRangeUseCase::class)]
 final class SyncOrdersRangeUseCaseTest extends TestCase
 {
@@ -55,12 +49,6 @@ final class SyncOrdersRangeUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Empty Orders Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_returns_empty_result_when_no_orders_found(): void
     {
@@ -85,12 +73,6 @@ final class SyncOrdersRangeUseCaseTest extends TestCase
         $this->assertSame(0, $result->saved);
         $this->assertSame(0, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Successful Save Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_returns_success_result_when_all_orders_saved(): void
@@ -124,12 +106,6 @@ final class SyncOrdersRangeUseCaseTest extends TestCase
         $this->assertSame(0, $result->failed);
         $this->assertTrue($result->allSaved());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Partial Failure Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_logs_warning_when_some_orders_fail_to_save(): void
@@ -167,12 +143,6 @@ final class SyncOrdersRangeUseCaseTest extends TestCase
         $this->assertSame($failedRefs, $result->failedReferences);
         $this->assertTrue($result->hasFailures());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
 
     private function createOrder(int $id): Order
     {

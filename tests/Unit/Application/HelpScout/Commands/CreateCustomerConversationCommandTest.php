@@ -13,22 +13,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * CreateCustomerConversationCommand Unit Tests.
- *
- * Tests normalization logic applied to customer-initiated conversation data.
- * Email lowercase and field trimming ensure consistent HelpScout customer matching.
- */
 #[CoversClass(CreateCustomerConversationCommand::class)]
 final class CreateCustomerConversationCommandTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Email Normalization Tests
-    |--------------------------------------------------------------------------
-    | Email is lowercased and trimmed for consistent customer matching.
-    */
-
     #[Test]
     public function it_lowercases_email(): void
     {
@@ -53,13 +40,6 @@ final class CreateCustomerConversationCommandTest extends TestCase
         self::assertSame('customer@example.com', $command->email);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Name Normalization Tests
-    |--------------------------------------------------------------------------
-    | Name is trimmed but case is preserved.
-    */
-
     #[Test]
     public function it_trims_name(): void
     {
@@ -75,13 +55,6 @@ final class CreateCustomerConversationCommandTest extends TestCase
 
         self::assertSame('John McDonald', $command->name);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Subject Normalization Tests
-    |--------------------------------------------------------------------------
-    | Subject is trimmed but case is preserved.
-    */
 
     #[Test]
     public function it_trims_subject(): void
@@ -99,13 +72,6 @@ final class CreateCustomerConversationCommandTest extends TestCase
         self::assertSame('URGENT: Order Issue', $command->subject);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Phone Normalization Tests
-    |--------------------------------------------------------------------------
-    | Phone is trimmed if provided, null passthrough if null.
-    */
-
     #[Test]
     public function it_trims_phone(): void
     {
@@ -121,13 +87,6 @@ final class CreateCustomerConversationCommandTest extends TestCase
 
         self::assertNull($command->phone);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Body and Static Field Tests
-    |--------------------------------------------------------------------------
-    | Body and enum fields are passed through without modification.
-    */
 
     #[Test]
     public function it_preserves_body_as_is(): void
@@ -189,13 +148,6 @@ final class CreateCustomerConversationCommandTest extends TestCase
         self::assertSame([], $command->tags);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Unicode Tests
-    |--------------------------------------------------------------------------
-    | Ensure multibyte string functions work correctly.
-    */
-
     #[Test]
     public function it_handles_unicode_email(): void
     {
@@ -219,12 +171,6 @@ final class CreateCustomerConversationCommandTest extends TestCase
 
         self::assertSame('Ré: Commande nº 12345', $command->subject);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Helpers
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @param list<Tag> $tags

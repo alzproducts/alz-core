@@ -20,10 +20,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * The stand-in answers the eligibility questions exactly as the real adapter does, so a lead stays eligible
- * for the same platforms with credentials blank.
- */
 #[CoversClass(StandInAdPlatformConversionAdapter::class)]
 final class StandInAdPlatformConversionAdapterTest extends TestCase
 {

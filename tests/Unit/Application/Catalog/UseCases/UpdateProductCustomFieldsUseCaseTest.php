@@ -54,10 +54,6 @@ final class UpdateProductCustomFieldsUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function validates_and_updates_custom_fields(): void
     {
@@ -85,10 +81,6 @@ final class UpdateProductCustomFieldsUseCaseTest extends TestCase
         $this->useCase->execute($productId, $rawFields);
     }
 
-    // ========================================================================
-    // Upstream Failures
-    // ========================================================================
-
     #[Test]
     public function does_not_sync_mirror_when_upstream_update_fails(): void
     {
@@ -113,10 +105,6 @@ final class UpdateProductCustomFieldsUseCaseTest extends TestCase
 
         $this->useCase->execute($productId, $rawFields);
     }
-
-    // ========================================================================
-    // Validation Failures
-    // ========================================================================
 
     #[Test]
     public function throws_validation_failed_exception_for_unknown_field(): void

@@ -15,9 +15,6 @@ use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Test suite for the LoggingMixpanelTransport decorator.
- */
 final class LoggingMixpanelTransportTest extends TestCase
 {
     protected function tearDown(): void
@@ -29,7 +26,6 @@ final class LoggingMixpanelTransportTest extends TestCase
     #[Test]
     public function it_delegates_to_inner_transport_and_logs(): void
     {
-        // Arrange
         $innerTransport = Mockery::mock(MixpanelTransportInterface::class);
         $expectedResponse = $this->createMockResponse(200);
 
@@ -39,21 +35,18 @@ final class LoggingMixpanelTransportTest extends TestCase
             ->with('POST', 'https://api.mixpanel.com/import?project_id=123', '{"event":"test"}', 'application/json', true)
             ->andReturn($expectedResponse);
 
-        Log::shouldReceive('debug')->twice(); // Request + response logs
+        Log::shouldReceive('debug')->twice();
 
         $transport = new LoggingMixpanelTransport($innerTransport, MixpanelLogLevel::Info);
 
-        // Act
         $response = $transport->request('POST', 'https://api.mixpanel.com/import?project_id=123', '{"event":"test"}', 'application/json', true);
 
-        // Assert
         $this->assertSame($expectedResponse, $response);
     }
 
     #[Test]
     public function it_propagates_exceptions_from_inner_transport(): void
     {
-        // Arrange
         $innerTransport = Mockery::mock(MixpanelTransportInterface::class);
 
         $innerTransport
@@ -61,14 +54,12 @@ final class LoggingMixpanelTransportTest extends TestCase
             ->once()
             ->andThrow(new ExternalServiceUnavailableException('Mixpanel'));
 
-        Log::shouldReceive('debug')->once(); // Request log before exception
+        Log::shouldReceive('debug')->once();
 
         $transport = new LoggingMixpanelTransport($innerTransport, MixpanelLogLevel::Info);
 
-        // Assert
         $this->expectException(ExternalServiceUnavailableException::class);
 
-        // Act
         $transport->request('POST', 'https://api.mixpanel.com/import', '{}', 'application/json');
     }
 
