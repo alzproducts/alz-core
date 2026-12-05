@@ -175,7 +175,7 @@ final class StringCustomFieldValueTest extends TestCase
     }
 
     #[Test]
-    public function it_accepts_value_not_in_allowed_list(): void
+    public function it_accepts_a_stale_choice_value_left_to_the_factory_to_reject(): void
     {
         $definition = $this->createChoiceDefinition(['Red', 'Green', 'Blue']);
 
