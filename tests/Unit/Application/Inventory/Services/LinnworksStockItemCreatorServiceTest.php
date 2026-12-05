@@ -62,7 +62,7 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
     {
         $params = $this->createParams(imageUrl: 'https://example.com/image.jpg');
         $generatedSku = Sku::fromTrusted('NEW-12345');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440010');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440010');
 
         $this->lockManager->shouldReceive('withLock')
             ->once()
@@ -101,7 +101,7 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
     {
         $params = $this->createParams();
         $generatedSku = Sku::fromTrusted('SKU-99999');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440011');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440011');
 
         $this->setupSuccessfulLock($generatedSku, $stockItemId);
         $this->setupSuccessfulCompletion();
@@ -121,7 +121,7 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
     {
         $params = $this->createParams(imageUrl: null);
         $generatedSku = Sku::fromTrusted('NO-IMAGE-SKU');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440012');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440012');
 
         $this->setupSuccessfulLock($generatedSku, $stockItemId);
 
@@ -205,7 +205,7 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
     {
         $params = $this->createParams();
         $generatedSku = Sku::fromTrusted('ROLLBACK-SKU');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440013');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440013');
 
         $this->setupSuccessfulLock($generatedSku, $stockItemId);
 
@@ -227,7 +227,7 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
     {
         $params = $this->createParams();
         $generatedSku = Sku::fromTrusted('EP-FAIL-SKU');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440014');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440014');
 
         $this->setupSuccessfulLock($generatedSku, $stockItemId);
 
@@ -251,7 +251,7 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
     {
         $params = $this->createParams();
         $generatedSku = Sku::fromTrusted('ORPHAN-SKU');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440015');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440015');
 
         $this->setupSuccessfulLock($generatedSku, $stockItemId);
 
@@ -278,11 +278,11 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
     private function createParams(?string $imageUrl = null): CreateStockItemParams
     {
         return new CreateStockItemParams(
-            categoryId: Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440001'),
+            categoryId: new Guid('550e8400-e29b-41d4-a716-446655440001'),
             title: 'Test Product - Large Blue',
             retailPrice: Money::inclusive(29.99),
             taxRate: TaxRate::standard(),
-            supplierId: Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440002'),
+            supplierId: new Guid('550e8400-e29b-41d4-a716-446655440002'),
             purchasePrice: Money::exclusive(15.00),
             barcode: null,
             mpn: 'MPN-123',

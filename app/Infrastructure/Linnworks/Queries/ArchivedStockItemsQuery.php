@@ -55,10 +55,10 @@ final readonly class ArchivedStockItemsQuery extends AbstractLinnworksQuery
         foreach ($results as $row) {
             $item = ArchivedStockItemRow::from($row);
             if ($item->isArchived === 'True') {
-                $archivedIds[] = Guid::fromTrusted($item->stockItemId);
+                $archivedIds[] = new Guid($item->stockItemId);
             }
             if ($item->isLogicallyDeleted === 'True') {
-                $deletedIds[] = Guid::fromTrusted($item->stockItemId);
+                $deletedIds[] = new Guid($item->stockItemId);
             }
         }
 

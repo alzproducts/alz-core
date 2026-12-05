@@ -86,8 +86,8 @@ final readonly class SubmitQuoteConversionUseCase
         $actionId = $this->actionRepository->createQuoteAction($submissionId, $platform, $value, $convertedAt);
 
         $this->dispatcher->dispatchQuoteConversion(new QuoteConversionCommand(
-            submissionId: Uuid::fromTrusted($submissionId),
-            actionId: Uuid::fromTrusted($actionId),
+            submissionId: new Uuid($submissionId),
+            actionId: new Uuid($actionId),
             value: $value,
             convertedAt: $convertedAt,
             platform: $platform,

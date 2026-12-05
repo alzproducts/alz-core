@@ -30,7 +30,7 @@ final class SyncStockItemJobTest extends TestCase
         parent::setUp();
 
         $this->mockUseCase = Mockery::mock(SyncStockItemUseCase::class);
-        $this->stockItemId = Guid::fromTrusted('51d3090b-6a61-4dac-8ef5-b9f6f38082fa');
+        $this->stockItemId = new Guid('51d3090b-6a61-4dac-8ef5-b9f6f38082fa');
     }
 
     #[Test]

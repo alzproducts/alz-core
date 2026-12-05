@@ -70,9 +70,9 @@ final class PurchaseOrderHeaderResponse extends Data implements DomainConvertibl
         }
 
         return new PurchaseOrderHeader(
-            pkPurchaseId: Guid::fromTrusted($this->pkPurchaseId),
-            fkSupplierId: Guid::fromTrusted($this->fkSupplierId),
-            fkLocationId: Guid::fromTrusted($this->fkLocationId),
+            pkPurchaseId: new Guid($this->pkPurchaseId),
+            fkSupplierId: new Guid($this->fkSupplierId),
+            fkLocationId: new Guid($this->fkLocationId),
             externalInvoiceNumber: $this->externalInvoiceNumber,
             status: $status,
             locked: $this->locked,

@@ -520,11 +520,11 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
     private function createStubParams(): CreateStockItemParams
     {
         return new CreateStockItemParams(
-            categoryId: Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440001'),
+            categoryId: new Guid('550e8400-e29b-41d4-a716-446655440001'),
             title: 'Stub Item',
             retailPrice: Money::inclusive(29.99),
             taxRate: TaxRate::standard(),
-            supplierId: Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440002'),
+            supplierId: new Guid('550e8400-e29b-41d4-a716-446655440002'),
         );
     }
 }

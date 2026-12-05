@@ -61,7 +61,7 @@ final readonly class ProcessCallLeadConversionUseCase
         $this->actionRepository->incrementAttempts($actionId);
         $this->actionRepository->markProcessing($actionId);
 
-        $visit = $this->visitRepository->findById(Uuid::fromTrusted($visitId));
+        $visit = $this->visitRepository->findById(new Uuid($visitId));
         $phone = PhoneNumberE164::from($callerPhone);
         $adapter = $this->adapterResolver->adapterFor($platform);
 

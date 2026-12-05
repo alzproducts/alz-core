@@ -80,7 +80,7 @@ final readonly class SharedListInputs
     private static function definition(array $row): ConfiguredFieldDefinition
     {
         return new ConfiguredFieldDefinition(
-            internalId: Uuid::fromTrusted(ProductListValue::string($row, 'id')),
+            internalId: new Uuid(ProductListValue::string($row, 'id')),
             base: new CustomFieldDefinition(
                 shopwiredId: ProductListValue::int($row, 'external_id'),
                 name: ProductListValue::string($row, 'name'),

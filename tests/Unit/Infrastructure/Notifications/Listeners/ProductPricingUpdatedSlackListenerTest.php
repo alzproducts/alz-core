@@ -130,7 +130,7 @@ final class ProductPricingUpdatedSlackListenerTest extends TestCase
     private static function createEvent(): ProductPricingUpdatedEvent
     {
         return new ProductPricingUpdatedEvent(
-            productId: IntId::fromTrusted(42),
+            productId: IntId::from(42),
             priceChanges: [
                 new SkuPriceChange(
                     sku: Sku::fromTrusted('TEST-001'),

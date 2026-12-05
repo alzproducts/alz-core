@@ -50,14 +50,6 @@ final class GuidTest extends TestCase
     }
 
     #[Test]
-    public function from_trusted_creates_guid(): void
-    {
-        $guid = Guid::fromTrusted(self::VALID_UUID);
-
-        self::assertSame(self::VALID_UUID, $guid->value);
-    }
-
-    #[Test]
     public function equals_returns_true_for_matching_guids(): void
     {
         $guid1 = new Guid(self::VALID_UUID);

@@ -118,7 +118,7 @@ final readonly class CheckProductListFragmentDriftUseCase
         }
 
         foreach ($drifted as $fragment) {
-            $exception = new ProductListFragmentDriftException(Uuid::fromTrusted($fragment->productId), $fragment->shape);
+            $exception = new ProductListFragmentDriftException(new Uuid($fragment->productId), $fragment->shape);
             $this->errorReporter->report($exception, $exception->context());
         }
 

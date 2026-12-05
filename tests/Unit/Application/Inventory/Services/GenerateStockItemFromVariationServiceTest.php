@@ -61,7 +61,7 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         $params = $this->createParams();
         $variationId = 98765;
         $generatedSku = Sku::fromTrusted('GEN-12345');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440010');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440010');
 
         $this->stockItemCreator->shouldReceive('create')
             ->once()
@@ -104,7 +104,7 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         $params = $this->createParams();
         $variationId = 22222;
         $generatedSku = Sku::fromTrusted('ORPHAN-SKU');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440011');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440011');
 
         $this->stockItemCreator->shouldReceive('create')
             ->once()
@@ -130,7 +130,7 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         $params = $this->createParams();
         $variationId = 33333;
         $generatedSku = Sku::fromTrusted('RETRY-SKU');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440012');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440012');
 
         $this->stockItemCreator->shouldReceive('create')
             ->once()
@@ -167,7 +167,7 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         $params = $this->createParams();
         $variationId = 44444;
         $generatedSku = Sku::fromTrusted('DOUBLE-FAIL');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440013');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440013');
 
         $this->stockItemCreator->shouldReceive('create')
             ->once()
@@ -198,11 +198,11 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
     private function createParams(): CreateStockItemParams
     {
         return new CreateStockItemParams(
-            categoryId: Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440001'),
+            categoryId: new Guid('550e8400-e29b-41d4-a716-446655440001'),
             title: 'Test Variation - Red Large',
             retailPrice: Money::inclusive(49.99),
             taxRate: TaxRate::standard(),
-            supplierId: Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440002'),
+            supplierId: new Guid('550e8400-e29b-41d4-a716-446655440002'),
             purchasePrice: Money::exclusive(25.00),
             barcode: null,
             mpn: null,

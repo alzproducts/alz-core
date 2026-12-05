@@ -169,7 +169,7 @@ final class ContactSubmissionMapper
             );
         }
 
-        return IntId::fromTrusted($data['product_id']);
+        return IntId::from($data['product_id']);
     }
 
     /**

@@ -43,7 +43,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
             CallTrackingVisitModel::fromDomainAttributes($visit),
         );
 
-        return Uuid::fromTrusted($id);
+        return new Uuid($id);
     }
 
     /**

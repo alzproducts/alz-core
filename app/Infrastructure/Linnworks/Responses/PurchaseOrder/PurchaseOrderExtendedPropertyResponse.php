@@ -30,7 +30,7 @@ final class PurchaseOrderExtendedPropertyResponse extends Data implements Domain
     {
         return new PurchaseOrderExtendedProperty(
             rowId: $this->rowId,
-            purchaseId: $this->purchaseId !== null ? Guid::fromTrusted($this->purchaseId) : null,
+            purchaseId: $this->purchaseId !== null ? new Guid($this->purchaseId) : null,
             addedDateTime: $this->addedDateTime,
             username: $this->username,
             propertyName: $this->propertyName,

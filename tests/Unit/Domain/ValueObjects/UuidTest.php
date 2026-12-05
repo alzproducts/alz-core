@@ -50,14 +50,6 @@ final class UuidTest extends TestCase
     }
 
     #[Test]
-    public function from_trusted_creates_uuid(): void
-    {
-        $uuid = Uuid::fromTrusted(self::VALID_UUID);
-
-        self::assertSame(self::VALID_UUID, $uuid->value);
-    }
-
-    #[Test]
     public function equals_returns_true_for_matching_uuids(): void
     {
         $uuid1 = new Uuid(self::VALID_UUID);

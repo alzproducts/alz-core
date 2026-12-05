@@ -60,7 +60,7 @@ final class RelatedProductsQueryRepository implements RelatedProductsQueryReposi
         $result = [];
 
         foreach ($rows as $row) {
-            $result[$row->product_external_id][] = IntId::fromTrusted($row->related_external_id);
+            $result[$row->product_external_id][] = IntId::from($row->related_external_id);
         }
 
         return $result;

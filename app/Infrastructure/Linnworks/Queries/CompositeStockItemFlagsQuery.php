@@ -44,7 +44,7 @@ final readonly class CompositeStockItemFlagsQuery extends AbstractLinnworksQuery
     public function mapResponse(SqlQueryResponse $response): array
     {
         return \array_map(
-            static fn(array $row): Guid => Guid::fromTrusted(
+            static fn(array $row): Guid => new Guid(
                 CompositeStockItemFlagRow::from($row)->stockItemId,
             ),
             $response->results,

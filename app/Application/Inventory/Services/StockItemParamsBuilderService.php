@@ -50,7 +50,7 @@ final readonly class StockItemParamsBuilderService
         $imageUrl = $this->imageResolver->resolveUrl($variation, $context->product->images);
 
         return new CreateStockItemParams(
-            categoryId: Guid::fromTrusted($context->template->categoryId),
+            categoryId: new Guid($context->template->categoryId),
             title: $title,
             retailPrice: $retailPrice,
             taxRate: $taxRate,

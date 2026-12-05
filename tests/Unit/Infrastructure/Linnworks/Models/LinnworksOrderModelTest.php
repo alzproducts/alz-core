@@ -65,8 +65,8 @@ final class LinnworksOrderModelTest extends TestCase
     private static function order(array $notes): LinnworksOrder
     {
         return new LinnworksOrder(
-            orderId: Guid::fromTrusted('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'),
-            numOrderId: IntId::fromTrusted(1001),
+            orderId: new Guid('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'),
+            numOrderId: IntId::from(1001),
             processed: true,
             lastUpdated: new DateTimeImmutable('2026-03-23T10:00:00+00:00'),
             referenceNum: 'REF-1',
@@ -80,7 +80,7 @@ final class LinnworksOrderModelTest extends TestCase
             subtotal: 24.99,
             tax: 5.00,
             paymentMethod: 'PayPal',
-            paymentMethodId: Guid::fromTrusted('00000000-0000-0000-0000-000000000099'),
+            paymentMethodId: new Guid('00000000-0000-0000-0000-000000000099'),
             currency: 'GBP',
             postalServiceName: 'Royal Mail',
             vendor: 'Royal Mail',

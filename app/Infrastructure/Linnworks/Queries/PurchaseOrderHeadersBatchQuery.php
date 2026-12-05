@@ -131,9 +131,9 @@ final readonly class PurchaseOrderHeadersBatchQuery extends AbstractLinnworksQue
         }
 
         return new PurchaseOrderHeader(
-            pkPurchaseId: Guid::fromTrusted($row->pkPurchaseID),
-            fkSupplierId: Guid::fromTrusted($row->fkSupplierId),
-            fkLocationId: Guid::fromTrusted($row->fkLocationId),
+            pkPurchaseId: new Guid($row->pkPurchaseID),
+            fkSupplierId: new Guid($row->fkSupplierId),
+            fkLocationId: new Guid($row->fkLocationId),
             externalInvoiceNumber: $row->ExternalInvoiceNumber,
             status: $status,
             locked: $row->Locked === 'True',
