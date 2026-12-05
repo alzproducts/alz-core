@@ -170,9 +170,22 @@ final class QuickBooksServiceProvider extends ServiceProvider implements Deferra
         ];
     }
 
+    /**
+     * @throws InvalidConfigurationException
+     */
     private static function orderSyncConcurrency(): int
     {
-        return (int) \filter_var(\config('quickbooks.order_sync_concurrency'), \FILTER_VALIDATE_INT);
+        $concurrency = \filter_var(
+            \config('quickbooks.order_sync_concurrency'),
+            \FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]],
+        );
+
+        if (!\is_int($concurrency)) {
+            throw new InvalidConfigurationException('QUICKBOOKS_ORDER_SYNC_CONCURRENCY', 'Expected a whole number of at least 1');
+        }
+
+        return $concurrency;
     }
 
     /**
