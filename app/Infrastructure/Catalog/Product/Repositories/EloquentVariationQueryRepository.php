@@ -59,16 +59,20 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
         /** @var array{int, int}|null $popularityRange */
         $popularityRange = null;
 
-        foreach ($query->filters as $field => $value) {
-            $enum = VariationFilterField::from($field);
+        foreach (VariationFilterField::cases() as $field) {
+            if (! \array_key_exists($field->value, $query->filters)) {
+                continue;
+            }
 
-            if ($enum === VariationFilterField::PopularityBucket && \is_string($value)) {
-                $popularityRange = PopularityBucket::from($value)->rankRange();
+            $value = $query->filters[$field->value];
+
+            if ($value instanceof PopularityBucket) {
+                $popularityRange = $value->rankRange();
 
                 continue;
             }
 
-            $resolvedFilters[] = [$enum, $value];
+            $resolvedFilters[] = [$field, $value];
         }
 
         return static function (Builder $q) use ($resolvedFilters, $popularityRange, $query): void {

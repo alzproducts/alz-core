@@ -286,16 +286,6 @@ parameters:
             message: '#Dynamic call to static method Illuminate\\Http\\Client\\PendingRequest<false>::(pool|withHeaders)\(\)#'
             path: app/Infrastructure/HelpScout/HelpScoutHttpTransport.php
         -
-            identifier: missingType.checkedException
-            path: app/Presentation/Http/Api/DTOs/ListProductsRequestDTO.php
-        -
-            identifier: missingType.checkedException
-            path: app/Presentation/Http/Api/DTOs/ListVariationsRequestDTO.php
-        -
-            identifier: missingType.checkedException
-            message: '#buildScope#'
-            path: app/Infrastructure/Catalog/Product/Repositories/EloquentVariationQueryRepository.php
-        -
             message: '#caught "Throwable" must be rethrown#'
             count: 1
             path: app/Application/Catalog/Services/CustomFieldStalenessRecoveryService.php
