@@ -1,4 +1,4 @@
-.PHONY: git-hooks-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve serve-admin db-up stack-down stack-logs pail
+.PHONY: git-hooks-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker capture-product-view-readers test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve serve-admin db-up stack-down stack-logs pail
 
 SHELL := bash
 # intentional: macOS make 3.81 ignores .SHELLFLAGS (no -e, no pipefail), so join a step that must not run after a failure with &&, never ;
@@ -197,6 +197,9 @@ test-redis: ## Run the tests that need a live Redis (start it with make redis)
 test-docker: ## Run the tests that need a Docker daemon (verify's bench helpers against throwaway containers)
 	@echo "$(MODE)"
 	$(EXEC) vendor/bin/pest --group=docker --no-coverage $(TEST_ARGS)
+
+capture-product-view-readers: ## Regenerate ProductViewReadersParityTest's golden files at the baseline commit (Docker; review the fixture diff after)
+	bin/capture-product-view-readers
 
 test-integration: ## Run integration tests only (needs this checkout's database seeded by make db-reset-full; excludes real-Slack and QuickBooks sandbox tests)
 	@echo "$(MODE)"

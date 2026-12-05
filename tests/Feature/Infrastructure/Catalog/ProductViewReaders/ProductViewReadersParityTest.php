@@ -92,7 +92,7 @@ final class ProductViewReadersParityTest extends TestCase
                 \file_put_contents($path, $json);
             }
 
-            self::assertFileExists($path, "No golden file for {$name}: see this class's docblock");
+            self::assertFileExists($path, "No golden file for {$name}: run make capture-product-view-readers");
             self::assertSame(\file_get_contents($path), $json, "{$name} differs from the starting commit");
         }
     }
