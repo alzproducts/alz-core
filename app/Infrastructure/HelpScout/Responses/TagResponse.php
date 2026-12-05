@@ -8,9 +8,6 @@ use App\Domain\CustomerService\ValueObjects\ConversationTag;
 use App\Infrastructure\Contracts\DomainConvertibleInterface;
 use Spatie\LaravelData\Data;
 
-/**
- * Tag attached to a HelpScout conversation.
- */
 final class TagResponse extends Data implements DomainConvertibleInterface
 {
     public function __construct(
@@ -19,9 +16,6 @@ final class TagResponse extends Data implements DomainConvertibleInterface
         public readonly string $color,
     ) {}
 
-    /**
-     * Transform to Domain value object.
-     */
     public function toDomain(): ConversationTag
     {
         return new ConversationTag(

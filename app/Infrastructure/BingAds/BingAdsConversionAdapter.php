@@ -17,11 +17,6 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Data\InvalidFormatException;
 
-/**
- * Bing Ads adapter for the ad-platform conversion seam. Wraps
- * {@see BingAdsConversionService} and owns the msclkid extraction + validation.
- * Bing supports only lead conversions; quote uploads are rejected by {@see supports()}.
- */
 final readonly class BingAdsConversionAdapter implements AdPlatformConversionAdapterInterface
 {
     public function __construct(private BingAdsConversionService $service) {}
@@ -46,8 +41,8 @@ final readonly class BingAdsConversionAdapter implements AdPlatformConversionAda
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
-     * @throws UnsupportedConversionTypeException When Bing does not support the given ConversionType
-     * @throws InvalidFormatException When the stored msclkid fails format validation
+     * @throws UnsupportedConversionTypeException
+     * @throws InvalidFormatException
      */
     public function upload(ConversionType $type, ConversionUploadDTO $data): void
     {

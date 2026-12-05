@@ -22,26 +22,6 @@ use Google\Rpc\Status;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/**
- * Transport layer for Google Ads SDK.
- *
- * Wraps the Google Ads SDK client and handles all exception translation.
- * This separation allows the client to focus solely on business logic
- * (GAQL query construction, response transformation).
- *
- * Key responsibilities:
- * - Execute GAQL queries via the SDK
- * - Translate SDK exceptions to domain exceptions
- * - Log failures with context before translation
- *
- * The SDK handles internally (we don't wrap):
- * - OAuth2 token refresh
- * - gRPC retry logic
- * - Connection pooling
- * - TLS negotiation
- *
- * @template-pattern API Client SDK Transport
- */
 final readonly class GoogleAdsTransport
 {
     private const string SERVICE_NAME = 'Google Ads';
@@ -57,14 +37,8 @@ final readonly class GoogleAdsTransport
     ) {}
 
     /**
-     * Execute a GAQL query against Google Ads API.
-     *
-     * @param string $query GAQL query to execute
-     *
-     * @return PagedListResponse Paginated response from the SDK
-     *
-     * @throws ExternalServiceUnavailableException When API unavailable or rate limited
-     * @throws AuthenticationExpiredException When credentials invalid or insufficient permissions
+     * @throws ExternalServiceUnavailableException
+     * @throws AuthenticationExpiredException
      */
     public function search(string $query): PagedListResponse
     {
@@ -78,15 +52,9 @@ final readonly class GoogleAdsTransport
     }
 
     /**
-     * Upload click conversions via the Google Ads ConversionUploadService.
-     *
-     * Per-conversion data faults surface via the `partial_failure_error` field on the
-     * response (not as a thrown ApiException). We translate those to
-     * {@see InvalidApiRequestException} so callers see them as request-level rejections.
-     *
-     * @throws ExternalServiceUnavailableException When API unavailable or rate limited
-     * @throws AuthenticationExpiredException When credentials invalid or insufficient permissions
-     * @throws InvalidApiRequestException When Google rejects the conversion data (partial failure)
+     * @throws ExternalServiceUnavailableException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function uploadClickConversion(UploadClickConversionsRequest $request): void
     {
@@ -101,9 +69,6 @@ final readonly class GoogleAdsTransport
         }
     }
 
-    /**
-     * Create a search request with the configured customer ID.
-     */
     private function createSearchRequest(string $query): SearchGoogleAdsRequest
     {
         $request = new SearchGoogleAdsRequest();
@@ -114,11 +79,6 @@ final readonly class GoogleAdsTransport
         return $request;
     }
 
-    /**
-     * Route API failures to specific handlers by gRPC code.
-     * Follows the same pattern as ShopwiredHttpTransport::handleRequestException()
-     * but uses gRPC codes instead of HTTP status codes.
-     */
     private function handleApiException(ApiException $e): AuthenticationExpiredException|ExternalServiceUnavailableException
     {
         return match ($e->getCode()) {
@@ -128,9 +88,6 @@ final readonly class GoogleAdsTransport
         };
     }
 
-    /**
-     * Handle RESOURCE_EXHAUSTED (rate limit) - transient, respect Retry-After.
-     */
     private function handleRateLimit(ApiException $e): ExternalServiceUnavailableException
     {
         $retryAfter = $this->extractRetryAfter($e);
@@ -143,9 +100,6 @@ final readonly class GoogleAdsTransport
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, $retryAfter, $e);
     }
 
-    /**
-     * Handle PERMISSION_DENIED/UNAUTHENTICATED - permanent, needs config fix.
-     */
     private function handleAuthenticationFailure(ApiException $e): AuthenticationExpiredException
     {
         $detailedMessage = $this->extractGoogleAdsErrorMessage($e);
@@ -158,9 +112,6 @@ final readonly class GoogleAdsTransport
         return new AuthenticationExpiredException(self::SERVICE_NAME, $detailedMessage, $e);
     }
 
-    /**
-     * Handle other API errors (INTERNAL, UNAVAILABLE, etc.) - transient.
-     */
     private function handleServerError(ApiException $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API error', [
@@ -171,11 +122,6 @@ final readonly class GoogleAdsTransport
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    /**
-     * Extract specific error message from Google Ads API response.
-     *
-     * Google Ads errors are nested: message → details → errors[] → errorCode + message
-     */
     private function extractGoogleAdsErrorMessage(ApiException $e): string
     {
         $decoded = \json_decode($e->getMessage(), true);
@@ -184,13 +130,11 @@ final readonly class GoogleAdsTransport
             return $e->getMessage();
         }
 
-        // Use Laravel's data_get for safe nested access
         /** @var mixed $errorCode */
         $errorCode = \data_get($decoded, 'details.0.errors.0.errorCode', []);
         /** @var mixed $errorMessage */
         $errorMessage = \data_get($decoded, 'details.0.errors.0.message', '');
 
-        // Extract specific code from errorCode map (e.g., {'authorizationError': 'CODE'})
         $specificCode = 'UNKNOWN';
         if (\is_array($errorCode) && ($errorCode !== [])) {
             $firstValue = \reset($errorCode);
@@ -199,14 +143,12 @@ final readonly class GoogleAdsTransport
             }
         }
 
-        // Ensure errorMessage is string
         $errorMessage = \is_string($errorMessage) ? $errorMessage : '';
 
         if ($errorMessage !== '') {
             return "{$specificCode} - {$errorMessage}";
         }
 
-        // Fallback to top-level message
         /** @var mixed $topMessage */
         $topMessage = \data_get($decoded, 'message', '');
 
@@ -218,14 +160,7 @@ final readonly class GoogleAdsTransport
     }
 
     /**
-     * Translate partial_failure_error on a successful response into a Domain exception.
-     *
-     * Google returns 2xx with `partial_failure_error` populated when individual conversions
-     * inside an otherwise-valid request were rejected (e.g. expired gclid, unknown action ID).
-     * This is a request-data fault, not a service-availability fault — except a rejection made
-     * only of already-uploaded conversions, which means an earlier attempt landed.
-     *
-     * @throws InvalidApiRequestException When at least one conversion was rejected
+     * @throws InvalidApiRequestException
      */
     private function handlePartialFailure(UploadClickConversionsResponse $response): void
     {
@@ -254,8 +189,6 @@ final readonly class GoogleAdsTransport
     }
 
     /**
-     * A partially decoded list cannot prove the undecoded errors were duplicates too.
-     *
      * @param list<string|null> $codeNames
      */
     private static function isOnlyAlreadyUploaded(array $codeNames): bool
@@ -265,9 +198,6 @@ final readonly class GoogleAdsTransport
     }
 
     /**
-     * Google's partial-failure message is unstructured prose with no stable identifier,
-     * so append the error-code names decoded from the packed GoogleAdsFailure details.
-     *
      * @param list<string|null> $codeNames
      */
     private static function describePartialFailure(Status $error, array $codeNames): string
@@ -282,13 +212,13 @@ final readonly class GoogleAdsTransport
     }
 
     /**
-     * @return list<string|null> one entry per error, null where the code name could not be read; empty when the details cannot be unpacked
+     * @return list<string|null>
      */
     private static function decodeErrorCodeNames(Status $error): array
     {
         try {
             $failures = GoogleAdsFailures::fromStatus($error);
-        } catch (Throwable) { // @ignoreException - decoding is best-effort; the detail degrades to Google's prose message
+        } catch (Throwable) {
             $failures = [];
         }
 
@@ -318,7 +248,7 @@ final readonly class GoogleAdsTransport
 
         try {
             $json = $errorCode->serializeToJsonString();
-        } catch (Throwable) { // @ignoreException - decoding is best-effort; the detail degrades to Google's prose message
+        } catch (Throwable) {
             $json = '';
         }
 
@@ -335,9 +265,6 @@ final readonly class GoogleAdsTransport
         return \is_string($codeName) ? $codeName : null;
     }
 
-    /**
-     * Extract retry-after value from exception metadata.
-     */
     private function extractRetryAfter(ApiException $e): ?int
     {
         $metadata = $e->getMetadata();

@@ -11,27 +11,10 @@ use Google\Ads\GoogleAds\V25\Common\Segments;
 use Google\Ads\GoogleAds\V25\Resources\Campaign;
 use Google\Ads\GoogleAds\V25\Services\GoogleAdsRow;
 
-/**
- * Validates and transforms Google Ads API responses into domain value objects.
- *
- * Critical Role: This class sits at the Infrastructure/Domain boundary and ensures:
- * 1. All null/missing fields are caught BEFORE domain layer
- * 2. Data validation is production-safe (uses exceptions, not assertions)
- * 3. Type conversions (micros → pounds) are explicit and validated
- *
- * Design Pattern: Transformer converts external data with runtime validation.
- *
- * Exception Strategy:
- * - Assertions in Domain layer compile-out in production
- * - Validation in Infrastructure layer always runs in production
- * - This ensures external data safety at all times
- */
 final class GoogleAdsRowTransformer
 {
     /**
-     * Transform a Google Ads API row into a domain CampaignMetrics object.
-     *
-     * @throws InvalidGoogleAdsResponseException When required fields are missing or invalid
+     * @throws InvalidGoogleAdsResponseException
      */
     public static function toCampaignMetrics(GoogleAdsRow $row): CampaignMetrics
     {
@@ -49,11 +32,9 @@ final class GoogleAdsRowTransformer
     }
 
     /**
-     * Validate and extract nested objects from the row.
-     *
      * @return array{0: Campaign, 1: Metrics, 2: Segments}
      *
-     * @throws InvalidGoogleAdsResponseException When campaign, metrics, or segments are missing
+     * @throws InvalidGoogleAdsResponseException
      */
     private static function validateNestedObjects(GoogleAdsRow $row): array
     {
@@ -76,9 +57,7 @@ final class GoogleAdsRowTransformer
     }
 
     /**
-     * Validate a string field from the API response.
-     *
-     * @throws InvalidGoogleAdsResponseException When value is null or not a string
+     * @throws InvalidGoogleAdsResponseException
      */
     private static function validateStringField(mixed $value, string $field): string
     {
@@ -94,11 +73,7 @@ final class GoogleAdsRowTransformer
     }
 
     /**
-     * Validate an integer field from the API response.
-     *
-     * Google Ads API may return integers as strings (protobuf int64 encoding).
-     *
-     * @throws InvalidGoogleAdsResponseException When value is null or not int|string
+     * @throws InvalidGoogleAdsResponseException
      */
     private static function validateIntField(mixed $value, string $field): int
     {
@@ -114,11 +89,7 @@ final class GoogleAdsRowTransformer
     }
 
     /**
-     * Validate a float field from the API response.
-     *
-     * Google Ads API may return floats as strings (protobuf encoding).
-     *
-     * @throws InvalidGoogleAdsResponseException When value is null or not float|string
+     * @throws InvalidGoogleAdsResponseException
      */
     private static function validateFloatField(mixed $value, string $field): float
     {

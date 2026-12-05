@@ -26,16 +26,6 @@ use HelpScout\Api\Conversations\Threads\PhoneThread;
 use HelpScout\Api\Customers\Customer;
 use Illuminate\Support\Facades\Log;
 
-/**
- * HelpScout Conversations write operations client.
- *
- * Uses the SDK for conversation creation because:
- * - SDK serialization is clean for writes
- * - No hydration issues (we only get back a conversation ID)
- * - SDK handles OAuth2 token refresh
- *
- * @see https://developer.helpscout.com/mailbox-api/endpoints/conversations/create/
- */
 final readonly class ConversationWriteClient implements ConversationWriteClientInterface
 {
     private const string SERVICE_NAME = 'HelpScout';
@@ -47,11 +37,11 @@ final readonly class ConversationWriteClient implements ConversationWriteClientI
     ) {}
 
     /**
-     * @throws AuthenticationExpiredException When credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws UnexpectedApiResultException When API returns null conversation ID
-     * @throws InsufficientDataException When customer has no email or phone
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws UnexpectedApiResultException
+     * @throws InsufficientDataException
      */
     public function createConversationFromCustomer(CreateCustomerConversationCommand $command): int
     {
@@ -76,7 +66,7 @@ final readonly class ConversationWriteClient implements ConversationWriteClientI
     }
 
     /**
-     * @throws UnexpectedApiResultException When API returns null conversation ID
+     * @throws UnexpectedApiResultException
      */
     private static function ensureValidConversationId(?int $conversationId): int
     {
@@ -89,9 +79,9 @@ final readonly class ConversationWriteClient implements ConversationWriteClientI
     }
 
     /**
-     * @throws AuthenticationExpiredException When credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
      */
     public function addNoteToConversation(IntId $conversationId, string $noteText, IntId $userId): void
     {
@@ -106,9 +96,6 @@ final readonly class ConversationWriteClient implements ConversationWriteClientI
         );
     }
 
-    /**
-     * Build SDK CustomerThread for customer-initiated messages.
-     */
     private function buildCustomerThread(Customer $customer, string $body): CustomerThread
     {
         $thread = new CustomerThread();
@@ -118,9 +105,6 @@ final readonly class ConversationWriteClient implements ConversationWriteClientI
         return $thread;
     }
 
-    /**
-     * Build SDK PhoneThread for phone-initiated conversations.
-     */
     private function buildPhoneThread(Customer $customer, string $body): PhoneThread
     {
         $thread = new PhoneThread();
@@ -130,9 +114,6 @@ final readonly class ConversationWriteClient implements ConversationWriteClientI
         return $thread;
     }
 
-    /**
-     * Build SDK Conversation with all components.
-     */
     private function buildConversation(
         CreateCustomerConversationCommand $command,
         Customer $customer,

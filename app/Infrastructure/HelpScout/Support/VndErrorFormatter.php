@@ -6,18 +6,9 @@ namespace App\Infrastructure\HelpScout\Support;
 
 use HelpScout\Api\Http\Hal\VndError;
 
-/**
- * Formats HelpScout VndError objects for logging and exception messages.
- *
- * VndError is HelpScout's standard validation error format. This formatter
- * extracts the structured error data for consistent logging across all
- * HelpScout clients.
- */
 final readonly class VndErrorFormatter
 {
     /**
-     * Format VndError for logging context.
-     *
      * @return array{message: string, path: ?string, errors: list<array{message: string, path: ?string}>}
      */
     public static function toLogContext(VndError $error): array
@@ -37,11 +28,6 @@ final readonly class VndErrorFormatter
         ];
     }
 
-    /**
-     * Format VndError as a human-readable message for exceptions.
-     *
-     * Combines the main message with individual field errors.
-     */
     public static function toMessage(VndError $error): string
     {
         $message = $error->getMessage();

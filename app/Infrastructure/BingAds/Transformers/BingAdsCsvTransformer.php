@@ -8,22 +8,8 @@ use App\Domain\AdSpend\ValueObjects\CampaignMetrics;
 use App\Infrastructure\BingAds\Exceptions\InvalidBingAdsResponseException;
 use LogicException;
 
-/**
- * Transforms Bing Ads CSV report data into domain value objects.
- *
- * Bing Ads CSV format includes metadata rows before the actual data:
- * - Report name, date range, and other info as header lines
- * - Column header row with field names
- * - Data rows
- *
- * This transformer locates the header row by finding expected column names,
- * then parses subsequent rows into CampaignMetrics objects.
- */
 final readonly class BingAdsCsvTransformer
 {
-    /**
-     * Expected column names in the CSV (must match BingAdsTransport::REPORT_COLUMNS).
-     */
     private const string COL_CAMPAIGN_ID = 'CampaignId';
     private const string COL_CAMPAIGN_NAME = 'CampaignName';
     private const string COL_TIME_PERIOD = 'TimePeriod';
@@ -33,8 +19,6 @@ final readonly class BingAdsCsvTransformer
     private const string COL_CONVERSIONS = 'Conversions';
 
     /**
-     * All required columns for validation.
-     *
      * @var list<string>
      */
     private const array REQUIRED_COLUMNS = [
@@ -48,11 +32,9 @@ final readonly class BingAdsCsvTransformer
     ];
 
     /**
-     * Parse CSV content into CampaignMetrics array.
-     *
      * @return list<CampaignMetrics>
      *
-     * @throws InvalidBingAdsResponseException When CSV is malformed or missing required data
+     * @throws InvalidBingAdsResponseException
      */
     public static function toCampaignMetrics(string $csvContent): array
     {
@@ -74,8 +56,6 @@ final readonly class BingAdsCsvTransformer
         $columnMap = self::buildColumnMap($lines[$headerIndex]);
         $metrics = [];
 
-        // Process data rows (everything after header)
-        // buildColumnMap() validates COL_CAMPAIGN_ID exists or throws
         if (!\array_key_exists(self::COL_CAMPAIGN_ID, $columnMap)) {
             throw new LogicException('CampaignId must exist in column map');
         }
@@ -87,8 +67,6 @@ final readonly class BingAdsCsvTransformer
             }
             $row = $lines[$i];
 
-            // Skip empty rows and footer rows (copyright notice, etc.)
-            // A valid data row must have a numeric CampaignId in the expected column
             if (!self::isDataRow($row, $campaignIdIndex)) {
                 continue;
             }
@@ -100,11 +78,9 @@ final readonly class BingAdsCsvTransformer
     }
 
     /**
-     * Parse CSV content into array of rows.
-     *
      * @return list<list<string>>
      *
-     * @throws InvalidBingAdsResponseException When temp stream creation fails
+     * @throws InvalidBingAdsResponseException
      */
     private static function parseLines(string $csvContent): array
     {
@@ -135,13 +111,10 @@ final readonly class BingAdsCsvTransformer
     }
 
     /**
-     * Check if a row is a valid data row (not empty, not footer).
-     *
      * @param list<string> $row
      */
     private static function isDataRow(array $row, int $campaignIdIndex): bool
     {
-        // Row must have enough columns
         if (!isset($row[$campaignIdIndex])) {
             return false;
         }
@@ -151,24 +124,19 @@ final readonly class BingAdsCsvTransformer
     }
 
     /**
-     * Find the index of the header row containing expected column names.
-     *
      * @param list<list<string>> $lines
      */
     private static function findHeaderRowIndex(array $lines): ?int
     {
-        // Header row must contain CampaignId column
         return \array_find_key($lines, static fn(array $row): bool => \in_array(self::COL_CAMPAIGN_ID, $row, true));
     }
 
     /**
-     * Build a map of column name to index.
-     *
      * @param list<string> $headerRow
      *
      * @return array<string, int>
      *
-     * @throws InvalidBingAdsResponseException When required columns are missing
+     * @throws InvalidBingAdsResponseException
      */
     private static function buildColumnMap(array $headerRow): array
     {
@@ -178,7 +146,6 @@ final readonly class BingAdsCsvTransformer
             $columnMap[$columnName] = $index;
         }
 
-        // Validate all required columns exist
         foreach (self::REQUIRED_COLUMNS as $required) {
             if (!isset($columnMap[$required])) {
                 throw InvalidBingAdsResponseException::missingColumn($required);
@@ -189,12 +156,10 @@ final readonly class BingAdsCsvTransformer
     }
 
     /**
-     * Transform a single CSV row into CampaignMetrics.
-     *
      * @param list<string> $row
      * @param array<string, int> $columnMap
      *
-     * @throws InvalidBingAdsResponseException When row data is invalid
+     * @throws InvalidBingAdsResponseException
      */
     private static function rowToCampaignMetrics(array $row, array $columnMap, int $lineNumber): CampaignMetrics
     {
@@ -206,7 +171,6 @@ final readonly class BingAdsCsvTransformer
         $impressions = self::getRequiredValue($row, $columnMap, self::COL_IMPRESSIONS, $lineNumber);
         $conversions = self::getRequiredValue($row, $columnMap, self::COL_CONVERSIONS, $lineNumber);
 
-        // Validate campaign ID is numeric
         if (!\is_numeric($campaignId)) {
             throw InvalidBingAdsResponseException::invalidValue(
                 self::COL_CAMPAIGN_ID,
@@ -214,7 +178,6 @@ final readonly class BingAdsCsvTransformer
             );
         }
 
-        // Validate date is in expected YYYY-MM-DD format
         $date = self::validateDateFormat($timePeriod, $lineNumber);
 
         return new CampaignMetrics(
@@ -229,12 +192,10 @@ final readonly class BingAdsCsvTransformer
     }
 
     /**
-     * Get a required value from the row or throw.
-     *
      * @param list<string> $row
      * @param array<string, int> $columnMap
      *
-     * @throws InvalidBingAdsResponseException When value is missing
+     * @throws InvalidBingAdsResponseException
      */
     private static function getRequiredValue(array $row, array $columnMap, string $column, int $lineNumber): string
     {
@@ -254,9 +215,7 @@ final readonly class BingAdsCsvTransformer
     }
 
     /**
-     * Validate date is in YYYY-MM-DD format.
-     *
-     * @throws InvalidBingAdsResponseException When date format is unexpected (outputs actual format for debugging)
+     * @throws InvalidBingAdsResponseException
      */
     private static function validateDateFormat(string $timePeriod, int $lineNumber): string
     {

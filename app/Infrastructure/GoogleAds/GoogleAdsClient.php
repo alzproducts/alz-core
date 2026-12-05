@@ -19,18 +19,6 @@ use Google\ApiCore\PagedListResponse;
 use Google\ApiCore\ValidationException;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Google Ads API client for campaign data.
- *
- * Responsibilities:
- * 1. Construct GAQL queries for campaign data
- * 2. Transform SDK responses into domain value objects
- *
- * Design: Pure business logic - delegates all SDK interaction to GoogleAdsTransport.
- * Exception handling is done in the transport layer.
- *
- * @template-pattern API Client Business Logic
- */
 final readonly class GoogleAdsClient implements GoogleAdsClientInterface
 {
     public function __construct(
@@ -43,13 +31,8 @@ final readonly class GoogleAdsClient implements GoogleAdsClientInterface
     }
 
     /**
-     * Verify connectivity and authentication with Google Ads API.
-     *
-     * Executes a minimal GAQL query (LIMIT 1) to validate OAuth credentials
-     * and API access without fetching significant data.
-     *
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws AuthenticationExpiredException When OAuth credentials invalid or expired
+     * @throws ExternalServiceUnavailableException
+     * @throws AuthenticationExpiredException
      */
     public function verifyConnectivity(): void
     {
@@ -63,13 +46,11 @@ final readonly class GoogleAdsClient implements GoogleAdsClientInterface
     }
 
     /**
-     * Fetch campaign metrics for a date range.
-     *
      * @return list<CampaignMetrics>
      *
-     * @throws AuthenticationExpiredException When OAuth credentials invalid or expired
-     * @throws ExternalServiceUnavailableException When API unavailable or rate limited
-     * @throws InvalidGoogleAdsResponseException When response structure is invalid
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidGoogleAdsResponseException
      */
     public function getCampaignMetricsByDateRange(DateRange $range): array
     {
@@ -94,16 +75,11 @@ final readonly class GoogleAdsClient implements GoogleAdsClientInterface
     }
 
     /**
-     * Fetch all campaigns (including paused/removed for lookup table completeness).
-     *
-     * Includes all statuses because Mixpanel lookup tables are fully replaced on sync.
-     * Excluding removed campaigns would break historical report name resolution.
-     *
      * @return list<Campaign>
      *
-     * @throws AuthenticationExpiredException When OAuth credentials invalid or expired
-     * @throws ExternalServiceUnavailableException When API unavailable or rate limited
-     * @throws InvalidGoogleAdsResponseException When response structure is invalid
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidGoogleAdsResponseException
      */
     public function getCampaigns(): array
     {
@@ -121,21 +97,15 @@ final readonly class GoogleAdsClient implements GoogleAdsClientInterface
     }
 
     /**
-     * Transform paginated response rows using the given transformer.
-     *
-     * Wraps iteration in try/catch to handle ValidationException that can be
-     * thrown during pagination (e.g., invalid page tokens, serialization errors).
-     *
      * @template T
      *
-     * @param PagedListResponse                      $response    Paginated SDK response
-     * @param callable(GoogleAdsRow): T              $transformer Row transformer function
+     * @param callable(GoogleAdsRow): T $transformer
      * @param-immediately-invoked-callable           $transformer
      *
      * @return list<T>
      *
-     * @throws ExternalServiceUnavailableException When iteration fails
-     * @throws InvalidGoogleAdsResponseException When row transformation fails
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidGoogleAdsResponseException
      */
     private function transformRows(PagedListResponse $response, callable $transformer): array
     {

@@ -14,10 +14,6 @@ use Google\Ads\GoogleAds\V25\Common\UserIdentifier;
 use Google\Ads\GoogleAds\V25\Services\ClickConversion;
 use Webmozart\Assert\Assert;
 
-/**
- * Builds {@see ClickConversion} protobufs from application DTOs and delegates
- * the upload to {@see GoogleAdsConversionClient}.
- */
 final readonly class GoogleAdsConversionService
 {
     public function __construct(

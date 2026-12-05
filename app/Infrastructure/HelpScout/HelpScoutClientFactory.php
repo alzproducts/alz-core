@@ -25,18 +25,6 @@ use HelpScout\Api\ApiClient;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Config;
 
-/**
- * Factory for creating HelpScout API clients with all dependencies.
- *
- * Centralizes configuration validation and dependency wiring.
- * The factory reads from Laravel config and constructs the full
- * dependency chain: Config → SDK Client → Transport → Client.
- *
- * Architecture: All endpoint clients share a single HelpScoutHttpTransport
- * instance that handles authentication, retry logic, and timeout.
- *
- * @template-pattern API Client Factory
- */
 final class HelpScoutClientFactory
 {
     private static ?HelpScoutHttpTransport $transport = null;
@@ -44,25 +32,16 @@ final class HelpScoutClientFactory
     private static ?HelpScoutConfig $config = null;
     private static ?CustomerMapper $customerMapper = null;
 
-    /**
-     * Create the conversations read client.
-     */
     public static function createConversationsClient(TransientLogThrottle $logThrottle): ConversationsClientInterface
     {
         return new ConversationsClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the single-attempt contact conversation lookup.
-     */
     public static function createContactConversationLookup(TransientLogThrottle $logThrottle): ContactConversationLookupInterface
     {
         return new ConversationsClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the conversation write client.
-     */
     public static function createConversationWriteClient(): ConversationWriteClientInterface
     {
         return new ConversationWriteClient(
@@ -72,33 +51,21 @@ final class HelpScoutClientFactory
         );
     }
 
-    /**
-     * Create the mailboxes client.
-     */
     public static function createMailboxesClient(TransientLogThrottle $logThrottle): MailboxesClientInterface
     {
         return new MailboxesClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the users/agents client.
-     */
     public static function createUsersClient(TransientLogThrottle $logThrottle): AgentsClientInterface
     {
         return new UsersClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the connectivity client for health checks.
-     */
     public static function createConnectivityClient(TransientLogThrottle $logThrottle): ConnectivityClientInterface
     {
         return new ConnectivityClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Get the shared HTTP transport (lazy singleton).
-     */
     private static function getTransport(TransientLogThrottle $logThrottle): HelpScoutHttpTransport
     {
         return self::$transport ??= new HelpScoutHttpTransport(
@@ -109,25 +76,16 @@ final class HelpScoutClientFactory
         );
     }
 
-    /**
-     * Get the shared SDK client (lazy singleton).
-     */
     private static function getSdkClient(): ApiClient
     {
         return self::$sdkClient ??= self::createSdkClient();
     }
 
-    /**
-     * Get the shared config (lazy singleton).
-     */
     private static function getConfig(): HelpScoutConfig
     {
         return self::$config ??= self::createConfig();
     }
 
-    /**
-     * Get the shared customer mapper (lazy singleton).
-     */
     private static function getCustomerMapper(): CustomerMapper
     {
         return self::$customerMapper ??= new CustomerMapper(
@@ -136,12 +94,6 @@ final class HelpScoutClientFactory
         );
     }
 
-    /**
-     * Create the HelpScout SDK client.
-     *
-     * The SDK mints the OAuth2 token used by all calls and performs the
-     * writes; reads go through direct HTTP for full field support.
-     */
     private static function createSdkClient(): ApiClient
     {
         /** @var array<string, mixed> $authConfig */
@@ -155,9 +107,6 @@ final class HelpScoutClientFactory
         return new ApiClient($builder->build());
     }
 
-    /**
-     * Create configured HelpScoutConfig from Laravel config.
-     */
     private static function createConfig(): HelpScoutConfig
     {
         return new HelpScoutConfig(
@@ -168,11 +117,9 @@ final class HelpScoutClientFactory
     }
 
     /**
-     * Validate and type-check mailbox config from Laravel config source.
-     *
      * @return array<string, int>
      *
-     * @throws InvalidConfigurationException When config is missing or invalid
+     * @throws InvalidConfigurationException
      */
     private static function validateMailboxes(): array
     {
@@ -197,8 +144,6 @@ final class HelpScoutClientFactory
     }
 
     /**
-     * Reset the factory state (for testing only).
-     *
      * @internal
      */
     public static function reset(): void

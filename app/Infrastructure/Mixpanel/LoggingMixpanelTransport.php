@@ -12,17 +12,6 @@ use App\Infrastructure\Mixpanel\Enums\MixpanelLogLevel;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Logging decorator for Mixpanel HTTP transport.
- *
- * Wraps the base transport to add configurable request/response logging.
- * Useful for debugging API issues without modifying production code.
- *
- * Security: Auth credentials are never logged - they're added in the base
- * transport's createBaseRequest() method after this decorator runs.
- *
- * @template-pattern Decorator
- */
 final readonly class LoggingMixpanelTransport implements MixpanelTransportInterface
 {
     private const string SERVICE_NAME = 'Mixpanel';
@@ -34,9 +23,9 @@ final readonly class LoggingMixpanelTransport implements MixpanelTransportInterf
     ) {}
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function request(
         string $method,
@@ -57,19 +46,11 @@ final readonly class LoggingMixpanelTransport implements MixpanelTransportInterf
         return $response;
     }
 
-    /**
-     * Extract endpoint path from full URL for logging.
-     *
-     * Converts full URLs to concise endpoint paths:
-     * - https://api-eu.mixpanel.com/import?project_id=123 → /import?project_id=123
-     * - https://data-eu.mixpanel.com/api/2.0/export?... → /api/2.0/export?...
-     */
     private static function extractEndpoint(string $url): string
     {
         $path = \parse_url($url, PHP_URL_PATH);
         $query = \parse_url($url, PHP_URL_QUERY);
 
-        // Handle malformed URLs or missing path gracefully
         if (!\is_string($path)) {
             return '/';
         }
@@ -77,9 +58,6 @@ final readonly class LoggingMixpanelTransport implements MixpanelTransportInterf
         return \is_string($query) ? "{$path}?{$query}" : $path;
     }
 
-    /**
-     * Log outgoing request details.
-     */
     private function logRequest(string $method, string $endpoint, ?string $body): void
     {
         $context = ['method' => $method, 'endpoint' => $endpoint];
@@ -91,9 +69,6 @@ final readonly class LoggingMixpanelTransport implements MixpanelTransportInterf
         Log::debug(self::SERVICE_NAME . ' API request', $context);
     }
 
-    /**
-     * Log incoming response details.
-     */
     private function logResponse(string $endpoint, Response $response, float $duration): void
     {
         $context = [
@@ -109,9 +84,6 @@ final readonly class LoggingMixpanelTransport implements MixpanelTransportInterf
         Log::debug(self::SERVICE_NAME . ' API response', $context);
     }
 
-    /**
-     * Truncate body to prevent log bloat.
-     */
     private static function truncate(string $body): string
     {
         return \mb_strlen($body) <= self::MAX_BODY_LENGTH

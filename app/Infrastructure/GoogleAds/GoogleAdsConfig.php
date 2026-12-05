@@ -6,30 +6,8 @@ namespace App\Infrastructure\GoogleAds;
 
 use App\Domain\Exceptions\InvalidConfigurationException;
 
-/**
- * Immutable configuration for Google Ads API client.
- *
- * This value object encapsulates all configuration needed to communicate
- * with the Google Ads API. Validation happens at construction time (fail-fast),
- * ensuring the client always receives valid configuration.
- *
- * Note: The Google Ads SDK handles timeout, retry, and connection pooling
- * internally. This config only contains authentication credentials.
- *
- * @template-pattern API Client Config Value Object
- */
 final readonly class GoogleAdsConfig
 {
-    /**
-     * @param string $clientId OAuth2 client ID
-     * @param string $clientSecret OAuth2 client secret
-     * @param string $refreshToken OAuth2 refresh token for authentication
-     * @param string $developerToken Google Ads API developer token
-     * @param string $customerId Google Ads customer ID (without hyphens)
-     * @param string|null $loginCustomerId Manager account ID for delegated access (MCC)
-     * @param string|null $leadConversionActionId Google Ads conversion action ID for Lead Received uploads (required for ConversionUploadService; null for read-only clients)
-     * @param string|null $quoteConversionActionId Google Ads conversion action ID for Quote Issued uploads (required for ConversionUploadService; null for read-only clients)
-     */
     public function __construct(
         public string $clientId,
         public string $clientSecret,

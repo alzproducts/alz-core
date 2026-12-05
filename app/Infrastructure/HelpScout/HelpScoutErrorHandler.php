@@ -25,9 +25,6 @@ final readonly class HelpScoutErrorHandler
         private TransientLogThrottle $logThrottle,
     ) {}
 
-    /**
-     * Route HTTP failures to specific handlers by status code.
-     */
     public function handleRequestException(
         RequestException $e,
     ): InvalidApiRequestException|AuthenticationExpiredException|ExternalServiceUnavailableException {
@@ -39,9 +36,6 @@ final readonly class HelpScoutErrorHandler
         };
     }
 
-    /**
-     * Handle 400/422 Bad Request (malformed request - programming error).
-     */
     private static function handleBadRequest(RequestException $e): InvalidApiRequestException
     {
         $body = $e->response->json();
@@ -61,9 +55,6 @@ final readonly class HelpScoutErrorHandler
         );
     }
 
-    /**
-     * Handle 401/403 authentication/authorization failures.
-     */
     private static function handleAuthenticationFailure(RequestException $e): AuthenticationExpiredException
     {
         $status = $e->response->status();
@@ -80,9 +71,6 @@ final readonly class HelpScoutErrorHandler
         );
     }
 
-    /**
-     * Handle 429 Rate Limit (transient - respect Retry-After).
-     */
     private static function handleRateLimit(RequestException $e): ExternalServiceUnavailableException
     {
         $retryAfter = RetryAfterParser::parse($e->response->header('Retry-After'));
@@ -95,9 +83,6 @@ final readonly class HelpScoutErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, $retryAfter, $e);
     }
 
-    /**
-     * Handle 5xx and other server errors (transient).
-     */
     public function handleServerError(RequestException $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API request failed', [
@@ -108,9 +93,6 @@ final readonly class HelpScoutErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    /**
-     * Handle connection failures (network errors, timeouts).
-     */
     public function handleConnectionException(ConnectionException $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API connection failed', [
@@ -120,9 +102,6 @@ final readonly class HelpScoutErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    /**
-     * Handle unexpected exceptions (Guzzle internals, retry edge cases).
-     */
     public function handleUnexpectedException(Exception $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API unexpected error', [
@@ -133,9 +112,6 @@ final readonly class HelpScoutErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    /**
-     * Translate a failed response by status alone; the body and URL can echo submitter PII.
-     */
     public function handleRedactedResponse(
         Response $response,
     ): InvalidApiRequestException|AuthenticationExpiredException|ExternalServiceUnavailableException {
@@ -167,9 +143,6 @@ final readonly class HelpScoutErrorHandler
         };
     }
 
-    /**
-     * Translate a connection failure or timeout by class alone; its message holds the request URL.
-     */
     public function handleRedactedException(Exception $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API redacted request failed', [

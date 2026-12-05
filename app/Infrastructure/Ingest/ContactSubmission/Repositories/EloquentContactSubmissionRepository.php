@@ -16,12 +16,6 @@ use App\Infrastructure\Ingest\ContactSubmission\Models\ContactSubmissionModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use RuntimeException;
 
-/**
- * Eloquent implementation of ContactSubmissionRepository.
- *
- * Persists immutable submission snapshots to public_ingest schema.
- * Uses EloquentGateway for model-agnostic operations and exception translation.
- */
 final readonly class EloquentContactSubmissionRepository implements ContactSubmissionRepositoryInterface
 {
     public function __construct(
@@ -43,8 +37,8 @@ final readonly class EloquentContactSubmissionRepository implements ContactSubmi
     }
 
     /**
-     * @throws RecordNotFoundException When submission not found
-     * @throws MalformedStoredDataException If product JSONB is corrupted
+     * @throws RecordNotFoundException
+     * @throws MalformedStoredDataException
      * @throws ExternalServiceUnavailableException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
