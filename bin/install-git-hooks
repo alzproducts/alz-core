@@ -19,8 +19,10 @@ EOF
 
 for hook in pre-commit pre-push; do
     target="$HOOKS_DIR/$hook"
-    render "$hook" > "$target.tmp"
-    chmod 755 "$target.tmp"
-    mv "$target.tmp" "$target"
+    # intentional: a per-run temp name. Every worktree shares this hooks dir, so a fixed name races between concurrent installs.
+    tmp="$(mktemp "$target.XXXXXX")"
+    render "$hook" > "$tmp"
+    chmod 755 "$tmp"
+    mv "$tmp" "$target"
     echo "Registered $hook in $HOOKS_DIR"
 done
