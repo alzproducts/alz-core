@@ -136,7 +136,7 @@ final class CustomFieldValueListTest extends TestCase
     }
 
     #[Test]
-    public function with_names_returns_subset_preserving_list_order(): void
+    public function with_names_or_all_returns_subset_preserving_list_order(): void
     {
         $fieldA = $this->stringField('color', 'red');
         $fieldB = $this->stringField('size', 'large');
@@ -144,27 +144,27 @@ final class CustomFieldValueListTest extends TestCase
 
         $list = CustomFieldValueList::from([$fieldA, $fieldB, $fieldC]);
 
-        $subset = $list->withNames(['material', 'color']);
+        $subset = $list->withNamesOrAll(['material', 'color']);
 
         self::assertSame([$fieldA, $fieldC], $subset->toList());
     }
 
     #[Test]
-    public function with_names_with_empty_names_returns_full_list(): void
+    public function with_names_or_all_with_empty_names_returns_full_list(): void
     {
         $fieldA = $this->stringField('color', 'red');
 
         $list = CustomFieldValueList::from([$fieldA]);
 
-        self::assertSame([$fieldA], $list->withNames([])->toList());
+        self::assertSame([$fieldA], $list->withNamesOrAll([])->toList());
     }
 
     #[Test]
-    public function with_names_with_unknown_names_returns_empty_list(): void
+    public function with_names_or_all_with_unknown_names_returns_empty_list(): void
     {
         $list = CustomFieldValueList::from([$this->stringField('color', 'red')]);
 
-        self::assertTrue($list->withNames(['material'])->isEmpty());
+        self::assertTrue($list->withNamesOrAll(['material'])->isEmpty());
     }
 
     #[Test]

@@ -59,7 +59,7 @@ final readonly class CustomFieldValueList implements Countable, IteratorAggregat
     /**
      * @param list<string> $names
      */
-    public function withNames(array $names): self
+    public function withNamesOrAll(array $names): self
     {
         if ($names === []) {
             return $this;
