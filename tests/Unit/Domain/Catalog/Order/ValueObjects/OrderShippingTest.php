@@ -22,7 +22,7 @@ final class OrderShippingTest extends TestCase
             'id' => 42,
             'name' => 'Standard Delivery',
             'chargeNet' => 5.99,
-            'vatRate' => 20.0,
+            'vatRatePercent' => 20.0,
         ];
 
         $data = \array_merge($defaults, $overrides);
@@ -37,7 +37,7 @@ final class OrderShippingTest extends TestCase
 
         $this->assertSame('Standard Delivery', $shipping->name);
         $this->assertSame(5.99, $shipping->chargeNet);
-        $this->assertSame(20.0, $shipping->vatRate);
+        $this->assertSame(20.0, $shipping->vatRatePercent);
     }
 
     #[Test]
@@ -79,22 +79,22 @@ final class OrderShippingTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('VAT rate cannot be negative');
 
-        $this->createOrderShipping(['vatRate' => -0.01]);
+        $this->createOrderShipping(['vatRatePercent' => -0.01]);
     }
 
     #[Test]
     public function it_accepts_zero_vat_rate(): void
     {
-        $shipping = $this->createOrderShipping(['vatRate' => 0.0]);
+        $shipping = $this->createOrderShipping(['vatRatePercent' => 0.0]);
 
-        $this->assertSame(0.0, $shipping->vatRate);
+        $this->assertSame(0.0, $shipping->vatRatePercent);
     }
 
     #[Test]
     public function it_accepts_positive_vat_rate(): void
     {
-        $shipping = $this->createOrderShipping(['vatRate' => 20.0]);
+        $shipping = $this->createOrderShipping(['vatRatePercent' => 20.0]);
 
-        $this->assertSame(20.0, $shipping->vatRate);
+        $this->assertSame(20.0, $shipping->vatRatePercent);
     }
 }

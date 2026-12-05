@@ -368,7 +368,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
                 static fn(OrderProduct $p): array => [
                     'order_id' => $orderUuid,
                     'order_external_id' => $p->orderExternalId,
-                    'external_id' => $p->id,
+                    'external_id' => $p->productId,
                     ...OrderProductModel::fromDomainAttributes($p),
                 ],
                 $order->products,

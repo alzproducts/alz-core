@@ -266,7 +266,7 @@ final class SyncOrdersUseCaseTest extends TestCase
             id: $id,
             reference: 10000 + $id,
             orderPlacedAt: new DateTimeImmutable(),
-            total: 100.0,
+            totalGross: 100.0,
             subTotalNet: 90.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,

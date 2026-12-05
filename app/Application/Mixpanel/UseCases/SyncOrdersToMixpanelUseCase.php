@@ -250,7 +250,7 @@ final readonly class SyncOrdersToMixpanelUseCase
                 'order_id' => $order->id,
                 'order_reference' => $order->reference,
                 'empty_sku_product_ids' => \array_map(
-                    static fn(OrderProduct $p): int => $p->id,
+                    static fn(OrderProduct $p): int => $p->productId,
                     $emptySkuProducts,
                 ),
             ];

@@ -51,7 +51,7 @@ final readonly class MixpanelProductPurchasedDTO
         $orderIdHashed = OrderAnalyticsHash::fromReference($order->reference, $analyticsSalt)->value;
 
         return new self(
-            insertId: self::generateInsertId($orderIdHashed, $product->id),
+            insertId: self::generateInsertId($orderIdHashed, $product->productId),
             userId: (string) $order->customer->id,
             timestamp: $order->orderPlacedAt->getTimestamp(),
             orderIdHashed: $orderIdHashed,

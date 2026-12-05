@@ -20,7 +20,7 @@ final class OrderProductTest extends TestCase
     private function createOrderProduct(array $overrides = []): OrderProduct
     {
         $defaults = [
-            'id' => 101,
+            'productId' => 101,
             'orderExternalId' => 98765,
             'title' => 'Test Product',
             'sku' => 'TEST-SKU-001',
@@ -49,7 +49,7 @@ final class OrderProductTest extends TestCase
     {
         $product = $this->createOrderProduct();
 
-        $this->assertSame(101, $product->id);
+        $this->assertSame(101, $product->productId);
         $this->assertSame(98765, $product->orderExternalId);
         $this->assertSame('Test Product', $product->title);
         $this->assertSame('TEST-SKU-001', $product->sku);
@@ -85,7 +85,7 @@ final class OrderProductTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Product ID must be positive');
 
-        $this->createOrderProduct(['id' => $invalidId]);
+        $this->createOrderProduct(['productId' => $invalidId]);
     }
 
     /**
@@ -103,9 +103,9 @@ final class OrderProductTest extends TestCase
     #[Test]
     public function it_accepts_positive_boundary_id(): void
     {
-        $product = $this->createOrderProduct(['id' => 1]);
+        $product = $this->createOrderProduct(['productId' => 1]);
 
-        $this->assertSame(1, $product->id);
+        $this->assertSame(1, $product->productId);
     }
 
     #[Test]
