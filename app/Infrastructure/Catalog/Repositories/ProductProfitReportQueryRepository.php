@@ -196,7 +196,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
      */
     private static function statement(ProductProfitReportQueryParams $params): array
     {
-        [$from, $before] = $params->placedBounds();
+        [$from, $before] = $params->placedAtHalfOpenBounds();
         [$filters, $filterBindings] = self::filters($params);
         $order = \sprintf(
             '%s %s NULLS LAST, sku ASC',
