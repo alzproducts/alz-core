@@ -145,7 +145,7 @@ final class ProductDomainFactory
 
     private function buildGtin(?string $gtin, int $productExternalId): ?Gtin
     {
-        if ($gtin === null || $gtin === '' || $gtin === 'Does not apply') {
+        if ($gtin === null || $gtin === '' || $gtin === ProductResponse::GTIN_NOT_APPLICABLE) {
             return null;
         }
 

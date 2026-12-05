@@ -18,6 +18,8 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 #[MapInputName(SnakeCaseMapper::class)]
 final class ProductResponse extends Data
 {
+    public const string GTIN_NOT_APPLICABLE = 'Does not apply';
+
     /**
      * @param list<ProductVariationResponse> $variations
      * @param list<ProductImageResponse> $images

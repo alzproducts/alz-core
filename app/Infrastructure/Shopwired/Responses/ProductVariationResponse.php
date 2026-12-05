@@ -63,7 +63,7 @@ final class ProductVariationResponse extends Data implements DomainConvertibleCh
 
     private function parseGtin(): ?Gtin
     {
-        if ($this->gtin === null || $this->gtin === '' || $this->gtin === 'Does not apply') {
+        if ($this->gtin === null || $this->gtin === '' || $this->gtin === ProductResponse::GTIN_NOT_APPLICABLE) {
             return null;
         }
 
