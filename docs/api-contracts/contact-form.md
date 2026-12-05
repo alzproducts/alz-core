@@ -154,7 +154,7 @@ Selected product context. **Omit the entire section if no product is selected.**
 |-------|------|----------|-------|
 | `sku` | string | ✅ | Product SKU (required if section present) |
 | `title` | string | ❌ | Product title |
-| `price` | string | ❌ | Formatted price (e.g., "£49.99") |
+| `price` | string \| null | ❌ | Unformatted ex-VAT decimal (e.g., "49.99"), or null. No currency symbol or thousands separator; a non-numeric value returns 422 on `product.price` |
 | `url` | string | ❌ | Product page URL |
 | `manual_url` | string | ❌ | User-entered product URL |
 | `source` | string | ❌ | enum: `recently_viewed` or `recently_ordered` |
@@ -279,7 +279,7 @@ Spam-filtered submissions return **200 OK** with a fake UUID (`spam-filtered`). 
   "product": {
     "sku": "ALZ-CHAIR-001",
     "title": "Ergonomic Outdoor Chair",
-    "price": "£149.99",
+    "price": "149.99",
     "url": "https://alzproducts.co.uk/products/outdoor-chair",
     "source": "recently_viewed"
   }
