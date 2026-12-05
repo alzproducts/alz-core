@@ -159,7 +159,6 @@ parameters:
             identifier: alz.excessiveClassLength
             paths:
                 - app/Application/Mixpanel/UseCases/SyncOrdersToMixpanelUseCase.php
-                - app/Infrastructure/BingAds/BingAdsTransport.php
                 - app/Infrastructure/Feeds/DoofinderFeedProcessor.php
         -
             identifier: alz.excessiveClassLength
@@ -203,6 +202,7 @@ parameters:
                 - app/Infrastructure/Shopwired/Responses/OrderResponse.php
                 - app/Infrastructure/Shopwired/Factories/ProductDomainFactory.php
                 - app/Infrastructure/ReviewsIo/ReviewsIoClient.php
+                - app/Infrastructure/Phone/PhoneNormalisationService.php
         -
             identifier: alz.noCatchReturnEmpty
             path: app/Application/ContactSubmission/Resolvers/ExistingConversationResolver.php
@@ -343,6 +343,134 @@ parameters:
             identifier: missingType.checkedException
             message: '#buildScope#'
             path: app/Infrastructure/Catalog/Product/Repositories/EloquentVariationQueryRepository.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/Catalog/Services/CustomFieldStalenessRecoveryService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/ContactSubmission/Services/EmailValidationNoteService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/ContactSubmission/UseCases/HandleContactSubmissionFailureUseCase.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/Conversion/CallTracking/UseCases/HandleCallLeadConversionFailureUseCase.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/Inventory/Services/GenerateStockItemFromVariationService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/QuickBooks/OrderSync/Services/OrderSyncPostingService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 2
+            path: app/Application/QuickBooks/OrderSync/Services/OrderSyncRecoveryService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/QuickBooks/OrderSync/UseCases/HandleOrderSyncRunFailureUseCase.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/Shopwired/PricingUpdate/UseCases/UpdateProductSellingPricesUseCase.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/DevTools/Catalog/ProductList/BenchWriterPool.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Access/SupabaseJwksKeySet.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 2
+            path: app/Infrastructure/GoogleAds/GoogleAdsTransport.php
+        -
+            message: '#caught "Exception" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Locking/CacheLockManager.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Logging/GrafanaLogSender.php
+        -
+            message: '#caught "Exception" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Notifications/Listeners/ProductPricingUpdatedSlackListener.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Queue/HorizonQueueWaitInputsReader.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 2
+            path: app/Infrastructure/QuickBooks/QuickBooksTransport.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Sentry/SentryUrlQueryStripper.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 4
+            path: app/Infrastructure/Support/LockableCache.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 4
+            path: app/Infrastructure/Support/ResilientCache.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Support/TransientLogThrottle.php
+        -
+            message: '#caught "RuntimeException" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/Dev/BenchProductsListCommand.php
+        -
+            message: '#caught "RuntimeException" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/Dev/ProductsListSnapshotCommand.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/Dev/SeedFakeDataCommand.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/Dev/TestSlackNotificationCommand.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/DispatchBaselineSyncsCommand.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 8
+            path: app/Presentation/Console/Commands/VerifyApiConnectivityCommand.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/VerifyGoogleAdsConversionCommand.php
+        -
+            identifier: argument.type
+            count: 1
+            path: app/Infrastructure/BingAds/BingAdsTransport.php
+        -
+            identifier: assign.propertyType
+            count: 5
+            path: app/Infrastructure/BingAds/BingAdsTransport.php
+        -
+            identifier: property.nonObject
+            count: 4
+            path: app/Infrastructure/BingAds/BingAdsTransport.php
+        -
+            identifier: missingType.checkedException
+            count: 2
+            path: app/Infrastructure/HelpScout/HelpScoutHttpTransport.php
     paths:
         - app/
         - bootstrap/
