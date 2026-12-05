@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Console\Commands\Dev;
 
+use App\DevTools\Catalog\LocalSeedTarget;
 use App\DevTools\Catalog\ProductList\BenchPhpRuntime;
 use App\DevTools\Catalog\ProductList\BenchStatistics;
 use App\DevTools\Catalog\ProductList\ProductListBenchService;
@@ -43,13 +44,13 @@ final class BenchProductsListCommand extends Command
 
     private function refusedOutsideLocal(): bool
     {
-        $failure = SeedFakeDataCommand::guardFailure();
+        $refusal = LocalSeedTarget::refusal();
 
-        if ($failure === null) {
+        if ($refusal === null) {
             return false;
         }
 
-        $this->error($failure);
+        $this->error($refusal);
         $this->line('  Check: APP_ENV=local, a loopback DB host and the dev:seed-fake seed.');
 
         return true;

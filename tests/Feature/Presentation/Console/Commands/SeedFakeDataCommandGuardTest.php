@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Presentation\Console\Commands;
 
+use App\DevTools\Catalog\LocalSeedTarget;
 use App\Infrastructure\Integrations\IntegrationCredentials;
 use App\Presentation\Console\Commands\Dev\SeedFakeDataCommand;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 #[CoversClass(SeedFakeDataCommand::class)]
+#[CoversClass(LocalSeedTarget::class)]
 final class SeedFakeDataCommandGuardTest extends TestCase
 {
     private const string SEEDER = 'Database\\Seeders\\ProductSlice\\ProductSliceSeeder';
@@ -53,7 +55,7 @@ final class SeedFakeDataCommandGuardTest extends TestCase
     {
         $this->setHost($host);
 
-        $this->assertNull(SeedFakeDataCommand::guardFailure());
+        $this->assertNull(LocalSeedTarget::refusal());
     }
 
     #[Test]
@@ -61,7 +63,7 @@ final class SeedFakeDataCommandGuardTest extends TestCase
     {
         $this->app->detectEnvironment(static fn(): string => 'local');
 
-        $this->assertNull(SeedFakeDataCommand::guardFailure());
+        $this->assertNull(LocalSeedTarget::refusal());
     }
 
     #[Test]
@@ -125,7 +127,7 @@ final class SeedFakeDataCommandGuardTest extends TestCase
     {
         $this->setUrl($url);
 
-        $this->assertNull(SeedFakeDataCommand::guardFailure());
+        $this->assertNull(LocalSeedTarget::refusal());
     }
 
     /**
@@ -155,10 +157,10 @@ final class SeedFakeDataCommandGuardTest extends TestCase
     public function it_accepts_both_ends_of_the_singleton_slots(): void
     {
         \config(['shopwired.sale_category_id' => 2_000_000_000]);
-        $this->assertNull(SeedFakeDataCommand::guardFailure());
+        $this->assertNull(LocalSeedTarget::refusal());
 
         \config(['shopwired.sale_category_id' => 2_000_000_099]);
-        $this->assertNull(SeedFakeDataCommand::guardFailure());
+        $this->assertNull(LocalSeedTarget::refusal());
     }
 
     #[Test]

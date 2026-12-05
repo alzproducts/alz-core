@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\ProductSlice;
 
+use App\DevTools\Catalog\LocalSeedTarget;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
@@ -66,10 +67,10 @@ final class ProductSliceSeeder extends Seeder
      */
     public function run(): void
     {
-        $failure = SeedFakeDataCommand::guardFailure();
+        $refusal = LocalSeedTarget::refusal();
 
-        if ($failure !== null) {
-            throw new RuntimeException($failure);
+        if ($refusal !== null) {
+            throw new RuntimeException($refusal);
         }
 
         $settings = \config()->array('local-development.seed');
