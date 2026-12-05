@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -56,7 +57,7 @@ final class RateLimitServiceProvider extends ServiceProvider
 
     private function registerQueueLimiters(): void
     {
-        RateLimiter::for('shopwired-api', static fn(): Limit => Limit::perMinute(55));
-        RateLimiter::for('shopwired-api-bulk', static fn(): Limit => Limit::perMinute(20));
+        RateLimiter::for(ServiceRateLimiter::SHOPWIRED_API, static fn(): Limit => Limit::perMinute(55));
+        RateLimiter::for(ServiceRateLimiter::SHOPWIRED_API_BULK, static fn(): Limit => Limit::perMinute(20));
     }
 }

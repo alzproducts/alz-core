@@ -64,15 +64,18 @@ final class SyncFastPurchaseOrdersJob extends AbstractJob implements ShouldBeUni
         SyncPurchaseOrderCoreUseCase $useCase,
         PurchaseDashboardsClientInterface $dashboardsClient,
     ): void {
-        $createdSince = \now()->startOfMonth()->subMonths(6)->toDateTimeImmutable();
-
         $ids = $dashboardsClient->getFastSyncPurchaseOrderIds(
-            createdSince: $createdSince,
+            createdSince: self::startOfMonthSixMonthsAgo(),
             includeDeliveredToday: true,
         );
 
         if ($ids !== []) {
             $useCase->execute($ids);
         }
+    }
+
+    private static function startOfMonthSixMonthsAgo(): DateTimeImmutable
+    {
+        return \now()->startOfMonth()->subMonths(6)->toDateTimeImmutable();
     }
 }
