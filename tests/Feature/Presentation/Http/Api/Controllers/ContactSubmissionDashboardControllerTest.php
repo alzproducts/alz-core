@@ -105,7 +105,7 @@ final class ContactSubmissionDashboardControllerTest extends TestCase
 
             public function handle(Request $request, Closure $next): Response
             {
-                $request->attributes->set('authenticated_user', $this->user);
+                $request->attributes->set(AuthenticatedUser::REQUEST_ATTRIBUTE, $this->user);
 
                 return $next($request);
             }

@@ -29,7 +29,7 @@ final class SetRlsContextMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $authenticatedUser = $request->attributes->get('authenticated_user');
+        $authenticatedUser = $request->attributes->get(AuthenticatedUser::REQUEST_ATTRIBUTE);
         $claims = $this->buildRlsClaims($authenticatedUser);
 
         DB::connection('pgsql_rls')->statement(

@@ -55,7 +55,7 @@ final class AuthServiceProvider extends ServiceProvider implements DeferrablePro
     private static function resolveFromRequest(Application $app): AuthenticatedUser
     {
         $request = $app->make(Request::class);
-        $user = $request->attributes->get('authenticated_user');
+        $user = $request->attributes->get(AuthenticatedUser::REQUEST_ATTRIBUTE);
 
         if (! $user instanceof AuthenticatedUser) {
             Log::warning('AuthenticatedUser not found in request attributes', [

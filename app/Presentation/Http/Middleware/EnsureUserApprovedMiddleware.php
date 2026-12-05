@@ -23,7 +23,7 @@ final class EnsureUserApprovedMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         /** @var AuthenticatedUser|null $authenticatedUser */
-        $authenticatedUser = $request->attributes->get('authenticated_user');
+        $authenticatedUser = $request->attributes->get(AuthenticatedUser::REQUEST_ATTRIBUTE);
 
         if ($authenticatedUser === null) {
             return $this->rejectUnauthenticated($request);
