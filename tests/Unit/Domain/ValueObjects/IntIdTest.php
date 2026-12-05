@@ -10,18 +10,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Webmozart\Assert\InvalidArgumentException;
 
-/**
- * Tests for IntId value object.
- */
 #[CoversClass(IntId::class)]
 final class IntIdTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Factory Method Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_creates_int_id_from_positive_integer(): void
     {
@@ -54,12 +45,6 @@ final class IntIdTest extends TestCase
         self::assertSame(PHP_INT_MAX, $id->value);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_rejects_zero(): void
     {
@@ -81,18 +66,11 @@ final class IntIdTest extends TestCase
     #[Test]
     public function from_trusted_still_validates(): void
     {
-        // fromTrusted should still run validation
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('IntId must be a positive integer');
 
         IntId::fromTrusted(0);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Equality Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function equals_returns_true_for_same_value(): void

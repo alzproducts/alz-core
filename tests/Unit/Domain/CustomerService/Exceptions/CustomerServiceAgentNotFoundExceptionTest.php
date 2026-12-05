@@ -8,10 +8,6 @@ use App\Domain\CustomerService\Exceptions\CustomerServiceAgentNotFoundException;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Tests message formatting logic only.
- * Inheritance and standard PHP behavior are verified by PHPStan.
- */
 final class CustomerServiceAgentNotFoundExceptionTest extends TestCase
 {
     #[Test]

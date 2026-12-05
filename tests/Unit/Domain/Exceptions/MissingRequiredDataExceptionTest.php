@@ -9,12 +9,6 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * Tests message formatting logic only.
- * Inheritance, previous exception support are standard PHP - verified by PHPStan.
- *
- * Note: No #[CoversClass] attribute because exception classes are excluded from coverage in phpunit.xml.
- */
 final class MissingRequiredDataExceptionTest extends TestCase
 {
     #[Test]

@@ -10,21 +10,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * PurchaseOrderStatus Enum Unit Tests.
- *
- * Tests the forward-only lifecycle state machine:
- * PENDING → OPEN → PARTIAL → DELIVERED.
- */
 #[CoversClass(PurchaseOrderStatus::class)]
 final class PurchaseOrderStatusTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Backing Values
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function backing_values_match_expected_strings(): void
     {
@@ -33,12 +21,6 @@ final class PurchaseOrderStatusTest extends TestCase
         $this->assertSame('PARTIAL', PurchaseOrderStatus::Partial->value);
         $this->assertSame('DELIVERED', PurchaseOrderStatus::Delivered->value);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | allowedTransitions()
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function pending_allows_only_open(): void
@@ -67,12 +49,6 @@ final class PurchaseOrderStatusTest extends TestCase
         $this->assertSame([], PurchaseOrderStatus::Delivered->allowedTransitions());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | canTransitionTo() — Allowed Transitions
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('allowedTransitionProvider')]
     public function can_transition_to_returns_true_for_allowed_transitions(
@@ -94,12 +70,6 @@ final class PurchaseOrderStatusTest extends TestCase
             'PARTIAL→DELIVERED' => [PurchaseOrderStatus::Partial, PurchaseOrderStatus::Delivered],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | canTransitionTo() — Disallowed Transitions
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('disallowedTransitionProvider')]

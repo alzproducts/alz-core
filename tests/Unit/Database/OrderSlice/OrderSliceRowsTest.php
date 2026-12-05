@@ -19,10 +19,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * The generated orders-slice rows, without a database: bulk count, profile shares, dates, determinism, payment
- * methods, SKUs and customer emails (AC8, AC9, AC10, AC11, AC13, AC15).
- */
 #[CoversNothing]
 final class OrderSliceRowsTest extends TestCase
 {

@@ -103,10 +103,6 @@ final class UpdatePriceCommandTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // hasAnyUpdate()
-    // ========================================================================
-
     #[Test]
     public function has_any_update_returns_false_when_both_null(): void
     {
@@ -138,10 +134,6 @@ final class UpdatePriceCommandTest extends TestCase
 
         self::assertTrue($command->hasAnyUpdate());
     }
-
-    // ========================================================================
-    // rrp field
-    // ========================================================================
 
     #[Test]
     public function it_accepts_only_rrp_set(): void

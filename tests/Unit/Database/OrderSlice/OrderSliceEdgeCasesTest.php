@@ -13,9 +13,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * The edge-case list covers every order-slice edge case with its expected outcome.
- */
 #[CoversNothing]
 final class OrderSliceEdgeCasesTest extends TestCase
 {

@@ -39,7 +39,6 @@ final class StockTest extends TestCase
 
         self::assertSame(0, $stock->physicalStock);
 
-        // Larger magnitude kills the `max(-1, 0) == 0` boundary mutant
         $deeplyNegative = new Stock(availableStock: 0, physicalStock: -100);
 
         self::assertSame(0, $deeplyNegative->physicalStock);

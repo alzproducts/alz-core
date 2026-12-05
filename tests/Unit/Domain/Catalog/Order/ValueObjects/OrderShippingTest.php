@@ -10,23 +10,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderShipping Value Object Unit Tests.
- *
- * Tests the OrderShipping domain value object including assertions.
- */
 #[CoversClass(OrderShipping::class)]
 final class OrderShippingTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid order shipping with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createOrderShipping(array $overrides = []): OrderShipping
@@ -42,12 +29,6 @@ final class OrderShippingTest extends TestCase
 
         return new OrderShipping(...$data);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_creates_order_shipping_with_valid_data(): void
@@ -66,12 +47,6 @@ final class OrderShippingTest extends TestCase
 
         $this->assertNull($shipping->name);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Charge Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_if_charge_is_negative(): void
@@ -97,12 +72,6 @@ final class OrderShippingTest extends TestCase
 
         $this->assertSame(15.99, $shipping->chargeNet);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | VAT Rate Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_if_vat_rate_is_negative(): void

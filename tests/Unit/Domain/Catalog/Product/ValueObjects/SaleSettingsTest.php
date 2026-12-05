@@ -92,12 +92,6 @@ final class SaleSettingsTest extends TestCase
         }
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromTypedCustomFields
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_typed_custom_fields_returns_null_when_reason_missing(): void
     {
@@ -190,12 +184,6 @@ final class SaleSettingsTest extends TestCase
         self::assertNull($settings->saleEndsStock);
         self::assertNull($settings->saleComments);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromRawCustomFields
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function from_raw_custom_fields_returns_null_when_reason_missing(): void
@@ -340,12 +328,6 @@ final class SaleSettingsTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromTypedCustomFields — extra branches
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_typed_custom_fields_parses_iso_date_string_in_string_field(): void
     {
@@ -387,12 +369,6 @@ final class SaleSettingsTest extends TestCase
         self::assertInstanceOf(SaleSettings::class, $settings);
         self::assertSame(12, $settings->saleEndsStock);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toCustomFieldsArray
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_custom_fields_array_emits_all_settings_fields(): void
@@ -458,12 +434,6 @@ final class SaleSettingsTest extends TestCase
 
         self::assertSame('0', $array[SaleCustomField::EndsStock->value]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_array_emits_full_payload_in_atom_format(): void

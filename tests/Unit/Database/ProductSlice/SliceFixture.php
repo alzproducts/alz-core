@@ -8,10 +8,6 @@ use Database\Seeders\ProductSlice\ProfileSliceGenerator;
 use Database\Seeders\ProductSlice\SeedProfile;
 use Database\Seeders\ProductSlice\SliceRows;
 
-/**
- * Generates the full slice in memory from the committed profile; generation costs seconds, so each
- * (seed, sale category) slice is built once per test process.
- */
 final class SliceFixture
 {
     public const int SEED = 20_261_030;

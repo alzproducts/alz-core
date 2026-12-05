@@ -40,7 +40,6 @@ final class PhoneNumberE164Test extends TestCase
     #[Test]
     public function it_accepts_the_minimum_e164_length(): void
     {
-        // E.164: '+' + country digit (1-9) + at least 6 subscriber digits = 8 chars.
         $phone = PhoneNumberE164::from('+1234567');
 
         $this->assertSame('+1234567', $phone->value);
@@ -49,7 +48,6 @@ final class PhoneNumberE164Test extends TestCase
     #[Test]
     public function it_accepts_the_maximum_e164_length(): void
     {
-        // E.164: 15 digits total after the '+'.
         $phone = PhoneNumberE164::from('+123456789012345');
 
         $this->assertSame('+123456789012345', $phone->value);

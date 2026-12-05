@@ -130,6 +130,6 @@ final class CampaignTest extends TestCase
             status: 'ENABLED',
         );
 
-        $this->assertTrue(true); // readonly class prevents mutation at property level
+        $this->assertTrue(true);
     }
 }

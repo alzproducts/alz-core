@@ -11,21 +11,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * SubmissionContext Value Object Unit Tests.
- *
- * Tests the request context captured at form submission.
- * IP address is the only required field (server-side captured).
- */
 #[CoversClass(SubmissionContext::class)]
 final class SubmissionContextTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_with_required_fields(): void
     {
@@ -63,12 +51,6 @@ final class SubmissionContextTest extends TestCase
         self::assertSame('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0', $context->userAgent);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | IP Address Validation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_for_empty_ip_address(): void
     {
@@ -84,8 +66,6 @@ final class SubmissionContextTest extends TestCase
     #[Test]
     public function it_accepts_whitespace_ip_address(): void
     {
-        // Note: Assert::notEmpty() only checks for empty string, not whitespace
-        // Server-side IP capture ensures valid IP; domain accepts for resilience
         $context = new SubmissionContext(
             clientTimestamp: new DateTimeImmutable(),
             ipAddress: '   ',

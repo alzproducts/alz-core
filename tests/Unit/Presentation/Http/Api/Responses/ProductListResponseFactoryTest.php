@@ -24,10 +24,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\SameValue;
 use Tests\TestCase;
 
-/**
- * The raw assembly must answer exactly what `ProductResource::collection()` over the same views and
- * paginator would, whether each product is rendered now or spliced in from a stored body.
- */
 #[CoversNothing]
 final class ProductListResponseFactoryTest extends TestCase
 {

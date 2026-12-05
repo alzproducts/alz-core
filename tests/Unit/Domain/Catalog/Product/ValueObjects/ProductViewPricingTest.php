@@ -16,12 +16,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductViewPricing::class)]
 final class ProductViewPricingTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Constructor
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function constructor_stores_all_properties(): void
     {
@@ -55,12 +49,6 @@ final class ProductViewPricingTest extends TestCase
         self::assertNull($pricing->costPrice);
         self::assertNull($pricing->profitMargin);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | aggregate — no variations
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function aggregate_returns_master_values_when_variations_null(): void
@@ -115,12 +103,6 @@ final class ProductViewPricingTest extends TestCase
         self::assertSame(99.99, $pricing->effectivePrice->toGross());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | aggregate — zero master price falls back to variation price
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function aggregate_uses_common_variation_price_when_master_price_zero(): void
     {
@@ -159,12 +141,6 @@ final class ProductViewPricingTest extends TestCase
 
         self::assertSame(10.00, $pricing->price->toGross());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | aggregate — effective price fallback
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function aggregate_uses_common_effective_price_when_master_effective_zero(): void
@@ -221,12 +197,6 @@ final class ProductViewPricingTest extends TestCase
 
         self::assertSame(0.0, $pricing->effectivePrice->toGross());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | aggregate — cost price fallback
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function aggregate_falls_back_to_common_variation_cost_when_master_cost_null(): void
@@ -285,12 +255,6 @@ final class ProductViewPricingTest extends TestCase
         self::assertSame(7.50, $pricing->costPrice?->toNet());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | aggregate — profit margin
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function aggregate_recomputes_margin_when_both_common_effective_and_cost_known(): void
     {
@@ -343,12 +307,6 @@ final class ProductViewPricingTest extends TestCase
 
         self::assertSame(50.0, $pricing->profitMargin);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | hasSingleSellingPrice
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function has_single_selling_price_returns_true_when_variations_null(): void
@@ -406,12 +364,6 @@ final class ProductViewPricingTest extends TestCase
 
         self::assertFalse(ProductViewPricing::hasSingleSellingPrice(Money::inclusive(0.0), $variations));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function variation(
         float $price = 100.0,

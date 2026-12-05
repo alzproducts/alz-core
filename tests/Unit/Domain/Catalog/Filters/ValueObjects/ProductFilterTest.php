@@ -13,10 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductFilter::class)]
 final class ProductFilterTest extends TestCase
 {
-    // ========================================================================
-    // Factory Helper
-    // ========================================================================
-
     private static function createDefinition(
         int $id = 1,
         string $title = 'Size',
@@ -29,10 +25,6 @@ final class ProductFilterTest extends TestCase
             sortOrder: 0,
         );
     }
-
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
 
     #[Test]
     public function it_creates_filter_with_values(): void
@@ -53,10 +45,6 @@ final class ProductFilterTest extends TestCase
         self::assertSame([], $filter->values);
     }
 
-    // ========================================================================
-    // Accessor Methods
-    // ========================================================================
-
     #[Test]
     public function title_returns_definition_title(): void
     {
@@ -74,10 +62,6 @@ final class ProductFilterTest extends TestCase
 
         self::assertSame(42, $filter->optionNo());
     }
-
-    // ========================================================================
-    // hasValues()
-    // ========================================================================
 
     #[Test]
     public function has_values_returns_true_when_values_exist(): void
@@ -102,10 +86,6 @@ final class ProductFilterTest extends TestCase
 
         self::assertFalse($filter->hasValues());
     }
-
-    // ========================================================================
-    // hasValue()
-    // ========================================================================
 
     #[Test]
     public function has_value_returns_true_for_existing_value(): void
@@ -140,10 +120,6 @@ final class ProductFilterTest extends TestCase
 
         self::assertFalse($filter->hasValue('Any'));
     }
-
-    // ========================================================================
-    // firstValue()
-    // ========================================================================
 
     #[Test]
     public function first_value_returns_first_when_values_exist(): void

@@ -125,10 +125,6 @@ final class ResolvedPriceUpdateTest extends TestCase
         self::assertSame('TEST-001', $resolved->sku->value);
     }
 
-    // ========================================================================
-    // rrp carry-forward
-    // ========================================================================
-
     #[Test]
     public function rrp_null_carries_forward_from_current(): void
     {

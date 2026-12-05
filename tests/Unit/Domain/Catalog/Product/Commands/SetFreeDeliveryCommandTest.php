@@ -15,12 +15,6 @@ use Webmozart\Assert\InvalidArgumentException;
 #[CoversClass(SetFreeDeliveryCommand::class)]
 final class SetFreeDeliveryCommandTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_constructs_with_sku_identifier(): void
     {
@@ -75,12 +69,6 @@ final class SetFreeDeliveryCommandTest extends TestCase
         new SetFreeDeliveryCommand(-1, FreeDeliveryType::Standard);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromInput() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_input_creates_command_with_valid_type(): void
     {
@@ -97,12 +85,6 @@ final class SetFreeDeliveryCommandTest extends TestCase
 
         SetFreeDeliveryCommand::fromInput('SKU-456', 'invalid');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | isSkuIdentifier() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function is_sku_identifier_returns_true_for_string(): void

@@ -8,10 +8,6 @@ use App\Domain\Catalog\Product\Exceptions\ProductIdentifierResolutionException;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Tests named constructor formatting logic.
- * No #[CoversClass] - exception classes excluded from coverage.
- */
 final class ProductIdentifierResolutionExceptionTest extends TestCase
 {
     #[Test]

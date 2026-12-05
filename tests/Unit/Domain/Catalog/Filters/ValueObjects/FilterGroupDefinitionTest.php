@@ -13,10 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(FilterGroupDefinition::class)]
 final class FilterGroupDefinitionTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_filter_group(): void
     {
@@ -36,7 +32,6 @@ final class FilterGroupDefinitionTest extends TestCase
     #[Test]
     public function it_allows_negative_sort_order(): void
     {
-        // Negative sort order is valid (could mean "show first")
         $definition = new FilterGroupDefinition(
             id: 1,
             title: 'Priority Filter',
@@ -59,10 +54,6 @@ final class FilterGroupDefinitionTest extends TestCase
 
         self::assertSame(0, $definition->sortOrder);
     }
-
-    // ========================================================================
-    // Validation
-    // ========================================================================
 
     #[Test]
     public function it_rejects_non_positive_id(): void

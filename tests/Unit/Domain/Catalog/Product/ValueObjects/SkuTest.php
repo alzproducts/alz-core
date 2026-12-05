@@ -14,12 +14,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Sku::class)]
 final class SkuTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | fromString() Tests - Validated Input
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_string_creates_sku_with_valid_input(): void
     {
@@ -79,7 +73,6 @@ final class SkuTest extends TestCase
     #[DataProvider('legacySkuProvider')]
     public function from_string_accepts_legacy_sku_formats(string $legacySku): void
     {
-        // Legacy SKUs from Linnworks contain spaces, slashes, and other characters
         $sku = Sku::fromString($legacySku);
 
         self::assertSame($legacySku, $sku->value);
@@ -100,26 +93,13 @@ final class SkuTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromTrusted() Tests - Unvalidated Input
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_trusted_creates_sku_without_validation(): void
     {
-        // fromTrusted skips validation - used for database hydration
         $sku = Sku::fromTrusted('TRUSTED-SKU');
 
         self::assertSame('TRUSTED-SKU', $sku->value);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Equality and String Conversion
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_string_returns_value(): void

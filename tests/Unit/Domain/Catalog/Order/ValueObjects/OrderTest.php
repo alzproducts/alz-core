@@ -22,23 +22,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Order Value Object Unit Tests.
- *
- * Tests business logic methods only - PHPStan handles type/structure validation.
- */
 #[CoversClass(Order::class)]
 final class OrderTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid order with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createOrder(array $overrides = []): Order
@@ -98,12 +85,6 @@ final class OrderTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | hasProducts() Tests - Business Logic
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_products_returns_false_when_products_is_null(): void
     {
@@ -146,12 +127,6 @@ final class OrderTest extends TestCase
         $this->assertTrue($order->hasProducts());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | hasDiscounts() Tests - Business Logic
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_discounts_returns_false_when_discounts_is_empty(): void
     {
@@ -168,12 +143,6 @@ final class OrderTest extends TestCase
 
         $this->assertTrue($order->hasDiscounts());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | totalDiscountValue() Tests - Business Logic
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function total_discount_value_returns_zero_when_no_discounts(): void
@@ -213,12 +182,6 @@ final class OrderTest extends TestCase
         $this->assertSame(17.75, $order->totalDiscountValue());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | hasRefunds() Tests - Business Logic
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_refunds_returns_false_when_refunds_is_empty(): void
     {
@@ -237,12 +200,6 @@ final class OrderTest extends TestCase
 
         $this->assertTrue($order->hasRefunds());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | totalRefundValue() Tests - Business Logic
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function total_refund_value_returns_zero_when_no_refunds(): void
@@ -284,12 +241,6 @@ final class OrderTest extends TestCase
         $this->assertSame(17.75, $order->totalRefundValue());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | hasAdminComments() Tests - Business Logic
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_admin_comments_returns_false_when_comments_is_empty(): void
     {
@@ -309,24 +260,6 @@ final class OrderTest extends TestCase
         $this->assertTrue($order->hasAdminComments());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | extractCustomerReferenceNumber() Tests - Static Extraction Method
-    |--------------------------------------------------------------------------
-    |
-    | Tests the pure function that extracts customer reference numbers from
-    | order comments. Covers all edge cases including empty input, delimiter
-    | exclusion, case sensitivity, whitespace handling, truncation, and
-    | special characters.
-    |
-    */
-
-    /*
-    |--------------------------------------------------------------------------
-    | Category 1: Empty and Null-like Input
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function extract_reference_returns_null_for_empty_string(): void
     {
@@ -345,12 +278,6 @@ final class OrderTest extends TestCase
         $this->assertNull(Order::extractCustomerReferenceNumber(' '));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Category 2: Missing "reference" Keyword
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function extract_reference_returns_null_when_no_reference_keyword(): void
     {
@@ -366,22 +293,14 @@ final class OrderTest extends TestCase
     #[Test]
     public function extract_reference_returns_null_for_references_plural(): void
     {
-        // "references" without space after doesn't match "reference "
         $this->assertNull(Order::extractCustomerReferenceNumber('references ABC123'));
     }
 
     #[Test]
     public function extract_reference_returns_null_when_no_space_after_keyword(): void
     {
-        // "reference123" doesn't match "reference " (needs trailing space)
         $this->assertNull(Order::extractCustomerReferenceNumber('reference123'));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Category 3: Case Sensitivity
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('caseSensitivityProvider')]
@@ -404,12 +323,6 @@ final class OrderTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Category 4: Delimiter Exclusion (Old Delimiter ':-')
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function extract_reference_returns_null_when_old_delimiter_present(): void
     {
@@ -428,12 +341,6 @@ final class OrderTest extends TestCase
         $this->assertNull(Order::extractCustomerReferenceNumber(':-Reference ABC123'));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Category 5: Delimiter Exclusion (New Delimiter '*>')
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function extract_reference_returns_null_when_new_delimiter_present(): void
     {
@@ -451,12 +358,6 @@ final class OrderTest extends TestCase
     {
         $this->assertNull(Order::extractCustomerReferenceNumber('Reference ABC :- note *> more'));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Category 6: Partial Delimiter Characters (Should NOT Exclude)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function extract_reference_allows_colon_without_hyphen(): void
@@ -485,22 +386,14 @@ final class OrderTest extends TestCase
     #[Test]
     public function extract_reference_allows_spaced_colon_hyphen(): void
     {
-        // ": -" (space between) is not the delimiter ":-"
         $this->assertSame('ABC : - 123', Order::extractCustomerReferenceNumber('Reference ABC : - 123'));
     }
 
     #[Test]
     public function extract_reference_allows_spaced_asterisk_greater_than(): void
     {
-        // "* >" (space between) is not the delimiter "*>"
         $this->assertSame('ABC * > 123', Order::extractCustomerReferenceNumber('Reference ABC * > 123'));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Category 7: Newline Handling
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function extract_reference_stops_at_newline(): void
@@ -511,7 +404,6 @@ final class OrderTest extends TestCase
     #[Test]
     public function extract_reference_handles_windows_line_endings(): void
     {
-        // \r\n: finds \n at position, extracts up to it, trim removes trailing \r
         $this->assertSame('ABC123', Order::extractCustomerReferenceNumber("Reference ABC123\r\nmore text"));
     }
 
@@ -526,12 +418,6 @@ final class OrderTest extends TestCase
     {
         $this->assertSame('ABC123', Order::extractCustomerReferenceNumber("Reference ABC123\nline2\nline3"));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Category 8: Multiple "Reference" Occurrences
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function extract_reference_uses_first_occurrence(): void
@@ -558,12 +444,6 @@ final class OrderTest extends TestCase
         $this->assertSame('FIRST-123', Order::extractCustomerReferenceNumber($comments));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Category 9: Reference Position Variations
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function extract_reference_at_start_of_string(): void
     {
@@ -588,12 +468,6 @@ final class OrderTest extends TestCase
         $this->assertSame('PO-2024-001', Order::extractCustomerReferenceNumber('My Reference PO-2024-001'));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Category 10: Whitespace Handling
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function extract_reference_trims_trailing_whitespace(): void
     {
@@ -603,7 +477,6 @@ final class OrderTest extends TestCase
     #[Test]
     public function extract_reference_trims_leading_whitespace_after_keyword(): void
     {
-        // "Reference  ABC" → extract " ABC" → trim → "ABC"
         $this->assertSame('ABC123', Order::extractCustomerReferenceNumber('Reference  ABC123'));
     }
 
@@ -622,7 +495,6 @@ final class OrderTest extends TestCase
     #[Test]
     public function extract_reference_preserves_internal_whitespace(): void
     {
-        // Internal spaces are preserved
         $this->assertSame('ABC 123 XYZ', Order::extractCustomerReferenceNumber('Reference ABC 123 XYZ'));
     }
 
@@ -631,12 +503,6 @@ final class OrderTest extends TestCase
     {
         $this->assertSame("ABC\t123", Order::extractCustomerReferenceNumber("Reference ABC\t123"));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Category 11: Special Characters in Reference
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('specialCharactersProvider')]
@@ -671,12 +537,6 @@ final class OrderTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Category 12: Unicode and International Characters
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('unicodeCharactersProvider')]
     public function extract_reference_handles_unicode(string $comments, string $expected): void
@@ -703,12 +563,6 @@ final class OrderTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Category 13: Empty Reference Value
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function extract_reference_returns_null_when_only_keyword(): void
     {
@@ -732,12 +586,6 @@ final class OrderTest extends TestCase
     {
         $this->assertNull(Order::extractCustomerReferenceNumber("Reference   \n"));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Category 14: Truncation (255 Character Limit)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function extract_reference_allows_exactly_255_characters(): void
@@ -772,17 +620,10 @@ final class OrderTest extends TestCase
     #[Test]
     public function extract_reference_truncates_unicode_correctly(): void
     {
-        // Each emoji is multiple bytes but 1 character - mb_substr handles correctly
-        $reference = \str_repeat('🎉', 260); // 260 emoji characters
-        $expected = \str_repeat('🎉', 255); // Should be truncated to 255 characters
+        $reference = \str_repeat('🎉', 260);
+        $expected = \str_repeat('🎉', 255);
         $this->assertSame($expected, Order::extractCustomerReferenceNumber("Reference {$reference}"));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Category 15: Realistic Multiline Scenarios
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function extract_reference_realistic_delivery_note(): void
@@ -812,12 +653,6 @@ final class OrderTest extends TestCase
         $this->assertSame('INV-2024-01-15-CUSTOMER-ORDER-12345-UK', Order::extractCustomerReferenceNumber($comments));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Category 16: Boundary and Edge Conditions
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function extract_reference_single_character(): void
     {
@@ -833,7 +668,6 @@ final class OrderTest extends TestCase
     #[Test]
     public function extract_reference_exactly_10_chars_before_value(): void
     {
-        // "reference " is exactly 10 characters
         $this->assertSame('X', Order::extractCustomerReferenceNumber('reference X'));
     }
 
@@ -843,12 +677,6 @@ final class OrderTest extends TestCase
         $longPrefix = \str_repeat('Note: ', 100);
         $this->assertSame('ABC123', Order::extractCustomerReferenceNumber("{$longPrefix}Reference ABC123"));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Category 17: Constants Verification
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function comment_delim_old_constant_is_correct(): void

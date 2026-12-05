@@ -18,12 +18,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(UpdateBasicProductCommand::class)]
 final class UpdateBasicProductCommandTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_constructs_with_sku_identifier(): void
     {
@@ -110,12 +104,6 @@ final class UpdateBasicProductCommandTest extends TestCase
         self::assertSame($identifier, $command->identifier);
         self::assertSame($newSku, $command->newSku);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | hasAnyUpdate() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function has_any_update_returns_false_when_all_fields_null(): void

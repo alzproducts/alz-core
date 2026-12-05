@@ -29,10 +29,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CustomFieldValueResource::class)]
 final class CustomFieldValueResourceTest extends TestCase
 {
-    // ========================================================================
-    // String subtype
-    // ========================================================================
-
     #[Test]
     public function it_serializes_string_custom_field_value(): void
     {
@@ -57,10 +53,6 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(3, $result['sort_order']);
     }
 
-    // ========================================================================
-    // Toggle subtype
-    // ========================================================================
-
     #[Test]
     public function it_serializes_toggle_custom_field_value(): void
     {
@@ -84,10 +76,6 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertNull($result['allowed_values']);
         self::assertSame(1, $result['sort_order']);
     }
-
-    // ========================================================================
-    // DateTime subtype — ATOM formatting lives here
-    // ========================================================================
 
     #[Test]
     public function it_serializes_datetime_custom_field_value_as_atom_string(): void
@@ -114,10 +102,6 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(2, $result['sort_order']);
     }
 
-    // ========================================================================
-    // ValueList subtype
-    // ========================================================================
-
     #[Test]
     public function it_serializes_value_list_custom_field_value(): void
     {
@@ -141,10 +125,6 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertNull($result['allowed_values']);
         self::assertSame(0, $result['sort_order']);
     }
-
-    // ========================================================================
-    // ProductList subtype
-    // ========================================================================
 
     #[Test]
     public function it_serializes_product_list_custom_field_value(): void
@@ -170,10 +150,6 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(5, $result['sort_order']);
     }
 
-    // ========================================================================
-    // Null subtype
-    // ========================================================================
-
     #[Test]
     public function it_serializes_null_custom_field_value_with_null_value(): void
     {
@@ -198,10 +174,6 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(1, $result['sort_order']);
     }
 
-    // ========================================================================
-    // allowed_values and sort_order pass-through
-    // ========================================================================
-
     #[Test]
     public function it_includes_allowed_values_and_sort_order_from_definition(): void
     {
@@ -221,10 +193,6 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(['S', 'M', 'L', 'XL'], $result['allowed_values']);
         self::assertSame(9, $result['sort_order']);
     }
-
-    // ========================================================================
-    // general block
-    // ========================================================================
 
     #[Test]
     public function it_includes_general_defaults_when_no_settings_row_exists(): void
@@ -287,10 +255,6 @@ final class CustomFieldValueResourceTest extends TestCase
             'field_validation_rule' => null,
         ], $result['general']);
     }
-
-    // ========================================================================
-    // product block
-    // ========================================================================
 
     #[Test]
     public function it_includes_null_product_block_for_non_product_entity(): void
@@ -359,10 +323,6 @@ final class CustomFieldValueResourceTest extends TestCase
 
         self::assertSame(['stock_item_update_mode' => StockItemUpdateMode::Single->value], $result['product']);
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     private static function wrap(CustomFieldDefinition $base): ConfiguredFieldDefinition
     {
