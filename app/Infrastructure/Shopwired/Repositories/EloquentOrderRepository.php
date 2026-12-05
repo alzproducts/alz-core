@@ -154,7 +154,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
                 ->orderBy('order_placed_at');
 
             $query = match ($mode) {
-                OrderQueryMode::Filtered => self::applyBusinessFilters($base),
+                OrderQueryMode::WithoutTestOrdersOrDuplicateReferences => self::applyBusinessFilters($base),
                 OrderQueryMode::Raw => $base,
             };
 
