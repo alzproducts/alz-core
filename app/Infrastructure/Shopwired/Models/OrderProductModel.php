@@ -45,6 +45,8 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
 {
     use HasUuids;
 
+    public const string RESOLVED_VIEW = 'shopwired.order_products_resolved';
+
     protected $table = 'shopwired.order_products';
 
     protected $guarded = [];
