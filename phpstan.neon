@@ -426,7 +426,7 @@ parameters:
             path: app/Infrastructure/Support/LockableCache.php
         -
             message: '#caught "Throwable" must be rethrown#'
-            count: 4
+            count: 3
             path: app/Infrastructure/Support/ResilientCache.php
         -
             message: '#caught "Throwable" must be rethrown#'
