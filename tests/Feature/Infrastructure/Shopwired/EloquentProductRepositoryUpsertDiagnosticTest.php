@@ -8,6 +8,7 @@ use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Infrastructure\Shopwired\Repositories\EloquentProductRepository;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -27,6 +28,8 @@ final class EloquentProductRepositoryUpsertDiagnosticTest extends TestCase
     private const int PRODUCT_ID = 2147470001;
 
     private const int VARIATION_ID = 2147470031;
+
+    private const int OTHER_PRODUCT_ID = 2147470002;
 
     private const string SKU_PREFIX = 'UPSERT-DIAG-';
 
@@ -144,6 +147,39 @@ final class EloquentProductRepositoryUpsertDiagnosticTest extends TestCase
         self::assertSame(39.99, (float) $row->sale_price);
     }
 
+    #[Test]
+    public function a_variation_sku_held_by_another_product_surfaces_as_a_logged_database_failure(): void
+    {
+        $takenSku = self::SKU_PREFIX . 'TAKEN';
+        $this->insertStoredProduct(price: '40.00', salePrice: null, updatedAt: '2026-11-14 01:10:00+00', externalId: self::OTHER_PRODUCT_ID, sku: $takenSku);
+        $variation = new ProductVariation(
+            id: self::VARIATION_ID,
+            productExternalId: self::PRODUCT_ID,
+            sku: $takenSku,
+            price: 12.5,
+            costPrice: null,
+            salePrice: null,
+            stock: 0,
+            weight: null,
+            gtin: null,
+            mpn: null,
+            imageIndex: null,
+        );
+
+        try {
+            $this->repository->save(self::product(price: 45.5, salePrice: null, variations: [$variation]));
+            self::fail('Expected the cross-table SKU trigger to reject the variation');
+        } catch (DatabaseOperationFailedException) {
+        }
+
+        Log::shouldHaveReceived('error')
+            ->with('Cross-table SKU conflict - fix in ShopWired admin', Mockery::on(
+                static fn(array $context): bool => $context['conflicting_sku'] === $takenSku
+                    && $context['conflict_table'] === 'shopwired.products',
+            ))
+            ->once();
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -164,15 +200,15 @@ final class EloquentProductRepositoryUpsertDiagnosticTest extends TestCase
         return $captured[0];
     }
 
-    private function insertStoredProduct(string $price, ?string $salePrice, string $updatedAt): void
+    private function insertStoredProduct(string $price, ?string $salePrice, string $updatedAt, int $externalId = self::PRODUCT_ID, string $sku = self::SKU_PREFIX . 'P1'): void
     {
         $now = \now();
         DB::table('shopwired.products')->insert([
-            'external_id' => self::PRODUCT_ID,
-            'sku' => self::SKU_PREFIX . 'P1',
+            'external_id' => $externalId,
+            'sku' => $sku,
             'title' => 'Upsert diagnostic product',
-            'slug' => 'upsert-diag-p1',
-            'url' => '/upsert-diag-p1',
+            'slug' => 'upsert-diag-' . $externalId,
+            'url' => '/upsert-diag-' . $externalId,
             'price' => $price,
             'sale_price' => $salePrice,
             'stock' => 0,
