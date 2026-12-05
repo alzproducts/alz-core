@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\CustomFields\Enums;
 
-enum CustomFieldGeneralSettingsField: string
+use App\Domain\Shared\Validation\Contracts\ClearableColumnInterface;
+
+enum CustomFieldGeneralSettingsField: string implements ClearableColumnInterface
 {
     case Tooltip = 'tooltip';
     case SelectType = 'select_type';

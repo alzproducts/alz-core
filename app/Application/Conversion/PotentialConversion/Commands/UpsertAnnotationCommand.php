@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Application\Conversion\PotentialConversion\Commands;
 
 use App\Domain\ContactSubmission\Enums\ContactSubmissionAnnotationField;
+use App\Domain\Shared\Validation\Concerns\AssertsMergePatchColumnsTrait;
 use Webmozart\Assert\Assert;
 
 final readonly class UpsertAnnotationCommand
 {
+    use AssertsMergePatchColumnsTrait;
+
     /**
      * @param array<string, scalar>                       $valuesToSet
      * @param list<ContactSubmissionAnnotationField>      $columnsToClear
@@ -20,33 +23,6 @@ final readonly class UpsertAnnotationCommand
     ) {
         Assert::uuid($sourceId, 'sourceId must be a UUID');
 
-        $validColumns = \array_map(
-            static fn(ContactSubmissionAnnotationField $c): string => $c->value,
-            ContactSubmissionAnnotationField::cases(),
-        );
-
-        Assert::allOneOf(
-            \array_keys($valuesToSet),
-            $validColumns,
-            'Unknown column in valuesToSet: %s.',
-        );
-
-        $clearedColumnNames = \array_map(
-            static fn(ContactSubmissionAnnotationField $c): string => $c->value,
-            $columnsToClear,
-        );
-
-        Assert::isEmpty(
-            \array_intersect(\array_keys($valuesToSet), $clearedColumnNames),
-            'A column cannot appear in both valuesToSet and columnsToClear.',
-        );
-
-        Assert::allTrue(
-            \array_map(
-                static fn(ContactSubmissionAnnotationField $c): bool => $c->isClearable(),
-                $columnsToClear,
-            ),
-            'Only clearable columns may appear in columnsToClear.',
-        );
+        self::assertMergePatchColumns(ContactSubmissionAnnotationField::cases(), $valuesToSet, $columnsToClear);
     }
 }
