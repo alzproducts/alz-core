@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Providers\Schedule;
 
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderCatchUpJob;
-use App\Infrastructure\Jobs\QuickBooks\UpdateQuickBooksConnectionTokenJob;
+use App\Infrastructure\Jobs\QuickBooks\UpdateQuickBooksRefreshTokenBeforeExpiryJob;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -20,7 +20,7 @@ final class QuickBooksScheduleServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Schedule::job(new UpdateQuickBooksConnectionTokenJob())
+        Schedule::job(new UpdateQuickBooksRefreshTokenBeforeExpiryJob())
             ->name('quickbooks-token-refresh')
             ->weeklyOn(1, '04:00')
             ->timezone('Europe/London')

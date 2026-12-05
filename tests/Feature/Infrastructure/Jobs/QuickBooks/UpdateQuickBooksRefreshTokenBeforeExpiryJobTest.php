@@ -11,7 +11,7 @@ use App\Application\QuickBooks\UseCases\UpdateQuickBooksConnectionTokenUseCase;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\QuickBooks\UpdateQuickBooksConnectionTokenJob;
+use App\Infrastructure\Jobs\QuickBooks\UpdateQuickBooksRefreshTokenBeforeExpiryJob;
 use App\Infrastructure\QuickBooks\QuickBooksConfig;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -22,9 +22,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-#[CoversClass(UpdateQuickBooksConnectionTokenJob::class)]
+#[CoversClass(UpdateQuickBooksRefreshTokenBeforeExpiryJob::class)]
 #[CoversClass(UpdateQuickBooksConnectionTokenUseCase::class)]
-final class UpdateQuickBooksConnectionTokenJobTest extends TestCase
+final class UpdateQuickBooksRefreshTokenBeforeExpiryJobTest extends TestCase
 {
     use DatabaseTransactions;
 
@@ -54,7 +54,7 @@ final class UpdateQuickBooksConnectionTokenJobTest extends TestCase
     #[Test]
     public function with_no_connection_it_sends_nothing_and_completes(): void
     {
-        $job = (new UpdateQuickBooksConnectionTokenJob())->withFakeQueueInteractions();
+        $job = (new UpdateQuickBooksRefreshTokenBeforeExpiryJob())->withFakeQueueInteractions();
 
         $this->runThroughMiddleware($job);
 
@@ -68,7 +68,7 @@ final class UpdateQuickBooksConnectionTokenJobTest extends TestCase
     {
         $this->storeConnection();
         Http::fake([QuickBooksConfig::TOKEN_URL => Http::response(['error' => 'invalid_grant'], 400)]);
-        $job = (new UpdateQuickBooksConnectionTokenJob())->withFakeQueueInteractions();
+        $job = (new UpdateQuickBooksRefreshTokenBeforeExpiryJob())->withFakeQueueInteractions();
 
         $this->runThroughMiddleware($job);
 
@@ -80,21 +80,21 @@ final class UpdateQuickBooksConnectionTokenJobTest extends TestCase
     #[Test]
     public function it_handles_api_exceptions_through_its_middleware(): void
     {
-        $middleware = (new UpdateQuickBooksConnectionTokenJob())->middleware();
+        $middleware = (new UpdateQuickBooksRefreshTokenBeforeExpiryJob())->middleware();
 
         $this->assertNotEmpty(\array_filter($middleware, static fn(object $m): bool => $m instanceof HandleApiExceptions));
     }
 
     private function runJob(): void
     {
-        $this->runThroughMiddleware((new UpdateQuickBooksConnectionTokenJob())->withFakeQueueInteractions());
+        $this->runThroughMiddleware((new UpdateQuickBooksRefreshTokenBeforeExpiryJob())->withFakeQueueInteractions());
     }
 
-    private function runThroughMiddleware(UpdateQuickBooksConnectionTokenJob $job): void
+    private function runThroughMiddleware(UpdateQuickBooksRefreshTokenBeforeExpiryJob $job): void
     {
         $useCase = $this->app->make(UpdateQuickBooksConnectionTokenUseCase::class);
 
-        (new HandleApiExceptions())->handle($job, static function (UpdateQuickBooksConnectionTokenJob $job) use ($useCase): void {
+        (new HandleApiExceptions())->handle($job, static function (UpdateQuickBooksRefreshTokenBeforeExpiryJob $job) use ($useCase): void {
             $job->handle($useCase);
         });
     }

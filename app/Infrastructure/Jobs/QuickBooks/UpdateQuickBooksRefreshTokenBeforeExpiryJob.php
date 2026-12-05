@@ -17,7 +17,7 @@ use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 
-final class UpdateQuickBooksConnectionTokenJob extends AbstractJob
+final class UpdateQuickBooksRefreshTokenBeforeExpiryJob extends AbstractJob
 {
     public int $tries = 3;
 
