@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Conversion\UseCases;
 
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
@@ -22,20 +23,20 @@ final readonly class HandleQuoteConversionFailureUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function execute(string $submissionId, string $actionId, string $claimToken, string $message): bool
+    public function execute(string $submissionId, string $actionId, string $claimToken, string $message): ClaimedWrite
     {
         $context = ['submission_id' => $submissionId, 'action_id' => $actionId];
 
         $this->logger->info('Failing quote conversion action', $context);
 
-        if (! $this->actionRepository->failClaim($actionId, $claimToken, $message)) {
+        if ($this->actionRepository->failClaim($actionId, $claimToken, $message) === ClaimedWrite::ClaimLost) {
             $this->logger->warning('Quote conversion action claim lost — failure not recorded', $context);
 
-            return false;
+            return ClaimedWrite::ClaimLost;
         }
 
         $this->logger->error('Quote conversion permanently failed', [...$context, 'exception' => $message]);
 
-        return true;
+        return ClaimedWrite::Written;
     }
 }

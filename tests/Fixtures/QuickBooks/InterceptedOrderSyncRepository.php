@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Fixtures\QuickBooks;
 
 use App\Application\Contracts\QuickBooks\OrderSyncRepositoryInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimRulesDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncFailureDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncPostedDTO;
-use App\Application\QuickBooks\OrderSync\Enums\ClaimedWrite;
 use Closure;
 use DateTimeImmutable;
 use Override;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\QuickBooks\OrderSync\Services;
 
 use App\Application\Contracts\QuickBooks\OrderSyncRepositoryInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\DTOs\ClaimedOrderDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\ExistingDocumentDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncChunkDTO;
@@ -12,7 +13,6 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncOutcomeDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncResultDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\SourceOrderRowDTO;
-use App\Application\QuickBooks\OrderSync\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use App\Application\QuickBooks\OrderSync\Resolvers\SyncOutcomeResolver;
 use App\Application\QuickBooks\OrderSync\Services\OrderSyncRecordService;

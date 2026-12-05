@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Application\QuickBooks\OrderSync\Services;
 
 use App\Application\Contracts\QuickBooks\OrderSyncRepositoryInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncChunkDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncFailureDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncOutcomeDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncPostedDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncResultDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\SyncFailureDTO;
-use App\Application\QuickBooks\OrderSync\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\Enums\SyncOutcome;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;

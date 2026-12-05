@@ -7,6 +7,7 @@ namespace App\Application\Contracts\ContactSubmission;
 use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
 use App\Application\ContactSubmission\DTOs\RecoverableActionDTO;
 use App\Application\Conversion\Enums\AdPlatform;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionStatus;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -50,21 +51,21 @@ interface ContactSubmissionActionRepositoryInterface
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function completeClaim(string $actionId, string $claimToken, ?string $externalId): bool;
+    public function completeClaim(string $actionId, string $claimToken, ?string $externalId): ClaimedWrite;
 
     /**
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function failClaim(string $actionId, string $claimToken, string $errorMessage): bool;
+    public function failClaim(string $actionId, string $claimToken, string $errorMessage): ClaimedWrite;
 
     /**
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function returnToPending(string $actionId, string $claimToken, int $delaySeconds): bool;
+    public function returnToPending(string $actionId, string $claimToken, int $delaySeconds): ClaimedWrite;
 
     /**
      * @throws DatabaseOperationFailedException

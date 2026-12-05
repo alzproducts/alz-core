@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Application\QuickBooks\OrderSync\Enums;
+namespace App\Application\Enums;
 
 enum ClaimedWrite
 {

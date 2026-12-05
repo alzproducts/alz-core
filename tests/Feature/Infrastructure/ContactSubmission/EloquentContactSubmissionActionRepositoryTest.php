@@ -7,6 +7,7 @@ namespace Tests\Feature\Infrastructure\ContactSubmission;
 use App\Application\ContactSubmission\DTOs\RecoverableActionDTO;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Conversion\Enums\AdPlatform;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Infrastructure\Ingest\ContactSubmission\Repositories\EloquentContactSubmissionActionRepository;
@@ -142,7 +143,7 @@ final class EloquentContactSubmissionActionRepositoryTest extends TestCase
         $claim = $this->repository->claim($id);
         self::assertNotNull($claim);
 
-        self::assertTrue($this->repository->completeClaim($id, $claim->token, '98765'));
+        self::assertSame(ClaimedWrite::Written, $this->repository->completeClaim($id, $claim->token, '98765'));
 
         $row = $this->row($id);
         self::assertSame('completed', $row->status);
@@ -158,7 +159,7 @@ final class EloquentContactSubmissionActionRepositoryTest extends TestCase
         $claim = $this->repository->claim($id);
         self::assertNotNull($claim);
 
-        self::assertTrue($this->repository->completeClaim($id, $claim->token, null));
+        self::assertSame(ClaimedWrite::Written, $this->repository->completeClaim($id, $claim->token, null));
 
         $row = $this->row($id);
         self::assertSame('completed', $row->status);
@@ -172,7 +173,7 @@ final class EloquentContactSubmissionActionRepositoryTest extends TestCase
         $claim = $this->repository->claim($id);
         self::assertNotNull($claim);
 
-        self::assertTrue($this->repository->failClaim($id, $claim->token, 'Permanent API failure'));
+        self::assertSame(ClaimedWrite::Written, $this->repository->failClaim($id, $claim->token, 'Permanent API failure'));
 
         $row = $this->row($id);
         self::assertSame('failed', $row->status);
@@ -189,7 +190,7 @@ final class EloquentContactSubmissionActionRepositoryTest extends TestCase
 
         $earliest = CarbonImmutable::now()->addSeconds(300)->subSecond();
 
-        self::assertTrue($this->repository->returnToPending($id, $claim->token, 300));
+        self::assertSame(ClaimedWrite::Written, $this->repository->returnToPending($id, $claim->token, 300));
 
         $latest = CarbonImmutable::now()->addSeconds(300)->addSecond();
         $row = $this->row($id);
@@ -206,7 +207,7 @@ final class EloquentContactSubmissionActionRepositoryTest extends TestCase
         $token = Str::uuid()->toString();
         $id = $this->insertAction(['status' => 'completed', 'external_id' => '55555', 'claim_token' => $token]);
 
-        self::assertFalse($this->repository->failClaim($id, $token, 'late failure'));
+        self::assertSame(ClaimedWrite::ClaimLost, $this->repository->failClaim($id, $token, 'late failure'));
 
         $row = $this->row($id);
         self::assertSame('completed', $row->status);
@@ -231,8 +232,8 @@ final class EloquentContactSubmissionActionRepositoryTest extends TestCase
         $token = Str::uuid()->toString();
         $id = $this->insertAction(['status' => $status, 'external_id' => '44444', 'claim_token' => $token]);
 
-        self::assertFalse($this->repository->completeClaim($id, $token, '99999'));
-        self::assertFalse($this->repository->returnToPending($id, $token, 60));
+        self::assertSame(ClaimedWrite::ClaimLost, $this->repository->completeClaim($id, $token, '99999'));
+        self::assertSame(ClaimedWrite::ClaimLost, $this->repository->returnToPending($id, $token, 60));
 
         $row = $this->row($id);
         self::assertSame($status, $row->status);
@@ -249,9 +250,9 @@ final class EloquentContactSubmissionActionRepositoryTest extends TestCase
         self::assertNotNull($claim);
         $foreignToken = Str::uuid()->toString();
 
-        self::assertFalse($this->repository->completeClaim($id, $foreignToken, '99999'));
-        self::assertFalse($this->repository->failClaim($id, $foreignToken, 'lost claim'));
-        self::assertFalse($this->repository->returnToPending($id, $foreignToken, 60));
+        self::assertSame(ClaimedWrite::ClaimLost, $this->repository->completeClaim($id, $foreignToken, '99999'));
+        self::assertSame(ClaimedWrite::ClaimLost, $this->repository->failClaim($id, $foreignToken, 'lost claim'));
+        self::assertSame(ClaimedWrite::ClaimLost, $this->repository->returnToPending($id, $foreignToken, 60));
 
         $row = $this->row($id);
         self::assertSame('processing', $row->status);

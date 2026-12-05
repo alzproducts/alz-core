@@ -11,6 +11,7 @@ use App\Application\ContactSubmission\Transformers\ContactSubmissionToConversati
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
 use App\Application\Contracts\HelpScout\ConversationWriteClientInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Events\ContactFormProcessedEvent;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
@@ -174,7 +175,7 @@ final readonly class ProcessContactSubmissionUseCase
      */
     private function failPermanently(string $submissionId, string $actionId, ActionClaimDTO $claim, PermanentApiFailure|AbstractDataException $e): void
     {
-        if ($this->failureHandler->execute($submissionId, $actionId, $claim->token, $e->getMessage())) {
+        if ($this->failureHandler->execute($submissionId, $actionId, $claim->token, $e->getMessage()) === ClaimedWrite::Written) {
             throw $e;
         }
     }
@@ -202,16 +203,16 @@ final readonly class ProcessContactSubmissionUseCase
         }
     }
 
-    private function claimHeld(bool $written, string $submissionId, string $actionId): bool
+    private function claimHeld(ClaimedWrite $write, string $submissionId, string $actionId): bool
     {
-        if (! $written) {
+        if ($write === ClaimedWrite::ClaimLost) {
             $this->logger->warning('Contact submission action claim lost', [
                 'submission_id' => $submissionId,
                 'action_id' => $actionId,
             ]);
         }
 
-        return $written;
+        return $write === ClaimedWrite::Written;
     }
 
     private function notifyProcessed(

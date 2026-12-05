@@ -15,6 +15,7 @@ use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInter
 use App\Application\Contracts\EmailValidationServiceInterface;
 use App\Application\Contracts\HelpScout\ContactConversationLookupInterface;
 use App\Application\Contracts\HelpScout\ConversationWriteClientInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Application\HelpScout\Commands\CreateCustomerConversationCommand;
 use App\Application\HelpScout\Config\HelpScoutSystemUserId;
 use App\Domain\ContactSubmission\Enums\ActionType;
@@ -162,7 +163,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectSubmission();
         $this->expectCreate();
         $this->emailValidator->allows('looksDeliverable')->andReturn(true);
-        $this->actionRepository->expects('completeClaim')->once()->andReturn(true);
+        $this->actionRepository->expects('completeClaim')->once()->andReturn(ClaimedWrite::Written);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -181,7 +182,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
 
         $this->failureHandler->expects('execute')
             ->with(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, 'Attempt limit reached')
-            ->andReturnTrue();
+            ->andReturn(ClaimedWrite::Written);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
 
@@ -206,11 +207,11 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
             });
         $this->actionRepository->expects('completeClaim')
             ->with(self::ACTION_ID, self::TOKEN, (string) self::CONVERSATION_ID)
-            ->andReturnUsing(static function () use (&$callOrder, &$eventsAtComplete): bool {
+            ->andReturnUsing(static function () use (&$callOrder, &$eventsAtComplete): ClaimedWrite {
                 $callOrder[] = 'completeClaim';
                 $eventsAtComplete = Event::dispatched(ContactFormProcessedEvent::class)->count();
 
-                return true;
+                return ClaimedWrite::Written;
             });
         $this->emailValidator->expects('looksDeliverable')->with('invalid@fake-domain-xyz.com')->andReturn(false);
         $this->helpScoutClient->expects('addNoteToConversation')
@@ -238,7 +239,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectClaim($this->claim());
         $this->expectSubmission();
         $this->expectCreate();
-        $this->actionRepository->expects('completeClaim')->andReturn(true);
+        $this->actionRepository->expects('completeClaim')->andReturn(ClaimedWrite::Written);
         $this->emailValidator->expects('looksDeliverable')->andReturn(true);
         $this->helpScoutClient->shouldNotReceive('addNoteToConversation');
 
@@ -261,7 +262,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->lookup->shouldNotReceive('findMatches');
         $this->transformer->shouldNotReceive('transform');
         $this->helpScoutClient->shouldNotReceive('createConversationFromCustomer');
-        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::TOKEN, '55555')->andReturn(true);
+        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::TOKEN, '55555')->andReturn(ClaimedWrite::Written);
         $this->emailValidator->expects('looksDeliverable')->andReturn(true);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -280,7 +281,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectSubmission();
         $this->lookup->shouldNotReceive('findMatches');
         $this->expectCreate();
-        $this->actionRepository->expects('completeClaim')->andReturn(true);
+        $this->actionRepository->expects('completeClaim')->andReturn(ClaimedWrite::Written);
         $this->emailValidator->expects('looksDeliverable')->andReturn(true);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -299,7 +300,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->helpScoutClient->shouldNotReceive('createConversationFromCustomer');
         $this->actionRepository->expects('completeClaim')
             ->with(self::ACTION_ID, self::TOKEN, (string) self::EARLIER_CONVERSATION_ID)
-            ->andReturn(true);
+            ->andReturn(ClaimedWrite::Written);
         $this->emailValidator->expects('looksDeliverable')->andReturn(true);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -411,7 +412,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->helpScoutClient->shouldNotReceive('createConversationFromCustomer');
         $this->actionRepository->shouldNotReceive('completeClaim');
         $this->failureHandler->shouldNotReceive('execute');
-        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::TOKEN, 300)->andReturn(true);
+        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::TOKEN, 300)->andReturn(ClaimedWrite::Written);
 
         try {
             $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -431,7 +432,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectCreate();
         $this->actionRepository->expects('completeClaim')
             ->with(self::ACTION_ID, self::TOKEN, (string) self::CONVERSATION_ID)
-            ->andReturn(true);
+            ->andReturn(ClaimedWrite::Written);
         $this->emailValidator->expects('looksDeliverable')->andReturn(false);
         $this->helpScoutClient->expects('addNoteToConversation')
             ->andThrow(new ExternalServiceUnavailableException('HelpScout', 60));
@@ -457,7 +458,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectClaim($this->claim());
         $this->expectSubmission();
         $this->expectCreate();
-        $this->actionRepository->expects('completeClaim')->andReturn(false);
+        $this->actionRepository->expects('completeClaim')->andReturn(ClaimedWrite::ClaimLost);
         $this->emailValidator->shouldNotReceive('looksDeliverable');
         $this->helpScoutClient->shouldNotReceive('addNoteToConversation');
 
@@ -481,7 +482,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectSubmission();
         $this->lookup->expects('findMatches')->andReturn([]);
         $this->expectCreateThrows($original);
-        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::TOKEN, 120)->andReturn(true);
+        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::TOKEN, 120)->andReturn(ClaimedWrite::Written);
         $this->actionRepository->shouldNotReceive('completeClaim');
         $this->failureHandler->shouldNotReceive('execute');
 
@@ -502,7 +503,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectSubmission();
         $this->lookup->expects('findMatches')->andReturn([]);
         $this->expectCreateThrows(new ExternalServiceUnavailableException('HelpScout'));
-        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::TOKEN, 300)->andReturn(true);
+        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::TOKEN, 300)->andReturn(ClaimedWrite::Written);
 
         try {
             $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -523,7 +524,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
 
         $this->failureHandler->expects('execute')
             ->with(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, 'External service unavailable')
-            ->andReturnTrue();
+            ->andReturn(ClaimedWrite::Written);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
     }
@@ -535,7 +536,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectSubmission();
         $this->lookup->expects('findMatches')->andReturn([]);
         $this->expectCreateThrows(new ExternalServiceUnavailableException('HelpScout', retryAfter: 120));
-        $this->actionRepository->expects('returnToPending')->andReturn(false);
+        $this->actionRepository->expects('returnToPending')->andReturn(ClaimedWrite::ClaimLost);
 
         $this->logger->expects('warning')
             ->with(
@@ -559,7 +560,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
 
         $this->failureHandler->expects('execute')
             ->with(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, $exception->getMessage())
-            ->andReturnTrue();
+            ->andReturn(ClaimedWrite::Written);
 
         $this->expectExceptionObject($exception);
 
@@ -574,7 +575,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectCreateThrows(new InvalidApiRequestException('HelpScout', 'bad request'));
         $this->actionRepository->shouldNotReceive('completeClaim');
 
-        $this->failureHandler->expects('execute')->andReturnFalse();
+        $this->failureHandler->expects('execute')->andReturn(ClaimedWrite::ClaimLost);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
 
@@ -593,7 +594,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
 
         $this->failureHandler->expects('execute')
             ->with(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, $exception->getMessage())
-            ->andReturnTrue();
+            ->andReturn(ClaimedWrite::Written);
 
         $this->expectExceptionObject($exception);
 
@@ -651,7 +652,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectCreate();
         $this->actionRepository->expects('completeClaim')
             ->with(self::ACTION_ID, self::TOKEN, (string) self::CONVERSATION_ID)
-            ->andReturn(true);
+            ->andReturn(ClaimedWrite::Written);
         $this->emailValidator->allows('looksDeliverable')->andReturn(true);
     }
 
