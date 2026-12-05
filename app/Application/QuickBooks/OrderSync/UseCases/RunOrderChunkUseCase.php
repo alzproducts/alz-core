@@ -32,10 +32,6 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Runs one attempt at a chunk and owns its re-attempts. A reference adds to the run's counts at the
- * attempt that ends it, so a re-attempted one counts once.
- */
 final readonly class RunOrderChunkUseCase
 {
     private const array REQUEUED = [SyncReasonCode::DeadlineExceeded, SyncReasonCode::QboUnavailable];
@@ -57,10 +53,9 @@ final readonly class RunOrderChunkUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws InvalidConfigurationException when the run's company is no longer the configured one, or the backfill floor
-     *                                       date is unset
+     * @throws InvalidConfigurationException
      * @throws KeyEncryptionFailedException
-     * @throws OrderChunkUnfinishedException when no attempt is left
+     * @throws OrderChunkUnfinishedException
      * @throws QuickBooksFaultException
      * @throws UnexpectedApiResultException
      */
@@ -85,8 +80,6 @@ final readonly class RunOrderChunkUseCase
     }
 
     /**
-     * A token failure leaves the whole chunk unsent.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -99,7 +92,7 @@ final readonly class RunOrderChunkUseCase
     }
 
     /**
-     * @return list<int> the references left unfinished
+     * @return list<int>
      *
      * @throws AuthenticationExpiredException
      * @throws CorruptApiKeyException
@@ -138,10 +131,7 @@ final readonly class RunOrderChunkUseCase
     }
 
     /**
-     * The last attempt records an unsent order failed itself, so only deadline and token failures are left to throw.
-     * Before it throws, it counts what it finished and what it left unsent; its failure handler then ends the job.
-     *
-     * @param non-empty-array<int, string> $unfinished each unsent reference's reason code, or the token failure's class
+     * @param non-empty-array<int, string> $unfinished
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -169,7 +159,7 @@ final readonly class RunOrderChunkUseCase
     /**
      * intentional: an `in_progress` reference is left to the sync that holds its lease.
      *
-     * @return array<int, string> each released reference's reason code, by reference
+     * @return array<int, string>
      */
     private static function unfinished(OrderSyncResultsResult $results): array
     {

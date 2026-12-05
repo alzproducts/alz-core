@@ -6,9 +6,6 @@ namespace App\Application\QuickBooks\OrderSync\DTOs;
 
 use Webmozart\Assert\Assert;
 
-/**
- * A document draft with every ref it posts against. Callers check `ResolvedDocumentRefsDTO::missingFor()` first.
- */
 final readonly class PostableDocumentDTO
 {
     public function __construct(

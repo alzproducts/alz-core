@@ -15,12 +15,6 @@ use App\Domain\Exceptions\Infrastructure\PartialPersistenceFailureException;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Synchronize multiple stock items from Linnworks API to local database in a single batch.
- *
- * Fetches full items (with extended properties and suppliers) via one batch API call
- * and persists them with continue-on-failure semantics.
- */
 final readonly class SyncStockItemBatchUseCase
 {
     public function __construct(
@@ -30,16 +24,14 @@ final readonly class SyncStockItemBatchUseCase
     ) {}
 
     /**
-     * Fetch and persist multiple stock items by their Linnworks GUIDs.
-     *
      * @param list<Guid> $stockItemIds
      *
-     * @throws AuthenticationExpiredException When Linnworks credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When Linnworks API or database unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ResourceNotFoundException When stock item doesn't exist in Linnworks
-     * @throws PartialPersistenceFailureException When some stock items fail to persist
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
+     * @throws PartialPersistenceFailureException
      */
     public function execute(array $stockItemIds): void
     {

@@ -6,13 +6,10 @@ namespace App\Application\Support;
 
 use Webmozart\Assert\Assert;
 
-/**
- * Format-agnostic CSV plumbing: stream read, blank-row skip, header validation, 1-based line numbers.
- */
 final class CsvParser
 {
     /**
-     * @return array{string, ?string} File content and optional error message
+     * @return array{string, ?string}
      */
     public static function readFile(string $file): array
     {
@@ -35,9 +32,9 @@ final class CsvParser
     }
 
     /**
-     * @param list<string> $expectedHeader Normalised (lowercase, trimmed) column names the first non-blank row must match
+     * @param list<string> $expectedHeader
      *
-     * @return array{list<array{int, list<string>}>, ?string} Data rows (1-based line number + cells), and a header error if any
+     * @return array{list<array{int, list<string>}>, ?string}
      */
     public static function rows(string $csvContent, array $expectedHeader): array
     {

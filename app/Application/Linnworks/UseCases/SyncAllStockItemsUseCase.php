@@ -15,31 +15,10 @@ use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Inventory\ValueObjects\StockItemFull;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate stock item synchronization from Linnworks API to local database.
- *
- * Full sync strategy: fetches all ~10k stock items with extended properties
- * and upserts them to the database. Designed for daily 5am execution.
- *
- * Uses generator-based pagination for memory efficiency.
- *
- * Batching strategy:
- * - API returns ~200 items per page
- * - Buffer 5 pages (~1000 items) before DB write
- * - Reduces DB round-trips while keeping memory bounded
- */
 final readonly class SyncAllStockItemsUseCase
 {
-    /**
-     * Number of pages to buffer before writing to database.
-     * 5 pages × ~200 items/page = ~1000 items per batch.
-     */
     private const int PAGES_PER_BATCH = 5;
 
-    /**
-     * Log progress every N batches at info level.
-     * 5 batches × ~1000 items/batch = ~5,000 items between progress logs.
-     */
     private const int PROGRESS_LOG_INTERVAL = 5;
 
     public function __construct(
@@ -49,19 +28,13 @@ final readonly class SyncAllStockItemsUseCase
     ) {}
 
     /**
-     * Synchronize all stock items from Linnworks API to local database.
+     * @return SyncResult
      *
-     * Iterates through stock item pages, buffering PAGES_PER_BATCH pages
-     * before flushing to database. Uses continue-on-failure semantics:
-     * individual save failures are logged and counted, but processing continues.
-     *
-     * @return SyncResult Results with fetched/saved/failed counts
-     *
-     * @throws AuthenticationExpiredException When Linnworks credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ResourceNotFoundException When requested resource not found (404)
-     * @throws ExternalServiceUnavailableException When Linnworks API unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(): SyncResult
     {
@@ -89,7 +62,6 @@ final readonly class SyncAllStockItemsUseCase
                 'buffer_size' => \count($buffer),
             ]);
 
-            // Flush buffer when we've accumulated enough pages
             if ($pagesBuffered >= self::PAGES_PER_BATCH) {
                 $result = $this->flushBuffer($buffer, $pageNumber);
                 $totalSaved += $result->saved;
@@ -100,7 +72,6 @@ final readonly class SyncAllStockItemsUseCase
                 $pagesBuffered = 0;
                 $batchesFlushed++;
 
-                // Log progress at info level periodically for operator visibility
                 if ($batchesFlushed % self::PROGRESS_LOG_INTERVAL === 0) {
                     $this->logger->info('Stock item sync progress', [
                         'fetched' => $totalFetched,
@@ -111,7 +82,6 @@ final readonly class SyncAllStockItemsUseCase
             }
         }
 
-        // Flush remaining items in buffer
         if ($buffer !== []) {
             $result = $this->flushBuffer($buffer, 'final');
             $totalSaved += $result->saved;
@@ -140,12 +110,10 @@ final readonly class SyncAllStockItemsUseCase
     }
 
     /**
-     * Flush buffered stock items to database.
+     * @param list<StockItemFull> $stockItems
+     * @param int|string $batchIdentifier
      *
-     * @param list<StockItemFull> $stockItems Items to save
-     * @param int|string $batchIdentifier For logging (page number or 'final')
-     *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ExternalServiceUnavailableException
      */
     private function flushBuffer(array $stockItems, int|string $batchIdentifier): SyncResult
     {

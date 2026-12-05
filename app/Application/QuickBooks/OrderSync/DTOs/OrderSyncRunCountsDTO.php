@@ -6,9 +6,6 @@ namespace App\Application\QuickBooks\OrderSync\DTOs;
 
 use App\Application\QuickBooks\OrderSync\Enums\SyncOutcome;
 
-/**
- * How many references of a run ended in each outcome.
- */
 final readonly class OrderSyncRunCountsDTO
 {
     public function __construct(

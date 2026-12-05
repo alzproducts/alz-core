@@ -4,14 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
-/**
- * Common cache TTL constants in seconds.
- *
- * Use this trait to avoid magic numbers for cache durations.
- * All values are in seconds for PSR-16 SimpleCache compatibility.
- *
- * Usage: `use CacheTimesTrait; ... self::SEVEN_DAYS`
- */
 trait CacheTimesTrait
 {
     protected const int ONE_MINUTE = 60;

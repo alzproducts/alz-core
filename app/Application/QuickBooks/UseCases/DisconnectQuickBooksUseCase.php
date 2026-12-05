@@ -20,11 +20,6 @@ use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 
-/**
- * Revokes the grant at Intuit, then deletes the stored connection and the cached access token,
- * under the token lock so an in-flight refresh cannot write the connection back (plan D21).
- * `force` removes the connection even when the revoke fails or the row is unreadable (plan D20).
- */
 final readonly class DisconnectQuickBooksUseCase
 {
     public function __construct(
@@ -37,9 +32,9 @@ final readonly class DisconnectQuickBooksUseCase
 
     /**
      * @throws LockAcquisitionException
-     * @throws AuthenticationExpiredException     when Intuit rejects the revoke and `force` is off
+     * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
-     * @throws CorruptApiKeyException             when the stored row is unreadable and `force` is off
+     * @throws CorruptApiKeyException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */

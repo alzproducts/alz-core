@@ -28,11 +28,6 @@ use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 use Webmozart\Assert\Assert;
 
-/**
- * Bulk update product cost prices for a shared supplier via read-modify-write against Linnworks,
- * then best-effort mirror the succeeded items to the local DB and record an audit trail of the
- * old → new deltas. Per-item failures are collected into the returned result, not thrown.
- */
 final readonly class UpdateCostPriceBySupplierUseCase
 {
     public function __construct(
@@ -48,14 +43,14 @@ final readonly class UpdateCostPriceBySupplierUseCase
     /**
      * @param list<UpdateCostPriceCommand> $commands
      *
-     * @throws ValidationFailedException When any SKU lacks the specified supplier
-     * @throws ResourceNotFoundException When supplier not found in Linnworks
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws DatabaseOperationFailedException On local DB query failure
-     * @throws DuplicateRecordException On local DB constraint violation
+     * @throws ValidationFailedException
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(string $supplierName, array $commands): CostPriceUpdateResult
     {
@@ -72,17 +67,15 @@ final readonly class UpdateCostPriceBySupplierUseCase
     }
 
     /**
-     * Resolve identifiers, fetch existing stats, merge prices, and send complete objects.
-     *
      * @param non-empty-list<UpdateCostPriceCommand> $commands
      *
      * @return array{CostPriceUpdateResult, array<string, Guid>, array<string, StockItemSupplierStat>}
      *
-     * @throws ResourceNotFoundException When supplier not found in Linnworks
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function performBulkUpdate(string $supplierName, array $commands): array
     {
@@ -102,8 +95,6 @@ final readonly class UpdateCostPriceBySupplierUseCase
     }
 
     /**
-     * Resolve SKUs, fetch supplier stats, and merge new prices.
-     *
      * @param non-empty-list<UpdateCostPriceCommand> $commands
      *
      * @return array{list<UpdateCostPriceCommand>, list<StockItemSupplierStat>, list<FailedCostPriceUpdateResult>, array<string, Guid>, array<string, StockItemSupplierStat>}
@@ -130,8 +121,6 @@ final readonly class UpdateCostPriceBySupplierUseCase
     }
 
     /**
-     * Attempt the bulk supplier stats update, returning any API exception or null on success.
-     *
      * @param list<StockItemSupplierStat> $mergedStats
      */
     private function tryUpdateStats(array $mergedStats): ?AbstractApiException
@@ -155,14 +144,12 @@ final readonly class UpdateCostPriceBySupplierUseCase
     }
 
     /**
-     * Fail-fast: reject entire batch if any SKU doesn't have the supplier linked.
-     *
      * @param non-empty-list<UpdateCostPriceCommand> $commands
      *
-     * @throws ValidationFailedException When any SKU lacks the specified supplier
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ValidationFailedException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     private function runPreFlightValidation(string $supplierName, array $commands): void
     {
@@ -177,12 +164,6 @@ final readonly class UpdateCostPriceBySupplierUseCase
     }
 
     /**
-     * Update local DB for succeeded items.
-     *
-     * On DB failure, all previously succeeded items are marked as failed in the
-     * result — the Linnworks update went through but the local DB doesn't reflect
-     * it, so the frontend would show stale data.
-     *
      * @param list<UpdateCostPriceCommand> $commands
      * @param array<string, Guid> $skuToGuid
      */
@@ -208,8 +189,6 @@ final readonly class UpdateCostPriceBySupplierUseCase
     }
 
     /**
-     * Log the DB failure and mark all items as failed.
-     *
      * @param list<UpdateCostPriceCommand> $commands
      * @param array<string, Guid> $skuToGuid
      */
@@ -230,10 +209,6 @@ final readonly class UpdateCostPriceBySupplierUseCase
     }
 
     /**
-     * Best-effort audit log, derived from the Linnworks-success result (NOT the post-`updateLocalDatabase`
-     * result) so a local-mirror downgrade cannot erase the trail of a change that did happen in Linnworks.
-     * A logging failure is swallowed — the price change already succeeded, so it must not fail the request.
-     *
      * @param list<UpdateCostPriceCommand> $commands
      * @param array<string, StockItemSupplierStat> $matchedStatBySku
      */
@@ -248,12 +223,6 @@ final readonly class UpdateCostPriceBySupplierUseCase
         }
     }
 
-    /**
-     * Dispatch a stock item sync for each failed item that has a resolved stock item ID.
-     *
-     * This ensures eventual consistency — even if the local DB write failed,
-     * the sync job will pull fresh data from Linnworks within minutes.
-     */
     private function dispatchReconciliationSyncs(CostPriceUpdateResult $result): void
     {
         foreach ($result->failures as $failure) {

@@ -16,12 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Synchronize a single stock item from Linnworks API to local database.
- *
- * Fetches the full item (with extended properties) and upserts to the database.
- * Used by SyncStockItemJob for cursor-based incremental sync.
- */
 final readonly class SyncStockItemUseCase
 {
     public function __construct(
@@ -31,15 +25,13 @@ final readonly class SyncStockItemUseCase
     ) {}
 
     /**
-     * Fetch and persist a single stock item by its Linnworks GUID.
-     *
-     * @throws AuthenticationExpiredException When Linnworks credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When Linnworks API or database unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ResourceNotFoundException When stock item doesn't exist in Linnworks
-     * @throws DatabaseOperationFailedException When local DB operations fail
-     * @throws DuplicateRecordException When unique constraint violated
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(Guid $stockItemId): void
     {

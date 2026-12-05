@@ -6,9 +6,6 @@ namespace App\Application\QuickBooks\OrderSync\DTOs;
 
 use DateTimeImmutable;
 
-/**
- * The fields an invoice and a sales receipt share.
- */
 final readonly class DocumentCoreDTO
 {
     /**

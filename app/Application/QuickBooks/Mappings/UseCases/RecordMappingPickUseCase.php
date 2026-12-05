@@ -16,9 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * A pick equal to the row writes nothing, so re-runs leave its timestamps alone.
- */
 final readonly class RecordMappingPickUseCase
 {
     public function __construct(
@@ -28,14 +25,14 @@ final readonly class RecordMappingPickUseCase
     ) {}
 
     /**
-     * @param string|null $actorId the user who made the pick; null from the console
+     * @param string|null $actorId
      *
-     * @return bool whether the row was written
+     * @return bool
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RecordNotFoundException             when the key has no row
+     * @throws RecordNotFoundException
      */
     public function execute(MappingKey $key, MappingCandidateDTO $candidate, ?string $actorId = null): bool
     {

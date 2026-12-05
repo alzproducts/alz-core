@@ -29,14 +29,10 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Finds order document numbers that QBO holds on more than one invoice or sales receipt, writing no QBO document.
- */
 final readonly class AuditDuplicateDocNumbersUseCase
 {
     private const int CHUNK_SIZE = 100;
 
-    /** No lease bounds this run, so the deadline only stops one chunk's lookup waiting for ever. */
     private const int LOOKUP_SECONDS = 300;
 
     public function __construct(
@@ -48,8 +44,8 @@ final readonly class AuditDuplicateDocNumbersUseCase
     ) {}
 
     /**
-     * @param DateTimeImmutable $from the first Europe/London day
-     * @param DateTimeImmutable $to   the last Europe/London day
+     * @param DateTimeImmutable $from
+     * @param DateTimeImmutable $to
      *
      * @throws AuthenticationExpiredException
      * @throws CorruptApiKeyException
@@ -85,7 +81,7 @@ final readonly class AuditDuplicateDocNumbersUseCase
     /**
      * @param list<int> $references
      *
-     * @return list<string> each as the sync would post it, run label prefix included
+     * @return list<string>
      *
      * @throws InvalidConfigurationException
      */

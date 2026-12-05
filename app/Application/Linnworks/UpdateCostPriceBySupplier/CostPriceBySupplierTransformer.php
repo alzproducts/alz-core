@@ -13,16 +13,9 @@ use App\Domain\Inventory\ValueObjects\StockItemSupplierStat;
 use App\Domain\ValueObjects\Guid;
 use Webmozart\Assert\Assert;
 
-/**
- * Pure data transformations for bulk cost price updates.
- *
- * Stateless helper — all methods are static with no side effects.
- */
 final readonly class CostPriceBySupplierTransformer
 {
     /**
-     * Extract unique SKUs from a list of commands.
-     *
      * @param non-empty-list<UpdateCostPriceCommand> $commands
      *
      * @return list<Sku>
@@ -44,8 +37,6 @@ final readonly class CostPriceBySupplierTransformer
     }
 
     /**
-     * Partition commands into resolved (SKU found) and failed (SKU not found).
-     *
      * @param list<UpdateCostPriceCommand> $commands
      * @param array<string, Guid> $skuToGuid
      *
@@ -68,10 +59,8 @@ final readonly class CostPriceBySupplierTransformer
     }
 
     /**
-     * Extract stock item GUIDs for the resolved commands.
-     *
-     * @param list<UpdateCostPriceCommand> $resolved Already-resolved commands
-     * @param array<string, Guid> $skuToGuid SKU → stockItemId mapping
+     * @param list<UpdateCostPriceCommand> $resolved
+     * @param array<string, Guid> $skuToGuid
      *
      * @return list<Guid>
      */
@@ -94,19 +83,12 @@ final readonly class CostPriceBySupplierTransformer
     }
 
     /**
-     * Merge new purchase prices into fetched supplier stats.
-     *
-     * For each resolved command, finds the matching supplier stat by SupplierID
-     * and returns a new VO with the updated purchase price.
-     * Commands where the supplier stat is not found are added to failures.
-     *
-     * @param list<UpdateCostPriceCommand> $resolved Commands that had their SKU resolved
-     * @param array<string, Guid> $skuToGuid SKU → stockItemId mapping
-     * @param Guid $supplierGuid Pre-resolved supplier GUID
-     * @param array<string, list<StockItemSupplierStat>> $statsByStockItem stockItemId → supplier stats
+     * @param list<UpdateCostPriceCommand> $resolved
+     * @param array<string, Guid> $skuToGuid
+     * @param Guid $supplierGuid
+     * @param array<string, list<StockItemSupplierStat>> $statsByStockItem
      *
      * @return array{list<StockItemSupplierStat>, list<FailedCostPriceUpdateResult>, array<string, StockItemSupplierStat>}
-     *         The third element maps SKU value → the pre-merge (old-price) stat, for the change-log audit trail.
      */
     public static function mergeSupplierPrices(array $resolved, array $skuToGuid, Guid $supplierGuid, array $statsByStockItem): array
     {
@@ -142,10 +124,8 @@ final readonly class CostPriceBySupplierTransformer
     }
 
     /**
-     * Convert resolved commands to failure results when the bulk API call fails.
-     *
-     * @param list<UpdateCostPriceCommand> $resolved Commands that were resolved but failed at API level
-     * @param array<string, Guid> $skuToGuid SKU → stockItemId mapping (empty for DB-level failures)
+     * @param list<UpdateCostPriceCommand> $resolved
+     * @param array<string, Guid> $skuToGuid
      *
      * @return list<FailedCostPriceUpdateResult>
      */
@@ -162,8 +142,6 @@ final readonly class CostPriceBySupplierTransformer
     }
 
     /**
-     * Build a lookup set of failed SKU values for O(1) membership checks.
-     *
      * @return array<string, true>
      */
     private static function buildFailedSkuLookup(CostPriceUpdateResult $result): array
@@ -178,8 +156,6 @@ final readonly class CostPriceBySupplierTransformer
     }
 
     /**
-     * Build SKU → net purchase price map for succeeded items only.
-     *
      * @param list<UpdateCostPriceCommand> $commands
      *
      * @return array<string, float>
@@ -193,15 +169,8 @@ final readonly class CostPriceBySupplierTransformer
     }
 
     /**
-     * Build audit-log records for items whose cost price actually changed in Linnworks.
-     *
-     * Derived from the Linnworks-success result so a later local-mirror failure cannot erase the
-     * trail. Excludes failed SKUs and no-ops (comparing the 2dp net values actually persisted — a
-     * 4dp source old price can differ from the rounded command under raw amountEquals yet store
-     * old == new). Deduplicated by SKU, last command winning (mirrors {@see buildSucceededPriceMap}).
-     *
      * @param list<UpdateCostPriceCommand> $commands
-     * @param array<string, StockItemSupplierStat> $matchedStatBySku Old (pre-merge) stats keyed by SKU value
+     * @param array<string, StockItemSupplierStat> $matchedStatBySku
      *
      * @return list<CostPriceChangeCommand>
      */
@@ -227,8 +196,6 @@ final readonly class CostPriceBySupplierTransformer
     }
 
     /**
-     * Map each non-failed SKU to its last command (last write wins, mirroring {@see buildSucceededPriceMap}).
-     *
      * @param list<UpdateCostPriceCommand> $commands
      * @param array<string, true> $failedSkus
      *

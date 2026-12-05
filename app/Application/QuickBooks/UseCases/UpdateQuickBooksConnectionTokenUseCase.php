@@ -16,9 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Force-refreshes the stored connection so its rolling refresh-token expiry keeps moving while nothing else uses it.
- */
 final readonly class UpdateQuickBooksConnectionTokenUseCase
 {
     public function __construct(
@@ -28,7 +25,7 @@ final readonly class UpdateQuickBooksConnectionTokenUseCase
     ) {}
 
     /**
-     * @throws AuthenticationExpiredException     when Intuit rejects the grant
+     * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws LockAcquisitionException
      * @throws InvalidApiResponseException

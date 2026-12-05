@@ -20,9 +20,6 @@ use App\Application\QuickBooks\OrderSync\Transformers\DocumentDraftTransformer;
 use App\Application\QuickBooks\OrderSync\Transformers\SourceOrderTransformer;
 use LogicException;
 
-/**
- * Builds orders' drafts. Needs no QuickBooks dependency, so it resolves with blank credentials.
- */
 final readonly class OrderSyncPreparationService
 {
     public function build(OrderPreparationDTO $preparation): OrderPreparationResult
@@ -34,7 +31,7 @@ final readonly class OrderSyncPreparationService
     }
 
     /**
-     * @param SyncReasonCode|null $storedCode the order's recorded code; null to get the build's own failure
+     * @param SyncReasonCode|null $storedCode
      */
     public function buildRow(SourceOrderRowDTO $row, DocumentRunLabelsDTO $labels, ?SyncReasonCode $storedCode): InvoiceDraftDTO|SalesReceiptDraftDTO|SyncFailureDTO
     {

@@ -7,9 +7,6 @@ namespace App\Application\QuickBooks\OrderSync\DTOs;
 use App\Domain\Catalog\Order\ValueObjects\OrderLifecycleStatus;
 use DateTimeImmutable;
 
-/**
- * A sync-source order as stored, unchecked: absent text is empty, an absent payment method or rate is null.
- */
 final readonly class SourceOrderRowDTO
 {
     /**

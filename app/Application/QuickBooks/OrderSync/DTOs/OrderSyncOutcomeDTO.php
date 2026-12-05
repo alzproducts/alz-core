@@ -8,9 +8,6 @@ use App\Application\QuickBooks\OrderSync\Enums\SyncOutcome;
 use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 
-/**
- * A claimed order's outcome before it is recorded: a document QBO holds, a failure, or a deadline refusal.
- */
 final readonly class OrderSyncOutcomeDTO
 {
     private function __construct(
@@ -40,9 +37,6 @@ final readonly class OrderSyncOutcomeDTO
         return new self($order, $failure, $failure->code->outcome(), $docType);
     }
 
-    /**
-     * Nothing reached QuickBooks for the order, so its row is released, whatever the reason.
-     */
     public static function released(ClaimedOrderDTO $order, SyncReasonCode $reason = SyncReasonCode::DeadlineExceeded): self
     {
         return new self($order, SyncFailureDTO::of($reason), SyncOutcome::NotAttempted, null);

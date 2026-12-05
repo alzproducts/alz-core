@@ -8,9 +8,6 @@ use App\Application\QuickBooks\OrderSync\Enums\BatchOutcomeKind;
 use App\Domain\QuickBooks\ValueObjects\QuickBooksFault;
 use Webmozart\Assert\Assert;
 
-/**
- * One document's outcome from a batch create.
- */
 final readonly class BatchItemOutcomeResult
 {
     /**

@@ -13,9 +13,6 @@ use App\Application\QuickBooks\OrderSync\Results\OrderFloorResult;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use DateTimeImmutable;
 
-/**
- * Refuses a claimed order placed before the backfill floor date; a request checks only the orders that exist then.
- */
 final readonly class OrderSyncFloorService
 {
     public function __construct(
@@ -23,7 +20,7 @@ final readonly class OrderSyncFloorService
     ) {}
 
     /**
-     * @throws InvalidConfigurationException when QUICKBOOKS_BACKFILL_FLOOR_DATE is unset or malformed
+     * @throws InvalidConfigurationException
      */
     public function floorStart(): DateTimeImmutable
     {
@@ -38,7 +35,7 @@ final readonly class OrderSyncFloorService
     /**
      * @param list<ClaimedOrderDTO> $claimed
      *
-     * @throws InvalidConfigurationException when QUICKBOOKS_BACKFILL_FLOOR_DATE is unset or malformed
+     * @throws InvalidConfigurationException
      */
     public function withinFloor(array $claimed): OrderFloorResult
     {

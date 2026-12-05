@@ -6,9 +6,6 @@ namespace App\Application\QuickBooks\OrderSync\Enums;
 
 use App\Application\QuickBooks\Mappings\DTOs\MappingDTO;
 
-/**
- * Read from the stored row alone; QuickBooks-backed problems are MappingFindingKind's.
- */
 enum MappingState: string
 {
     case Resolved = 'resolved';

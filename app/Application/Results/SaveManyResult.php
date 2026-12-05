@@ -4,21 +4,12 @@ declare(strict_types=1);
 
 namespace App\Application\Results;
 
-/**
- * Result of a bulk save operation.
- *
- * Captures success/failure counts and identifies failed items by reference
- * for logging and retry purposes. Used by repositories when persisting
- * multiple entities where individual failures should not abort the batch.
- *
- * Supports both integer IDs (ShopWired) and string GUIDs (Linnworks).
- */
 final readonly class SaveManyResult
 {
     /**
-     * @param int<0, max> $succeeded Number of entities saved successfully
-     * @param int<0, max> $failed Number of entities that failed to save
-     * @param list<int|string> $failedReferences IDs of entities that failed
+     * @param int<0, max> $succeeded
+     * @param int<0, max> $failed
+     * @param list<int|string> $failedReferences
      */
     public function __construct(
         public int $succeeded,
@@ -26,34 +17,23 @@ final readonly class SaveManyResult
         public array $failedReferences = [],
     ) {}
 
-    /**
-     * Check if any items failed to save.
-     */
     public function hasFailures(): bool
     {
         return $this->failed > 0;
     }
 
-    /**
-     * Check if all items were saved successfully.
-     */
     public function allSucceeded(): bool
     {
         return $this->failed === 0;
     }
 
-    /**
-     * Get total number of items processed.
-     */
     public function total(): int
     {
         return $this->succeeded + $this->failed;
     }
 
     /**
-     * Create a result representing complete success.
-     *
-     * @param int<0, max> $count Number of items saved
+     * @param int<0, max> $count
      */
     public static function success(int $count): self
     {
@@ -61,9 +41,7 @@ final readonly class SaveManyResult
     }
 
     /**
-     * Create a result representing complete failure.
-     *
-     * @param list<int|string> $failedReferences IDs that failed
+     * @param list<int|string> $failedReferences
      */
     public static function failure(array $failedReferences): self
     {

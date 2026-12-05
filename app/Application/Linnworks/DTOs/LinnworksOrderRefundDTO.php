@@ -6,13 +6,6 @@ namespace App\Application\Linnworks\DTOs;
 
 use DateTimeImmutable;
 
-/**
- * One Linnworks refund row (`[Order_Refund]`), every column, each named as its Linnworks column, plus its header's
- * actioned flag (null when the refund has no header row).
- *
- * Every value is Linnworks' own, unchanged; which rows count against profit is the report's to decide. `amount` is the
- * decimal string Linnworks gives, so no float rounding touches it; ids are uuid strings validated at parse time.
- */
 final readonly class LinnworksOrderRefundDTO
 {
     public function __construct(

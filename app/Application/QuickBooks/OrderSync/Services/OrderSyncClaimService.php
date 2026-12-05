@@ -24,9 +24,6 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use DateTimeImmutable;
 use Throwable;
 
-/**
- * Claims the references of a chunk that the row-state rules allow, and settles the rest. Claims nothing past the deadline.
- */
 final readonly class OrderSyncClaimService
 {
     public function __construct(
@@ -94,16 +91,12 @@ final readonly class OrderSyncClaimService
             return new ClaimedOrderDTO($row, $claim, $run->isLastAttempt());
         }
 
-        // Another worker changed the row between the read and the claim, or a re-attempt refused its unknown outcome.
         $state = $this->orderSyncStates->statesFor($chunk->realmId, [$reference])[$reference] ?? null;
 
         return self::refusal($reference, $state, $row, $run->claimRules())
             ?? OrderSyncResultDTO::refused($reference, SyncReasonCode::InProgress);
     }
 
-    /**
-     * Null when the reference is claimable.
-     */
     private static function refusal(int $reference, ?OrderSyncStateDTO $state, ?SourceOrderRowDTO $row, OrderSyncClaimRulesDTO $rules): ?OrderSyncResultDTO
     {
         $eligibility = OrderEligibilityResolver::resolve($state, $row?->status, $rules);
