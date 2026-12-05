@@ -21,9 +21,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 final readonly class ValidateSupabaseJwtMiddleware
 {
-    /**
-     * Header name for local testing bypass.
-     */
     private const string LOCAL_BYPASS_HEADER = 'X-Local-Bypass';
 
     public function __construct(
@@ -32,13 +29,6 @@ final readonly class ValidateSupabaseJwtMiddleware
     ) {}
 
     /**
-     * Validate Supabase JWT token and attach user information to the request.
-     *
-     * Security checks performed:
-     * 1. Token presence and validity (signature, expiration, issuer, audience)
-     * 2. MFA enforcement (AAL2 required - prevents bypassing frontend MFA)
-     * 3. Custom claims extraction (is_approved, role_name, departments for authorization)
-     *
      * @param Closure(Request): Response $next
      *
      * @throws RuntimeException If local bypass is enabled but persona not configured
@@ -67,13 +57,6 @@ final readonly class ValidateSupabaseJwtMiddleware
     }
 
     /**
-     * Enforce MFA (AAL2) and attach authenticated user to request.
-     *
-     * CRITICAL SECURITY: Frontend enforces MFA via Supabase Auth AAL level check.
-     * We MUST also enforce AAL2 to prevent API-only access bypass.
-     * Without this, an attacker with a valid AAL1 token could bypass
-     * the frontend and access the API without completing MFA.
-     *
      * @param Closure(Request): Response $next
      */
     private function enforceMfaAndAuthenticate(Request $request, Closure $next, AccessTokenClaims $claims): Response
@@ -139,15 +122,6 @@ final readonly class ValidateSupabaseJwtMiddleware
         ))->toJsonResponse();
     }
 
-    /**
-     * Check if request should bypass JWT authentication.
-     *
-     * Bypass is allowed only when ALL conditions are met:
-     * - Environment is 'local'
-     * - Both the TCP peer and the client IP are localhost (127.0.0.1 or ::1)
-     * - X-Local-Bypass header matches configured secret
-     * - Local test email is configured
-     */
     private function shouldBypassAuth(Request $request): bool
     {
         if (\app()->environment() !== 'local') {
@@ -192,12 +166,6 @@ final readonly class ValidateSupabaseJwtMiddleware
     }
 
     /**
-     * Handle local bypass authentication.
-     *
-     * Resolves test email to a full persona (with real developer email for
-     * external services like HelpScout). Requires persona configuration in
-     * config/local-development.php.
-     *
      * @param Closure(Request): Response $next
      *
      * @throws RuntimeException If test email not in allow-list or env var not configured

@@ -14,14 +14,10 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Presentation\Http\QuickBooks\DTOs\QuickBooksCallbackRequestDTO;
-use App\Presentation\Http\QuickBooks\QuickBooksCallbackExceptionMapper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Intuit's OAuth redirect target. Unauthenticated: the single-use `state` is the only guard.
- * A failure renders through {@see QuickBooksCallbackExceptionMapper}.
- *
  * @throws LockAcquisitionException
  * @throws AuthenticationExpiredException
  * @throws ExternalServiceUnavailableException

@@ -14,13 +14,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Attributes\Validation\Uuid;
 use Spatie\LaravelData\Data;
 
-/**
- * Request validation for POST /api/conversions/quote.
- *
- * Holds the wire-format string for `converted_at`; the use case parses it into
- * a `DateTimeImmutable`. `value` is GBP ex-VAT and must be positive — Google
- * Ads attributes revenue based on it.
- */
 final class QuoteConversionRequestDTO extends Data
 {
     public function __construct(

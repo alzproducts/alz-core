@@ -11,12 +11,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * User identification from contact form submission.
- *
- * Optional section - entire user object can be omitted.
- * Contains ShopWired customer ID when user is logged in.
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class UserSectionRequestDTO extends Data
 {

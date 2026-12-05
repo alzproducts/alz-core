@@ -10,10 +10,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for conversation assignees.
- *
- * Null fields are omitted from the response.
- *
  * @mixin ConversationAssignee
  */
 final class AssigneeResource extends JsonResource

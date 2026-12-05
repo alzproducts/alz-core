@@ -12,8 +12,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for ProductVariationView domain value object.
- *
  * @mixin ProductVariationView
  */
 final class ProductVariationResource extends JsonResource

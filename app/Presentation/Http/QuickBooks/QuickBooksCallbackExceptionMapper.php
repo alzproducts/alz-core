@@ -9,9 +9,6 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
-/**
- * A failed exchange may already have consumed the state, so the operator needs the reconnect hint, not an HTML 500.
- */
 final class QuickBooksCallbackExceptionMapper
 {
     public static function render(Throwable $e, Request $request): ?Response

@@ -11,8 +11,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * `unresolved` and `other_realm` both block a sync.
- *
  * @mixin MappingStatusDTO
  */
 final class QuickBooksMappingResource extends JsonResource

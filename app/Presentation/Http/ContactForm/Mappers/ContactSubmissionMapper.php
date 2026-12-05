@@ -24,19 +24,9 @@ use App\Presentation\Http\ContactForm\DTOs\FormSectionRequestDTO;
 use DateMalformedStringException;
 use DateTimeImmutable;
 
-/**
- * Maps typed DTOs to Domain value objects.
- *
- * Handles:
- * - Enum conversion (reason labels → enum, customer type with 'prefer_not_to_say' → null)
- * - IP address injection (not from DTO, passed separately)
- * - Timestamp parsing with graceful fallback
- */
 final readonly class ContactSubmissionMapper
 {
     /**
-     * Transform request DTO to Domain aggregate.
-     *
      * @param ContactFormRequestDTO $data Validated request data
      * @param string $ipAddress Client IP (from request, not DTO)
      *
@@ -155,8 +145,6 @@ final readonly class ContactSubmissionMapper
     }
 
     /**
-     * Map customer type string to enum, with 'prefer_not_to_say' → null.
-     *
      * @throws InvalidEnumValueException When CustomerType value is invalid
      */
     private static function mapCustomerType(?string $value): ?CustomerType
@@ -168,13 +156,6 @@ final readonly class ContactSubmissionMapper
         return CustomerType::fromValue($value);
     }
 
-    /**
-     * Parse timestamp string or fall back to current time.
-     *
-     * Graceful handling ensures form submissions don't fail due to
-     * malformed client timestamps - the timestamp is metadata, not
-     * critical business data.
-     */
     private static function parseTimestampOrNow(string $timestamp): DateTimeImmutable
     {
         try {

@@ -22,9 +22,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
-/**
- * Request validation for GET /api/reports/product-profit.
- */
 final class ProductProfitReportRequestDTO extends Data
 {
     private const array TRUE_VALUES = ['1', 'true'];

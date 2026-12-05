@@ -16,12 +16,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * Core form fields from contact form submission.
- *
- * Handles enum validation via rules() since ContactReason uses labels
- * and CustomerType accepts 'prefer_not_to_say' as a special value.
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class FormSectionRequestDTO extends Data
 {
@@ -78,7 +72,6 @@ final class FormSectionRequestDTO extends Data
             CustomerType::cases(),
         );
 
-        // Frontend sends 'prefer_not_to_say' which maps to null in domain
         $types[] = 'prefer_not_to_say';
 
         return $types;

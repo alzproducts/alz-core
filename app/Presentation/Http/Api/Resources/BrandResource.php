@@ -11,10 +11,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for BrandView domain value object.
- *
- * List view: omits description and customFields.
- *
  * @mixin BrandView
  */
 final class BrandResource extends JsonResource
@@ -32,8 +28,6 @@ final class BrandResource extends JsonResource
     }
 
     /**
-     * Base scalar fields shared by list and detail resources.
-     *
      * @return array<string, mixed>
      */
     public static function baseFields(BrandView $brand): array

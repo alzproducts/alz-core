@@ -7,12 +7,6 @@ namespace App\Presentation\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Queue;
 
-/**
- * Queue health check endpoint for monitoring and alerting.
- *
- * Returns queue depth per queue and overall health status.
- * Protected by HorizonBasicAuthMiddleware (same credentials as Horizon dashboard).
- */
 final class QueueHealthController
 {
     private const array QUEUES = ['high', 'default', 'low', 'bulk', 'background'];

@@ -13,16 +13,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 use Spatie\LaravelData\Optional;
 
-/**
- * Per-SKU price update from the HTTP request body.
- *
- * Uses Spatie Optional to distinguish "not sent" from "sent as null":
- * - Optional (key absent)  → no change
- * - null (key sent as null) → clear the field (salePrice/rrp only)
- * - float (key sent as value) → set the field
- *
- * price cannot be null — if present, must be a valid float ≥ 0.
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class SkuPriceUpdateDTO extends Data
 {

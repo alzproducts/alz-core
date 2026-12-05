@@ -30,8 +30,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
- * Consumer API controller for product catalog.
- *
  * @throws InvalidCustomFieldValueException
  * @throws DatabaseOperationFailedException
  * @throws DuplicateRecordException
@@ -49,8 +47,6 @@ final readonly class ProductController
     ) {}
 
     /**
-     * List active products with optional includes.
-     *
      * @throws InvalidCustomFieldValueException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -68,8 +64,6 @@ final readonly class ProductController
     }
 
     /**
-     * Show a single product by ShopWired external ID with optional embeds.
-     *
      * @throws ResourceNotFoundException When product not found
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
      * @throws DatabaseOperationFailedException On query failure
@@ -91,8 +85,6 @@ final readonly class ProductController
     }
 
     /**
-     * Get enriched custom fields for a product.
-     *
      * @throws ResourceNotFoundException When product not found
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
      * @throws DatabaseOperationFailedException On query failure

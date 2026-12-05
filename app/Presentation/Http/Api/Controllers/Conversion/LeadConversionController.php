@@ -18,11 +18,6 @@ use App\Presentation\Http\Api\DTOs\LeadConversionRequestDTO;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * POST /api/conversions/lead — flag either a contact submission or a call row as a
- * qualified lead. Returns 202; the ad-platform uploads run asynchronously.
- * Exceptions bubble to the global API exception mapper (404 / 400 / 409 / 503).
- */
 final readonly class LeadConversionController
 {
     public function __construct(

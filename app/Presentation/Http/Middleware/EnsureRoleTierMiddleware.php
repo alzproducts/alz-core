@@ -16,17 +16,8 @@ use TypeError;
 use ValueError;
 
 /**
- * ============================================================
- * CRITICAL SECURITY MIDDLEWARE - DO NOT REMOVE OR BYPASS
- * ============================================================
- *
- * Allows a request only when the caller's Role belongs to the route's Role tier.
- *
  * MUST run AFTER EnsureUserApprovedMiddleware, declared later in the same middleware
  * array: it is not on the priority list, so Laravel runs it in declared order.
- *
- * Usage: EnsureRoleTierMiddleware::using(RoleTier::Staff)
- * ============================================================
  */
 final class EnsureRoleTierMiddleware
 {

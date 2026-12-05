@@ -10,11 +10,6 @@ use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use Spatie\LaravelData\Data;
 
-/**
- * Per-item DTO for bulk cost price update.
- *
- * Accepts: { "sku": "ABC-123", "costPrice": 5.99 }
- */
 final class CostPriceItemDTO extends Data
 {
     public function __construct(

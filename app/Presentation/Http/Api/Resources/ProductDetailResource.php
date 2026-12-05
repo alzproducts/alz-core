@@ -14,11 +14,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for single product detail with conditional embeds.
- *
- * Wraps GetProductResult to access both the product and the includes list.
- * Base fields match ProductResource; embeds are added conditionally.
- *
  * @mixin GetProductResult
  */
 final class ProductDetailResource extends JsonResource
@@ -71,8 +66,6 @@ final class ProductDetailResource extends JsonResource
     }
 
     /**
-     * Linnworks-sourced includes: inventory enrichment and stock levels.
-     *
      * @return array<string, mixed>
      */
     private function linnworksIncludes(GetProductResult $result): array

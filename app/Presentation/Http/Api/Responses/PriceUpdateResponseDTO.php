@@ -11,14 +11,6 @@ use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * JSON response envelope for product price update endpoints.
- *
- * Mirrors the shape of BulkUpdateResponseDTO but carries the richer
- * price-update outcome: skipped SKUs, permanent failures, and temporary failures.
- *
- * Implements Responsable so controllers return this directly.
- */
 final readonly class PriceUpdateResponseDTO implements Responsable
 {
     /**

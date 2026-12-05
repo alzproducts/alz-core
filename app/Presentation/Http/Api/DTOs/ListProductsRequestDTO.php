@@ -20,11 +20,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
-/**
- * Request validation for GET /api/products.
- *
- * Validates pagination bounds, include parameter, optional sort/filter fields.
- */
 final class ListProductsRequestDTO extends Data
 {
     use ValidatesIncludesTrait;
@@ -83,9 +78,6 @@ final class ListProductsRequestDTO extends Data
         ];
     }
 
-    /**
-     * Build a ProductListQueryParams from this validated request.
-     */
     public function toQuery(): ProductListQueryParams
     {
         $filters = $this->buildFilters();
@@ -105,8 +97,6 @@ final class ListProductsRequestDTO extends Data
     }
 
     /**
-     * Build filter array from non-null request params.
-     *
      * @return array<value-of<ProductFilterField>, mixed>
      */
     private function buildFilters(): array

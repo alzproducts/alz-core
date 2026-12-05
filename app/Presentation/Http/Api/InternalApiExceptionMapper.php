@@ -21,7 +21,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\Inventory\InvalidTemplateException;
 use App\Domain\Exceptions\ValidationFailedException;
-use App\Presentation\Http\Api\Middleware\ForceJsonResponseMiddleware;
 use App\Presentation\Http\Api\Responses\ApiErrorResponseDTO;
 use App\Presentation\Http\Api\Responses\ApiErrorTypeEnum;
 use Illuminate\Http\JsonResponse;
@@ -34,27 +33,8 @@ use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
-/**
- * Universal JSON error envelope for the internal staff API.
- *
- * Maps any exception to a consistent {@see ApiErrorResponseDTO} shape.
- * Messages are safe for end users — no internal details are leaked.
- * Status codes are specific enough for ops triage from access logs alone.
- *
- * Registered in bootstrap/app.php via $exceptions->render().
- * Only activates for consumer API routes (/api/*) that expect JSON.
- * {@see ForceJsonResponseMiddleware} guarantees `expectsJson()` is true for
- * all /api/* requests — the guard below is retained as defence-in-depth for
- * non-API routes (e.g. /horizon/api/*) where the middleware is a no-op,
- * preserving headers like WWW-Authenticate needed for Basic Auth negotiation.
- */
 final class InternalApiExceptionMapper
 {
-    /**
-     * Render any exception as a JSON error envelope.
-     *
-     * Returns null for non-JSON requests or non-API routes to fall through to Laravel's default handler.
-     */
     public static function render(Throwable $e, Request $request): ?JsonResponse
     {
         if (! $request->expectsJson() || ! $request->is('api/*')) {
@@ -71,10 +51,6 @@ final class InternalApiExceptionMapper
         ))->toJsonResponse();
     }
 
-    /**
-     * Note: RecordNotFoundException must precede TransientApiFailure in the match arms
-     * below — it extends TransientApiFailure but needs 404, not 503.
-     */
     private static function statusCode(Throwable $e): int
     {
         return self::domainStatusCode($e)
@@ -121,10 +97,6 @@ final class InternalApiExceptionMapper
         return self::errorTypeFromException($e) ?? self::errorTypeFromStatus($status);
     }
 
-    /**
-     * Note: RecordNotFoundException must precede TransientApiFailure in the match arms
-     * below — it extends TransientApiFailure but needs NotFound, not ServiceUnavailable.
-     */
     private static function errorTypeFromException(Throwable $e): ?ApiErrorTypeEnum
     {
         if (self::isValidationException($e)) {
@@ -175,13 +147,6 @@ final class InternalApiExceptionMapper
         };
     }
 
-    /**
-     * User-facing message. Safe for end users — never leaks internals.
-     *
-     * Domain/HTTP/validation exceptions expose their own message (already safe).
-     * Infrastructure and upstream failures use fixed generic messages.
-     * Server errors (500+) always use a generic fallback.
-     */
     private static function message(Throwable $e, int $status): string
     {
         $fixedMessage = self::fixedSafeMessage($e);
@@ -198,9 +163,6 @@ final class InternalApiExceptionMapper
             : $e->getMessage();
     }
 
-    /**
-     * Fixed safe messages for infrastructure failures — never leaks internals.
-     */
     private static function fixedSafeMessage(Throwable $e): ?string
     {
         return match (true) {
@@ -216,8 +178,6 @@ final class InternalApiExceptionMapper
     }
 
     /**
-     * Extract field-level validation errors when available.
-     *
      * @return array<string, mixed>|null
      */
     private static function validationErrors(Throwable $e): ?array

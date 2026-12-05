@@ -13,12 +13,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for ProductView domain value object.
- *
- * Omits description (large HTML, not needed for list view),
- * custom fields, filters, and raw category_ids (internal use only).
- * Exposes main_category_ids as a public-facing field.
- *
  * @mixin ProductView
  */
 final class ProductResource extends JsonResource
@@ -50,8 +44,6 @@ final class ProductResource extends JsonResource
     }
 
     /**
-     * Base scalar fields shared by list and detail resources.
-     *
      * @return array<string, mixed>
      */
     public static function baseFields(ProductView $product): array

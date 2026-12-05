@@ -9,9 +9,6 @@ use Spatie\LaravelData\Attributes\Validation\ArrayType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
-/**
- * GET /api/clickup/tasks query params.
- */
 final class GetMyClickUpTasksRequestDTO extends Data
 {
     /**

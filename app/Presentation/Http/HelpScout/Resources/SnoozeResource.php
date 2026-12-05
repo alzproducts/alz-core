@@ -11,14 +11,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for conversation snooze state.
- *
- * Maps Domain property names to HelpScout API contract:
- * - `snoozedByUserId` → `snoozedBy`
- *
- * Formats dates as ISO 8601 strings.
- * Null fields are omitted from the response.
- *
  * @mixin ConversationSnooze
  */
 final class SnoozeResource extends JsonResource
