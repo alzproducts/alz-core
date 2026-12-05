@@ -110,7 +110,7 @@ final readonly class CheckExpiredSalesUseCase
             return SaleRemovalReason::ProductInactive;
         }
 
-        if ($this->isSaleEndDateReached($view, $today)) {
+        if ($this->hasSaleRunPastItsLastDay($view, $today)) {
             return SaleRemovalReason::EndDateReached;
         }
 
@@ -121,7 +121,7 @@ final readonly class CheckExpiredSalesUseCase
         return $this->evaluateStockThreshold($view);
     }
 
-    private function isSaleEndDateReached(ProductView $view, DateTimeImmutable $today): bool
+    private function hasSaleRunPastItsLastDay(ProductView $view, DateTimeImmutable $today): bool
     {
         $field = $view->getCustomField(SaleCustomField::DateEnd->value);
 
@@ -130,9 +130,9 @@ final readonly class CheckExpiredSalesUseCase
         }
 
         try {
-            $endDate = new DateTimeImmutable($field->value, new DateTimeZone(self::BUSINESS_TIMEZONE));
+            $lastSaleDay = new DateTimeImmutable($field->value, new DateTimeZone(self::BUSINESS_TIMEZONE));
 
-            return $endDate < $today;
+            return $lastSaleDay < $today;
         } catch (DateMalformedStringException) {
             return false;
         }
