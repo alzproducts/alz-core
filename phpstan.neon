@@ -129,7 +129,9 @@ parameters:
             count: 2
         # Laravel often requires unused closure parameters (Gate::define signatures, factory states, etc.)
         - identifier: shipmonk.unusedParameter
-        - identifier: shipmonk.binaryOperationWithNull
+        -
+            identifier: shipmonk.binaryOperationWithNull
+            path: config/*
         # Dropping a span data key needs a rebuilt span, and Sentry marks the only exact constructor @internal.
         # startChild() would overwrite the parent and trace IDs and register the copy with the span recorder.
         -
