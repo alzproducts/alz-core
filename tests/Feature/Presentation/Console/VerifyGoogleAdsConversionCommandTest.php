@@ -112,10 +112,7 @@ final class VerifyGoogleAdsConversionCommandTest extends TestCase
         $this->probe
             ->shouldReceive('probeUpload')
             ->once()
-            ->andThrow(new InvalidApiRequestException(
-                'Google Ads',
-                'CUSTOMER_NOT_ALLOWLISTED_FOR_THIS_FEATURE; UNPARSEABLE_GCLID',
-            ));
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('CUSTOMER_NOT_ALLOWLISTED_FOR_THIS_FEATURE; UNPARSEABLE_GCLID'));
 
         $this->artisan('verify:googleads-conversions')
             ->expectsOutputToContain('INCONCLUSIVE:')
@@ -129,10 +126,7 @@ final class VerifyGoogleAdsConversionCommandTest extends TestCase
         $this->probe
             ->shouldReceive('probeUpload')
             ->once()
-            ->andThrow(new InvalidApiRequestException(
-                'Google Ads',
-                'The gclid could not be decoded: UNPARSEABLE_GCLID',
-            ));
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('The gclid could not be decoded: UNPARSEABLE_GCLID'));
 
         $this->artisan('verify:googleads-conversions')
             ->expectsOutputToContain('PASS:')
@@ -145,10 +139,7 @@ final class VerifyGoogleAdsConversionCommandTest extends TestCase
         $this->probe
             ->shouldReceive('probeUpload')
             ->once()
-            ->andThrow(new InvalidApiRequestException(
-                'Google Ads',
-                'UNPARSEABLE_GCLID was not decoded. []',
-            ));
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('UNPARSEABLE_GCLID was not decoded. []'));
 
         $this->artisan('verify:googleads-conversions')
             ->expectsOutputToContain('FAIL:')

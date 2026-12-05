@@ -63,10 +63,11 @@ final class AddProductToSaleUseCaseTest extends TestCase
     #[Test]
     public function it_adds_the_sale_category_and_the_stored_sale_fields(): void
     {
-        $settings = new SaleSettings(saleReason: 'Clearance');
+        $startDate = new DateTimeImmutable('2026-05-01');
+        $settings = new SaleSettings(saleReason: 'Clearance', saleStartDate: $startDate);
         $this->saleSettingsRepo->allows('findByProduct')->andReturn($settings);
         $this->fieldUpdateClient->expects('update')->with(self::PRODUCT_ID, Mockery::any());
-        $this->productUpdateClient->expects('updateCustomFields')->with(self::PRODUCT_ID, SaleSettings::toCustomFieldsArray($settings));
+        $this->productUpdateClient->expects('updateCustomFields')->with(self::PRODUCT_ID, SaleSettings::toCustomFieldsArray($settings, $startDate));
 
         $this->useCase->execute(IntId::from(self::PRODUCT_ID));
     }
@@ -76,7 +77,9 @@ final class AddProductToSaleUseCaseTest extends TestCase
     {
         $this->saleSettingsRepo->allows('findByProduct')->andReturnNull();
         $this->fieldUpdateClient->expects('update')->with(self::PRODUCT_ID, Mockery::any());
-        $this->productUpdateClient->expects('updateCustomFields')->with(self::PRODUCT_ID, SaleSettings::toCustomFieldsArray(null));
+        $this->productUpdateClient->expects('updateCustomFields')->with(self::PRODUCT_ID, Mockery::on(
+            static fn(array $fields): bool => $fields === SaleSettings::toCustomFieldsArray(null, new DateTimeImmutable()),
+        ));
 
         try {
             $this->useCase->execute(IntId::from(self::PRODUCT_ID));
@@ -105,7 +108,7 @@ final class AddProductToSaleUseCaseTest extends TestCase
             rrp: null,
             effectivePrice: 10.00,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
@@ -123,7 +126,7 @@ final class AddProductToSaleUseCaseTest extends TestCase
             hasAnySale: true,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: [],
+            derivationVariations: [],
             freeDelivery: FreeDeliveryType::None,
         );
     }
