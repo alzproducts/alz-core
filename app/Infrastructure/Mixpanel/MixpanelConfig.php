@@ -36,7 +36,6 @@ final readonly class MixpanelConfig
         public int $timeout = 30,
         public int $retryTimes = 3,
         public int $retryDelay = 100,
-        public bool $allowEmptyExport = false,
     ) {
         self::validateRequiredStrings([
             'mixpanel.base_url' => [$dataApiBaseUrl, 'Mixpanel data API base URL cannot be empty'],

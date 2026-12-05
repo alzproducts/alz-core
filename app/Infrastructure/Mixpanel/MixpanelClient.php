@@ -129,39 +129,36 @@ final readonly class MixpanelClient implements MixpanelClientInterface
         $body = $response->body();
 
         if (\mb_trim($body) === '') {
-            $frontendTrackingStart = new DateTimeImmutable(self::FRONTEND_TRACKING_START_DATE);
-
-            if ($to < $frontendTrackingStart) {
-                Log::info('Mixpanel export returned empty response - expected for pre-frontend-tracking period', [
-                    'from' => $from->format('Y-m-d'),
-                    'to' => $to->format('Y-m-d'),
-                    'frontend_tracking_start' => self::FRONTEND_TRACKING_START_DATE,
-                ]);
-
-                return [];
-            }
-
-            if ($this->config->allowEmptyExport) {
-                Log::warning('Mixpanel export returned empty response - proceeding due to allowEmptyExport', [
-                    'from' => $from->format('Y-m-d'),
-                    'to' => $to->format('Y-m-d'),
-                ]);
-
-                return [];
-            }
-
-            Log::warning('Mixpanel export returned empty response', [
-                'from' => $from->format('Y-m-d'),
-                'to' => $to->format('Y-m-d'),
-            ]);
-
-            throw new UnexpectedApiResultException(
-                'Mixpanel',
-                'Export returned empty result - cannot proceed without deduplication data',
-            );
+            return self::emptyExportHashes($from, $to);
         }
 
         return $this->parseJsonlOrderHashes($body);
+    }
+
+    /**
+     * @return list<never>
+     *
+     * @throws UnexpectedApiResultException
+     */
+    private static function emptyExportHashes(DateTimeImmutable $from, DateTimeImmutable $to): array
+    {
+        $window = ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')];
+
+        if ($to < new DateTimeImmutable(self::FRONTEND_TRACKING_START_DATE)) {
+            Log::info('Mixpanel export returned empty response - expected for pre-frontend-tracking period', [
+                ...$window,
+                'frontend_tracking_start' => self::FRONTEND_TRACKING_START_DATE,
+            ]);
+
+            return [];
+        }
+
+        Log::warning('Mixpanel export returned empty response', $window);
+
+        throw new UnexpectedApiResultException(
+            'Mixpanel',
+            'Export returned empty result - cannot proceed without deduplication data',
+        );
     }
 
     /**
