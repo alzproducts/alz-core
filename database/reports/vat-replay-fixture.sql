@@ -1,5 +1,5 @@
 -- Runs vat-replay.sql against hand-computed fixture orders inside one rolled-back transaction. Local database only.
--- psql -X -v ON_ERROR_STOP=1 -At -f database/reports/vat-replay-fixture.sql | jq -e -f database/reports/vat-replay-output-check.jq
+-- psql -X -v ON_ERROR_STOP=1 -At -f database/reports/vat-replay-fixture.sql | jq -e -f database/reports/vat-replay-fixture-expected.jq
 \set QUIET on
 \set ON_ERROR_STOP on
 SELECT :'HOST' IN ('127.0.0.1', 'localhost', '::1') AS fixture_local_host \gset
