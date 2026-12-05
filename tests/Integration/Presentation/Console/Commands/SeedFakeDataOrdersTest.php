@@ -190,8 +190,8 @@ final class SeedFakeDataOrdersTest extends TestCase
         $this->seedFresh();
 
         $orders = $this->app->make(OrderRepositoryInterface::class)->getOrdersInDateRange(
-            new DateTimeImmutable('@' . (OrderMonth::FIRST - 86_400)),
-            new DateTimeImmutable('@' . (OrderMonth::LAST + 86_400)),
+            new DateTimeImmutable('@' . (OrderMonth::first() - 86_400)),
+            new DateTimeImmutable('@' . (OrderMonth::last() + 86_400)),
             OrderQueryMode::Raw,
         );
 
@@ -330,7 +330,7 @@ final class SeedFakeDataOrdersTest extends TestCase
         $builder->add(new OrderSpec(
             externalId: self::FOREIGN_EXTERNAL_ID,
             reference: self::FOREIGN_EXTERNAL_ID,
-            placedAt: OrderMonth::FIRST,
+            placedAt: OrderMonth::first(),
             paymentMethod: RawPaymentMethod::PayPal,
             status: OrderStatusType::Processing,
             customer: new Customer(1, 'Foreign Row', 'foreign@example.com', '1 Other Road', 'York', 'YO1 7HH'),

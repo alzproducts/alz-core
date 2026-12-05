@@ -90,7 +90,7 @@ final class EdgeCaseOrders
         return new EdgeCaseOrder($case, $outcome, new OrderSpec(
             externalId: SeedIds::ORDER_BASE + $slot * 2,
             reference: SeedIds::ORDER_REFERENCE_BASE + $slot,
-            placedAt: OrderMonth::FIRST + $slot * self::HOUR,
+            placedAt: OrderMonth::first() + $slot * self::HOUR,
             paymentMethod: $method,
             status: $status,
             customer: new Customer(

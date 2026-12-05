@@ -67,7 +67,7 @@ final readonly class BulkOrderBuilder
         return new OrderSpec(
             externalId: SeedIds::ORDER_BASE + $slot * 2,
             reference: SeedIds::ORDER_REFERENCE_BASE + $slot,
-            placedAt: $this->random->int(OrderMonth::FIRST, OrderMonth::LAST),
+            placedAt: $this->random->int(OrderMonth::first(), OrderMonth::last()),
             paymentMethod: $method,
             status: $status,
             customer: $this->customer($profile, $slot, $number, $method),
