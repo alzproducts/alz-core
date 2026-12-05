@@ -36,7 +36,7 @@ final readonly class LeadConversionController
      */
     public function __invoke(LeadConversionRequestDTO $request): JsonResponse
     {
-        $this->service->execute(Uuid::fromTrusted($request->id), $request->isPotentialQuote);
+        $this->service->execute(Uuid::fromTrusted($request->submissionId), $request->isPotentialQuote);
 
         return new JsonResponse(
             ['message' => 'Lead conversion queued'],

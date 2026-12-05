@@ -31,7 +31,7 @@ final readonly class QuoteConversionController
      */
     public function __invoke(QuoteConversionRequestDTO $request): JsonResponse
     {
-        $this->useCase->execute($request->submissionId, $request->value, $request->convertedAt);
+        $this->useCase->execute($request->submissionId, $request->netValueGbp, $request->convertedAt);
 
         return new JsonResponse(
             ['message' => 'Quote conversion queued'],
