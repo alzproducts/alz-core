@@ -160,6 +160,7 @@ parameters:
             paths:
                 - app/Application/Mixpanel/UseCases/SyncOrdersToMixpanelUseCase.php
                 - app/Infrastructure/Feeds/DoofinderFeedProcessor.php
+        # intentional: EloquentGateway is one cohesive DB gateway; its length is error handling and logging, and splitting scatters each flow.
         -
             identifier: alz.excessiveClassLength
             path: app/Infrastructure/Persistence/EloquentGateway.php
