@@ -8,10 +8,12 @@ use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Integrations\IntegrationCredentials;
 use App\Providers\AppServiceProvider;
 use Override;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
+#[CoversNothing]
 final class AppServiceProviderTest extends TestCase
 {
     private AppServiceProvider $provider;

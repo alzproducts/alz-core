@@ -7,9 +7,11 @@ namespace Tests\Unit\Domain\Shared\Validation\Concerns;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Validation\Concerns\AggregatesChildResultsTrait;
 use App\Domain\Shared\Validation\Contracts\DescribableValidationResultInterface;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+#[CoversTrait(AggregatesChildResultsTrait::class)]
 final class AggregatesChildResultsTraitTest extends TestCase
 {
     #[Test]

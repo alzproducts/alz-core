@@ -138,7 +138,7 @@ final class GtinTest extends TestCase
     }
 
     #[Test]
-    public function from_trusted_is_faster_for_database_hydration(): void
+    public function from_trusted_and_from_string_agree_on_a_valid_gtin(): void
     {
         $validGtin = '9780201633610';
 
