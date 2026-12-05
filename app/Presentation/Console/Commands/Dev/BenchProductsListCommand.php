@@ -93,7 +93,7 @@ final class BenchProductsListCommand extends Command
         $rows = [];
 
         foreach ($durations as $writer => $runs) {
-            $rows[] = [$writer, \implode(', ', $runs), BenchStatistics::median($runs)];
+            $rows[] = [$writer, \implode(', ', $runs), BenchStatistics::nearestRankMedian($runs)];
         }
 
         $this->table(['Writer', 'Runs (ms)', 'Median (ms)'], $rows);

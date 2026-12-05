@@ -11,15 +11,15 @@ final class BenchStatistics
     /**
      * @param list<float> $values
      */
-    public static function median(array $values): float
+    public static function nearestRankMedian(array $values): float
     {
-        return self::percentile($values, 50.0);
+        return self::nearestRankPercentile($values, 50.0);
     }
 
     /**
      * @param list<float> $values
      */
-    public static function percentile(array $values, float $percent): float
+    public static function nearestRankPercentile(array $values, float $percent): float
     {
         if ($values === []) {
             throw new InvalidArgumentException('A percentile needs at least one value.');
