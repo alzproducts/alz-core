@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Models;
 
 use App\Application\Catalog\Commands\CostPriceChangeCommand;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Override;
@@ -17,7 +16,6 @@ use Override;
  * @property string $supplier_name
  * @property string $old_cost_price Net cost price (decimal 12,4)
  * @property string $new_cost_price Net cost price (decimal 12,4)
- * @property CarbonImmutable $changed_at
  */
 final class CostPriceChangeLogModel extends Model
 {
@@ -56,7 +54,6 @@ final class CostPriceChangeLogModel extends Model
         return [
             'old_cost_price' => 'decimal:4',
             'new_cost_price' => 'decimal:4',
-            'changed_at' => 'immutable_datetime',
         ];
     }
 }
