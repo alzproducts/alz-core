@@ -72,7 +72,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
 
         $this->googleAdapter = Mockery::mock(AdPlatformConversionAdapterInterface::class);
         $this->googleAdapter->allows('platform')->andReturn(AdPlatform::Google);
-        $this->googleAdapter->allows('extractClickId')->andReturn(self::GCLID);
+        $this->googleAdapter->allows('extractUnvalidatedClickId')->andReturn(self::GCLID);
 
         $this->useCase = new ProcessQuoteConversionUseCase(
             $this->submissionRepository,

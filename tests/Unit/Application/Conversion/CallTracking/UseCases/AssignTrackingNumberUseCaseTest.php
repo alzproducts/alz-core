@@ -62,9 +62,9 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
     public function consent_denied_returns_default_number_with_null_visit_id_and_no_repository_calls(): void
     {
         $this->numberRepository->shouldNotReceive('findAllActive');
-        $this->numberRepository->shouldNotReceive('incrementAndGetCounter');
+        $this->numberRepository->shouldNotReceive('incrementAndGetCounterAtomically');
         $this->visitRepository->shouldNotReceive('save');
-        $this->visitRepository->shouldNotReceive('findRecentByClickId');
+        $this->visitRepository->shouldNotReceive('findRecentByClickIdForUpdate');
 
         $result = $this->buildUseCase()->execute($this->makeCommand(
             attribution: new MarketingAttribution(gclid: 'CjwKany'),
@@ -81,12 +81,12 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
     {
         $existing = $this->makeExistingVisit(self::POOL_NUMBER_B, self::EXISTING_VISIT_ID);
 
-        $this->visitRepository->expects('findRecentByClickId')
+        $this->visitRepository->expects('findRecentByClickIdForUpdate')
             ->with('CjwKany', Mockery::type(DateTimeImmutable::class))
             ->andReturn($existing);
 
         $this->numberRepository->shouldNotReceive('findAllActive');
-        $this->numberRepository->shouldNotReceive('incrementAndGetCounter');
+        $this->numberRepository->shouldNotReceive('incrementAndGetCounterAtomically');
         $this->visitRepository->shouldNotReceive('save');
 
         $result = $this->buildUseCase()->execute($this->makeCommand(
@@ -103,7 +103,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
     {
         $existing = $this->makeExistingVisit(self::POOL_NUMBER_A, self::EXISTING_VISIT_ID);
 
-        $this->visitRepository->expects('findRecentByClickId')
+        $this->visitRepository->expects('findRecentByClickIdForUpdate')
             ->with('msclk-xyz', Mockery::type(DateTimeImmutable::class))
             ->andReturn($existing);
 
@@ -118,7 +118,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
     #[Test]
     public function no_click_id_with_active_pool_rotates_saves_and_returns_new_uuid(): void
     {
-        $this->visitRepository->shouldNotReceive('findRecentByClickId');
+        $this->visitRepository->shouldNotReceive('findRecentByClickIdForUpdate');
 
         $this->numberRepository->expects('findAllActive')
             ->andReturn([
@@ -129,7 +129,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
 
         $this->expectTransactPassthrough();
 
-        $this->numberRepository->expects('incrementAndGetCounter')->andReturn(1);
+        $this->numberRepository->expects('incrementAndGetCounterAtomically')->andReturn(1);
 
         $this->visitRepository->expects('save')
             ->with(Mockery::on(static fn(CallTrackingVisit $v): bool => $v->trackingNumberShown->value === self::POOL_NUMBER_B
@@ -150,7 +150,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
     #[Test]
     public function click_id_with_no_dedup_match_rotates_and_saves(): void
     {
-        $this->visitRepository->expects('findRecentByClickId')
+        $this->visitRepository->expects('findRecentByClickIdForUpdate')
             ->with('CjwK-fresh', Mockery::type(DateTimeImmutable::class))
             ->andReturnNull();
 
@@ -162,7 +162,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
 
         $this->expectTransactPassthrough();
 
-        $this->numberRepository->expects('incrementAndGetCounter')->andReturn(2);
+        $this->numberRepository->expects('incrementAndGetCounterAtomically')->andReturn(2);
 
         $this->visitRepository->expects('save')
             ->with(Mockery::on(static fn(CallTrackingVisit $v): bool => $v->trackingNumberShown->value === self::POOL_NUMBER_A
@@ -189,7 +189,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
 
         $this->expectTransactPassthrough();
 
-        $this->numberRepository->expects('incrementAndGetCounter')->andReturn(7);
+        $this->numberRepository->expects('incrementAndGetCounterAtomically')->andReturn(7);
 
         $this->visitRepository->expects('save')
             ->andReturn(Uuid::fromTrusted(self::NEW_VISIT_ID));
@@ -204,7 +204,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
     {
         $this->numberRepository->expects('findAllActive')->andReturn([]);
 
-        $this->numberRepository->shouldNotReceive('incrementAndGetCounter');
+        $this->numberRepository->shouldNotReceive('incrementAndGetCounterAtomically');
         $this->visitRepository->shouldNotReceive('save');
         $this->dbGateway->shouldNotReceive('transact');
 

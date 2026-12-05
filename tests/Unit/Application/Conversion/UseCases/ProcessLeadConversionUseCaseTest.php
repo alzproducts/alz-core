@@ -71,7 +71,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
 
         $this->googleAdapter = Mockery::mock(AdPlatformConversionAdapterInterface::class);
         $this->googleAdapter->allows('platform')->andReturn(AdPlatform::Google);
-        $this->googleAdapter->allows('extractClickId')->andReturn(self::GCLID);
+        $this->googleAdapter->allows('extractUnvalidatedClickId')->andReturn(self::GCLID);
         $this->bingAdapter = Mockery::mock(AdPlatformConversionAdapterInterface::class);
         $this->bingAdapter->allows('platform')->andReturn(AdPlatform::Bing);
 
@@ -286,7 +286,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         $this->submissionRepository->expects('findById')
             ->with(self::SUBMISSION_ID)
             ->andReturn($this->makeSubmission(new DateTimeImmutable('2026-05-16 10:30:00+00:00')));
-        $this->bingAdapter->allows('extractClickId')->andReturnNull();
+        $this->bingAdapter->allows('extractUnvalidatedClickId')->andReturnNull();
         $this->bingAdapter->shouldNotReceive('upload');
 
         $this->actionRepository->expects('failClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, Mockery::type('string'))->andReturnTrue();

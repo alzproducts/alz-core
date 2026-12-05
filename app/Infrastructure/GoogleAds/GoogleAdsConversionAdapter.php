@@ -29,7 +29,7 @@ final readonly class GoogleAdsConversionAdapter implements AdPlatformConversionA
         return true;
     }
 
-    public function extractClickId(MarketingAttribution $attribution): ?string
+    public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
     {
         return $attribution->gclid;
     }

@@ -133,7 +133,7 @@ final readonly class ProcessCallLeadConversionUseCase
         CallTrackingVisit $visit,
         PhoneNumberE164 $phone,
     ): ConversionUploadDTO {
-        $clickId = $adapter->extractClickId($visit->attribution);
+        $clickId = $adapter->extractUnvalidatedClickId($visit->attribution);
         if ($clickId === null) {
             throw new InsufficientDataException('CallTrackingVisit', 'a click ID for the ad platform conversion upload');
         }

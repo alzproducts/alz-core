@@ -67,7 +67,7 @@ final readonly class HandleContactSubmissionFailureUseCase
 
         try {
             $submission = $this->submissionRepository->findById($submissionId);
-            $emailValid = $this->emailValidator->isValid($submission->form->email);
+            $emailValid = $this->emailValidator->looksDeliverable($submission->form->email);
         } catch (Throwable $e) {
             $this->logger->warning('Could not validate email for failure notification', [
                 'submission_id' => $submissionId,

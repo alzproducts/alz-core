@@ -55,7 +55,7 @@ final readonly class EloquentCallTrackingNumberRepository implements CallTrackin
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function incrementAndGetCounter(): int
+    public function incrementAndGetCounterAtomically(): int
     {
         return $this->dbGateway->query(function (): int {
             try {

@@ -148,7 +148,7 @@ final readonly class ProcessQuoteConversionUseCase
 
         $adapter->upload(
             ConversionType::QuoteIssued,
-            ConversionUploadTransformer::forQuote($adapter->extractClickId($submission->attribution), $submission, $details),
+            ConversionUploadTransformer::forQuote($adapter->extractUnvalidatedClickId($submission->attribution), $submission, $details),
         );
     }
 

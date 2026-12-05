@@ -279,7 +279,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
                 return true;
             }
 
-            public function extractClickId(MarketingAttribution $attribution): ?string
+            public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
             {
                 return $attribution->gclid;
             }
@@ -298,7 +298,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
                 return $type === ConversionType::LeadReceived;
             }
 
-            public function extractClickId(MarketingAttribution $attribution): ?string
+            public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
             {
                 return $attribution->msclkid;
             }

@@ -145,7 +145,7 @@ final readonly class ProcessLeadConversionUseCase
 
         $adapter->upload(
             ConversionType::LeadReceived,
-            ConversionUploadTransformer::forLead($adapter->extractClickId($submission->attribution), $submission),
+            ConversionUploadTransformer::forLead($adapter->extractUnvalidatedClickId($submission->attribution), $submission),
         );
     }
 

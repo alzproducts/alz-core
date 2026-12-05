@@ -76,7 +76,7 @@ final class HandleContactSubmissionFailureUseCaseTest extends TestCase
             ->with(self::ACTION_ID, self::TOKEN, self::MESSAGE)
             ->andReturn(true);
         $this->submissionRepository->expects('findById')->with(self::SUBMISSION_ID)->andReturn($this->submission());
-        $this->emailValidator->expects('isValid')->with('test@example.com')->andReturn(false);
+        $this->emailValidator->expects('looksDeliverable')->with('test@example.com')->andReturn(false);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, self::MESSAGE);
 
@@ -95,7 +95,7 @@ final class HandleContactSubmissionFailureUseCaseTest extends TestCase
             ->with(self::ACTION_ID, self::TOKEN, self::MESSAGE)
             ->andReturn(false);
         $this->submissionRepository->shouldNotReceive('findById');
-        $this->emailValidator->shouldNotReceive('isValid');
+        $this->emailValidator->shouldNotReceive('looksDeliverable');
 
         $this->logger->expects('warning')
             ->with(

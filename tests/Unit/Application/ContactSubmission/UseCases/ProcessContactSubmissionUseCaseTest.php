@@ -161,7 +161,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->actionRepository->expects('claim')->twice()->with(self::ACTION_ID)->andReturn($this->claim(), null);
         $this->expectSubmission();
         $this->expectCreate();
-        $this->emailValidator->allows('isValid')->andReturn(true);
+        $this->emailValidator->allows('looksDeliverable')->andReturn(true);
         $this->actionRepository->expects('completeClaim')->once()->andReturn(true);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -212,7 +212,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
 
                 return true;
             });
-        $this->emailValidator->expects('isValid')->with('invalid@fake-domain-xyz.com')->andReturn(false);
+        $this->emailValidator->expects('looksDeliverable')->with('invalid@fake-domain-xyz.com')->andReturn(false);
         $this->helpScoutClient->expects('addNoteToConversation')
             ->with(
                 Mockery::on(static fn(IntId $id): bool => $id->value === self::CONVERSATION_ID),
@@ -239,7 +239,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectSubmission();
         $this->expectCreate();
         $this->actionRepository->expects('completeClaim')->andReturn(true);
-        $this->emailValidator->expects('isValid')->andReturn(true);
+        $this->emailValidator->expects('looksDeliverable')->andReturn(true);
         $this->helpScoutClient->shouldNotReceive('addNoteToConversation');
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -262,7 +262,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->transformer->shouldNotReceive('transform');
         $this->helpScoutClient->shouldNotReceive('createConversationFromCustomer');
         $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::TOKEN, '55555')->andReturn(true);
-        $this->emailValidator->expects('isValid')->andReturn(true);
+        $this->emailValidator->expects('looksDeliverable')->andReturn(true);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
 
@@ -281,7 +281,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->lookup->shouldNotReceive('findMatches');
         $this->expectCreate();
         $this->actionRepository->expects('completeClaim')->andReturn(true);
-        $this->emailValidator->expects('isValid')->andReturn(true);
+        $this->emailValidator->expects('looksDeliverable')->andReturn(true);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
     }
@@ -300,7 +300,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->actionRepository->expects('completeClaim')
             ->with(self::ACTION_ID, self::TOKEN, (string) self::EARLIER_CONVERSATION_ID)
             ->andReturn(true);
-        $this->emailValidator->expects('isValid')->andReturn(true);
+        $this->emailValidator->expects('looksDeliverable')->andReturn(true);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
 
@@ -432,7 +432,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->actionRepository->expects('completeClaim')
             ->with(self::ACTION_ID, self::TOKEN, (string) self::CONVERSATION_ID)
             ->andReturn(true);
-        $this->emailValidator->expects('isValid')->andReturn(false);
+        $this->emailValidator->expects('looksDeliverable')->andReturn(false);
         $this->helpScoutClient->expects('addNoteToConversation')
             ->andThrow(new ExternalServiceUnavailableException('HelpScout', 60));
         $this->actionRepository->shouldNotReceive('returnToPending');
@@ -458,7 +458,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectSubmission();
         $this->expectCreate();
         $this->actionRepository->expects('completeClaim')->andReturn(false);
-        $this->emailValidator->shouldNotReceive('isValid');
+        $this->emailValidator->shouldNotReceive('looksDeliverable');
         $this->helpScoutClient->shouldNotReceive('addNoteToConversation');
 
         $this->logger->expects('warning')
@@ -652,7 +652,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->actionRepository->expects('completeClaim')
             ->with(self::ACTION_ID, self::TOKEN, (string) self::CONVERSATION_ID)
             ->andReturn(true);
-        $this->emailValidator->allows('isValid')->andReturn(true);
+        $this->emailValidator->allows('looksDeliverable')->andReturn(true);
     }
 
     private function earlierConversation(int $id, string $email = 'test@example.com', ?string $subject = null): Conversation

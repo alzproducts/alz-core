@@ -21,7 +21,7 @@ interface AdPlatformConversionAdapterInterface
 
     public function supports(ConversionType $type): bool;
 
-    public function extractClickId(MarketingAttribution $attribution): ?string;
+    public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string;
 
     /**
      * @throws ExternalServiceUnavailableException
