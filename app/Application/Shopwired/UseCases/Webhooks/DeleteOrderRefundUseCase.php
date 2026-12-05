@@ -12,6 +12,7 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 
@@ -46,9 +47,18 @@ final readonly class DeleteOrderRefundUseCase
 
         $this->logger->info('Order refund deleted — sync queued', $context);
 
+        $this->alertManager($orderId, $refundExternalId, $context);
+    }
+
+    /**
+     * @param array<string, int> $context
+     */
+    private function alertManager(IntId $orderId, IntId $refundExternalId, array $context): void
+    {
         $this->eventDispatcher->dispatch(new ManagerAlertEvent(
             title: 'ShopWired Order Refund Deleted',
             message: "Refund #{$refundExternalId->value} on order #{$orderId->value} was deleted in ShopWired. Please investigate if this was unexpected.",
+            firedAt: new DateTimeImmutable(),
             context: $context,
         ));
     }

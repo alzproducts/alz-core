@@ -12,6 +12,7 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
+use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 
@@ -51,8 +52,35 @@ final readonly class CheckShopwiredWebhookHealthUseCase
             'total_count' => \count($webhooks),
         ]);
 
+        $this->alertManager($unhealthy, \count($webhooks));
+    }
+
+    /**
+     * @param array<int, WebhookDTO> $unhealthy
+     */
+    private function alertManager(array $unhealthy, int $totalCount): void
+    {
+        $this->eventDispatcher->dispatch(new ManagerAlertEvent(
+            title: 'ShopWired Webhooks Unhealthy',
+            message: \sprintf(
+                '%d of %d ShopWired webhook(s) are disabled or unverified. Data sync may be silently failing. Re-enable them at: %s',
+                \count($unhealthy),
+                $totalCount,
+                self::WEBHOOKS_ADMIN_URL,
+            ),
+            firedAt: new DateTimeImmutable(),
+            context: self::describeWebhooks($unhealthy),
+        ));
+    }
+
+    /**
+     * @param array<int, WebhookDTO> $webhooks
+     * @return array<string, string>
+     */
+    private static function describeWebhooks(array $webhooks): array
+    {
         $context = [];
-        foreach ($unhealthy as $webhook) {
+        foreach ($webhooks as $webhook) {
             $context["webhook_{$webhook->id}"] = \sprintf(
                 '%s → %s (enabled: %s, verified: %s)',
                 $webhook->topic,
@@ -62,15 +90,6 @@ final readonly class CheckShopwiredWebhookHealthUseCase
             );
         }
 
-        $this->eventDispatcher->dispatch(new ManagerAlertEvent(
-            title: 'ShopWired Webhooks Unhealthy',
-            message: \sprintf(
-                '%d of %d ShopWired webhook(s) are disabled or unverified. Data sync may be silently failing. Re-enable them at: %s',
-                \count($unhealthy),
-                \count($webhooks),
-                self::WEBHOOKS_ADMIN_URL,
-            ),
-            context: $context,
-        ));
+        return $context;
     }
 }

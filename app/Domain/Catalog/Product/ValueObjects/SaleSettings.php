@@ -87,11 +87,10 @@ final readonly class SaleSettings
     /**
      * @return array<string, string>
      */
-    public static function toCustomFieldsArray(?self $settings): array
+    public static function toCustomFieldsArray(?self $settings, DateTimeImmutable $today): array
     {
         return [
-            SaleCustomField::DateStart->value => $settings?->saleStartDate?->format('Y-m-d')
-                ?? (new DateTimeImmutable())->format('Y-m-d'),
+            SaleCustomField::DateStart->value => ($settings->saleStartDate ?? $today)->format('Y-m-d'),
             SaleCustomField::Reason->value => $settings !== null ? $settings->saleReason : '',
             SaleCustomField::Comments->value => $settings !== null ? ($settings->saleComments ?? '') : '',
             SaleCustomField::DateEnd->value => $settings?->saleEndDate?->format('Y-m-d') ?? '',

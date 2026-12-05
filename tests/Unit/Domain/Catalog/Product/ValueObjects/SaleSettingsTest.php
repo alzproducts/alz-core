@@ -381,7 +381,7 @@ final class SaleSettingsTest extends TestCase
             saleEndsStock: 5,
         );
 
-        $array = SaleSettings::toCustomFieldsArray($settings);
+        $array = SaleSettings::toCustomFieldsArray($settings, new DateTimeImmutable('2026-01-01'));
 
         self::assertSame('2026-03-23', $array[SaleCustomField::DateStart->value]);
         self::assertSame('Spring clearance', $array[SaleCustomField::Reason->value]);
@@ -404,17 +404,15 @@ final class SaleSettingsTest extends TestCase
             SaleCustomField::Comments->value => '',
             SaleCustomField::DateEnd->value => '',
             SaleCustomField::EndsStock->value => '',
-        ], SaleSettings::toCustomFieldsArray($settings));
+        ], SaleSettings::toCustomFieldsArray($settings, new DateTimeImmutable('2026-01-01')));
     }
 
     #[Test]
     public function to_custom_fields_array_handles_null_settings_with_today_start_date(): void
     {
-        $today = (new DateTimeImmutable())->format('Y-m-d');
+        $array = SaleSettings::toCustomFieldsArray(null, new DateTimeImmutable('2026-05-17 13:45:00'));
 
-        $array = SaleSettings::toCustomFieldsArray(null);
-
-        self::assertSame($today, $array[SaleCustomField::DateStart->value]);
+        self::assertSame('2026-05-17', $array[SaleCustomField::DateStart->value]);
         self::assertSame('', $array[SaleCustomField::Reason->value]);
         self::assertSame('', $array[SaleCustomField::Comments->value]);
         self::assertSame('', $array[SaleCustomField::DateEnd->value]);
@@ -430,7 +428,7 @@ final class SaleSettingsTest extends TestCase
             saleEndsStock: 0,
         );
 
-        $array = SaleSettings::toCustomFieldsArray($settings);
+        $array = SaleSettings::toCustomFieldsArray($settings, new DateTimeImmutable('2026-01-01'));
 
         self::assertSame('0', $array[SaleCustomField::EndsStock->value]);
     }
