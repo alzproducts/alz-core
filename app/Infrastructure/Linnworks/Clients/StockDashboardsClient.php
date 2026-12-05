@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Linnworks\Clients;
 
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
-use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
+use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemFlagsDTO;
 use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;

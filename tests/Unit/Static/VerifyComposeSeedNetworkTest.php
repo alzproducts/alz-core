@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static;
 
-use App\Presentation\Console\Commands\Dev\SeedFakeDataCommand;
+use App\DevTools\Catalog\LocalSeedTarget;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -12,7 +12,7 @@ use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-#[CoversClass(SeedFakeDataCommand::class)]
+#[CoversClass(LocalSeedTarget::class)]
 #[Group('repo-static')]
 final class VerifyComposeSeedNetworkTest extends TestCase
 {
@@ -36,6 +36,6 @@ final class VerifyComposeSeedNetworkTest extends TestCase
         $connection = \config()->string('database.default');
         \config(["database.connections.{$connection}.host" => $host, "database.connections.{$connection}.url" => null]);
 
-        return SeedFakeDataCommand::guardFailure();
+        return LocalSeedTarget::refusal();
     }
 }

@@ -54,10 +54,6 @@ final class LocalSeedTarget
         return null;
     }
 
-    /**
-     * A blank URL passes. Any other URL must name a loopback host, and the host Laravel's connector
-     * resolves from it must be loopback too, since a `?host=` query option overrides the authority.
-     */
     private static function urlIsLoopback(mixed $url): bool
     {
         if ($url === null || $url === '') {

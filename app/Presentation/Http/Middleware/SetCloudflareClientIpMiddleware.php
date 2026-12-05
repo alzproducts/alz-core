@@ -8,9 +8,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * MUST run first in the global stack (prepended), before any $request->ip() read.
- */
 final class SetCloudflareClientIpMiddleware
 {
     /**
