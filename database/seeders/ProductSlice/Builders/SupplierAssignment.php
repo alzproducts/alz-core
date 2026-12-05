@@ -6,10 +6,6 @@ namespace Database\Seeders\ProductSlice\Builders;
 
 use UnexpectedValueException;
 
-/**
- * Deals each stock item its links from the suppliers with the most capacity left, widest stock items first,
- * so every stock item's suppliers are distinct and every supplier's capacity is used exactly.
- */
 final class SupplierAssignment
 {
     /**

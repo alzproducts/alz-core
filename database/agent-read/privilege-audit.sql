@@ -1,4 +1,3 @@
--- Privilege audit for the Agent database login: run it as that role (bin/agent-db -f <this file>).
 -- Each row is a privilege the current role can use beyond its direct Read allowlist grants and the accepted
 -- PUBLIC set (CONNECT and TEMPORARY on the database, USAGE on schema public, catalog reads, USAGE on a schema that
 -- holds no objects). No rows = clean.

@@ -8,17 +8,12 @@ use Database\Factories\ProductSlice\ProductPopularitySnapshotRowFactory;
 use Database\Factories\ProductSlice\SkuPopularitySnapshotRowFactory;
 use Database\Seeders\ProductSlice\SeedProfile;
 
-/**
- * One snapshot date only: the `*_latest` views read the global latest date, and algorithm version 1 is the
- * migration-seeded config row the snapshots reference.
- */
 final readonly class PopularityBuilder
 {
     public const string SNAPSHOT_DATE = '2026-10-01';
 
     public const int ALGORITHM_VERSION = 1;
 
-    /** The migration-seeded config rows' `max_rank`; the ranking views emit `calculated_sort_order` in 1..max_rank. */
     public const int MAX_RANK = 12;
 
     public function __construct(

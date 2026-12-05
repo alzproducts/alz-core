@@ -3,8 +3,6 @@
 # Usage (cwd = the repo checkout):
 #   .agents/skills/verify/features/products-perf.sh load    --evidence <dir> [--requests N] [--warmup N] [--rate R]
 #   .agents/skills/verify/features/products-perf.sh writers --evidence <dir> [--runs N] [--baseline <evidence dir>]
-# Load requests and the Octane request log stay inside the app container; writers run in the worker container.
-# Sourced, it defines the functions only: follow_start and follow_stop run the Octane log follower on their own.
 set -euo pipefail
 umask 077
 
@@ -30,10 +28,8 @@ int_opt() { [[ "$2" =~ ^[1-9][0-9]*$ ]] || die 64 "$1 wants a positive whole num
 
 v() { "$VERIFY" "$1" --evidence "$EVIDENCE" "${@:2}"; }
 
-# install <service>: copies the helper into the service container over stdin.
 install() { v exec "$1" -- sh -c "cat > $BENCH" <"$BENCH_SRC" >/dev/null; }
 
-# claim <journey>: writers mutate the seed and restore nothing, so each run serves one bench journey.
 claim() {
     local marker="$EVIDENCE/bench/claimed"
     [ ! -f "$marker" ] || die 64 "this run already served $(cat "$marker"); run down and up again for $1"
@@ -41,7 +37,6 @@ claim() {
     echo "$1" >"$marker"
 }
 
-# shared_dir <service> <name>: a dir under <evidence>/logs/<service>/ that www-data can write; prints both paths.
 shared_dir() {
     mkdir -p "$EVIDENCE/logs/$1/$2"
     # intentional: www-data (uid 33) writes here through the storage/logs bind mount.
@@ -50,14 +45,10 @@ shared_dir() {
     CONTAINER_DIR="$LOGS/$2"
 }
 
-# follow_start <container> <log path in the container> <host state dir>: appends the container's output to the log
-# from inside the container, where the load reads it; on Docker Desktop a host append to the bind mount never reaches
-# a reader in the container. intentional: the container's user creates the log; a host-made file refuses uid 33 on Linux.
 follow_start() {
     local fifo="$3/follow.fifo"
     rm -f "$fifo" "$3/follow.pids"
     mkfifo "$fifo"
-    # The subshell detaches both halves, so follow_stop works from any shell and leaves no zombie to poll.
     (
         # shellcheck disable=SC2016
         docker exec -i "$1" sh -c 'cat >>"$1"' sh "$2" <"$fifo" >"$3/follow-writer.log" 2>&1 &
@@ -67,12 +58,10 @@ follow_start() {
     )
 }
 
-# follow_stop <host state dir>: stops both halves of follow_start's pipe; killing only the writer leaves docker logs -f attached.
 follow_stop() {
     local writer reader
     [ -f "$1/follow.pids" ] || return 0
     { read -r writer; read -r reader; } <"$1/follow.pids"
-    # Reader first: the writer then drains the pipe and exits on its end, keeping every line already read.
     kill "$reader" 2>/dev/null || true
     gone "$reader" || kill -9 "$reader" 2>/dev/null || true
     gone "$writer" || kill "$writer" 2>/dev/null || true
@@ -80,7 +69,6 @@ follow_stop() {
     rm -f "$1/follow.fifo" "$1/follow.pids"
 }
 
-# gone <pid>: waits up to 5 s for the process to exit.
 gone() {
     local i
     for i in $(seq 50); do
@@ -114,7 +102,6 @@ cmd_load() {
     v note "bench load requests=$requests warmup=$warmup rate=$rate dir=logs/app/bench/load-$stamp"
     v exec app -- php "$BENCH" shapes --out "$app_dir/shapes.json" >/dev/null || die 1 "could not derive the request mix from the seed"
 
-    # Octane's request lines go to the app container's stdout; the load reads them back from octane-stdout.log.
     follow_start "$(project_app_container)" "$app_dir/octane-stdout.log" "$EVIDENCE/bench"
 
     local deadline schedule kind interval delay pids=() kinds=() fail=0
@@ -133,7 +120,6 @@ $schedule
 EOF
 
     echo "bench load: ~$(((warmup + requests) / rate))s at $rate req/s; writers running"
-    # The bypass secret stays in the container: the helper reads it from the app's own env.
     # shellcheck disable=SC2016
     v exec app -- sh -c 'VERIFY_BENCH_BYPASS="$SUPABASE_LOCAL_BYPASS_SECRET" exec php "$@"' sh "$BENCH" load \
         --port 8000 --shapes "$app_dir/shapes.json" --log "$app_dir/octane-stdout.log" \

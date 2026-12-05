@@ -1,5 +1,3 @@
-# Repo-specific release flags read by the global /pr release mode.
-# Built-in `migration` glob **/migrations/** already covers database/migrations/.
 emoji|name|glob
 🔐|access|database/agent-read/**
 🔐|access|database/baseline/roles.sql

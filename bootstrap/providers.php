@@ -75,7 +75,6 @@ return [
     HorizonServiceProvider::class,
     InventoryServiceProvider::class,
 
-    // Schedule providers (must not be deferred - schedules register at boot)
     AdsScheduleServiceProvider::class,
     CallTrackingScheduleServiceProvider::class,
     CatalogScheduleServiceProvider::class,

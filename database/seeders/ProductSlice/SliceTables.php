@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders\ProductSlice;
 
-/**
- * Fully-qualified slice table names, in insert order.
- */
 final class SliceTables
 {
     public const string CUSTOM_FIELD_DEFINITIONS = 'shopwired.custom_field_definitions';

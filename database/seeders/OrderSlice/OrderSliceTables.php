@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders\OrderSlice;
 
-/**
- * Fully-qualified orders-slice table names, in insert order.
- */
 final class OrderSliceTables
 {
     public const string ORDERS = 'shopwired.orders';
@@ -21,10 +18,6 @@ final class OrderSliceTables
 
     public const string ORDER_ADMIN_COMMENTS = 'shopwired.order_admin_comments';
 
-    /**
-     * Discounts and admin comments are never seeded, but reference orders, so they belong to the slice:
-     * `--fresh` truncates them and their rows block a seed without it.
-     */
     public const array INSERT_ORDER = [
         self::ORDERS,
         self::ORDER_PRODUCTS,

@@ -6,10 +6,6 @@ namespace Database\Seeders\ProductSlice;
 
 use InvalidArgumentException;
 
-/**
- * The seed's reserved int4 ID range: below the integration guard tests' fixture IDs (2147483001 and up),
- * so a seeded ID never collides with a guard fixture or names a real remote record.
- */
 final class SeedIds
 {
     public const int RANGE_MIN = 2_000_000_000;
@@ -38,12 +34,6 @@ final class SeedIds
 
     public const int ORDER_BASE = 2_080_000_000;
 
-    /**
-     * Order references sit outside the reserved range, as 4-digit integers: the alz-admin QuickBooks sync page
-     * accepts at most 8 characters, so a 10-digit seeded reference could not be typed into it. A real reference
-     * starts with A and is longer than 4 digits, so a seeded one never matches a real one. A reference is the base
-     * plus the order's slot, so the bounds hold while the slots stay below ORDER_REFERENCE_MAX - ORDER_REFERENCE_BASE.
-     */
     public const int ORDER_REFERENCE_BASE = 1_000;
 
     public const int ORDER_REFERENCE_MAX = 9_999;
@@ -56,10 +46,6 @@ final class SeedIds
 
     public const int ORDER_STATUS_BASE = 2_130_000_000;
 
-    /**
-     * Filter groups whose external IDs the code and guard tests pin: external_id => option_no.
-     * These are the only seeded external IDs outside the reserved range.
-     */
     public const array PINNED_FILTER_GROUPS = [
         10073 => 14,
         11411 => 20,

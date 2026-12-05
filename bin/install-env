@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
-# Creates a missing .env for `make install`. Never overwrites one, except that in a linked worktree it
-# rewrites the DB keys: DB_HOST=127.0.0.1, DB_PORT=9 (closed) and DB_URL=,
-# keeping every other line. Raw host `php artisan` then reaches no database; bin/worktree-db supplies the worktree's own.
 set -euo pipefail
 
 ROOT="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
 ENV_FILE="$ROOT/.env"
 CLOSED_PORT=9
 
-# rewrite_db_keys: replaces each DB key's assignments with one line in place, appends a missing key, keeps the rest.
 rewrite_db_keys() {
     local rewritten
     rewritten="$(awk -v closed="$CLOSED_PORT" '

@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Database\Seeders\OrderSlice;
 
 /**
- * A distribution of values with integer weights. `suppressed` is weight the profile withheld (buckets under its
- * minimum count); a draw that lands in it returns null, and the caller falls back to a synthetic value.
- *
  * @template-covariant T
  */
 final readonly class Weighted
@@ -21,8 +18,6 @@ final readonly class Weighted
     ) {}
 
     /**
-     * Every draw lands in suppressed weight, so every value falls back to a synthetic one.
-     *
      * @return self<never>
      */
     public static function suppressedOnly(): self

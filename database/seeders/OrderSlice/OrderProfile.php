@@ -8,17 +8,13 @@ use App\Domain\Catalog\Order\ValueObjects\PaymentMethod;
 use JsonException;
 use UnexpectedValueException;
 
-/**
- * The order shape bulk orders are drawn from: the exported orders profile, read only from the path an operator
- * passes, or synthetic defaults. Holds no names, emails or addresses; the profile has none.
- */
 final readonly class OrderProfile
 {
     /**
      * @param Weighted<PaymentMethod> $paymentMethods
      * @param Weighted<int> $linesPerOrder
      * @param Weighted<int> $quantities
-     * @param Weighted<LineSpec> $priceTuples SKU-less line shapes: price, price VAT and VAT rate
+     * @param Weighted<LineSpec> $priceTuples
      * @param Weighted<string> $countries
      */
     public function __construct(
@@ -98,8 +94,6 @@ final readonly class OrderProfile
     }
 
     /**
-     * A null or unrecognised grouped method is dropped: every seeded order needs a raw method.
-     *
      * @param array<mixed> $row
      */
     private static function paymentMethod(array $row): ?PaymentMethod
@@ -108,8 +102,6 @@ final readonly class OrderProfile
     }
 
     /**
-     * Zero-line orders are covered by their own edge case; bulk orders always carry lines.
-     *
      * @param array<mixed> $row
      */
     private static function lineCount(array $row): ?int
