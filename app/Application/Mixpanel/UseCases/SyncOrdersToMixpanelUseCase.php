@@ -74,7 +74,7 @@ final readonly class SyncOrdersToMixpanelUseCase
             'count' => \count($existingHashes),
         ]);
 
-        $orders = $this->orderRepository->getOrdersInDateRange($from, $adjustedTo, OrderQueryMode::Filtered);
+        $orders = $this->orderRepository->getOrdersInDateRange($from, $adjustedTo, OrderQueryMode::WithoutTestOrdersOrDuplicateReferences);
 
         if ($orders === []) {
             $this->logger->info('No orders found in date range', [

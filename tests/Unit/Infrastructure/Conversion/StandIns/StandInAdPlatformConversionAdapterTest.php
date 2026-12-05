@@ -56,7 +56,7 @@ final class StandInAdPlatformConversionAdapterTest extends TestCase
 
         $this->assertSame($real->platform(), $standIn->platform());
         $this->assertSame($real->supports($type), $standIn->supports($type));
-        $this->assertSame($real->extractClickId($attribution), $standIn->extractClickId($attribution));
+        $this->assertSame($real->extractUnvalidatedClickId($attribution), $standIn->extractUnvalidatedClickId($attribution));
     }
 
     private function realAdapter(AdPlatform $platform): AdPlatformConversionAdapterInterface

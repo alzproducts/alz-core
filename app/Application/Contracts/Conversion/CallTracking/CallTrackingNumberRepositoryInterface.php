@@ -27,5 +27,5 @@ interface CallTrackingNumberRepositoryInterface
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function incrementAndGetCounter(): int;
+    public function incrementAndGetCounterAtomically(): int;
 }

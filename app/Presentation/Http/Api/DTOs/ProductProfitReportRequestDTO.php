@@ -82,7 +82,7 @@ final class ProductProfitReportRequestDTO extends Data
         }
 
         return new ProductProfitReportQueryParams(
-            placedOn: new DateRange($from, $to),
+            placedOnLondonDaysInclusive: new DateRange($from, $to),
             pagination: PageRequest::from(page: $this->page, perPage: $this->per_page),
             paymentType: ProductProfitReportPaymentType::tryFrom($this->payment_type ?? '') ?? ProductProfitReportPaymentType::All,
             includeAbsorbedDeliveryEstimate: $this->include_absorbed_delivery_estimate === null

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\HelpScout;
 
 use App\Application\HelpScout\Queries\ConversationQueryParams;
+use App\Application\HelpScout\Queries\QuerySafeEmailParams;
 use App\Infrastructure\HelpScout\Clients\ConversationsClient;
 use App\Infrastructure\HelpScout\HelpScoutConfig;
 use App\Infrastructure\HelpScout\HelpScoutErrorHandler;
@@ -64,12 +65,13 @@ final class ConversationsClientFindMatchesTest extends TestCase
             return Http::response(['_embedded' => ['conversations' => [self::conversationPayload()]]]);
         });
 
+        $email = QuerySafeEmailParams::tryFrom('jane@example.com');
+        self::assertNotNull($email);
         $params = ConversationQueryParams::contactFormRetry(
-            'jane@example.com',
+            $email,
             new DateTimeImmutable('2024-01-15T09:59:00Z'),
             321,
         );
-        self::assertNotNull($params);
 
         $conversations = $this->client->findMatches($params);
 

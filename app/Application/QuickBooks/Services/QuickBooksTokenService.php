@@ -134,7 +134,7 @@ final readonly class QuickBooksTokenService
                 // intentional: a contender that waited on the lock uses the token the holder just cached.
                 $cached = $force ? null : $this->accessTokens->get();
 
-                return $cached ?? $this->refreshStoredConnection();
+                return $cached ?? $this->refreshStoredConnectionHoldingTokenLock();
             },
         );
     }
@@ -148,7 +148,7 @@ final readonly class QuickBooksTokenService
      * @throws CorruptApiKeyException
      * @throws KeyEncryptionFailedException
      */
-    private function refreshStoredConnection(): ApiKeyToken
+    private function refreshStoredConnectionHoldingTokenLock(): ApiKeyToken
     {
         $grant = $this->oauthClient->refresh($this->storedConnection()->refreshToken);
 

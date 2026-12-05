@@ -121,7 +121,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringStartsWith('<strong>Name:</strong> Jane Doe', $command->body);
+        self::assertStringStartsWith('<strong>Name:</strong> Jane Doe', $command->htmlBody);
     }
 
     #[Test]
@@ -131,7 +131,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Name:</strong> John Smith', $command->body);
+        self::assertStringContainsString('<strong>Name:</strong> John Smith', $command->htmlBody);
     }
 
     #[Test]
@@ -141,7 +141,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Email:</strong> customer@example.com', $command->body);
+        self::assertStringContainsString('<strong>Email:</strong> customer@example.com', $command->htmlBody);
     }
 
     #[Test]
@@ -151,7 +151,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Reason:</strong> Product Information', $command->body);
+        self::assertStringContainsString('<strong>Reason:</strong> Product Information', $command->htmlBody);
     }
 
     #[Test]
@@ -161,7 +161,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Phone:</strong> +44 7911 123456', $command->body);
+        self::assertStringContainsString('<strong>Phone:</strong> +44 7911 123456', $command->htmlBody);
     }
 
     #[Test]
@@ -171,7 +171,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringNotContainsString('<strong>Phone:</strong>', $command->body);
+        self::assertStringNotContainsString('<strong>Phone:</strong>', $command->htmlBody);
     }
 
     #[Test]
@@ -181,7 +181,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<hr>', $command->body);
+        self::assertStringContainsString('<hr>', $command->htmlBody);
     }
 
     #[Test]
@@ -191,7 +191,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('I need help with my order.', $command->body);
+        self::assertStringContainsString('I need help with my order.', $command->htmlBody);
     }
 
     #[Test]
@@ -201,8 +201,8 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;', $command->body);
-        self::assertStringNotContainsString('<script>', $command->body);
+        self::assertStringContainsString('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;', $command->htmlBody);
+        self::assertStringNotContainsString('<script>', $command->htmlBody);
     }
 
     #[Test]
@@ -213,7 +213,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Product:</strong> #12345', $command->body);
+        self::assertStringContainsString('<strong>Product:</strong> #12345', $command->htmlBody);
     }
 
     #[Test]
@@ -224,7 +224,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Product:</strong> ABC-123', $command->body);
+        self::assertStringContainsString('<strong>Product:</strong> ABC-123', $command->htmlBody);
     }
 
     #[Test]
@@ -235,7 +235,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Product:</strong> <a href="https://example.com/product">Premium Walker</a> - ABC-123', $command->body);
+        self::assertStringContainsString('<strong>Product:</strong> <a href="https://example.com/product">Premium Walker</a> - ABC-123', $command->htmlBody);
     }
 
     #[Test]
@@ -246,7 +246,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Product:</strong> Premium Walker - ABC-123', $command->body);
+        self::assertStringContainsString('<strong>Product:</strong> Premium Walker - ABC-123', $command->htmlBody);
     }
 
     #[Test]
@@ -257,8 +257,8 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Product:</strong> <a href="https://example.com/product">Premium Walker</a>', $command->body);
-        self::assertStringNotContainsString('ABC-123', $command->body);
+        self::assertStringContainsString('<strong>Product:</strong> <a href="https://example.com/product">Premium Walker</a>', $command->htmlBody);
+        self::assertStringNotContainsString('ABC-123', $command->htmlBody);
     }
 
     #[Test]
@@ -269,7 +269,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Price (excl VAT):</strong> 149.99', $command->body);
+        self::assertStringContainsString('<strong>Price (excl VAT):</strong> 149.99', $command->htmlBody);
     }
 
     #[Test]
@@ -280,7 +280,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Quantity:</strong> 5', $command->body);
+        self::assertStringContainsString('<strong>Quantity:</strong> 5', $command->htmlBody);
     }
 
     #[Test]
@@ -290,7 +290,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringNotContainsString('Product:', $command->body);
+        self::assertStringNotContainsString('Product:', $command->htmlBody);
     }
 
     #[Test]
@@ -300,7 +300,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Customer Type:</strong> NHS', $command->body);
+        self::assertStringContainsString('<strong>Customer Type:</strong> NHS', $command->htmlBody);
     }
 
     #[Test]
@@ -310,7 +310,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Order Number:</strong> ORD-12345', $command->body);
+        self::assertStringContainsString('<strong>Order Number:</strong> ORD-12345', $command->htmlBody);
     }
 
     #[Test]
@@ -320,7 +320,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringContainsString('<strong>Delivery Postcode:</strong> SW1A 1AA', $command->body);
+        self::assertStringContainsString('<strong>Delivery Postcode:</strong> SW1A 1AA', $command->htmlBody);
     }
 
     #[Test]
@@ -330,8 +330,8 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringNotContainsString('192.168.1.100', $command->body);
-        self::assertStringNotContainsString('IP', $command->body);
+        self::assertStringNotContainsString('192.168.1.100', $command->htmlBody);
+        self::assertStringNotContainsString('IP', $command->htmlBody);
     }
 
     #[Test]
@@ -341,8 +341,8 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringNotContainsString('CNHz5eD_8pkCFRCdnAodzniYQg', $command->body);
-        self::assertStringNotContainsString('gclid', $command->body);
+        self::assertStringNotContainsString('CNHz5eD_8pkCFRCdnAodzniYQg', $command->htmlBody);
+        self::assertStringNotContainsString('gclid', $command->htmlBody);
     }
 
     #[Test]
@@ -352,8 +352,8 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringNotContainsString('cdd4afcccb1c9a4cad9544dd7e5006d5-1', $command->body);
-        self::assertStringNotContainsString('msclkid', $command->body);
+        self::assertStringNotContainsString('cdd4afcccb1c9a4cad9544dd7e5006d5-1', $command->htmlBody);
+        self::assertStringNotContainsString('msclkid', $command->htmlBody);
     }
 
     #[Test]
@@ -363,8 +363,8 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringNotContainsString('FBCLID123456', $command->body);
-        self::assertStringNotContainsString('fbclid', $command->body);
+        self::assertStringNotContainsString('FBCLID123456', $command->htmlBody);
+        self::assertStringNotContainsString('fbclid', $command->htmlBody);
     }
 
     #[Test]
@@ -377,9 +377,9 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringNotContainsString('utm', $command->body);
-        self::assertStringNotContainsString('google', $command->body);
-        self::assertStringNotContainsString('spring_sale', $command->body);
+        self::assertStringNotContainsString('utm', $command->htmlBody);
+        self::assertStringNotContainsString('google', $command->htmlBody);
+        self::assertStringNotContainsString('spring_sale', $command->htmlBody);
     }
 
     #[Test]
@@ -389,9 +389,9 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringNotContainsString('Mozilla', $command->body);
-        self::assertStringNotContainsString('Chrome', $command->body);
-        self::assertStringNotContainsString('User Agent', $command->body);
+        self::assertStringNotContainsString('Mozilla', $command->htmlBody);
+        self::assertStringNotContainsString('Chrome', $command->htmlBody);
+        self::assertStringNotContainsString('User Agent', $command->htmlBody);
     }
 
     #[Test]
@@ -401,7 +401,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringNotContainsString('alzproducts.co.uk/contact', $command->body);
+        self::assertStringNotContainsString('alzproducts.co.uk/contact', $command->htmlBody);
     }
 
     #[Test]
@@ -411,8 +411,8 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        self::assertStringNotContainsString('google.com/search', $command->body);
-        self::assertStringNotContainsString('Referrer', $command->body);
+        self::assertStringNotContainsString('google.com/search', $command->htmlBody);
+        self::assertStringNotContainsString('Referrer', $command->htmlBody);
     }
 
     #[Test]
@@ -479,17 +479,17 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         self::assertSame('[My Order - Delivery] Contact Us Form', $command->subject);
         self::assertSame('+44 123 456 7890', $command->phone);
 
-        self::assertStringContainsString('<strong>Name:</strong> Test Customer', $command->body);
-        self::assertStringContainsString('<strong>Email:</strong> test@example.com', $command->body);
-        self::assertStringContainsString('<strong>Phone:</strong> +44 123 456 7890', $command->body);
+        self::assertStringContainsString('<strong>Name:</strong> Test Customer', $command->htmlBody);
+        self::assertStringContainsString('<strong>Email:</strong> test@example.com', $command->htmlBody);
+        self::assertStringContainsString('<strong>Phone:</strong> +44 123 456 7890', $command->htmlBody);
 
-        self::assertStringContainsString('Where is my delivery?', $command->body);
-        self::assertStringContainsString('<strong>Product:</strong> <a href="https://example.com/product/full-test">Complete Test Product</a> - FULL-TEST', $command->body);
-        self::assertStringContainsString('<strong>Price (excl VAT):</strong> 99.99', $command->body);
-        self::assertStringContainsString('<strong>Quantity:</strong> 3', $command->body);
-        self::assertStringContainsString('<strong>Customer Type:</strong> Care Home', $command->body);
-        self::assertStringContainsString('<strong>Order Number:</strong> ORD-999', $command->body);
-        self::assertStringContainsString('<strong>Delivery Postcode:</strong> AB1 2CD', $command->body);
+        self::assertStringContainsString('Where is my delivery?', $command->htmlBody);
+        self::assertStringContainsString('<strong>Product:</strong> <a href="https://example.com/product/full-test">Complete Test Product</a> - FULL-TEST', $command->htmlBody);
+        self::assertStringContainsString('<strong>Price (excl VAT):</strong> 99.99', $command->htmlBody);
+        self::assertStringContainsString('<strong>Quantity:</strong> 3', $command->htmlBody);
+        self::assertStringContainsString('<strong>Customer Type:</strong> Care Home', $command->htmlBody);
+        self::assertStringContainsString('<strong>Order Number:</strong> ORD-999', $command->htmlBody);
+        self::assertStringContainsString('<strong>Delivery Postcode:</strong> AB1 2CD', $command->htmlBody);
 
         $tagNames = \array_map(static fn($tag) => $tag->name, $command->tags);
         self::assertSame(['web-form', 'order-delivery'], $tagNames);

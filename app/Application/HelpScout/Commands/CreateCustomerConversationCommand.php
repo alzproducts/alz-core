@@ -24,7 +24,7 @@ final readonly class CreateCustomerConversationCommand
         ?string $email,
         string $name,
         string $subject,
-        public string $body,
+        public string $htmlBody,
         public Mailbox $mailbox,
         public ConversationType $type,
         public ConversationStatus $status,

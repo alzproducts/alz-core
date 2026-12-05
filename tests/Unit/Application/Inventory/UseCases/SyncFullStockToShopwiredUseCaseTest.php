@@ -70,7 +70,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
                 new ItemStockLevel(Sku::fromTrusted('SKU-B'), 20),
             ]);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->once()
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),
@@ -103,7 +103,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10),
             ]);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10),
             ]);
@@ -126,7 +126,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
                 new ItemStockLevel(Sku::fromTrusted('LINNWORKS-ONLY'), 10),
             ]);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->andReturn([]);
 
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
@@ -149,7 +149,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
         $this->linnworksClient->shouldReceive('getAllStockLevels')
             ->andReturn($linnworksStock);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->andReturn($localStock);
 
         $this->shopwiredClient->shouldReceive('updateStockQuantity')
@@ -171,7 +171,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
                 new ItemStockLevel(Sku::fromTrusted('SKU-B'), 20),
             ]);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),
                 new ItemStockLevel(Sku::fromTrusted('SKU-B'), 15),
@@ -201,7 +201,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10),
             ]);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),
             ]);

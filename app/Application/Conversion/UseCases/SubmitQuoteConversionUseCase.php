@@ -9,7 +9,6 @@ use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInter
 use App\Application\Contracts\Conversion\ConversionDispatcherInterface;
 use App\Application\Conversion\Commands\QuoteConversionCommand;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Application\Conversion\QuoteConversionDetailsDTO;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
@@ -22,7 +21,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\Uuid;
-use DateMalformedStringException;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
@@ -44,7 +42,7 @@ final readonly class SubmitQuoteConversionUseCase
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
      */
-    public function execute(string $submissionId, float $value, string $convertedAt): void
+    public function execute(string $submissionId, Money $value, DateTimeImmutable $convertedAt): void
     {
         $this->logSubmitting($submissionId, $value, $convertedAt);
 
@@ -57,18 +55,17 @@ final readonly class SubmitQuoteConversionUseCase
 
         $this->ensureLeadCompleted($submissionId);
 
-        $details = new QuoteConversionDetailsDTO($value, $convertedAt);
         foreach ($platforms as $platform) {
-            $this->dispatchForPlatform($submissionId, $details, $platform);
+            $this->dispatchForPlatform($submissionId, $value, $convertedAt, $platform);
         }
     }
 
-    private function logSubmitting(string $submissionId, float $value, string $convertedAt): void
+    private function logSubmitting(string $submissionId, Money $value, DateTimeImmutable $convertedAt): void
     {
         $this->logger->info('Submitting quote conversion', [
             'submission_id' => $submissionId,
-            'value' => $value,
-            'converted_at' => $convertedAt,
+            'value' => $value->toNet(),
+            'converted_at' => $convertedAt->format(DateTimeImmutable::ATOM),
         ]);
     }
 
@@ -76,13 +73,9 @@ final readonly class SubmitQuoteConversionUseCase
      * @throws DuplicateRecordException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
-     * @throws MalformedStoredDataException
      */
-    private function dispatchForPlatform(string $submissionId, QuoteConversionDetailsDTO $details, AdPlatform $platform): void
+    private function dispatchForPlatform(string $submissionId, Money $value, DateTimeImmutable $convertedAt, AdPlatform $platform): void
     {
-        $value = Money::exclusive($details->value);
-        $convertedAt = self::parseConvertedAt($details->convertedAt);
-
         $actionId = $this->actionRepository->createQuoteAction($submissionId, $platform, $value, $convertedAt);
 
         $this->dispatcher->dispatchQuoteConversion(new QuoteConversionCommand(
@@ -98,22 +91,6 @@ final readonly class SubmitQuoteConversionUseCase
             'action_id' => $actionId,
             'platform' => $platform->value,
         ]);
-    }
-
-    /**
-     * @throws MalformedStoredDataException
-     */
-    private static function parseConvertedAt(string $convertedAt): DateTimeImmutable
-    {
-        try {
-            return new DateTimeImmutable($convertedAt);
-        } catch (DateMalformedStringException $e) {
-            throw new MalformedStoredDataException(
-                'ConversionRequest',
-                'converted_at must be a parseable date string',
-                previous: $e,
-            );
-        }
     }
 
     /**

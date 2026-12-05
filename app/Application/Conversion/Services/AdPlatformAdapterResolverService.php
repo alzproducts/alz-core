@@ -25,7 +25,7 @@ final readonly class AdPlatformAdapterResolverService
         $eligible = [];
 
         foreach ($this->adapters as $adapter) {
-            if ($adapter->supports($type) && $adapter->extractClickId($attribution) !== null) {
+            if ($adapter->supports($type) && $adapter->extractUnvalidatedClickId($attribution) !== null) {
                 $eligible[] = $adapter->platform();
             }
         }
@@ -41,7 +41,7 @@ final readonly class AdPlatformAdapterResolverService
         $platforms = [];
 
         foreach ($this->adapters as $adapter) {
-            if ($adapter->extractClickId($attribution) !== null) {
+            if ($adapter->extractUnvalidatedClickId($attribution) !== null) {
                 $platforms[] = $adapter->platform();
             }
         }

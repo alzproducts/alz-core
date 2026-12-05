@@ -170,17 +170,16 @@ final readonly class CostPriceBySupplierTransformer
 
     /**
      * @param list<UpdateCostPriceCommand> $commands
-     * @param array<string, StockItemSupplierStat> $matchedStatBySku
      *
      * @return list<CostPriceChangeCommand>
      */
-    public static function buildChangeRecords(array $commands, array $matchedStatBySku, CostPriceUpdateResult $result): array
+    public static function buildChangeRecords(array $commands, LinnworksCostPriceWriteDTO $linnworksWrite): array
     {
-        $failedSkus = self::buildFailedSkuLookup($result);
+        $failedSkus = self::buildFailedSkuLookup($linnworksWrite->result);
         $changes = [];
         foreach (self::lastCommandPerSku($commands, $failedSkus) as $sku => $command) {
-            $stat = $matchedStatBySku[$sku] ?? null;
-            if ($stat === null || $stat->purchasePrice->toNet() === $command->costPrice->toNet()) {
+            $stat = $linnworksWrite->previousStatBySku[$sku] ?? null;
+            if ($stat === null || $stat->purchasePrice->roundedNetEquals($command->costPrice)) {
                 continue;
             }
             $changes[] = new CostPriceChangeCommand(

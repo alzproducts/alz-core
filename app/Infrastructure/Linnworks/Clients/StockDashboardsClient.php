@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Infrastructure\Linnworks\Clients;
 
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
-use App\Application\Inventory\DTOs\StockLevelDeltaDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
+use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemFlagsDTO;
-use App\Application\Linnworks\DTOs\ModifiedStockItemDTO;
+use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -50,34 +50,30 @@ final readonly class StockDashboardsClient implements StockDashboardsClientInter
     /**
      * {@inheritDoc}
      *
-     * @return list<StockLevelDeltaDTO>
-     *
      * @throws InvalidApiResponseException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    public function getStockLevelsSince(DateTimeImmutable $since): array
+    public function getStockLevelsSince(DateTimeImmutable $since): StockLevelDeltaBatchDTO
     {
-        /** @var list<StockLevelDeltaDTO> */
+        /** @var StockLevelDeltaBatchDTO */
         return $this->dashboardsClient->execute(new DeltaStockLevelQuery($since));
     }
 
     /**
      * {@inheritDoc}
      *
-     * @return list<ModifiedStockItemDTO>
-     *
      * @throws InvalidApiResponseException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    public function getModifiedStockItemIdsSince(DateTimeImmutable $since): array
+    public function getModifiedStockItemIdsSince(DateTimeImmutable $since): ModifiedStockItemsPageDTO
     {
-        /** @var list<ModifiedStockItemDTO> */
+        /** @var ModifiedStockItemsPageDTO */
         return $this->dashboardsClient->execute(new ModifiedStockItemQuery($since));
     }
 

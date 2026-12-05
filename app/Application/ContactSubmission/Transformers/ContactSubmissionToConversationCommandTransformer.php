@@ -22,7 +22,7 @@ final readonly class ContactSubmissionToConversationCommandTransformer
             email: $submission->form->email,
             name: $submission->form->name,
             subject: $submission->helpScoutSubject(),
-            body: $this->buildBody($submission),
+            htmlBody: $this->buildBody($submission),
             mailbox: Mailbox::Support,
             type: ConversationType::Email,
             status: ConversationStatus::Active,

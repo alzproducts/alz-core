@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Linnworks\Queries;
 
 use App\Application\Linnworks\DTOs\ModifiedStockItemDTO;
+use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Linnworks\Responses\SqlQueryResponse;
 use App\Infrastructure\Linnworks\Support\SqlQueryBuilder;
@@ -35,7 +36,7 @@ final class ModifiedStockItemRow extends Data
 }
 
 /**
- * @extends AbstractLinnworksQuery<list<ModifiedStockItemDTO>>
+ * @extends AbstractLinnworksQuery<ModifiedStockItemsPageDTO>
  */
 final readonly class ModifiedStockItemQuery extends AbstractLinnworksQuery
 {
@@ -48,23 +49,23 @@ final readonly class ModifiedStockItemQuery extends AbstractLinnworksQuery
     protected function buildQueryBody(): string
     {
         $escapedDate = SqlQueryBuilder::escapeString($this->since->format('Y-m-d H:i:s.v'));
+        $limit = self::LIMIT;
 
         return <<<SQL
-            SELECT TOP 500 pkStockItemID, CAST(ModifiedDate AS DATETIME2(0)) AS 'ModifiedDate'
+            SELECT TOP {$limit} pkStockItemID, CAST(ModifiedDate AS DATETIME2(0)) AS 'ModifiedDate'
             FROM [StockItem]
             WHERE CAST(ModifiedDate AS DATETIME2(0)) > {$escapedDate}
             ORDER BY ModifiedDate ASC
             SQL;
     }
 
-    /**
-     * @return list<ModifiedStockItemDTO>
-     */
-    public function mapResponse(SqlQueryResponse $response): array
+    public function mapResponse(SqlQueryResponse $response): ModifiedStockItemsPageDTO
     {
-        return \array_map(
+        $items = \array_map(
             static fn(array $row): ModifiedStockItemDTO => ModifiedStockItemRow::from($row)->toDomain(),
             $response->results,
         );
+
+        return new ModifiedStockItemsPageDTO($items, truncated: \count($items) >= self::LIMIT);
     }
 }

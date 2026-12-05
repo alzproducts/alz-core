@@ -40,7 +40,7 @@ interface CallTrackingVisitRepositoryInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException
      */
-    public function findRecentByClickId(string $clickId, DateTimeImmutable $after): ?CallTrackingVisit;
+    public function findRecentByClickIdForUpdate(string $clickId, DateTimeImmutable $after): ?CallTrackingVisit;
 
     /**
      * @throws RecordNotFoundException

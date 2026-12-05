@@ -71,7 +71,7 @@ final class SyncCategoryUseCaseTest extends TestCase
             ->once()
             ->with($category, $presentEmbeds);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once()
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 42), WebhookTopic::CategoryUpdated, 1, $eventTime);
 
@@ -108,7 +108,7 @@ final class SyncCategoryUseCaseTest extends TestCase
             ->once()
             ->with($category, []);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once();
 
         $this->dispatcher->shouldReceive('dispatchCategorySync')
@@ -136,7 +136,7 @@ final class SyncCategoryUseCaseTest extends TestCase
 
         $this->idempotency->shouldNotReceive('isSuperseded');
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchCategorySync');
 
         $this->logger->shouldReceive('info')
@@ -164,7 +164,7 @@ final class SyncCategoryUseCaseTest extends TestCase
             ->andReturnTrue();
 
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchCategorySync');
 
         $this->logger->shouldReceive('info')

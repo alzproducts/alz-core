@@ -41,13 +41,13 @@ final readonly class BenchWriteLoad
     public static function writers(float $onceDelaySeconds): array
     {
         return [
-            new BenchWriter(BenchWriteKind::ProductWebhookUpsert, 2.0, 1.0),
-            new BenchWriter(BenchWriteKind::StockMirror, 30.0, 5.0),
-            new BenchWriter(BenchWriteKind::CostPriceUpdate, 60.0, 10.0),
-            new BenchWriter(BenchWriteKind::SupplierSync, 60.0, 40.0),
-            new BenchWriter(BenchWriteKind::CategoryWebhook, 300.0, 15.0),
-            new BenchWriter(BenchWriteKind::DailySyncVariationReplace, null, $onceDelaySeconds),
-            new BenchWriter(BenchWriteKind::PopularitySnapshot, null, $onceDelaySeconds + 30.0),
+            BenchWriter::every(BenchWriteKind::ProductWebhookUpsert, 2.0, 1.0),
+            BenchWriter::every(BenchWriteKind::StockMirror, 30.0, 5.0),
+            BenchWriter::every(BenchWriteKind::CostPriceUpdate, 60.0, 10.0),
+            BenchWriter::every(BenchWriteKind::SupplierSync, 60.0, 40.0),
+            BenchWriter::every(BenchWriteKind::CategoryWebhook, 300.0, 15.0),
+            BenchWriter::once(BenchWriteKind::DailySyncVariationReplace, $onceDelaySeconds),
+            BenchWriter::once(BenchWriteKind::PopularitySnapshot, $onceDelaySeconds + 30.0),
         ];
     }
 

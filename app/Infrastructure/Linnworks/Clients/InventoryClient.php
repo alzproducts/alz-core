@@ -28,6 +28,8 @@ final readonly class InventoryClient implements InventoryClientInterface
 {
     use LinnworksResponseParserTrait;
 
+    public const int STOCK_ITEM_BATCH_SIZE = 200;
+
     /**
      * @var list<string>
      */
@@ -154,11 +156,10 @@ final readonly class InventoryClient implements InventoryClientInterface
      */
     public function iterateStockItemBatches(): Generator
     {
-        $batchSize = 200;
         $pageNumber = 1;
 
         do {
-            $batch = $this->fetchStockItemsFullPage($pageNumber, $batchSize);
+            $batch = $this->fetchStockItemsFullPage($pageNumber, self::STOCK_ITEM_BATCH_SIZE);
             $batchCount = \count($batch);
 
             if ($batchCount > 0) {
@@ -166,7 +167,7 @@ final readonly class InventoryClient implements InventoryClientInterface
             }
 
             $pageNumber++;
-        } while ($batchCount === $batchSize);
+        } while ($batchCount === self::STOCK_ITEM_BATCH_SIZE);
     }
 
     /**

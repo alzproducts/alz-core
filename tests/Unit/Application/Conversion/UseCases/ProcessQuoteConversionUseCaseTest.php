@@ -14,6 +14,7 @@ use App\Application\Conversion\QuoteConversionDetailsDTO;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
 use App\Application\Conversion\UseCases\HandleQuoteConversionFailureUseCase;
 use App\Application\Conversion\UseCases\ProcessQuoteConversionUseCase;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Enums\ContactReason;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
@@ -72,7 +73,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
 
         $this->googleAdapter = Mockery::mock(AdPlatformConversionAdapterInterface::class);
         $this->googleAdapter->allows('platform')->andReturn(AdPlatform::Google);
-        $this->googleAdapter->allows('extractClickId')->andReturn(self::GCLID);
+        $this->googleAdapter->allows('extractUnvalidatedClickId')->andReturn(self::GCLID);
 
         $this->useCase = new ProcessQuoteConversionUseCase(
             $this->submissionRepository,
@@ -115,7 +116,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
         $this->expectClaim(attempts: 6);
         $this->actionRepository->expects('failClaim')
             ->with(self::ACTION_ID, self::CLAIM_TOKEN, 'Attempt limit exceeded')
-            ->andReturnTrue();
+            ->andReturn(ClaimedWrite::Written);
         $this->googleAdapter->shouldNotReceive('upload');
 
         $this->execute();
@@ -135,7 +136,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
                 $capturedDto = $dto;
             });
 
-        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, 'uploaded')->andReturnTrue();
+        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, null)->andReturn(ClaimedWrite::Written);
 
         $this->execute();
 
@@ -153,7 +154,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
         $this->expectSubmission();
         $this->googleAdapter->expects('upload')->andThrow(new ExternalServiceUnavailableException('Google Ads'));
 
-        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::CLAIM_TOKEN, 60)->andReturnTrue();
+        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::CLAIM_TOKEN, 60)->andReturn(ClaimedWrite::Written);
         $this->actionRepository->shouldNotReceive('failClaim');
 
         try {
@@ -173,7 +174,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
 
         $this->actionRepository->expects('failClaim')
             ->with(self::ACTION_ID, self::CLAIM_TOKEN, 'Retries exhausted: External service unavailable')
-            ->andReturnTrue();
+            ->andReturn(ClaimedWrite::Written);
         $this->actionRepository->shouldNotReceive('returnToPending');
 
         $this->execute();
@@ -189,7 +190,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
 
         $this->actionRepository->expects('failClaim')
             ->with(self::ACTION_ID, self::CLAIM_TOKEN, $rejection->getMessage())
-            ->andReturnTrue();
+            ->andReturn(ClaimedWrite::Written);
 
         $this->expectExceptionObject($rejection);
 
@@ -203,7 +204,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
         $this->expectSubmission();
         $this->googleAdapter->shouldNotReceive('upload');
 
-        $this->actionRepository->expects('failClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, Mockery::type('string'))->andReturnTrue();
+        $this->actionRepository->expects('failClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, Mockery::type('string'))->andReturn(ClaimedWrite::Written);
 
         $this->expectException(MalformedStoredDataException::class);
 
@@ -221,7 +222,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
         $this->expectClaim(attempts: 1);
         $this->expectSubmission();
         $this->googleAdapter->expects('upload');
-        $this->actionRepository->expects('completeClaim')->andReturnFalse();
+        $this->actionRepository->expects('completeClaim')->andReturn(ClaimedWrite::ClaimLost);
         $this->logger->expects('warning')->with(Mockery::pattern('/claim lost/'), [
             'submission_id' => self::SUBMISSION_ID,
             'action_id' => self::ACTION_ID,

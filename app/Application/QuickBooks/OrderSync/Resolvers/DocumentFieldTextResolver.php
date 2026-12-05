@@ -15,8 +15,9 @@ final class DocumentFieldTextResolver
         return 'A' . $orderReference;
     }
 
-    public static function removeInvalidChars(string $value): string
+    public static function removeFirstColonAndFirstSemicolon(string $value): string
     {
+        // intentional: Zap parity; the Zap's single string replace drops only the first of each.
         return self::removeFirst(self::removeFirst($value, ':'), ';');
     }
 
@@ -33,7 +34,7 @@ final class DocumentFieldTextResolver
 
     public static function shipVia(string $shippingMethod): string
     {
-        $cleaned = self::removeInvalidChars($shippingMethod);
+        $cleaned = self::removeFirstColonAndFirstSemicolon($shippingMethod);
         $parenthesis = \mb_strpos($cleaned, '(');
         $method = $parenthesis === false ? $cleaned : \mb_substr($cleaned, 0, $parenthesis);
 

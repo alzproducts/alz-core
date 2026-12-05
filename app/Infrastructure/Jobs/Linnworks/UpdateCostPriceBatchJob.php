@@ -69,7 +69,7 @@ final class UpdateCostPriceBatchJob extends AbstractJob
             return;
         }
 
-        if ($result->wholeBatchWriteFailed) {
+        if ($result->isRetryableLinnworksOutage()) {
             throw new ExternalServiceUnavailableException('Linnworks');
         }
     }

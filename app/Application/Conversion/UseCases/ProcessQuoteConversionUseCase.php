@@ -11,6 +11,7 @@ use App\Application\Conversion\Enums\AdPlatform;
 use App\Application\Conversion\QuoteConversionDetailsDTO;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
 use App\Application\Conversion\Transformers\ConversionUploadTransformer;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
 use App\Domain\ContactSubmission\ValueObjects\ActionAttempts;
@@ -33,8 +34,6 @@ use Psr\Log\LoggerInterface;
 
 final readonly class ProcessQuoteConversionUseCase
 {
-    private const string COMPLETION_RECEIPT = 'uploaded';
-
     public function __construct(
         private ContactSubmissionRepositoryInterface $submissionRepository,
         private ContactSubmissionActionRepositoryInterface $actionRepository,
@@ -77,8 +76,8 @@ final readonly class ProcessQuoteConversionUseCase
         $this->logger->info('Processing quote conversion', [
             'submission_id' => $submissionId,
             'action_id' => $actionId,
-            'value' => $details->value,
-            'converted_at' => $details->convertedAt,
+            'value' => $details->valueGbpExVat,
+            'converted_at' => $details->rawConvertedAt,
             'platform' => $platform->value,
         ]);
     }
@@ -148,7 +147,7 @@ final readonly class ProcessQuoteConversionUseCase
 
         $adapter->upload(
             ConversionType::QuoteIssued,
-            ConversionUploadTransformer::forQuote($adapter->extractClickId($submission->attribution), $submission, $details),
+            ConversionUploadTransformer::forQuote($adapter->extractUnvalidatedClickId($submission->attribution), $submission, $details),
         );
     }
 
@@ -172,7 +171,7 @@ final readonly class ProcessQuoteConversionUseCase
             return;
         }
 
-        if ($this->failureHandler->execute($submissionId, $actionId, $claim->token, $e->getMessage())) {
+        if ($this->failureHandler->execute($submissionId, $actionId, $claim->token, $e->getMessage()) === ClaimedWrite::Written) {
             throw $e;
         }
     }
@@ -193,7 +192,7 @@ final readonly class ProcessQuoteConversionUseCase
         }
 
         $delay = $attempts->retryDelay($e->retryAfter);
-        if (! $this->actionRepository->returnToPending($actionId, $claim->token, $delay)) {
+        if ($this->actionRepository->returnToPending($actionId, $claim->token, $delay) === ClaimedWrite::ClaimLost) {
             $this->logClaimLost($submissionId, $actionId);
 
             return;
@@ -209,7 +208,7 @@ final readonly class ProcessQuoteConversionUseCase
      */
     private function complete(string $submissionId, string $actionId, AdPlatform $platform, string $claimToken): void
     {
-        if (! $this->actionRepository->completeClaim($actionId, $claimToken, self::COMPLETION_RECEIPT)) {
+        if ($this->actionRepository->completeClaim($actionId, $claimToken, null) === ClaimedWrite::ClaimLost) {
             $this->logClaimLost($submissionId, $actionId);
 
             return;

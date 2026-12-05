@@ -9,7 +9,7 @@ use RuntimeException;
 
 final class CatalogueRowsSnapshot
 {
-    private const array TABLES = [
+    private const array TABLES_PARENTS_BEFORE_CHILDREN = [
         'linnworks.stock_items',
         'linnworks.stock_item_extended_properties',
         'linnworks.stock_item_suppliers',
@@ -32,7 +32,7 @@ final class CatalogueRowsSnapshot
     {
         $this->rows = [];
 
-        foreach (self::TABLES as $table) {
+        foreach (self::TABLES_PARENTS_BEFORE_CHILDREN as $table) {
             $value = $this->database->query(
                 fn(): mixed => $this->database->connection()->scalar("SELECT COALESCE(jsonb_agg(t), '[]'::jsonb)::text FROM {$table} AS t"),
             );

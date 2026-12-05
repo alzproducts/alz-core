@@ -10,6 +10,7 @@ use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Contracts\LockManagerInterface;
 use App\Application\Contracts\Shopwired\StockClientInterface;
 use App\Application\Enums\SyncCursorType;
+use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
 use App\Application\Inventory\DTOs\StockLevelDeltaDTO;
 use App\Application\Inventory\Enums\LockName;
 use App\Application\Inventory\UseCases\SyncDeltaStockToShopwiredUseCase;
@@ -81,11 +82,11 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
 
         $this->linnworksClient->shouldReceive('getStockLevelsSince')
             ->once()
-            ->andReturn([
+            ->andReturn(new StockLevelDeltaBatchDTO([
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 10, $deltaDate),
-            ]);
+            ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->once()
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),
@@ -119,7 +120,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
 
         $this->linnworksClient->shouldReceive('getStockLevelsSince')
             ->once()
-            ->andReturn([]);
+            ->andReturn(new StockLevelDeltaBatchDTO([]));
 
         $this->lockManager->shouldNotReceive('withLock');
         $this->lockManager = Mockery::mock(LockManagerInterface::class);
@@ -148,11 +149,11 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ->andReturn(new DateTimeImmutable('2026-03-12 10:00:00'));
 
         $this->linnworksClient->shouldReceive('getStockLevelsSince')
-            ->andReturn([
+            ->andReturn(new StockLevelDeltaBatchDTO([
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 10, $deltaDate),
-            ]);
+            ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10),
             ]);
@@ -180,7 +181,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
 
                 return $diff >= 86_300 && $diff <= 86_500;
             })
-            ->andReturn([]);
+            ->andReturn(new StockLevelDeltaBatchDTO([]));
 
         $this->useCase->execute();
     }
@@ -200,7 +201,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
 
                 return $diff >= 3_500 && $diff <= 3_700;
             })
-            ->andReturn([]);
+            ->andReturn(new StockLevelDeltaBatchDTO([]));
 
         $this->logger->shouldReceive('info')
             ->once()
@@ -220,7 +221,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
         $this->linnworksClient->shouldReceive('getStockLevelsSince')
             ->once()
             ->with($recentCursor)
-            ->andReturn([]);
+            ->andReturn(new StockLevelDeltaBatchDTO([]));
 
         $this->useCase->execute();
     }
@@ -235,17 +236,49 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
         $newerDate = new DateTimeImmutable('2026-03-12 10:02:00');
 
         $this->linnworksClient->shouldReceive('getStockLevelsSince')
-            ->andReturn([
+            ->andReturn(new StockLevelDeltaBatchDTO([
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 5, $olderDate),
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 10, $newerDate),
-            ]);
+            ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->once()
             ->withArgs(static fn(array $skus): bool => \count($skus) === 1 && $skus[0]->value === 'SKU-A')
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 3),
             ]);
+
+        $this->shopwiredClient->shouldReceive('updateStockQuantity')
+            ->once()
+            ->withArgs(static fn(array $items): bool => \count($items) === 1 && $items[0]->quantity === 10)
+            ->andReturn(new StockUpdateResult(pushed: [new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10)]));
+
+        $this->stockRepository->shouldReceive('updateStockLevels')->once();
+
+        $this->cursorRepository->shouldReceive('updateLastSyncDate')
+            ->once()
+            ->with(SyncCursorType::LinnworksStockDelta, $newerDate);
+
+        $this->useCase->execute();
+    }
+
+    #[Test]
+    public function it_keeps_newest_entry_and_cursor_when_rows_arrive_out_of_order(): void
+    {
+        $this->cursorRepository->shouldReceive('getLastSyncDate')
+            ->andReturn(new DateTimeImmutable('2026-03-12 10:00:00'));
+
+        $olderDate = new DateTimeImmutable('2026-03-12 10:01:00');
+        $newerDate = new DateTimeImmutable('2026-03-12 10:02:00');
+
+        $this->linnworksClient->shouldReceive('getStockLevelsSince')
+            ->andReturn(new StockLevelDeltaBatchDTO([
+                new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 10, $newerDate),
+                new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 5, $olderDate),
+            ]));
+
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
+            ->andReturn([new ItemStockLevel(Sku::fromTrusted('SKU-A'), 3)]);
 
         $this->shopwiredClient->shouldReceive('updateStockQuantity')
             ->once()
@@ -270,11 +303,11 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ->andReturn(new DateTimeImmutable('2026-03-12 10:00:00'));
 
         $this->linnworksClient->shouldReceive('getStockLevelsSince')
-            ->andReturn([
+            ->andReturn(new StockLevelDeltaBatchDTO([
                 new StockLevelDeltaDTO(Sku::fromTrusted('NEW-SKU'), 10, $deltaDate),
-            ]);
+            ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->andReturn([]);
 
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
@@ -295,12 +328,12 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ->andReturn(new DateTimeImmutable('2026-03-12 10:00:00'));
 
         $this->linnworksClient->shouldReceive('getStockLevelsSince')
-            ->andReturn([
+            ->andReturn(new StockLevelDeltaBatchDTO([
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 10, $deltaDate),
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-B'), 20, $deltaDate),
-            ]);
+            ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),
                 new ItemStockLevel(Sku::fromTrusted('SKU-B'), 15),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Fixtures\QuickBooks;
 
 use App\Application\Contracts\QuickBooks\OrderSyncRepositoryInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimRulesDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncFailureDTO;
@@ -49,7 +50,7 @@ final class InterceptedOrderSyncRepository implements OrderSyncRepositoryInterfa
     }
 
     #[Override]
-    public function recordSynced(string $orderSyncId, string $claimToken, OrderSyncPostedDTO $posted): bool
+    public function recordSynced(string $orderSyncId, string $claimToken, OrderSyncPostedDTO $posted): ClaimedWrite
     {
         if ($this->beforeSynced !== null) {
             ($this->beforeSynced)($posted);
@@ -59,7 +60,7 @@ final class InterceptedOrderSyncRepository implements OrderSyncRepositoryInterfa
     }
 
     #[Override]
-    public function recordFailed(string $orderSyncId, string $claimToken, OrderSyncFailureDTO $failure): bool
+    public function recordFailed(string $orderSyncId, string $claimToken, OrderSyncFailureDTO $failure): ClaimedWrite
     {
         if ($this->beforeFailed !== null) {
             ($this->beforeFailed)($failure);
@@ -69,7 +70,7 @@ final class InterceptedOrderSyncRepository implements OrderSyncRepositoryInterfa
     }
 
     #[Override]
-    public function release(string $orderSyncId, string $claimToken): bool
+    public function release(string $orderSyncId, string $claimToken): ClaimedWrite
     {
         if ($this->beforeRelease !== null) {
             ($this->beforeRelease)();

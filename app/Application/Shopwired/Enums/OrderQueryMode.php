@@ -6,6 +6,6 @@ namespace App\Application\Shopwired\Enums;
 
 enum OrderQueryMode
 {
-    case Filtered;
+    case WithoutTestOrdersOrDuplicateReferences;
     case Raw;
 }

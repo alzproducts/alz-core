@@ -154,7 +154,7 @@ final class UpdateCostPriceUseCaseTest extends TestCase
         self::assertSame(2, $result->total);
         self::assertSame(2, $result->succeeded);
         self::assertSame([], $result->failures);
-        self::assertFalse($result->wholeBatchWriteFailed);
+        self::assertFalse($result->isRetryableLinnworksOutage());
     }
 
     #[Test]
@@ -288,6 +288,11 @@ final class UpdateCostPriceUseCaseTest extends TestCase
             ->with(Mockery::on(static fn(Guid $id): bool => $id->value === $stockId1))
             ->once();
 
+        $this->changeLogRepository
+            ->shouldReceive('record')
+            ->once()
+            ->with(Mockery::on(static fn(array $changes): bool => \count($changes) === 1 && $changes[0]->sku->value === 'SKU-001'));
+
         $result = $this->useCase->execute('AcmeCo', $commands);
 
         self::assertSame(1, $result->total);
@@ -296,7 +301,7 @@ final class UpdateCostPriceUseCaseTest extends TestCase
         self::assertSame('SKU-001', $result->failures[0]->sku->value);
         self::assertStringContainsString('Local DB update failed', $result->failures[0]->error);
         self::assertNotNull($result->failures[0]->stockItemId);
-        self::assertFalse($result->wholeBatchWriteFailed);
+        self::assertFalse($result->isRetryableLinnworksOutage());
     }
 
     #[Test]
@@ -358,7 +363,7 @@ final class UpdateCostPriceUseCaseTest extends TestCase
         self::assertSame(0, $result->succeeded);
         self::assertCount(2, $result->failures);
         self::assertStringContainsString('Linnworks API error:', $result->failures[0]->error);
-        self::assertTrue($result->wholeBatchWriteFailed);
+        self::assertTrue($result->isRetryableLinnworksOutage());
     }
 
     #[Test]

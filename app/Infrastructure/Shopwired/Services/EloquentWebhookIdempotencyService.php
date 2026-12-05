@@ -45,7 +45,7 @@ final readonly class EloquentWebhookIdempotencyService implements WebhookIdempot
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function record(IntId $subjectId, WebhookTopic $topic, int $webhookId, DateTimeImmutable $eventTime): void
+    public function recordProcessed(IntId $subjectId, WebhookTopic $topic, int $webhookId, DateTimeImmutable $eventTime): void
     {
         try {
             $this->eloquentGateway->upsertOne(

@@ -24,7 +24,7 @@ final class StockMirrorWriter
      */
     public function captureBaseline(): void
     {
-        $this->originalLevels = $this->stock->getAllStockLevels();
+        $this->originalLevels = $this->stock->getAllStockLevelsFlooredAtZero();
         $this->bumped = false;
     }
 

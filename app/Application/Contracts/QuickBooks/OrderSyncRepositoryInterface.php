@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Contracts\QuickBooks;
 
+use App\Application\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimRulesDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncFailureDTO;
@@ -26,19 +27,19 @@ interface OrderSyncRepositoryInterface
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function recordSynced(string $orderSyncId, string $claimToken, OrderSyncPostedDTO $posted): bool;
+    public function recordSynced(string $orderSyncId, string $claimToken, OrderSyncPostedDTO $posted): ClaimedWrite;
 
     /**
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function recordFailed(string $orderSyncId, string $claimToken, OrderSyncFailureDTO $failure): bool;
+    public function recordFailed(string $orderSyncId, string $claimToken, OrderSyncFailureDTO $failure): ClaimedWrite;
 
     /**
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function release(string $orderSyncId, string $claimToken): bool;
+    public function release(string $orderSyncId, string $claimToken): ClaimedWrite;
 }

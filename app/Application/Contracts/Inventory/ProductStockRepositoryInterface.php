@@ -19,7 +19,7 @@ interface ProductStockRepositoryInterface
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    public function getAllStockLevels(): array;
+    public function getAllStockLevelsFlooredAtZero(): array;
 
     /**
      * @param list<Sku> $skus
@@ -30,7 +30,7 @@ interface ProductStockRepositoryInterface
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    public function getStockLevelsBySkus(array $skus): array;
+    public function getStockLevelsFlooredAtZeroBySkus(array $skus): array;
 
     /**
      * @param list<ItemStockLevel> $items

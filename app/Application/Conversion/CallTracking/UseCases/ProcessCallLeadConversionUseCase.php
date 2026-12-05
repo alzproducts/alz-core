@@ -29,8 +29,6 @@ use Psr\Log\LoggerInterface;
 
 final readonly class ProcessCallLeadConversionUseCase
 {
-    private const string COMPLETION_RECEIPT = 'uploaded';
-
     public function __construct(
         private CallTrackingVisitRepositoryInterface $visitRepository,
         private CallTrackingActionRepositoryInterface $actionRepository,
@@ -116,7 +114,7 @@ final readonly class ProcessCallLeadConversionUseCase
     ): void {
         $adapter->upload(ConversionType::LeadReceived, $data);
 
-        $this->actionRepository->markCompleted($actionId, self::COMPLETION_RECEIPT);
+        $this->actionRepository->markCompleted($actionId, null);
 
         $this->logger->info('Call lead conversion uploaded', [
             'visit_id' => $visitId,
@@ -133,7 +131,7 @@ final readonly class ProcessCallLeadConversionUseCase
         CallTrackingVisit $visit,
         PhoneNumberE164 $phone,
     ): ConversionUploadDTO {
-        $clickId = $adapter->extractClickId($visit->attribution);
+        $clickId = $adapter->extractUnvalidatedClickId($visit->attribution);
         if ($clickId === null) {
             throw new InsufficientDataException('CallTrackingVisit', 'a click ID for the ad platform conversion upload');
         }

@@ -9,6 +9,7 @@ use App\Application\Contracts\Linnworks\LinnworksSyncDispatcherInterface;
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Enums\SyncCursorType;
 use App\Application\Linnworks\DTOs\ModifiedStockItemDTO;
+use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Application\Linnworks\UseCases\SyncStockItemWithCursorUseCase;
 use App\Domain\ValueObjects\Guid;
 use DateTimeImmutable;
@@ -18,6 +19,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Tests\TestCase;
 
 #[CoversClass(SyncStockItemWithCursorUseCase::class)]
@@ -61,7 +63,7 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
         $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
             ->once()
-            ->andReturn([]);
+            ->andReturn(new ModifiedStockItemsPageDTO([], truncated: false));
 
         $this->cursorRepository->shouldNotReceive('updateLastSyncDate');
 
@@ -73,15 +75,16 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function it_dispatches_bulk_sync_when_overflow_threshold_reached(): void
+    public function it_dispatches_bulk_sync_when_the_page_is_truncated(): void
     {
         $this->cursorRepository->shouldReceive('getLastSyncDate')
             ->andReturn(new DateTimeImmutable('2026-03-15 10:00:00'));
 
-        $items = $this->createModifiedItems(500);
         $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
             ->once()
-            ->andReturn($items);
+            ->andReturn(new ModifiedStockItemsPageDTO($this->createModifiedItems(3), truncated: true));
+
+        $this->dispatcher->shouldNotReceive('dispatchStockItemSync');
 
         $this->dispatcher->shouldReceive('dispatchFullStockItemsSync')
             ->once();
@@ -96,7 +99,7 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
         $this->logger->shouldReceive('warning')
             ->once()
-            ->withArgs(static fn(string $msg): bool => \str_contains($msg, 'hit threshold'));
+            ->withArgs(static fn(string $msg): bool => \str_contains($msg, 'hit the query limit'));
 
         $this->useCase->execute();
     }
@@ -124,7 +127,7 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
         $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
             ->once()
             ->with($cursor)
-            ->andReturn($items);
+            ->andReturn(new ModifiedStockItemsPageDTO($items, truncated: false));
 
         $this->dispatcher->shouldReceive('dispatchStockItemSync')
             ->twice();
@@ -150,9 +153,9 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
             ->andReturn(new DateTimeImmutable('2026-03-15 10:00:00'));
 
         $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
-            ->andReturn([
+            ->andReturn(new ModifiedStockItemsPageDTO([
                 new ModifiedStockItemDTO(Guid::fromTrusted('00000000-0000-0000-0000-000000000001'), $itemDate),
-            ]);
+            ], truncated: false));
 
         $this->dispatcher->shouldReceive('dispatchStockItemSync')
             ->once();
@@ -160,6 +163,48 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
         $this->cursorRepository->shouldReceive('updateLastSyncDate')
             ->once()
             ->with(SyncCursorType::LinnworksStockItemFull, $itemDate);
+
+        $this->useCase->execute();
+    }
+
+    #[Test]
+    public function it_advances_cursor_to_the_newest_date_whatever_the_row_order(): void
+    {
+        $newestDate = new DateTimeImmutable('2026-03-15 10:09:00');
+
+        $this->cursorRepository->shouldReceive('getLastSyncDate')
+            ->andReturn(new DateTimeImmutable('2026-03-15 10:00:00'));
+
+        $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
+            ->andReturn(new ModifiedStockItemsPageDTO([
+                new ModifiedStockItemDTO(Guid::fromTrusted('00000000-0000-0000-0000-000000000001'), $newestDate),
+                new ModifiedStockItemDTO(Guid::fromTrusted('00000000-0000-0000-0000-000000000002'), new DateTimeImmutable('2026-03-15 10:01:00')),
+            ], truncated: false));
+
+        $this->dispatcher->shouldReceive('dispatchStockItemSync')->twice();
+
+        $this->cursorRepository->shouldReceive('updateLastSyncDate')
+            ->once()
+            ->with(SyncCursorType::LinnworksStockItemFull, $newestDate);
+
+        $this->useCase->execute();
+    }
+
+    #[Test]
+    public function it_advances_cursor_once_jobs_are_dispatched_but_not_when_dispatch_fails(): void
+    {
+        $this->cursorRepository->shouldReceive('getLastSyncDate')
+            ->andReturn(new DateTimeImmutable('2026-03-15 10:00:00'));
+
+        $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
+            ->andReturn(new ModifiedStockItemsPageDTO($this->createModifiedItems(2), truncated: false));
+
+        $this->dispatcher->shouldReceive('dispatchStockItemSync')
+            ->andThrow(new RuntimeException('queue down'));
+
+        $this->cursorRepository->shouldNotReceive('updateLastSyncDate');
+
+        $this->expectException(RuntimeException::class);
 
         $this->useCase->execute();
     }
@@ -177,7 +222,7 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
                 return $diff >= 86_300 && $diff <= 86_500;
             })
-            ->andReturn([]);
+            ->andReturn(new ModifiedStockItemsPageDTO([], truncated: false));
 
         $this->useCase->execute();
     }
@@ -197,7 +242,7 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
                 return $diff >= 172_700 && $diff <= 172_900;
             })
-            ->andReturn([]);
+            ->andReturn(new ModifiedStockItemsPageDTO([], truncated: false));
 
         $this->logger->shouldReceive('warning')
             ->once()
@@ -217,7 +262,7 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
         $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
             ->once()
             ->with($recentCursor)
-            ->andReturn([]);
+            ->andReturn(new ModifiedStockItemsPageDTO([], truncated: false));
 
         $this->useCase->execute();
     }

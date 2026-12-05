@@ -24,7 +24,7 @@ interface AsyncActionRepositoryInterface
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
      */
-    public function markCompleted(string $actionId, string $externalId): void;
+    public function markCompleted(string $actionId, ?string $externalId): void;
 
     /**
      * @throws DatabaseOperationFailedException

@@ -28,7 +28,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    public function getAllStockLevels(): array
+    public function getAllStockLevelsFlooredAtZero(): array
     {
         return $this->gateway->query(static function (): array {
             $sql = <<<'SQL'
@@ -59,7 +59,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    public function getStockLevelsBySkus(array $skus): array
+    public function getStockLevelsFlooredAtZeroBySkus(array $skus): array
     {
         if ($skus === []) {
             return [];

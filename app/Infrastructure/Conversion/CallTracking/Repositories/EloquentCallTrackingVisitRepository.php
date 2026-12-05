@@ -73,7 +73,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
      * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException If stored data bypasses VO guards
      */
-    public function findRecentByClickId(string $clickId, DateTimeImmutable $after): ?CallTrackingVisit
+    public function findRecentByClickIdForUpdate(string $clickId, DateTimeImmutable $after): ?CallTrackingVisit
     {
         /** @var CallTrackingVisit|null */
         return $this->gateway->query(static function () use ($clickId, $after): ?CallTrackingVisit {
