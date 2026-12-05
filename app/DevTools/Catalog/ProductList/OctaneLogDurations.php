@@ -23,9 +23,9 @@ final class OctaneLogDurations
     }
 
     /**
-     * @return array{durations: list<float>, statuses: array<int, int>} Durations in ms and a count per status code
+     * @return array{durations: list<float>, statuses: array<int, int>}
      *
-     * @throws RuntimeException When the log cannot be read
+     * @throws RuntimeException
      */
     public static function between(int $fromOffset, int $toOffset, string $path): array
     {

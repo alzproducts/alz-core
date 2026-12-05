@@ -25,9 +25,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Routes order webhook events to the appropriate use case.
- */
 final readonly class HandleOrderWebhookService
 {
     public function __construct(
@@ -47,7 +44,7 @@ final readonly class HandleOrderWebhookService
      * @throws InvalidApiResponseException
      * @throws InvalidEnumValueException
      * @throws ExternalServiceUnavailableException
-     * @throws RecordNotFoundException When order row not found in database
+     * @throws RecordNotFoundException
      * @throws ResourceNotFoundException
      */
     public function execute(RawWebhookPayloadDTO $payload): void
@@ -109,14 +106,12 @@ final readonly class HandleOrderWebhookService
     }
 
     /**
-     * Handle refund webhooks where subjectId is the refund ID, not the order ID.
-     *
      * @param array<string, mixed> $data
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws RecordNotFoundException When order row not found in database
+     * @throws RecordNotFoundException
      * @throws ResourceNotFoundException
      */
     private function handleRefundCreated(WebhookContextDTO $context, array $data): void

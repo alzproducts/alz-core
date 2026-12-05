@@ -20,19 +20,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Reconcile ShopWired comparePrice from per-SKU RRP data.
- *
- * Business rule:
- * - Every sellable SKU shares the same non-null RRP → push that RRP as comparePrice
- * - Any null or mismatched RRP across sellable SKUs → clear comparePrice (null)
- *
- * ShopWired stores one comparePrice per product; a uniform RRP is the only
- * value that honestly represents every variant the customer can buy.
- *
- * Always sends the computed value to ShopWired — the local compare_price column
- * is stale (updated by product sync, not by our PUT), so no-op detection is unreliable.
- */
 final readonly class ReconcileShopwiredComparePriceUseCase
 {
     public function __construct(
@@ -42,16 +29,16 @@ final readonly class ReconcileShopwiredComparePriceUseCase
     ) {}
 
     /**
-     * @throws ResourceNotFoundException When product not found
-     * @throws ResourceNotAvailableException When ShopWired product not found for update
-     * @throws InvalidApiRequestException When API request invalid
-     * @throws AuthenticationExpiredException When credentials expired
-     * @throws ExternalServiceUnavailableException When API or DB unavailable
-     * @throws DatabaseOperationFailedException When product lookup fails
-     * @throws DuplicateRecordException On constraint violation
-     * @throws RecordNotFoundException When product row not found in database
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws MissingRequiredDataException When custom field definitions empty
+     * @throws ResourceNotFoundException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function execute(IntId $productId): void
     {

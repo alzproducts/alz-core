@@ -19,9 +19,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 
-/**
- * Routes brand webhook events to the appropriate use case.
- */
 final readonly class HandleBrandWebhookService
 {
     public function __construct(

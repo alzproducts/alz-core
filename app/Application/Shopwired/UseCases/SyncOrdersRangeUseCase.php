@@ -15,17 +15,6 @@ use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate order synchronization from ShopWired API to local database (date-range based).
- *
- * Fetches orders from ShopWired API within a date range and persists them
- * locally. Uses continue-on-failure semantics: individual save failures
- * are logged and counted, but processing continues.
- *
- * Typical usage: hourly scheduled job with 2-hour overlap window.
- *
- * @see SyncOrdersUseCase For generator-based full/quick sync (recommended for bulk operations)
- */
 final readonly class SyncOrdersRangeUseCase
 {
     public function __construct(
@@ -35,22 +24,14 @@ final readonly class SyncOrdersRangeUseCase
     ) {}
 
     /**
-     * Synchronize orders from ShopWired API to local database.
-     *
-     * @param DateTimeImmutable $from Start of date range (inclusive)
-     * @param DateTimeImmutable $to End of date range (inclusive)
-     *
-     * @return SyncResult Results with fetched/saved/failed counts
-     *
-     * @throws AuthenticationExpiredException When ShopWired credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ResourceNotAvailableException When requested resource not found (404)
-     * @throws ExternalServiceUnavailableException When ShopWired API unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(DateTimeImmutable $from, DateTimeImmutable $to): SyncResult
     {
-        // Fetch orders from ShopWired API (with full details for persistence)
         $orders = $this->orderClient->listOrdersInRange($from, $to);
 
         if ($orders === []) {
@@ -62,7 +43,6 @@ final readonly class SyncOrdersRangeUseCase
             return SyncResult::empty();
         }
 
-        // Persist to local database (continue on individual failures)
         $saveResult = $this->orderRepository->saveMany($orders);
 
         if ($saveResult->hasFailures()) {

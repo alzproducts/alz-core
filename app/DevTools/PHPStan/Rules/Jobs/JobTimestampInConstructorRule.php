@@ -15,9 +15,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * A queued class must not read the clock in its constructor: the payload is serialised at dispatch, so the
- * time would be the dispatcher's, and under Octane a long-lived worker's.
- *
  * @implements Rule<ClassMethod>
  */
 final class JobTimestampInConstructorRule implements Rule

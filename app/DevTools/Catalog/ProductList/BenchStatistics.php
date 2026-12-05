@@ -17,8 +17,6 @@ final class BenchStatistics
     }
 
     /**
-     * Nearest-rank percentile.
-     *
      * @param list<float> $values
      */
     public static function percentile(array $values, float $percent): float

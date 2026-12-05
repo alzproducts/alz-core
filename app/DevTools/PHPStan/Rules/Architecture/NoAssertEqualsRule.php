@@ -14,14 +14,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Ban assertEquals() — use assertSame() for strict type comparison.
- *
- * assertEquals() uses loose comparison (==), allowing type juggling.
- * assertSame() uses strict comparison (===).
- *
- * Note: tests/ is excluded from PHPStan analysis; NoAssertEqualsTest
- * (tests/Unit/Static) enforces the ban there.
- *
  * @implements Rule<StaticCall>
  */
 final class NoAssertEqualsRule implements Rule
@@ -40,7 +32,6 @@ final class NoAssertEqualsRule implements Rule
             return [];
         }
 
-        // Check method name is assertEquals
         if (! $node->name instanceof Identifier || $node->name->toString() !== 'assertEquals') {
             return [];
         }

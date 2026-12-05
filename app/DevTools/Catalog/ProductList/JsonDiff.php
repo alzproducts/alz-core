@@ -7,7 +7,6 @@ namespace App\DevTools\Catalog\ProductList;
 use stdClass;
 
 /**
- * Field-level differences between two decoded JSON documents, one line per difference, addressed by JSON path.
  * Decoded with objects as stdClass so `{}` and `[]` stay distinct.
  */
 final class JsonDiff

@@ -14,18 +14,6 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate custom field definition synchronization from ShopWired API.
- *
- * Custom field definitions are the schema/metadata describing what custom fields
- * exist for products, categories, customers, etc. This is a small, stable dataset
- * (~100-150 definitions) that changes infrequently.
- *
- * Unlike customer sync, this use case is simple:
- * - No pagination/batching complexity (small dataset)
- * - No trade/non-trade split (single endpoint)
- * - Fetch all → save all → done
- */
 final readonly class SyncCustomFieldsUseCase
 {
     public function __construct(
@@ -35,15 +23,11 @@ final readonly class SyncCustomFieldsUseCase
     ) {}
 
     /**
-     * Synchronize custom field definitions from ShopWired API to local database.
-     *
-     * @return SyncResult Results with fetched/saved/failed counts
-     *
-     * @throws AuthenticationExpiredException When ShopWired credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ResourceNotAvailableException When requested resource not found (404)
-     * @throws ExternalServiceUnavailableException When ShopWired API unavailable
-     * @throws InvalidApiResponseException When API response parsing fails or returns no definitions
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(): SyncResult
     {

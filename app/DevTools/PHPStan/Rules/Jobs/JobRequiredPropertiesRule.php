@@ -13,12 +13,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Jobs must define $tries and $timeout properties.
- *
- * Without explicit $tries, Laravel retries indefinitely on failure.
- * Without explicit $timeout, jobs can hang forever consuming a worker.
- * Both must be set to ensure predictable failure behavior.
- *
  * @implements Rule<InClassNode>
  */
 final class JobRequiredPropertiesRule implements Rule

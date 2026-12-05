@@ -11,9 +11,6 @@ use Illuminate\Process\FakeInvokedProcess;
 use Illuminate\Process\InvokedProcess;
 use RuntimeException;
 
-/**
- * A local Octane (Swoole) server on a free port, its output appended to storage/logs/octane.log, as the stack app's is.
- */
 final class OctaneBenchServer
 {
     private const int READY_TIMEOUT_SECONDS = 90;
@@ -34,9 +31,7 @@ final class OctaneBenchServer
     /**
      * @param array<string, string> $environment
      *
-     * @return int The port the server listens on
-     *
-     * @throws RuntimeException When the server cannot start or does not become ready
+     * @throws RuntimeException
      */
     public function start(array $environment): int
     {

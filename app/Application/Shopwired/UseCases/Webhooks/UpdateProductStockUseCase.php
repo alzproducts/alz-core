@@ -17,12 +17,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `product.stock_changed` webhook events.
- *
- * Applies staleness and idempotency guards, updates stock quantity by SKU,
- * records the webhook event, then queues a full API sync.
- */
 final readonly class UpdateProductStockUseCase
 {
     public function __construct(
@@ -38,7 +32,7 @@ final readonly class UpdateProductStockUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RecordNotFoundException When product row not found in database
+     * @throws RecordNotFoundException
      */
     public function execute(WebhookContextDTO $context, StockChangeDataDTO $data): void
     {

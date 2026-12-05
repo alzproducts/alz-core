@@ -13,11 +13,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * All jobs must implement ShouldQueue.
- *
- * Synchronous jobs (without ShouldQueue) block the request and bypass
- * retry/backoff/timeout infrastructure. All jobs in this project run async.
- *
  * @implements Rule<InClassNode>
  */
 final class JobMustImplementShouldQueueRule implements Rule

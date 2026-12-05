@@ -13,8 +13,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Raw echo/print bypasses Artisan's output (verbosity, --quiet, styling) and the HTTP response pipeline.
- *
  * @implements Rule<Node>
  */
 final class NoEchoRule implements Rule

@@ -13,9 +13,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Domain code is deterministic: it never reads the clock, randomness, the environment, the filesystem or the
- * network. Callers pass those values in.
- *
  * @implements Rule<Expr>
  */
 final readonly class DomainPurityRule implements Rule

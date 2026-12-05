@@ -12,30 +12,14 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Infrastructure @throws must not reference vendor/SDK exceptions.
- *
- * Infrastructure catches SDK exceptions and translates them to Domain exceptions.
- * The @throws docblock should only declare Domain exceptions (or base PHP exceptions
- * for defensive programming errors). Vendor exceptions appearing in @throws indicate
- * the translation layer is missing.
- *
- * Allowed in @throws:
- * - App\Domain\* (domain exceptions)
- * - App\Infrastructure\* (internal infrastructure exceptions)
- * - Base PHP exceptions (RuntimeException, LogicException, etc.)
- * - Throwable
- *
- * Flagged:
- * - Any vendor/SDK exception (e.g. Google\Ads\*, HelpScout\Api\*, etc.)
- *
  * @implements Rule<ClassMethod>
  */
 final class NoSdkExceptionsInThrowsRule implements Rule
 {
-    /** @var array<string, array<string, string>> Per-file use-map cache to avoid duplicate file reads */
+    /** @var array<string, array<string, string>> */
     private static array $useMapCache = [];
 
-    /** @var array<string, true> Base PHP exception classes allowed in @throws */
+    /** @var array<string, true> */
     private const array ALLOWED_PHP_EXCEPTIONS = [
         'Throwable' => true,
         'Exception' => true,
@@ -145,23 +129,18 @@ final class NoSdkExceptionsInThrowsRule implements Rule
 
     private static function isAllowedExceptionClass(string $fqcn): bool
     {
-        // App\Domain\* — domain exceptions
         if (\str_starts_with($fqcn, 'App\\Domain\\')) {
             return true;
         }
 
-        // App\Infrastructure\* — internal infrastructure exceptions
         if (\str_starts_with($fqcn, 'App\\Infrastructure\\')) {
             return true;
         }
 
-        // Base PHP exceptions (no namespace)
         return ! \str_contains($fqcn, '\\') && isset(self::ALLOWED_PHP_EXCEPTIONS[$fqcn]);
     }
 
     /**
-     * Build a map of short class names → FQCNs from use statements in the file.
-     *
      * @return array<string, string>
      */
     private static function buildUseMap(string $filePath): array
@@ -197,8 +176,6 @@ final class NoSdkExceptionsInThrowsRule implements Rule
     }
 
     /**
-     * Resolve a class name from @throws to its FQCN using the file's use map.
-     *
      * @param array<string, string> $useMap
      */
     private static function resolveClassName(string $name, string $namespace, array $useMap): string

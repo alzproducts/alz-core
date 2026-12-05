@@ -14,12 +14,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Validation results must not override orFail().
- *
- * orFail() must come from ThrowsOnValidationFailureTrait — the single source of truth
- * for converting failed validation into exceptions. Locally declaring orFail() would
- * defeat the purpose of centralised exception behaviour.
- *
  * Uses AST inspection (not reflection) because hasNativeMethod('orFail') returns true
  * even when the method comes from a trait. We need to detect only locally declared methods.
  *

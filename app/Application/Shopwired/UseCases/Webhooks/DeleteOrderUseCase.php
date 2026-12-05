@@ -14,14 +14,6 @@ use App\Domain\ValueObjects\IntId;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `order.deleted` webhook events.
- *
- * Hard-deletes the order by external ID. Cascades to child tables
- * (products, discounts, refunds, admin comments) via FK constraints.
- * Idempotent — logs and returns silently if the order no longer exists.
- * No staleness check — delete events are fired once and have no safety net.
- */
 final readonly class DeleteOrderUseCase
 {
     public function __construct(

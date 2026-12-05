@@ -7,15 +7,8 @@ namespace App\DevTools\Catalog\ProductList;
 use App\Infrastructure\Database\DatabaseGateway;
 use RuntimeException;
 
-/**
- * Every row of the tables the bench writers rewrite, held in memory and written back verbatim and in scan order.
- * Saving a product re-inserts its variations with fresh UUIDs and timestamps, and the variation readers have no
- * ORDER BY: their order follows the plan's scan of these heaps (the supplier seq scan included), so the restore must
- * reproduce the physical row order as well as the values.
- */
 final class CatalogueRowsSnapshot
 {
-    /** Parents before children, for the re-inserts */
     private const array TABLES = [
         'linnworks.stock_items',
         'linnworks.stock_item_extended_properties',
@@ -25,7 +18,7 @@ final class CatalogueRowsSnapshot
         'shopwired.product_variations',
     ];
 
-    /** @var array<string, string> Table => its rows as a JSON array, in heap order */
+    /** @var array<string, string> */
     private array $rows = [];
 
     public function __construct(

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Shopwired\BulkSellingPriceUpdate\Results;
 
-/**
- * Summary of a bulk selling-price dispatch: products, SKUs, and queued jobs.
- */
 final readonly class BulkSellingPriceDispatchResult
 {
     /**

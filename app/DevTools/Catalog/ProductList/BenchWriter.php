@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\DevTools\Catalog\ProductList;
 
-/**
- * One background writer's schedule. A null interval runs the write once, after the start delay.
- */
 final readonly class BenchWriter
 {
     public function __construct(

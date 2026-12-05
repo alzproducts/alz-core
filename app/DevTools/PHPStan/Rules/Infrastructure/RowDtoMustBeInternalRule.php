@@ -12,12 +12,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Row DTOs in Query files must be marked @internal.
- *
- * Row classes (e.g. StockItemBySkuRow) are co-located with their Query classes
- * and are internal implementation details. The @internal tag signals this intent
- * and prevents IDE auto-suggestions for external use.
- *
  * @implements Rule<InClassNode>
  */
 final class RowDtoMustBeInternalRule implements Rule

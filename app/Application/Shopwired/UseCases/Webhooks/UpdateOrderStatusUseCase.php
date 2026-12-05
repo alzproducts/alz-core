@@ -18,12 +18,6 @@ use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `order.status_changed` webhook events.
- *
- * Applies staleness and idempotency guards, updates order status fields,
- * records the webhook event, then queues a full API sync.
- */
 final readonly class UpdateOrderStatusUseCase
 {
     public function __construct(

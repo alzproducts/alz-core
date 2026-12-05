@@ -17,15 +17,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Jobs must call $this->onQueue() in the constructor.
- *
- * Without an explicit queue assignment, jobs land on the 'default' queue
- * silently. Each job should declare its queue tier (high/default/low)
- * for proper priority routing via Horizon.
- *
- * Uses InClassNode (not ClassMethod) so that jobs without a constructor
- * are also caught — previously they silently defaulted to 'default'.
- *
  * @implements Rule<InClassNode>
  */
 final class JobMustCallOnQueueRule implements Rule

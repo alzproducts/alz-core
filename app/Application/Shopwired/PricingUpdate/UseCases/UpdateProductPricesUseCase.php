@@ -21,13 +21,6 @@ use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate price updates by splitting commands between selling and retail paths.
- *
- * Commands with price/salePrice → UpdateProductSellingPricesUseCase (batch POST)
- * Commands with rrp → UpdateProductRetailPricesUseCase (DB write + PUT reconciliation)
- * A command can appear in both paths if it sets both selling price and RRP.
- */
 final readonly class UpdateProductPricesUseCase
 {
     public function __construct(
@@ -37,18 +30,16 @@ final readonly class UpdateProductPricesUseCase
     ) {}
 
     /**
-     * @param IntId $productId The product these SKUs belong to
-     * @param list<UpdatePriceCommand> $skuUpdates Price changes (all SKUs must belong to same product)
-     * @param SaleSettings|null $saleSettings Optional sale metadata
+     * @param list<UpdatePriceCommand> $skuUpdates
      *
-     * @throws ResourceNotFoundException When the SKU's product is not found locally
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ExternalServiceUnavailableException When API or DB unavailable
-     * @throws DatabaseOperationFailedException When local product lookup fails
-     * @throws DuplicateRecordException On sale settings DB constraint violation
-     * @throws RecordNotFoundException When product row not found in database
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws ValidationFailedException When any submitted price fails VAT round-trip check
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiResponseException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws ValidationFailedException
      */
     public function execute(
         IntId $productId,
@@ -73,8 +64,6 @@ final readonly class UpdateProductPricesUseCase
     }
 
     /**
-     * Execute retail price update, translating DB failures into a failed result.
-     *
      * @param list<UpdateRetailPriceCommand> $commands
      */
     private function executeRetailPrices(IntId $productId, array $commands): PriceUpdateResult
@@ -100,10 +89,6 @@ final readonly class UpdateProductPricesUseCase
     }
 
     /**
-     * Partition commands into selling price and retail price paths.
-     *
-     * A command can appear in both lists if it has both price/salePrice and rrp.
-     *
      * @param list<UpdatePriceCommand> $commands
      *
      * @return array{list<UpdatePriceCommand>, list<UpdateRetailPriceCommand>}

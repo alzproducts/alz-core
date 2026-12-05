@@ -13,14 +13,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Jobs must define backoff and failed() methods.
- *
- * - backoff (property or method): Controls retry delay strategy. Without it,
- *   Laravel retries immediately, which can overwhelm external APIs.
- * - failed(): Only required when the job has no HandleApiExceptions middleware.
- *   Jobs using middleware get centralised failure logging; failed() is only
- *   needed for side effects (e.g. marking a database record as failed).
- *
  * @implements Rule<InClassNode>
  */
 final class JobRequiredMethodsRule implements Rule

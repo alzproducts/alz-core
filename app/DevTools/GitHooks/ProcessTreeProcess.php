@@ -14,7 +14,7 @@ use Symfony\Component\Process\Process;
 final class ProcessTreeProcess extends Process
 {
     /**
-     * @throws ProcessRuntimeException When the process list cannot be read
+     * @throws ProcessRuntimeException
      */
     public function stop(float $timeout = 10, ?int $signal = null): ?int
     {
@@ -30,7 +30,7 @@ final class ProcessTreeProcess extends Process
      * intentional: not a process group. A terminal Ctrl-C reaches only the foreground group, so the tree would outlive it.
      * Each process is frozen before the next listing, so none can fork, or exit and re-parent its children, unseen.
      *
-     * @throws ProcessRuntimeException When the process list cannot be read
+     * @throws ProcessRuntimeException
      */
     private function killTree(int $rootPid): void
     {
@@ -56,9 +56,9 @@ final class ProcessTreeProcess extends Process
     /**
      * @param list<int> $parents
      *
-     * @return list<int> Children of the given processes that are not among them
+     * @return list<int>
      *
-     * @throws ProcessRuntimeException When the process list cannot be read
+     * @throws ProcessRuntimeException
      */
     private function childrenOf(array $parents): array
     {

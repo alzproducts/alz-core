@@ -16,12 +16,6 @@ use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `order.refund.created` webhook events.
- *
- * Applies staleness guard, inserts refund (idempotent via unique constraint
- * on refund external ID), then queues a full API sync.
- */
 final readonly class CreateOrderRefundUseCase
 {
     public function __construct(
@@ -35,7 +29,7 @@ final readonly class CreateOrderRefundUseCase
      * @throws ResourceNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
-     * @throws RecordNotFoundException When order row not found in database
+     * @throws RecordNotFoundException
      */
     public function execute(DateTimeImmutable $eventTime, int $webhookId, IntId $orderId, OrderRefund $refund): void
     {

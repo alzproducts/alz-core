@@ -12,12 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `brand.deleted` webhook events.
- *
- * Hard-deletes the brand by external ID.
- * Idempotent — logs and returns silently if the brand no longer exists.
- */
 final readonly class DeleteBrandUseCase
 {
     public function __construct(

@@ -19,9 +19,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 
-/**
- * Routes customer webhook events to the appropriate use case.
- */
 final readonly class HandleCustomerWebhookService
 {
     public function __construct(

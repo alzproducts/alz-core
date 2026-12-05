@@ -11,13 +11,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Prune expired webhook idempotency records.
- *
- * Events older than the retention window have zero idempotency value
- * (ShopWired won't re-send webhooks from months ago), so they are pruned
- * to keep the webhook_events table from growing unboundedly.
- */
 final readonly class CleanupWebhookEventsUseCase
 {
     private const int RETENTION_DAYS = 90;

@@ -14,17 +14,12 @@ use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Shopwired\Repositories\EloquentProductRepository;
 use RuntimeException;
 
-/**
- * Captures the other readers of products_view and product_variations_view, each in a deterministic order.
- */
 final readonly class ReaderSnapshotCapture
 {
     private const string OFFERS_SQL = 'SELECT * FROM catalog.products_with_changed_offers_filters ORDER BY product_id, desired_filter_values::text';
 
-    /** Both probes target the first detail product; each runs inside a transaction that is rolled back. */
     private const int PROBE_PRODUCT_ID = 2_010_000_000;
 
-    /** The seed has no credit popularity snapshots; a latest-dated row makes one drift row. */
     private const string CREDIT_PROBE_SQL = <<<'SQL'
         INSERT INTO catalog.credit_product_popularity_snapshots (
             snapshot_date, algorithm_version, parent_external_id, calculated_sort_order, main_qty, main_turnover,
@@ -33,7 +28,6 @@ final readonly class ReaderSnapshotCapture
         ) VALUES ('2099-12-31', 1, ?, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'bench-probe')
         SQL;
 
-    /** The seed's sale filters all agree with sale state; both casings of "On Sale" can never be the desired value. */
     private const string OFFERS_PROBE_SQL = <<<'SQL'
         UPDATE shopwired.products
         SET filters = jsonb_set(COALESCE(filters, '{}'::jsonb), '{14}', '["on sale", "On Sale"]'::jsonb)
@@ -48,7 +42,7 @@ final readonly class ReaderSnapshotCapture
     ) {}
 
     /**
-     * @return array<string, mixed> Reader name => normalized result
+     * @return array<string, mixed>
      *
      * @throws RuntimeException
      */
@@ -64,7 +58,7 @@ final readonly class ReaderSnapshotCapture
     }
 
     /**
-     * @return array<int, mixed> Product id => normalized view
+     * @return array<int, mixed>
      *
      * @throws RuntimeException
      */
@@ -81,9 +75,7 @@ final readonly class ReaderSnapshotCapture
     }
 
     /**
-     * The whole related-products map, a superset of any fixed sample.
-     *
-     * @return array<int, list<int>> Product id => related product ids, in rank order
+     * @return array<int, list<int>>
      *
      * @throws RuntimeException
      */
@@ -99,8 +91,6 @@ final readonly class ReaderSnapshotCapture
     }
 
     /**
-     * The reader's rows with one probe row mutated in, so the capture holds a non-empty result; nothing is committed.
-     *
      * @return list<array<mixed>>
      *
      * @throws RuntimeException

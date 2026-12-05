@@ -13,15 +13,6 @@ use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Template method for webhook sync use cases.
- *
- * Centralises the staleness guard, idempotency guard, persist, record, and
- * dispatch algorithm shared by all ShopWired entity webhook handlers.
- *
- * Children keep their strongly-typed `execute()` as the public API and
- * delegate to `process()`.
- */
 abstract readonly class AbstractSyncEntityWebhookUseCase
 {
     public function __construct(
@@ -31,9 +22,7 @@ abstract readonly class AbstractSyncEntityWebhookUseCase
     ) {}
 
     /**
-     * Template method: staleness → idempotency → save → record → dispatch.
-     *
-     * @param list<string> $presentEmbeds Embed names present in webhook payload
+     * @param list<string> $presentEmbeds
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

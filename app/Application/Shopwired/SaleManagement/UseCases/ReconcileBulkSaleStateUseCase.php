@@ -12,12 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Scan all products for sale state drift and dispatch per-product reconciliation.
- *
- * Used as a scheduled safety net — catches drift missed by the per-update reconciler
- * (e.g., manual changes in ShopWired admin, webhook failures).
- */
 final readonly class ReconcileBulkSaleStateUseCase
 {
     public function __construct(
@@ -28,9 +22,9 @@ final readonly class ReconcileBulkSaleStateUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(): void
     {
