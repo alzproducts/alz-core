@@ -640,7 +640,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      */
     public function hasSaleStateDrift(IntId $productId, int $saleCategoryId): bool
     {
-        return $this->eloquentGateway->query(static fn(): bool => self::buildSaleStateDriftQuery($saleCategoryId)
+        return $this->eloquentGateway->query(static fn(): bool => self::buildSalePriceCategoryMismatchQuery($saleCategoryId)
                 ->where('external_id', $productId->value)
                 ->exists());
     }
@@ -656,16 +656,16 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     {
         return $this->eloquentGateway->query(static function () use ($saleCategoryId): array {
             /** @var list<int> */
-            return self::buildSaleStateDriftQuery($saleCategoryId)
+            return self::buildSalePriceCategoryMismatchQuery($saleCategoryId)
                 ->pluck('external_id')
                 ->all();
         });
     }
 
-    /**
-     * @return Builder<ProductViewModel>
-     */
-    private static function buildSaleStateDriftQuery(int $saleCategoryId): Builder
+    // intentional: custom fields are left out; local JSONB lags ShopWired writes,
+    // so including them re-triggers reconciliation forever.
+    /** @return Builder<ProductViewModel> */
+    private static function buildSalePriceCategoryMismatchQuery(int $saleCategoryId): Builder
     {
         $saleCategoryJson = '[' . $saleCategoryId . ']';
 
