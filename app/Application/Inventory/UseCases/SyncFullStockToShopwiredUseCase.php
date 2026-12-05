@@ -114,7 +114,7 @@ final readonly class SyncFullStockToShopwiredUseCase
      */
     private function syncUnderLock(array $linnworksStock): array
     {
-        $localStock = $this->stockRepository->getAllStockLevels();
+        $localStock = $this->stockRepository->getAllStockLevelsFlooredAtZero();
         $localCount = \count($localStock);
         $toUpdate = self::findDifferences($linnworksStock, $localStock);
 

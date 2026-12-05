@@ -145,7 +145,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      */
     private function syncUnderLock(array $delta, array $skus): array
     {
-        $localStock = $this->stockRepository->getStockLevelsBySkus($skus);
+        $localStock = $this->stockRepository->getStockLevelsFlooredAtZeroBySkus($skus);
         $toUpdate = self::findDifferences($delta, $localStock);
 
         if ($toUpdate === []) {

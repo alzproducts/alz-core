@@ -85,7 +85,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 10, $deltaDate),
             ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->once()
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),
@@ -148,7 +148,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 10, $deltaDate),
             ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10),
             ]);
@@ -236,7 +236,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 10, $newerDate),
             ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->once()
             ->withArgs(static fn(array $skus): bool => \count($skus) === 1 && $skus[0]->value === 'SKU-A')
             ->andReturn([
@@ -272,7 +272,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-A'), 5, $olderDate),
             ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->andReturn([new ItemStockLevel(Sku::fromTrusted('SKU-A'), 3)]);
 
         $this->shopwiredClient->shouldReceive('updateStockQuantity')
@@ -302,7 +302,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
                 new StockLevelDeltaDTO(Sku::fromTrusted('NEW-SKU'), 10, $deltaDate),
             ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->andReturn([]);
 
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
@@ -328,7 +328,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
                 new StockLevelDeltaDTO(Sku::fromTrusted('SKU-B'), 20, $deltaDate),
             ]));
 
-        $this->stockRepository->shouldReceive('getStockLevelsBySkus')
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),
                 new ItemStockLevel(Sku::fromTrusted('SKU-B'), 15),
