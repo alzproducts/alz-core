@@ -9,6 +9,7 @@ namespace App\Infrastructure\BingAds;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\ValueObjects\DateRange;
+use App\Infrastructure\BingAds\Enums\BingAdsFaultCode;
 use App\Infrastructure\Support\TransientLogThrottle;
 use DateTimeImmutable;
 use Exception;
@@ -45,22 +46,10 @@ final class BingAdsTransport
 
     private const string SERVICE_KEY = 'bing-ads';
 
-    private const array AUTH_ERROR_CODES = [
-        105,
-        106,
-        109,
-        123,
-    ];
-
-    private const array RATE_LIMIT_CODES = [
-        117,
-        207,
-    ];
-
     /**
      * @var list<string>
      */
-    private const array REPORT_COLUMNS = [
+    public const array REPORT_COLUMNS = [
         CampaignPerformanceReportColumn::CampaignId,
         CampaignPerformanceReportColumn::CampaignName,
         CampaignPerformanceReportColumn::TimePeriod,
@@ -396,12 +385,13 @@ final class BingAdsTransport
     private function handleSoapFault(SoapFault $e): AuthenticationExpiredException|ExternalServiceUnavailableException
     {
         $errorCode = self::extractErrorCode($e);
+        $faultCode = $errorCode === null ? null : BingAdsFaultCode::tryFrom($errorCode);
 
-        if (\in_array($errorCode, self::AUTH_ERROR_CODES, true)) {
+        if ($faultCode?->isAuthFailure() === true) {
             return $this->handleAuthenticationFailure($e, $errorCode);
         }
 
-        if (\in_array($errorCode, self::RATE_LIMIT_CODES, true)) {
+        if ($faultCode?->isRateLimit() === true) {
             return $this->handleRateLimit($e);
         }
 

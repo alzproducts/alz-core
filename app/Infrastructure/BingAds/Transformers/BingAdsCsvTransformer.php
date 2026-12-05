@@ -5,31 +5,20 @@ declare(strict_types=1);
 namespace App\Infrastructure\BingAds\Transformers;
 
 use App\Domain\AdSpend\ValueObjects\CampaignMetrics;
+use App\Infrastructure\BingAds\BingAdsTransport;
 use App\Infrastructure\BingAds\Exceptions\InvalidBingAdsResponseException;
 use LogicException;
+use Microsoft\BingAds\V13\Reporting\CampaignPerformanceReportColumn;
 
 final readonly class BingAdsCsvTransformer
 {
-    private const string COL_CAMPAIGN_ID = 'CampaignId';
-    private const string COL_CAMPAIGN_NAME = 'CampaignName';
-    private const string COL_TIME_PERIOD = 'TimePeriod';
-    private const string COL_SPEND = 'Spend';
-    private const string COL_CLICKS = 'Clicks';
-    private const string COL_IMPRESSIONS = 'Impressions';
-    private const string COL_CONVERSIONS = 'Conversions';
-
-    /**
-     * @var list<string>
-     */
-    private const array REQUIRED_COLUMNS = [
-        self::COL_CAMPAIGN_ID,
-        self::COL_CAMPAIGN_NAME,
-        self::COL_TIME_PERIOD,
-        self::COL_SPEND,
-        self::COL_CLICKS,
-        self::COL_IMPRESSIONS,
-        self::COL_CONVERSIONS,
-    ];
+    private const string COL_CAMPAIGN_ID = CampaignPerformanceReportColumn::CampaignId;
+    private const string COL_CAMPAIGN_NAME = CampaignPerformanceReportColumn::CampaignName;
+    private const string COL_TIME_PERIOD = CampaignPerformanceReportColumn::TimePeriod;
+    private const string COL_SPEND = CampaignPerformanceReportColumn::Spend;
+    private const string COL_CLICKS = CampaignPerformanceReportColumn::Clicks;
+    private const string COL_IMPRESSIONS = CampaignPerformanceReportColumn::Impressions;
+    private const string COL_CONVERSIONS = CampaignPerformanceReportColumn::Conversions;
 
     /**
      * @return list<CampaignMetrics>
@@ -146,7 +135,7 @@ final readonly class BingAdsCsvTransformer
             $columnMap[$columnName] = $index;
         }
 
-        foreach (self::REQUIRED_COLUMNS as $required) {
+        foreach (BingAdsTransport::REPORT_COLUMNS as $required) {
             if (!isset($columnMap[$required])) {
                 throw InvalidBingAdsResponseException::missingColumn($required);
             }
