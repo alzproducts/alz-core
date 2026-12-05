@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\Sentry;
 
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Infrastructure\Sentry\SentryBeforeBreadcrumbCallback;
 use App\Infrastructure\Sentry\SentryBeforeSendCallback;
 use App\Infrastructure\Sentry\SentryBeforeSendTransactionCallback;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Sentry\Event;
+use Sentry\EventHint;
 use Sentry\ExceptionDataBag;
 use Sentry\Frame;
 use Sentry\Stacktrace;
@@ -46,6 +48,30 @@ final class SentryBeforeSendCallbackTest extends TestCase
 
         $this->assertNotNull($event);
         $this->assertSame(['url' => $scrubbedUrl, 'method' => 'GET'], $event->getRequest());
+    }
+
+    #[Test]
+    public function a_throttled_exception_is_sent_about_one_time_in_the_sample_rate(): void
+    {
+        $callback = new SentryBeforeSendCallback();
+        $hint = EventHint::fromArray(['exception' => new ExternalServiceUnavailableException('Test', 30)]);
+        $attempts = 200 * SentryBeforeSendCallback::THROTTLED_SAMPLE_ONE_IN;
+
+        $sent = 0;
+        for ($i = 0; $i < $attempts; $i++) {
+            $sent += $callback(Event::createEvent(), $hint) === null ? 0 : 1;
+        }
+
+        $this->assertGreaterThan(100, $sent);
+        $this->assertLessThan(300, $sent);
+    }
+
+    #[Test]
+    public function an_unthrottled_exception_is_always_sent(): void
+    {
+        $hint = EventHint::fromArray(['exception' => new RuntimeException('boom')]);
+
+        $this->assertNotNull((new SentryBeforeSendCallback())(Event::createEvent(), $hint));
     }
 
     #[Test]

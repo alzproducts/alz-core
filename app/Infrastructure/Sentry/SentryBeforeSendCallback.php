@@ -32,6 +32,8 @@ final class SentryBeforeSendCallback
         ThrottleRequestsException::class,
     ];
 
+    public const int THROTTLED_SAMPLE_ONE_IN = 10;
+
     public function __invoke(Event $event, ?EventHint $hint): ?Event
     {
         $event = SentryEventScrubber::scrub($event);
@@ -39,14 +41,19 @@ final class SentryBeforeSendCallback
 
         foreach (self::THROTTLED_EXCEPTIONS as $class) {
             if ($exception instanceof $class) {
-                try {
-                    return \random_int(1, 10) === 1 ? $event : null;
-                } catch (RandomException) {
-                    return $event;
-                }
+                return self::keepsThrottledSample() ? $event : null;
             }
         }
 
         return $event;
+    }
+
+    private static function keepsThrottledSample(): bool
+    {
+        try {
+            return \random_int(1, self::THROTTLED_SAMPLE_ONE_IN) === 1;
+        } catch (RandomException) {
+            return true;
+        }
     }
 }
