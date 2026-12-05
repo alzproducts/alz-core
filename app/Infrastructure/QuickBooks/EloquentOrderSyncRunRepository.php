@@ -76,7 +76,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     #[Override]
     public function markStarted(?string $runId): void
     {
-        if (!self::isRunId($runId)) {
+        if (self::isUntrackedRun($runId)) {
             return;
         }
 
@@ -136,11 +136,11 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     }
 
     /**
-     * @phpstan-assert-if-true string $runId
+     * @phpstan-assert-if-false string $runId
      */
-    private static function isRunId(?string $runId): bool
+    private static function isUntrackedRun(?string $runId): bool
     {
-        return $runId !== null && Str::isUuid($runId);
+        return $runId === null || !Str::isUuid($runId);
     }
 
     /**
@@ -190,7 +190,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
      */
     private function updateOpen(?string $runId, array $increments, array $set = []): void
     {
-        if (!self::isRunId($runId)) {
+        if (self::isUntrackedRun($runId)) {
             return;
         }
 
