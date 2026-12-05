@@ -15,8 +15,6 @@ final readonly class ConversationQueryParams
 
     private const int DEFAULT_TTL_SECONDS = 300;
 
-    private const string DOT_ATOM_EMAIL_PATTERN = '/^[A-Za-z0-9!#$%&\'*+\/=?^_`{|}~.-]+@[A-Za-z0-9.-]+$/D';
-
     private function __construct(
         public string $queryName,
         public int $ttlSeconds,
@@ -130,12 +128,8 @@ final readonly class ConversationQueryParams
         );
     }
 
-    public static function contactFormRetry(string $email, DateTimeImmutable $createdSince, int $mailboxId): ?self
+    public static function contactFormRetry(QuerySafeEmail $email, DateTimeImmutable $createdSince, int $mailboxId): self
     {
-        if (\preg_match(self::DOT_ATOM_EMAIL_PATTERN, $email) !== 1) {
-            return null;
-        }
-
         $since = $createdSince->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
 
         return new self(
@@ -143,7 +137,7 @@ final readonly class ConversationQueryParams
             ttlSeconds: self::DEFAULT_TTL_SECONDS,
             status: 'all',
             mailboxId: $mailboxId,
-            query: "(email:\"{$email}\" AND createdAt:[{$since} TO *])",
+            query: "(email:\"{$email->value}\" AND createdAt:[{$since} TO *])",
             sortField: SortField::CreatedAt,
             sortOrder: SortOrder::Desc,
         );

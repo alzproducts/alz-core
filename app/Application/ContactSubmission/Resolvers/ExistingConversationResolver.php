@@ -8,6 +8,7 @@ use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\HelpScout\ContactConversationLookupInterface;
 use App\Application\HelpScout\Queries\ConversationQueryParams;
+use App\Application\HelpScout\Queries\QuerySafeEmail;
 use App\Domain\ContactSubmission\ValueObjects\ContactSubmission;
 use App\Domain\CustomerService\ValueObjects\Conversation;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -41,14 +42,13 @@ final readonly class ExistingConversationResolver
     ): ?string {
         $email = $submission->form->email;
         $createdSince = $claim->createdAt->setTimestamp($claim->createdAt->getTimestamp() - self::CLOCK_SKEW_SECONDS);
-        $params = ($claim->attempts > 1)
-            ? ConversationQueryParams::contactFormRetry($email, $createdSince, $this->mailboxId)
-            : null;
+        $queryEmail = ($claim->attempts > 1) ? QuerySafeEmail::tryFrom($email) : null;
 
-        if ($params === null) {
+        if ($queryEmail === null) {
             return null;
         }
 
+        $params = ConversationQueryParams::contactFormRetry($queryEmail, $createdSince, $this->mailboxId);
         $conversations = $this->search($params, $submissionId, $actionId);
         $candidates = self::matchingIds($conversations, $email, $submission->helpScoutSubject(), $createdSince);
 
