@@ -6,12 +6,6 @@ namespace App\Domain\Catalog\Brand\ValueObjects;
 
 use App\Domain\Catalog\Brand\Enums\BrandUpdatableField;
 
-/**
- * Represents a single field update for a ShopWired brand.
- *
- * Use static factory methods for type-safe construction.
- * The API field name mapping lives in Infrastructure.
- */
 final readonly class BrandFieldUpdate
 {
     private function __construct(

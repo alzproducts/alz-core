@@ -7,17 +7,11 @@ namespace App\Domain\Catalog\Category\ValueObjects;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * Category Value Object.
- *
- * Represents a product category with its metadata.
- * Used for category listing and business logic operations.
- */
 final readonly class Category
 {
     /**
-     * @param list<int> $parentIds Parent category external IDs (closest first, root last)
-     * @param array<string, mixed> $customFields Custom field key-value pairs
+     * @param list<int> $parentIds
+     * @param array<string, mixed> $customFields
      */
     public function __construct(
         public int $id,

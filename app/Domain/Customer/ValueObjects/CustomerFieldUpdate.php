@@ -6,12 +6,6 @@ namespace App\Domain\Customer\ValueObjects;
 
 use App\Domain\Customer\Enums\CustomerUpdatableField;
 
-/**
- * Represents a single field update for a ShopWired customer.
- *
- * Use static factory methods for type-safe construction.
- * The API field name mapping lives in Infrastructure.
- */
 final readonly class CustomerFieldUpdate
 {
     private function __construct(

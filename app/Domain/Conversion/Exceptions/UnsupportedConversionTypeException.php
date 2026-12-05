@@ -7,14 +7,6 @@ namespace App\Domain\Conversion\Exceptions;
 use App\Domain\Conversion\Enums\ConversionType;
 use LogicException;
 
-/**
- * Thrown when a ConversionType is not supported by the target ad platform.
- *
- * Extends LogicException because each platform's supported types are part of
- * its compile-time contract — a caller passing an unsupported type is a
- * programming error (e.g. dispatching QuoteIssued to Bing, which only
- * supports LeadReceived).
- */
 final class UnsupportedConversionTypeException extends LogicException
 {
     public function __construct(

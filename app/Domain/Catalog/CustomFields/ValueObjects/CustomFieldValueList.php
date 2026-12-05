@@ -10,11 +10,6 @@ use Generator;
 use IteratorAggregate;
 
 /**
- * Typed collection of custom field values with name-based lookups.
- *
- * $fields stays private to force callers through the typed accessors;
- * toList() is the explicit escape hatch.
- *
  * @implements IteratorAggregate<int, AbstractCustomFieldValue>
  */
 final readonly class CustomFieldValueList implements Countable, IteratorAggregate
@@ -43,10 +38,6 @@ final readonly class CustomFieldValueList implements Countable, IteratorAggregat
         );
     }
 
-    /**
-     * Strict: returns the value only when the matched field is a
-     * StringCustomFieldValue with a non-empty value.
-     */
     public function stringByName(string $name): ?string
     {
         $field = $this->findByName($name);
@@ -58,10 +49,6 @@ final readonly class CustomFieldValueList implements Countable, IteratorAggregat
         return $field->value !== '' ? $field->value : null;
     }
 
-    /**
-     * Defensive: returns DateTime-typed fields directly and parses date-shaped
-     * String-typed fields, so both storage representations resolve.
-     */
     public function dateTimeByName(string $name): ?DateTimeImmutable
     {
         $field = $this->findByName($name);
@@ -80,9 +67,6 @@ final readonly class CustomFieldValueList implements Countable, IteratorAggregat
     }
 
     /**
-     * Subset containing only the named fields, preserving this list's order.
-     * Empty $names means "no filter" and returns the full list.
-     *
      * @param list<string> $names
      */
     public function withNames(array $names): self
@@ -98,8 +82,6 @@ final readonly class CustomFieldValueList implements Countable, IteratorAggregat
     }
 
     /**
-     * Key by field name; on duplicate names the last occurrence wins.
-     *
      * @return array<string, AbstractCustomFieldValue>
      */
     public function mapByName(): array

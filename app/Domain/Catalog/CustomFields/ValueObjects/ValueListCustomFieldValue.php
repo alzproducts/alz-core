@@ -7,12 +7,6 @@ namespace App\Domain\Catalog\CustomFields\ValueObjects;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
 use Webmozart\Assert\Assert;
 
-/**
- * Custom field value containing an array of strings.
- *
- * Used for field type:
- * - ValueList: User-entered array of string values
- */
 final readonly class ValueListCustomFieldValue extends AbstractCustomFieldValue
 {
     /**
@@ -27,7 +21,7 @@ final readonly class ValueListCustomFieldValue extends AbstractCustomFieldValue
             CustomFieldType::ValueList,
             "ValueListCustomFieldValue requires ValueList type, got '{$definition->base->type->value}'",
         );
-        // @phpstan-ignore staticMethod.alreadyNarrowedType (runtime validation for external data)
+        // @phpstan-ignore staticMethod.alreadyNarrowedType
         Assert::allString($values, 'ValueList values must all be strings');
 
         parent::__construct($definition);

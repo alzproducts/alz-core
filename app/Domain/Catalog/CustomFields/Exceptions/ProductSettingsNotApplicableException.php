@@ -8,15 +8,6 @@ use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Exceptions\DomainException;
 use Override;
 
-/**
- * Attempted to write product-specific settings to a non-product custom field.
- *
- * Product settings (e.g. stock-item update scope) only apply when the definition's
- * item_type is Product. Writes targeting other item types (category, brand, etc.)
- * are rejected at the Application layer before touching the database.
- *
- * Presentation maps this to HTTP 422 with `code: product_settings_not_applicable`.
- */
 final class ProductSettingsNotApplicableException extends DomainException
 {
     public const string CODE = 'product_settings_not_applicable';

@@ -7,16 +7,10 @@ namespace App\Domain\Catalog\Brand\ValueObjects;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * Brand Value Object.
- *
- * Represents a product brand with its metadata.
- * Used for brand listing and business logic operations.
- */
 final readonly class Brand
 {
     /**
-     * @param array<string, mixed> $customFields Custom field key-value pairs
+     * @param array<string, mixed> $customFields
      */
     public function __construct(
         public int $id,

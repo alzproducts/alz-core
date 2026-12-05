@@ -7,20 +7,12 @@ namespace App\Domain\Catalog\Product\Enums;
 use App\Domain\Catalog\Product\Contracts\ShopwiredFilterValueInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 
-/**
- * Rating filter threshold values for ShopWired product filters.
- *
- * Products with weighted average rating >= 4.0 qualify for FourStars;
- * products >= 4.5 qualify for both FourStars and FourAndHalfStars.
- */
 enum RatingFilterValue: string implements ShopwiredFilterValueInterface
 {
     case FourStars = '4';
     case FourAndHalfStars = '4.5';
 
     /**
-     * Create from backing value with domain exception.
-     *
      * @throws InvalidEnumValueException
      */
     public static function fromString(string $value): self
@@ -30,11 +22,6 @@ enum RatingFilterValue: string implements ShopwiredFilterValueInterface
     }
 
     /**
-     * Parse a PostgreSQL text array literal (e.g. '{4,4.5}') into enum cases.
-     *
-     * Assumes simple unquoted values (no spaces or special chars). Safe for the
-     * current rating filter values ('4', '4.5') produced by the SQL view's CASE.
-     *
      * @return list<self>
      *
      * @throws InvalidEnumValueException

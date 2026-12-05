@@ -6,13 +6,6 @@ namespace App\Domain\Catalog\Product\ValueObjects;
 
 use App\Domain\Shared\Money\ValueObjects\Money;
 
-/**
- * Catalog-domain projection of a product supplier relationship.
- *
- * Read-only view of supplier data for a specific product (SKU).
- * Distinct from Inventory-domain StockItemSupplier — this is a
- * product-centric projection for API responses.
- */
 final readonly class ProductSupplier
 {
     public function __construct(
@@ -31,8 +24,6 @@ final readonly class ProductSupplier
     ) {}
 
     /**
-     * Serialize to API-friendly array.
-     *
      * @return array{supplier_name: string, purchase_price: float|null, is_default: bool, code: string|null, supplier_barcode: string|null, lead_time: int|null, supplier_min_order_qty: int|null, supplier_pack_size: int|null, min_price: float|null, max_price: float|null, average_price: float|null, average_lead_time: float|null}
      */
     public function toArray(): array
