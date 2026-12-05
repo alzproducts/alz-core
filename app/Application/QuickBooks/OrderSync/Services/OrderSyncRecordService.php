@@ -40,7 +40,7 @@ final readonly class OrderSyncRecordService
         foreach (self::postedFirst($outcomes) as $outcome) {
             try {
                 $this->recordOne($chunk, $outcome);
-            } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+            } catch (Throwable $e) {
                 $this->logFailedRecord($outcome, $e);
                 $thrown ??= $e;
             }

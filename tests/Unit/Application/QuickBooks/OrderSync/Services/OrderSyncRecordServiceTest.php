@@ -16,8 +16,6 @@ use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use App\Application\QuickBooks\OrderSync\Resolvers\SyncOutcomeResolver;
 use App\Application\QuickBooks\OrderSync\Services\OrderSyncRecordService;
 use App\Domain\Catalog\Order\ValueObjects\OrderLifecycleStatus;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use DateTimeImmutable;
 use Mockery;
@@ -28,8 +26,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Tests\Unit\Application\QuickBooks\OrderSync\SyncOrderFixture;
-use Throwable;
 
 #[CoversClass(OrderSyncRecordService::class)]
 final class OrderSyncRecordServiceTest extends TestCase
@@ -64,17 +62,17 @@ final class OrderSyncRecordServiceTest extends TestCase
     #[Test]
     public function every_outcome_is_tried_and_the_first_throw_is_rethrown(): void
     {
-        $first = new DatabaseOperationFailedException('update', 'customer data');
+        $first = new RuntimeException('customer data');
         $this->orderSyncs->shouldReceive('recordSynced')->once()->with('sync-1', 'token-1', Mockery::any())->andThrow($first);
-        $this->orderSyncs->shouldReceive('recordFailed')->once()->with('sync-2', 'token-2', Mockery::any())->andThrow(new DuplicateRecordException('order_syncs', 'second'));
+        $this->orderSyncs->shouldReceive('recordFailed')->once()->with('sync-2', 'token-2', Mockery::any())->andThrow(new RuntimeException('second'));
         $this->orderSyncs->shouldReceive('release')->once()->with('sync-3', 'token-3')->andReturn(true);
-        $this->expectRecordErrorLogged(1, 'already_synced', 'qbo-1', DatabaseOperationFailedException::class);
-        $this->expectRecordErrorLogged(2, 'failed', null, DuplicateRecordException::class);
+        $this->expectRecordErrorLogged(1, 'already_synced', 'qbo-1');
+        $this->expectRecordErrorLogged(2, 'failed', null);
 
         try {
             $this->record([self::posted(1), self::failed(2), self::released(3)]);
             self::fail('The first throw was swallowed');
-        } catch (DatabaseOperationFailedException $e) {
+        } catch (RuntimeException $e) {
             self::assertSame($first, $e);
         }
     }
@@ -93,16 +91,13 @@ final class OrderSyncRecordServiceTest extends TestCase
         self::assertSame(1, $this->record([self::failed(1)])[0]->reference);
     }
 
-    /**
-     * @param class-string<Throwable> $exception
-     */
-    private function expectRecordErrorLogged(int $reference, string $outcome, ?string $txnId, string $exception): void
+    private function expectRecordErrorLogged(int $reference, string $outcome, ?string $txnId): void
     {
         $this->logger->shouldReceive('error')->once()->with('QuickBooks order sync outcome could not be recorded', [
             'reference' => $reference,
             'outcome' => $outcome,
             'qbo_txn_id' => $txnId,
-            'exception' => $exception,
+            'exception' => RuntimeException::class,
         ]);
     }
 
