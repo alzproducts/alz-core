@@ -114,28 +114,9 @@ final class CustomFieldValueListTest extends TestCase
     }
 
     #[Test]
-    public function date_time_by_name_parses_date_shaped_string_field(): void
+    public function date_time_by_name_ignores_a_date_shaped_text_field(): void
     {
         $list = CustomFieldValueList::from([$this->stringField('sale_date_start', '2026-06-15')]);
-
-        $result = $list->dateTimeByName('sale_date_start');
-
-        self::assertInstanceOf(DateTimeImmutable::class, $result);
-        self::assertSame('2026-06-15', $result->format('Y-m-d'));
-    }
-
-    #[Test]
-    public function date_time_by_name_returns_null_for_unparseable_string(): void
-    {
-        $list = CustomFieldValueList::from([$this->stringField('sale_date_start', 'not-a-date')]);
-
-        self::assertNull($list->dateTimeByName('sale_date_start'));
-    }
-
-    #[Test]
-    public function date_time_by_name_returns_null_for_empty_string_value(): void
-    {
-        $list = CustomFieldValueList::from([$this->stringField('sale_date_start', '')]);
 
         self::assertNull($list->dateTimeByName('sale_date_start'));
     }
