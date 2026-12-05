@@ -35,7 +35,7 @@ final readonly class QuickBooksInvoiceMapper
         return QuickBooksDocumentPayload::present([
             ...QuickBooksDocumentPayload::core($draft->core, $refs),
             'ClassRef' => QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::fixedRef($refs, FixedRefKey::SalesClass)),
-            'SalesTermRef' => QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::required($refs->termsId)),
+            'SalesTermRef' => QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::postableRef($refs->termsId)),
             'ShipMethodRef' => $shipVia === null ? null : ['value' => $shipVia, 'name' => $shipVia],
             'CustomField' => $poNumber === null ? null : [$poNumber],
             'BillAddr' => self::freeText($draft->billingAddressText),
