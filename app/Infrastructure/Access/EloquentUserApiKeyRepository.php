@@ -74,8 +74,7 @@ final readonly class EloquentUserApiKeyRepository implements UserApiKeyRepositor
         $this->eloquentGateway->upsertOne(
             modelClass: UserApiKeyModel::class,
             attributes: [
-                'user_id' => $userId->value,
-                'service' => $service->value,
+                ...self::ownerKey($userId, $service),
                 'encrypted_key' => $this->cipher->encrypt($token),
                 'is_valid' => true,
             ],
@@ -90,10 +89,7 @@ final readonly class EloquentUserApiKeyRepository implements UserApiKeyRepositor
      */
     public function delete(Guid $userId, ThirdPartyService $service): void
     {
-        $this->eloquentGateway->deleteWhereAll(UserApiKeyModel::class, [
-            'user_id' => $userId->value,
-            'service' => $service->value,
-        ]);
+        $this->eloquentGateway->deleteWhereAll(UserApiKeyModel::class, self::ownerKey($userId, $service));
     }
 
     /**
@@ -104,9 +100,16 @@ final readonly class EloquentUserApiKeyRepository implements UserApiKeyRepositor
     private function findModel(Guid $userId, ThirdPartyService $service): ?UserApiKeyModel
     {
         return $this->eloquentGateway->firstWhereAll(UserApiKeyModel::class, [
-            'user_id' => $userId->value,
-            'service' => $service->value,
+            ...self::ownerKey($userId, $service),
             'is_valid' => true,
         ]);
+    }
+
+    /**
+     * @return array{user_id: string, service: string}
+     */
+    private static function ownerKey(Guid $userId, ThirdPartyService $service): array
+    {
+        return ['user_id' => $userId->value, 'service' => $service->value];
     }
 }
