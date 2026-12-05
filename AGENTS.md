@@ -24,6 +24,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 
 - Resolve forks by the nearest sibling pattern and flag any new or deviating pattern in the PR. Stop only for irreversible actions, live data or external mutation, or a fork with no precedent and no sensible default.
 - A cross-layer contract lives with its consumer, normally `Application/Contracts`, not with the implementation.
+- Cache synced data only when the cache's validity is recomputed from live data in the reading request's own snapshot (canonical: the `GET /api/products` fragment cache); otherwise cache only where an external contract demands it.
 - Schemas: `shopwired`, `linnworks`, `quickbooks` and `reviews_io` hold synced source data; `catalog` holds views that combine systems for products and orders, plus alz-core's own catalog config and ranking tables; a planned `reporting` schema will hold final sums, totals and calculations.
 - Webhooks respond immediately and process on the queue.
 - Presentation dates (CLI and dev command output, human-readable messages and reports) use British `d/m/Y` (`DD/MM/YYYY`) through the `DateFormat` constants; machine formats stay ISO 8601.

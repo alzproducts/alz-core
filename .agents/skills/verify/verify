@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# alz-core verify entry point (~/.agents/references/verify-contract.md, ADR-0020). See SKILL.md.
+# alz-core verify entry point (~/.agents/references/verify-contract.md). See SKILL.md.
 # Usage: .agents/skills/verify/verify <verb> [args] --evidence <dir>   (cwd = the repo checkout)
 # Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
 # intentional: SC2016 — the single-quoted strings are PHP and Dockerfile source; SC2086 — id lists split on purpose.
@@ -580,7 +580,7 @@ cmd_up() {
     gap="$(boot_gap "$sha")"
     [ -z "$gap" ] || die 75 "up: HEAD cannot boot: $gap ($sha)"
     env_file="$(main_env_file)"
-    # intentional: a path nothing creates; the caller's Supabase never gets the main .env's integration keys (ADR-0020).
+    # intentional: a path nothing creates; the caller's Supabase never gets the main .env's integration keys.
     [ "$MODE" = own-postgres ] || env_file="$STATE/no-main.env"
     [ -f "$env_file" ] || env_missing=yes
     if [ "$env_missing" = no ]; then

@@ -16,9 +16,7 @@ Behind that sit 12 third-party integrations, 80+ queued jobs, and 60+ scheduled 
 
 ### Documentation
 
-- [`docs/guides/local-setup.md`](docs/guides/local-setup.md) for the first-time local set-up, from a fresh clone to a passing `make test`.
-- [`docs/architecture-overview.md`](docs/architecture-overview.md) for the shared database, migration baseline and cache policy.
-- [`docs/adr/`](docs/adr/) for the architectural decision records.
+- First-time local set-up: PHP 8.4 with the extensions `composer.json` requires (including `pdo_pgsql`, `swoole`, `soap`, `pcntl` and `redis`), Composer, Docker and pnpm; in the main checkout, `ALZ_ADMIN` set to a local checkout of the private `alz-admin` repo, which owns the shared Supabase project. Then run `make install` and `make test` (a git worktree runs `make db-up` between them). `make help` and `bin/stack help` describe every target.
 - [`tests/TestingStrategy.md`](tests/TestingStrategy.md) for what is tested at each layer, and what is deliberately not.
 
 ### Code
@@ -143,7 +141,7 @@ Caching is used only where an external contract requires it:
 - **Alert throttling**, which suppresses repeat error notifications.
 - **ClickUp user identity lookups**, a small performance cache.
 
-See `ResilientCacheInterface` and `LockableCacheInterface` for the cache abstractions, and [the architecture overview](docs/architecture-overview.md#caching) for why nothing sits in front of synced data.
+See `ResilientCacheInterface` and `LockableCacheInterface` for the cache abstractions. No cache sits in front of synced data unless its validity is recomputed from live data in the reading request's own snapshot, as the `GET /api/products` fragment cache (`catalog.product_list_fragments`) does.
 
 Would revisit if read latency on synced tables became a measurable constraint.
 
@@ -245,7 +243,7 @@ Claude Code is the main workhorse for implementation, favouring the most capable
 
 ### Documentation
 
-Implementation plans and logs live in a local AI workspace outside this public repository. The ADRs in `docs/adr/` carry the decisions that outlive a single change.
+Implementation plans and logs live in a local AI workspace outside this public repository. Decisions that outlive a single change live in the code they govern.
 
 ## Offline dev container
 

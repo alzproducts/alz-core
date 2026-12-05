@@ -22,6 +22,11 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
  * edited order gets a new one under the same reference and would post twice. A `synced` row is final:
  * an edited order keeps its first document, never updated or voided, and a later trigger reports
  * `already_synced`.
+ *
+ * A post can reach QBO and go unrecorded (a whole-batch timeout, or a worker dying between the call and
+ * the record): the row holds `outcome_unknown` or stays `processing` until its lease expires. A later
+ * run's DocNumber lookup records a document it finds as `synced`, but can still post a second one if QBO
+ * does not show the first yet (about 120 s to settle) or the first was renumbered or deleted.
  */
 interface OrderSyncRepositoryInterface
 {

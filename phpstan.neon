@@ -146,6 +146,14 @@ parameters:
 
     # Ignore overly strict ShipMonk rules not suitable for Laravel
     ignoreErrors:
+        # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request. Matched only when the
+        # pre-commit hook passes them explicitly; the full run never analyses .agents.
+        -
+            identifier: alz.noEcho
+            reportUnmatched: false
+            paths:
+                - .agents/skills/verify/linnworks-fake/fake.php
+                - .agents/skills/verify/shopwired-fake/fake.php
         # Domain-purity baseline: these predate alz.domainPurity. New Domain code passes the clock and randomness in.
         -
             identifier: alz.domainPurity

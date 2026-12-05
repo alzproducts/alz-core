@@ -5,7 +5,7 @@ description: Verify alz-core's HTTP API end to end in a private, throwaway Compo
 
 # Verify alz-core
 
-One run is one private Compose stack per worktree ([ADR-0020](../../../docs/adr/0020-verify-runs-prod-image-with-test-sidecar.md)): the production runtime image, its own Postgres and Redis, and a test sidecar. It covers the HTTP API only; the dashboard and storefront live in alz-admin. Journeys live in the feature map, [`features/README.md`](features/README.md). Run every verb with cwd = the worktree under test. Nothing here runs PHP, Octane or a queue worker on the host.
+One run is one private Compose stack per worktree (rationale: the [`compose.yaml`](compose.yaml) header): the production runtime image, its own Postgres and Redis, and a test sidecar. It covers the HTTP API only; the dashboard and storefront live in alz-admin. Journeys live in the feature map, [`features/README.md`](features/README.md). Run every verb with cwd = the worktree under test. Nothing here runs PHP, Octane or a queue worker on the host.
 
 Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every verb takes `--evidence <abs dir>`. `exec` and `test` return the wrapped command's exit code, so a 64 or 75 from them may not be verify's own; `parity` fails on any status of 400 or above unless `--expect` names it.
 
@@ -15,7 +15,7 @@ Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every ve
 - The app, worker and seed load the main checkout's `.env`, found through `git rev-parse --git-common-dir`. A missing file gives a blank run, as does a caller-supplied Supabase.
 - The stack sets its own DB, Redis and app keys, so the env file can never point the run at other services; `--env-override` refuses the keys the script's `STACK_KEYS` lists.
 - The network allows outbound calls, so any integration key the env file sets is live. Blank it with `--env-override KEY=` when a journey must not reach the vendor.
-- ShopWired and Linnworks calls always go to the run's vendor fake with placeholder keys, base runs included ([ADR-0020](../../../docs/adr/0020-verify-runs-prod-image-with-test-sidecar.md)).
+- ShopWired and Linnworks calls always go to the run's vendor fake with placeholder keys, base runs included.
 - Single-quote an env-file value that holds `$`, or `up` refuses it. Only a human edits that file.
 
 ## Workflow
@@ -58,7 +58,7 @@ Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every ve
 
 ## Caller-supplied Supabase
 
-For a dependent that boots alz-core beside its own local Supabase, so both share one Postgres and one Auth ([ADR-0020](../../../docs/adr/0020-verify-runs-prod-image-with-test-sidecar.md)): pass `--supabase-url` and `--supabase-db-url` to `up`; the script refuses malformed values before any Docker call. `up` starts no Postgres or persona users, forwards the caller's two ports through a `relay` container, and migrates and seeds the caller's Postgres. `baseline`, `parity` and `test` are unsupported in this mode, and `down` never touches the caller's Supabase.
+For a dependent that boots alz-core beside its own local Supabase, so both share one Postgres and one Auth: pass `--supabase-url` and `--supabase-db-url` to `up`; the script refuses malformed values before any Docker call. `up` starts no Postgres or persona users, forwards the caller's two ports through a `relay` container, and migrates and seeds the caller's Postgres. `baseline`, `parity` and `test` are unsupported in this mode, and `down` never touches the caller's Supabase.
 
 **The caller provides:**
 - A running Supabase with its own migrations applied and its users created before `up`.

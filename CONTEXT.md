@@ -1,6 +1,6 @@
 # alz-core
 
-The project glossary: what each term **is**. Values, thresholds and mechanics live in the code; decisions in [`docs/adr/`](docs/adr/).
+The project glossary: what each term **is**. Values, thresholds, mechanics and the decisions behind them live in the code.
 
 ## Language
 
@@ -273,5 +273,5 @@ _Avoid_: offering an inactive entity as a candidate
 - A **basket snapshot** is the latest write per IP within its scope window; recovery is flagged per field
 - A ShopWired order **reference** has at most one **order sync** per QBO company
 - A **catch-up run** waits out an unfinished earlier **catch-up run**, but runs alongside staff runs
-- An **order sync** records at most one posted document (an unrecorded post can repeat: ADR-0019)
+- An **order sync** records at most one posted document (an unrecorded post can repeat)
 - One trigger yields exactly one **sync outcome** per **reference** it was asked about, an unknown reference included

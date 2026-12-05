@@ -49,7 +49,7 @@ use Tests\Support\SameValue;
 use Tests\TestCase;
 
 /**
- * Probes the batch-create assumptions ADR-0019 rests on against the sandbox realm in `.env`; run only through
+ * Probes the batch-create assumptions `QuickBooksDocumentBatchCreator` rests on against the sandbox realm in `.env`; run only through
  * `make test-quickbooks-sandbox`. Each probe prints what it measured. Refs are discovered at runtime, so a realm lacking
  * one fails naming it instead of posting a half-built document.
  */
@@ -149,7 +149,7 @@ final class QuickBooksSandboxBatchTest extends TestCase
     }
 
     /**
-     * Goes through the transport, not the creator, because the chunk cap sits below QBO's batch maximum (ADR-0019).
+     * Goes through the transport, not the creator, because the chunk cap sits below QBO's batch maximum.
      */
     #[Test]
     public function qbo_accepts_its_documented_batch_maximum_above_the_chunk_size(): void

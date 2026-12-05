@@ -1,4 +1,10 @@
-# One verify run per worktree, driven by ./verify (ADR-0020). Every value comes from the run's compose.env.
+# One verify run per worktree, driven by ./verify. Every value comes from the run's compose.env.
+# The app and worker run the runtime image built from `git archive HEAD`, so a run proves a commit and no
+# uncommitted file or .env* reaches it; the worker is Horizon, as in production, not queue:work. Rejected:
+# host PHP with a private Postgres and Redis (drifts from prod's Swoole), an internal network (blocks
+# sandbox calls, protects nothing) and a blank env by default (agent runs would not pass the flag, so
+# sandbox criteria could not be proven). ShopWired and Linnworks go to vendor fakes, because the seed's
+# ids exist in no vendor account.
 # intentional: no worktree bind mount, no fixed host port; the only host mounts are <evidence>/logs/<service>/ (COR-320).
 # intentional: environment: holds only stack-owned keys (COR-320 D3, D9, D11); every other key comes from env_file.
 
@@ -26,7 +32,7 @@ x-app-env: &app-env
     SUPABASE_URL: 'http://127.0.0.1:9'
     SHOPWIRED_SALE_CATEGORY_ID: '2000000001'
     # intentional: the seed's ids exist in no ShopWired store, so every ShopWired call goes to the run's vendor fake;
-    # placeholder keys keep the env file's real ones out of a base run whose code predates SHOPWIRED_BASE_URL (ADR-0020).
+    # placeholder keys keep the env file's real ones out of a base run whose code predates SHOPWIRED_BASE_URL.
     SHOPWIRED_BASE_URL: 'http://shopwired-fake:8080/v1'
     SHOPWIRED_API_KEY: verify-placeholder
     SHOPWIRED_API_SECRET: verify-placeholder
