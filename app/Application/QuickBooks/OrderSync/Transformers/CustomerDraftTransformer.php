@@ -21,8 +21,8 @@ final class CustomerDraftTransformer
 
         return new CustomerDraftDTO(
             self::displayName($order, $docType) . $labels->customerNameSuffix,
-            DocumentFieldTextResolver::removeInvalidChars($nameTokens[0]),
-            DocumentFieldTextResolver::removeInvalidChars($nameTokens[1] ?? ''),
+            DocumentFieldTextResolver::removeFirstColonAndFirstSemicolon($nameTokens[0]),
+            DocumentFieldTextResolver::removeFirstColonAndFirstSemicolon($nameTokens[1] ?? ''),
             $billing->company,
             $order->billingEmail,
             $order->billingPhone,
@@ -33,7 +33,7 @@ final class CustomerDraftTransformer
     private static function displayName(SyncOrderDTO $order, DocType $docType): string
     {
         $billing = $order->billing;
-        $companyOrName = DocumentFieldTextResolver::removeInvalidChars($billing->company !== '' ? $billing->company : $billing->name);
+        $companyOrName = DocumentFieldTextResolver::removeFirstColonAndFirstSemicolon($billing->company !== '' ? $billing->company : $billing->name);
 
         return match ($docType) {
             DocType::Invoice => $companyOrName,
