@@ -7,18 +7,6 @@ namespace App\Domain\Exceptions\Api;
 use Override;
 use Throwable;
 
-/**
- * Resource not found in external service.
- *
- * Thrown when a requested resource (order, customer, product, etc.) does not exist.
- * This is a permanent error - retrying won't help (unlike ExternalServiceUnavailableException).
- *
- * Use cases:
- * - API returns 404 for a specific resource ID
- * - Search returns no results for a known identifier
- *
- * @see RecordNotFoundException For transient local-DB row-not-found (retryable)
- */
 final class ResourceNotFoundException extends PermanentApiFailure
 {
     public function __construct(

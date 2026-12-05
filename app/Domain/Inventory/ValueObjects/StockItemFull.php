@@ -7,17 +7,6 @@ namespace App\Domain\Inventory\ValueObjects;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * Full stock item value object with extended data from GetStockItemsFull endpoint.
- *
- * Contains all fields from the bulk sync endpoint including category information,
- * extended properties, and supplier data. Used for inventory sync and
- * the product_enrichment Mixpanel lookup table.
- *
- * @see StockItem For the simpler version from GetInventoryItemById
- *
- * @template-pattern Domain Value Object
- */
 final readonly class StockItemFull
 {
     /**
@@ -50,17 +39,11 @@ final readonly class StockItemFull
         Assert::notEmpty($stockItemId, 'Stock item ID cannot be empty');
     }
 
-    /**
-     * Check if this stock item has any extended properties.
-     */
     public function hasExtendedProperties(): bool
     {
         return $this->extendedProperties !== [];
     }
 
-    /**
-     * Get an extended property by name, or null if not found.
-     */
     public function getExtendedProperty(string $name): ?StockItemExtendedProperty
     {
         return \array_find(
@@ -69,25 +52,16 @@ final readonly class StockItemFull
         );
     }
 
-    /**
-     * Get the value of an extended property by name, or null if not found.
-     */
     public function getExtendedPropertyValue(string $name): ?string
     {
         return $this->getExtendedProperty($name)?->value;
     }
 
-    /**
-     * Check if this stock item has any suppliers.
-     */
     public function hasSuppliers(): bool
     {
         return $this->suppliers !== [];
     }
 
-    /**
-     * Get the default supplier, or null if none is marked as default.
-     */
     public function getDefaultSupplier(): ?StockItemSupplier
     {
         return \array_find(

@@ -8,9 +8,6 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\Shared\Validation\Concerns\ThrowsOnValidationFailureTrait;
 use App\Domain\Shared\Validation\Contracts\DescribableValidationResultInterface;
 
-/**
- * Result of Money equality validation.
- */
 final readonly class MoneyEqualsResult implements DescribableValidationResultInterface
 {
     use ThrowsOnValidationFailureTrait;

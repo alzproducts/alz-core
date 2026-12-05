@@ -8,9 +8,6 @@ use DateInterval;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * A point in time an operation must not run past. It never reads the clock: callers pass `now`.
- */
 final readonly class Deadline
 {
     private function __construct(
@@ -42,9 +39,6 @@ final readonly class Deadline
         return $other->at < $this->at ? $other : $this;
     }
 
-    /**
-     * Negative once the deadline has passed.
-     */
     public function secondsLeft(DateTimeImmutable $now): float
     {
         return (float) $this->at->format('U.u') - (float) $now->format('U.u');

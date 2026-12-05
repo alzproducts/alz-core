@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Inventory\Enums;
 
-/**
- * Business reason for updating a SKU.
- *
- * These values match the CHECK constraint in operations.sku_changes table.
- * Used for audit trail and analysis of SKU change patterns.
- */
 enum SkuUpdateReason: string
 {
     case ShortenLongSku = 'shorten_long_sku';
@@ -18,9 +12,6 @@ enum SkuUpdateReason: string
     case MergeProducts = 'merge_products';
     case Other = 'other';
 
-    /**
-     * Get human-readable label for display.
-     */
     public function label(): string
     {
         return match ($this) {

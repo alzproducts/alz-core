@@ -8,9 +8,6 @@ use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\QuickBooks\ValueObjects\QuickBooksFault;
 use Override;
 
-/**
- * QuickBooks rejected a call with a Fault that retrying will not fix.
- */
 final class QuickBooksFaultException extends PermanentApiFailure
 {
     public function __construct(

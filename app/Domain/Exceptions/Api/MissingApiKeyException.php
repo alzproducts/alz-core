@@ -7,12 +7,6 @@ namespace App\Domain\Exceptions\Api;
 use App\Domain\Access\Enums\ThirdPartyService;
 use Override;
 
-/**
- * Thrown when a required third-party API key has not been configured for the user.
- *
- * Maps to HTTP 412 Precondition Failed — the user must supply an API key before the
- * operation can proceed. Non-retryable: the condition won't resolve automatically.
- */
 final class MissingApiKeyException extends PermanentApiFailure
 {
     public function __construct(

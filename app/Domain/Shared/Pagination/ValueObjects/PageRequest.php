@@ -6,11 +6,6 @@ namespace App\Domain\Shared\Pagination\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * Immutable value object representing a paginated request.
- *
- * Enforces: page >= 1, perPage >= 1, perPage <= MAX_PER_PAGE.
- */
 final readonly class PageRequest
 {
     private const int MAX_PER_PAGE = 1000;

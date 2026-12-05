@@ -8,9 +8,6 @@ use App\Domain\Access\ValueObjects\ApiKeyToken;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * One Intuit token response: a short-lived access token and the (possibly rotated) QBO connection.
- */
 final readonly class QuickBooksTokenGrant
 {
     public function __construct(

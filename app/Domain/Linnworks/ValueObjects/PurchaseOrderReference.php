@@ -8,16 +8,6 @@ use App\Domain\ValueObjects\IntId;
 use Random\RandomException;
 use Webmozart\Assert\Assert;
 
-/**
- * Linnworks purchase order reference number.
- *
- * Stored in the `ExternalInvoiceNumber` API field.
- * Two formats:
- * - Standard: `PO{10-digit-random}` (e.g., PO1234567890)
- * - Dropship: `PO{random}-{orderId}` (e.g., PO12345-42)
- *
- * @template-pattern Domain Value Object
- */
 final readonly class PurchaseOrderReference
 {
     private function __construct(
@@ -27,9 +17,7 @@ final readonly class PurchaseOrderReference
     }
 
     /**
-     * Generate a standard PO reference: PO{10-digit-random}.
-     *
-     * @throws RandomException When random number generation fails
+     * @throws RandomException
      */
     public static function generate(): self
     {
@@ -37,18 +25,13 @@ final readonly class PurchaseOrderReference
     }
 
     /**
-     * Generate a dropship PO reference: PO{random}-{orderId}.
-     *
-     * @throws RandomException When random number generation fails
+     * @throws RandomException
      */
     public static function forDropship(IntId $orderId): self
     {
         return new self('PO' . \random_int(10_000, 99_999) . '-' . $orderId->value);
     }
 
-    /**
-     * Parse an existing reference string.
-     */
     public static function fromString(string $value): self
     {
         return new self($value);

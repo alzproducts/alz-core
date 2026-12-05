@@ -7,16 +7,6 @@ namespace App\Domain\Exceptions\Infrastructure;
 use Override;
 use Throwable;
 
-/**
- * Thrown when a database operation fails permanently.
- *
- * Use cases:
- * - Foreign key constraint violations
- * - Invalid column references
- * - Schema errors
- *
- * This is a permanent error - jobs should NOT retry.
- */
 final class DatabaseOperationFailedException extends AbstractInfrastructureException
 {
     public function __construct(

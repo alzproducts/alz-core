@@ -7,12 +7,6 @@ namespace App\Domain\Exceptions\Infrastructure;
 use Override;
 use Throwable;
 
-/**
- * Thrown when a unique constraint violation occurs.
- *
- * This is a permanent error - the operation cannot succeed
- * without changing the data. Jobs should NOT retry.
- */
 final class DuplicateRecordException extends AbstractInfrastructureException
 {
     public function __construct(
