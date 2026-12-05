@@ -17,8 +17,6 @@ use Tests\TestCase;
 #[CoversNothing]
 final class ProductSliceIdsTest extends TestCase
 {
-    private const array GUARD_FIXTURE_IDS = [2_147_483_001, 2_147_483_002, 2_147_483_011, 2_147_483_012];
-
     #[Test]
     public function every_shopwired_id_sits_in_the_reserved_range_except_the_pinned_filter_groups(): void
     {
@@ -33,8 +31,7 @@ final class ProductSliceIdsTest extends TestCase
 
         $this->assertEqualsCanonicalizing(\array_keys(SeedIds::PINNED_FILTER_GROUPS), \array_values(\array_unique($outside)));
         $this->assertSame(SeedIds::PINNED_FILTER_GROUPS, $pinnedFilterGroups);
-        $this->assertLessThan(\min(self::GUARD_FIXTURE_IDS), SeedIds::RANGE_MAX);
-        $this->assertEmpty(\array_intersect(self::shopwiredIds(SliceFixture::rows()), self::GUARD_FIXTURE_IDS));
+        $this->assertEmpty(\array_filter(self::shopwiredIds(SliceFixture::rows()), static fn(int $id): bool => $id >= SeedIds::GUARD_FIXTURE_FIRST_ID));
     }
 
     #[Test]
@@ -97,7 +94,7 @@ final class ProductSliceIdsTest extends TestCase
         yield 'unset config' => [0];
         yield 'below the slots' => [1_999_999_999];
         yield 'first non-slot category ID' => [SeedIds::CATEGORY_BASE];
-        yield 'guard fixture ID' => [2_147_483_001];
+        yield 'guard fixture ID' => [SeedIds::GUARD_FIXTURE_FIRST_ID];
     }
 
     #[Test]

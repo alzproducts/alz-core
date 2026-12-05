@@ -10,7 +10,9 @@ final class SeedIds
 {
     public const int RANGE_MIN = 2_000_000_000;
 
-    public const int RANGE_MAX = 2_147_483_000;
+    public const int GUARD_FIXTURE_FIRST_ID = 2_147_483_001;
+
+    public const int RANGE_MAX = self::GUARD_FIXTURE_FIRST_ID - 1;
 
     public const int SINGLETON_SLOT_MIN = 2_000_000_000;
 
@@ -34,9 +36,11 @@ final class SeedIds
 
     public const int ORDER_BASE = 2_080_000_000;
 
-    public const int ORDER_REFERENCE_BASE = 1_000;
+    public const int ORDER_REFERENCE_DIGITS = 4;
 
-    public const int ORDER_REFERENCE_MAX = 9_999;
+    public const int ORDER_REFERENCE_BASE = 10 ** (self::ORDER_REFERENCE_DIGITS - 1);
+
+    public const int ORDER_REFERENCE_MAX = 10 ** self::ORDER_REFERENCE_DIGITS - 1;
 
     public const int ORDER_LINE_BASE = 2_100_000_000;
 
