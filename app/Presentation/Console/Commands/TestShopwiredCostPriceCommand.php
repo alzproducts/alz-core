@@ -22,6 +22,11 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\IntId;
 use Illuminate\Console\Command;
 
+/**
+ * ⚠️ PRODUCTION ONLY — writes a live ShopWired cost price. Run against the production
+ * worker; a local run would use production ShopWired credentials but refresh the
+ * product into the local DB.
+ */
 final class TestShopwiredCostPriceCommand extends Command
 {
     protected $signature = 'dev:test-costprice
