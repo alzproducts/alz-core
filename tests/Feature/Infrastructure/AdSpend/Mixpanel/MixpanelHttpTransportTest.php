@@ -50,11 +50,11 @@ final class MixpanelHttpTransportTest extends TestCase
             serviceAccountUsername: self::TEST_USERNAME,
             serviceAccountPassword: self::TEST_PASSWORD,
             projectId: self::TEST_PROJECT_ID,
-            analyticsSalt: self::TEST_ANALYTICS_SALT,
+            frontendOrderHashSalt: self::TEST_ANALYTICS_SALT,
             lookupTableIds: self::TEST_LOOKUP_TABLE_IDS,
-            timeout: self::TEST_TIMEOUT_SECONDS,
+            timeoutSeconds: self::TEST_TIMEOUT_SECONDS,
             retryTimes: self::TEST_RETRY_TIMES,
-            retryDelay: self::TEST_RETRY_DELAY_MS,
+            retryDelayMs: self::TEST_RETRY_DELAY_MS,
         );
 
         $this->transport = new MixpanelHttpTransport($this->config, \app(TransientLogThrottle::class));

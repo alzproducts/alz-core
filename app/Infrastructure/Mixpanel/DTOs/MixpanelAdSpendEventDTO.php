@@ -6,6 +6,7 @@ namespace App\Infrastructure\Mixpanel\DTOs;
 
 use App\Domain\AdSpend\Enums\AdSource;
 use App\Domain\AdSpend\ValueObjects\CampaignMetrics;
+use App\Infrastructure\Mixpanel\MixpanelConfig;
 use Webmozart\Assert\Assert;
 
 final readonly class MixpanelAdSpendEventDTO
@@ -25,7 +26,7 @@ final readonly class MixpanelAdSpendEventDTO
         public string $utmCampaign,
     ) {
         Assert::notEmpty($insertId, 'Insert ID cannot be empty');
-        Assert::lessThanEq(\mb_strlen($insertId), 36, 'Insert ID must be ≤36 characters');
+        Assert::lessThanEq(\mb_strlen($insertId), MixpanelConfig::MAX_INSERT_ID_LENGTH, 'Insert ID must be ≤' . MixpanelConfig::MAX_INSERT_ID_LENGTH . ' characters');
         Assert::greaterThan($timestamp, 0, 'Timestamp must be positive Unix time');
         Assert::notEmpty($source, 'Source cannot be empty');
     }
@@ -78,7 +79,7 @@ final readonly class MixpanelAdSpendEventDTO
         $prefix = $source->prefix();
         $raw = "{$prefix}-{$campaign->date}-{$campaign->campaignId}";
 
-        if (\mb_strlen($raw) > 36) {
+        if (\mb_strlen($raw) > MixpanelConfig::MAX_INSERT_ID_LENGTH) {
             return \mb_substr(\hash('sha256', $raw), 0, 32);
         }
 

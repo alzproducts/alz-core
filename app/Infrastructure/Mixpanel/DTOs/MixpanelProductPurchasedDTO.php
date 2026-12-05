@@ -7,6 +7,7 @@ namespace App\Infrastructure\Mixpanel\DTOs;
 use App\Domain\Catalog\Order\ValueObjects\Order;
 use App\Domain\Catalog\Order\ValueObjects\OrderAnalyticsHash;
 use App\Domain\Catalog\Order\ValueObjects\OrderProduct;
+use App\Infrastructure\Mixpanel\MixpanelConfig;
 use App\Infrastructure\Mixpanel\Normalizers\PaymentMethodNormaliser;
 use Webmozart\Assert\Assert;
 
@@ -32,7 +33,7 @@ final readonly class MixpanelProductPurchasedDTO
         public bool $isBusinessUser,
     ) {
         Assert::notEmpty($insertId, 'Insert ID cannot be empty');
-        Assert::lessThanEq(\mb_strlen($insertId), 36, 'Insert ID must be ≤36 characters');
+        Assert::lessThanEq(\mb_strlen($insertId), MixpanelConfig::MAX_INSERT_ID_LENGTH, 'Insert ID must be ≤' . MixpanelConfig::MAX_INSERT_ID_LENGTH . ' characters');
         Assert::notEmpty($userId, 'User ID cannot be empty');
         Assert::greaterThan($timestamp, 0, 'Timestamp must be positive Unix time');
         Assert::notEmpty($orderIdHashed, 'Order ID hash cannot be empty');
@@ -43,12 +44,12 @@ final readonly class MixpanelProductPurchasedDTO
     public static function fromOrderProduct(
         Order $order,
         OrderProduct $product,
-        string $analyticsSalt,
+        string $frontendOrderHashSalt,
         bool $isBusinessUser,
     ): self {
-        Assert::notEmpty($analyticsSalt, 'Analytics salt cannot be empty');
+        Assert::notEmpty($frontendOrderHashSalt, 'Analytics salt cannot be empty');
 
-        $orderIdHashed = OrderAnalyticsHash::fromReference($order->reference, $analyticsSalt)->value;
+        $orderIdHashed = OrderAnalyticsHash::fromReference($order->reference, $frontendOrderHashSalt)->value;
 
         return new self(
             insertId: self::generateInsertId($orderIdHashed, $product->id),

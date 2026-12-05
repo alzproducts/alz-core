@@ -17,9 +17,9 @@ use DateTimeImmutable;
 final readonly class OrderLookupTableProvider implements LookupTableProviderInterface
 {
     /** @see https://github.com/alzproducts/alz-core/issues/134 */
-    private const string BUG_PERIOD_START = '2025-09-01';
+    private const string FALLBACK_HASH_PERIOD_START = '2025-09-01';
 
-    private const string BUG_PERIOD_END = '2026-01-27';
+    private const string FALLBACK_HASH_PERIOD_END_EXCLUSIVE = '2026-01-27';
 
     private const string FALLBACK_SALT_PREFIX = 'alz-';
 
@@ -71,27 +71,30 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
         );
 
         $rows = [];
-        $bugPeriodStart = new DateTimeImmutable(self::BUG_PERIOD_START);
-        $bugPeriodEnd = new DateTimeImmutable(self::BUG_PERIOD_END);
+        $fallbackPeriodStart = new DateTimeImmutable(self::FALLBACK_HASH_PERIOD_START);
+        $fallbackPeriodEndExclusive = new DateTimeImmutable(self::FALLBACK_HASH_PERIOD_END_EXCLUSIVE);
 
         foreach ($results as $row) {
             $orderPlacedAt = new DateTimeImmutable($row->order_placed_at);
 
             $standardHash = OrderAnalyticsHash::fromReference(
                 (int) $row->reference,
-                $this->config->analyticsSalt,
+                $this->config->frontendOrderHashSalt,
             )->value;
 
             $rows[] = $this->buildRow($standardHash, $row);
 
-            if ($orderPlacedAt >= $bugPeriodStart && $orderPlacedAt < $bugPeriodEnd) {
-                $fallbackSalt = self::FALLBACK_SALT_PREFIX . $orderPlacedAt->getTimestamp();
-                $fallbackHash = \hash('sha256', $row->reference . $fallbackSalt);
-                $rows[] = $this->buildRow($fallbackHash, $row);
+            if ($orderPlacedAt >= $fallbackPeriodStart && $orderPlacedAt < $fallbackPeriodEndExclusive) {
+                $rows[] = $this->buildRow(self::frontendFallbackHash($row->reference, $orderPlacedAt), $row);
             }
         }
 
         return $rows;
+    }
+
+    private static function frontendFallbackHash(string $reference, DateTimeImmutable $orderPlacedAt): string
+    {
+        return \hash('sha256', $reference . self::FALLBACK_SALT_PREFIX . $orderPlacedAt->getTimestamp());
     }
 
     /**
