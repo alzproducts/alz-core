@@ -12,11 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\PaginatedList;
 use Psr\Log\LoggerInterface;
 
-/**
- * List filter groups with pagination.
- *
- * @see FilterGroupRepositoryInterface::paginate()
- */
 final readonly class ListFilterGroupsUseCase
 {
     public function __construct(
@@ -27,9 +22,9 @@ final readonly class ListFilterGroupsUseCase
     /**
      * @return PaginatedList<FilterGroupDefinition>
      *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(int $perPage, int $page): PaginatedList
     {

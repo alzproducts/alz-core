@@ -23,42 +23,12 @@ use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Synchronise recently-changed stock levels from Linnworks to ShopWired.
- *
- * Queries Linnworks for SKUs whose StockLevel.LastUpdateDate is newer than
- * the stored cursor. Only SKUs where the Linnworks level differs from the
- * local ShopWired DB snapshot are pushed to the ShopWired API.
- *
- * The cursor advances to the max LastUpdateDate from the delta results after
- * each run. A short lookback cap keeps the delta lightweight — the full
- * sync handles the majority of stock updates.
- *
- * Acquires a blocking lock shared with SyncFullStockToShopwiredUseCase so
- * that full and delta syncs cannot run concurrently (preventing stock ping-pong).
- * The Linnworks fetch and pre/post processing happen outside the lock — only
- * the local DB read, ShopWired push, and local DB write are protected.
- *
- * @see InventoryScheduleServiceProvider for schedule frequency.
- */
 final readonly class SyncDeltaStockToShopwiredUseCase
 {
     private const int LOCK_TIMEOUT_SECONDS = 120;
 
-    /**
-     * Fallback window when no cursor exists (first run).
-     */
     private const int DEFAULT_LOOKBACK_HOURS = 24;
 
-    /**
-     * Maximum lookback window when cursor is stale.
-     *
-     * Caps the query window to keep the delta lightweight — anything
-     * older is already covered by the full sync (every 10 min).
-     * The StockLevel.LastUpdateDate only tracks direct modifications
-     * (booking in, scrapping, manual adjustments), so staleness is
-     * expected during quiet periods.
-     */
     private const int MAX_LOOKBACK_HOURS = 1;
 
     public function __construct(
@@ -71,13 +41,11 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     ) {}
 
     /**
-     * Execute the delta stock sync.
-     *
-     * @throws LockAcquisitionException When lock cannot be acquired within timeout
-     * @throws AbstractApiException Re-thrown from partial batch transport failure (TransientApiFailure → retry, PermanentApiFailure → fail)
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws DatabaseOperationFailedException When local DB operations fail
-     * @throws DuplicateRecordException When a unique constraint violation occurs
+     * @throws LockAcquisitionException
+     * @throws AbstractApiException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(): void
     {
@@ -89,7 +57,6 @@ final readonly class SyncDeltaStockToShopwiredUseCase
             'since' => $since->format('Y-m-d H:i:s.v'),
         ]);
 
-        // Linnworks is a read-only source here — fetch outside the lock.
         $delta = $this->linnworksClient->getStockLevelsSince($since);
 
         if ($delta === []) {
@@ -100,10 +67,6 @@ final readonly class SyncDeltaStockToShopwiredUseCase
             return;
         }
 
-        // Deduplicate by SKU: keep only the last (newest) entry per SKU.
-        // Linnworks can emit multiple rows for the same SKU when stock is
-        // updated in rapid succession. Rows are ordered ASC, so the last
-        // occurrence always holds the most recent level.
         $rawCount = \count($delta);
         $delta = self::deduplicateBySku($delta);
 
@@ -114,8 +77,6 @@ final readonly class SyncDeltaStockToShopwiredUseCase
 
         $skus = \array_map(static fn(StockLevelDeltaDTO $d): Sku => $d->sku, $delta);
 
-        // Lock covers: local DB read → diff → ShopWired push → local DB write.
-        // Cursor update and logging happen after the lock is released.
         /** @var array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null} $outcome */
         $outcome = $this->lockManager->withLock(
             LockName::StockSync->value,
@@ -123,11 +84,6 @@ final readonly class SyncDeltaStockToShopwiredUseCase
             fn(): array => $this->syncUnderLock($delta, $skus),
         );
 
-        // Delta rows are ordered ASC by LastUpdateDate — last element is the newest.
-        // The SQL uses strict > on the cursor, so setting it to this exact value
-        // means the next run fetches only rows strictly newer than this timestamp.
-        // $delta is non-empty: we returned early above on empty, and deduplication
-        // cannot produce empty output from non-empty input.
         /** @var non-empty-list<StockLevelDeltaDTO> $delta */
         $newCursor = $delta[\count($delta) - 1]->lastUpdateDate;
         $this->cursorRepository->updateLastSyncDate(SyncCursorType::LinnworksStockDelta, $newCursor);
@@ -144,17 +100,6 @@ final readonly class SyncDeltaStockToShopwiredUseCase
         ]);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Private Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Resolve the effective lookback start time.
-     *
-     * - No cursor (first run): look back DEFAULT_LOOKBACK_HOURS
-     * - Cursor older than MAX_LOOKBACK_HOURS: cap to MAX_LOOKBACK_HOURS and warn
-     * - Cursor within MAX_LOOKBACK_HOURS: use as-is
-     */
     private function resolveSince(?DateTimeImmutable $cursor): DateTimeImmutable
     {
         if ($cursor === null) {
@@ -176,17 +121,12 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     }
 
     /**
-     * Critical section: read local stock, compute diff, push to ShopWired, update local DB.
-     *
-     * Called exclusively under the stock-sync lock to prevent concurrent full/delta syncs
-     * from overwriting each other's updates.
-     *
      * @param list<StockLevelDeltaDTO> $delta
      * @param list<Sku>                $skus
      *
      * @return array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null}
      *
-     * @throws AbstractApiException Re-thrown from partial batch transport failure (TransientApiFailure → retry, PermanentApiFailure → fail)
+     * @throws AbstractApiException
      * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -206,13 +146,9 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     }
 
     /**
-     * Push diff to ShopWired, update local DB for successes, rethrow first transport failure.
-     *
-     * The job will retry; only items from failed batches will still appear as diffs.
-     *
      * @param list<ItemStockLevel> $toUpdate
      *
-     * @throws AbstractApiException Re-thrown from partial batch transport failure
+     * @throws AbstractApiException
      * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -239,11 +175,6 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     }
 
     /**
-     * Deduplicate delta rows by SKU, keeping the last (newest) entry.
-     *
-     * Delta rows are ordered ASC — iterating and overwriting by SKU key
-     * naturally preserves the most recent entry for each SKU.
-     *
      * @param list<StockLevelDeltaDTO> $delta
      *
      * @return list<StockLevelDeltaDTO>
@@ -260,11 +191,6 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     }
 
     /**
-     * Find delta items whose level differs from the local DB snapshot.
-     *
-     * Only SKUs present locally (i.e., in ShopWired) are compared.
-     * Delta SKUs not yet in ShopWired are silently skipped.
-     *
      * @param list<StockLevelDeltaDTO> $delta
      * @param list<ItemStockLevel>     $localStock
      *

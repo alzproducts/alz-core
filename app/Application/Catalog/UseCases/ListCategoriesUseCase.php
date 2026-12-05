@@ -16,11 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\PaginatedList;
 use Psr\Log\LoggerInterface;
 
-/**
- * List categories with optional includes and active filtering.
- *
- * @see CategoryRepositoryInterface::paginate()
- */
 final readonly class ListCategoriesUseCase
 {
     public function __construct(
@@ -31,11 +26,11 @@ final readonly class ListCategoriesUseCase
     /**
      * @return PaginatedList<CategoryView>
      *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When category model data is incomplete
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function execute(int $perPage, int $page, CategoryListQueryParams $params = new CategoryListQueryParams()): PaginatedList
     {

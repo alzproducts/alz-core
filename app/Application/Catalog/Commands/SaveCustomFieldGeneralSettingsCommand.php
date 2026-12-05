@@ -7,22 +7,10 @@ namespace App\Application\Catalog\Commands;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldGeneralSettingsField;
 use Webmozart\Assert\Assert;
 
-/**
- * Partial change set for `catalog.custom_field_general_settings`.
- *
- * Three states encoded across two structural positions (no null overloading):
- * - column key in {@see $valuesToSet}    → write that value to the column
- * - case in {@see $columnsToClear}       → write NULL to the column
- * - column in neither                    → leave the column untouched
- *
- * Constructor enforces three invariants: every key in `$valuesToSet` is a valid
- * column name; no column appears in both maps; only nullable columns may be
- * cleared.
- */
 final readonly class SaveCustomFieldGeneralSettingsCommand
 {
     /**
-     * @param array<string, scalar>                 $valuesToSet    keyed by DB column name
+     * @param array<string, scalar>                 $valuesToSet
      * @param list<CustomFieldGeneralSettingsField> $columnsToClear
      */
     public function __construct(

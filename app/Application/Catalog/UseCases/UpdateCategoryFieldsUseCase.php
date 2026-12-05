@@ -14,12 +14,6 @@ use App\Domain\Exceptions\UnsupportedFieldException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Update scalar fields on a category via ShopWired.
- *
- * Maps validated field names to CategoryFieldUpdate VOs and delegates
- * to the field update client for a simple PUT.
- */
 final readonly class UpdateCategoryFieldsUseCase
 {
     public function __construct(
@@ -28,12 +22,12 @@ final readonly class UpdateCategoryFieldsUseCase
     ) {}
 
     /**
-     * @param array<string, string> $fields Validated field name => value map
+     * @param array<string, string> $fields
      *
-     * @throws ResourceNotAvailableException When category not found (404)
-     * @throws InvalidApiRequestException When request parameters invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(IntId $categoryId, array $fields): void
     {
@@ -54,7 +48,7 @@ final readonly class UpdateCategoryFieldsUseCase
      *
      * @return list<CategoryFieldUpdate>
      *
-     * @throws UnsupportedFieldException When a field name is not supported
+     * @throws UnsupportedFieldException
      */
     private static function buildFieldUpdates(array $fields): array
     {

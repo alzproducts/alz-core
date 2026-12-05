@@ -21,13 +21,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Get enriched custom fields for a single brand.
- *
- * Returns ALL defined custom fields with definition metadata (label, allowed_values, sort_order),
- * including fields with no value on the brand (represented as NullCustomFieldValue).
- * Optionally filters to a subset of field names.
- */
 final readonly class GetBrandCustomFieldsUseCase
 {
     public function __construct(
@@ -38,15 +31,15 @@ final readonly class GetBrandCustomFieldsUseCase
     ) {}
 
     /**
-     * @param list<string> $fieldNames Optional filter — only return these field names
+     * @param list<string> $fieldNames
      *
-     * @throws ResourceNotFoundException When no brand matches the ID
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws RecordNotFoundException When brand row not found in database
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws RecordNotFoundException
+     * @throws MissingRequiredDataException
      */
     public function execute(int $brandId, array $fieldNames = []): CustomFieldValueList
     {

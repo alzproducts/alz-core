@@ -7,8 +7,8 @@ namespace App\Application\ClickUp\Queries;
 final readonly class ClickUpTaskQueryParams
 {
     /**
-     * @param list<string> $statuses Opaque status strings from frontend (not enumerated by alz-core)
-     * @param list<string> $tags     Opaque tag strings from frontend
+     * @param list<string> $statuses
+     * @param list<string> $tags
      */
     public function __construct(
         public array $statuses = [],

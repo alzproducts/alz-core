@@ -19,13 +19,6 @@ use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Validate and update custom fields on a product via ShopWired.
- *
- * Validates submitted key-value pairs against the custom field registry,
- * delegates to the existing fetch-merge-PUT update pattern, then re-syncs
- * the local product mirror so the saved values are immediately readable.
- */
 final readonly class UpdateProductCustomFieldsUseCase
 {
     public function __construct(
@@ -36,16 +29,16 @@ final readonly class UpdateProductCustomFieldsUseCase
     ) {}
 
     /**
-     * @param array<string, string|int|bool|list<string>|list<int>|null> $rawFields Custom field name => value pairs
+     * @param array<string, string|int|bool|list<string>|list<int>|null> $rawFields
      *
-     * @throws ValidationFailedException When fields fail validation (unknown field or type mismatch)
-     * @throws ResourceNotAvailableException When product not found (404)
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When the API or database is unavailable, or a connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
-     * @throws DatabaseOperationFailedException When custom field registry fails to load or the mirror upsert fails
-     * @throws DuplicateRecordException On constraint violation
+     * @throws ValidationFailedException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(IntId $productId, array $rawFields): void
     {

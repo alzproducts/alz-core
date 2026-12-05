@@ -9,16 +9,6 @@ use App\Application\Contracts\ErrorReporterInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Handles permanent failure of call-lead conversion upload.
- *
- * Marks the action failed so the stale-action cleanup job stops resetting it.
- * Best-effort — marking failure must never throw past this boundary, otherwise
- * Laravel's `failed()` callback would mask the original exception. The
- * `Queue::failing` hook already captures the original job exception; this
- * use case explicitly reports the secondary `markFailed` failure since that
- * path is otherwise swallowed.
- */
 final readonly class HandleCallLeadConversionFailureUseCase
 {
     public function __construct(
@@ -46,7 +36,7 @@ final readonly class HandleCallLeadConversionFailureUseCase
                 $actionId,
                 "Retries exhausted after {$attempts} attempts: {$exceptionMessage}",
             );
-        } catch (Throwable $e) { // @ignoreException - must not throw; cleanup job will reset stale rows
+        } catch (Throwable $e) {
             $context = [
                 'visit_id' => $visitId,
                 'action_id' => $actionId,

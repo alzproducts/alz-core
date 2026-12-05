@@ -14,14 +14,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Write use case for partial-patch updates to a potential-conversion row's annotation.
- *
- * Verifies the row exists in the unified dashboard view (works for both form submissions and
- * call rows) and dispatches to the annotation repository's merge-patch upsert. The command
- * already carries the full change set (touched columns to set + columns to clear); columns not
- * referenced are left untouched on existing rows.
- */
 final readonly class UpsertContactSubmissionAnnotationUseCase
 {
     public function __construct(
@@ -31,7 +23,7 @@ final readonly class UpsertContactSubmissionAnnotationUseCase
     ) {}
 
     /**
-     * @throws RecordNotFoundException When the conversion row does not exist
+     * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

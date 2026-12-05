@@ -17,12 +17,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Upsert the product settings for a custom field definition using partial-update
- * semantics. Rejects writes when the definition's item_type is not `product`.
- *
- * Addressed by internal UUID — the canonical identifier for settings rows.
- */
 final readonly class SaveCustomFieldProductSettingsUseCase
 {
     public function __construct(
@@ -32,8 +26,8 @@ final readonly class SaveCustomFieldProductSettingsUseCase
     ) {}
 
     /**
-     * @throws RecordNotFoundException When no definition matches the internal UUID
-     * @throws ProductSettingsNotApplicableException When the definition is not a product-type field
+     * @throws RecordNotFoundException
+     * @throws ProductSettingsNotApplicableException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

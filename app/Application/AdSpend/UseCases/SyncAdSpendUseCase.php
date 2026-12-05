@@ -13,12 +13,6 @@ use App\Domain\Exceptions\Api\PayloadSerializationException;
 use App\Domain\ValueObjects\DateRange;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate ad spend synchronization from any ad source to Mixpanel.
- *
- * Uses Strategy pattern: works with any AdSpendClientInterface implementation
- * (Google Ads, Bing Ads, Facebook Ads) without modification.
- */
 final readonly class SyncAdSpendUseCase
 {
     public function __construct(
@@ -28,12 +22,10 @@ final readonly class SyncAdSpendUseCase
     ) {}
 
     /**
-     * Synchronize ad spend data for a date range.
-     *
-     * @throws AuthenticationExpiredException When ad client or Mixpanel credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ExternalServiceUnavailableException When ad client or Mixpanel API unavailable
-     * @throws PayloadSerializationException When Mixpanel payload cannot be encoded
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ExternalServiceUnavailableException
+     * @throws PayloadSerializationException
      */
     public function execute(DateRange $dateRange): void
     {
@@ -47,10 +39,8 @@ final readonly class SyncAdSpendUseCase
             'source' => $source->value,
         ]);
 
-        // Step 1: Fetch campaign metrics from ad source
         $campaigns = $this->adClient->getCampaignMetricsByDateRange($dateRange);
 
-        // Step 2: Handle empty results
         if ($campaigns === []) {
             $this->logger->warning('No campaigns found for date range', [
                 'from' => $fromDate,
@@ -61,8 +51,6 @@ final readonly class SyncAdSpendUseCase
             return;
         }
 
-        // Step 3: Import campaign metrics to Mixpanel
-        // Infrastructure layer handles internal transformation to Mixpanel event format
         $this->mixpanel->importCampaigns($campaigns, $source);
 
         $this->logger->info('Ad spend sync completed', [

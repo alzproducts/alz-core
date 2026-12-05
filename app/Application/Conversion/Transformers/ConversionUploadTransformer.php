@@ -13,13 +13,10 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use DateMalformedStringException;
 use DateTimeImmutable;
 
-/**
- * Builds the ad-platform upload payload for a lead or quote conversion of a contact submission.
- */
 final readonly class ConversionUploadTransformer
 {
     /**
-     * @throws InsufficientDataException When the click ID or submission timestamp is missing
+     * @throws InsufficientDataException
      */
     public static function forLead(?string $clickId, ContactSubmission $submission): ConversionUploadDTO
     {
@@ -40,11 +37,8 @@ final readonly class ConversionUploadTransformer
     }
 
     /**
-     * `convertedAt` is the staff-provided timestamp, not the submission's `submittedAt`:
-     * a quote may be issued days after the form.
-     *
-     * @throws InsufficientDataException When the click ID is missing
-     * @throws MalformedStoredDataException When the queued convertedAt is not a parseable date
+     * @throws InsufficientDataException
+     * @throws MalformedStoredDataException
      */
     public static function forQuote(?string $clickId, ContactSubmission $submission, QuoteConversionDetailsDTO $details): ConversionUploadDTO
     {
@@ -70,10 +64,6 @@ final readonly class ConversionUploadTransformer
     }
 
     /**
-     * The convertedAt string was produced by `QueuedConversionDispatcher` formatting
-     * the command's `DateTimeImmutable` as ATOM. A parse failure here means the queue
-     * payload was tampered or corrupted between dispatch and execution.
-     *
      * @throws MalformedStoredDataException
      */
     private static function parseConvertedAt(string $convertedAt): DateTimeImmutable

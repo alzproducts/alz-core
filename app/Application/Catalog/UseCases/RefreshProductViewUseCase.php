@@ -23,9 +23,6 @@ use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Force-refresh a product's data from ShopWired and Linnworks synchronously.
- */
 final readonly class RefreshProductViewUseCase
 {
     public function __construct(
@@ -36,16 +33,16 @@ final readonly class RefreshProductViewUseCase
     ) {}
 
     /**
-     * @throws ResourceNotAvailableException When product not found in ShopWired
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ExternalServiceUnavailableException When ShopWired API or database unavailable
-     * @throws DatabaseOperationFailedException When product sync database save fails
-     * @throws DuplicateRecordException When product sync unique constraint violated
-     * @throws MissingRequiredDataException When product has no SKUs or no matching Linnworks stock items
-     * @throws ResourceNotFoundException When Linnworks resource not found
-     * @throws PartialPersistenceFailureException When some stock items fail to persist
+     * @throws ResourceNotAvailableException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws MissingRequiredDataException
+     * @throws ResourceNotFoundException
+     * @throws PartialPersistenceFailureException
      */
     public function execute(IntId $productId): void
     {
@@ -59,13 +56,13 @@ final readonly class RefreshProductViewUseCase
     }
 
     /**
-     * @throws MissingRequiredDataException When product has no SKUs or no matching stock items
-     * @throws ResourceNotFoundException When Linnworks resource not found
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API or database unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws PartialPersistenceFailureException When some stock items fail to persist
+     * @throws MissingRequiredDataException
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws PartialPersistenceFailureException
      */
     private function syncLinnworksStockItems(Product $product): void
     {
@@ -85,18 +82,16 @@ final readonly class RefreshProductViewUseCase
     }
 
     /**
-     * Resolve product SKUs to Linnworks stock item GUIDs.
-     *
      * @param list<Sku> $skus
      *
      * @return list<Guid>
      *
-     * @throws MissingRequiredDataException When no matching stock items exist in Linnworks
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ResourceNotFoundException When Linnworks resource not found
+     * @throws MissingRequiredDataException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     private function resolveStockItemGuids(array $skus): array
     {

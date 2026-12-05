@@ -7,19 +7,6 @@ namespace App\Application\Auth;
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use RuntimeException;
 
-/**
- * Resolves test user personas for local development.
- *
- * Maps Supabase test emails (e.g., dev@alzadmin.test) to real developer
- * credentials that external services like HelpScout require.
- *
- * Security:
- * - Only allow-listed test emails can be resolved
- * - Real email comes from env var (not hardcoded)
- * - Roles/departments are fixed per persona
- *
- * @see config/local-development.php
- */
 final readonly class TestUserPersonaResolver
 {
     /**
@@ -29,12 +16,6 @@ final readonly class TestUserPersonaResolver
         private array $personas,
     ) {}
 
-    /**
-     * Create resolver from Laravel config.
-     *
-     * Returns empty resolver if config is not present, allowing graceful
-     * fallback to legacy behavior.
-     */
     public static function fromConfig(): self
     {
         /** @var array<string, array{email: string|null, user_id: string, is_approved: bool, role_name: string|null, departments: list<string>|null}>|null $personas */
@@ -44,7 +25,6 @@ final readonly class TestUserPersonaResolver
             return new self([]);
         }
 
-        // Normalize all keys to lowercase for case-insensitive lookup
         $normalizedPersonas = [];
         foreach ($personas as $testEmail => $persona) {
             $normalizedPersonas[\mb_strtolower($testEmail)] = $persona;
@@ -54,17 +34,13 @@ final readonly class TestUserPersonaResolver
     }
 
     /**
-     * Resolve a test email to an AuthenticatedUser.
-     *
-     * @throws RuntimeException If test email is not in allow-list
-     * @throws RuntimeException If resolved email is empty (env var not configured)
+     * @throws RuntimeException
      */
     public function resolve(string $testEmail): AuthenticatedUser
     {
         $persona = $this->findPersonaOrFail($testEmail);
         $resolvedEmail = self::validatePersonaEmail($persona['email'], $testEmail);
 
-        // AuthenticatedUser validates email format on construction
         return new AuthenticatedUser(
             id: $persona['user_id'],
             email: $resolvedEmail,
@@ -77,7 +53,7 @@ final readonly class TestUserPersonaResolver
     /**
      * @return array{email: string|null, user_id: string, is_approved: bool, role_name: string|null, departments: list<string>|null}
      *
-     * @throws RuntimeException If test email is not in allow-list
+     * @throws RuntimeException
      */
     private function findPersonaOrFail(string $testEmail): array
     {
@@ -94,7 +70,7 @@ final readonly class TestUserPersonaResolver
     }
 
     /**
-     * @throws RuntimeException If resolved email is empty (env var not configured)
+     * @throws RuntimeException
      */
     private static function validatePersonaEmail(?string $email, string $testEmail): string
     {

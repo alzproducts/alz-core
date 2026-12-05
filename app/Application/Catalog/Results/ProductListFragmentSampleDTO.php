@@ -6,9 +6,6 @@ namespace App\Application\Catalog\Results;
 
 use Webmozart\Assert\Assert;
 
-/**
- * A stored list fragment paired with its product's entry rebuilt from live inputs.
- */
 final readonly class ProductListFragmentSampleDTO
 {
     public function __construct(

@@ -16,9 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Force-refresh a single category's data from ShopWired synchronously.
- */
 final readonly class RefreshCategoryViewUseCase
 {
     public function __construct(
@@ -28,13 +25,13 @@ final readonly class RefreshCategoryViewUseCase
     ) {}
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When category not found (404)
-     * @throws ExternalServiceUnavailableException When ShopWired API or database unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws DatabaseOperationFailedException When category save fails
-     * @throws DuplicateRecordException When unique constraint violated
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(IntId $categoryId): void
     {

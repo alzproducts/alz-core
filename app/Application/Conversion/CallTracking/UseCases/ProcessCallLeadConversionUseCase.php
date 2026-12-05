@@ -27,16 +27,8 @@ use App\Domain\ValueObjects\Uuid;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Uploads a call-sourced lead conversion to an ad platform (Google, Bing, …),
- * resolved from the passed {@see AdPlatform} via the adapter seam.
- *
- * Called by ProcessCallLeadConversionJob after the action is created in pending
- * state. Idempotent — terminal re-runs are no-ops.
- */
 final readonly class ProcessCallLeadConversionUseCase
 {
-    /** Ad platforms return no receipt ID for uploaded conversions; sentinel keeps `external_id` populated. */
     private const string COMPLETION_RECEIPT = 'uploaded';
 
     public function __construct(
@@ -47,16 +39,16 @@ final readonly class ProcessCallLeadConversionUseCase
     ) {}
 
     /**
-     * @throws ExternalServiceUnavailableException When the ad platform/DB unavailable (transient — retry)
-     * @throws AuthenticationExpiredException When ad platform credentials invalid (permanent)
-     * @throws InvalidApiRequestException When the ad platform rejects the conversion (permanent)
-     * @throws InvalidApiResponseException When the ad platform API response is malformed (permanent)
-     * @throws UnsupportedConversionTypeException When the platform does not support lead conversions (permanent)
-     * @throws RecordNotFoundException When the visit no longer exists
+     * @throws ExternalServiceUnavailableException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws UnsupportedConversionTypeException
+     * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws InsufficientDataException When the click ID or visit timestamp is missing (permanent)
-     * @throws InvalidFormatException When the stored click ID has an invalid format (permanent)
+     * @throws InsufficientDataException
+     * @throws InvalidFormatException
      */
     public function execute(string $visitId, string $actionId, string $callerPhone, AdPlatform $platform): void
     {
