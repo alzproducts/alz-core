@@ -14,9 +14,10 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Queue\Middleware\Skip;
 
-final class ProcessInboundCallJob extends AbstractJob
+final class ProcessInboundCallJob extends AbstractJob implements ShouldBeEncrypted
 {
     public int $tries = 6;
 
