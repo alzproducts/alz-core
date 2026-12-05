@@ -165,7 +165,7 @@ final class ContactFormEndToEndTest extends TestCase
         // Assert product details in body
         self::assertNotNull($capturedCommand);
         self::assertStringContainsString("<strong>Product:</strong> <a href=\"{$payload['product']['url']}\">{$payload['product']['title']}</a> - {$payload['product']['sku']}", $capturedCommand->body);
-        self::assertStringContainsString("<strong>Price:</strong> {$payload['product']['price']}", $capturedCommand->body);
+        self::assertStringContainsString("<strong>Price (excl VAT):</strong> {$payload['product']['price']}", $capturedCommand->body);
     }
 
     #[Test]
@@ -315,7 +315,7 @@ final class ContactFormEndToEndTest extends TestCase
             'sku' => $this->faker->regexify('[A-Z]{2,4}-[0-9]{3,5}'),
             'source' => 'recently_viewed',
             'title' => $this->faker->words(4, true),
-            'price' => '£' . $this->faker->randomFloat(2, 10, 500),
+            'price' => \number_format($this->faker->randomFloat(2, 10, 500), 2, '.', ''),
             'quantity' => $this->faker->numberBetween(1, 5),
             'url' => $this->faker->url(),
         ];
