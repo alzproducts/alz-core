@@ -153,9 +153,6 @@ parameters:
             identifier: alz.excessiveParameterCount
             path: app/Infrastructure/Persistence/EloquentGateway.php
         -
-            identifier: alz.excessiveMethodLength
-            path: app/Domain/Linnworks/ValueObjects/LinnworksOrder.php
-        -
             identifier: alz.noConfigHelper
             path: app/Application/Auth/TestUserPersonaResolver.php
         -
