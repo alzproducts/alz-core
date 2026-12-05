@@ -149,7 +149,7 @@ final readonly class ContactSubmissionMapper
      */
     private static function mapCustomerType(?string $value): ?CustomerType
     {
-        if ($value === null || $value === 'prefer_not_to_say') {
+        if ($value === null || $value === FormSectionRequestDTO::CUSTOMER_TYPE_PREFER_NOT_TO_SAY) {
             return null;
         }
 
