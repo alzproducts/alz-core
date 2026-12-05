@@ -93,8 +93,7 @@ final class CostPriceCsvParser
             return "Row {$lineNumber}: supplier is empty";
         }
 
-        // Plain decimal only — is_numeric would accept scientific notation (1e3) and signs.
-        if (\preg_match('/^\d+(\.\d+)?$/', $cost) !== 1) {
+        if (! CsvParser::isUnsignedPlainDecimal($cost)) {
             return "Row {$lineNumber}: cost_price must be a number >= 0, got '{$cost}'";
         }
 

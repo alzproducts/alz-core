@@ -74,8 +74,7 @@ final class SellingPriceCsvParser
         $sku = \mb_trim($row[0]);
         $price = \mb_trim($row[1]);
 
-        // Plain decimal only — is_numeric would accept scientific notation (1e3) and signs.
-        if (\preg_match('/^\d+(\.\d+)?$/', $price) !== 1) {
+        if (! CsvParser::isUnsignedPlainDecimal($price)) {
             return "Row {$lineNumber}: price must be a number >= 0, got '{$price}'";
         }
 
