@@ -37,7 +37,7 @@ final readonly class BrandViewAssembler
     public function toViewDomain(BrandModel $model, array $includes = []): BrandView
     {
         return new BrandView(
-            id: IntId::fromTrusted($model->external_id),
+            id: IntId::from($model->external_id),
             title: $model->title,
             slug: $model->slug,
             links: self::buildLinks($model),

@@ -32,7 +32,7 @@ final class PurchaseOrderNoteResponse extends Data implements DomainConvertibleI
     public function toDomain(): PurchaseOrderNote
     {
         return new PurchaseOrderNote(
-            pkPurchaseOrderNoteId: Guid::fromTrusted($this->pkPurchaseOrderNoteId),
+            pkPurchaseOrderNoteId: new Guid($this->pkPurchaseOrderNoteId),
             note: $this->note,
             dateTime: LinnworksDateParser::parse($this->noteDateTime),
             userName: $this->userName,

@@ -22,6 +22,7 @@ use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 
 final readonly class AddProductToSaleUseCase
 {
@@ -55,7 +56,7 @@ final readonly class AddProductToSaleUseCase
             $this->fieldUpdateClient->update($productId->value, ...$fieldUpdates);
         }
 
-        $this->productUpdateClient->updateCustomFields($productId->value, SaleSettings::toCustomFieldsArray($saleSettings));
+        $this->productUpdateClient->updateCustomFields($productId->value, SaleSettings::toCustomFieldsArray($saleSettings, new DateTimeImmutable()));
 
         if ($saleSettings === null) {
             throw new SaleAppliedWithoutSettingsException($productId->value);

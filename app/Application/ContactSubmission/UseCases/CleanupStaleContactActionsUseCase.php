@@ -127,8 +127,8 @@ final readonly class CleanupStaleContactActionsUseCase
         }
 
         $this->conversionDispatcher->dispatchLeadConversion(new LeadConversionCommand(
-            Uuid::fromTrusted($action->submissionId),
-            Uuid::fromTrusted($action->actionId),
+            new Uuid($action->submissionId),
+            new Uuid($action->actionId),
             $action->adPlatform,
         ));
     }
@@ -147,8 +147,8 @@ final readonly class CleanupStaleContactActionsUseCase
         }
 
         $this->conversionDispatcher->dispatchQuoteConversion(new QuoteConversionCommand(
-            submissionId: Uuid::fromTrusted($action->submissionId),
-            actionId: Uuid::fromTrusted($action->actionId),
+            submissionId: new Uuid($action->submissionId),
+            actionId: new Uuid($action->actionId),
             value: $action->quoteValue,
             convertedAt: $action->quoteConvertedAt,
             platform: $action->adPlatform,

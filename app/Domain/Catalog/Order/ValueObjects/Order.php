@@ -14,6 +14,10 @@ final readonly class Order
 
     public const string COMMENT_DELIM_NEW = '*>';
 
+    public const int CUSTOMER_REFERENCE_MAX_LENGTH = 255;
+
+    private const string CUSTOMER_REFERENCE_KEYWORD = 'reference ';
+
     /**
      * @param array<int, OrderProduct>|null $products
      * @param array<int, OrderDiscount>|null $discounts
@@ -25,7 +29,7 @@ final readonly class Order
         public int $id,
         public int $reference,
         public DateTimeImmutable $orderPlacedAt,
-        public float $total,
+        public float $totalGross,
         public float $subTotalNet,
         public float $shippingTotalNet,
         public float $originalShippingTotalNet,
@@ -57,13 +61,13 @@ final readonly class Order
     ) {
         Assert::greaterThan($id, 0, 'Order ID must be positive');
         Assert::greaterThan($reference, 0, 'Order reference must be positive');
-        Assert::greaterThanEq($total, 0, 'Order total cannot be negative');
+        Assert::greaterThanEq($totalGross, 0, 'Order total cannot be negative');
         Assert::greaterThanEq($subTotalNet, 0, 'Order sub-total cannot be negative');
         Assert::greaterThanEq($shippingTotalNet, 0, 'Order shipping total cannot be negative');
         Assert::greaterThanEq($originalShippingTotalNet, 0, 'Order original shipping total cannot be negative');
     }
 
-    public function hasProducts(): bool
+    public function productsLoaded(): bool
     {
         return $this->products !== null;
     }
@@ -115,12 +119,12 @@ final readonly class Order
             return null;
         }
 
-        $pos = \mb_stripos($comments, 'reference ');
-        if ($pos === false) {
+        $keywordPos = \mb_stripos($comments, self::CUSTOMER_REFERENCE_KEYWORD);
+        if ($keywordPos === false) {
             return null;
         }
 
-        return self::extractReferenceAfterPosition($comments, $pos);
+        return self::extractReferenceAfterKeyword($comments, $keywordPos);
     }
 
     private static function isStructuredComment(string $comments): bool
@@ -129,9 +133,9 @@ final readonly class Order
             || \str_contains($comments, self::COMMENT_DELIM_NEW);
     }
 
-    private static function extractReferenceAfterPosition(string $comments, int $pos): ?string
+    private static function extractReferenceAfterKeyword(string $comments, int $keywordPos): ?string
     {
-        $afterReference = \mb_substr($comments, $pos + 10);
+        $afterReference = \mb_substr($comments, $keywordPos + \mb_strlen(self::CUSTOMER_REFERENCE_KEYWORD));
         $newlinePos = \mb_strpos($afterReference, "\n");
         $reference = $newlinePos !== false
             ? \mb_substr($afterReference, 0, $newlinePos)
@@ -143,6 +147,6 @@ final readonly class Order
             return null;
         }
 
-        return \mb_substr($reference, 0, 255);
+        return \mb_substr($reference, 0, self::CUSTOMER_REFERENCE_MAX_LENGTH);
     }
 }

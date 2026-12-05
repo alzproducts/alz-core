@@ -32,20 +32,26 @@ final readonly class SaleSettings
     public static function fromTypedCustomFields(CustomFieldValueList $typedCustomFields): ?self
     {
         $reason = $typedCustomFields->stringByName(SaleCustomField::Reason->value);
-        if ($reason === null) {
-            return null;
-        }
 
-        $endsStockRaw = $typedCustomFields->stringByName(SaleCustomField::EndsStock->value);
+        return $reason === null ? null : self::fromTypedWithReason($reason, $typedCustomFields);
+    }
 
+    public static function fromTypedCustomFieldsOrReason(CustomFieldValueList $typedCustomFields, string $reasonIfUnset): self
+    {
+        return self::fromTypedWithReason(
+            $typedCustomFields->stringByName(SaleCustomField::Reason->value) ?? $reasonIfUnset,
+            $typedCustomFields,
+        );
+    }
+
+    private static function fromTypedWithReason(string $reason, CustomFieldValueList $typedCustomFields): self
+    {
         return new self(
             saleReason: $reason,
             saleComments: $typedCustomFields->stringByName(SaleCustomField::Comments->value),
             saleStartDate: $typedCustomFields->dateTimeByName(SaleCustomField::DateStart->value),
             saleEndDate: $typedCustomFields->dateTimeByName(SaleCustomField::DateEnd->value),
-            saleEndsStock: $endsStockRaw !== null && \is_numeric($endsStockRaw)
-                ? (int) $endsStockRaw
-                : null,
+            saleEndsStock: self::parseEndsStock($typedCustomFields->stringByName(SaleCustomField::EndsStock->value)),
         );
     }
 
@@ -54,28 +60,34 @@ final readonly class SaleSettings
      */
     public static function fromRawCustomFields(array $rawCustomFields): ?self
     {
-        $reason = $rawCustomFields[SaleCustomField::Reason->value] ?? null;
-        if (! \is_string($reason) || $reason === '') {
+        $reason = self::nonEmptyString($rawCustomFields[SaleCustomField::Reason->value] ?? null);
+        if ($reason === null) {
             return null;
         }
 
-        $comments = $rawCustomFields[SaleCustomField::Comments->value] ?? null;
-        $endsStock = $rawCustomFields[SaleCustomField::EndsStock->value] ?? null;
-
         return new self(
             saleReason: $reason,
-            saleComments: \is_string($comments) && $comments !== '' ? $comments : null,
+            saleComments: self::nonEmptyString($rawCustomFields[SaleCustomField::Comments->value] ?? null),
             saleStartDate: self::parseDateField($rawCustomFields[SaleCustomField::DateStart->value] ?? null),
             saleEndDate: self::parseDateField($rawCustomFields[SaleCustomField::DateEnd->value] ?? null),
-            saleEndsStock: \is_string($endsStock) && $endsStock !== '' && \is_numeric($endsStock)
-                ? (int) $endsStock
-                : null,
+            saleEndsStock: self::parseEndsStock(self::nonEmptyString($rawCustomFields[SaleCustomField::EndsStock->value] ?? null)),
         );
+    }
+
+    private static function nonEmptyString(mixed $value): ?string
+    {
+        return \is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private static function parseEndsStock(?string $value): ?int
+    {
+        return $value !== null && \is_numeric($value) ? (int) $value : null;
     }
 
     private static function parseDateField(mixed $value): ?DateTimeImmutable
     {
-        if (! \is_string($value) || $value === '') {
+        $value = self::nonEmptyString($value);
+        if ($value === null) {
             return null;
         }
 
@@ -87,11 +99,10 @@ final readonly class SaleSettings
     /**
      * @return array<string, string>
      */
-    public static function toCustomFieldsArray(?self $settings): array
+    public static function toCustomFieldsArray(?self $settings, DateTimeImmutable $addedToSaleOn): array
     {
         return [
-            SaleCustomField::DateStart->value => $settings?->saleStartDate?->format('Y-m-d')
-                ?? (new DateTimeImmutable())->format('Y-m-d'),
+            SaleCustomField::DateStart->value => ($settings->saleStartDate ?? $addedToSaleOn)->format('Y-m-d'),
             SaleCustomField::Reason->value => $settings !== null ? $settings->saleReason : '',
             SaleCustomField::Comments->value => $settings !== null ? ($settings->saleComments ?? '') : '',
             SaleCustomField::DateEnd->value => $settings?->saleEndDate?->format('Y-m-d') ?? '',

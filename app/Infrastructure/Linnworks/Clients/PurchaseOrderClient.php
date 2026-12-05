@@ -309,7 +309,7 @@ final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
         );
 
         return \array_map(
-            static fn(string $id): Guid => Guid::fromTrusted($id),
+            static fn(string $id): Guid => new Guid($id),
             $rawIds,
         );
     }

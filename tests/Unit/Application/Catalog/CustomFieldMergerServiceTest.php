@@ -135,7 +135,7 @@ final class CustomFieldMergerServiceTest extends TestCase
         return new ConfiguredFieldDefinition(
             new Uuid('11111111-2222-3333-4444-555555555555'),
             new CustomFieldDefinition(
-                id: $id,
+                shopwiredId: $id,
                 name: $name,
                 type: CustomFieldType::Text,
                 label: \ucfirst($name),

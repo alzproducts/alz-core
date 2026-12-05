@@ -7,6 +7,7 @@ namespace App\Infrastructure\Catalog\Product\Mappers;
 use App\Domain\Catalog\Product\ValueObjects\Gtin;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariationOption;
+use App\Domain\Inventory\ValueObjects\Weight;
 use App\Infrastructure\Catalog\Product\Models\ProductVariationModel;
 
 final class ProductVariationModelMapper
@@ -17,11 +18,11 @@ final class ProductVariationModelMapper
             id: $model->external_id,
             productExternalId: $model->product_external_id,
             sku: $model->sku,
-            price: $model->price,
+            priceOverride: $model->price,
             costPrice: $model->cost_price,
             salePrice: $model->sale_price,
             stock: $model->stock,
-            weight: $model->weight,
+            weight: $model->weight === null ? null : Weight::kilogram($model->weight),
             gtin: $model->gtin !== null ? Gtin::fromTrusted($model->gtin) : null,
             mpn: $model->mpn,
             imageIndex: $model->image_index,
@@ -38,11 +39,11 @@ final class ProductVariationModelMapper
             'product_external_id' => $entity->productExternalId,
             'external_id' => $entity->id,
             'sku' => $entity->sku,
-            'price' => $entity->price,
+            'price' => $entity->priceOverride,
             'cost_price' => $entity->costPrice,
             'sale_price' => $entity->salePrice,
             'stock' => $entity->stock,
-            'weight' => $entity->weight,
+            'weight' => $entity->weight?->inKilograms(),
             'gtin' => $entity->gtin?->value,
             'mpn' => $entity->mpn,
             'image_index' => $entity->imageIndex,

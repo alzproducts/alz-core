@@ -130,7 +130,7 @@ final class ProductPricingUpdatedSlackListenerTest extends TestCase
     private static function createEvent(): ProductPricingUpdatedEvent
     {
         return new ProductPricingUpdatedEvent(
-            productId: IntId::fromTrusted(42),
+            productId: IntId::from(42),
             priceChanges: [
                 new SkuPriceChange(
                     sku: Sku::fromTrusted('TEST-001'),
@@ -160,7 +160,7 @@ final class ProductPricingUpdatedSlackListenerTest extends TestCase
             rrp: null,
             effectivePrice: 25.00,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
@@ -178,7 +178,7 @@ final class ProductPricingUpdatedSlackListenerTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 100,
             parentPhysicalStock: 100,
-            allVariations: [],
+            derivationVariations: [],
         );
     }
 }

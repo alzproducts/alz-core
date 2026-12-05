@@ -8,6 +8,8 @@ use Webmozart\Assert\Assert;
 
 final readonly class OrderCustomer
 {
+    public const int LEGACY_GUEST_ID = 0;
+
     /**
      * @param array<string, mixed> $deviceInfo
      */
@@ -17,7 +19,7 @@ final readonly class OrderCustomer
         public ?string $dateOfBirth,
         public array $deviceInfo = [],
     ) {
-        Assert::greaterThanEq($id, 0, 'Customer ID must be non-negative');
+        Assert::greaterThanEq($id, self::LEGACY_GUEST_ID, 'Customer ID must be non-negative');
         Assert::range($type, 0, 3, 'Customer type must be between 0 and 3');
     }
 

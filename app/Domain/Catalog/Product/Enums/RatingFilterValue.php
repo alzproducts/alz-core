@@ -26,14 +26,19 @@ enum RatingFilterValue: string implements ShopwiredFilterValueInterface
      *
      * @throws InvalidEnumValueException
      */
-    public static function fromPostgresArray(string $pgArray): array
+    public static function fromJsonArray(string $json): array
     {
-        $trimmed = \mb_trim($pgArray, '{}');
+        $decoded = \json_decode($json, associative: true);
 
-        if ($trimmed === '') {
-            return [];
+        if (! \is_array($decoded)) {
+            throw InvalidEnumValueException::invalidBackingValue(self::class, $json);
         }
 
-        return \array_map(self::fromString(...), \explode(',', $trimmed));
+        return \array_map(
+            static fn(mixed $value): self => \is_string($value)
+                ? self::fromString($value)
+                : throw InvalidEnumValueException::invalidBackingValue(self::class, $json),
+            \array_values($decoded),
+        );
     }
 }

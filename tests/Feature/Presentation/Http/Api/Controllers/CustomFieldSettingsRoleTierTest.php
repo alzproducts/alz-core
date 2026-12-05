@@ -112,7 +112,7 @@ final class CustomFieldSettingsRoleTierTest extends TestCase
         return new ConfiguredFieldDefinition(
             internalId: new Uuid(self::FIXTURE_UUID),
             base: new CustomFieldDefinition(
-                id: 42,
+                shopwiredId: 42,
                 name: 'colour',
                 type: CustomFieldType::Text,
                 label: 'Colour',

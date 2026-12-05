@@ -41,7 +41,7 @@ final class EloquentCallTrackingVisitRepositoryFindByCallIdTest extends TestCase
         $visitId = $this->insertVisit($trackingNumber, $now->subHour());
         $callId = $this->insertCall($trackingNumber, $now);
 
-        $visit = $this->repository->findByCallId(Uuid::fromTrusted($callId));
+        $visit = $this->repository->findByCallId(new Uuid($callId));
 
         self::assertSame($visitId, $visit->id?->value);
     }
@@ -58,7 +58,7 @@ final class EloquentCallTrackingVisitRepositoryFindByCallIdTest extends TestCase
 
         $this->expectException(AmbiguousCallAttributionException::class);
 
-        $this->repository->findByCallId(Uuid::fromTrusted($callId));
+        $this->repository->findByCallId(new Uuid($callId));
     }
 
     #[Test]
@@ -68,7 +68,7 @@ final class EloquentCallTrackingVisitRepositoryFindByCallIdTest extends TestCase
 
         $this->expectException(RecordNotFoundException::class);
 
-        $this->repository->findByCallId(Uuid::fromTrusted($callId));
+        $this->repository->findByCallId(new Uuid($callId));
     }
 
     private static function trackingNumber(): string

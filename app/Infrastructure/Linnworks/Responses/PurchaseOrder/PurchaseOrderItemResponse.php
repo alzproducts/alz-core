@@ -33,8 +33,8 @@ final class PurchaseOrderItemResponse extends Data implements DomainConvertibleI
     public function toDomain(): PurchaseOrderItem
     {
         return new PurchaseOrderItem(
-            pkPurchaseItemId: Guid::fromTrusted($this->pkPurchaseItemId),
-            fkStockItemId: Guid::fromTrusted($this->fkStockItemId),
+            pkPurchaseItemId: new Guid($this->pkPurchaseItemId),
+            fkStockItemId: new Guid($this->fkStockItemId),
             quantity: $this->quantity,
             delivered: $this->delivered,
             packQuantity: $this->packQuantity,

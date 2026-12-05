@@ -124,7 +124,7 @@ final class CreateCustomerConversationCommandTest extends TestCase
     #[Test]
     public function it_preserves_tags(): void
     {
-        $tags = [new Tag('web-form'), new Tag('urgent')];
+        $tags = [Tag::fromName('web-form'), Tag::fromName('urgent')];
         $command = $this->createCommand(tags: $tags);
 
         self::assertCount(2, $command->tags);

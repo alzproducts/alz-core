@@ -384,7 +384,7 @@ abstract class ProductListFreshnessTestCase extends TestCase
             id: self::variationExternalId($n),
             productExternalId: self::productExternalId($productN),
             sku: self::sku("V{$n}"),
-            price: $price,
+            priceOverride: $price,
             costPrice: null,
             salePrice: null,
             stock: $stock,

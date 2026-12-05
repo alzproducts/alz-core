@@ -47,7 +47,7 @@ final class OrderProductResponse extends Data
         $preorder = PreorderInfo::fromComments($this->comments);
 
         return new OrderProduct(
-            id: $this->id,
+            productId: $this->id,
             orderExternalId: $orderExternalId,
             title: $this->title,
             sku: $this->sku,

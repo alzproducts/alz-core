@@ -252,7 +252,7 @@ final class VariationOptionMatcherTest extends TestCase
             id: $id,
             productExternalId: 12345,
             sku: null,
-            price: 29.99,
+            priceOverride: 29.99,
             costPrice: 15.00,
             salePrice: null,
             stock: 10,

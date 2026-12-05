@@ -51,7 +51,7 @@ final readonly class GetProductCustomFieldsUseCase
 
             $definitions = $this->customFieldRepository->findByItemType(CustomFieldItemType::Product);
             $fields = CustomFieldMergerService::mergeWithDefinitions($product->customFields, $definitions)
-                ->withNames($fieldNames);
+                ->withNamesOrAll($fieldNames);
 
             $this->logEnd($productId, $fields->count());
 

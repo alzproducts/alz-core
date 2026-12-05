@@ -82,7 +82,7 @@ final class OrderCustomerTest extends TestCase
     #[Test]
     public function it_accepts_zero_id_for_legacy_guest_orders(): void
     {
-        $customer = $this->createOrderCustomer(['id' => 0]);
+        $customer = $this->createOrderCustomer(['id' => OrderCustomer::LEGACY_GUEST_ID]);
 
         $this->assertSame(0, $customer->id);
     }

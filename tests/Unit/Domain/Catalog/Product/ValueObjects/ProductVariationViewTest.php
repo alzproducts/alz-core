@@ -34,17 +34,17 @@ final class ProductVariationViewTest extends TestCase
     #[Test]
     public function profit_margin_reflects_constructor_value(): void
     {
-        $view = $this->createView(profitMargin: 42.5);
+        $view = $this->createView(profitMarginPercent: 42.5);
 
-        self::assertSame(42.5, $view->profitMargin);
+        self::assertSame(42.5, $view->profitMarginPercent);
     }
 
     #[Test]
     public function profit_margin_null_when_passed_null(): void
     {
-        $view = $this->createView(profitMargin: null);
+        $view = $this->createView(profitMarginPercent: null);
 
-        self::assertNull($view->profitMargin);
+        self::assertNull($view->profitMarginPercent);
     }
 
     #[Test]
@@ -361,7 +361,7 @@ final class ProductVariationViewTest extends TestCase
         ?float $salePrice = null,
         float $effectivePrice = 100.00,
         bool $isOnSale = false,
-        ?float $profitMargin = null,
+        ?float $profitMarginPercent = null,
         ?float $weight = null,
         ?string $sku = null,
         bool $isComposite = false,
@@ -377,7 +377,7 @@ final class ProductVariationViewTest extends TestCase
             rrp: null,
             effectivePrice: $effectivePrice,
             isOnSale: $isOnSale,
-            profitMargin: $profitMargin,
+            profitMarginPercent: $profitMarginPercent,
             availableStock: 10,
             physicalStock: 10,
             weight: $weight,

@@ -8,6 +8,7 @@ use App\Domain\Catalog\Product\ValueObjects\Gtin;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariationOption;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Inventory\ValueObjects\Weight;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -32,7 +33,7 @@ final class ProductVariationTest extends TestCase
             'costPrice' => 15.00,
             'salePrice' => null,
             'stock' => 50,
-            'weight' => 0.5,
+            'weight' => Weight::kilogram(0.5),
             'gtin' => null,
             'mpn' => null,
             'imageIndex' => null,
@@ -45,7 +46,7 @@ final class ProductVariationTest extends TestCase
             id: $data['id'],
             productExternalId: $data['productExternalId'],
             sku: $data['sku'],
-            price: $data['price'],
+            priceOverride: $data['price'],
             costPrice: $data['costPrice'],
             salePrice: $data['salePrice'],
             stock: $data['stock'],
@@ -65,7 +66,7 @@ final class ProductVariationTest extends TestCase
         self::assertSame(1001, $variation->id);
         self::assertSame(12345, $variation->productExternalId);
         self::assertSame('VAR-SKU-001', $variation->sku);
-        self::assertSame(29.99, $variation->price);
+        self::assertSame(29.99, $variation->priceOverride);
         self::assertSame(50, $variation->stock);
     }
 
@@ -154,7 +155,7 @@ final class ProductVariationTest extends TestCase
     {
         $variation = self::createVariation(['price' => 0.0]);
 
-        self::assertSame(0.0, $variation->price);
+        self::assertSame(0.0, $variation->priceOverride);
     }
 
     #[Test]
@@ -261,10 +262,10 @@ final class ProductVariationTest extends TestCase
     }
 
     #[Test]
-    public function price_method_returns_price(): void
+    public function price_override_method_returns_price_override(): void
     {
         $variation = self::createVariation(['price' => 49.99]);
-        self::assertSame(49.99, $variation->price());
+        self::assertSame(49.99, $variation->priceOverride());
     }
 
     #[Test]
@@ -284,8 +285,9 @@ final class ProductVariationTest extends TestCase
     #[Test]
     public function weight_method_returns_weight(): void
     {
-        $variation = self::createVariation(['weight' => 1.5]);
-        self::assertSame(1.5, $variation->weight());
+        $weight = Weight::kilogram(1.5);
+        $variation = self::createVariation(['weight' => $weight]);
+        self::assertSame($weight, $variation->weight());
     }
 
     #[Test]

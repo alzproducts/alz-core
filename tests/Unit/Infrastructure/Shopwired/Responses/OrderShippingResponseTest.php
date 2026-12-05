@@ -83,7 +83,7 @@ final class OrderShippingResponseTest extends TestCase
         self::assertSame(42, $shipping->id);
         self::assertSame('Royal Mail Tracked 24', $shipping->name);
         self::assertSame(4.99, $shipping->chargeNet);
-        self::assertSame(20.0, $shipping->vatRate);
+        self::assertSame(20.0, $shipping->vatRatePercent);
     }
 
     /**

@@ -59,7 +59,7 @@ final class CallTrackingCallModel extends Model
             helpscoutConversationId: $this->helpscout_conversation_id !== null
                 ? IntId::from($this->helpscout_conversation_id)
                 : null,
-            id: Uuid::fromTrusted($this->id),
+            id: new Uuid($this->id),
             createdAt: $this->created_at->toDateTimeImmutable(),
         );
     }

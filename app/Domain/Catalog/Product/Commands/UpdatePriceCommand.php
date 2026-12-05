@@ -16,7 +16,7 @@ final readonly class UpdatePriceCommand
         public ?Money $salePrice = null,
         public ?Money $rrp = null,
     ) {
-        if ($this->price !== null && $this->salePrice !== null && ! $this->salePrice->isZero()) {
+        if ($this->price !== null && $this->salePrice !== null && ! $this->clearsSalePrice()) {
             Assert::lessThan(
                 $this->salePrice->toGross(),
                 $this->price->toGross(),
@@ -27,6 +27,16 @@ final readonly class UpdatePriceCommand
                 ),
             );
         }
+    }
+
+    public function clearsSalePrice(): bool
+    {
+        return $this->salePrice?->isZero() === true;
+    }
+
+    public function clearsRrp(): bool
+    {
+        return $this->rrp?->isZero() === true;
     }
 
     public function hasAnyUpdate(): bool

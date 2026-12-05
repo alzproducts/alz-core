@@ -32,7 +32,7 @@ final readonly class PriceCommandsVatRoundTripValidator implements ValidatorInte
                 $results["{$command->sku->value}.price"] = $this->runFieldValidation($command->sku->value, 'price', $command->price);
             }
 
-            if ($command->salePrice !== null && ! $command->salePrice->isZero()) {
+            if ($command->salePrice !== null && ! $command->clearsSalePrice()) {
                 $results["{$command->sku->value}.salePrice"] = $this->runFieldValidation($command->sku->value, 'salePrice', $command->salePrice);
             }
         }

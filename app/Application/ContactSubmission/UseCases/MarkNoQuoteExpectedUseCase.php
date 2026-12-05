@@ -61,7 +61,7 @@ final readonly class MarkNoQuoteExpectedUseCase
         if (!$stage->isForm()) {
             throw new OperationNotSupportedForSourceException(
                 sourceId: $sourceId,
-                source: $stage->source->value,
+                source: $stage->source,
                 operation: 'markNoQuoteExpected',
             );
         }

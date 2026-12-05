@@ -259,7 +259,7 @@ final class ShopwiredAuditOrderSyncCommand extends Command
             $order = $orderMap[$id] ?? null;
             if ($order !== null) {
                 $date = $order->orderPlacedAt->format(DateFormat::DEFAULT_DATE_FORMAT);
-                $total = \number_format($order->total, 2);
+                $total = \number_format($order->totalGross, 2);
                 $this->line("  - {$id} | Ref: {$order->reference} | {$date} | £{$total}");
             } else {
                 $this->line("  - {$id}");

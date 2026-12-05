@@ -53,23 +53,13 @@ final readonly class CustomFieldValueList implements Countable, IteratorAggregat
     {
         $field = $this->findByName($name);
 
-        if ($field instanceof DateTimeCustomFieldValue) {
-            return $field->value;
-        }
-
-        if ($field instanceof StringCustomFieldValue && $field->value !== '') {
-            $parsed = \date_create_immutable($field->value);
-
-            return $parsed !== false ? $parsed : null;
-        }
-
-        return null;
+        return $field instanceof DateTimeCustomFieldValue ? $field->value : null;
     }
 
     /**
      * @param list<string> $names
      */
-    public function withNames(array $names): self
+    public function withNamesOrAll(array $names): self
     {
         if ($names === []) {
             return $this;

@@ -154,7 +154,7 @@ final class ContactSubmissionDashboardControllerTest extends TestCase
     public function triage_serialises_list_items_as_contact_submission_list_resource(): void
     {
         $item = new ContactSubmissionListItemDTO(
-            id: Guid::fromTrusted('d9dd22a9-c3ab-413b-8a93-25b462231a98'),
+            id: new Guid('d9dd22a9-c3ab-413b-8a93-25b462231a98'),
             source: PotentialConversionSource::Form,
             name: 'Jane Doe',
             email: 'jane@example.com',
@@ -390,7 +390,7 @@ final class ContactSubmissionDashboardControllerTest extends TestCase
         ?string $callerPhoneNumber = null,
     ): ContactSubmissionListItemDTO {
         return new ContactSubmissionListItemDTO(
-            id: Guid::fromTrusted($id),
+            id: new Guid($id),
             source: $source,
             name: $name,
             email: $email,

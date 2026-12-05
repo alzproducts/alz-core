@@ -163,7 +163,7 @@ final class ProductRetailPricingTransformerTest extends TestCase
             id: $id,
             productExternalId: 1,
             sku: $sku,
-            price: $price,
+            priceOverride: $price,
             costPrice: null,
             salePrice: $salePrice,
             stock: 50,

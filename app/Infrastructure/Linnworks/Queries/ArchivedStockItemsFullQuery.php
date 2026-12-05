@@ -70,7 +70,7 @@ final readonly class ArchivedStockItemsFullQuery extends AbstractLinnworksQuery
         $taxRate = (float) $row->TaxRate;
 
         return new StockItemFull(
-            stockItemId: Guid::fromTrusted($row->pkStockItemID)->value,
+            stockItemId: new Guid($row->pkStockItemID)->value,
             sku: $row->ItemNumber,
             title: $row->ItemTitle,
             barcode: $row->BarcodeNumber ?? '',

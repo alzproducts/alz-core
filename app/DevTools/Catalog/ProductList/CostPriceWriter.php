@@ -70,7 +70,7 @@ final class CostPriceWriter
             $prices[$row->sku] = $this->bumped ? \round($original + 0.01, 4) : $original;
             $changes[] = new CostPriceChangeCommand(
                 sku: Sku::fromTrusted($row->sku),
-                supplierId: Guid::fromTrusted($row->supplier_id),
+                supplierId: new Guid($row->supplier_id),
                 supplierName: $row->supplier_name,
                 oldPrice: Money::exclusive($this->bumped ? $original : \round($original + 0.01, 4)),
                 newPrice: Money::exclusive($prices[$row->sku]),

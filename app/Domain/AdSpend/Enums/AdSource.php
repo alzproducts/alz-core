@@ -12,7 +12,11 @@ enum AdSource: string
 
     public function prefix(): string
     {
-        return $this->value[0];
+        return match ($this) {
+            self::Google => 'G',
+            self::Bing => 'B',
+            self::Facebook => 'F',
+        };
     }
 
     public function utmSource(): string

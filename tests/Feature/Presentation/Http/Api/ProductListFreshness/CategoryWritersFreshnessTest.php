@@ -141,7 +141,7 @@ final class CategoryWritersFreshnessTest extends ProductListFreshnessTestCase
             metaDescription: null,
             metaKeywords: null,
             metaNoIndex: false,
-            parentIds: $parentIds,
+            ancestorIdsNearestFirst: $parentIds,
             customFields: $customFields,
         );
     }

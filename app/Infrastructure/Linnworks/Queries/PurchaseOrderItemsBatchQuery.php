@@ -87,8 +87,8 @@ final readonly class PurchaseOrderItemsBatchQuery extends AbstractLinnworksQuery
         $taxRateValue = (float) $row->TaxRate;
 
         return new PurchaseOrderItem(
-            pkPurchaseItemId: Guid::fromTrusted($row->pkPurchaseItemId),
-            fkStockItemId: Guid::fromTrusted($row->fkStockItemId),
+            pkPurchaseItemId: new Guid($row->pkPurchaseItemId),
+            fkStockItemId: new Guid($row->fkStockItemId),
             quantity: (int) $row->Quantity,
             delivered: (int) $row->Delivered,
             packQuantity: (int) $row->PackQuantity,

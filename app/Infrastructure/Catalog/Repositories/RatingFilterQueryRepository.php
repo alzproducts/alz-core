@@ -42,7 +42,7 @@ final class RatingFilterQueryRepository implements RatingFilterQueryRepositoryIn
         /** @var list<object{product_id: int, desired_filter_values: string}> $rows */
         $rows = $this->eloquentGateway->query(static fn(): array => self::MODEL_CLASS::query()
             ->getConnection()
-            ->select('SELECT product_id, desired_filter_values FROM catalog.products_with_changed_rating_filters'));
+            ->select('SELECT product_id, to_jsonb(desired_filter_values) AS desired_filter_values FROM catalog.products_with_changed_rating_filters'));
 
         return self::mapRowsToCommands($rows, FilterGroupOptionNo::CustomerRating->value);
     }
@@ -59,7 +59,7 @@ final class RatingFilterQueryRepository implements RatingFilterQueryRepositoryIn
             static fn(object $row): ProductFilterChangeCommand => new ProductFilterChangeCommand(
                 productId: IntId::from($row->product_id),
                 optionNo: $optionNo,
-                desiredFilterValues: RatingFilterValue::fromPostgresArray($row->desired_filter_values),
+                desiredFilterValues: RatingFilterValue::fromJsonArray($row->desired_filter_values),
             ),
             $rows,
         );

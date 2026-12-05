@@ -61,7 +61,7 @@ final readonly class SaveCustomFieldProductSettingsUseCase
     {
         if (! $definition->base->isProductField()) {
             throw new ProductSettingsNotApplicableException(
-                definitionExternalId: $definition->base->id,
+                definitionExternalId: $definition->base->shopwiredId,
                 itemType: $definition->base->itemType,
             );
         }

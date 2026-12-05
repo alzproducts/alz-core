@@ -44,7 +44,7 @@ final class EloquentCostPriceChangeLogRepositoryTest extends TestCase
         $this->app->make(EloquentCostPriceChangeLogRepository::class)->record([
             new CostPriceChangeCommand(
                 sku: Sku::fromString(self::SKU),
-                supplierId: Guid::fromTrusted('5f0c2b9e-1d3a-4c6e-9b7a-2e8f4d1c3a5b'),
+                supplierId: new Guid('5f0c2b9e-1d3a-4c6e-9b7a-2e8f4d1c3a5b'),
                 supplierName: 'Test Supplier',
                 oldPrice: Money::exclusive(1.5),
                 newPrice: Money::exclusive(2.25),

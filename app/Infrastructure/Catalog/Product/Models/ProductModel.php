@@ -28,7 +28,7 @@ use Override;
  * @property bool $is_active Published/visible
  * @property bool $vat_exclusive Price excludes VAT
  * @property bool|null $vat_relief VAT relief eligible (null = unknown, awaiting full sync)
- * @property float|null $weight Weight in configured unit
+ * @property float|null $weight Weight in kilograms
  * @property int|null $sort_order ShopWired sort order
  * @property string|null $meta_title SEO title
  * @property string|null $meta_description SEO description
@@ -116,7 +116,7 @@ final class ProductModel extends Model
             'stock' => $product->stock,
             'is_active' => $product->isActive,
             'vat_exclusive' => $product->vatExclusive,
-            'weight' => $product->weight,
+            'weight' => $product->weight?->inKilograms(),
             'meta_title' => $product->metaTitle,
             'meta_description' => $product->metaDescription,
             'sort_order' => $product->sortOrder,

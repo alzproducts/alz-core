@@ -137,7 +137,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
                 && $v->ipAddress->value === '203.0.113.50'
                 && $v->id === null
                 && $v->userAgent === 'Mozilla/5.0'))
-            ->andReturn(Uuid::fromTrusted(self::NEW_VISIT_ID));
+            ->andReturn(new Uuid(self::NEW_VISIT_ID));
 
         $result = $this->buildUseCase()->execute($this->makeCommand(
             userAgent: 'Mozilla/5.0',
@@ -167,7 +167,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
         $this->visitRepository->expects('save')
             ->with(Mockery::on(static fn(CallTrackingVisit $v): bool => $v->trackingNumberShown->value === self::POOL_NUMBER_A
                 && $v->attribution->gclid === 'CjwK-fresh'))
-            ->andReturn(Uuid::fromTrusted(self::NEW_VISIT_ID));
+            ->andReturn(new Uuid(self::NEW_VISIT_ID));
 
         $result = $this->buildUseCase()->execute($this->makeCommand(
             attribution: new MarketingAttribution(gclid: 'CjwK-fresh'),
@@ -192,7 +192,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
         $this->numberRepository->expects('incrementAndGetCounterAtomically')->andReturn(7);
 
         $this->visitRepository->expects('save')
-            ->andReturn(Uuid::fromTrusted(self::NEW_VISIT_ID));
+            ->andReturn(new Uuid(self::NEW_VISIT_ID));
 
         $result = $this->buildUseCase()->execute($this->makeCommand());
 
@@ -252,7 +252,7 @@ final class AssignTrackingNumberUseCaseTest extends TestCase
             marketingConsentGranted: true,
             trackingNumberShown: PhoneNumberE164::from($phone),
             ipAddress: IpAddress::from('203.0.113.99'),
-            id: Uuid::fromTrusted($id),
+            id: new Uuid($id),
         );
     }
 }

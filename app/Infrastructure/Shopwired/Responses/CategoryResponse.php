@@ -78,7 +78,7 @@ final class CategoryResponse extends Data implements DomainConvertibleInterface
             metaKeywords: $this->metaKeywords,
             metaNoIndex: $this->metaNoIndex,
             image: $this->image?->url !== null ? $this->image->toDomain() : null,
-            parentIds: \array_map(
+            ancestorIdsNearestFirst: \array_map(
                 static fn(CategoryResponse $parent): int => $parent->id,
                 $this->parents,
             ),

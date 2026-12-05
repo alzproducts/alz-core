@@ -7,6 +7,7 @@ namespace App\Infrastructure\Jobs\Shopwired;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Shopwired\SaleManagement\UseCases\AddProductToSaleUseCase;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
+use App\Domain\Catalog\Product\Exceptions\SaleAppliedWithoutSettingsException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
@@ -55,6 +56,7 @@ final class UpdateShopwiredAddToSaleJob extends AbstractJob
 
     /**
      * @throws InvalidCustomFieldValueException
+     * @throws SaleAppliedWithoutSettingsException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */

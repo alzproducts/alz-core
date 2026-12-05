@@ -325,6 +325,20 @@ final class MoneyTest extends TestCase
     }
 
     #[Test]
+    public function vat_round_trip_safe_matches_the_alz_admin_shared_utils_tax_ts_golden_vectors(): void
+    {
+        $rate = TaxRate::standard();
+
+        foreach ([0.0, 1.2, 2.4, 6.0, 12.0, 24.0, 100.0, 120.0] as $safe) {
+            self::assertTrue(Money::isVatRoundTripSafe($safe, $rate), "{$safe} should round-trip");
+        }
+
+        foreach ([3.99, 9.99, 15.99] as $unsafe) {
+            self::assertFalse(Money::isVatRoundTripSafe($unsafe, $rate), "{$unsafe} should not round-trip");
+        }
+    }
+
+    #[Test]
     public function vat_round_trip_safe_with_custom_tax_rate(): void
     {
         self::assertTrue(Money::isVatRoundTripSafe(1.10, TaxRate::fromPercentage(10.0)));

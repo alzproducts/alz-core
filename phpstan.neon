@@ -119,10 +119,6 @@ parameters:
                 - .agents/skills/verify/shopwired-fake/fake.php
         -
             identifier: alz.domainPurity
-            path: app/Domain/Catalog/Product/ValueObjects/SaleSettings.php
-            count: 1
-        -
-            identifier: alz.domainPurity
             path: app/Domain/Linnworks/ValueObjects/PurchaseOrderReference.php
             count: 2
         -

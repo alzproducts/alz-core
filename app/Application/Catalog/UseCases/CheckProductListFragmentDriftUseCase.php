@@ -20,6 +20,7 @@ use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
 final readonly class CheckProductListFragmentDriftUseCase
@@ -117,7 +118,7 @@ final readonly class CheckProductListFragmentDriftUseCase
         }
 
         foreach ($drifted as $fragment) {
-            $exception = new ProductListFragmentDriftException($fragment->productId, $fragment->shape);
+            $exception = new ProductListFragmentDriftException(new Uuid($fragment->productId), $fragment->shape);
             $this->errorReporter->report($exception, $exception->context());
         }
 

@@ -29,7 +29,7 @@ final class ModifiedStockItemRow extends Data
     public function toDomain(): ModifiedStockItemDTO
     {
         return new ModifiedStockItemDTO(
-            stockItemId: Guid::fromTrusted($this->stockItemId),
+            stockItemId: new Guid($this->stockItemId),
             modifiedDate: CarbonImmutable::parse($this->modifiedDate),
         );
     }

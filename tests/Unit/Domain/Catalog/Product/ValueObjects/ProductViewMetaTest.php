@@ -168,7 +168,7 @@ final class ProductViewMetaTest extends TestCase
             rrp: null,
             effectivePrice: $salePrice !== null && $salePrice > 0 ? $salePrice : $price,
             isOnSale: $salePrice !== null && $salePrice > 0,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 10,
             physicalStock: 10,
             weight: null,

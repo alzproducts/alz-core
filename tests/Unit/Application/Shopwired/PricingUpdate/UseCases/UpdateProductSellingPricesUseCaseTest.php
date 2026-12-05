@@ -92,8 +92,8 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
-                    new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -233,7 +233,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -288,7 +288,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -317,7 +317,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             $calls[] = 'write prices';
 
             return new PriceUpdateClientResult(results: [
-                new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
+                new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
             ]);
         });
 
@@ -339,7 +339,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -362,7 +362,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -385,7 +385,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -453,7 +453,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             id: $id,
             productExternalId: 1,
             sku: $sku,
-            price: $price,
+            priceOverride: $price,
             costPrice: null,
             salePrice: $salePrice,
             stock: 50,

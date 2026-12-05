@@ -75,4 +75,21 @@ final class ApiKeyTokenTest extends TestCase
 
         self::assertSame('AKIA...MPLE', $token->masked());
     }
+
+    #[Test]
+    public function json_encoding_carries_only_the_masked_value(): void
+    {
+        $encoded = \json_encode(['token' => new ApiKeyToken('AKIAIOSFODNN7EXAMPLE')], \JSON_THROW_ON_ERROR);
+
+        self::assertSame('{"token":"AKIA...MPLE"}', $encoded);
+    }
+
+    #[Test]
+    public function debug_dumps_carry_only_the_masked_value(): void
+    {
+        $dump = \print_r(new ApiKeyToken('AKIAIOSFODNN7EXAMPLE'), true);
+
+        self::assertStringNotContainsString('AKIAIOSFODNN7EXAMPLE', $dump);
+        self::assertStringContainsString('AKIA...MPLE', $dump);
+    }
 }

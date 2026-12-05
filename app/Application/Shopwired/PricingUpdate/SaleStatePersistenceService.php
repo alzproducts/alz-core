@@ -96,7 +96,7 @@ final readonly class SaleStatePersistenceService
 
         $removals = [];
         foreach ($skuUpdates as $cmd) {
-            if ($cmd->salePrice !== null && $cmd->salePrice->isZero()) {
+            if ($cmd->clearsSalePrice()) {
                 $removals[$cmd->sku->value] = true;
             }
         }

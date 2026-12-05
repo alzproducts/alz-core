@@ -28,7 +28,7 @@ final class OrderShippingResponse extends Data
             id: $this->id,
             name: $this->name !== '' ? $this->name : null,
             chargeNet: $this->value,
-            vatRate: $this->vatRate,
+            vatRatePercent: $this->vatRate,
         );
     }
 }

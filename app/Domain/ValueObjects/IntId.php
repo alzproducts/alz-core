@@ -19,11 +19,6 @@ final readonly class IntId
         return new self($value);
     }
 
-    public static function fromTrusted(int $value): self
-    {
-        return new self($value);
-    }
-
     public function equals(self $other): bool
     {
         return $this->value === $other->value;

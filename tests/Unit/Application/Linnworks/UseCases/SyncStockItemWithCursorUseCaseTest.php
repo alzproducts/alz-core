@@ -115,11 +115,11 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
         $items = [
             new ModifiedStockItemDTO(
-                Guid::fromTrusted('00000000-0000-0000-0000-000000000001'),
+                new Guid('00000000-0000-0000-0000-000000000001'),
                 new DateTimeImmutable('2026-03-15 10:03:00'),
             ),
             new ModifiedStockItemDTO(
-                Guid::fromTrusted('00000000-0000-0000-0000-000000000002'),
+                new Guid('00000000-0000-0000-0000-000000000002'),
                 $newestDate,
             ),
         ];
@@ -154,7 +154,7 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
         $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
             ->andReturn(new ModifiedStockItemsPageDTO([
-                new ModifiedStockItemDTO(Guid::fromTrusted('00000000-0000-0000-0000-000000000001'), $itemDate),
+                new ModifiedStockItemDTO(new Guid('00000000-0000-0000-0000-000000000001'), $itemDate),
             ], truncated: false));
 
         $this->dispatcher->shouldReceive('dispatchStockItemSync')
@@ -177,8 +177,8 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
         $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
             ->andReturn(new ModifiedStockItemsPageDTO([
-                new ModifiedStockItemDTO(Guid::fromTrusted('00000000-0000-0000-0000-000000000001'), $newestDate),
-                new ModifiedStockItemDTO(Guid::fromTrusted('00000000-0000-0000-0000-000000000002'), new DateTimeImmutable('2026-03-15 10:01:00')),
+                new ModifiedStockItemDTO(new Guid('00000000-0000-0000-0000-000000000001'), $newestDate),
+                new ModifiedStockItemDTO(new Guid('00000000-0000-0000-0000-000000000002'), new DateTimeImmutable('2026-03-15 10:01:00')),
             ], truncated: false));
 
         $this->dispatcher->shouldReceive('dispatchStockItemSync')->twice();
@@ -276,7 +276,7 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
         for ($i = 0; $i < $count; $i++) {
             $items[] = new ModifiedStockItemDTO(
-                Guid::fromTrusted(\sprintf('00000000-0000-0000-0000-%012d', $i)),
+                new Guid(\sprintf('00000000-0000-0000-0000-%012d', $i)),
                 new DateTimeImmutable(\sprintf('2026-03-15 10:%02d:%02d', (int) ($i / 60), $i % 60)),
             );
         }

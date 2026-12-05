@@ -24,7 +24,7 @@ final class ConfiguredFieldDefinitionResource extends JsonResource
         $definition = $this->resource;
 
         return [
-            'id' => $definition->base->id,
+            'id' => $definition->base->shopwiredId,
             'internal_id' => $definition->internalId->value,
             'name' => $definition->base->name,
             'type' => $definition->base->type->value,

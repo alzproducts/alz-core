@@ -196,7 +196,7 @@ final class ReconcileShopwiredComparePriceUseCaseTest extends TestCase
             rrp: $rrp,
             effectivePrice: $price,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 5,
             physicalStock: 5,
             weight: null,
@@ -234,7 +234,7 @@ final class ReconcileShopwiredComparePriceUseCaseTest extends TestCase
             rrp: $rrp,
             effectivePrice: 10.00,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
@@ -252,7 +252,7 @@ final class ReconcileShopwiredComparePriceUseCaseTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: $variations,
+            derivationVariations: $variations,
             freeDelivery: FreeDeliveryType::None,
         );
     }

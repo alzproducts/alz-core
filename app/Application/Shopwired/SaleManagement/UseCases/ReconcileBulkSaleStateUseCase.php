@@ -32,7 +32,7 @@ final readonly class ReconcileBulkSaleStateUseCase
         $count = \count($driftedIds);
 
         foreach ($driftedIds as $id) {
-            $this->dispatcher->dispatchReconciliation(IntId::fromTrusted($id));
+            $this->dispatcher->dispatchReconciliation(IntId::from($id));
         }
 
         $this->logger->info('Bulk sale state reconciliation completed', [

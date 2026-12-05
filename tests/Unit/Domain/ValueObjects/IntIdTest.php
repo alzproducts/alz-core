@@ -22,14 +22,6 @@ final class IntIdTest extends TestCase
     }
 
     #[Test]
-    public function from_trusted_creates_int_id(): void
-    {
-        $id = IntId::fromTrusted(99999);
-
-        self::assertSame(99999, $id->value);
-    }
-
-    #[Test]
     public function from_accepts_value_of_one(): void
     {
         $id = IntId::from(1);
@@ -61,15 +53,6 @@ final class IntIdTest extends TestCase
         $this->expectExceptionMessage('IntId must be a positive integer');
 
         IntId::from(-1);
-    }
-
-    #[Test]
-    public function from_trusted_still_validates(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('IntId must be a positive integer');
-
-        IntId::fromTrusted(0);
     }
 
     #[Test]

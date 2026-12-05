@@ -221,7 +221,7 @@ final class ProductViewReadersParityTest extends TestCase
             $definitions[] = new ConfiguredFieldDefinition(
                 internalId: new Uuid(self::uuid(700 + $i)),
                 base: new CustomFieldDefinition(
-                    id: self::BASE + $i,
+                    shopwiredId: self::BASE + $i,
                     name: $name,
                     type: $fields[$name],
                     label: null,
