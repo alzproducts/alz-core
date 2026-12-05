@@ -1,6 +1,6 @@
 # Contact and lead
 
-A storefront visitor submits the contact form; the queue worker opens a HelpScout conversation and posts a Slack notice. When the submission carries ad click ids, staff marking it a lead uploads a lead conversion to Google Ads (gclid) and Bing Ads (msclkid). This journey's `up` blanks those four integrations' secrets, so stand-ins answer instead and log one `Integration stand-in swallowed a call` line per call (ADR-0015), and no real conversation, Slack post or upload is made.
+A storefront visitor submits the contact form; the queue worker opens a HelpScout conversation and posts a Slack notice. When the submission carries ad click ids, staff marking it a lead uploads a lead conversion to Google Ads (gclid) and Bing Ads (msclkid). The stack blanks Slack's credentials and this journey's `up` blanks the other three integrations' secrets, so stand-ins answer instead and log one `Integration stand-in swallowed a call` line per call (ADR-0015), and no real conversation, Slack post or upload is made.
 
 ## Sub-features
 
@@ -14,10 +14,10 @@ A storefront visitor submits the contact form; the queue worker opens a HelpScou
 
 ## Driving it with verify
 
-Preconditions: a run brought up with the four integrations' secrets blanked, and `doctor` exits 0. The stand-in lines land in the worker's log, `<evidence>/logs/worker/laravel.log`, when the env file logs to the `single` file channel (directly or through `stack`); otherwise read them with `logs worker`.
+Preconditions: a run brought up with the HelpScout, Google Ads and Bing Ads secrets blanked, and `doctor` exits 0. The stand-in lines land in the worker's log, `<evidence>/logs/worker/laravel.log`, when the env file logs to the `single` file channel (directly or through `stack`); otherwise read them with `logs worker`.
 
 ```bash
-.agents/skills/verify/verify up --evidence <dir> --env-override HELPSCOUT_APP_SECRET= --env-override SLACK_BOT_USER_OAUTH_TOKEN= --env-override GOOGLE_ADS_DEVELOPER_TOKEN= --env-override GOOGLE_ADS_CLIENT_SECRET= --env-override GOOGLE_ADS_REFRESH_TOKEN= --env-override BING_ADS_CLIENT_SECRET= --env-override BING_ADS_REFRESH_TOKEN= --env-override BING_ADS_DEVELOPER_TOKEN=
+.agents/skills/verify/verify up --evidence <dir> --env-override HELPSCOUT_APP_SECRET= --env-override GOOGLE_ADS_DEVELOPER_TOKEN= --env-override GOOGLE_ADS_CLIENT_SECRET= --env-override GOOGLE_ADS_REFRESH_TOKEN= --env-override BING_ADS_CLIENT_SECRET= --env-override BING_ADS_REFRESH_TOKEN= --env-override BING_ADS_DEVELOPER_TOKEN=
 ```
 
 Contact:

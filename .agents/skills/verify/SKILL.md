@@ -13,7 +13,8 @@ One run is one private Compose stack per worktree ([ADR-0020](../../../docs/adr/
 - The app, worker and seed load the main checkout's `.env`, found through `git rev-parse --git-common-dir`. A missing file gives a blank run, as does a caller-supplied Supabase (§Caller-supplied Supabase).
 - The stack sets its own DB, Redis and app keys, so the env file can never point the run at other services, and fills the keys a run needs when the env file leaves them blank; the `verify` script's `STACK_KEYS` lists every key it owns, and `--env-override` refuses them.
 - The network allows outbound calls, so any integration key the env file sets is live. Blank it with `--env-override KEY=` when a journey must not reach the vendor.
-- A vendor whose sandbox cannot match the seed's ids (ShopWired, Linnworks) is the exception: the stack owns its endpoint and keys, so every call to it goes to the run's vendor fake with placeholder keys, base runs included ([ADR-0020](../../../docs/adr/0020-verify-runs-prod-image-with-test-sidecar.md)).
+- Slack is an exception: the stack blanks `SLACK_BOT_USER_OAUTH_TOKEN` and `LOG_SLACK_WEBHOOK_URL`, so its stand-in takes every Slack call (ADR-0015).
+- A vendor whose sandbox cannot match the seed's ids (ShopWired, Linnworks) is the other exception: the stack owns its endpoint and keys, so every call to it goes to the run's vendor fake with placeholder keys, base runs included ([ADR-0020](../../../docs/adr/0020-verify-runs-prod-image-with-test-sidecar.md)).
 - Single-quote an env-file value that holds `$`, or `up` refuses it (step 1).
 
 ## Verbs
