@@ -19,35 +19,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
-/**
- * Generic Eloquent operations gateway.
- *
- * Provides model-agnostic database operations for use by repositories.
- * All methods accept the model class as a parameter, eliminating the need
- * for per-entity subclasses when only generic operations are needed.
- *
- * This is an Infrastructure-internal service. Application layer should
- * use repository interfaces, not this gateway directly.
- *
- * Error handling is delegated to DatabaseGatewayInterface which translates
- * database exceptions to domain exceptions.
- */
 final readonly class EloquentGateway
 {
     public function __construct(
         private DatabaseGatewayInterface $dbGateway,
     ) {}
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Query Operations
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Execute a read query with domain exception translation.
-     *
-     * Use for custom queries that don't fit the generic methods below.
-     * Catches database exceptions and translates to domain exceptions.
-     *
      * @template T
      *
      * @param-immediately-invoked-callable $callback
@@ -65,16 +43,11 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Execute operations within a database transaction.
-     *
-     * Wraps the callback in a transaction with automatic retry support.
-     * Use for operations that modify multiple tables atomically.
-     *
      * @template T
      *
      * @param-immediately-invoked-callable $callback
      * @param Closure(): T $callback
-     * @param int $attempts Number of retry attempts on deadlock (default 1 = no retry)
+     * @param int $attempts
      *
      * @return T
      *
@@ -88,8 +61,6 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Check if a record exists by column value.
-     *
      * @param class-string<Model> $modelClass
      *
      * @throws DatabaseOperationFailedException
@@ -106,12 +77,10 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Find a single record by column value.
-     *
      * @template TModel of Model
      *
      * @param class-string<TModel> $modelClass
-     * @param list<string> $relations Relations to eager load
+     * @param list<string> $relations
      *
      * @return TModel|null
      *
@@ -140,22 +109,17 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Find a single record by column value or throw.
-     *
-     * When a mapper is provided, applies it to the found model and returns the result.
-     * Without a mapper, returns the raw Eloquent model.
-     *
      * @template TModel of Model
      * @template TResult
      *
      * @param class-string<TModel> $modelClass
-     * @param list<string> $relations Relations to eager load
+     * @param list<string> $relations
      * @param-immediately-invoked-callable $mapper
-     * @param (Closure(TModel): TResult)|null $mapper Optional mapper to transform the model
+     * @param (Closure(TModel): TResult)|null $mapper
      *
      * @return ($mapper is null ? TModel : TResult)
      *
-     * @throws RecordNotFoundException When record not found
+     * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -178,17 +142,11 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Find a single record matching all of the provided criteria.
-     *
-     * Use for compound predicates (e.g. user_id + service + is_valid). Each
-     * criterion is applied as an equality `where`. Reads do not open a
-     * transaction.
-     *
      * @template TModel of Model
      *
      * @param class-string<TModel> $modelClass
-     * @param array<string, bool|int|string> $criteria Column => value equality pairs
-     * @param list<string> $relations Relations to eager load
+     * @param array<string, bool|int|string> $criteria
+     * @param list<string> $relations
      *
      * @return TModel|null
      *
@@ -220,11 +178,9 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Find multiple records by column values.
-     *
      * @param class-string<Model> $modelClass
      * @param list<int|string> $values
-     * @param list<string> $relations Relations to eager load
+     * @param list<string> $relations
      *
      * @return Collection<int, Model>
      *
@@ -252,22 +208,14 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Stream all records with lazy loading for memory efficiency.
-     *
-     * Uses Laravel's lazy() to process records in chunks without loading
-     * all records into memory at once. Ideal for large datasets.
-     *
-     * When a mapper is provided, applies it to each model before yielding.
-     * Without a mapper, yields raw Eloquent models.
-     *
      * @template TModel of Model
      * @template TResult
      *
      * @param class-string<TModel> $modelClass
-     * @param list<string> $relations Relations to eager load
+     * @param list<string> $relations
      * @param-immediately-invoked-callable $mapper
-     * @param (Closure(TModel): TResult)|null $mapper Optional mapper to transform each model
-     * @param positive-int $chunkSize Number of records per chunk (default 100)
+     * @param (Closure(TModel): TResult)|null $mapper
+     * @param positive-int $chunkSize
      *
      * @return Generator<int, ($mapper is null ? TModel : TResult)>
      */
@@ -292,20 +240,15 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Paginate records with query constraints, eager loading, and domain mapping.
-     *
-     * Builds a paginated query, maps each model through the provided closure,
-     * and returns a framework-free PaginatedList. Reusable across repositories.
-     *
      * @template TModel of Model
      * @template TResult
      *
      * @param class-string<TModel> $modelClass
      * @param-immediately-invoked-callable $scope
-     * @param Closure(Builder<covariant Model>): void $scope Query constraints (where clauses, ordering)
-     * @param list<string> $relations Relations to eager load
+     * @param Closure(Builder<covariant Model>): void $scope
+     * @param list<string> $relations
      * @param-immediately-invoked-callable $mapper
-     * @param Closure(TModel): TResult $mapper Transform each model to a domain object
+     * @param Closure(TModel): TResult $mapper
      *
      * @return PaginatedList<TResult>
      *
@@ -350,28 +293,18 @@ final readonly class EloquentGateway
         });
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Write Operations
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Compute safe update columns for upsert operations.
+     * @param array<string, mixed> $preparedRow
+     * @param list<string> $uniqueBy
+     * @param list<string>|null $explicitUpdate
      *
-     * Always excludes 'id' (primary keys must never change - child FKs reference them)
-     * and the uniqueBy columns (conflict detection columns shouldn't be updated).
-     *
-     * @param array<string, mixed> $preparedRow A single prepared row to extract column names from
-     * @param list<string> $uniqueBy Columns used for conflict detection
-     * @param list<string>|null $explicitUpdate Caller-specified update columns (null = compute default)
-     *
-     * @return list<string> Safe columns to update on conflict
+     * @return list<string>
      */
     private static function computeUpdateColumns(
         array $preparedRow,
         array $uniqueBy,
         ?array $explicitUpdate,
     ): array {
-        // If caller specified columns, filter out 'id' for safety
         if ($explicitUpdate !== null) {
             return \array_values(\array_filter(
                 $explicitUpdate,
@@ -379,7 +312,6 @@ final readonly class EloquentGateway
             ));
         }
 
-        // Default: all columns except 'id' and uniqueBy columns
         return \array_values(\array_filter(
             \array_keys($preparedRow),
             static fn(string $col): bool => $col !== 'id' && !\in_array($col, $uniqueBy, true),
@@ -387,14 +319,9 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Upsert a single record with transaction and error handling.
-     *
-     * Uses fillForInsert() + upsert() for consistency with bulk operations.
-     * Applies casts, generates UUIDs, and adds timestamps automatically.
-     *
      * @param class-string<Model> $modelClass
-     * @param array<string, mixed> $attributes Data to insert/update (must include unique key values)
-     * @param list<string> $uniqueBy Column names that determine uniqueness (default: ['external_id'])
+     * @param array<string, mixed> $attributes
+     * @param list<string> $uniqueBy
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -416,21 +343,14 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Batch upsert with automatic fallback to per-row processing on errors.
-     *
-     * Primary entry point for bulk upserts. Processes rows in batches, attempting
-     * high-performance bulk upsert first. If a batch fails (constraint violation,
-     * data issue), automatically falls back to per-row processing for that batch
-     * to identify and skip problematic rows while saving the rest.
-     *
      * @param class-string<Model> $modelClass
-     * @param list<array<string, mixed>> $rows Data rows to upsert (raw attributes)
-     * @param list<string> $uniqueBy Columns that determine uniqueness
-     * @param list<string>|null $update Columns to update on conflict (null = all except unique columns)
-     * @param int $batchSize Number of rows per batch (default 500)
-     * @param string $identifierColumn Column to use for identifying failed rows in result
+     * @param list<array<string, mixed>> $rows
+     * @param list<string> $uniqueBy
+     * @param list<string>|null $update
+     * @param int $batchSize
+     * @param string $identifierColumn
      *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable (bubbles up for retry)
+     * @throws ExternalServiceUnavailableException
      */
     public function batchUpsertMany(
         string $modelClass,
@@ -466,10 +386,8 @@ final readonly class EloquentGateway
                 $this->upsertMany($modelClass, $batch, $uniqueBy, $update);
                 $succeeded += \count($batch);
             } catch (ExternalServiceUnavailableException $e) {
-                // DB unavailable - bubble up for job retry
                 throw $e;
             } catch (DatabaseOperationFailedException|DuplicateRecordException $e) {
-                // Batch failed - fall back to per-row processing
                 Log::warning('Bulk upsert failed, falling back to per-row processing', [
                     'model' => $modelName,
                     'batch' => $batchIndex + 1,
@@ -506,21 +424,12 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Bulk upsert records (high-performance).
-     *
-     * Performs INSERT ... ON CONFLICT DO UPDATE (PostgreSQL) or equivalent.
-     * Applies model casts before upserting to ensure proper type handling.
-     *
-     * Use this when you need a simple bulk upsert without fallback logic.
-     * For large batches with automatic chunking and per-row fallback on errors,
-     * use batchUpsertMany() instead.
-     *
      * @param class-string<Model> $modelClass
-     * @param list<array<string, mixed>> $rows Data rows to upsert (raw attributes)
-     * @param list<string> $uniqueBy Columns that determine uniqueness
-     * @param list<string>|null $update Columns to update on conflict (null = all except unique columns)
+     * @param list<array<string, mixed>> $rows
+     * @param list<string> $uniqueBy
+     * @param list<string>|null $update
      *
-     * @return int Number of rows affected
+     * @return int
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -538,7 +447,6 @@ final readonly class EloquentGateway
 
         return $this->dbGateway->transact(
             static function () use ($modelClass, $rows, $uniqueBy, $update): int {
-                // fillForInsert applies casts, sets UUIDs, and adds timestamps
                 $preparedRows = $modelClass::query()->fillForInsert($rows);
                 $updateColumns = self::computeUpdateColumns($preparedRows[0] ?? [], $uniqueBy, $update);
 
@@ -548,19 +456,13 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Upsert records one by one with per-row error handling.
-     *
-     * The "boring" but reliable approach: loops through each row, catches
-     * errors individually, and continues processing. Failed rows are tracked
-     * in the result.
-     *
      * @param class-string<Model> $modelClass
-     * @param list<array<string, mixed>> $rows Data rows to upsert
-     * @param list<string> $uniqueBy Columns that determine uniqueness
-     * @param list<string>|null $update Columns to update on conflict
-     * @param string $identifierColumn Column to use for identifying failed rows in result
+     * @param list<array<string, mixed>> $rows
+     * @param list<string> $uniqueBy
+     * @param list<string>|null $update
+     * @param string $identifierColumn
      *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable (bubbles up for retry)
+     * @throws ExternalServiceUnavailableException
      */
     private function upsertOneByOne(
         string $modelClass,
@@ -588,13 +490,10 @@ final readonly class EloquentGateway
 
                 $succeeded++;
             } catch (ExternalServiceUnavailableException $e) {
-                // Transient failure (DB unavailable) - bubble up for job retry
                 throw $e;
             } catch (DuplicateRecordException) {
-                // Shouldn't happen with upsert, but count as success defensively
                 $succeeded++;
             } catch (DatabaseOperationFailedException $e) {
-                // Permanent failure - track and continue
                 $failed++;
                 /** @var int|string $identifier */
                 $identifier = $row[$identifierColumn] ?? 'unknown';
@@ -630,16 +529,11 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Bulk insert records (no update on conflict).
-     *
-     * Use when you know records don't exist. Faster than upsert but will
-     * throw DuplicateRecordException on conflicts.
-     *
      * @param class-string<Model> $modelClass
-     * @param list<array<string, mixed>> $rows Data rows to insert
+     * @param list<array<string, mixed>> $rows
      *
      * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException When unique constraint violated
+     * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
     public function insertMany(string $modelClass, array $rows): bool
@@ -653,7 +547,6 @@ final readonly class EloquentGateway
 
         $result = $this->dbGateway->transact(
             static function () use ($modelClass, $rows): bool {
-                // fillForInsert applies casts, sets UUIDs, and adds timestamps
                 $preparedRows = $modelClass::query()->fillForInsert($rows);
 
                 return $modelClass::insert($preparedRows);
@@ -669,13 +562,8 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Insert a single record, silently ignoring unique constraint violations.
-     *
-     * Uses INSERT ... ON CONFLICT DO NOTHING (PostgreSQL). Returns true if
-     * the row was inserted, false if a unique constraint caused it to be skipped.
-     *
      * @param class-string<Model> $modelClass
-     * @param array<string, mixed> $attributes Data to insert
+     * @param array<string, mixed> $attributes
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -693,30 +581,23 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Insert a single record and return the generated ID.
-     *
-     * Uses fillForInsert() to apply casts, generate UUID, and add timestamps.
-     * Returns the generated ID (typically UUID for models with HasUuids trait).
-     *
      * @param class-string<Model> $modelClass
-     * @param array<string, mixed> $attributes Data to insert
+     * @param array<string, mixed> $attributes
      *
-     * @return string The generated primary key (UUID)
+     * @return string
      *
      * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException When unique constraint violated
+     * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RuntimeException If fillForInsert returns unexpected result (programming error)
+     * @throws RuntimeException
      */
     public function insertOne(string $modelClass, array $attributes): string
     {
         return $this->dbGateway->transact(
             static function () use ($modelClass, $attributes): string {
-                // fillForInsert applies casts, sets UUIDs, and adds timestamps
                 /** @var list<array<string, mixed>> $preparedRows */
                 $preparedRows = $modelClass::query()->fillForInsert([$attributes]);
 
-                // Extract the single prepared row (fillForInsert always returns same count as input)
                 $preparedRow = \array_shift($preparedRows);
 
                 if ($preparedRow === null) {
@@ -735,12 +616,10 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Update records matching column value.
-     *
      * @param class-string<Model> $modelClass
-     * @param array<string, mixed> $data Data to update
+     * @param array<string, mixed> $data
      *
-     * @return int Number of rows affected
+     * @return int
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -771,17 +650,11 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Update records matching all of the provided criteria.
-     *
-     * Use for compare-and-set writes (e.g. id + status + claim token): each
-     * criterion is applied as an equality `where`, and the affected-row count
-     * tells the caller whether the row still matched. Wraps the update in a transaction.
-     *
      * @param class-string<Model> $modelClass
-     * @param array<string, bool|int|string> $criteria Column => value equality pairs
-     * @param array<string, mixed> $data Data to update
+     * @param array<string, bool|int|string> $criteria
+     * @param array<string, mixed> $data
      *
-     * @return int Number of rows affected
+     * @return int
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -813,11 +686,9 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Delete records matching column value.
-     *
      * @param class-string<Model> $modelClass
      *
-     * @return int Number of rows deleted
+     * @return int
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -850,15 +721,10 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Delete records matching all of the provided criteria.
-     *
-     * Use for compound predicates (e.g. user_id + service). Each criterion is
-     * applied as an equality `where`. Wraps the delete in a transaction.
-     *
      * @param class-string<Model> $modelClass
-     * @param array<string, bool|int|string> $criteria Column => value equality pairs
+     * @param array<string, bool|int|string> $criteria
      *
-     * @return int Number of rows deleted
+     * @return int
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -891,12 +757,10 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Delete records matching multiple column values.
-     *
      * @param class-string<Model> $modelClass
      * @param list<int|string> $values
      *
-     * @return int Number of rows deleted
+     * @return int
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -930,18 +794,10 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Delete records matching a column value but NOT in a list of values.
-     *
-     * Useful for syncing child records: delete rows that exist in the database
-     * but are no longer present in the incoming data.
-     *
-     * Example: Delete order products where order_external_id = 123
-     *          but external_id NOT IN [1, 2, 3] (the current product IDs)
-     *
      * @param class-string<Model> $modelClass
-     * @param list<int|string> $notInValues Values to exclude from deletion
+     * @param list<int|string> $notInValues
      *
-     * @return int Number of rows deleted
+     * @return int
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -960,7 +816,6 @@ final readonly class EloquentGateway
             static function () use ($modelClass, $whereColumn, $whereValue, $notInColumn, $notInValues): int {
                 $query = $modelClass::query()->where($whereColumn, $whereValue);
 
-                // Only add whereNotIn if there are values to exclude
                 if ($notInValues !== []) {
                     $query->whereNotIn($notInColumn, $notInValues);
                 }
@@ -982,19 +837,11 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Delete rows matching whereIn AND not matching notIn.
-     *
-     * Useful for bulk orphan-delete across multiple parents in a single query.
-     * Example: delete items for PO IDs [A, B, C] where item ID NOT IN [1, 2, 3]
-     *
-     * If $notInValues is empty, skips the whereNotIn clause — deletes all rows
-     * matching the whereIn (handles parents with zero children).
-     *
      * @param class-string<Model> $modelClass
-     * @param list<int|string> $whereInValues Parent IDs to scope deletion
-     * @param list<int|string> $notInValues Child IDs to keep (exclude from deletion)
+     * @param list<int|string> $whereInValues
+     * @param list<int|string> $notInValues
      *
-     * @return int Number of rows deleted
+     * @return int
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -1039,18 +886,10 @@ final readonly class EloquentGateway
     }
 
     /**
-     * Delete records whose column value is NOT in the provided list.
-     *
-     * Used for full-replace reconciliation: after upserting all records from
-     * an external source, delete any local records not present in the source.
-     *
-     * Safety: returns 0 immediately if $idsToKeep is empty — never deletes
-     * all records without an explicit scope.
-     *
      * @param class-string<Model> $modelClass
-     * @param list<int|string> $idsToKeep Values to exclude from deletion
+     * @param list<int|string> $idsToKeep
      *
-     * @return int Number of rows deleted
+     * @return int
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

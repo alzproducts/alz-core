@@ -13,20 +13,12 @@ use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Base class for ShopWired entity sync jobs.
- *
- * Provides shared retry configuration, middleware, and failure logging
- * for ShopWired entity sync jobs. Error handling is delegated to
- * {@see HandleApiExceptions} middleware.
- */
 abstract class AbstractSyncShopwiredEntityJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 6;
 
     public int $maxExceptions = 3;
 
-    /** Lock duration in seconds — auto-releases if job gets stuck. */
     public int $uniqueFor = 300;
 
     /** @var array<int> */

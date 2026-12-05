@@ -15,12 +15,6 @@ use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Hourly orchestrator: query products with changed Offers filters and dispatch per-entity updates.
- *
- * Does NOT call the ShopWired API directly — only queries the database view
- * and dispatches UpdateProductFilterJob per product.
- */
 final class SyncOffersFiltersJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 4;

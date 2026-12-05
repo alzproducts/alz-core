@@ -17,12 +17,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Scheduled job to auto-remove products from sale when conditions are met.
- *
- * Delegates to CheckExpiredSalesUseCase, which evaluates 4 removal conditions
- * against local DB data and processes removals through the standard pricing flow.
- */
 final class ProcessExpiredSalesJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
@@ -63,10 +57,10 @@ final class ProcessExpiredSalesJob extends AbstractJob implements ShouldBeUnique
     }
 
     /**
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws DatabaseOperationFailedException When product query fails
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function handle(CheckExpiredSalesUseCase $useCase): void
     {

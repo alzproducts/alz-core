@@ -10,16 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for the auth_allowed_emails table.
- *
- * Whitelist of specific email addresses allowed to sign up.
- * Used by auth hooks to validate new user registrations.
- *
- * RLS: Enabled but NO policies - only service_role can access.
- *
  * @property string $id
  * @property string $email
- * @property string|null $added_by UUID of profile who added this email
+ * @property string|null $added_by
  * @property CarbonImmutable|null $created_at
  */
 final class AuthAllowedEmailModel extends Model

@@ -15,24 +15,12 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 
-/**
- * Update the free delivery custom field on a single ShopWired product.
- *
- * Processes one {@see SetFreeDeliveryCommand}. Designed for high-volume dispatch
- * on the `bulk` queue — rate limited to avoid exceeding API limits.
- *
- * @see SetProductFreeDeliveryUseCase For the single-item business logic
- */
 final class SetProductFreeDeliveryJob extends AbstractJob
 {
     public int $tries = 6;
 
     public int $maxExceptions = 3;
     /**
-     * Seconds to wait before retrying.
-     *
-     * 1min, 5min, 15min: progressive delays for transient failures.
-     *
      * @var array<int>
      */
     public array $backoff = [60, 300, 900];
@@ -62,8 +50,6 @@ final class SetProductFreeDeliveryJob extends AbstractJob
     }
 
     /**
-     * Execute the job.
-     *
      * @throws DatabaseOperationFailedException
      */
     public function handle(SetProductFreeDeliveryUseCase $useCase): void

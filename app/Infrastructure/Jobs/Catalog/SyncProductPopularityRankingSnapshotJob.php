@@ -13,26 +13,11 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Weekly job: inserts ~2,500 snapshot rows into catalog.product_popularity_snapshots
- * by reading from catalog.product_popularity_ranking (expensive view) and stamping
- * CURRENT_DATE as the snapshot_date.
- *
- * The composite PK on (snapshot_date, parent_external_id) ensures accidental
- * double-fires on the same day throw DuplicateRecordException rather than
- * silently overwriting history.
- *
- * Scheduled Sunday 03:00 Europe/London via CatalogScheduleServiceProvider.
- * Timeout 3600s matches the `low` queue tier.
- *
- * @see SnapshotProductPopularityRankingUseCase
- */
 final class SyncProductPopularityRankingSnapshotJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
 
     public int $timeout = 3600;
-    /** 6 hours — blocks double-fires within the same run window */
     public int $uniqueFor = 21600;
 
     /** @var list<int> */

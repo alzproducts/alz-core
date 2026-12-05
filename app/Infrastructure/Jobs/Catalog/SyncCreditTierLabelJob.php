@@ -15,11 +15,6 @@ use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Daily orchestrator: query active products whose custom_label_0 credit-tier
- * label diverges from the latest credit popularity snapshot, and dispatch
- * per-product label updates.
- */
 final class SyncCreditTierLabelJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;

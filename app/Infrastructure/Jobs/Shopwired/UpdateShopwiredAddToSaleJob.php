@@ -19,12 +19,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Queue\Middleware\Skip;
 
-/**
- * Adds a product to sale on ShopWired: sale category, sort order, and custom fields.
- *
- * Idempotent: skipped via Skip::when if the product is no longer on sale by execution time.
- * Delegates all business logic to AddProductToSaleUseCase.
- */
 final class UpdateShopwiredAddToSaleJob extends AbstractJob
 {
     public int $tries = 4;
@@ -60,9 +54,9 @@ final class UpdateShopwiredAddToSaleJob extends AbstractJob
     }
 
     /**
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws DatabaseOperationFailedException On DB query failure
-     * @throws DuplicateRecordException On constraint violation
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(AddProductToSaleUseCase $useCase): void
     {

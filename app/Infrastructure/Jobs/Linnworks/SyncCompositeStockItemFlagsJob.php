@@ -14,38 +14,18 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Asynchronously sync is_composite flags from Linnworks.
- *
- * Fetches composite parent stock item IDs via SQL Dashboards and performs
- * targeted bulk updates. Designed for hourly execution.
- */
 final class SyncCompositeStockItemFlagsJob extends AbstractJob implements ShouldBeUnique
 {
-    /**
-     * Maximum number of attempts before giving up.
-     */
     public int $tries = 4;
 
-    /**
-     * Maximum number of unhandled exceptions to allow before failing.
-     */
     public int $maxExceptions = 2;
     /**
-     * Seconds to wait before retrying.
-     *
      * @var array<int>
      */
     public array $backoff = [60];
 
-    /**
-     * Job timeout in seconds.
-     */
     public int $timeout = 300;
 
-    /**
-     * Seconds this job should remain unique.
-     */
     public int $uniqueFor = 3600;
 
     public function uniqueId(): string
@@ -59,8 +39,6 @@ final class SyncCompositeStockItemFlagsJob extends AbstractJob implements Should
     }
 
     /**
-     * Get the middleware the job should pass through.
-     *
      * @return list<object>
      */
     public function middleware(): array
@@ -72,17 +50,12 @@ final class SyncCompositeStockItemFlagsJob extends AbstractJob implements Should
         ];
     }
 
-    /**
-     * Determine the time at which the job should timeout.
-     */
     public function retryUntil(): DateTimeImmutable
     {
         return \now()->addHours(2)->toDateTimeImmutable();
     }
 
     /**
-     * Execute the job.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */

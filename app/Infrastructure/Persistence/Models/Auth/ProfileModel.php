@@ -15,16 +15,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
 /**
- * Eloquent model for the profiles table.
- *
- * Profiles are linked 1:1 to auth.users (Supabase-managed).
- * Profile creation happens via Supabase trigger on user signup.
- *
- * @property string $id UUID matching auth.users.id
+ * @property string $id
  * @property string $first_name
  * @property string|null $last_name
  * @property string|null $avatar_url
- * @property string $role user_role enum (unauthorized, guest, standard, manager, admin)
+ * @property string $role
  * @property bool $is_approved
  * @property CarbonImmutable|null $last_sign_in
  * @property CarbonImmutable|null $created_at
@@ -40,9 +35,6 @@ final class ProfileModel extends Model
 
     protected $keyType = 'string';
 
-    // Timestamps managed by Supabase database triggers, not Eloquent.
-    // The profiles table has created_at/updated_at columns, but they are
-    // maintained by PostgreSQL triggers in the Supabase schema.
     public $timestamps = false;
 
     /**
@@ -59,13 +51,7 @@ final class ProfileModel extends Model
         ];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Relationships
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Get the user's assigned role (via access.user_roles pivot).
-     *
      * @return BelongsToMany<RoleModel, $this>
      */
     public function roles(): BelongsToMany
@@ -79,8 +65,6 @@ final class ProfileModel extends Model
     }
 
     /**
-     * Get the user's departments (via access.user_departments pivot).
-     *
      * @return BelongsToMany<DepartmentModel, $this>
      */
     public function departments(): BelongsToMany
@@ -94,8 +78,6 @@ final class ProfileModel extends Model
     }
 
     /**
-     * Get the user's direct permissions (via access.user_permissions pivot).
-     *
      * @return BelongsToMany<PermissionModel, $this>
      */
     public function permissions(): BelongsToMany
@@ -109,8 +91,6 @@ final class ProfileModel extends Model
     }
 
     /**
-     * Get the user's API keys.
-     *
      * @return HasMany<UserApiKeyModel, $this>
      */
     public function apiKeys(): HasMany

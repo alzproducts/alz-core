@@ -15,16 +15,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Scheduled job: delta Linnworks → ShopWired stock sync.
- *
- * Queries Linnworks for SKUs changed since the last cursor and pushes only
- * the differences to ShopWired. Fast, incremental path for near-real-time
- * stock accuracy. The full sync job handles any drift this misses.
- *
- * @see SyncDeltaStockToShopwiredUseCase
- * @see InventoryScheduleServiceProvider for schedule frequency.
- */
 final class SyncDeltaStockToShopwiredJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 4;
@@ -35,9 +25,6 @@ final class SyncDeltaStockToShopwiredJob extends AbstractJob implements ShouldBe
 
     public int $timeout = 60;
 
-    /**
-     * Unique for 5 minutes — matches the schedule frequency.
-     */
     public int $uniqueFor = 300;
 
     public function uniqueId(): string

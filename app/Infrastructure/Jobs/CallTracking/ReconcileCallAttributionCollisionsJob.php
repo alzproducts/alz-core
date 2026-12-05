@@ -14,11 +14,6 @@ use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Hourly sweep that reports calls matching more than one visit inside the
- * attribution window — the only path that surfaces dashboard-excluded rows
- * to operators.
- */
 final class ReconcileCallAttributionCollisionsJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 6;

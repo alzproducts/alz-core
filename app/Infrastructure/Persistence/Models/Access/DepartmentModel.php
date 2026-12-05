@@ -11,10 +11,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Override;
 
 /**
- * Eloquent model for the access.departments table.
- *
- * Organizational units for grouping users and permissions.
- *
  * @property int $id
  * @property string $name
  * @property string|null $description
@@ -46,8 +42,6 @@ final class DepartmentModel extends Model
     }
 
     /**
-     * Get the users in this department.
-     *
      * @return BelongsToMany<ProfileModel, $this>
      */
     public function users(): BelongsToMany
@@ -61,8 +55,6 @@ final class DepartmentModel extends Model
     }
 
     /**
-     * Get the permissions assigned to this department.
-     *
      * @return BelongsToMany<PermissionModel, $this>
      */
     public function permissions(): BelongsToMany

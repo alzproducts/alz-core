@@ -13,12 +13,6 @@ use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use RuntimeException;
 
-/**
- * Sync product ratings from Reviews.io API to local database.
- *
- * Stage 1 of the ratings sync pipeline. Fetches ratings for all SKUs
- * and stores them in reviews_io.product_ratings.
- */
 final class SyncProductRatingsJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 10;

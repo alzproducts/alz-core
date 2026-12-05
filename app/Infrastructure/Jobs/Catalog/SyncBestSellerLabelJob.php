@@ -15,10 +15,6 @@ use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Daily orchestrator: query products whose Best Sellers label diverges from
- * their popularity rank, and dispatch per-product label updates.
- */
 final class SyncBestSellerLabelJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;

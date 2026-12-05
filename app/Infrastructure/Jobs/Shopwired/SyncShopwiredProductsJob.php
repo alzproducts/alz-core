@@ -13,58 +13,25 @@ use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Asynchronously synchronize ShopWired products to local database.
- *
- * Performs full catalog sync only. ShopWired Products API doesn't support
- * date-based sorting, making incremental sync impractical.
- *
- * Usage:
- * - Full sync: SyncShopwiredProductsJob::dispatch() — daily at 09:00 UK, ~2-5 min
- */
 final class SyncShopwiredProductsJob extends AbstractJob implements ShouldBeUnique
 {
-    /**
-     * Maximum number of attempts before giving up.
-     */
     public int $tries = 10;
 
-    /**
-     * Maximum exceptions allowed before failing.
-     */
     public int $maxExceptions = 5;
     /**
-     * Seconds to wait before retrying (exponential backoff).
-     *
-     * Shorter delays than customers/orders due to faster runtime (~2-5 min).
-     *
      * @var array<int>
      */
     public array $backoff = [30, 60, 120, 240];
 
-    /**
-     * Job timeout in seconds.
-     *
-     * Set to 15 minutes to accommodate full sync of ~1,500 products.
-     */
     public int $timeout = 900;
 
-    /**
-     * Seconds this job should remain unique.
-     */
     public int $uniqueFor = 1200;
 
-    /**
-     * Get the unique ID for the job.
-     */
     public function uniqueId(): string
     {
         return 'sync-shopwired-products';
     }
 
-    /**
-     * Create a new job instance.
-     */
     public function __construct()
     {
         $this->onQueue(QueueName::Low->value);
@@ -86,9 +53,6 @@ final class SyncShopwiredProductsJob extends AbstractJob implements ShouldBeUniq
         return \now()->addHours(24)->toDateTimeImmutable();
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(SyncProductsUseCase $useCase): void
     {
         $useCase->execute();

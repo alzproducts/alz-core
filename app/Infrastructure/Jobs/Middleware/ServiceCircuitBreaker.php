@@ -8,14 +8,6 @@ use App\Domain\Exceptions\Api\TransientApiFailure;
 use Closure;
 use Illuminate\Cache\RateLimiter;
 
-/**
- * Per-service circuit breakers for queue jobs.
- *
- * Counts {@see TransientApiFailure} occurrences per service key. When the
- * threshold is reached (10 within 5 minutes), the job is released until
- * the cooldown expires. Below the threshold, exceptions rethrow so the
- * Worker's own $backoff / $maxExceptions apply normally.
- */
 final class ServiceCircuitBreaker
 {
     private const int MAX_FAILURES = 10;

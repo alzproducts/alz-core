@@ -14,16 +14,6 @@ use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use RuntimeException;
 
-/**
- * Asynchronously synchronize ShopWired brands to local database.
- *
- * Brands are a small, stable dataset (~30 items).
- *
- * Usage:
- * - SyncShopwiredBrandsJob::dispatch()
- *
- * Recommended scheduling: Daily (brands rarely change)
- */
 final class SyncShopwiredBrandsJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 6;

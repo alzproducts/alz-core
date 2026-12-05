@@ -13,18 +13,11 @@ use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 
-/**
- * Records SCD2 price period when a SKU's retail pricing changes.
- *
- * Database-only job — HandleDatabaseExceptions middleware handles permanent
- * failures (immediate fail) while transient ExternalServiceUnavailableException
- * bubbles to the Worker for standard backoff retry.
- */
 final class RecordPricePeriodJob extends AbstractJob
 {
     public int $tries = 4;
 
-    /** @var list<int> 1min, 5min, 20min */
+    /** @var list<int> */
     public array $backoff = [60, 300, 1200];
 
     public int $timeout = 30;
@@ -46,8 +39,8 @@ final class RecordPricePeriodJob extends AbstractJob
     }
 
     /**
-     * @throws DatabaseOperationFailedException On permanent database failure
-     * @throws DuplicateRecordException On unique constraint violation
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(RecordPricePeriodUseCase $useCase): void
     {
