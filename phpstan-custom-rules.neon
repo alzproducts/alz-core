@@ -1,12 +1,5 @@
-# Custom PHPStan rules for alz-core
-# Included by phpstan.neon — project-specific disallowed calls and custom rule services.
-
 parameters:
-    # ── Disallowed Calls (spaze/phpstan-disallowed-calls) ─────────────
-
     disallowedStaticCalls:
-        # Rule #41: No Config:: facade in Domain/Application layers
-        # Config values should be injected via constructor, not pulled from facade.
         -
             method: 'Illuminate\Support\Facades\Config::*()'
             message: 'inject config values via constructor instead of using the Config facade'
@@ -15,16 +8,13 @@ parameters:
                 - app/Domain/*
                 - app/Application/*
 
-        # A discarded Faker generator reseeds the global mt_rand state, breaking seeded runs. tests/ is not analysed:
-        # FakerFactoryCreateTest covers it.
+        # A discarded Faker generator reseeds the global mt_rand state, breaking seeded runs.
         -
             method: 'Faker\Factory::create()'
             message: 'take a seeded Faker from the container: make(Generator::class, [''locale'' => ...]); canonical OrderSliceGenerator'
             errorIdentifier: 'alz.noFakerFactoryCreate'
 
     disallowedFunctionCalls:
-        # Rule #41: No config() helper in Domain/Application layers
-        # Config values should be injected via constructor, not pulled from global helper.
         -
             function: 'config()'
             message: 'inject config values via constructor instead of using config() helper'
@@ -33,13 +23,11 @@ parameters:
                 - app/Domain/*
                 - app/Application/*
 
-# ── Custom PHP Rules ─────────────────────────────────────────────────
 rules:
-    # Batch 1: Replaced spaze/disallowed-calls (Larastan facade resolution breaks spaze)
+    # Larastan's facade resolution breaks spaze/phpstan-disallowed-calls for these three.
     - App\DevTools\PHPStan\Rules\Architecture\NoDbFacadeRule
     - App\DevTools\PHPStan\Rules\Architecture\NoAssertEqualsRule
     - App\DevTools\PHPStan\Rules\Architecture\NoArtisanCallRule
-    # Batch 2: Architecture rules
     - App\DevTools\PHPStan\Rules\Architecture\NoTryCatchInDomainRule
     - App\DevTools\PHPStan\Rules\Architecture\NoStaticPropertiesRule
     - App\DevTools\PHPStan\Rules\Architecture\NoTryCatchInControllerRule
@@ -50,7 +38,6 @@ rules:
     - App\DevTools\PHPStan\Rules\Architecture\NoEchoRule
     - App\DevTools\PHPStan\Rules\Architecture\DomainPurityRule
     - App\DevTools\PHPStan\Rules\Architecture\NoDecimalMoneyIdentityComparisonRule
-    # Batch 3: Job rules
     - App\DevTools\PHPStan\Rules\Jobs\JobMustImplementShouldQueueRule
     - App\DevTools\PHPStan\Rules\Jobs\JobRequiredPropertiesRule
     - App\DevTools\PHPStan\Rules\Jobs\JobRequiredMethodsRule
@@ -58,20 +45,16 @@ rules:
     - App\DevTools\PHPStan\Rules\Jobs\JobNamingPrefixRule
     - App\DevTools\PHPStan\Rules\Jobs\JobHandleMustCatchThrowableRule
     - App\DevTools\PHPStan\Rules\Jobs\JobTimestampInConstructorRule
-    # Batch 4: Exception rules
     - App\DevTools\PHPStan\Rules\Exceptions\DomainExceptionMustExtendBaseRule
     - App\DevTools\PHPStan\Rules\Exceptions\NoCatchReturnEmptyRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoSdkExceptionsInThrowsRule
-    # Batch 5: Infrastructure DTO + Table rules
     - App\DevTools\PHPStan\Rules\Architecture\SchemaQualifiedTableNameRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ShopwiredModelMustImplementMappableRule
     - App\DevTools\PHPStan\Rules\Infrastructure\RowDtoMustBeInternalRule
     - App\DevTools\PHPStan\Rules\Infrastructure\RowClassNotImportedOutsideQueriesRule
-    # Batch 6: Validation rules
     - App\DevTools\PHPStan\Rules\Validation\ValidatorMustHaveValidateMethodRule
     - App\DevTools\PHPStan\Rules\Validation\ValidationResultMustUseTraitRule
     - App\DevTools\PHPStan\Rules\Validation\ValidationResultMustNotOverrideOrFailRule
-    # Batch 7: Code complexity / size rules
     - Symplify\PHPStanRules\Rules\Complexity\ForeachCeptionRule
     - App\DevTools\PHPStan\Rules\Complexity\ExcessiveMethodLengthRule
     - App\DevTools\PHPStan\Rules\Complexity\ExcessiveClassLengthRule

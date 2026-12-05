@@ -1,13 +1,11 @@
 .PHONY: git-hooks-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve serve-admin db-up stack-down stack-logs pail
 
-# Enable strict shell mode for robust error handling
 SHELL := bash
 # intentional: macOS make 3.81 ignores .SHELLFLAGS (no -e, no pipefail), so join a step that must not run after a failure with &&, never ;
 .SHELLFLAGS := -eu -o pipefail -c
 .DELETE_ON_ERROR:
 MAKEFLAGS += --warn-undefined-variables
 
-# Color output (conditional on TTY)
 ifeq ($(shell test -t 1 && echo true),true)
 BLUE := \033[0;34m
 GREEN := \033[0;32m
@@ -20,7 +18,6 @@ YELLOW :=
 NC :=
 endif
 
-# Configuration
 CI ?= false
 ALZ_ADMIN ?=
 DB_RUN := bin/worktree-db
@@ -33,30 +30,23 @@ GIT_HOOKS_TEST := tests/Unit/Static/GitHooksInstalledTest.php
 # intentional: the empty-suite flag is added only when TEST_ARGS is set (the offline dev image's `--exclude-group=repo-static`), so a missing guard file still fails a plain `make lint`.
 GIT_HOOKS_ARGS := $(TEST_ARGS)$(if $(TEST_ARGS), --do-not-fail-on-empty-test-suite)
 
-# Check if inside Docker container
 IN_DOCKER := $(shell test -f /.dockerenv && echo yes)
 
-# Check if Docker daemon is available
 DOCKER_AVAILABLE := $(shell docker info > /dev/null 2>&1 && echo yes)
 
-# Determine execution mode based on environment
 ifeq ($(CI),true)
-	# CI environment - use native commands
 	EXEC = php
 	COMPOSER = composer
 	MODE = $(BLUE)[CI Mode]$(NC)
 else ifeq ($(IN_DOCKER),yes)
-	# Inside Docker container - use native commands
 	EXEC = php
 	COMPOSER = composer
 	MODE = $(GREEN)[Container Mode]$(NC)
 else ifneq ($(DOCKER_AVAILABLE),yes)
-	# Docker daemon not responding - use native commands
 	EXEC = php
 	COMPOSER = composer
 	MODE = $(YELLOW)[Native Mode - Docker unavailable]$(NC)
 else
-	# Local host with Docker available - use native commands
 	EXEC = php
 	COMPOSER = composer
 	MODE = $(GREEN)[Native Mode]$(NC)
@@ -68,7 +58,6 @@ help: ## Show this help message
 	@echo ""
 	@echo "Mode: $(MODE)"
 
-# Installation & Setup
 # intentional: plain composer/php, never $(COMPOSER)/$(EXEC), so install stays native whatever the execution mode.
 install: ## Set up a fresh clone or git worktree natively (.env, deps, git hooks, key; main checkout: Supabase, Redis, migrate)
 	@$(IN_WORKTREE) || $(REQUIRE_ALZ_ADMIN)
@@ -87,7 +76,6 @@ install: ## Set up a fresh clone or git worktree natively (.env, deps, git hooks
 		echo "$(GREEN)Setup complete. Next: make test$(NC)"; \
 	fi
 
-# Code Quality Commands
 pint: ## Auto-fix code style with Pint
 	@echo "$(MODE)"
 	$(EXEC) vendor/bin/pint --parallel
@@ -167,26 +155,21 @@ psalm: ## Run Psalm taint analysis (local macOS only - use psalm-ci in CI)
 	@echo "$(MODE)"
 	@# PHP_INI_SCAN_DIR=/dev/null prevents JIT segfaults on ARM64 macOS (PHP 8.4+)
 	@# See: https://github.com/vimeo/psalm/issues/11310
-	@# WARNING: This breaks CI because shivammathur/setup-php loads extensions via scan dir.
-	@# Use 'make psalm-ci' in GitHub Actions instead.
+	@# It breaks CI, where shivammathur/setup-php loads extensions via the scan dir.
 	PHP_INI_SCAN_DIR=/dev/null $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis
 
 psalm-ci: ## Run Psalm taint analysis (CI only - extensions loaded via ini scan dir)
 	@echo "$(MODE)"
-	@# CI version: extensions are pre-loaded by shivammathur/setup-php
-	@# Do NOT use PHP_INI_SCAN_DIR=/dev/null here - it breaks extension loading
 	$(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis
 
 psalm-baseline: ## Generate Psalm baseline for existing issues
 	@echo "$(MODE)"
-	@# Uses same PHP_INI_SCAN_DIR workaround as psalm target (local use only)
 	PHP_INI_SCAN_DIR=/dev/null $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis --set-baseline=psalm-baseline.xml
 
 stan: ## Alias for analyse (PHPStan)
 	@echo "$(MODE)"
 	@$(MAKE) analyse
 
-# Refactoring
 rector: ## Run Rector refactoring (apply changes)
 	@echo "$(MODE)"
 	$(EXEC) -d xdebug.mode=off vendor/bin/rector process
@@ -200,7 +183,6 @@ refactor: ## Run Rector + Pint combo
 	@$(MAKE) rector
 	@$(MAKE) fix
 
-# Testing (layer-based, see tests/TestingStrategy.md)
 test: ## Run Pest test suite (all layers, excludes integration, seed-command, list-parity, real-Slack, real-Redis and Docker tests; matches CI)
 	@echo "$(MODE)"
 	$(DB_RUN) $(EXEC) vendor/bin/pest --parallel --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker --no-coverage $(TEST_ARGS)
@@ -272,8 +254,6 @@ pest-mutate: ## Run Pest mutation testing
 	@echo "$(MODE)"
 	$(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate --everything --covered-only --min=85 --parallel --processes=9 --exclude-group=quickbooks-sandbox --exclude-group=list-parity --exclude-group=docker
 
-# Layer-specific mutation testing (see tests/TestingStrategy.md)
-
 mutate-domain: ## Run Pest mutation testing on Domain layer (90%+ min score)
 	@echo "$(MODE)"
 	$(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate \
@@ -300,22 +280,9 @@ test-mutate: ## Run full mutation testing suite
 	@$(MAKE) mutate-domain
 	@$(MAKE) mutate-app
 
-# Database
 migrate: ## Run database migrations
 	@echo "$(MODE)"
 	$(DB_RUN) $(EXEC) artisan migrate
-
-# =============================================================================
-# Database Reset (Coordinated)
-# =============================================================================
-# NOTE: The supabase-* targets below require a private companion frontend
-# project (set via ALZ_ADMIN env var). They are not usable by external
-# contributors cloning this repo standalone.
-#
-# IMPORTANT: This project shares PostgreSQL with Supabase (alz-admin).
-# Supabase owns auth.* tables. NEVER run migrate:fresh, migrate:refresh,
-# migrate:reset, or db:wipe directly - they destroy Supabase auth tables.
-# Use this target instead for safe, coordinated resets.
 
 # intentional: never calls supabase-start, which calls this target on a stopped stack.
 # intentional: a worktree recreates only its own compose Postgres, never db:wipe, which leaves the shopwired schemas (database/AGENTS.md).
@@ -353,12 +320,6 @@ db-reset-full: ## Full reset of this checkout's database (auth + Laravel migrati
 
 seed-fake: ## Seed the synthetic, production-shaped data (add ARGS=--fresh to replace an existing seed)
 	@$(DB_RUN) --destructive $(EXEC) artisan dev:seed-fake $(ARGS)
-
-# =============================================================================
-# Supabase (Local Development)
-# =============================================================================
-# Each target acts on the paired alz-admin checkout's own stack through bin/supabase-pair: a worktree's pair file
-# (make pair WITH=<alz-admin worktree>), or ALZ_ADMIN in the main checkout. Add to ~/.zshrc: export ALZ_ADMIN=/path/to/alz-admin
 
 pair: ## Pair this worktree with an alz-admin worktree's own Supabase stack (WITH=<alz-admin worktree>)
 	@[ -n "$(WITH)" ] || { echo "usage: make pair WITH=<alz-admin worktree>" >&2; exit 64; }
@@ -403,14 +364,12 @@ supabase-seed-users: ## Seed test users only into the paired stack (no DB reset)
 		SUPABASE_URL="$$url" SUPABASE_SECRET_KEY="$$key" exec pnpm exec tsx scripts/seed-test-users.ts'
 	@echo "$(GREEN)Test users seeded.$(NC)"
 
-# Redis (Docker - used alongside Supabase PostgreSQL)
 redis: ## Start Redis (compose.yaml; local Supabase provides PostgreSQL)
 	docker compose up -d redis
 
 redis-recreate: ## Recreate Redis container (fixes dropped host-port bindings)
 	docker compose up -d --force-recreate redis
 
-# Development Tools
 serve: ## Bring this worktree's stack up (app, Horizon worker, Redis; own Postgres, or the paired Supabase once make pair) and print its port
 	bin/stack up
 
@@ -430,14 +389,12 @@ pail: ## Tail logs (respects LOG_LEVEL from .env, defaults to info)
 	@LOG_LEVEL=$$(grep -E '^LOG_LEVEL=' .env 2>/dev/null | cut -d'=' -f2 | tr -d '"'"'" || echo "info"); \
 	php artisan pail --timeout=0 --level=$${LOG_LEVEL:-info}
 
-# IDE Helper
 ide-helper: ## Generate IDE helper files
 	@echo "$(MODE)"
 	$(DB_RUN) $(EXEC) -d xdebug.mode=off artisan ide-helper:generate
 	$(DB_RUN) $(EXEC) -d xdebug.mode=off artisan ide-helper:models --nowrite
 	$(DB_RUN) $(EXEC) -d xdebug.mode=off artisan ide-helper:meta
 
-# Composite Commands
 check: ## Run all quality checks + tests
 	@echo "$(MODE)"
 	@$(MAKE) lint-full

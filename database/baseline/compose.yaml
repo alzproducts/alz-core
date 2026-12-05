@@ -1,9 +1,3 @@
-# Supabase baseline: hosted Supabase's Postgres, Auth and Realtime images at the versions in versions.env.
-# Why: hosted Supabase migrates as a `postgres` role that is not a superuser, and CI on plain Postgres as a
-# superuser passed a release that then failed every production deploy. Rejected: the Supabase CLI stack
-# (private project dir, fixed ports clash in parallel runs), the Postgres image alone (lacks the Auth and
-# Realtime objects), a hosted branch per run, and a NOLOGIN `postgres` role (hides the mismatch).
-# A passing local migrate proves little, since Laravel never re-runs a recorded migration; CI's fresh migrate is the gate.
 # Callers pass versions.env's lines, BASELINE_DB_PASSWORD and BASELINE_DIR; see database/AGENTS.md.
 # intentional: no .env interpolation and no fixed host ports.
 services:
