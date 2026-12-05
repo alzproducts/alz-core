@@ -101,20 +101,20 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
         self::assertCount(1, $rows);
 
         $expectedHash = OrderAnalyticsHash::fromReference(12345, self::TEST_ANALYTICS_SALT)->value;
 
-        self::assertSame($expectedHash, $rows[0][0]);
-        self::assertSame('true', $rows[0][1]);
-        self::assertSame('2024-01-01 00:00:00', $rows[0][2]);
-        self::assertSame('Test Company', $rows[0][3]);
-        self::assertSame('false', $rows[0][4]);
-        self::assertSame('true', $rows[0][5]);
-        self::assertSame('3', $rows[0][6]);
-        self::assertSame('150.50', $rows[0][7]);
+        self::assertSame($expectedHash, $rows[0]['order_id_hashed']);
+        self::assertSame('true', $rows[0]['user_is_credit']);
+        self::assertSame('2024-01-01 00:00:00', $rows[0]['user_account_created_at']);
+        self::assertSame('Test Company', $rows[0]['user_company_name']);
+        self::assertSame('false', $rows[0]['user_is_trade']);
+        self::assertSame('true', $rows[0]['order_is_first_order']);
+        self::assertSame('3', $rows[0]['user_total_orders']);
+        self::assertSame('150.50', $rows[0]['user_lifetime_value']);
     }
 
     #[Test]
@@ -135,20 +135,20 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
         self::assertCount(2, $rows);
 
         $expectedStandardHash = OrderAnalyticsHash::fromReference(99999, self::TEST_ANALYTICS_SALT)->value;
-        self::assertSame($expectedStandardHash, $rows[0][0]);
+        self::assertSame($expectedStandardHash, $rows[0]['order_id_hashed']);
 
         $fallbackSalt = 'alz-' . \strtotime($orderPlacedAt);
         $expectedFallbackHash = \hash('sha256', '99999' . $fallbackSalt);
-        self::assertSame($expectedFallbackHash, $rows[1][0]);
+        self::assertSame($expectedFallbackHash, $rows[1]['order_id_hashed']);
 
-        self::assertSame($rows[0][1], $rows[1][1]);
-        self::assertSame($rows[0][4], $rows[1][4]);
-        self::assertSame($rows[0][7], $rows[1][7]);
+        self::assertSame($rows[0]['user_is_credit'], $rows[1]['user_is_credit']);
+        self::assertSame($rows[0]['user_is_trade'], $rows[1]['user_is_trade']);
+        self::assertSame($rows[0]['user_lifetime_value'], $rows[1]['user_lifetime_value']);
     }
 
     #[Test]
@@ -161,7 +161,7 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
         self::assertCount(2, $rows);
     }
@@ -176,7 +176,7 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
         self::assertCount(2, $rows);
     }
@@ -191,7 +191,7 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
         self::assertCount(1, $rows);
     }
@@ -206,7 +206,7 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
         self::assertCount(1, $rows);
     }
@@ -222,12 +222,12 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
         $row = $rows[0];
 
-        self::assertSame('true', $row[1]);
-        self::assertSame('true', $row[4]);
-        self::assertSame('true', $row[5]);
+        self::assertSame('true', $row['user_is_credit']);
+        self::assertSame('true', $row['user_is_trade']);
+        self::assertSame('true', $row['order_is_first_order']);
     }
 
     #[Test]
@@ -241,12 +241,12 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
         $row = $rows[0];
 
-        self::assertSame('false', $row[1]);
-        self::assertSame('false', $row[4]);
-        self::assertSame('false', $row[5]);
+        self::assertSame('false', $row['user_is_credit']);
+        self::assertSame('false', $row['user_is_trade']);
+        self::assertSame('false', $row['order_is_first_order']);
     }
 
     #[Test]
@@ -256,9 +256,9 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        self::assertSame('', $rows[0][2]);
+        self::assertSame('', $rows[0]['user_account_created_at']);
     }
 
     #[Test]
@@ -268,9 +268,9 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        self::assertSame('', $rows[0][3]);
+        self::assertSame('', $rows[0]['user_company_name']);
     }
 
     #[Test]
@@ -280,9 +280,9 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        self::assertSame('1234.50', $rows[0][7]);
+        self::assertSame('1234.50', $rows[0]['user_lifetime_value']);
     }
 
     #[Test]
@@ -292,9 +292,9 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        self::assertSame('500.00', $rows[0][7]);
+        self::assertSame('500.00', $rows[0]['user_lifetime_value']);
     }
 
     #[Test]
@@ -304,9 +304,9 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        self::assertSame('0.00', $rows[0][7]);
+        self::assertSame('0.00', $rows[0]['user_lifetime_value']);
     }
 
     #[Test]
@@ -324,7 +324,7 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$normalOrder, $bugPeriodOrder]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
         self::assertCount(3, $rows);
     }
@@ -334,7 +334,7 @@ final class OrderLookupTableProviderTest extends TestCase
     {
         $this->mockQueryReturns([]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
         self::assertSame([], $rows);
     }
@@ -391,6 +391,19 @@ final class OrderLookupTableProviderTest extends TestCase
             'user_total_orders' => $userTotalOrders,
             'user_lifetime_value' => $userLifetimeValue,
         ];
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    private function fetchNamedRows(): array
+    {
+        $headers = $this->provider->getHeaders();
+
+        return \array_map(
+            static fn(array $row): array => \array_combine($headers, $row),
+            $this->provider->fetchRows(),
+        );
     }
 
     /**
