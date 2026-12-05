@@ -52,7 +52,10 @@ final class CreditTierDriftSqlTest extends TestCase
             [self::CLEARED, self::STILL_LABELLED],
         );
 
-        self::assertEquals([(object) ['external_id' => self::STILL_LABELLED, 'target_label' => null]], $drift);
+        self::assertSame(
+            [['external_id' => self::STILL_LABELLED, 'target_label' => null]],
+            \array_map(static fn(object $row): array => (array) $row, $drift),
+        );
     }
 
     /**
