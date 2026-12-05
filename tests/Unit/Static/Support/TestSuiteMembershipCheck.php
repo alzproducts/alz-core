@@ -13,8 +13,6 @@ final class TestSuiteMembershipCheck
 
     public const string TEST_FILES = 'tests/*Test.php';
 
-    public const string ALLOWED_EXCEPTION = 'tests/ArchitectureTest.php';
-
     /**
      * @param list<string> $paths repo-relative test file paths
      * @param non-empty-string $phpunitXml contents of `phpunit.xml`
@@ -31,7 +29,7 @@ final class TestSuiteMembershipCheck
         $violations = [];
 
         foreach ($paths as $path) {
-            if ($path !== self::ALLOWED_EXCEPTION && !self::isListed($path, $suitePaths)) {
+            if (!self::isListed($path, $suitePaths)) {
                 $violations[] = 'test file in no phpunit testsuite: ' . $path;
             }
         }

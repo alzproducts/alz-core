@@ -120,16 +120,4 @@ final class CampaignTest extends TestCase
             status: 'INVALID',
         );
     }
-
-    #[Test]
-    public function it_is_immutable(): void
-    {
-        $campaign = new Campaign(
-            id: 123,
-            name: 'Test',
-            status: 'ENABLED',
-        );
-
-        $this->assertTrue(true);
-    }
 }

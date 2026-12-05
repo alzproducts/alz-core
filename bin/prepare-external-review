@@ -107,7 +107,7 @@ cut_block Makefile '^deptrac:' '^$'
 cut_lines composer.json '"phparkitect": "make phparkitect",'
 cut_lines .github/filters.yml "^  - '(deptrac\.yaml|phparkitect\.php)'$"
 
-remove app/DevTools/PHPStan tests/Unit/DevTools tests/ArchitectureTest.php \
+remove app/DevTools/PHPStan tests/Unit/DevTools \
     phpstan-custom-rules.neon phpstan-complexity-baseline.neon
 
 cut_lines phpstan.neon '^    - phpstan-(custom-rules|complexity-baseline)\.neon$|^    # (Complexity baseline|Project-specific custom rules)'
