@@ -17,7 +17,7 @@ use stdClass;
 
 final readonly class EloquentCallTrackingQueryRepository implements CallTrackingQueryRepositoryInterface
 {
-    private const int LOOKBACK_HOURS = 12;
+    public const int LOOKBACK_HOURS = 12;
 
     public function __construct(
         private EloquentGateway $gateway,
