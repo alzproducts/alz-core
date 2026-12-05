@@ -12,11 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for linnworks.purchase_order_additional_costs table.
- *
- * @property string $id Internal UUID
- * @property string $linnworks_purchase_id FK to purchase_orders.linnworks_purchase_id
- * @property int|null $linnworks_additional_cost_item_id Linnworks cost ID (upsert key)
+ * @property string $id
+ * @property string $linnworks_purchase_id
+ * @property int|null $linnworks_additional_cost_item_id
  * @property int|null $additional_cost_type_id
  * @property string|null $reference
  * @property float $sub_total_line_cost
@@ -41,7 +39,6 @@ final class PurchaseOrderAdditionalCostModel extends Model
 
     protected $table = 'linnworks.purchase_order_additional_costs';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -81,11 +78,6 @@ final class PurchaseOrderAdditionalCostModel extends Model
     }
 
     /**
-     * Convert domain PurchaseOrderAdditionalCost to model attributes for bulk upsert.
-     *
-     * Note: Does NOT include 'linnworks_purchase_id' — that's set by the repository.
-     * Includes timestamps because bulk upsert bypasses Eloquent's automatic handling.
-     *
      * @return array<string, mixed>
      */
     public static function attributesFromDomain(PurchaseOrderAdditionalCost $cost): array

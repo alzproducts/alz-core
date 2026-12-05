@@ -29,18 +29,6 @@ use App\Infrastructure\Support\TransientLogThrottle;
 use DateMalformedStringException;
 use Illuminate\Support\Facades\Config;
 
-/**
- * Factory for creating Linnworks API clients.
- *
- * Centralizes configuration validation and dependency wiring.
- * The factory reads from Laravel config and constructs the shared
- * transport and session manager that all endpoint clients depend on.
- *
- * Architecture: All endpoint clients share a single LinnworksHttpTransport
- * instance that handles session-based authentication and 401 retry.
- *
- * @template-pattern API Client Factory
- */
 final class LinnworksClientFactory
 {
     private static ?LinnworksConfig $config = null;
@@ -49,25 +37,16 @@ final class LinnworksClientFactory
 
     private static ?LinnworksSessionManager $sessionManager = null;
 
-    /**
-     * Create the connectivity client for health checks.
-     */
     public static function createConnectivityClient(): ConnectivityClientInterface
     {
         return new ConnectivityClient(self::getSessionManager());
     }
 
-    /**
-     * Create the inventory client for stock item operations.
-     */
     public static function createInventoryClient(TransientLogThrottle $logThrottle): InventoryClientInterface
     {
         return new InventoryClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the inventory update client for modifying stock items.
-     */
     public static function createInventoryUpdateClient(TransientLogThrottle $logThrottle): InventoryUpdateClientInterface
     {
         return new InventoryUpdateClient(
@@ -76,9 +55,6 @@ final class LinnworksClientFactory
         );
     }
 
-    /**
-     * Create the inventory field update client for type-safe field updates.
-     */
     public static function createInventoryFieldUpdateClient(TransientLogThrottle $logThrottle): InventoryFieldUpdateClientInterface
     {
         return new InventoryFieldUpdateClient(
@@ -88,109 +64,65 @@ final class LinnworksClientFactory
     }
 
     /**
-     * Create the low-level dashboards client for SQL queries.
-     *
-     * @internal Use createStockDashboardsClient() for stock-related queries.
+     * @internal
      */
     public static function createDashboardsClient(TransientLogThrottle $logThrottle): DashboardsClient
     {
         return new DashboardsClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the order client for processed order operations.
-     */
     public static function createOrderClient(TransientLogThrottle $logThrottle): OrderClientInterface
     {
         return new OrderClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the order dashboards client for order-related SQL queries.
-     */
     public static function createOrderDashboardsClient(TransientLogThrottle $logThrottle): OrderDashboardsClient
     {
         return new OrderDashboardsClient(self::createDashboardsClient($logThrottle));
     }
 
-    /**
-     * Create the purchase order read client.
-     */
     public static function createPurchaseOrderClient(TransientLogThrottle $logThrottle): PurchaseOrderClientInterface
     {
         return new PurchaseOrderClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the purchase dashboards client for purchase-order-related SQL queries.
-     */
     public static function createPurchaseDashboardsClient(TransientLogThrottle $logThrottle): PurchaseDashboardsClient
     {
         return new PurchaseDashboardsClient(self::createDashboardsClient($logThrottle));
     }
 
-    /**
-     * Create the stock dashboards client for stock-related SQL queries.
-     */
     public static function createStockDashboardsClient(TransientLogThrottle $logThrottle): StockDashboardsClient
     {
         return new StockDashboardsClient(self::createDashboardsClient($logThrottle));
     }
 
     /**
-     * Get the authentication token for manual API calls.
-     *
-     * Convenience method for development/debugging - retrieves a valid
-     * session and returns the bearer token string for use in API requests.
-     *
-     * Usage in Tinker:
-     *   $token = \App\Infrastructure\Linnworks\LinnworksClientFactory::getAuthToken();
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When auth endpoint unavailable
-     * @throws DateMalformedStringException When date parsing fails
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DateMalformedStringException
      */
     public static function getAuthToken(): string
     {
         return self::getSessionManager()->getSession()->token;
     }
 
-    /**
-     * Get the shared HTTP transport (lazy singleton).
-     *
-     * Conditionally wraps transport with logging decorator based on config.
-     */
     private static function getTransport(TransientLogThrottle $logThrottle): LinnworksTransportInterface
     {
         return self::$transport ??= self::createTransport($logThrottle);
     }
 
-    /**
-     * Get the shared config (lazy singleton).
-     */
     private static function getConfig(): LinnworksConfig
     {
         return self::$config ??= self::createConfig();
     }
 
-    /**
-     * Get the shared session manager (lazy singleton).
-     *
-     * Resolves from container to get contextual LockableCacheInterface binding.
-     */
     private static function getSessionManager(): LinnworksSessionManager
     {
         return self::$sessionManager ??= \app(LinnworksSessionManager::class);
     }
 
     /**
-     * Create the HTTP transport with optional logging decorator.
-     *
-     * When LINNWORKS_LOG_LEVEL is set, wraps the base transport with a
-     * logging decorator for debugging. Otherwise returns base transport
-     * directly (zero overhead in production).
-     *
-     * @throws InvalidConfigurationException When log level value is invalid
+     * @throws InvalidConfigurationException
      */
     private static function createTransport(TransientLogThrottle $logThrottle): LinnworksTransportInterface
     {
@@ -222,9 +154,6 @@ final class LinnworksClientFactory
         );
     }
 
-    /**
-     * Create validated configuration from Laravel config.
-     */
     private static function createConfig(): LinnworksConfig
     {
         return new LinnworksConfig(
@@ -237,7 +166,7 @@ final class LinnworksClientFactory
     }
 
     /**
-     * @throws InvalidConfigurationException When the config value is missing or not a non-empty string.
+     * @throws InvalidConfigurationException
      */
     private static function requireStringConfig(string $configKey, string $envVar): string
     {
@@ -251,8 +180,6 @@ final class LinnworksClientFactory
     }
 
     /**
-     * Reset the factory state (for testing only).
-     *
      * @internal
      */
     public static function reset(): void

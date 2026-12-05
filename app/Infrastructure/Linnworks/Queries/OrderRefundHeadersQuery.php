@@ -17,9 +17,7 @@ use Spatie\LaravelData\Exceptions\CannotCreateData;
 use TypeError;
 
 /**
- * Row structure for OrderRefundHeadersQuery results, one property per selected column.
- *
- * @internal Implementation detail of OrderRefundHeadersQuery
+ * @internal
  */
 final class OrderRefundHeadersRow extends Data
 {
@@ -42,18 +40,10 @@ final class OrderRefundHeadersRow extends Data
 }
 
 /**
- * Query every column of Linnworks' `[Order].[Order_Refund_Header]`: every row, or those created or last actioned in
- * [from, to).
- *
  * @extends AbstractLinnworksQuery<list<LinnworksOrderRefundHeaderDTO>>
- *
- * @template-pattern Query Object
  */
 final readonly class OrderRefundHeadersQuery extends AbstractLinnworksQuery
 {
-    /**
-     * Pass both dates for a window, or neither for every row.
-     */
     public function __construct(
         private ?DateTimeImmutable $from = null,
         private ?DateTimeImmutable $to = null,
@@ -72,11 +62,9 @@ final readonly class OrderRefundHeadersQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * Map query results to refund header rows, failing the whole response on any malformed row or a truncated result.
-     *
      * @return list<LinnworksOrderRefundHeaderDTO>
      *
-     * @throws InvalidApiResponseException When any row is malformed or the result holds fewer rows than its total
+     * @throws InvalidApiResponseException
      */
     public function mapResponse(SqlQueryResponse $response): array
     {
@@ -115,8 +103,8 @@ final readonly class OrderRefundHeadersQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * @throws InvalidApiResponseException When a date is malformed
-     * @throws InvalidArgumentException When the order id is not a uuid or the created date is absent
+     * @throws InvalidApiResponseException
+     * @throws InvalidArgumentException
      */
     private static function toDomain(OrderRefundHeadersRow $row): LinnworksOrderRefundHeaderDTO
     {

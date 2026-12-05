@@ -12,14 +12,8 @@ use App\Infrastructure\Linnworks\Models\StockItemExtendedPropertyModel;
 use App\Infrastructure\Linnworks\Models\StockItemModel;
 use App\Infrastructure\Linnworks\Models\StockItemSupplierModel;
 
-/**
- * Maps between StockItemModel (Eloquent) and StockItemFull (Domain).
- */
 final class StockItemModelMapper
 {
-    /**
-     * Convert Eloquent model to Domain StockItemFull.
-     */
     public static function fromModel(StockItemModel $model): StockItemFull
     {
         return new StockItemFull(
@@ -65,8 +59,6 @@ final class StockItemModelMapper
     }
 
     /**
-     * Convert Domain StockItemFull to Eloquent model attributes.
-     *
      * @return array<string, mixed>
      */
     public static function toModelAttributes(StockItemFull $stockItem): array

@@ -9,14 +9,6 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Top-level response DTO for the v2 GetOrders endpoint.
- *
- * Pagination wrapper — not DomainConvertible.
- * Contains both open and processed order arrays and pagination token.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class GetOrdersApiResponse extends Data
 {

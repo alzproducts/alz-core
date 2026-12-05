@@ -12,13 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
 /**
- * Eloquent model for linnworks.purchase_orders table.
- *
- * Stores Linnworks purchase orders synced via the Phase 1 data layer.
- * The `linnworks_purchase_id` is Linnworks' GUID; `id` is our internal UUID.
- *
- * @property string $id Internal UUID
- * @property string $linnworks_purchase_id External Linnworks GUID (upsert key)
+ * @property string $id
+ * @property string $linnworks_purchase_id
  * @property string $fk_supplier_id
  * @property string $fk_location_id
  * @property string $external_invoice_number
@@ -53,7 +48,6 @@ final class PurchaseOrderModel extends Model
 
     protected $table = 'linnworks.purchase_orders';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -88,11 +82,6 @@ final class PurchaseOrderModel extends Model
     }
 
     /**
-     * Build attribute row from a PurchaseOrderCore domain VO.
-     *
-     * Takes Core (not Header) because note_count lives on Core — Core is the
-     * domain representation of the purchase_orders row.
-     *
      * @return array<string, mixed>
      */
     public static function attributesFromDomain(PurchaseOrderCore $core): array

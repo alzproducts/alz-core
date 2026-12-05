@@ -31,11 +31,6 @@ use App\Infrastructure\Linnworks\Responses\PurchaseOrder\PurchaseOrderNoteRespon
 use App\Infrastructure\Linnworks\Support\LinnworksResponseParserTrait;
 use JsonException;
 
-/**
- * Linnworks PurchaseOrder read operations client.
- *
- * @template-pattern Infrastructure API Client
- */
 final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
 {
     use LinnworksResponseParserTrait;
@@ -49,11 +44,11 @@ final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
      *
      * @return ($depth is PurchaseOrderDepth::Header ? PurchaseOrderHeader : ($depth is PurchaseOrderDepth::Core ? PurchaseOrderCore : PurchaseOrderFull))
      *
-     * @throws ResourceNotFoundException When PO doesn't exist
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function getPurchaseOrder(Guid $purchaseId, PurchaseOrderDepth $depth): PurchaseOrderHeader|PurchaseOrderCore|PurchaseOrderFull
     {
@@ -65,11 +60,11 @@ final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
     }
 
     /**
-     * @throws ResourceNotFoundException When PO doesn't exist
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     private function buildHeader(Guid $purchaseId): PurchaseOrderHeader
     {
@@ -93,11 +88,11 @@ final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
     }
 
     /**
-     * @throws ResourceNotFoundException When PO doesn't exist
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     private function buildCore(Guid $purchaseId): PurchaseOrderCore
     {
@@ -109,11 +104,11 @@ final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
     }
 
     /**
-     * @throws ResourceNotFoundException When PO doesn't exist
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     private function buildFull(Guid $purchaseId): PurchaseOrderFull
     {
@@ -132,11 +127,9 @@ final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
     }
 
     /**
-     * Fetch raw Get_PurchaseOrder response as an array.
-     *
      * @return array<string, mixed>
      *
-     * @throws ResourceNotFoundException When PO doesn't exist
+     * @throws ResourceNotFoundException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
@@ -198,12 +191,12 @@ final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
      *
      * @return PaginatedList<PurchaseOrderHeader>
      *
-     * @throws JsonException When JSON encoding fails
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found
+     * @throws JsonException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function searchPurchaseOrders(array $searchParams): PaginatedList
     {
@@ -242,11 +235,11 @@ final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
      *
      * @return list<PurchaseOrderExtendedProperty>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function getPurchaseOrderExtendedProperties(Guid $purchaseId): array
     {
@@ -267,11 +260,11 @@ final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
      *
      * @return list<PurchaseOrderNote>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function getPurchaseOrderNotes(Guid $purchaseId): array
     {
@@ -293,12 +286,12 @@ final readonly class PurchaseOrderClient implements PurchaseOrderClientInterface
     /**
      * {@inheritDoc}
      *
-     * @throws JsonException When JSON encoding fails
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found
+     * @throws JsonException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function getPurchaseOrdersWithStockItems(Guid $stockItemId, array $locationIds): array
     {

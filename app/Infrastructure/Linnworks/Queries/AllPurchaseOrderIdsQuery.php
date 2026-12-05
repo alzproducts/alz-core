@@ -10,9 +10,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for AllPurchaseOrderIdsQuery results.
- *
- * @internal Implementation detail of AllPurchaseOrderIdsQuery
+ * @internal
  */
 final class AllPurchaseOrderIdsRow extends Data
 {
@@ -23,19 +21,7 @@ final class AllPurchaseOrderIdsRow extends Data
 }
 
 /**
- * Query all purchase order IDs via Linnworks Dashboards SQL API.
- *
- * Returns every PO ID with no filters — all statuses, all warehouses.
- * Used for manual full backfill via BackfillPurchaseOrdersCommand or
- * SyncAllPurchaseOrdersJob. Ordered by DateOfPurchase for predictable processing.
- *
- * Note: Loads all IDs into memory at once. Acceptable for manual backfill
- * (infrequent, operator-initiated), where full consistency takes priority
- * over memory efficiency.
- *
  * @extends AbstractLinnworksQuery<list<Guid>>
- *
- * @template-pattern Query Object
  */
 final readonly class AllPurchaseOrderIdsQuery extends AbstractLinnworksQuery
 {
@@ -45,8 +31,6 @@ final readonly class AllPurchaseOrderIdsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * Map query results to list of purchase order GUIDs.
-     *
      * @return list<Guid>
      */
     public function mapResponse(SqlQueryResponse $response): array

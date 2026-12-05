@@ -13,13 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
 /**
- * Eloquent model for linnworks.orders table.
- *
- * Stores Linnworks processed orders synced from the v2 GetOrders API.
- * The `linnworks_order_id` is Linnworks' GUID, while `id` is our internal UUID.
- *
- * @property string $id Internal UUID
- * @property string $linnworks_order_id External Linnworks GUID (upsert key)
+ * @property string $id
+ * @property string $linnworks_order_id
  * @property int $num_order_id
  * @property bool $processed
  * @property CarbonImmutable $last_updated
@@ -78,7 +73,6 @@ final class LinnworksOrderModel extends Model
 
     protected $table = 'linnworks.orders';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -113,11 +107,6 @@ final class LinnworksOrderModel extends Model
     }
 
     /**
-     * Build attribute row from a LinnworksOrder domain VO.
-     *
-     * Notes are stored as a JSONB column (no independent queryability); items and
-     * extended properties live in separate tables and are synced by the repository.
-     *
      * @return array<string, mixed>
      */
     public static function attributesFromDomain(LinnworksOrder $order): array
@@ -131,7 +120,6 @@ final class LinnworksOrderModel extends Model
             'paid_on' => $order->paidOn,
             'received_date' => $order->receivedDate,
 
-            // GeneralInfo
             'reference_num' => $order->referenceNum,
             'external_reference_num' => $order->externalReferenceNum,
             'secondary_reference' => $order->secondaryReference,
@@ -147,13 +135,11 @@ final class LinnworksOrderModel extends Model
             'location' => $order->location,
             'folder_names' => $order->folderNames,
 
-            // Notes (JSONB)
             'notes' => \array_map(
                 static fn(LinnworksOrderNote $note): array => $note->toArray(),
                 $order->notes,
             ),
 
-            // TotalsInfo
             'total_charge' => $order->totalCharge,
             'subtotal' => $order->subtotal,
             'tax' => $order->tax,
@@ -161,14 +147,12 @@ final class LinnworksOrderModel extends Model
             'payment_method_id' => $order->paymentMethodId->value,
             'currency' => $order->currency,
 
-            // ShippingInfo
             'postal_service_name' => $order->postalServiceName,
             'vendor' => $order->vendor,
             'postage_cost' => $order->postageCost,
             'postage_cost_ex_tax' => $order->postageCostExTax,
             'tracking_number' => $order->trackingNumber,
 
-            // CustomerInfo — Shipping
             'channel_buyer_name' => $order->channelBuyerName,
             'ship_email' => $order->shipEmail,
             'ship_full_name' => $order->shipFullName,
@@ -180,7 +164,6 @@ final class LinnworksOrderModel extends Model
             'ship_postcode' => $order->shipPostcode,
             'ship_country' => $order->shipCountry,
 
-            // CustomerInfo — Billing
             'bill_email' => $order->billEmail,
             'bill_full_name' => $order->billFullName,
             'bill_company' => $order->billCompany,

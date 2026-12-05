@@ -13,12 +13,6 @@ use App\Infrastructure\Linnworks\Models\StockItemSupplierModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use Illuminate\Support\Collection;
 
-/**
- * Eloquent implementation for targeted stock item supplier updates.
- *
- * Uses Eloquent for reads and raw SQL for bulk updates (PostgreSQL VALUES-join).
- * For full sync (delete/re-insert), see EloquentStockItemRepository::save().
- */
 final readonly class EloquentStockItemSupplierRepository implements StockItemSupplierRepositoryInterface
 {
     public function __construct(
@@ -54,10 +48,8 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
     }
 
     /**
-     * Build VALUES pairs and parameter bindings for the bulk price update.
-     *
-     * @param array<string, string>     $stockItemIdsBySku  SKU → stock_item_id
-     * @param array<string, float> $purchasePricesBySku SKU → price
+     * @param array<string, string>     $stockItemIdsBySku
+     * @param array<string, float> $purchasePricesBySku
      *
      * @return array{string, list<string|float>} [valuesPairs, bindings]
      */
@@ -118,8 +110,6 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
     }
 
     /**
-     * Resolve SKUs to stock_item_id GUIDs.
-     *
      * @param list<string> $skus
      *
      * @return array<string, string> SKU → stock_item_id

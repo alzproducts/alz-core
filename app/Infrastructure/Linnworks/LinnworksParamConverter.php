@@ -8,24 +8,16 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use Illuminate\Support\Facades\Log;
 use JsonException;
 
-/**
- * Converts mixed parameter types to Linnworks form-compatible values.
- *
- * Arrays are JSON-encoded, booleans become string literals.
- * Stateless — all methods are static.
- */
 final class LinnworksParamConverter
 {
     private const string SERVICE_NAME = 'Linnworks';
 
     /**
-     * Convert mixed params to form-compatible string values.
-     *
      * @param array<string, scalar|array<mixed>|null> $params
      *
      * @return array<string, string|int|float>
      *
-     * @throws InvalidApiRequestException When array serialization fails
+     * @throws InvalidApiRequestException
      */
     public static function convertToFormParams(array $params, string $endpoint): array
     {
@@ -33,7 +25,6 @@ final class LinnworksParamConverter
 
         foreach ($params as $key => $value) {
             if ($value === null) {
-                // Linnworks may not ignore null - monitor for issues
                 continue;
             }
 
@@ -49,11 +40,9 @@ final class LinnworksParamConverter
     }
 
     /**
-     * JSON-encode an array parameter for form submission.
-     *
      * @param array<mixed> $value
      *
-     * @throws InvalidApiRequestException When serialization fails
+     * @throws InvalidApiRequestException
      */
     private static function jsonEncodeParam(string $key, array $value, string $endpoint): string
     {

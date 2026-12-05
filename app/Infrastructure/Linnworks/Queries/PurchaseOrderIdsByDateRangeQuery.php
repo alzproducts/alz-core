@@ -12,9 +12,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for PurchaseOrderIdsByDateRangeQuery results.
- *
- * @internal Implementation detail of PurchaseOrderIdsByDateRangeQuery
+ * @internal
  */
 final class PurchaseOrderIdsByDateRangeRow extends Data
 {
@@ -25,15 +23,7 @@ final class PurchaseOrderIdsByDateRangeRow extends Data
 }
 
 /**
- * Query purchase order IDs filtered by date range via Linnworks Dashboards SQL API.
- *
- * Returns all POs (any status, any warehouse) where either DateOfDelivery or
- * DateOfPurchase falls within the given range. Used for the normal daily sync
- * which fetches full PO data (3 API calls/PO).
- *
  * @extends AbstractLinnworksQuery<list<Guid>>
- *
- * @template-pattern Query Object
  */
 final readonly class PurchaseOrderIdsByDateRangeQuery extends AbstractLinnworksQuery
 {
@@ -54,8 +44,6 @@ final readonly class PurchaseOrderIdsByDateRangeQuery extends AbstractLinnworksQ
     }
 
     /**
-     * Map query results to list of purchase order GUIDs.
-     *
      * @return list<Guid>
      */
     public function mapResponse(SqlQueryResponse $response): array

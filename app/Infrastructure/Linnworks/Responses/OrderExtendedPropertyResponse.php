@@ -13,17 +13,11 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * DTO for order extended property from the v2 GetOrders endpoint.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class OrderExtendedPropertyResponse extends Data implements DomainConvertibleInterface
 {
     public function __construct(
         public readonly string $rowId,
-        /** @note v2 API uses "Name" (v1 used the typo "ProperyName") */
         #[MapInputName('Name')]
         public readonly string $properyName,
         #[MapInputName('Value')]

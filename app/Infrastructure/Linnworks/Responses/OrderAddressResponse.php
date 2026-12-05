@@ -8,14 +8,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Nested DTO for address fields in Linnworks orders.
- *
- * Used for both shipping (CustomerInfo.Address) and billing
- * (CustomerInfo.BillingAddress) addresses.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class OrderAddressResponse extends Data
 {

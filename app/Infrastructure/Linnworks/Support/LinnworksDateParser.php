@@ -10,16 +10,10 @@ use DateMalformedStringException;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Shared date parsing for Linnworks API responses.
- *
- * Handles null/empty strings, the Linnworks sentinel value (0001-01-01T00:00:00),
- * and throws for genuinely malformed dates (API contract violations).
- */
 final class LinnworksDateParser
 {
     /**
-     * @throws InvalidApiResponseException When date string is malformed
+     * @throws InvalidApiResponseException
      */
     public static function parse(?string $value): ?DateTimeImmutable
     {

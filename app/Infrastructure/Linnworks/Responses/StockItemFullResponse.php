@@ -17,25 +17,13 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks stock item API response DTO for GetStockItemsFull endpoint.
- *
- * This endpoint returns a different structure than GetInventoryItemById:
- * - Extended properties are in `ItemExtendedProperties` (not `ExtendedProperties`)
- * - Stock levels are in nested `StockLevels` array (per-location)
- * - Pricing fields appear when `Pricing` is in dataRequirements
- *
- * @see https://apidocs.linnworks.net/reference/getstockitemsfull
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class StockItemFullResponse extends Data implements DomainConvertibleInterface
 {
     /**
-     * @param list<StockLevelResponse> $stockLevels Per-location stock levels
-     * @param list<ExtendedPropertyResponse> $itemExtendedProperties API returns ItemExtendedProperties
-     * @param list<StockItemSupplierResponse> $suppliers Supplier relationships for this item
+     * @param list<StockLevelResponse> $stockLevels
+     * @param list<ExtendedPropertyResponse> $itemExtendedProperties
+     * @param list<StockItemSupplierResponse> $suppliers
      */
     public function __construct(
         public readonly string $stockItemId,
@@ -54,7 +42,7 @@ final class StockItemFullResponse extends Data implements DomainConvertibleInter
         public readonly string $categoryName,
         public readonly bool $isBatchedStockType,
         public readonly int $inventoryTrackingType,
-        public readonly ?bool $isVariationParent = null, // Not returned by GetStockItemsFullByIds
+        public readonly ?bool $isVariationParent = null,
         public readonly ?string $creationDate = null,
         #[DataCollectionOf(StockLevelResponse::class)]
         public readonly array $stockLevels = [],
@@ -82,10 +70,10 @@ final class StockItemFullResponse extends Data implements DomainConvertibleInter
             jit: $defaultStock !== null ? $defaultStock->jit : false,
             purchasePrice: $this->purchasePrice,
             retailPrice: $this->retailPrice,
-            taxRate: $this->taxRate < 0 ? null : $this->taxRate, // -1 means "use default"
+            taxRate: $this->taxRate < 0 ? null : $this->taxRate,
             weight: new Weight($this->weight, WeightUnit::Kilogram),
             dimensions: new Dimensions($this->height, $this->width, $this->depth),
-            isComposite: $this->isCompositeParent, // null when GetStockItemsFull (field absent), bool when GetStockItemsFullByIds
+            isComposite: $this->isCompositeParent,
             categoryId: $this->categoryId,
             categoryName: $this->categoryName,
             createdAt: $this->creationDate !== null
@@ -96,12 +84,6 @@ final class StockItemFullResponse extends Data implements DomainConvertibleInter
         );
     }
 
-    /**
-     * Find stock level entry for the default location.
-     *
-     * Loops through StockLevels to find the entry with the default location ID
-     * (00000000-0000-0000-0000-000000000000). Usually first, but not guaranteed.
-     */
     private function findDefaultLocationStock(): ?StockLevelResponse
     {
         return \array_find(
@@ -111,8 +93,6 @@ final class StockItemFullResponse extends Data implements DomainConvertibleInter
     }
 
     /**
-     * Map extended properties to domain value objects.
-     *
      * @return list<StockItemExtendedProperty>
      */
     private function mapExtendedProperties(): array
@@ -124,8 +104,6 @@ final class StockItemFullResponse extends Data implements DomainConvertibleInter
     }
 
     /**
-     * Map suppliers to domain value objects.
-     *
      * @return list<StockItemSupplier>
      */
     private function mapSuppliers(): array

@@ -26,15 +26,6 @@ use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use Override;
 
 /**
- * Eloquent implementation of Linnworks stock item repository.
- *
- * Sync strategy:
- * - Stock items: upsert by stock_item_id (Linnworks GUID)
- * - Extended properties: delete/re-insert (catches removals in Linnworks)
- * - Suppliers: delete/re-insert (catches removals in Linnworks)
- *
- * Each save is wrapped in a transaction for atomicity.
- *
  * @extends AbstractEloquentRepository<StockItemFull>
  */
 final class EloquentStockItemRepository extends AbstractEloquentRepository implements StockItemRepositoryInterface
@@ -161,9 +152,6 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     /**
      * {@inheritDoc}
      *
-     * Bypasses {@see save()} — does NOT delete/re-insert child rows, preserving
-     * historical extended-property and supplier data for archived items.
-     *
      * @param list<StockItemFull> $items
      */
     public function upsertArchivedStockItems(array $items): SaveManyResult
@@ -208,7 +196,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     /**
      * {@inheritDoc}
      *
-     * @return array<string, Guid> SKU → stock_item_id (only SKUs found locally)
+     * @return array<string, Guid>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -269,7 +257,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     }
 
     /**
-     * @param array<string, bool|int> $valuesBySku SKU → primitive value for this column
+     * @param array<string, bool|int> $valuesBySku
      */
     private static function executeBulkColumnUpdate(string $column, array $valuesBySku): int
     {
@@ -307,7 +295,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     /**
      * @return array{0: string, 1: bool|int}
      *
-     * @throws UnsupportedFieldException When the field has no local column mapping
+     * @throws UnsupportedFieldException
      */
     private static function fieldMapping(InventoryFieldUpdate $update): array
     {

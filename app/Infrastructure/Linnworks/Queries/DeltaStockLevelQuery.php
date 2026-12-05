@@ -15,9 +15,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for DeltaStockLevelQuery results.
- *
- * @internal Implementation detail of DeltaStockLevelQuery
+ * @internal
  */
 final class DeltaStockLevelRow extends Data
 {
@@ -41,21 +39,7 @@ final class DeltaStockLevelRow extends Data
 }
 
 /**
- * Query stock levels changed since a given datetime.
- *
- * Filters StockLevel by LastUpdateDate to return only recently-changed items.
- * Excludes archived items and non-default locations.
- * Results are ordered ASC so the last element holds the latest update date.
- *
- * Important: StockLevel.LastUpdateDate only updates on direct stock level
- * modifications — booking in, scrapping, manual staff adjustments. It does
- * NOT update for order-driven changes (InOrderBook adjustments, order
- * allocation/deallocation). Those changes are caught by the full sync
- * which queries View_FullStockLevels instead.
- *
  * @extends AbstractLinnworksQuery<list<StockLevelDeltaDTO>>
- *
- * @template-pattern Query Object
  */
 final readonly class DeltaStockLevelQuery extends AbstractLinnworksQuery
 {

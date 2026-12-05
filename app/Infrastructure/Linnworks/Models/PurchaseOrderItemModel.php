@@ -12,14 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for linnworks.purchase_order_items table.
- *
- * Stores purchase order line items — PO-native data only.
- * Product enrichment (SKU, title, dimensions) available via stock_items join.
- *
- * @property string $id Internal UUID
- * @property string $linnworks_purchase_id FK to purchase_orders.linnworks_purchase_id
- * @property string $linnworks_purchase_item_id Linnworks item GUID (upsert key)
+ * @property string $id
+ * @property string $linnworks_purchase_id
+ * @property string $linnworks_purchase_item_id
  * @property string $fk_stock_item_id
  * @property int $quantity
  * @property int $delivered
@@ -38,7 +33,6 @@ final class PurchaseOrderItemModel extends Model
 
     protected $table = 'linnworks.purchase_order_items';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -74,11 +68,6 @@ final class PurchaseOrderItemModel extends Model
     }
 
     /**
-     * Convert domain PurchaseOrderItem to model attributes for bulk upsert.
-     *
-     * Note: Does NOT include 'linnworks_purchase_id' — that's set by the repository.
-     * Includes timestamps because bulk upsert bypasses Eloquent's automatic handling.
-     *
      * @return array<string, mixed>
      */
     public static function attributesFromDomain(PurchaseOrderItem $item): array
