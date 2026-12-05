@@ -135,7 +135,7 @@ final class TestSlackNotificationCommand extends Command
             $this->line('  Available: admin-alert, contact-failed, contact-processed, variant-skus, pricing-updated');
 
             return self::FAILURE;
-        } catch (Throwable $e) {
+        } catch (BindingResolutionException|ExternalServiceUnavailableException $e) {
             $this->error('✗ Failed to send notification');
             $this->line("  Error: {$e->getMessage()}");
 
