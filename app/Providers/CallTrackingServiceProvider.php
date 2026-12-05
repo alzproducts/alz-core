@@ -115,6 +115,7 @@ final class CallTrackingServiceProvider extends ServiceProvider implements Defer
 
         $this->bindAttributionWindowHours(AssignTrackingNumberUseCase::class);
         $this->bindAttributionWindowHours(EloquentCallTrackingVisitRepository::class);
+        $this->bindAttributionWindowHours(EloquentCallTrackingQueryRepository::class);
     }
 
     /**

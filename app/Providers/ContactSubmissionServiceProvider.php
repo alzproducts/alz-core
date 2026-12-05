@@ -74,6 +74,10 @@ final class ContactSubmissionServiceProvider extends ServiceProvider implements 
             PotentialConversionAnnotationRepositoryInterface::class,
             EloquentPotentialConversionAnnotationRepository::class,
         );
+
+        $this->app->when(EloquentPotentialConversionAnnotationRepository::class)
+            ->needs('$attributionWindowHours')
+            ->give(static fn(): int => Config::integer('call-tracking.attribution_window_hours'));
     }
 
     private function registerServices(): void

@@ -20,6 +20,7 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
     public function __construct(
         private EloquentGateway $eloquentGateway,
         private DatabaseGateway $databaseGateway,
+        private int $attributionWindowHours,
     ) {}
 
     /**
@@ -59,7 +60,7 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
     #[Override]
     public function markDismissed(string $sourceId): void
     {
-        $this->databaseGateway->runSql(self::dismissSql(), [$sourceId, $sourceId, $sourceId]);
+        $this->databaseGateway->runSql($this->dismissSql(), [$sourceId, $sourceId, $sourceId]);
     }
 
     /**
@@ -75,29 +76,31 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
         return $this->databaseGateway->runSql(self::noQuoteExpectedSql(), [$sourceId]) > 0;
     }
 
-    private static function dismissSql(): string
+    private function dismissSql(): string
     {
-        $insertGuards = self::noLeadGuardPair('?');
-        $updateGuards = self::noLeadGuardPair('marketing.potential_conversion_annotations.source_id');
+        $newRowHasNoLead = $this->noLeadActionFor('?');
+        $existingRowHasNoLead = $this->noLeadActionFor('marketing.potential_conversion_annotations.source_id');
 
         return <<<SQL
             INSERT INTO marketing.potential_conversion_annotations
                 (source_id, dismissed_at, created_at, updated_at)
             SELECT ?, NOW(), NOW(), NOW()
-            WHERE {$insertGuards}
+            WHERE {$newRowHasNoLead}
             ON CONFLICT (source_id) DO UPDATE
             SET dismissed_at = NOW(), updated_at = NOW()
             WHERE marketing.potential_conversion_annotations.dismissed_at IS NULL
-              AND {$updateGuards}
+              AND {$existingRowHasNoLead}
             SQL;
     }
 
-    private static function noLeadGuardPair(string $idExpr): string
+    private function noLeadActionFor(string $sourceIdExpr): string
     {
+        $windowHours = $this->attributionWindowHours;
+
         return <<<SQL
             NOT EXISTS (
                 SELECT 1 FROM customer_service.contact_submission_actions
-                WHERE contact_submission_id = {$idExpr}
+                WHERE contact_submission_id = {$sourceIdExpr}
                   AND action_type = 'lead_received'
             )
             AND NOT EXISTS (
@@ -106,8 +109,8 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
                 INNER JOIN customer_service.call_tracking_calls ctc
                     ON ctc.tracking_number_dialled = ctv.tracking_number_shown
                    AND ctc.created_at >= ctv.created_at
-                   AND ctc.created_at < ctv.created_at + INTERVAL '6 hours'
-                WHERE ctc.id = {$idExpr}
+                   AND ctc.created_at < ctv.created_at + make_interval(hours => {$windowHours})
+                WHERE ctc.id = {$sourceIdExpr}
             )
             SQL;
     }
