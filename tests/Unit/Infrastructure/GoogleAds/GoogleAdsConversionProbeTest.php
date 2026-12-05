@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\GoogleAds;
 
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Infrastructure\GoogleAds\GoogleAdsConfig;
 use App\Infrastructure\GoogleAds\GoogleAdsConversionProbe;
 use App\Infrastructure\GoogleAds\GoogleAdsTransport;
@@ -114,6 +115,25 @@ final class GoogleAdsConversionProbeTest extends TestCase
             '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/',
             $this->firstConversion($capture)->getConversionDateTime(),
         );
+    }
+
+    #[Test]
+    public function it_returns_the_rejection_detail_when_google_rejects_the_probe(): void
+    {
+        $this->mockTransport
+            ->shouldReceive('uploadClickConversion')
+            ->once()
+            ->andThrow(new InvalidApiRequestException('Google Ads', 'Errors in mutate operation. [UNPARSEABLE_GCLID]'));
+
+        $this->assertSame('Errors in mutate operation. [UNPARSEABLE_GCLID]', $this->probe->probeUpload()->rejectionDetail);
+    }
+
+    #[Test]
+    public function it_returns_no_rejection_detail_when_google_accepts_the_probe(): void
+    {
+        $this->captureUploadRequest();
+
+        $this->assertNull($this->probe->probeUpload()->rejectionDetail);
     }
 
     private function captureUploadRequest(): object

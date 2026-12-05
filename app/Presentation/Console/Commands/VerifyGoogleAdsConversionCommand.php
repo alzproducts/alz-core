@@ -7,7 +7,6 @@ namespace App\Presentation\Console\Commands;
 use App\Application\Contracts\Conversion\GoogleAdsConversionProbeInterface;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Presentation\Console\Traits\FormatsExceptionContextTrait;
 use Illuminate\Console\Command;
@@ -52,9 +51,7 @@ final class VerifyGoogleAdsConversionCommand extends Command
     private function runProbe(): int
     {
         try {
-            \app(GoogleAdsConversionProbeInterface::class)->probeUpload();
-        } catch (InvalidApiRequestException $e) {
-            return $this->judgeRejection($e->detail);
+            $result = \app(GoogleAdsConversionProbeInterface::class)->probeUpload();
         } catch (AuthenticationExpiredException $e) {
             return $this->judgeAuthenticationFailure($e->detail);
         } catch (ExternalServiceUnavailableException $e) {
@@ -65,7 +62,9 @@ final class VerifyGoogleAdsConversionCommand extends Command
             return $this->reportUnexpectedError($e);
         }
 
-        return $this->reportUnexpectedAcceptance();
+        return $result->rejectionDetail === null
+            ? $this->reportUnexpectedAcceptance()
+            : $this->judgeRejection($result->rejectionDetail);
     }
 
     private function judgeRejection(string $detail): int
