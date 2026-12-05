@@ -10,6 +10,10 @@ use App\Domain\Catalog\Product\ValueObjects\ResolvedVariationPrices;
 
 final readonly class VariationPriceResolver
 {
+    public const float SHOPWIRED_COST_NOT_SET = -1.0;
+
+    public const float UNKNOWN_ZERO_COST = 0.0;
+
     public function resolve(
         ProductVariation $variation,
         float $parentPrice,
@@ -25,22 +29,22 @@ final readonly class VariationPriceResolver
 
     private function resolveCostPrice(?float $variationCost, ?float $parentCost): ?float
     {
-        $normalizedParent = $this->normalizeSentinel($parentCost);
+        $knownParentCost = $this->knownCostOrNull($parentCost);
 
-        if ($variationCost === null || $variationCost === -1.0) {
-            return $normalizedParent;
+        if ($variationCost === null || $variationCost === self::SHOPWIRED_COST_NOT_SET) {
+            return $knownParentCost;
         }
 
-        if ($variationCost === 0.0) {
+        if ($variationCost === self::UNKNOWN_ZERO_COST) {
             return null;
         }
 
         return $variationCost;
     }
 
-    private function normalizeSentinel(?float $cost): ?float
+    private function knownCostOrNull(?float $cost): ?float
     {
-        if ($cost === null || $cost === -1.0 || $cost === 0.0) {
+        if ($cost === null || $cost === self::SHOPWIRED_COST_NOT_SET || $cost === self::UNKNOWN_ZERO_COST) {
             return null;
         }
 
