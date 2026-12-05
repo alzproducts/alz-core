@@ -7,58 +7,26 @@ namespace App\Infrastructure\Catalog\CustomFields\Repositories;
 use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
-use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
-use App\Infrastructure\Repositories\AbstractEloquentRepository;
+use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Shopwired\Models\CustomFieldDefinitionModel;
 
-/**
- * @extends AbstractEloquentRepository<CustomFieldDefinition>
- */
-final class EloquentCustomFieldRepository extends AbstractEloquentRepository implements CustomFieldRepositoryInterface
+final readonly class EloquentCustomFieldRepository implements CustomFieldRepositoryInterface
 {
     /** @var class-string<CustomFieldDefinitionModel> */
     private const string MODEL_CLASS = CustomFieldDefinitionModel::class;
 
     private const string RESOURCE_TYPE = 'custom_field_definition';
 
-    protected function getModelClass(): string
-    {
-        return self::MODEL_CLASS;
-    }
-
-    protected function getEntityIdentifier(object $entity): int
-    {
-        /** @var CustomFieldDefinition $entity */
-        return $entity->id;
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @param CustomFieldDefinition $entity
-     */
-    protected function entityToAttributes(object $entity): array
-    {
-        return [
-            'external_id' => $entity->id,
-            ...CustomFieldDefinitionModel::fromDomainAttributes($entity),
-        ];
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    protected function getUpsertKeys(): array
-    {
-        return ['external_id'];
-    }
-
     private const array SETTINGS_RELATIONS = ['generalSettings', 'productSettings'];
+
+    public function __construct(
+        private EloquentGateway $eloquentGateway,
+    ) {}
 
     /**
      * {@inheritDoc}

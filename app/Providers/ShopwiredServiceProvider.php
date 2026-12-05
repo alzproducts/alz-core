@@ -26,6 +26,7 @@ use App\Application\Contracts\Shopwired\CustomerRepositoryInterface;
 use App\Application\Contracts\Shopwired\CustomerWebhookEventResolverInterface;
 use App\Application\Contracts\Shopwired\CustomerWebhookParserInterface;
 use App\Application\Contracts\Shopwired\CustomFieldClientInterface;
+use App\Application\Contracts\Shopwired\CustomFieldDefinitionRepositoryInterface;
 use App\Application\Contracts\Shopwired\CustomFieldValueFactoryInterface;
 use App\Application\Contracts\Shopwired\FilterGroupClientInterface;
 use App\Application\Contracts\Shopwired\FilterGroupRepositoryInterface;
@@ -96,6 +97,7 @@ use App\Infrastructure\Shopwired\Parsers\ShopwiredProductWebhookParser;
 use App\Infrastructure\Shopwired\Repositories\EloquentBrandRepository;
 use App\Infrastructure\Shopwired\Repositories\EloquentCategoryRepository;
 use App\Infrastructure\Shopwired\Repositories\EloquentCustomerRepository;
+use App\Infrastructure\Shopwired\Repositories\EloquentCustomFieldDefinitionRepository;
 use App\Infrastructure\Shopwired\Repositories\EloquentFilterGroupRepository;
 use App\Infrastructure\Shopwired\Repositories\EloquentOrderRepository;
 use App\Infrastructure\Shopwired\Repositories\EloquentProductRepository;
@@ -208,6 +210,7 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
         $this->app->singleton(OrderStatusSummaryQueryRepositoryInterface::class, OrderStatusSummaryQueryRepository::class);
         $this->app->singleton(CustomerRepositoryInterface::class, EloquentCustomerRepository::class);
         $this->app->singleton(CustomFieldRepositoryInterface::class, EloquentCustomFieldRepository::class);
+        $this->app->singleton(CustomFieldDefinitionRepositoryInterface::class, EloquentCustomFieldDefinitionRepository::class);
         $this->app->scoped(CategoryRepositoryInterface::class, EloquentCategoryRepository::class);
         $this->app->scoped(BrandRepositoryInterface::class, EloquentBrandRepository::class);
         $this->app->singleton(FilterGroupRepositoryInterface::class, EloquentFilterGroupRepository::class);
@@ -365,6 +368,7 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
             CategoryWebhookParserInterface::class,
             ConnectivityClientInterface::class,
             CustomFieldClientInterface::class,
+            CustomFieldDefinitionRepositoryInterface::class,
             CustomFieldRepositoryInterface::class,
             CustomerClientInterface::class,
             CustomerFieldUpdateClientInterface::class,
