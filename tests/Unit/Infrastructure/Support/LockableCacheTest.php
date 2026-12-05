@@ -477,6 +477,34 @@ final class LockableCacheTest extends TestCase
     }
 
     #[Test]
+    public function null_returning_factory_runs_once_under_the_lock(): void
+    {
+        $this->mockCache->shouldReceive('get')
+            ->with('test-key')
+            ->andReturn(null, null);
+
+        $this->setupSuccessfulLock();
+
+        $this->mockCache->shouldReceive('put')
+            ->with('test-key', null, 3600)
+            ->once();
+
+        $factoryCalls = 0;
+        $result = $this->lockableCache->remember(
+            'test-key',
+            static function () use (&$factoryCalls) {
+                $factoryCalls++;
+
+                return null;
+            },
+            3600,
+        );
+
+        $this->assertNull($result);
+        $this->assertSame(1, $factoryCalls);
+    }
+
+    #[Test]
     public function uses_service_name_in_log_messages(): void
     {
         $customCache = new LockableCache(
