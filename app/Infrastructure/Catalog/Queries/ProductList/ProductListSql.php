@@ -5,11 +5,6 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Queries\ProductList;
 
 /**
- * The statement that pages GET /api/products and fingerprints each product's list inputs, and the
- * one-row read of the inputs every page product shares.
- *
- * `list_inputs` is the only source the list assembler reads, and its row text is what the
- * fingerprint hashes, so a column added here is covered by the fragment cache with no further step.
  * Every json_agg pins an ORDER BY on a unique key: the hash covers the aggregate's text.
  */
 final class ProductListSql
@@ -146,8 +141,6 @@ final class ProductListSql
     private const string SHARED_INPUTS_STATEMENT = 'SELECT row_to_json(s)::text AS shared_inputs FROM ({shared_inputs}) s';
 
     /**
-     * Bindings: the page SQL's, then the salt, then the shape when $fragmentJoin is {@see self::FRAGMENT_JOIN}.
-     *
      * @param string $pageSql selects {@see self::PAGE_COLUMNS} plus `page_pos` and `page_total`
      */
     public static function statement(string $pageSql, string $fragmentJoin): string
@@ -164,10 +157,6 @@ final class ProductListSql
         ]);
     }
 
-    /**
-     * The one-row `shared_inputs` text whose md5 {@see self::statement()} folds into every fingerprint;
-     * it matches the fingerprints only when run in the same snapshot.
-     */
     public static function sharedInputsStatement(): string
     {
         return \strtr(self::SHARED_INPUTS_STATEMENT, ['{shared_inputs}' => self::sharedInputs()]);

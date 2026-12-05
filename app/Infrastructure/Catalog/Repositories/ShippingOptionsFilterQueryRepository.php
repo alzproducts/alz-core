@@ -17,13 +17,6 @@ use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Shopwired\Enums\FilterGroupOptionNo;
 use Override;
 
-/**
- * Queries the catalog.products_with_changed_shipping_options_filters Postgres view.
- *
- * All filtering logic lives in the SQL view — this repository is a trivial
- * SELECT that maps rows to DTOs. The `desired_filter_values` column is jsonb
- * (not text[]) because Shipping Options filter values contain whitespace.
- */
 final class ShippingOptionsFilterQueryRepository implements ShippingOptionsFilterQueryRepositoryInterface
 {
     /** @var class-string<ProductModel> */

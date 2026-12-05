@@ -10,11 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for catalog.related_products_algorithm_params.
- *
- * Read-only config table — versioned algorithm parameters for the
- * related products computation. At most one row may be active.
- *
  * @property int $id
  * @property int $algorithm_version
  * @property float $category_weight

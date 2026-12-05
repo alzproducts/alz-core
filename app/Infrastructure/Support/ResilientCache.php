@@ -53,7 +53,7 @@ final readonly class ResilientCache implements ResilientCacheInterface
     {
         try {
             $this->cacheStore($tag)->forget($key);
-        } catch (Throwable $e) { // @ignoreException - graceful degradation: cache expires naturally
+        } catch (Throwable $e) {
             $this->logFailure('delete', $key, $e, $tag);
         }
     }
@@ -62,7 +62,7 @@ final readonly class ResilientCache implements ResilientCacheInterface
     {
         try {
             $this->cache->tags([$tag])->flush();
-        } catch (Throwable $e) { // @ignoreException - graceful degradation: tagged entries expire naturally
+        } catch (Throwable $e) {
             $this->logFailure('flush', $tag, $e, $tag);
         }
     }
@@ -71,7 +71,7 @@ final readonly class ResilientCache implements ResilientCacheInterface
     {
         try {
             return $this->cacheStore($tag)->get($key);
-        } catch (Throwable $e) { // @ignoreException - graceful degradation: treat as cache miss
+        } catch (Throwable $e) {
             $this->logFailure('read', $key, $e, $tag);
 
             return null;
@@ -82,7 +82,7 @@ final readonly class ResilientCache implements ResilientCacheInterface
     {
         try {
             $this->cacheStore($tag)->put($key, $value, $ttl);
-        } catch (Throwable $e) { // @ignoreException - graceful degradation: return fresh data anyway
+        } catch (Throwable $e) {
             $this->logFailure('write', $key, $e, $tag);
         }
     }

@@ -9,22 +9,8 @@ use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariationOption;
 use App\Infrastructure\Catalog\Product\Models\ProductVariationModel;
 
-/**
- * Maps ProductVariationModel (write model) ↔ Domain ProductVariation.
- *
- * Two mapping paths:
- * - `toDomain()`: Eloquent → Domain (internal/write paths)
- * - `toModelAttributes()`: Domain → Eloquent attributes (persistence)
- *
- * Read-path mapping (view model → ProductVariationView) lives in ProductVariationViewModelMapper.
- */
 final class ProductVariationModelMapper
 {
-    /**
-     * Convert Eloquent model to Domain ProductVariation.
-     *
-     * Basic mapping without enrichment — used by internal/write paths.
-     */
     public static function toDomain(ProductVariationModel $model): ProductVariation
     {
         return new ProductVariation(
@@ -44,8 +30,6 @@ final class ProductVariationModelMapper
     }
 
     /**
-     * Convert Domain ProductVariation to Eloquent model attributes.
-     *
      * @return array<string, mixed>
      */
     public static function toModelAttributes(ProductVariation $entity): array
@@ -70,8 +54,6 @@ final class ProductVariationModelMapper
     }
 
     /**
-     * Convert DB options arrays to ProductVariationOption objects.
-     *
      * @param list<array{option_id: int, option_name: string, value_id: int, value_name: string}> $options
      *
      * @return list<ProductVariationOption>

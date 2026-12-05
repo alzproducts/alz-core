@@ -22,9 +22,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Override;
 use Webmozart\Assert\Assert;
 
-/**
- * Read-model queries against catalog.products_view via ProductViewModel.
- */
 final class ProductViewQueryRepository implements ProductViewQueryRepositoryInterface
 {
     /** @var class-string<ProductViewModel> */
@@ -138,8 +135,6 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     }
 
     /**
-     * Products with popularity_rank <= 2 that do NOT yet have the Best Sellers label.
-     *
      * @return list<ProductViewModel>
      *
      * @throws DatabaseOperationFailedException
@@ -163,8 +158,6 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     }
 
     /**
-     * Products outside rank threshold that still carry the Best Sellers label.
-     *
      * @return list<ProductViewModel>
      *
      * @throws DatabaseOperationFailedException

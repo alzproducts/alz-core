@@ -14,12 +14,6 @@ use App\Infrastructure\Catalog\Product\Models\ProductModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use Override;
 
-/**
- * Runs the related products algorithm SQL and returns the computed desired state.
- *
- * The algorithm SQL is split across RelatedProductsAlgorithmSql fragment methods
- * and assembled here. See that class for the SQL decomposition rationale.
- */
 final class RelatedProductsQueryRepository implements RelatedProductsQueryRepositoryInterface
 {
     /** @var class-string<ProductModel> */

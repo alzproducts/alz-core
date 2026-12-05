@@ -17,10 +17,6 @@ final class BestSellersRankingStateQueryRepository implements BestSellersRanking
     /** @var class-string<ProductModel> */
     private const string MODEL_CLASS = ProductModel::class;
 
-    /**
-     * Minimum final_score of a genuine seller. Non-sellers are pinned to
-     * exactly 1.00 in the snapshot, so this threshold excludes dead stock.
-     */
     private const float MIN_SELLER_SCORE = 2.00;
 
     public function __construct(

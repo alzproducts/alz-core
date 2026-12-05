@@ -20,10 +20,7 @@ use DateTimeInterface;
 use Override;
 
 /**
- * Per-SKU rows, totals, sorting and paging in one statement over catalog.product_profit_lines, read once: each
- * reference to the view recomputes its whole cost side.
- *
- * Every row carries the totals and SKU count; a page with no SKU rows comes back as one row with a null sku.
+ * One statement reads catalog.product_profit_lines once: each reference to the view recomputes its whole cost side.
  *
  * @phpstan-type ReportRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, sku: string|null, title: string, orders: int, units: int, net_sales: string, cost: string, absorbed_delivery_estimate: string, profit: string, margin_pct: string|null, lines_without_cost: int}
  */
@@ -219,8 +216,6 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     }
 
     /**
-     * The payment type and SKU predicates, applied to lines before grouping.
-     *
      * @return array{string, list<string>}
      */
     private static function filters(ProductProfitReportQueryParams $params): array

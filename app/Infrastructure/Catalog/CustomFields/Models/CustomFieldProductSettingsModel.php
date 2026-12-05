@@ -15,11 +15,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for catalog.custom_field_product_settings.
- *
- * Product-specific local settings. Only valid for definitions whose itemType is
- * Product; the domain invariant is enforced by the ConfiguredFieldDefinition VO.
- *
  * @property string $id Internal UUID
  * @property string $custom_field_definition_id FK to shopwired.custom_field_definitions.id
  * @property StockItemUpdateMode|null $stock_item_update_mode

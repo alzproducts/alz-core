@@ -11,9 +11,6 @@ use LogicException;
 use QuickBooksOnline\API\Data\IPPInvoice;
 use QuickBooksOnline\API\Facades\Invoice;
 
-/**
- * An invoice draft as a QBO create payload, built through the SDK facade (see `QuickBooksCustomerMapper`).
- */
 final readonly class QuickBooksInvoiceMapper
 {
     public static function toEntity(InvoiceDraftDTO $draft, ResolvedDocumentRefsDTO $refs): IPPInvoice

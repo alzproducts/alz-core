@@ -8,9 +8,6 @@ use JsonException;
 use Monolog\LogRecord;
 use RuntimeException;
 
-/**
- * Builds a record's Grafana level and JSON line with the values of listed keys replaced, by key name only.
- */
 final readonly class GrafanaLogRedactor
 {
     private const string REDACTED = '[REDACTED]';

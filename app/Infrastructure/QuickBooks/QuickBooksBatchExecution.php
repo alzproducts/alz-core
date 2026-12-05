@@ -7,10 +7,6 @@ namespace App\Infrastructure\QuickBooks;
 use App\Application\QuickBooks\OrderSync\Results\BatchItemOutcomeResult;
 use QuickBooksOnline\API\Data\IPPIntuitEntity;
 
-/**
- * One batch call's result: either QBO's per-item responses keyed by bId, or one outcome every item shares because the
- * call itself failed (a thrown send, a call-level Fault, or a 429 past the retry window).
- */
 final readonly class QuickBooksBatchExecution
 {
     /**

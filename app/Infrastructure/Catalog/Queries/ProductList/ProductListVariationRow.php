@@ -10,8 +10,6 @@ use App\Domain\Catalog\Product\ValueObjects\ProductVariationView;
 use DateTimeImmutable;
 
 /**
- * One variation of a list product, as aggregated by {@see ProductListSql::VARIATION_FIELDS}.
- *
  * @internal
  */
 final readonly class ProductListVariationRow

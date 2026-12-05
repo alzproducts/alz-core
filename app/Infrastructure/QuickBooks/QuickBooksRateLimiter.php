@@ -13,15 +13,10 @@ use Illuminate\Contracts\Redis\LimiterTimeoutException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * QBO's per-realm limits on Laravel's Redis throttle, one throttle per bucket in turn. A slot an earlier bucket grants
- * while a later one is full stays taken: the over-count only ever errs safe.
- */
 final readonly class QuickBooksRateLimiter
 {
     public const string CONNECTION = 'quickbooks-limiter';
 
-    /** The longest a call with no deadline waits for room, across all its buckets. */
     public const int NO_DEADLINE_WAIT_SECONDS = 10;
 
     private const string KEY_PREFIX = 'quickbooks-limiter:';

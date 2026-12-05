@@ -22,10 +22,6 @@ use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Str;
 use Override;
 
-/**
- * The claim is one conditional upsert, so concurrent claims on a reference serialise on its
- * unique key and exactly one wins. There is no sweeper: an expired lease is simply claimable.
- */
 final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryInterface
 {
     private const string CLAIM_SQL = <<<'SQL'

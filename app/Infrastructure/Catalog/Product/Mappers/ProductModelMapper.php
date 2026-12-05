@@ -18,15 +18,6 @@ use App\Infrastructure\Catalog\Product\Models\ProductVariationModel;
 use App\Infrastructure\Shopwired\Factories\CustomFieldFactory;
 use App\Infrastructure\Shopwired\Factories\ProductFilterFactory;
 
-/**
- * Maps between ProductModel (Eloquent) and Product (Domain).
- *
- * Two mapping paths:
- * - `toDomain()`: Full conversion with custom fields/filters (internal use, returns Product)
- * - For API projection (ProductView), use ProductViewAssembler instead
- *
- * **Write path**: Use static `toModelAttributes()` for persistence.
- */
 final class ProductModelMapper
 {
     public function __construct(
@@ -35,11 +26,6 @@ final class ProductModelMapper
     ) {}
 
     /**
-     * Convert Eloquent model with loaded relations to Domain Product.
-     *
-     * Requires 'variations' relation to be eager-loaded.
-     * Custom fields are typed using ProductCustomFieldFactory.
-     *
      * @param ProductModel $model The Eloquent model with loaded relations
      *
      * @throws DatabaseOperationFailedException When custom field registry fails to load
@@ -94,11 +80,6 @@ final class ProductModelMapper
     }
 
     /**
-     * Convert Domain Product to Eloquent model attributes.
-     *
-     * Does not include primary key or relationship IDs (handled by repository).
-     * Variations are synced separately.
-     *
      * @return array<string, mixed>
      */
     public static function toModelAttributes(Product $product): array
@@ -110,11 +91,6 @@ final class ProductModelMapper
     }
 
     /**
-     * Convert Domain Product to model attributes for webhook partial save.
-     *
-     * Only includes embed-dependent columns that were actually present
-     * in the webhook payload. Core scalar fields are always included.
-     *
      * @param list<string> $presentEmbeds Embed names present in webhook payload
      *
      * @return array<string, mixed>
@@ -127,13 +103,7 @@ final class ProductModelMapper
         ];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Private Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Embed-dependent attributes (always written by full save, conditionally by webhook save).
-     *
      * @return array<string, mixed>
      */
     private static function embedAttributes(Product $product): array
@@ -151,8 +121,6 @@ final class ProductModelMapper
     }
 
     /**
-     * Embed columns included only when the corresponding embed was present in the webhook payload.
-     *
      * @param list<string> $presentEmbeds
      *
      * @return array<string, mixed>
@@ -179,8 +147,6 @@ final class ProductModelMapper
     }
 
     /**
-     * Convert JSONB images array to ProductImage objects.
-     *
      * @param list<array{id: int, url: string, description: string|null, sort_order: int}> $images
      *
      * @return list<ProductImage>

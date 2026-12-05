@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\QuickBooks;
 
 /**
- * What a failed-call log entry may say about the call. Never the SDK message or the query text: both can hold customer data.
+ * Never the SDK message or the query text: both can hold customer data.
  */
 final readonly class QuickBooksCallFailure
 {

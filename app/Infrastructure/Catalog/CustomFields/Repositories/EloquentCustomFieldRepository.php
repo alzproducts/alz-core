@@ -17,17 +17,6 @@ use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use App\Infrastructure\Shopwired\Models\CustomFieldDefinitionModel;
 
 /**
- * Eloquent implementation of the custom field repository.
- *
- * Two asymmetric roles under one class:
- *   • Write path (shopwired schema): upsert raw {@see CustomFieldDefinition} synced from ShopWired.
- *     Lives in `shopwired.custom_field_definitions`. Local catalog settings are never touched by sync.
- *   • Read path (cross-schema): eager-load the catalog-schema settings relations and return
- *     {@see ConfiguredFieldDefinition} so consumers see a single enriched value object.
- *
- * The model itself is ShopWired-owned (`App\Infrastructure\Shopwired\Models\CustomFieldDefinitionModel`)
- * and defines `hasOne` relations into the catalog-schema settings tables.
- *
  * @extends AbstractEloquentRepository<CustomFieldDefinition>
  */
 final class EloquentCustomFieldRepository extends AbstractEloquentRepository implements CustomFieldRepositoryInterface
@@ -36,11 +25,6 @@ final class EloquentCustomFieldRepository extends AbstractEloquentRepository imp
     private const string MODEL_CLASS = CustomFieldDefinitionModel::class;
 
     private const string RESOURCE_TYPE = 'custom_field_definition';
-
-    // ═════════════════════════════════════════════════════════════════════════
-    // Write path — shopwired schema only (sync from ShopWired API)
-    // Implements AbstractEloquentRepository<CustomFieldDefinition>
-    // ═════════════════════════════════════════════════════════════════════════
 
     protected function getModelClass(): string
     {
@@ -73,12 +57,6 @@ final class EloquentCustomFieldRepository extends AbstractEloquentRepository imp
     {
         return ['external_id'];
     }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    // Read path — cross-schema (shopwired definitions + catalog settings)
-    // Eager-loads `generalSettings` and `productSettings` on every query so
-    // ConfiguredFieldDefinition assembly never issues lazy queries.
-    // ═════════════════════════════════════════════════════════════════════════
 
     private const array SETTINGS_RELATIONS = ['generalSettings', 'productSettings'];
 

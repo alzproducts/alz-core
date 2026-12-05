@@ -11,13 +11,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
-/**
- * Writes weekly SKU popularity ranking snapshots into
- * `catalog.sku_popularity_snapshots` via a single INSERT...SELECT
- * from the `catalog.sku_popularity_ranking` view.
- *
- * Mirrors ProductPopularityRankingSnapshotRepository with SKU-level identity.
- */
 final readonly class SkuPopularityRankingSnapshotRepository implements SkuPopularityRankingSnapshotRepositoryInterface
 {
     public function __construct(
@@ -37,19 +30,11 @@ final readonly class SkuPopularityRankingSnapshotRepository implements SkuPopula
         return $this->databaseGateway->runSql(self::buildInsertSql());
     }
 
-    /**
-     * Assembles the full INSERT...SELECT SQL from the two focused sub-methods.
-     * Explicit column list (not SELECT v.*) so a view column reorder cannot
-     * silently misalign with the snapshot table.
-     */
     private static function buildInsertSql(): string
     {
         return self::buildInsertHeader() . self::buildSelectFromView();
     }
 
-    /**
-     * INSERT INTO ... target column list.
-     */
     private static function buildInsertHeader(): string
     {
         return <<<'SQL'
@@ -79,9 +64,6 @@ final readonly class SkuPopularityRankingSnapshotRepository implements SkuPopula
             SQL;
     }
 
-    /**
-     * SELECT ... FROM catalog.sku_popularity_ranking source column projection.
-     */
     private static function buildSelectFromView(): string
     {
         return <<<'SQL'
