@@ -33,7 +33,7 @@ final class ContactSubmissionMapper
             'order_number' => $submission->form->orderNumber,
             'delivery_postcode' => $submission->form->deliveryPostcode,
 
-            'product' => $submission->product?->toArray(),
+            'product' => self::productAttributes($submission->product),
             'quantity' => $submission->product?->quantity,
 
             'shopwired_customer_id' => $submission->shopwiredCustomerId,
@@ -109,6 +109,27 @@ final class ContactSubmissionMapper
             shopwiredCustomerId: $model->shopwired_customer_id,
             submittedAt: $model->created_at->toDateTimeImmutable(),
         );
+    }
+
+    /**
+     * @return array<string, string|int|null>|null
+     */
+    private static function productAttributes(?SelectedProduct $product): ?array
+    {
+        if ($product === null) {
+            return null;
+        }
+
+        return [
+            'product_id' => $product->productId->value,
+            'sku' => $product->sku,
+            'title' => $product->title,
+            'price' => $product->price !== null ? (string) $product->price->toNet(precision: null) : null,
+            'url' => $product->url,
+            'source' => $product->source?->value,
+            'manual_url' => $product->manualUrl,
+            'quantity' => $product->quantity,
+        ];
     }
 
     /**
