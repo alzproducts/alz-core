@@ -12,10 +12,12 @@ use RuntimeException;
 
 final class RlsDatabaseServiceProvider extends ServiceProvider
 {
+    private const string CLEAR_JWT_CLAIMS_SQL = "SELECT set_config('request.jwt.claims', '{}', false)";
+
     public function boot(): void
     {
         $this->registerRlsGuard();
-        $this->registerAdminSafetyReset();
+        $this->resetJwtClaimsBeforeEachAdminQuery();
     }
 
     private function registerRlsGuard(): void
@@ -38,14 +40,14 @@ final class RlsDatabaseServiceProvider extends ServiceProvider
         });
     }
 
-    private function registerAdminSafetyReset(): void
+    private function resetJwtClaimsBeforeEachAdminQuery(): void
     {
         DB::connection('pgsql_admin')->beforeExecuting(static function (
             string $query,
             array $bindings,
             Connection $connection,
         ): void {
-            $connection->getPdo()->exec("SELECT set_config('request.jwt.claims', '{}', false)");
+            $connection->getPdo()->exec(self::CLEAR_JWT_CLAIMS_SQL);
         });
     }
 }
