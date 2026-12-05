@@ -18,6 +18,7 @@ final readonly class ContactSubmission
         public ?DateTimeImmutable $submittedAt = null,
     ) {}
 
+    // intentional: no order number; it is unvalidated customer input.
     public function helpScoutSubject(): string
     {
         $reason = $this->form->reason->label();
