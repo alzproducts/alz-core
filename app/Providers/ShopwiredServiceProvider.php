@@ -120,6 +120,7 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
     #[Override]
     public function register(): void
     {
+        $this->app->singleton(ShopwiredClientFactory::class);
         $this->registerClients();
         $this->registerRepositories();
         $this->registerFactories();
@@ -139,16 +140,16 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
 
     private function registerSingletonClients(): void
     {
-        $this->app->singleton(ConnectivityClientInterface::class, static fn(Application $app): ConnectivityClientInterface => ShopwiredClientFactory::createConnectivityClient($app->make(TransientLogThrottle::class)));
-        $this->app->singleton(BrandClientInterface::class, static fn(Application $app): BrandClientInterface => ShopwiredClientFactory::createBrandClient($app->make(TransientLogThrottle::class)));
-        $this->app->singleton(CategoryClientInterface::class, static fn(Application $app): CategoryClientInterface => ShopwiredClientFactory::createCategoryClient($app->make(TransientLogThrottle::class)));
-        $this->app->singleton(CustomFieldClientInterface::class, static fn(Application $app): CustomFieldClientInterface => ShopwiredClientFactory::createCustomFieldClient($app->make(TransientLogThrottle::class)));
-        $this->app->singleton(FilterGroupClientInterface::class, static fn(Application $app): FilterGroupClientInterface => ShopwiredClientFactory::createFilterGroupClient($app->make(TransientLogThrottle::class)));
-        $this->app->singleton(CustomerClientInterface::class, static fn(Application $app): CustomerClientInterface => ShopwiredClientFactory::createCustomerClient($app->make(TransientLogThrottle::class)));
-        $this->app->singleton(OrderClientInterface::class, static fn(Application $app): OrderClientInterface => ShopwiredClientFactory::createOrderClient($app->make(TransientLogThrottle::class)));
-        $this->app->singleton(StockClientInterface::class, static fn(Application $app): StockClientInterface => ShopwiredClientFactory::createStockClient($app->make(TransientLogThrottle::class)));
-        $this->app->singleton(PriceUpdateClientInterface::class, static fn(Application $app): PriceUpdateClientInterface => ShopwiredClientFactory::createPriceUpdateClient($app->make(TransientLogThrottle::class)));
-        $this->app->singleton(WebhookClientInterface::class, static fn(Application $app): WebhookClientInterface => ShopwiredClientFactory::createWebhookClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(ConnectivityClientInterface::class, static fn(Application $app): ConnectivityClientInterface => $app->make(ShopwiredClientFactory::class)->createConnectivityClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(BrandClientInterface::class, static fn(Application $app): BrandClientInterface => $app->make(ShopwiredClientFactory::class)->createBrandClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(CategoryClientInterface::class, static fn(Application $app): CategoryClientInterface => $app->make(ShopwiredClientFactory::class)->createCategoryClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(CustomFieldClientInterface::class, static fn(Application $app): CustomFieldClientInterface => $app->make(ShopwiredClientFactory::class)->createCustomFieldClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(FilterGroupClientInterface::class, static fn(Application $app): FilterGroupClientInterface => $app->make(ShopwiredClientFactory::class)->createFilterGroupClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(CustomerClientInterface::class, static fn(Application $app): CustomerClientInterface => $app->make(ShopwiredClientFactory::class)->createCustomerClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(OrderClientInterface::class, static fn(Application $app): OrderClientInterface => $app->make(ShopwiredClientFactory::class)->createOrderClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(StockClientInterface::class, static fn(Application $app): StockClientInterface => $app->make(ShopwiredClientFactory::class)->createStockClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(PriceUpdateClientInterface::class, static fn(Application $app): PriceUpdateClientInterface => $app->make(ShopwiredClientFactory::class)->createPriceUpdateClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(WebhookClientInterface::class, static fn(Application $app): WebhookClientInterface => $app->make(ShopwiredClientFactory::class)->createWebhookClient($app->make(TransientLogThrottle::class)));
     }
 
     private function registerScopedReadClient(): void
@@ -156,7 +157,7 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
         $this->app->scoped(
             ProductClientInterface::class,
             static fn(Application $app): ProductClientInterface => new ProductClient(
-                ShopwiredClientFactory::getTransport($app->make(TransientLogThrottle::class)),
+                $app->make(ShopwiredClientFactory::class)->getTransport($app->make(TransientLogThrottle::class)),
                 $app->make(ProductDomainFactory::class),
             ),
         );
@@ -167,14 +168,14 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
         $this->app->scoped(
             ProductUpdateClientInterface::class,
             static fn(Application $app): ProductUpdateClientInterface => new ProductUpdateClient(
-                ShopwiredClientFactory::getTransport($app->make(TransientLogThrottle::class)),
+                $app->make(ShopwiredClientFactory::class)->getTransport($app->make(TransientLogThrottle::class)),
                 $app->make(ProductClientInterface::class),
             ),
         );
         $this->app->scoped(
             BasicProductUpdateClientInterface::class,
             static fn(Application $app): BasicProductUpdateClientInterface => new BasicProductUpdateClient(
-                ShopwiredClientFactory::getTransport($app->make(TransientLogThrottle::class)),
+                $app->make(ShopwiredClientFactory::class)->getTransport($app->make(TransientLogThrottle::class)),
                 $app->make(ProductRepositoryInterface::class),
             ),
         );
@@ -182,13 +183,13 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
 
     private function registerUpdateClients(): void
     {
-        $this->app->singleton(ProductFieldUpdateClientInterface::class, static fn(Application $app): ProductFieldUpdateClientInterface => new ProductFieldUpdateClient(ShopwiredClientFactory::getTransport($app->make(TransientLogThrottle::class))));
-        $this->app->singleton(CustomerFieldUpdateClientInterface::class, static fn(Application $app): CustomerFieldUpdateClientInterface => new CustomerFieldUpdateClient(ShopwiredClientFactory::getTransport($app->make(TransientLogThrottle::class))));
+        $this->app->singleton(ProductFieldUpdateClientInterface::class, static fn(Application $app): ProductFieldUpdateClientInterface => new ProductFieldUpdateClient($app->make(ShopwiredClientFactory::class)->getTransport($app->make(TransientLogThrottle::class))));
+        $this->app->singleton(CustomerFieldUpdateClientInterface::class, static fn(Application $app): CustomerFieldUpdateClientInterface => new CustomerFieldUpdateClient($app->make(ShopwiredClientFactory::class)->getTransport($app->make(TransientLogThrottle::class))));
 
         $this->app->singleton(
             CategoryUpdateClientInterface::class,
             static fn(Application $app): CategoryUpdateClientInterface => new CategoryUpdateClient(
-                ShopwiredClientFactory::getTransport($app->make(TransientLogThrottle::class)),
+                $app->make(ShopwiredClientFactory::class)->getTransport($app->make(TransientLogThrottle::class)),
                 $app->make(CategoryClientInterface::class),
             ),
         );
@@ -196,7 +197,7 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
         $this->app->singleton(
             BrandUpdateClientInterface::class,
             static fn(Application $app): BrandUpdateClientInterface => new BrandUpdateClient(
-                ShopwiredClientFactory::getTransport($app->make(TransientLogThrottle::class)),
+                $app->make(ShopwiredClientFactory::class)->getTransport($app->make(TransientLogThrottle::class)),
                 $app->make(BrandClientInterface::class),
             ),
         );
@@ -350,6 +351,7 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
     public function provides(): array
     {
         return [
+            ShopwiredClientFactory::class,
             BasicProductUpdateClientInterface::class,
             BrandClientInterface::class,
             BrandRepositoryInterface::class,

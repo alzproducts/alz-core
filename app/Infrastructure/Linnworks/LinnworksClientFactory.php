@@ -31,69 +31,69 @@ use Illuminate\Support\Facades\Config;
 
 final class LinnworksClientFactory
 {
-    private static ?LinnworksConfig $config = null;
+    private ?LinnworksConfig $config = null;
 
-    private static ?LinnworksTransportInterface $transport = null;
+    private ?LinnworksTransportInterface $transport = null;
 
-    private static ?LinnworksSessionManager $sessionManager = null;
+    private ?LinnworksSessionManager $sessionManager = null;
 
-    public static function createConnectivityClient(): ConnectivityClientInterface
+    public function createConnectivityClient(): ConnectivityClientInterface
     {
-        return new ConnectivityClient(self::getSessionManager());
+        return new ConnectivityClient($this->getSessionManager());
     }
 
-    public static function createInventoryClient(TransientLogThrottle $logThrottle): InventoryClientInterface
+    public function createInventoryClient(TransientLogThrottle $logThrottle): InventoryClientInterface
     {
-        return new InventoryClient(self::getTransport($logThrottle));
+        return new InventoryClient($this->getTransport($logThrottle));
     }
 
-    public static function createInventoryUpdateClient(TransientLogThrottle $logThrottle): InventoryUpdateClientInterface
+    public function createInventoryUpdateClient(TransientLogThrottle $logThrottle): InventoryUpdateClientInterface
     {
         return new InventoryUpdateClient(
-            self::getTransport($logThrottle),
-            self::createInventoryClient($logThrottle),
+            $this->getTransport($logThrottle),
+            $this->createInventoryClient($logThrottle),
         );
     }
 
-    public static function createInventoryFieldUpdateClient(TransientLogThrottle $logThrottle): InventoryFieldUpdateClientInterface
+    public function createInventoryFieldUpdateClient(TransientLogThrottle $logThrottle): InventoryFieldUpdateClientInterface
     {
         return new InventoryFieldUpdateClient(
-            self::getTransport($logThrottle),
-            self::createInventoryClient($logThrottle),
+            $this->getTransport($logThrottle),
+            $this->createInventoryClient($logThrottle),
         );
     }
 
     /**
      * @internal
      */
-    public static function createDashboardsClient(TransientLogThrottle $logThrottle): DashboardsClient
+    public function createDashboardsClient(TransientLogThrottle $logThrottle): DashboardsClient
     {
-        return new DashboardsClient(self::getTransport($logThrottle));
+        return new DashboardsClient($this->getTransport($logThrottle));
     }
 
-    public static function createOrderClient(TransientLogThrottle $logThrottle): OrderClientInterface
+    public function createOrderClient(TransientLogThrottle $logThrottle): OrderClientInterface
     {
-        return new OrderClient(self::getTransport($logThrottle));
+        return new OrderClient($this->getTransport($logThrottle));
     }
 
-    public static function createOrderDashboardsClient(TransientLogThrottle $logThrottle): OrderDashboardsClient
+    public function createOrderDashboardsClient(TransientLogThrottle $logThrottle): OrderDashboardsClient
     {
-        return new OrderDashboardsClient(self::createDashboardsClient($logThrottle));
+        return new OrderDashboardsClient($this->createDashboardsClient($logThrottle));
     }
 
-    public static function createPurchaseOrderClient(TransientLogThrottle $logThrottle): PurchaseOrderClientInterface
+    public function createPurchaseOrderClient(TransientLogThrottle $logThrottle): PurchaseOrderClientInterface
     {
-        return new PurchaseOrderClient(self::getTransport($logThrottle));
+        return new PurchaseOrderClient($this->getTransport($logThrottle));
     }
 
-    public static function createPurchaseDashboardsClient(TransientLogThrottle $logThrottle): PurchaseDashboardsClient
+    public function createPurchaseDashboardsClient(TransientLogThrottle $logThrottle): PurchaseDashboardsClient
     {
-        return new PurchaseDashboardsClient(self::createDashboardsClient($logThrottle));
+        return new PurchaseDashboardsClient($this->createDashboardsClient($logThrottle));
     }
 
-    public static function createStockDashboardsClient(TransientLogThrottle $logThrottle): StockDashboardsClient
+    public function createStockDashboardsClient(TransientLogThrottle $logThrottle): StockDashboardsClient
     {
-        return new StockDashboardsClient(self::createDashboardsClient($logThrottle));
+        return new StockDashboardsClient($this->createDashboardsClient($logThrottle));
     }
 
     /**
@@ -101,32 +101,32 @@ final class LinnworksClientFactory
      * @throws ExternalServiceUnavailableException
      * @throws DateMalformedStringException
      */
-    public static function getAuthToken(): string
+    public function getAuthToken(): string
     {
-        return self::getSessionManager()->getSession()->token;
+        return $this->getSessionManager()->getSession()->token;
     }
 
-    private static function getTransport(TransientLogThrottle $logThrottle): LinnworksTransportInterface
+    private function getTransport(TransientLogThrottle $logThrottle): LinnworksTransportInterface
     {
-        return self::$transport ??= self::createTransport($logThrottle);
+        return $this->transport ??= $this->createTransport($logThrottle);
     }
 
-    private static function getConfig(): LinnworksConfig
+    private function getConfig(): LinnworksConfig
     {
-        return self::$config ??= self::createConfig();
+        return $this->config ??= $this->createConfig();
     }
 
-    private static function getSessionManager(): LinnworksSessionManager
+    private function getSessionManager(): LinnworksSessionManager
     {
-        return self::$sessionManager ??= \app(LinnworksSessionManager::class);
+        return $this->sessionManager ??= \app(LinnworksSessionManager::class);
     }
 
     /**
      * @throws InvalidConfigurationException
      */
-    private static function createTransport(TransientLogThrottle $logThrottle): LinnworksTransportInterface
+    private function createTransport(TransientLogThrottle $logThrottle): LinnworksTransportInterface
     {
-        $baseTransport = self::createBaseTransport($logThrottle);
+        $baseTransport = $this->createBaseTransport($logThrottle);
         $logLevel = \config('linnworks.log_level');
 
         if (!\is_string($logLevel) || $logLevel === '') {
@@ -145,21 +145,21 @@ final class LinnworksClientFactory
         return new LoggingLinnworksTransport($baseTransport, $parsedLogLevel);
     }
 
-    private static function createBaseTransport(TransientLogThrottle $logThrottle): LinnworksHttpTransport
+    private function createBaseTransport(TransientLogThrottle $logThrottle): LinnworksHttpTransport
     {
         return new LinnworksHttpTransport(
-            self::getConfig(),
-            self::getSessionManager(),
+            $this->getConfig(),
+            $this->getSessionManager(),
             new LinnworksErrorHandler($logThrottle),
         );
     }
 
-    private static function createConfig(): LinnworksConfig
+    private function createConfig(): LinnworksConfig
     {
         return new LinnworksConfig(
-            applicationId: self::requireStringConfig('linnworks.application_id', 'LINNWORKS_APPLICATION_ID'),
-            applicationSecret: self::requireStringConfig('linnworks.application_secret', 'LINNWORKS_APPLICATION_SECRET'),
-            installationToken: self::requireStringConfig('linnworks.installation_token', 'LINNWORKS_INSTALLATION_TOKEN'),
+            applicationId: $this->requireStringConfig('linnworks.application_id', 'LINNWORKS_APPLICATION_ID'),
+            applicationSecret: $this->requireStringConfig('linnworks.application_secret', 'LINNWORKS_APPLICATION_SECRET'),
+            installationToken: $this->requireStringConfig('linnworks.installation_token', 'LINNWORKS_INSTALLATION_TOKEN'),
             timeout: Config::integer('linnworks.timeout', 30),
             cacheTtlBuffer: Config::integer('linnworks.cache_ttl_buffer', 300),
         );
@@ -168,7 +168,7 @@ final class LinnworksClientFactory
     /**
      * @throws InvalidConfigurationException
      */
-    private static function requireStringConfig(string $configKey, string $envVar): string
+    private function requireStringConfig(string $configKey, string $envVar): string
     {
         $value = \config($configKey);
 
@@ -177,15 +177,5 @@ final class LinnworksClientFactory
         }
 
         return $value;
-    }
-
-    /**
-     * @internal
-     */
-    public static function reset(): void
-    {
-        self::$config = null;
-        self::$transport = null;
-        self::$sessionManager = null;
     }
 }

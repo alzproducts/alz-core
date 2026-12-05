@@ -36,7 +36,6 @@ final class NoRetryRestClientBuilderTest extends TestCase
         parent::setUp();
 
         Log::spy();
-        HelpScoutClientFactory::reset();
 
         \config([
             'helpscout.timeout_seconds' => self::TIMEOUT_SECONDS,
@@ -45,18 +44,10 @@ final class NoRetryRestClientBuilderTest extends TestCase
         ]);
     }
 
-    #[Override]
-    protected function tearDown(): void
-    {
-        HelpScoutClientFactory::reset();
-
-        parent::tearDown();
-    }
-
     #[Test]
     public function a_write_that_fails_to_connect_is_sent_once_with_the_configured_timeout(): void
     {
-        $writeClient = HelpScoutClientFactory::createConversationWriteClient();
+        $writeClient = $this->app->make(HelpScoutClientFactory::class)->createConversationWriteClient();
         $mockHandler = self::installMockHandler($writeClient, 5);
 
         $thrown = null;
