@@ -16,6 +16,7 @@ final readonly class CustomerQueryParams implements PaginatableQueryParamsInterf
         private ShopwiredQueryParams $baseParams = new ShopwiredQueryParams(),
         public ?bool $trade = null,
         public ?string $email = null,
+        public ?CustomerSort $sort = null,
     ) {}
 
     public static function forBulkFetch(): self
@@ -32,65 +33,37 @@ final readonly class CustomerQueryParams implements PaginatableQueryParamsInterf
      * @noinspection PhpUnnecessaryStaticReferenceInspection*/
     public function nextPage(): static
     {
-        return new self(
-            baseParams: $this->baseParams->nextPage(),
-            trade: $this->trade,
-            email: $this->email,
-        );
+        return $this->withBaseParams($this->baseParams->nextPage());
     }
 
     public function withCount(int $count): self
     {
-        return new self(
-            baseParams: $this->baseParams->withCount($count),
-            trade: $this->trade,
-            email: $this->email,
-        );
+        return $this->withBaseParams($this->baseParams->withCount($count));
     }
 
     public function withOffset(int $offset): self
     {
-        return new self(
-            baseParams: $this->baseParams->withOffset($offset),
-            trade: $this->trade,
-            email: $this->email,
-        );
+        return $this->withBaseParams($this->baseParams->withOffset($offset));
     }
 
     public function withTrade(?bool $trade): self
     {
-        return new self(
-            baseParams: $this->baseParams,
-            trade: $trade,
-            email: $this->email,
-        );
+        return new self($this->baseParams, $trade, $this->email, $this->sort);
     }
 
     public function withEmail(?string $email): self
     {
-        return new self(
-            baseParams: $this->baseParams,
-            trade: $this->trade,
-            email: $email,
-        );
+        return new self($this->baseParams, $this->trade, $email, $this->sort);
     }
 
     public function withSort(?CustomerSort $sort): self
     {
-        return new self(
-            baseParams: $this->baseParams->withSort($sort?->value),
-            trade: $this->trade,
-            email: $this->email,
-        );
+        return new self($this->baseParams, $this->trade, $this->email, $sort);
     }
 
     public function withBaseParams(ShopwiredQueryParams $baseParams): self
     {
-        return new self(
-            baseParams: $baseParams,
-            trade: $this->trade,
-            email: $this->email,
-        );
+        return new self($baseParams, $this->trade, $this->email, $this->sort);
     }
 
     /**
@@ -99,6 +72,10 @@ final readonly class CustomerQueryParams implements PaginatableQueryParamsInterf
     public function toArray(): array
     {
         $query = $this->baseParams->toArray();
+
+        if ($this->sort !== null) {
+            $query['sort'] = $this->sort->value;
+        }
 
         if ($this->trade !== null) {
             $query['trade'] = $this->trade ? '1' : '0';

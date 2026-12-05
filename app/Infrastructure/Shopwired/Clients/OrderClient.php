@@ -109,8 +109,8 @@ final readonly class OrderClient implements OrderClientInterface
     public function listOrdersInRange(DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $params = OrderQueryParams::forBulkFetch()
-            ->withFrom($from->getTimestamp())
-            ->withTo($to->getTimestamp())
+            ->withFrom($from)
+            ->withTo($to)
             ->withBaseParams(
                 ShopwiredQueryParams::forBulkFetch()
                     ->withEmbeds(self::EMBEDS)
