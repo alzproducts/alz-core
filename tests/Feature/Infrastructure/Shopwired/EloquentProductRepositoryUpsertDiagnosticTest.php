@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Log;
 use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -182,6 +183,33 @@ final class EloquentProductRepositoryUpsertDiagnosticTest extends TestCase
                     && $context['product_external_id'] === self::PRODUCT_ID,
             ))
             ->once();
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, list<int>}>
+     */
+    public static function categoryEmbeds(): iterable
+    {
+        yield 'absent embed keeps the stored categories' => [[], [5]];
+        yield 'present embed replaces them' => [['categories'], []];
+    }
+
+    /**
+     * @param list<string> $presentEmbeds
+     * @param list<int> $expectedCategoryIds
+     */
+    #[Test]
+    #[DataProvider('categoryEmbeds')]
+    public function a_webhook_writes_only_the_embeds_it_carried(array $presentEmbeds, array $expectedCategoryIds): void
+    {
+        $this->insertStoredProduct(price: '40.00', salePrice: null, updatedAt: '2026-11-14 01:10:00+00');
+        DB::table('shopwired.products')->where('external_id', self::PRODUCT_ID)->update(['category_ids' => \json_encode([5])]);
+
+        $this->repository->saveFromWebhook(self::product(price: 45.5, salePrice: null), $presentEmbeds);
+
+        $stored = DB::table('shopwired.products')->where('external_id', self::PRODUCT_ID)->value('category_ids');
+        self::assertIsString($stored);
+        self::assertSame($expectedCategoryIds, \json_decode($stored, true));
     }
 
     /**
