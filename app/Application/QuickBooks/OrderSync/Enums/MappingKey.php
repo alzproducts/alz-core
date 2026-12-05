@@ -9,7 +9,12 @@ use App\Domain\QuickBooks\OrderSync\Enums\PaymentKey;
 use App\Domain\QuickBooks\OrderSync\Enums\TaxKey;
 
 /**
- * The factories are the only route from a semantic key to its row (ADR-0018).
+ * The factories are the only route from a semantic key to its row.
+ *
+ * Committed text holds no QBO ID, here or anywhere: the repo is public and an ID belongs to one
+ * company, so hard-coding the replaced Zap's IDs would post a sandbox or second company against the
+ * wrong entities. A seeded key unmapped for the connected company fails the whole sync before any
+ * QBO call; a key the migration never seeded fails that order alone (`mapping_missing`).
  */
 enum MappingKey: string
 {

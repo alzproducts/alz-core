@@ -35,7 +35,6 @@ use Tests\TestCase;
  * Integration tests for InventoryFieldUpdateClient.
  *
  * Tests the HTTP boundary behavior for Linnworks inventory field updates.
- * Per TestingStrategy.md: 1-2 integration tests at HTTP boundary.
  */
 #[CoversClass(InventoryFieldUpdateClient::class)]
 #[Group('integration')]

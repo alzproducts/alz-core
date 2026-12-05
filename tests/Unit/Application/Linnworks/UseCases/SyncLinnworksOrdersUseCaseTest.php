@@ -19,6 +19,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 /**
@@ -317,7 +318,7 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $result = $this->useCase->execute($this->fromDate);
 
         $this->assertSame(4, $result->fetched);
-        $this->assertEquals($expectedLatest, $result->latestLastUpdated);
+        SameValue::assert($expectedLatest, $result->latestLastUpdated);
     }
 
     #[Test]

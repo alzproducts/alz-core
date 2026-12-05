@@ -45,10 +45,11 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use QuickBooksOnline\API\Data\IPPInvoice;
 use QuickBooksOnline\API\Data\IPPSalesReceipt;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 /**
- * Probes the batch-create assumptions ADR-0019 rests on against the sandbox realm in `.env`; run only through
+ * Probes the batch-create assumptions `QuickBooksDocumentBatchCreator` rests on against the sandbox realm in `.env`; run only through
  * `make test-quickbooks-sandbox`. Each probe prints what it measured. Refs are discovered at runtime, so a realm lacking
  * one fails naming it instead of posting a half-built document.
  */
@@ -148,7 +149,7 @@ final class QuickBooksSandboxBatchTest extends TestCase
     }
 
     /**
-     * Goes through the transport, not the creator, because the chunk cap sits below QBO's batch maximum (ADR-0019).
+     * Goes through the transport, not the creator, because the chunk cap sits below QBO's batch maximum.
      */
     #[Test]
     public function qbo_accepts_its_documented_batch_maximum_above_the_chunk_size(): void
@@ -226,7 +227,7 @@ final class QuickBooksSandboxBatchTest extends TestCase
             ->findDocuments($this->accessToken, \array_map(\mb_strtolower(...), $numbers), self::deadline())->documents;
 
         self::report('document lookup probe', $found);
-        self::assertEquals([
+        SameValue::assert([
             new ExistingDocumentDTO($numbers[0], (string) $outcomes[0]->qboId, DocType::Invoice),
             new ExistingDocumentDTO($numbers[1], (string) $outcomes[1]->qboId, DocType::SalesReceipt),
         ], $found);
@@ -359,7 +360,7 @@ final class QuickBooksSandboxBatchTest extends TestCase
 
         $missing = \array_keys(\array_filter($refs, static fn(?string $id): bool => $id === null));
         if ($missing !== []) {
-            self::fail('STOP: the sandbox realm lacks ' . \implode(', ', $missing) . '; COR-304 setup creates them');
+            self::fail('STOP: the sandbox realm lacks ' . \implode(', ', $missing) . '; create them in the sandbox company first');
         }
 
         $sku = Sku::fromString(self::text($item->Name ?? null) ?? '');

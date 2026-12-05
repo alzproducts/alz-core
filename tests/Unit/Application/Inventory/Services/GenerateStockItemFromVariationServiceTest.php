@@ -27,7 +27,7 @@ use Tests\TestCase;
 /**
  * Tests for GenerateStockItemFromVariationService.
  *
- * Per TestingStrategy.md: Tests cross-system coordination between
+ * Tests cross-system coordination between
  * Linnworks item creation and ShopWired SKU update, with rollback.
  */
 #[CoversClass(GenerateStockItemFromVariationService::class)]

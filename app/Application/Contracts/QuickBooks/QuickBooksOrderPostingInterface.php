@@ -22,7 +22,7 @@ use SensitiveParameter;
 
 /**
  * Posting orders to QuickBooks Online: the item, customer and existing-document finds, and the document creates. Names and document
- * numbers match ignoring case, and nothing is cached between calls (ADR-0011).
+ * numbers match ignoring case, and nothing is cached between calls.
  *
  * These calls run under a leased sync, so each takes a deadline: no call or wait starts after the lease would end, when
  * another worker could re-claim the orders and post them again. Plain QuickBooks calls take none and rely on the transport timeout.

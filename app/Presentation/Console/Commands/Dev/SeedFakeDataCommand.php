@@ -14,6 +14,13 @@ use Throwable;
  *
  * Local and testing environments against a loopback database only. No sync job is dispatched
  * and no external API is called.
+ *
+ * Synthetic data is the only local data source: no command copies production into a checkout,
+ * because scrubbing PII is easy to get wrong, an agent in a local checkout could run it, and real
+ * records would reference SKUs missing from the fake catalog. A profile holds counts and
+ * distributions only; one holding commercially sensitive aggregates (the orders profile's price
+ * tuples) stays gitignored under `examples/seed-profile/`. `make test-integration` and the
+ * products-list perf eval run on this dataset, so a seed slice is part of their contract.
  */
 final class SeedFakeDataCommand extends Command
 {

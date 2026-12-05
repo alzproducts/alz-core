@@ -19,6 +19,7 @@ use App\Domain\Exceptions\Data\InvalidFormatException;
  * One ad platform's (Google, Bing, …) view of the offline-conversion upload
  * pipeline: which conversion types it can receive, how it reads its click ID
  * out of the shared attribution, and how it uploads a resolved conversion.
+ * Fan-out uploads to every eligible adapter (supports the type and has a click ID), never branching on platform name.
  */
 interface AdPlatformConversionAdapterInterface
 {

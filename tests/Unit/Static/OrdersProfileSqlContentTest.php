@@ -13,7 +13,7 @@ use Tests\Unit\Static\Support\OrdersProfileSqlCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
 /**
- * The orders profile export SQL is one read-only SELECT that returns no PII, references or order dates (COR-297 AC1, AC2).
+ * The orders profile export SQL is one read-only SELECT that returns no PII, references or order dates.
  */
 #[CoversNothing]
 #[Group('repo-static')]

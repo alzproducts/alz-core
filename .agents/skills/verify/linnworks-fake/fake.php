@@ -9,7 +9,7 @@ use PDOException;
 use Random\RandomException;
 
 /**
- * The verify stack's Linnworks vendor fake (ADR-0020), the router script of `php -S` in the linnworks-fake service.
+ * The verify stack's Linnworks vendor fake, the router script of `php -S` in the linnworks-fake service.
  *
  * Reads answer from the run's seeded linnworks rows; writes are acknowledged and dropped, except AddInventoryItem,
  * whose items are kept in this container only, so a later read of the new item finds it. Each request except

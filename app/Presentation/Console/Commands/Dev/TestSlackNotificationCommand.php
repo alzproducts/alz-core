@@ -52,7 +52,7 @@ final class TestSlackNotificationCommand extends Command
 
     protected $description = 'Send a test notification to Slack';
 
-    // intentional: the chat binding is resolved in chat(), not injected — artisan builds every command at start, and the binding throws in production with a blank token (ADR-0015).
+    // intentional: the chat binding is resolved in chat(), not injected — artisan builds every command at start, and the binding throws in production with a blank token.
     public function __construct(
         private readonly NotificationDispatcher $dispatcher,
         private readonly Container $container,

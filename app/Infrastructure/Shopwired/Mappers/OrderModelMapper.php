@@ -55,7 +55,7 @@ final class OrderModelMapper
 
         /** @var list<OrderDiscount> $discounts */
         $discounts = $model->discounts->map(
-            static fn(OrderDiscountModel $m): OrderDiscount => $m->toDomain(), // @phpstan-ignore return.type
+            static fn(OrderDiscountModel $m): OrderDiscount => $m->toDomain(), // @phpstan-ignore return.type (AutoDomainMappingTrait::toDomain() is typed object, not OrderDiscount)
         )->all();
 
         /** @var list<OrderRefund> $refunds */

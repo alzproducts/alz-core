@@ -1,4 +1,4 @@
-# Layered over compose.yaml by a run against a caller-supplied Supabase (ADR-0020). The relay's network namespace is
+# Layered over compose.yaml by a run against a caller-supplied Supabase. The relay's network namespace is
 # the one app, worker and seed share, so the caller's loopback URLs work in them unchanged.
 
 x-caller-env: &caller-env
@@ -62,7 +62,7 @@ services:
             DB_HOST: host.docker.internal
             DB_PORT: '${VERIFY_DB_PORT:?}'
 
-    # intentional: !override drops auth-migrate, realtime-migrate and personas; the caller's Supabase owns its users (COR-340 D5).
+    # intentional: !override drops auth-migrate, realtime-migrate and personas; the caller's Supabase owns its users.
     seed:
         network_mode: 'service:relay'
         depends_on: !override

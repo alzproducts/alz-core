@@ -6,8 +6,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Creates the Agent database login without LOGIN: a human enables login and sets its password in production
- * (docs/guides/agent-production-reads.md). Its grants come from database/agent-read/grants.sql, run after every
+ * Creates the Agent database login without LOGIN: a human enables login and sets its password in production.
+ * Its grants come from database/agent-read/grants.sql, run after every
  * migrate, never from here.
  *
  * Re-runnable. down() drops the role with every privilege it holds.

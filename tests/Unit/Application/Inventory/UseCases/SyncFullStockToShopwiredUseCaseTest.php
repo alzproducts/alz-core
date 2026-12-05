@@ -23,9 +23,6 @@ use Tests\TestCase;
 
 /**
  * Tests for SyncFullStockToShopwiredUseCase branching logic.
- *
- * Per TestingStrategy.md: Test orchestration decisions, business workflow
- * branches, and error handling paths. Skip pure delegation.
  */
 #[CoversClass(SyncFullStockToShopwiredUseCase::class)]
 final class SyncFullStockToShopwiredUseCaseTest extends TestCase

@@ -271,7 +271,7 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Hourly drift check on the products list fragment cache (ADR-0011 amendment): reports and
+     * Hourly drift check on the products list fragment cache: reports and
      * deletes fragments whose body no longer matches a rebuild, and deletes orphaned fragments.
      *
      * @throws RuntimeException

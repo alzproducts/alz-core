@@ -1,6 +1,12 @@
-# One verify run per worktree, driven by ./verify (ADR-0020). Every value comes from the run's compose.env.
-# intentional: no worktree bind mount, no fixed host port; the only host mounts are <evidence>/logs/<service>/ (COR-320).
-# intentional: environment: holds only stack-owned keys (COR-320 D3, D9, D11); every other key comes from env_file.
+# One verify run per worktree, driven by ./verify. Every value comes from the run's compose.env.
+# The app and worker run the runtime image built from `git archive HEAD`, so a run proves a commit and no
+# uncommitted file or .env* reaches it; the worker is Horizon, as in production, not queue:work. Rejected:
+# host PHP with a private Postgres and Redis (drifts from prod's Swoole), an internal network (blocks
+# sandbox calls, protects nothing) and a blank env by default (agent runs would not pass the flag, so
+# sandbox criteria could not be proven). ShopWired and Linnworks go to vendor fakes, because the seed's
+# ids exist in no vendor account.
+# intentional: no worktree bind mount, no fixed host port; the only host mounts are <evidence>/logs/<service>/.
+# intentional: environment: holds only stack-owned keys; every other key comes from env_file.
 
 x-stack-env: &stack-env
     DB_CONNECTION: pgsql
@@ -26,7 +32,7 @@ x-app-env: &app-env
     SUPABASE_URL: 'http://127.0.0.1:9'
     SHOPWIRED_SALE_CATEGORY_ID: '2000000001'
     # intentional: the seed's ids exist in no ShopWired store, so every ShopWired call goes to the run's vendor fake;
-    # placeholder keys keep the env file's real ones out of a base run whose code predates SHOPWIRED_BASE_URL (ADR-0020).
+    # placeholder keys keep the env file's real ones out of a base run whose code predates SHOPWIRED_BASE_URL.
     SHOPWIRED_BASE_URL: 'http://shopwired-fake:8080/v1'
     SHOPWIRED_API_KEY: verify-placeholder
     SHOPWIRED_API_SECRET: verify-placeholder
@@ -35,7 +41,7 @@ x-app-env: &app-env
     LINNWORKS_APPLICATION_ID: verify-placeholder
     LINNWORKS_APPLICATION_SECRET: verify-placeholder
     LINNWORKS_INSTALLATION_TOKEN: verify-placeholder
-    # intentional: blank, never a placeholder host: blank Slack credentials switch Slack off (ADR-0015, COR-439 D2).
+    # intentional: blank, never a placeholder host: blank Slack credentials switch Slack off.
     SLACK_BOT_USER_OAUTH_TOKEN: ''
     LOG_SLACK_WEBHOOK_URL: ''
     # intentional: the main .env may skip the entrypoint's DB check; a run always exercises it.
@@ -51,7 +57,7 @@ x-env-files: &env-files
 services:
     pgsql:
         image: '${VERIFY_PGSQL_IMAGE:?}'
-        # intentional: roles.sql is baked in, not bind-mounted, so no worktree path reaches a container (COR-320 AC16).
+        # intentional: roles.sql is baked in, not bind-mounted, so no worktree path reaches a container.
         build:
             context: ./src/database/baseline
             dockerfile_inline: |
@@ -114,9 +120,9 @@ services:
             DB_PASSWORD: '${VERIFY_DB_PASSWORD:?}'
 
     # An auth.users row per config/local-development.php test_user_personas entry, so a persona's user id satisfies
-    # the foreign keys to auth.users (COR-340).
+    # the foreign keys to auth.users.
     # intentional: built from the head's stack files, never ./src and never dev:seed-fake, so a base run gets the same rows
-    # and neither the developer's Supabase nor a caller's gets them (COR-340 D2).
+    # and neither the developer's Supabase nor a caller's gets them.
     personas:
         image: '${VERIFY_PGSQL_IMAGE:?}'
         profiles:
@@ -209,7 +215,7 @@ services:
             - '${VERIFY_LOGS:?}/linnworks-fake:/logs'
 
     # Migrates once (dev:seed-fake runs migrate) and seeds; app and worker start only after it exits 0.
-    # intentional: Postgres's network namespace, so the seed's loopback-only host guard holds (COR-320 D2).
+    # intentional: Postgres's network namespace, so the seed's loopback-only host guard holds.
     seed:
         image: '${VERIFY_TEST_IMAGE:?}'
         build:
@@ -242,7 +248,7 @@ services:
 
     app:
         image: '${VERIFY_RUNTIME_IMAGE:?}'
-        # Built from the git archive of HEAD that verify up extracts to ./src (COR-317 D2); worker shares the image.
+        # Built from the git archive of HEAD that verify up extracts to ./src; worker shares the image.
         build:
             context: ./src
         depends_on:
@@ -298,7 +304,7 @@ services:
         volumes:
             - '${VERIFY_LOGS:?}/worker:/var/www/html/storage/logs'
 
-    # Run per call by `verify test`; no env_file, so phpunit.xml's defaults apply (COR-320 D3).
+    # Run per call by `verify test`; no env_file, so phpunit.xml's defaults apply.
     test:
         image: '${VERIFY_TEST_IMAGE:?}'
         profiles:

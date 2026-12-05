@@ -1,4 +1,4 @@
-# COR-297: exits 0 only when the orders profile output has its full shape and every distribution row covers at least 5 orders.
+# Exits 0 only when the orders profile output has its full shape and every distribution row covers at least 5 orders.
 # jq -e -f database/seed-profile/orders-profile-output-check.jq examples/seed-profile/orders-profile.json
 def int: type == "number" and . == floor and . >= 0;
 def dist($key): .rows | type == "array" and all(.[]; has($key) and (.orders | int) and .orders >= 5);

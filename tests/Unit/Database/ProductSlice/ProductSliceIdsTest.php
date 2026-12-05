@@ -36,7 +36,7 @@ final class ProductSliceIdsTest extends TestCase
         }
 
         $this->assertEqualsCanonicalizing(\array_keys(SeedIds::PINNED_FILTER_GROUPS), \array_values(\array_unique($outside)));
-        $this->assertEquals(SeedIds::PINNED_FILTER_GROUPS, $pinnedFilterGroups);
+        $this->assertSame(SeedIds::PINNED_FILTER_GROUPS, $pinnedFilterGroups);
         $this->assertLessThan(\min(self::GUARD_FIXTURE_IDS), SeedIds::RANGE_MAX);
         $this->assertEmpty(\array_intersect(self::shopwiredIds(SliceFixture::rows()), self::GUARD_FIXTURE_IDS));
     }

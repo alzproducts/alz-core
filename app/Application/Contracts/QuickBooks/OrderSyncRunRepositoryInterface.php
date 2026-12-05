@@ -11,8 +11,8 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
 /**
- * A run ends when its open-job tally reaches zero (docs/architecture/quickbooks-order-sync.md). Every write is one
- * atomic update, as a run's jobs end in parallel. A run id with no row, or none at all, writes nothing.
+ * A run ends when its open-job tally reaches zero. Every write is one atomic update, as a run's jobs end in
+ * parallel. A run id with no row, or none at all, writes nothing.
  */
 interface OrderSyncRunRepositoryInterface
 {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Registers the pre-commit and pre-push hooks for `make install` (COR-336). Idempotent.
+# Registers the pre-commit and pre-push hooks for `make install`. Idempotent.
 # intentional: not `php artisan git-hooks:register`. It writes to base_path('.git/hooks'), which fails in a worktree where `.git` is a file.
 set -euo pipefail
 

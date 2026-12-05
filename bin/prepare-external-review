@@ -93,17 +93,11 @@ remove .claude .agents .codex .mcp.json
 # ── Rulebook and lint docs ────────────────────────────────────────────
 remove \
     tests/TestingStrategy.md \
-    docs/guides/validation.md \
-    docs/guides/common-linting-errors.md \
-    docs/guides/assertion-validation-reference.md \
-    docs/reports/phpstan-static-analysis-research-2025.md
-rmdir "$target/docs/reports" || die "docs/reports is not empty"
+    docs/guides/common-linting-errors.md
 
 # ── Answer-key and rule lines in kept docs ────────────────────────────
 cut_block README.md '^### Linting and tooling$' 'schema-qualified.*Custom PHPStan rule'
 subst README.md 's/\n\n\n+(### HTTP surfaces)/\n\n$1/'
-cut_block docs/architecture-overview.md '^\*\*Rules:\*\* Domain depends on nothing\.' '^$'
-subst docs/adr/0008-product-search-whole-word-tsquery.md 's{\n\nConsequence: the GIN index lives on the base table[^\n]*\n}{\n}'
 subst database/migrations/2026_07_05_100000_add_title_search_gin_index_to_catalog_products_view.php \
     's{ \*\n \* Future DROP/CREATE MATERIALIZED VIEW catalog\.products_view migrations must recreate\n \* both idx_catalog_products_view_id and this index\.\n}{}'
 subst database/migrations/2026_06_21_100000_convert_catalog_products_view_to_materialized.php \
@@ -117,11 +111,6 @@ subst README.md 's/^\| Infrastructure \| Integration tests only \|/| Infrastruct
 subst README.md 's{Redis, Swoole/Octane, and the integration test group\.}{Redis and Swoole/Octane.}'
 cut_lines README.md '^- \*\*Integration tests run locally, not in CI\.\*\*'
 subst README.md 's/^(\| Infrastructure \| None \|) Live service tests where mocking would hide real failures\. \|/$1 None |/m'
-subst docs/architecture-overview.md 's/ For conventions and the invariants enforced by tooling, see the \[README\]\(\.\.\/README\.md\)\.//'
-subst docs/architecture-overview.md 's/ — Infrastructure implements; Application depends on the abstraction"/"/'
-subst docs/architecture-overview.md 's/"Async delivery mechanisms"/"Background processing"/'
-cut_lines docs/architecture-overview.md 'Rel\(contracts, jobs, "Implemented by"\)'
-subst docs/architecture-overview.md 's/"Dispatch via\\ninterface"/"Dispatch"/'
 
 # ── PHPArkitect and Deptrac ───────────────────────────────────────────
 remove deptrac.yaml phparkitect.php \
@@ -165,13 +154,11 @@ subst phpstan.neon 's/# Stage 4: Symplify clean architecture and naming rules/# 
 subst phpstan.neon 's{# LogicException family - programming errors, fix the code not catch it\n(?:            # [^\n]*\n){3}}{# LogicException family\n}'
 cut_lines phpstan.neon '# This is intentional: domain exceptions for business logic'
 cut_lines phpstan.neon '# (Layer base exceptions follow PHP convention|Examples: Symfony.s HttpException)'
-subst phpstan.neon 's/# \@throws docblocks document this with "During iteration" prefix\. See common-linting-errors\.md\./# See common-linting-errors.md./'
 cut_lines phpstan.neon '# Each Query contains its internal Row DTO - intentional pattern'
 cut_lines phpunit.xml '^\s*<!-- (Domain Events are data carriers|SOAP transport|Orchestration UseCases|Simple result value objects|Pure delegation UseCases)'
 subst phpunit.xml 's/<!-- Layer-based test suites \(Clean Architecture\) -->/<!-- Layer-based test suites -->/'
 cut_lines phpunit-app.xml '^\s*<!-- (Pure delegation UseCases|Simple result value objects)'
 cut_lines phpunit-domain.xml '^\s*<!-- Domain Events are data carriers'
-subst codecov.yml 's{# Strategy aligned with tests/TestingStrategy\.md:\n(?:# - [^\n]*\n){3}}{# Strategy aligned with tests/TestingStrategy.md\n}'
 cut_lines codecov.yml '^  # (Domain Events are data carriers|Pure delegation UseCases|Simple result value objects)'
 cut_lines .env.example '^# Used for: product feeds, image optimization, exports$'
 subst config/database.php 's/ \(Octane safety\)//'
@@ -273,22 +260,6 @@ cut_lines app/Domain/ValueObjects/PaginatedList.php '\(Deptrac boundary\)'
 subst app/Presentation/Http/Api/Resources/CustomFieldValueResource.php \
     's{stringification\)\n \* so the Domain layer stays framework-agnostic\.}{stringification).}'
 
-for f in \
-    tests/Unit/Application/Mixpanel/UseCases/SyncOrdersToMixpanelUseCaseTest.php \
-    tests/Unit/Application/Inventory/UseCases/UpdateSkuUseCaseTest.php \
-    tests/Unit/Application/Inventory/UseCases/SyncFullStockToShopwiredUseCaseTest.php \
-    tests/Unit/Application/Inventory/UseCases/SyncDeltaStockToShopwiredUseCaseTest.php \
-    tests/Unit/Application/Inventory/UseCases/GenerateVariantSkusUseCaseTest.php \
-    tests/Unit/Application/Shopwired/UseCases/SyncFilterGroupsUseCaseTest.php \
-    tests/Unit/Application/Shopwired/PricingUpdate/UseCases/UpdateProductSellingPricesUseCaseTest.php \
-    tests/Unit/Infrastructure/Mixpanel/LoggingMixpanelTransportTest.php
-do
-    subst "$f" 's{ \*\n \* Per TestingStrategy\.md:[^\n]*\n(?: \* [^\n]+\n)*}{}'
-done
-cut_lines tests/Unit/Infrastructure/Mixpanel/LookupTables/OrderLookupTableProviderTest.php 'Per TestingStrategy\.md: mock dependencies'
-cut_lines tests/Unit/Application/Inventory/Services/StockItemParamsBuilderServiceTest.php 'Per TestingStrategy\.md: Application Service'
-subst tests/Unit/Application/Inventory/Services/LinnworksStockItemCreatorServiceTest.php 's/Per TestingStrategy\.md: //'
-subst tests/Unit/Application/Inventory/Services/GenerateStockItemFromVariationServiceTest.php 's/Per TestingStrategy\.md: //'
 subst tests/Unit/Application/Feeds/ProcessProductSearchFeedUseCaseTest.php 's/ \(Application layer doesn.t catch\)//g'
 subst tests/Feature/Presentation/Console/VerifyApiConnectivityCommandTest.php 's/ \(that.s Infrastructure layer concern\)//'
 

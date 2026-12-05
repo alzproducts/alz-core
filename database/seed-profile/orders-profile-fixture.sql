@@ -1,4 +1,4 @@
--- COR-297: runs the SQL editor copy of orders-profile-export.sql against hand-built fixture orders inside one rolled-back transaction. Local database only.
+-- Runs the SQL editor copy of orders-profile-export.sql against hand-built fixture orders inside one rolled-back transaction. Local database only.
 -- bash database/seed-profile/orders-profile-editor-copy.sh
 -- psql -X "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -At -f database/seed-profile/orders-profile-fixture.sql | jq -e -f database/seed-profile/orders-profile-output-check.jq
 --

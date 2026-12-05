@@ -3,7 +3,7 @@
 # ==============================================================================
 # Base Image: serversideup/php:8.4.27-cli (Debian-based, security-hardened)
 # intentional: PHP patch pinned as the floor for CVE-2026-109618 / CVE-2026-109619 — bump on each PHP security release
-# Target: Railway deployment with Laravel 13 + Octane + Swoole
+# Target: Railway deployment with Laravel 13 + Octane + Swoole (a Dockerfile because Railpack cannot build Swoole)
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -43,7 +43,7 @@ RUN docker-php-ext-install -j$(nproc) \
     opcache \
     soap
 
-# Install Swoole via PECL (pinned to avoid cache-busting on new releases)
+# Install Swoole via PECL (pinned to avoid cache-busting on new releases; PHP 8.4 needs Swoole 6.0+)
 RUN pecl install swoole-6.1.2 && \
     docker-php-ext-enable swoole
 
@@ -100,6 +100,7 @@ RUN echo "post_max_size = 100M" > /usr/local/etc/php/conf.d/uploads.ini && \
     echo "variables_order = EGPCS" > /usr/local/etc/php/conf.d/variables.ini
 
 # Configure OPcache for maximum performance
+# intentional: validate_timestamps=0, so a code change reaches production only by rebuilding the image
 RUN echo "opcache.enable=1" > /usr/local/etc/php/conf.d/opcache-production.ini && \
     echo "opcache.enable_cli=1" >> /usr/local/etc/php/conf.d/opcache-production.ini && \
     echo "opcache.memory_consumption=256" >> /usr/local/etc/php/conf.d/opcache-production.ini && \
@@ -132,7 +133,7 @@ USER www-data
 # Expose port (Railway uses dynamic PORT variable)
 EXPOSE ${PORT:-8000}
 
-# Health check (uses Laravel's /up endpoint configured in routes/web.php)
+# Health check (uses Laravel's /up endpoint registered in bootstrap/app.php)
 # Using shell form to enable environment variable expansion for PORT
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD sh -c "curl -f http://localhost:${PORT:-8000}/up || exit 1"

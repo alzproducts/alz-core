@@ -27,9 +27,6 @@ use Tests\TestCase;
 
 /**
  * Tests for SyncDeltaStockToShopwiredUseCase branching logic.
- *
- * Per TestingStrategy.md: Test orchestration decisions, business workflow
- * branches, and error handling paths. Skip pure delegation.
  */
 #[CoversClass(SyncDeltaStockToShopwiredUseCase::class)]
 final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase

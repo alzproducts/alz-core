@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncDispatcher;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncRunRepository;
+use Tests\Support\SameValue;
 
 #[CoversClass(RunOrderRangeSyncUseCase::class)]
 final class RunOrderRangeSyncUseCaseTest extends TestCase
@@ -55,9 +56,9 @@ final class RunOrderRangeSyncUseCaseTest extends TestCase
         self::assertSame($sizes, \array_map(static fn(OrderChunkRunDTO $run): int => \count($run->chunk->references), $dispatcher->chunks));
         self::assertSame($references, \array_merge(...\array_map(static fn(OrderChunkRunDTO $run): array => $run->chunk->references, $dispatcher->chunks)));
         foreach ($dispatcher->chunks as $run) {
-            self::assertEquals(new OrderChunkRunDTO(new OrderSyncChunkDTO('realm-1', $run->chunk->references, true, OrderSyncTrigger::Range, 'run-1'), 1), $run);
+            SameValue::assert(new OrderChunkRunDTO(new OrderSyncChunkDTO('realm-1', $run->chunk->references, true, OrderSyncTrigger::Range, 'run-1'), 1), $run);
         }
         self::assertSame([], $dispatcher->ranges);
-        self::assertEquals([['markStarted', 'run-1'], ['endRangeJob', 'run-1', \count($references)]], $runs->calls, 'The candidate count becomes what was dispatched.');
+        self::assertSame([['markStarted', 'run-1'], ['endRangeJob', 'run-1', \count($references)]], $runs->calls, 'The candidate count becomes what was dispatched.');
     }
 }

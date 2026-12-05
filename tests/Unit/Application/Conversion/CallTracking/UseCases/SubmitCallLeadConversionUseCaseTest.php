@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 /**
- * Covers the adapter-seam call-lead fan-out (COR-207):
+ * Covers the adapter-seam call-lead fan-out:
  *  - 400 when neither gclid nor msclkid is present (no annotation, no dispatch)
  *  - annotation upsert is keyed by the CALL id (not the visit id) so the row matches the view
  *  - gclid-only → one Google action, one Google dispatch

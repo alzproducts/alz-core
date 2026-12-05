@@ -13,7 +13,7 @@ use Igorsgm\GitHooks\Console\Commands\Hooks\PintPreCommitHook;
 use Symfony\Component\Process\Process;
 
 /**
- * The pre-commit and pre-push hooks are registered, executable, call artisan, and `config/git-hooks.php` lists all six checks (COR-336).
+ * The pre-commit and pre-push hooks are registered, executable, call artisan, and `config/git-hooks.php` lists all six checks.
  */
 final class GitHooksInstalledCheck
 {

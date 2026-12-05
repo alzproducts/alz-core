@@ -71,7 +71,7 @@ final readonly class ProductPricingUpdateController
     /**
      * Bulk update cost prices for multiple SKUs with a shared supplier.
      *
-     * intentional: method-injected so a blank Linnworks config fails only this route (docs/adr/0015-blank-credentials-switch-integrations-off.md).
+     * intentional: method-injected so a blank Linnworks config fails only this route.
      *
      * @throws InvalidSkuException When any SKU format is invalid
      * @throws ValidationFailedException When any SKU lacks the specified supplier (422)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Creates a missing .env for `make install` (COR-269/D1, D2). Never overwrites one, except that in a linked worktree it
-# rewrites the DB keys (COR-375/D8): DB_HOST=127.0.0.1, DB_PORT=9 (closed) and DB_URL=,
+# Creates a missing .env for `make install`. Never overwrites one, except that in a linked worktree it
+# rewrites the DB keys: DB_HOST=127.0.0.1, DB_PORT=9 (closed) and DB_URL=,
 # keeping every other line. Raw host `php artisan` then reaches no database; bin/worktree-db supplies the worktree's own.
 set -euo pipefail
 

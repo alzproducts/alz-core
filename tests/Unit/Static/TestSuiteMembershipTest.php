@@ -13,7 +13,7 @@ use Tests\Unit\Static\Support\TestSuiteMembershipCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
 /**
- * A test directory that no `phpunit.xml` testsuite lists cannot be skipped in CI unnoticed (COR-364).
+ * A test directory that no `phpunit.xml` testsuite lists cannot be skipped in CI unnoticed.
  */
 #[CoversNothing]
 #[Group('repo-static')]

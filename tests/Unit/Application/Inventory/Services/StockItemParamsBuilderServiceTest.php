@@ -31,7 +31,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for StockItemParamsBuilderService.
  *
- * Per TestingStrategy.md: Application Service with transformations and branching.
  * Tests pricing priority, flag handling, and title building — not framework glue.
  */
 #[CoversClass(StockItemParamsBuilderService::class)]

@@ -35,7 +35,7 @@ final class LinnworksOrderItemCostsViewTest extends TestCase
         $this->item($order, quantity: 2, despatchCost: '3.0000', parent: $parent);
         $this->item($order, quantity: 4, despatchCost: '1.0000', parent: $parent);
 
-        $this->assertEquals([$parent => '5'], \array_map(static fn(?string $c): ?string => $c === null ? null : (string) (float) $c, $this->costs($order)));
+        $this->assertSame([$parent => '5'], \array_map(static fn(?string $c): ?string => $c === null ? null : (string) (float) $c, $this->costs($order)));
     }
 
     #[Test]
@@ -46,7 +46,7 @@ final class LinnworksOrderItemCostsViewTest extends TestCase
         $this->item($order, quantity: 1, despatchCost: '3.0000', parent: $parent);
         $this->item($order, quantity: 1, despatchCost: '4.0000', parent: $parent);
 
-        $this->assertEquals(7.0, (float) $this->costs($order)[$parent]);
+        $this->assertSame(7.0, (float) $this->costs($order)[$parent]);
     }
 
     #[Test]
@@ -79,7 +79,7 @@ final class LinnworksOrderItemCostsViewTest extends TestCase
         $this->item($order, quantity: 1, despatchCost: '3.0000', parent: $parent);
         $this->item($order, quantity: 1, despatchCost: '4.0000', parent: $parent);
 
-        $this->assertEquals(3.5, (float) $this->costs($order)[$parent]);
+        $this->assertSame(3.5, (float) $this->costs($order)[$parent]);
     }
 
     #[Test]

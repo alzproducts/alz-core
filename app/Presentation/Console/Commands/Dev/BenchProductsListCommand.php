@@ -55,7 +55,7 @@ final class BenchProductsListCommand extends Command
         }
 
         $this->error($failure);
-        $this->line('  Check: APP_ENV=local, a loopback DB host and the COR-252 seed (dev:seed-fake).');
+        $this->line('  Check: APP_ENV=local, a loopback DB host and the dev:seed-fake seed.');
 
         return true;
     }

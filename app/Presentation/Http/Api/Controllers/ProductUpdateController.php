@@ -116,7 +116,7 @@ final readonly class ProductUpdateController
     /**
      * Generate Linnworks inventory items for SKU-less product variations.
      *
-     * intentional: method-injected so a blank Linnworks config fails only this route (docs/adr/0015-blank-credentials-switch-integrations-off.md).
+     * intentional: method-injected so a blank Linnworks config fails only this route.
      *
      * @throws InvalidSkuException When template SKU format is invalid (422)
      * @throws InvalidTemplateException When template has no default supplier (422)

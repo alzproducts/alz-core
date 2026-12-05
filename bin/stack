@@ -9,7 +9,7 @@
 set -euo pipefail
 
 SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate relay'
-# DB_ONESHOTS: the baseline migrations a DB-only start runs on pgsql, in order (ADR-0016).
+# DB_ONESHOTS: the baseline migrations a DB-only start runs on pgsql, in order.
 DB_ONESHOTS='auth-migrate realtime-migrate'
 
 die() {
@@ -41,7 +41,8 @@ Usage: bin/stack <command>
   db-env                 print the stack's Postgres as host connection keys (DB_HOST, DB_PORT, ...) for bin/worktree-db
   db-reset               recreate the stack's Postgres empty under the same password; recreates a running app and worker
   recreate               recreate the app and worker when the stack has them (after a paired make db-reset-full)
-Env: ALZ_STACK_PORT=<n> pins the app to 127.0.0.1:<n> on the host (default: a free port)
+Env: ALZ_STACK_PORT=<n> pins the app to 127.0.0.1:<n> on the host (default: a free port); a QuickBooks connect needs
+     8000, its fixed OAuth callback (QUICKBOOKS_REDIRECT_URI)
      ALZ_STACK_ADMIN_WAIT=<seconds> how long up --admin waits for the admin dev server to listen (default 120)
 EOF
     exit 64
@@ -59,7 +60,7 @@ RUN_ENV="$STATE/run.env"
 # ADMIN_PID: the admin server's PID (its session and group leader), LC_ALL=C start time and admin port, one per line.
 ADMIN_PID="$STATE/admin.pid"
 ADMIN_LOG="$STATE/admin.log"
-# ADMIN_MARKER: the paired checkout whose stopped stack an up --admin started, so down stops it (COR-376/D9).
+# ADMIN_MARKER: the paired checkout whose stopped stack an up --admin started, so down stops it.
 ADMIN_MARKER="$STATE/admin-started-paired-stack"
 ENV_FILE="$REPO/.env"
 PAIR="$REPO/bin/supabase-pair"
@@ -317,7 +318,7 @@ admin_group_alive() {
 
 # admin_running: 0 while the recorded admin server runs: its leader with the recorded start time, or, once the leader
 # is gone, its process group (a PID is never reused while its group lives). A live PID with another start time is a
-# reused PID and is never ours (COR-376/D19).
+# reused PID and is never ours.
 admin_running() {
     local pid started now
     [ -f "$ADMIN_PID" ] || return 1
@@ -359,7 +360,7 @@ stop_admin() {
     rm -f "$ADMIN_PID"
 }
 
-# admin_preflight: the paired checkout and its admin port, for up --admin only (COR-376/D2).
+# admin_preflight: the paired checkout and its admin port, for up --admin only.
 admin_preflight() {
     local out code=0
     [ "$("$REPO/bin/worktree-db" --is-worktree)" = 1 ] ||
@@ -385,7 +386,7 @@ require_admin_port_free() {
 }
 
 # ensure_paired_stack: starts a stopped paired stack through make supabase-start (edge functions, reset and seed),
-# marking it first so a down after any later failure stops it (COR-376/D11, D21). A running one is left alone.
+# marking it first so a down after any later failure stops it. A running one is left alone.
 ensure_paired_stack() {
     local code=0
     "$PAIR" status >/dev/null || code=$?
@@ -425,7 +426,7 @@ stop_paired_stack() {
 }
 
 # start_admin <alz-core port>: the paired checkout's dev server, detached into its own session and process group under
-# an allowlisted env, bound to loopback; recorded in admin.pid (COR-376/D18, D19).
+# an allowlisted env, bound to loopback; recorded in admin.pid.
 start_admin() {
     local pid started line
     local envs=("PATH=$PATH" "HOME=$HOME")
@@ -504,7 +505,7 @@ backfill_run_env() {
     )
 }
 
-# write_run_env: this up's --env values as KEY='value' lines; a re-up replaces the earlier set (COR-376/D5).
+# write_run_env: this up's --env values as KEY='value' lines; a re-up replaces the earlier set.
 write_run_env() {
     local line
     (
@@ -606,7 +607,7 @@ if ($d->query("select to_regclass(\x27public.migrations\x27)")->fetchColumn() !=
 }'
 
 # prepare_paired: refuses beside the worktree's own Postgres or a migration the worktree lacks, then migrates the paired
-# database forward from the host; never resets or seeds it (COR-375/D7, D15).
+# database forward from the host; never resets or seeds it.
 prepare_paired() {
     local ran name stray='' count=0
     command -v php >/dev/null 2>&1 || die 75 "a paired up migrates from the host and needs php"
@@ -638,7 +639,7 @@ fill_mfa_default() {
 }
 
 # image_inputs <chokidar>: the SHA-256 over what the worktree mount does not supply to the images: both Dockerfiles,
-# the paired overlay (the relay's inline Dockerfile) and the locked chokidar version (COR-376/D10).
+# the paired overlay (the relay's inline Dockerfile) and the locked chokidar version.
 image_inputs() {
     {
         shasum -a 256 "$REPO/Dockerfile" "$REPO/Dockerfile.local" "$REPO/compose.local.paired.yaml" | cut -c1-64
@@ -970,7 +971,7 @@ cmd_recreate() {
 }
 
 # sweep_project <images>: removes everything labelled with this project, never another's; its images only when
-# <images> is yes, since a kept image lets the next up skip the build (COR-376/D8).
+# <images> is yes, since a kept image lets the next up skip the build.
 sweep_project() {
     local ids label="label=com.docker.compose.project=$PROJECT"
     ids="$(project_containers)"
@@ -1033,7 +1034,7 @@ cmd_down() {
 }
 
 # cmd_status: exit 0 when the project has app, worker or relay containers, running or stopped, when the recorded admin
-# server runs, or when a paired stack this stack started awaits its stop; 1 otherwise (COR-376/D22).
+# server runs, or when a paired stack this stack started awaits its stop; 1 otherwise.
 cmd_status() {
     [ "$#" -eq 0 ] || die 64 "status takes no arguments"
     local ids

@@ -16,9 +16,7 @@ Behind that sit 12 third-party integrations, 80+ queued jobs, and 60+ scheduled 
 
 ### Documentation
 
-- [`docs/guides/local-setup.md`](docs/guides/local-setup.md) for the first-time local set-up, from a fresh clone to a passing `make test`.
-- [`docs/architecture-overview.md`](docs/architecture-overview.md) for system topology, deployment, and end-to-end data flows.
-- [`docs/adr/`](docs/adr/) for the architectural decision records.
+- First-time local set-up: PHP 8.4 with the extensions `composer.json` requires (including `pdo_pgsql`, `swoole`, `soap`, `pcntl` and `redis`), Composer, Docker and pnpm; in the main checkout, `ALZ_ADMIN` set to a local checkout of the private `alz-admin` repo, which owns the shared Supabase project. Then run `make install` and `make test` (a git worktree runs `make db-up` between them). `make help` and `bin/stack help` describe every target.
 - [`tests/TestingStrategy.md`](tests/TestingStrategy.md) for what is tested at each layer, and what is deliberately not.
 
 ### Code
@@ -64,7 +62,7 @@ Phone leads from paid ads were invisible to Google and Bing attribution; only fo
 
 - **Consent first.** Visitors who decline marketing consent, or an empty pool, get the default business number.
 - **No silent mis-attribution.** A call matching more than one visit is flagged as a collision and surfaced to operators.
-- **Independent but unified.** Own domain model and tables, one dashboard view over both conversion sources ([ADR 0004](docs/adr/0004-call-tracking-independent-of-contact-submission.md)).
+- **Independent but unified.** Own domain model and tables, one dashboard view over both conversion sources.
 
 ## Architecture
 
@@ -98,7 +96,7 @@ graph TD
 Violations surface in the editor and in git hooks, not in code review.
 
 - **PHPArkitect and Deptrac** validate layer dependencies on every commit and push.
-- **PHPStan** runs at max level with bleeding edge and disallowed calls. 27 custom rules cover job resilience, exception taxonomy, complexity limits, and per-layer naming. Methods cap at four parameters, class length is tiered by layer, and cognitive complexity is limited to 10 per function.
+- **PHPStan** runs at max level with bleeding edge and disallowed calls. 28 custom rules cover job resilience, exception taxonomy, complexity limits, and per-layer naming. Methods cap at four parameters, class length is tiered by layer, and cognitive complexity is limited to 10 per function.
 - **Type coverage** targets 99%, and cognitive complexity limits are enforced per function.
 
 ### Invariants
@@ -143,7 +141,7 @@ Caching is used only where an external contract requires it:
 - **Alert throttling**, which suppresses repeat error notifications.
 - **ClickUp user identity lookups**, a small performance cache.
 
-See `ResilientCacheInterface` and `LockableCacheInterface` for the cache abstractions and [ADR 0011](docs/adr/0011-no-general-cache-in-front-of-synced-data.md) for why nothing sits in front of synced data.
+See `ResilientCacheInterface` and `LockableCacheInterface` for the cache abstractions. No cache sits in front of synced data unless its validity is recomputed from live data in the reading request's own snapshot, as the `GET /api/products` fragment cache (`catalog.product_list_fragments`) does.
 
 Would revisit if read latency on synced tables became a measurable constraint.
 
@@ -173,8 +171,6 @@ Would revisit if HelpScout shipped an SDK version that preserves all response fi
 Offline conversion uploads to Google Ads and Bing Ads go through a single adapter interface. Each adapter declares the conversion types it supports and reads its own click ID out of the shared attribution.
 
 The pipeline resolves the eligible adapters per conversion instead of branching on platform name. Adding a platform is one new adapter rather than edits across every use case and job.
-
-See [ADR 0010](docs/adr/0010-conversion-uploads-per-platform-adapters.md).
 
 ## Integrations
 
@@ -228,7 +224,7 @@ Every change gets its own Linear issue, branch, and pull request, and larger wor
 Local data is synthetic: `make db-reset-full` resets the checkout's database (the main checkout's Supabase, a worktree's own Postgres, or a paired worktree's alz-admin stack), runs the migrations and seeds the synthetic, production-shaped data with `php artisan dev:seed-fake` (no sync jobs, no external calls; `SeedFakeDataCommand` defines the contents). `make supabase-start` runs the same reset whenever it starts a stopped stack, and leaves a running stack's data alone.
 
 - **Sale category:** `dev:seed-fake` refuses a `SHOPWIRED_SALE_CATEGORY_ID` outside its reserved IDs, 2000000000 to 2000000099 (see `.env.example`).
-- **Blank vendor secrets switch integrations off outside production ([ADR-0015](docs/adr/0015-blank-credentials-switch-integrations-off.md)):** with its secret blank, HelpScout contact writes, Slack and the Google Ads and Bing conversion uploads bind stand-ins that log each call; every other integration (ShopWired, Linnworks, Mixpanel and the rest) fails on use.
+- **Blank vendor secrets switch integrations off outside production:** with its secret blank, HelpScout contact writes, Slack and the Google Ads and Bing conversion uploads bind stand-ins that log each call; every other integration (ShopWired, Linnworks, Mixpanel and the rest) fails on use.
 - **Do not run `php artisan schedule:work` or a queue worker against the seed while vendor credentials are set:** scheduled syncs would write production data over the synthetic seed, and pushes could send seed data to the live services.
 
 ### Division of labour with AI
@@ -247,7 +243,7 @@ Claude Code is the main workhorse for implementation, favouring the most capable
 
 ### Documentation
 
-Implementation plans and logs live in a local AI workspace outside this public repository. The ADRs in `docs/adr/` carry the decisions that outlive a single change.
+Implementation plans and logs live in a local AI workspace outside this public repository. Decisions that outlive a single change live in the code they govern.
 
 ## Offline dev container
 

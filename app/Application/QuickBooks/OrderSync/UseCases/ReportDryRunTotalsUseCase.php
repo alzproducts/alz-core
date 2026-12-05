@@ -24,7 +24,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Compares each order's expected document total with its ShopWired total. intentional: no QuickBooks settings, realm,
- * token or posting dependency, each of which throws on blank credentials (ADR-0015).
+ * token or posting dependency, each of which throws on blank credentials.
  */
 final readonly class ReportDryRunTotalsUseCase
 {

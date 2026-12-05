@@ -11,7 +11,7 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Fails a quote conversion action on behalf of the worker holding its claim (ADR-0012).
+ * Fails a quote conversion action on behalf of the worker holding its claim.
  */
 final readonly class HandleQuoteConversionFailureUseCase
 {

@@ -55,6 +55,7 @@ use Tests\Fixtures\QuickBooks\FakeQuickBooksOrderPosting;
 use Tests\Fixtures\QuickBooks\InterceptedMappingRepository;
 use Tests\Fixtures\QuickBooks\InterceptedOrderSyncRepository;
 use Tests\Fixtures\QuickBooks\UnforgettableTokenCache;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 use Throwable;
 
@@ -140,7 +141,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('results.0.outcome', 'skipped')
             ->assertJsonPath('results.0.reason.code', 'previously_failed');
-        self::assertEquals($before, self::ownSyncs()->orderBy('reference')->get()->toArray());
+        SameValue::assert($before, self::ownSyncs()->orderBy('reference')->get()->toArray());
         self::assertSame([], $this->posting->calls);
     }
 
@@ -482,7 +483,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
             ),
             self::expected($synced, 'already_synced', 'invoice', 'DOC-1', 'txn-1'),
         ], self::withoutMessages($response));
-        self::assertEquals($before, self::ownSyncs()->orderBy('reference')->get()->toArray());
+        SameValue::assert($before, self::ownSyncs()->orderBy('reference')->get()->toArray());
         self::assertSame([], $this->posting->calls);
     }
 
@@ -578,7 +579,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
 
         foreach ($references as $reference) {
             $this->assertRow($reference, ['status' => 'failed', 'last_error_code' => 'qbo_unavailable', 'claim_token' => null]);
-            self::assertEquals([(object) ['trigger' => 'manual', 'reason_code' => 'qbo_unavailable']], self::errors($reference));
+            SameValue::assert([(object) ['trigger' => 'manual', 'reason_code' => 'qbo_unavailable']], self::errors($reference));
         }
         self::assertSame([], $this->posting->documents);
     }
@@ -596,7 +597,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
 
         self::assertStringContainsString('qbo_unavailable', (string) \json_encode($response->json('results.0.reason.message')));
         self::assertStringContainsString('qbo_unavailable', (string) \json_encode(self::ownSyncs()->where('reference', self::REFERENCE)->value('last_error_message')));
-        self::assertEquals([(object) ['trigger' => 'manual', 'reason_code' => 'qbo_unavailable']], self::errors(self::REFERENCE));
+        SameValue::assert([(object) ['trigger' => 'manual', 'reason_code' => 'qbo_unavailable']], self::errors(self::REFERENCE));
     }
 
     #[Test]
@@ -797,7 +798,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
 
         foreach ($references as $reference) {
             $this->assertRow($reference, ['status' => 'failed', 'last_error_code' => 'outcome_unknown', 'claim_token' => null]);
-            self::assertEquals([(object) ['trigger' => 'manual', 'reason_code' => 'outcome_unknown']], self::errors($reference));
+            SameValue::assert([(object) ['trigger' => 'manual', 'reason_code' => 'outcome_unknown']], self::errors($reference));
         }
         self::assertSame(0, self::ownSyncs()->whereIn('status', ['pending', 'processing'])->count());
         self::assertSame(['findDocuments', 'findItems', 'findOrCreateCustomers', 'createDocuments'], $this->posting->calls);
@@ -985,7 +986,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
 
         self::assertStringContainsString($code, (string) \json_encode($response->json('results.0.reason.message')));
         self::assertStringContainsString($code, (string) \json_encode(self::ownSyncs()->where('reference', self::REFERENCE)->value('last_error_message')));
-        self::assertEquals([(object) ['trigger' => 'manual', 'reason_code' => $code]], self::errors(self::REFERENCE));
+        SameValue::assert([(object) ['trigger' => 'manual', 'reason_code' => $code]], self::errors(self::REFERENCE));
     }
 
     #[Test]
@@ -1007,7 +1008,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
 
         $codes = ['mapping_missing', 'item_missing', 'zero_lines', 'tax_rate_unsupported', 'closed_period', 'qbo_validation'];
         foreach ($references as $index => $reference) {
-            self::assertEquals([(object) ['trigger' => 'manual', 'reason_code' => $codes[$index]]], self::errors($reference));
+            SameValue::assert([(object) ['trigger' => 'manual', 'reason_code' => $codes[$index]]], self::errors($reference));
         }
         self::assertSame(6, self::ownErrors()->count());
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Static\Support;
 
 /**
- * COR-297 AC1 and AC2 for the orders profile export SQL: one read-only statement whose SELECT lists name no PII or
+ * The orders profile export SQL: one read-only statement whose SELECT lists name no PII or
  * reference column outside `count(...)`, never select `order_placed_at` or `delivery_date` outside an aggregate, and
  * never expand a whole row. FROM, JOIN, WHERE, ON, GROUP BY, HAVING and ORDER BY may name any column: they shape which
  * rows are counted but return no values. Comments are ignored; string literals never count as identifiers.

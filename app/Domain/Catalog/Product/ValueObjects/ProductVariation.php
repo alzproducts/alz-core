@@ -24,7 +24,6 @@ use Webmozart\Assert\Assert;
  *
  * **SKU Nullable**: SKU can be null for legacy/inactive products that lack SKUs
  * in ShopWired. Active purchasable variants should always have SKUs.
- * See docs/known-issues.md "Product Variations with Missing SKUs".
  *
  * @see https://shopwired.readme.io/reference/getproduct
  */

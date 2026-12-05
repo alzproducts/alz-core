@@ -37,6 +37,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncDispatcher;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncRunRepository;
+use Tests\Support\SameValue;
 use Tests\Unit\Infrastructure\QuickBooks\RecordingLogger;
 use Throwable;
 
@@ -93,13 +94,13 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
 
         $result = $this->execute();
 
-        self::assertEquals(CatchUpOrderSyncResult::queued(self::RUN_ID, 45, 3), $result);
+        SameValue::assert(CatchUpOrderSyncResult::queued(self::RUN_ID, 45, 3), $result);
         self::assertSame([20, 20, 5], \array_map(static fn(OrderChunkRunDTO $run): int => \count($run->chunk->references), $this->dispatcher->chunks));
         self::assertSame($this->candidates, \array_merge(...\array_map(static fn(OrderChunkRunDTO $run): array => $run->chunk->references, $this->dispatcher->chunks)));
         foreach ($this->dispatcher->chunks as $run) {
-            self::assertEquals(new OrderChunkRunDTO(new OrderSyncChunkDTO(self::REALM, $run->chunk->references, false, OrderSyncTrigger::Schedule, self::RUN_ID), 1), $run);
+            SameValue::assert(new OrderChunkRunDTO(new OrderSyncChunkDTO(self::REALM, $run->chunk->references, false, OrderSyncTrigger::Schedule, self::RUN_ID), 1), $run);
         }
-        self::assertEquals([
+        SameValue::assert([
             ['record', self::RUN_ID, new RequestedOrderSyncRunDTO(self::RUN_ID, OrderSyncTrigger::Schedule, false, null, null, 45, new DateTimeImmutable(self::NOW))],
             ['addOpenJob', self::RUN_ID],
             ['endJob', self::RUN_ID, OrderSyncRunCountsDTO::zero(), false],
@@ -113,7 +114,7 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
     {
         $this->execute();
 
-        self::assertEquals(new CatchUpCandidateWindowDTO(
+        SameValue::assert(new CatchUpCandidateWindowDTO(
             self::REALM,
             new DateTimeImmutable('2031-07-13T12:00:00+00:00'),
             new DateTimeImmutable('2031-07-15T11:00:00+00:00'),
@@ -137,7 +138,7 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
 
         $this->execute();
 
-        self::assertEquals(new DateTimeImmutable($start), $this->window?->from);
+        SameValue::assert(new DateTimeImmutable($start), $this->window?->from);
     }
 
     #[Test]
@@ -147,7 +148,7 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
 
         $result = $this->execute();
 
-        self::assertEquals(CatchUpOrderSyncResult::skipped(CatchUpOrderSyncResult::SKIPPED_NO_CANDIDATES), $result);
+        SameValue::assert(CatchUpOrderSyncResult::skipped(CatchUpOrderSyncResult::SKIPPED_NO_CANDIDATES), $result);
         $this->assertNothingWritten(['info', 'info'], 'no_candidates');
     }
 
@@ -168,7 +169,7 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
 
         $result = $this->execute();
 
-        self::assertEquals(CatchUpOrderSyncResult::skipped(CatchUpOrderSyncResult::SKIPPED_PREVIOUS_RUN_OPEN), $result);
+        SameValue::assert(CatchUpOrderSyncResult::skipped(CatchUpOrderSyncResult::SKIPPED_PREVIOUS_RUN_OPEN), $result);
         $this->assertNothingWritten(['info', 'info'], 'previous_run_open');
         self::assertNull($this->window);
     }
@@ -190,7 +191,7 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
     {
         $this->latest = self::latestRun($status, $requestedAt);
 
-        self::assertEquals(CatchUpOrderSyncResult::queued(self::RUN_ID, 3, 1), $this->execute());
+        SameValue::assert(CatchUpOrderSyncResult::queued(self::RUN_ID, 3, 1), $this->execute());
     }
 
     /**
@@ -213,7 +214,7 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
 
         $result = $this->execute();
 
-        self::assertEquals(CatchUpOrderSyncResult::refused($reason), $result);
+        SameValue::assert(CatchUpOrderSyncResult::refused($reason), $result);
         $this->assertNothingWritten(['info', 'error'], $reason);
         self::assertNull($this->window);
     }
@@ -225,7 +226,7 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
 
         $result = $this->execute();
 
-        self::assertEquals(CatchUpOrderSyncResult::refused(CatchUpOrderSyncResult::REFUSED_NO_CONNECTION), $result);
+        SameValue::assert(CatchUpOrderSyncResult::refused(CatchUpOrderSyncResult::REFUSED_NO_CONNECTION), $result);
         $this->assertNothingWritten(['info', 'error'], 'no_connection');
     }
 
@@ -236,7 +237,7 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
 
         $result = $this->execute();
 
-        self::assertEquals(CatchUpOrderSyncResult::refused(CatchUpOrderSyncResult::REFUSED_MAPPINGS_UNRESOLVED), $result);
+        SameValue::assert(CatchUpOrderSyncResult::refused(CatchUpOrderSyncResult::REFUSED_MAPPINGS_UNRESOLVED), $result);
         $this->assertNothingWritten(['info', 'error'], 'mappings_unresolved');
         self::assertSame(['tax.zero'], $this->logger->records[1][1]['missing_keys']);
     }
@@ -250,7 +251,7 @@ final class RunCatchUpOrderSyncUseCaseTest extends TestCase
 
         $result = $this->execute();
 
-        self::assertEquals(CatchUpOrderSyncResult::refused(CatchUpOrderSyncResult::REFUSED_TOKEN_REJECTED), $result);
+        SameValue::assert(CatchUpOrderSyncResult::refused(CatchUpOrderSyncResult::REFUSED_TOKEN_REJECTED), $result);
         $this->assertNothingWritten(['info', 'error'], 'token_rejected');
     }
 

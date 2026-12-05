@@ -38,7 +38,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Covers the adapter-seam fan-out (COR-207):
+ * Covers the adapter-seam fan-out:
  *  - 400 when neither gclid nor msclkid is present
  *  - gclid-only → one Google action, one Google dispatch
  *  - msclkid-only → one Bing action, one Bing dispatch

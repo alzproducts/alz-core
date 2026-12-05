@@ -16,7 +16,6 @@ use App\Domain\CustomerService\Enums\Mailbox;
 use App\Infrastructure\Ingest\ContactSubmission\Models\ContactSubmissionActionModel;
 use App\Infrastructure\Ingest\ContactSubmission\Models\ContactSubmissionModel;
 use App\Infrastructure\Jobs\ContactForm\ProcessContactSubmissionJob;
-use Faker\Factory as Faker;
 use Faker\Generator;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
@@ -50,7 +49,7 @@ final class ContactFormEndToEndTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->faker = Faker::create('en_GB');
+        $this->faker = $this->app->make(Generator::class, ['locale' => 'en_GB']);
         $this->mockConversationId = $this->faker->numberBetween(1000000, 9999999);
     }
 

@@ -22,7 +22,15 @@ use SensitiveParameter;
 use Webmozart\Assert\Assert;
 
 /**
- * Creates up to one batch call's worth of invoices and sales receipts, never splitting the list (ADR-0019).
+ * Creates up to one batch call's worth of invoices and sales receipts, never splitting the list.
+ *
+ * Rests on SDK and QBO behaviour that `QuickBooksSandboxBatchTest` probes; any probe failing overturns
+ * this design: a per-item Fault comes back without throwing (the SDK keeps only the first error code),
+ * QBO accepts a batch above `MAX_BATCH_ITEMS`, and a range run stays under the 40 batch requests a minute
+ * per company. No stable `requestid` is sent (the SDK sends a random one per call), so duplicate safety is
+ * the order sync's lease, its post-once record and a DocNumber lookup before every post. Customers are
+ * found by one query per chunk outside the batch: batch items are unordered, so an invoice cannot use a
+ * customer found or created in the same batch.
  */
 final readonly class QuickBooksDocumentBatchCreator
 {

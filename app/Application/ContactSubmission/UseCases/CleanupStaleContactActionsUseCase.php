@@ -19,7 +19,7 @@ use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
 /**
- * Recovers contact submission actions no worker is progressing (ADR-0012): expired
+ * Recovers contact submission actions no worker is progressing: expired
  * leases return to `pending`, and overdue `pending` rows are re-dispatched. Each row
  * is re-dispatched to its own pipeline only after a conditional write that sets
  * `next_attempt_at` to now, so a row re-dispatches at most once per overdue window.

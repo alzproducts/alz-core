@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\QuickBooks\OrderSync\Enums;
 
 /**
- * Semantic key a line's QBO tax code resolves from (ADR-0018). `eu_goods` is for goods lines only, `eu_shipping` for the shipping line only.
+ * Semantic key a line's QBO tax code resolves from. `eu_goods` is for goods lines only, `eu_shipping` for the shipping line only.
  */
 enum TaxKey: string
 {
@@ -14,7 +14,7 @@ enum TaxKey: string
     case EuGoods = 'eu_goods';
     case EuShipping = 'eu_shipping';
 
-    // intentional: exact, case-sensitive and untrimmed match, as the Zap compares it (fix is COR-321 point 13).
+    // intentional: exact, case-sensitive and untrimmed match, as the Zap compares it.
     private const string IRELAND = 'Ireland';
 
     public static function forGoods(SupportedVatRate $rate, string $deliveryCountry): self

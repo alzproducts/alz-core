@@ -29,7 +29,7 @@ use Tests\TestCase;
 
 /**
  * Credential presence alone switches HelpScout, Slack, Google Ads and Bing between their real
- * clients and stand-ins; production never binds a stand-in (ADR-0015).
+ * clients and stand-ins; production never binds a stand-in.
  *
  * intentional: never resolves BingAdsClientInterface — building it sends a live SOAP GetAccount.
  */

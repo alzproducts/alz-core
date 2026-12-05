@@ -1,5 +1,5 @@
 # One local dev stack per worktree, driven by bin/stack. Every ${...} comes from the stack's tmp/stack/compose.env.
-# intentional: the worktree is bind-mounted and its .env loaded, unlike the verify stack (ADR-0020 rejects both for verify only).
+# intentional: the worktree is bind-mounted and its .env loaded, unlike the verify stack (the verify stack rejects both, for verify only).
 # intentional: environment: holds every stack-owned key, so the stack's own Postgres, Redis and port win over the .env.
 
 x-stack-env: &stack-env

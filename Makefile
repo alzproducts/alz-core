@@ -27,7 +27,7 @@ DB_RUN := bin/worktree-db
 # intentional: a failed worktree check exits 75 rather than falling through to the main checkout's shared-Supabase branch.
 IN_WORKTREE = { in_worktree="$$($(DB_RUN) --is-worktree)" || exit 75; [ "$$in_worktree" = 1 ]; }
 # intentional: a recipe-line check, not $(error), so a worktree skips it; a worktree never reads ALZ_ADMIN (bin/supabase-pair).
-REQUIRE_ALZ_ADMIN = [ -n "$(ALZ_ADMIN)" ] || { echo "ALZ_ADMIN not set. Add to ~/.zshrc: export ALZ_ADMIN=/path/to/alz-admin" >&2; exit 1; }
+REQUIRE_ALZ_ADMIN = [ -n "$(ALZ_ADMIN)" ] || { echo "ALZ_ADMIN not set: point it at a local alz-admin checkout, which owns the shared Supabase (a worktree needs none). Add to ~/.zshrc: export ALZ_ADMIN=/path/to/alz-admin" >&2; exit 1; }
 PAIR := bin/supabase-pair
 GIT_HOOKS_TEST := tests/Unit/Static/GitHooksInstalledTest.php
 # intentional: the empty-suite flag is added only when TEST_ARGS is set (the offline dev image's `--exclude-group=repo-static`), so a missing guard file still fails a plain `make lint`.
@@ -69,7 +69,7 @@ help: ## Show this help message
 	@echo "Mode: $(MODE)"
 
 # Installation & Setup
-# intentional: plain composer/php, never $(COMPOSER)/$(EXEC), so install stays native whatever the execution mode (COR-269).
+# intentional: plain composer/php, never $(COMPOSER)/$(EXEC), so install stays native whatever the execution mode.
 install: ## Set up a fresh clone or git worktree natively (.env, deps, git hooks, key; main checkout: Supabase, Redis, migrate)
 	@$(IN_WORKTREE) || $(REQUIRE_ALZ_ADMIN)
 	@bin/install-env
@@ -317,7 +317,7 @@ migrate: ## Run database migrations
 # migrate:reset, or db:wipe directly - they destroy Supabase auth tables.
 # Use this target instead for safe, coordinated resets.
 
-# intentional: never calls supabase-start, which calls this target on a stopped stack (COR-253 Pitfall 2).
+# intentional: never calls supabase-start, which calls this target on a stopped stack.
 # intentional: a worktree recreates only its own compose Postgres, never db:wipe, which leaves the shopwired schemas (database/AGENTS.md).
 db-reset-full: ## Full reset of this checkout's database (auth + Laravel migrations + synthetic seed; worktree: its own or paired one); supabase-start also runs it on a stopped stack
 	@echo "$(YELLOW)=== FULL DATABASE RESET ===$(NC)"

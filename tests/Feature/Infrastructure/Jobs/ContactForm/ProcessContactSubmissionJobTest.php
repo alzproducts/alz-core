@@ -22,6 +22,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 use Throwable;
 
@@ -61,7 +62,7 @@ final class ProcessContactSubmissionJobTest extends TestCase
         ProcessContactSubmissionJob::dispatch($submissionId, $actionId)->onConnection('sync');
 
         self::assertSame([$exception], $this->jobFailures);
-        self::assertEquals($before, $this->row($actionId));
+        SameValue::assert($before, $this->row($actionId));
         Event::assertNotDispatched(ContactFormProcessingFailedEvent::class);
     }
 

@@ -7,7 +7,7 @@ namespace App\Application\QuickBooks\OrderSync\Resolvers;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderContactDTO;
 
 /**
- * Text for the document's QBO fields: the field limits and the Zap's text transforms, replicated exactly, quirks included (Zap parity, COR-321).
+ * Text for the document's QBO fields: the field limits and the Zap's text transforms, replicated exactly, quirks included (Zap parity).
  */
 final class DocumentFieldTextResolver
 {

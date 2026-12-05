@@ -30,6 +30,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\Feature\Concerns\InsertsSourceOrders;
 use Tests\Fixtures\QuickBooks\FakeQuickBooksOrderPosting;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 use Tests\Unit\Infrastructure\QuickBooks\RecordingLogger;
 
@@ -317,7 +318,7 @@ final class UnsentOrderRetryTest extends TestCase
         self::assertCount(1, $jobs);
         $job = $jobs[0];
         self::assertInstanceOf(SyncQuickBooksOrderChunkJob::class, $job);
-        self::assertEquals($expected, $job->run);
+        SameValue::assert($expected, $job->run);
         self::assertSame(600, $job->delay);
 
         return $job->run;

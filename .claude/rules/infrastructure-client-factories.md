@@ -5,9 +5,7 @@ paths:
 
 # Infrastructure — Client Factory Rules
 
-## Configuration Validation
+- DO throw `App\Domain\Exceptions\InvalidConfigurationException($envVar)` for a required config value that is missing, empty or wrong-typed. **Why:** config gaps are bootstrap-time mistakes; the domain exception groups them for monitoring.
+- DO validate config in the factory and pass a typed config VO to the transport; the transport never reads config.
 
-- DO throw `App\Domain\Exceptions\InvalidConfigurationException($envVar)` when reading a required Laravel config value that is missing, empty, or of the wrong type. **Why:** config gaps are bootstrap-time programming mistakes, not runtime conditions; using a domain exception keeps them grouped with other configuration failures for monitoring.
-- DO validate config up-front in the factory and pass a typed config value object to the transport — the transport should never read config directly.
-
-Canonical: `LinnworksClientFactory::requireStringConfig()`, `LinnworksClientFactory::createConfig()`.
+Canonical: `LinnworksClientFactory`.

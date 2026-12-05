@@ -6,8 +6,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * One row per QBO order sync run: what asked for it, its outcome counts and an open-job tally that ends it
- * (docs/architecture/quickbooks-order-sync.md). Only alz-core reads it, through its BYPASSRLS role.
+ * One row per QBO order sync run: what asked for it, its outcome counts and an open-job tally that ends it.
+ * Only alz-core reads it, through its BYPASSRLS role.
  */
 return new class extends Migration {
     /** @var list<string> */

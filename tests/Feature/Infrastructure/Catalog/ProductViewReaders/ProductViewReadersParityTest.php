@@ -34,9 +34,16 @@ use UnitEnum;
 
 /**
  * The readers of catalog.products_view and catalog.product_variations_view other than the products
- * list return, on this class's fixtures, exactly what they returned at the commit COR-258 started
- * from (Fixtures/README.md). Everything runs in one rolled-back transaction, so neither the shared
- * database's rows nor parallel tests can reach the fixtures or the readers' output.
+ * list return, on this class's fixtures, exactly what they returned at the commit the products-list
+ * rework started from (1d5f69683439c5e7dec651511b9f8d339a33f95a, where products_view was still a
+ * materialized view). Everything runs in one rolled-back transaction, so neither the shared
+ * database's rows nor parallel tests can reach the fixtures or the readers' output. Only the
+ * variation order in detail-product-views.json is normalised (sorted by id); nothing is masked.
+ *
+ * Regenerate the golden files in Fixtures/ only when a reader's output is meant to change, and review
+ * the diff: in a throwaway detached worktree at the baseline commit, migrate an empty Supabase baseline
+ * (database/baseline/compose.yaml) under the CI test env, copy this file in, run it with CAPTURE_ENV=1,
+ * run it again without to confirm the capture is deterministic, then copy the JSON files back.
  */
 #[CoversNothing]
 final class ProductViewReadersParityTest extends TestCase
@@ -100,7 +107,7 @@ final class ProductViewReadersParityTest extends TestCase
                 \file_put_contents($path, $json);
             }
 
-            self::assertFileExists($path, "No golden file for {$name}: see Fixtures/README.md");
+            self::assertFileExists($path, "No golden file for {$name}: see this class's docblock");
             self::assertSame(\file_get_contents($path), $json, "{$name} differs from the starting commit");
         }
     }

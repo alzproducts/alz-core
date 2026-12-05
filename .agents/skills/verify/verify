@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# alz-core verify entry point (~/.agents/references/verify-contract.md, ADR-0020). See SKILL.md.
+# alz-core verify entry point (~/.agents/references/verify-contract.md). See SKILL.md.
 # Usage: .agents/skills/verify/verify <verb> [args] --evidence <dir>   (cwd = the repo checkout)
 # Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
 # intentional: SC2016 — the single-quoted strings are PHP and Dockerfile source; SC2086 — id lists split on purpose.
@@ -11,12 +11,12 @@ SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate personas test shopwired-fake linnworks-fake'
 TRUNK=develop
 
-# The base run's boot limit in seconds, also the most `baseline --time-limit` accepts (COR-262 D8).
+# The base run's boot limit in seconds, also the most `baseline --time-limit` accepts.
 BASE_LIMIT=900
-# What must be equal at both commits for two runs to seed the same data (COR-262 D10); the locked Faker version is checked too.
+# What must be equal at both commits for two runs to seed the same data; the locked Faker version is checked too.
 SEED_PATHS='database/seeders database/factories database/seed-profile app/Presentation/Console/Commands/Dev/SeedFakeDataCommand.php'
 
-# Keys the stack owns (COR-320 D9, D11): set in compose environment: or filled per run, never overridable.
+# Keys the stack owns: set in compose environment: or filled per run, never overridable.
 STACK_KEYS='DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_SSLMODE DB_URL
 REDIS_HOST REDIS_PORT REDIS_PASSWORD REDIS_URL REDIS_USERNAME APP_URL SUPABASE_URL APP_ENV PORT
 APP_KEY API_KEY_ENCRYPTION_SECRET SUPABASE_LOCAL_BYPASS_SECRET SUPABASE_LOCAL_TEST_EMAIL SHOPWIRED_SALE_CATEGORY_ID
@@ -258,7 +258,7 @@ split_args() {
     [ -n "$EVIDENCE_ARG" ] || die 64 "--evidence <dir> is required"
 }
 
-# ---- main env file (COR-317 D5) ----
+# ---- main env file ----
 
 main_env_file() {
     local common
@@ -343,7 +343,7 @@ bare_dollar_keys() {
         }' "$1"
 }
 
-# ---- caller-supplied Supabase (COR-319) ----
+# ---- caller-supplied Supabase ----
 
 MODE=own-postgres
 SB_URL=''
@@ -435,7 +435,7 @@ make_run_dirs() {
     mkdir -p "$STATE" "$EVIDENCE/build"
     for svc in app worker seed test shopwired-fake linnworks-fake; do
         mkdir -p "$EVIDENCE/logs/$svc"
-        # intentional: www-data (uid 33) writes storage/logs through this bind mount (COR-320 P12).
+        # intentional: www-data (uid 33) writes storage/logs through this bind mount.
         chmod 0777 "$EVIDENCE/logs/$svc"
     done
 }
@@ -581,7 +581,7 @@ cmd_up() {
     gap="$(boot_gap "$sha")"
     [ -z "$gap" ] || die 75 "up: HEAD cannot boot: $gap ($sha)"
     env_file="$(main_env_file)"
-    # intentional: a path nothing creates; the caller's Supabase never gets the main .env's integration keys (ADR-0020).
+    # intentional: a path nothing creates; the caller's Supabase never gets the main .env's integration keys.
     [ "$MODE" = own-postgres ] || env_file="$STATE/no-main.env"
     [ -f "$env_file" ] || env_missing=yes
     if [ "$env_missing" = no ]; then
@@ -621,7 +621,7 @@ cmd_up() {
         note "env-override ${kv%%=*}"
     done
 
-    # Build context: committed HEAD only (COR-317 D2); no bind mount of the worktree.
+    # Build context: committed HEAD only; no bind mount of the worktree.
     trap 'rm -rf "$STATE/src"' EXIT
     extract_source HEAD || die 1 "$SOURCE_ERROR"
     write_compose_env "$env_file"
@@ -973,7 +973,7 @@ cmd_test() {
     local out rc=0
     out="$(unique_file "$EVIDENCE/test" pest.log)"
     note "test vendor/bin/pest --exclude-group=repo-static --no-coverage ${flags[*]-} ${paths[*]}"
-    # Fresh keys per call (COR-320 D3); compose reads them from this process env.
+    # Fresh keys per call; compose reads them from this process env.
     VERIFY_TEST_APP_KEY="base64:$(openssl rand -base64 32)" \
         VERIFY_TEST_API_KEY_ENCRYPTION_SECRET="$(openssl rand -hex 32)" \
         dc --profile test run --rm -T --no-deps test ${flags[@]+"${flags[@]}"} "${paths[@]}" </dev/null 2>&1 | tee "$out" || rc="${PIPESTATUS[0]}"
@@ -1112,7 +1112,7 @@ stop_boot() {
     BOOT_PID=''
 }
 
-# fail_base <reason>: removes the base run and exits 75; the criterion is blocked, never failed (COR-262 D8).
+# fail_base <reason>: removes the base run and exits 75; the criterion is blocked, never failed.
 fail_base() {
     local residue
     residue="$(with_base remove_base)"
@@ -1127,7 +1127,7 @@ print_base() {
     echo "baseline.cwd=$REPO"
 }
 
-# prepare_base <sha> <head state dir>: runs under with_base. The head's recorded env file and filled or overridden keys (COR-262 D7).
+# prepare_base <sha> <head state dir>: runs under with_base. The head's recorded env file and filled or overridden keys.
 prepare_base() {
     rm -rf "$STATE"
     make_run_dirs

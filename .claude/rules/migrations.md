@@ -5,37 +5,9 @@ paths:
 
 # Migration Rules
 
-## Filename Convention
-
-- DO include the schema name: `{timestamp}_{action}_{schema}_{table}.php`
-- EXCEPTION: framework/package migrations (jobs, telescope, horizon, any vendor-published) live in `public` without schema prefixes — do not rewrite
-
-**Why**: schema resets run `DROP SCHEMA CASCADE` and clear migration records by pattern-matching `%schema_name%`. Migrations without a schema in the filename are skipped on re-run, causing missing-column errors.
-
-## Schema-Qualified Table References
-
-- DO qualify every table name with its schema inside `Schema::create` / `Schema::table` (e.g. `'shopwired.orders'`)
-- DO NOT rely on the default `public` schema
-
-## `DB::` Facade Is Allowed Here
-
-Migrations are exempt from the "no `DB::` facade" rule — they run outside `DatabaseGateway`. `DB::statement`, `DB::selectOne`, `Schema::*` are all correct inside `up()` / `down()`.
-
-## Idempotent Schema Creation
-
-- DO guard `CREATE SCHEMA` by checking `pg_namespace` first — schema migrations re-run on `make db-reset-full`
-- DO revoke permissions before `DROP SCHEMA CASCADE` in `down()`
-
-## Postgres Identifier Truncation
-
-Postgres truncates identifiers at 63 characters. If `->unique()` + `->foreign()` on long table+column combinations both truncate to the same name, the migration fails with `SQLSTATE 42710` (duplicate object) and the transaction rollback erases the evidence. Shorten names explicitly when nearing the limit.
-
-## Materialized View Recreation
-
-`DROP MATERIALIZED VIEW` destroys all dependent indexes. When a migration recreates a materialized view:
-
-- DO search prior migrations for `CREATE INDEX ... ON <schema>.<view_name>` and `CREATE UNIQUE INDEX ... ON <schema>.<view_name>` to discover every dependent index
-- DO recreate all discovered indexes after the `CREATE MATERIALIZED VIEW` statement
-- DO preserve the original index expression exactly — expression indexes (e.g. GIN on `to_tsvector(...)`) silently degrade to sequential scans if the expression drifts
-
-**Why**: unique indexes fail loudly (`REFRESH CONCURRENTLY` errors without one), but expression indexes fail silently — queries return correct results, just slower. No test or alert catches the missing index.
+- DO put the schema right after the action in the file name (`{action}_{schema}_{table}`). **Why:** schema resets clear migration records by matching `%schema_name%`, so unprefixed files are skipped on re-run and cause missing-column errors.
+- EXCEPTION: framework and package migrations (jobs, telescope, horizon, vendor-published) stay in `public` without a prefix; do not rewrite.
+- DO qualify every table in `Schema::create` / `Schema::table` with its schema (`'shopwired.orders'`).
+- DO guard `CREATE SCHEMA` with a `pg_namespace` check (migrations re-run on `make db-reset-full`), and revoke permissions before `DROP SCHEMA CASCADE` in `down()`.
+- DO shorten names explicitly near Postgres's 63-character identifier limit. **Why:** a truncated `->unique()` and `->foreign()` can collide (`SQLSTATE 42710`) and the rollback erases the evidence.
+- DO, when recreating a materialized view, find every dependent index in prior migrations (`CREATE [UNIQUE] INDEX ... ON <schema>.<view>`) and recreate each after the view, with the original expression exactly. **Why:** `DROP MATERIALIZED VIEW` destroys them, and a missing expression index (GIN on `to_tsvector(...)`) only slows queries, with no error.

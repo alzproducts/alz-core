@@ -21,9 +21,6 @@ use Tests\TestCase;
 /**
  * SyncFilterGroupsUseCase Unit Tests.
  *
- * Per TestingStrategy.md: Test orchestration decisions (early returns,
- * branching logic), not pure delegation.
- *
  * Key branches tested:
  * - Throw RuntimeException when API returns 0 filter groups
  * - Log error when save has failures

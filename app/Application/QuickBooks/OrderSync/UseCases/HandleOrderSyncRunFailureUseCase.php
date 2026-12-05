@@ -15,7 +15,7 @@ use Throwable;
 
 /**
  * Logs, then ends the job's run failed in one short update that never throws, so it can run while the worker is
- * being killed (ADR-0024).
+ * being killed.
  */
 final readonly class HandleOrderSyncRunFailureUseCase
 {

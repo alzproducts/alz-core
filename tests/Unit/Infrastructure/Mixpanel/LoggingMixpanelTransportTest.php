@@ -17,10 +17,6 @@ use Tests\TestCase;
 
 /**
  * Test suite for the LoggingMixpanelTransport decorator.
- *
- * Per TestingStrategy.md: Infrastructure layer needs minimal tests.
- * - One happy path (delegates correctly)
- * - One error path (propagates exceptions)
  */
 final class LoggingMixpanelTransportTest extends TestCase
 {

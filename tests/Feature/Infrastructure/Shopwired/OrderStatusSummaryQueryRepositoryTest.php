@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 #[CoversClass(OrderStatusSummaryQueryRepository::class)]
@@ -44,7 +45,7 @@ final class OrderStatusSummaryQueryRepositoryTest extends TestCase
     {
         $this->insertOrder(1, 73876);
 
-        self::assertEquals(new OrderStatusSummaryDTO(0, [], 0), $this->summary());
+        SameValue::assert(new OrderStatusSummaryDTO(0, [], 0), $this->summary());
     }
 
     #[Test]
@@ -57,7 +58,7 @@ final class OrderStatusSummaryQueryRepositoryTest extends TestCase
         $this->insertOrder(5, self::RECEIVED, ['is_archived' => true]);
         $this->insertOrder(6, 73876);
 
-        self::assertEquals(new OrderStatusSummaryDTO(2, [], 1), $this->summary());
+        SameValue::assert(new OrderStatusSummaryDTO(2, [], 1), $this->summary());
     }
 
     #[Test]
@@ -92,7 +93,7 @@ final class OrderStatusSummaryQueryRepositoryTest extends TestCase
         $this->insertOrder(1, self::NOT_PAID, ['reference' => 900010]);
         $this->insertOrder(2, self::PAID, ['reference' => 900010]);
 
-        self::assertEquals(new OrderStatusSummaryDTO(1, [], 0), $this->summary());
+        SameValue::assert(new OrderStatusSummaryDTO(1, [], 0), $this->summary());
     }
 
     #[Test]
@@ -101,7 +102,7 @@ final class OrderStatusSummaryQueryRepositoryTest extends TestCase
         $this->insertOrder(1, self::RECEIVED, ['reference' => 900011]);
         $this->insertOrder(2, self::RECEIVED, ['reference' => 900011, 'is_archived' => true]);
 
-        self::assertEquals(new OrderStatusSummaryDTO(0, [], 0), $this->summary());
+        SameValue::assert(new OrderStatusSummaryDTO(0, [], 0), $this->summary());
     }
 
     #[Test]

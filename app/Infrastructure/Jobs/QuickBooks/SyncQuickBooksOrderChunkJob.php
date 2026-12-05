@@ -16,7 +16,10 @@ use Carbon\CarbonImmutable;
 use Throwable;
 
 /**
- * Runs once; waits and re-attempts are fresh copies (ADR-0024).
+ * Runs once; waits and re-attempts are fresh copies. A redelivered payload must not run again: an
+ * earlier delivery may have left a document in flight for about 120 seconds that a second run would
+ * post again. Never `queue:retry` or Horizon-retry these jobs (it resets the attempt count); staff
+ * re-run the range. `release()` is rejected because each release counts as an attempt.
  */
 final class SyncQuickBooksOrderChunkJob extends AbstractJob
 {

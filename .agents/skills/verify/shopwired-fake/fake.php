@@ -8,7 +8,7 @@ use PDO;
 use PDOException;
 
 /**
- * The verify stack's ShopWired vendor fake (ADR-0020), the router script of `php -S` in the shopwired-fake service.
+ * The verify stack's ShopWired vendor fake, the router script of `php -S` in the shopwired-fake service.
  *
  * Stateless: GETs answer from the run's seeded rows, writes are acknowledged and dropped. Each request except /health
  * appends one JSON line (method, path, query, body, status; never headers) to $FAKE_LOG.

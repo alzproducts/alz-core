@@ -135,8 +135,8 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
     private function listedVersion(array $product): int
     {
         $version = self::versionOf($product['title']);
-        self::assertEquals(self::price($version), $product['price']);
-        self::assertEquals(self::price($version), self::listedVariation($product, 0)['price'], 'The variation is from another version');
+        self::assertSame(self::price($version), (float) $product['price']);
+        self::assertSame(self::price($version), (float) self::listedVariation($product, 0)['price'], 'The variation is from another version');
 
         return $version;
     }

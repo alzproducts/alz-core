@@ -10,7 +10,7 @@ use App\Infrastructure\Catalog\Product\Models\ProductModel;
 use Illuminate\Support\Facades\Log;
 
 /**
- * intentional: temporary stale-price diagnostic for product upserts, delete once COR-279 records its findings.
+ * intentional: temporary stale-price diagnostic for product upserts, delete once the stale-price investigation records its findings.
  */
 final readonly class ProductUpsertDiagnostic
 {
@@ -22,7 +22,7 @@ final readonly class ProductUpsertDiagnostic
      */
     public static function lockStored(int $externalId): ?ProductModel
     {
-        // intentional: row lock so a concurrent writer cannot commit between this read and the upsert (COR-279 P1)
+        // intentional: row lock so a concurrent writer cannot commit between this read and the upsert
         return ProductModel::query()
             ->where('external_id', $externalId)
             ->lockForUpdate()

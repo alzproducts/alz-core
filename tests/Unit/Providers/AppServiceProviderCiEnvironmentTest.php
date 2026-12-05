@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * AppServiceProviderTest hands the CI variables back as it found them (COR-358).
+ * AppServiceProviderTest hands the CI variables back as it found them.
  */
 #[CoversNothing]
 final class AppServiceProviderCiEnvironmentTest extends TestCase

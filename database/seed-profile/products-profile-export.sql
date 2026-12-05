@@ -1,4 +1,4 @@
--- COR-252 products seed profile export.
+-- Products seed profile export.
 -- One read-only SELECT returning one jsonb value: counts and structural distributions only.
 -- It returns no prices, costs, margins, titles, SKUs, GTINs, supplier or customer names.
 WITH p AS (SELECT * FROM shopwired.products),

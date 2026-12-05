@@ -21,6 +21,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 /**
@@ -63,7 +64,7 @@ final class ProductListResponseFactoryTest extends TestCase
         $result = ProductListResponseFactory::make($page, $this->request);
 
         self::assertSame($this->expectedBody([$viewA, $viewB]), $result->response->getContent());
-        self::assertEquals([
+        SameValue::assert([
             new ProductListFragmentDTO(self::PRODUCT_A, 'stock', 'fp-a', self::rendered($viewA, $this->request)),
             new ProductListFragmentDTO(self::PRODUCT_B, 'stock', 'fp-b', self::rendered($viewB, $this->request)),
         ], $result->renderedFragments);
@@ -81,7 +82,7 @@ final class ProductListResponseFactoryTest extends TestCase
         $result = ProductListResponseFactory::make($page, $this->request);
 
         self::assertSame($this->expectedBody([$viewA, $viewB]), $result->response->getContent());
-        self::assertEquals(
+        SameValue::assert(
             [new ProductListFragmentDTO(self::PRODUCT_B, 'stock', 'fp-b', self::rendered($viewB, $this->request))],
             $result->renderedFragments,
         );

@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Unit\Application\QuickBooks\OrderSync\SyncOrderFixture;
 
 /**
- * Hand-computed lines and shipping under COR-295 D16 and D8, one test per shape.
+ * Hand-computed lines and shipping, one test per shape.
  */
 #[CoversClass(DocumentDraftTransformer::class)]
 final class DocumentDraftGoldenTest extends TestCase

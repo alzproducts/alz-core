@@ -27,7 +27,6 @@ use Tests\TestCase;
 /**
  * Integration tests for SlackChatNotificationClient.
  *
- * Per TestingStrategy.md: 1-2 integration tests at the notification boundary.
  * Tests config resolution, notification dispatch, and exception translation.
  */
 #[CoversClass(SlackChatNotificationClient::class)]

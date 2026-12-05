@@ -20,7 +20,7 @@ final readonly class ProfileReader
 
     /**
      * Rows the mapper returns null for are dropped. The suppressed mass is kept, so draws fall back to synthetic
-     * values in the profile's own proportion (COR-299/D9).
+     * values in the profile's own proportion.
      *
      * @template T
      *

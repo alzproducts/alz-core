@@ -33,6 +33,7 @@ use QuickBooksOnline\API\Data\IPPPreferences;
 use QuickBooksOnline\API\Data\IPPTaxCode;
 use QuickBooksOnline\API\Data\IPPTerm;
 use stdClass;
+use Tests\Support\SameValue;
 
 #[CoversClass(QuickBooksMappingCandidateReader::class)]
 final class QuickBooksMappingCandidateReaderTest extends TestCase
@@ -66,7 +67,7 @@ final class QuickBooksMappingCandidateReaderTest extends TestCase
 
         $this->assertCount(1001, $candidates);
         $this->assertTrue($candidates[999]->active);
-        $this->assertEquals(new MappingCandidateDTO('1001', 'Code 1001', false), $candidates[1000]);
+        SameValue::assert(new MappingCandidateDTO('1001', 'Code 1001', false), $candidates[1000]);
     }
 
     #[Test]
@@ -79,7 +80,7 @@ final class QuickBooksMappingCandidateReaderTest extends TestCase
                 self::row(new IPPAccount(), ['Id' => '36', 'Name' => 'Opayo', 'FullyQualifiedName' => 'Opayo', 'AccountType' => (object) ['value' => 'Bank'], 'Active' => 'true']),
             ]);
 
-        $this->assertEquals(
+        SameValue::assert(
             [new MappingCandidateDTO('35', 'Cash:PayPal', false, 'Bank'), new MappingCandidateDTO('36', 'Opayo', true, 'Bank')],
             $this->candidates(MappingEntity::Account),
         );
@@ -128,7 +129,7 @@ final class QuickBooksMappingCandidateReaderTest extends TestCase
             ->with(Mockery::any(), "SELECT * FROM {$table} WHERE Active IN (true, false) STARTPOSITION 1 MAXRESULTS 1000", Mockery::any())
             ->andReturn([$row]);
 
-        $this->assertEquals([$expected], $this->candidates($entity));
+        SameValue::assert([$expected], $this->candidates($entity));
     }
 
     #[Test]
@@ -155,7 +156,7 @@ final class QuickBooksMappingCandidateReaderTest extends TestCase
                 ]),
             ])]);
 
-        $this->assertEquals(
+        SameValue::assert(
             [new MappingCandidateDTO('1', 'P.O. Number', true), new MappingCandidateDTO('2', '', false), new MappingCandidateDTO('3', 'Transaction ID', true)],
             $this->candidates(MappingEntity::CustomField),
         );

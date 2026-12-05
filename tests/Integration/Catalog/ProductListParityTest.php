@@ -58,7 +58,7 @@ final class ProductListParityTest extends TestCase
         $store = $this->app->make(SnapshotStore::class);
         self::assertTrue(
             $store->exists(self::REFERENCE),
-            'No tmp/cor-258/reference capture: regenerate it at the manifest SHA (see the COR-258 plan) before running list-parity.',
+            'No tmp/cor-258/reference capture: regenerate it at the manifest SHA before running list-parity.',
         );
 
         DB::statement('DELETE FROM catalog.product_list_fragments');

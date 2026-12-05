@@ -7,7 +7,7 @@ namespace Tests\Unit\Static\Support;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * The groups CI's test step excludes equal the `verify test` verb's default exclusions, `repo-static` aside (COR-284 AC7, pitfall P1).
+ * The groups CI's test step excludes equal the `verify test` verb's default exclusions, `repo-static` aside.
  */
 final class VerifyTestExclusionsCheck
 {

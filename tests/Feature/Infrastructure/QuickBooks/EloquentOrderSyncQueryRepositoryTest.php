@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 #[CoversClass(EloquentOrderSyncQueryRepository::class)]
@@ -95,7 +96,7 @@ final class EloquentOrderSyncQueryRepositoryTest extends TestCase
         $this->travelBack();
 
         \ksort($states);
-        self::assertEquals([
+        SameValue::assert([
             890000021 => new OrderSyncStateDTO(OrderSyncRowStatus::Processing, true, null, null, null, SyncReasonCode::QboValidation),
             890000022 => new OrderSyncStateDTO(OrderSyncRowStatus::Processing, false, null, null, null, SyncReasonCode::QboValidation),
             890000023 => new OrderSyncStateDTO(OrderSyncRowStatus::Pending, false, null, null, null, SyncReasonCode::QboValidation),

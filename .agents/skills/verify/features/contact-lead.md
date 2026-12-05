@@ -1,6 +1,6 @@
 # Contact and lead
 
-A storefront visitor submits the contact form; the queue worker opens a HelpScout conversation and posts a Slack notice. When the submission carries ad click ids, staff marking it a lead uploads a lead conversion to Google Ads (gclid) and Bing Ads (msclkid). The stack blanks Slack's credentials and this journey's `up` blanks the other three integrations' secrets, so stand-ins answer instead and log one `Integration stand-in swallowed a call` line per call (ADR-0015), and no real conversation, Slack post or upload is made.
+A storefront visitor submits the contact form; the queue worker opens a HelpScout conversation and posts a Slack notice. When the submission carries ad click ids, staff marking it a lead uploads a lead conversion to Google Ads (gclid) and Bing Ads (msclkid). The stack blanks Slack's credentials and this journey's `up` blanks the other three integrations' secrets, so stand-ins answer instead and log one `Integration stand-in swallowed a call` line per call, and no real conversation, Slack post or upload is made.
 
 ## Sub-features
 
@@ -45,4 +45,3 @@ Lead (on a submission made as above):
 - `reason` must be an exact `ContactReason` label (`app/Domain/ContactSubmission/Enums/ContactReason.php`); anything else is a 422.
 - Horizon completes the rows asynchronously: re-read a `pending` row before calling it a failure.
 - The stand-in lines carry ids only; a name, email, phone or message in them is a failure.
-- A run brought up without the blanking reaches the real vendors with the env file's keys.

@@ -21,7 +21,7 @@ final class ContactFormScheduleServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Releases expired leases and re-dispatches overdue pending actions (ADR-0012)
+        // Releases expired leases and re-dispatches overdue pending actions
         Schedule::job(new CleanupStaleContactActionsJob())
             ->name('cleanup-stale-contact-actions')
             ->everyFiveMinutes()
