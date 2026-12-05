@@ -25,7 +25,6 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeZone;
-use Exception;
 use Psr\Log\LoggerInterface;
 
 final readonly class CheckExpiredSalesUseCase
@@ -80,7 +79,7 @@ final readonly class CheckExpiredSalesUseCase
                     'skus' => \array_map(static fn(Sku $s): string => $s->value, $onSaleSkus),
                     'reason' => $reason->value,
                 ]);
-            } catch (Exception $e) {
+            } catch (ResourceNotFoundException|InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
                 $failed++;
 
                 $this->logger->error('Failed to auto-remove product from sale', [
