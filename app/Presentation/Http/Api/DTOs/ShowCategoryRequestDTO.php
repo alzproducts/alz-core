@@ -37,4 +37,9 @@ final class ShowCategoryRequestDTO extends Data
     {
         return CategoryInclude::values();
     }
+
+    protected function includeParameter(): ?string
+    {
+        return $this->include;
+    }
 }

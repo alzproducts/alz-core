@@ -11,6 +11,7 @@ use App\Application\Contracts\LockManagerInterface;
 use App\Application\Contracts\Shopwired\StockClientInterface;
 use App\Application\Enums\SyncCursorType;
 use App\Application\Inventory\DTOs\StockLevelDeltaDTO;
+use App\Application\Inventory\Enums\LockName;
 use App\Application\Inventory\UseCases\SyncDeltaStockToShopwiredUseCase;
 use App\Application\Results\StockUpdateResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
@@ -68,7 +69,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function it_pushes_differences_and_advances_cursor(): void
+    public function it_pushes_differences_and_advances_cursor_under_the_lock_shared_with_the_full_sync(): void
     {
         $cursor = new DateTimeImmutable('2026-03-12 10:00:00');
         $deltaDate = new DateTimeImmutable('2026-03-12 10:05:00');
@@ -104,6 +105,10 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ->with(SyncCursorType::LinnworksStockDelta, $deltaDate);
 
         $this->useCase->execute();
+
+        $this->lockManager->shouldHaveReceived('withLock')
+            ->once()
+            ->with(LockName::StockSync->value, Mockery::any(), Mockery::any());
     }
 
     #[Test]

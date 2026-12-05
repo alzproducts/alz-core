@@ -14,7 +14,7 @@ final class LeadConversionRequestDTO extends Data
 {
     public function __construct(
         #[Required, Uuid, MapInputName('id')]
-        public readonly string $id,
+        public readonly string $submissionId,
         #[Required, BooleanType, MapInputName('is_potential_quote')]
         public readonly bool $isPotentialQuote,
     ) {}

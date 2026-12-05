@@ -100,4 +100,9 @@ final class ListVariationsRequestDTO extends Data
             VariationFilterField::PopularityBucket->value => $this->popularity_bucket,
         ], static fn(mixed $v): bool => $v !== null);
     }
+
+    protected function includeParameter(): ?string
+    {
+        return $this->include;
+    }
 }

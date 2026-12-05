@@ -6,12 +6,35 @@ namespace Tests\Unit\Application\Support;
 
 use App\Application\Support\CsvParser;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(CsvParser::class)]
 final class CsvParserTest extends TestCase
 {
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function decimalCells(): iterable
+    {
+        yield 'whole number' => ['12', true];
+        yield 'decimal' => ['12.50', true];
+        yield 'zero' => ['0', true];
+        yield 'scientific notation is_numeric accepts' => ['1e3', false];
+        yield 'leading minus' => ['-1', false];
+        yield 'leading plus' => ['+1', false];
+        yield 'trailing point' => ['12.', false];
+        yield 'blank' => ['', false];
+    }
+
+    #[Test]
+    #[DataProvider('decimalCells')]
+    public function it_accepts_only_unsigned_plain_decimals(string $cell, bool $accepted): void
+    {
+        self::assertSame($accepted, CsvParser::isUnsignedPlainDecimal($cell));
+    }
+
     #[Test]
     public function it_returns_header_stripped_data_rows_with_correct_cells(): void
     {

@@ -13,7 +13,7 @@ use ValueError;
 final class SetProductFreeDeliveryCommand extends Command
 {
     protected $signature = 'shopwired:set-free-delivery
-                            {identifiers* : Product SKUs or IDs to update}
+                            {identifiers* : SKUs, or all-digit ShopWired product IDs, to update}
                             {--type=Standard : Free delivery type (Standard, Express, None)}
                             {--dry-run : Show what would be dispatched without dispatching}';
 
@@ -57,7 +57,7 @@ final class SetProductFreeDeliveryCommand extends Command
     private function buildAndExecute(DispatchProductFreeDeliveryJobsUseCase $dispatchUseCase, array $identifiers, FreeDeliveryType $type): int
     {
         $commands = \array_map(
-            static fn(string $id): SetFreeDeliveryCommand => self::parseIdentifier($id, $type),
+            static fn(string $id): SetFreeDeliveryCommand => self::commandForProductIdOrSku($id, $type),
             $identifiers,
         );
 
@@ -89,10 +89,15 @@ final class SetProductFreeDeliveryCommand extends Command
         return self::SUCCESS;
     }
 
-    private static function parseIdentifier(string $identifier, FreeDeliveryType $type): SetFreeDeliveryCommand
+    private static function commandForProductIdOrSku(string $identifier, FreeDeliveryType $type): SetFreeDeliveryCommand
     {
-        $parsedIdentifier = \ctype_digit($identifier) ? (int) $identifier : $identifier;
+        $productIdOrSku = self::isProductId($identifier) ? (int) $identifier : $identifier;
 
-        return new SetFreeDeliveryCommand($parsedIdentifier, $type);
+        return new SetFreeDeliveryCommand($productIdOrSku, $type);
+    }
+
+    private static function isProductId(string $identifier): bool
+    {
+        return \ctype_digit($identifier);
     }
 }

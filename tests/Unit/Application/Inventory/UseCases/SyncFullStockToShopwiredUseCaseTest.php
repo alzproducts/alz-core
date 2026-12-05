@@ -8,6 +8,7 @@ use App\Application\Contracts\Inventory\ProductStockRepositoryInterface;
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Contracts\LockManagerInterface;
 use App\Application\Contracts\Shopwired\StockClientInterface;
+use App\Application\Inventory\Enums\LockName;
 use App\Application\Inventory\UseCases\SyncFullStockToShopwiredUseCase;
 use App\Application\Results\StockUpdateResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
@@ -60,7 +61,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function it_pushes_differences_between_linnworks_and_local_stock(): void
+    public function it_pushes_differences_under_the_stock_sync_lock_it_shares_with_the_delta_sync(): void
     {
         $this->linnworksClient->shouldReceive('getAllStockLevels')
             ->once()
@@ -88,6 +89,10 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
             ->with($pushed);
 
         $this->useCase->execute();
+
+        $this->lockManager->shouldHaveReceived('withLock')
+            ->once()
+            ->with(LockName::StockSync->value, Mockery::any(), Mockery::any());
     }
 
     #[Test]

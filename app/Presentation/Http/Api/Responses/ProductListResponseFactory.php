@@ -71,12 +71,12 @@ final class ProductListResponseFactory
      */
     private static function paginator(ProductListPageResult $page): LengthAwarePaginator
     {
-        return (new LengthAwarePaginator(
-            items: \array_map(static fn(ProductListEntryDTO $entry): string => $entry->productId, $page->entries),
-            total: $page->total,
-            perPage: $page->perPage,
-            currentPage: $page->currentPage,
-        ))->withQueryString();
+        return QueryStringPaginatorFactory::make(
+            \array_map(static fn(ProductListEntryDTO $entry): string => $entry->productId, $page->entries),
+            $page->total,
+            $page->perPage,
+            $page->currentPage,
+        );
     }
 
     /**

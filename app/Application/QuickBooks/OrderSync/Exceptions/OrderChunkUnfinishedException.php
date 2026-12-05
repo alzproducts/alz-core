@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Application\QuickBooks\OrderSync\Exceptions;
 
 use App\Application\Exceptions\ApplicationException;
+use App\Domain\Exceptions\Contracts\ContextualExceptionInterface;
 use Throwable;
 
-final class OrderChunkUnfinishedException extends ApplicationException
+final class OrderChunkUnfinishedException extends ApplicationException implements ContextualExceptionInterface
 {
     /**
      * @param non-empty-list<int> $references

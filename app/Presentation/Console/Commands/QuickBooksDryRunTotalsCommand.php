@@ -35,7 +35,9 @@ final class QuickBooksDryRunTotalsCommand extends Command
         }
 
         try {
-            $this->print($report->execute($from, $to));
+            $result = $report->execute($from, $to);
+            $this->writeCsvToStdout($result);
+            $this->writeCountsToStderr($result);
         } catch (DomainException $e) {
             return $this->fails('Stopped: ' . \class_basename($e), 'the log, then run the command again');
         }
@@ -43,13 +45,16 @@ final class QuickBooksDryRunTotalsCommand extends Command
         return self::SUCCESS;
     }
 
-    private function print(DryRunTotalsResult $report): void
+    private function writeCsvToStdout(DryRunTotalsResult $report): void
     {
         $this->line(self::HEADER);
         foreach ($report->orders as $order) {
             $this->line(self::row($order));
         }
+    }
 
+    private function writeCountsToStderr(DryRunTotalsResult $report): void
+    {
         foreach ($report->counts() as $name => $count) {
             $this->output->getErrorStyle()->writeln("{$name}: {$count}");
         }

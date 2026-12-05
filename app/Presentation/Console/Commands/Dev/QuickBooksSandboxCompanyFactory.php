@@ -56,7 +56,7 @@ final readonly class QuickBooksSandboxCompanyFactory
      *
      * @throws DomainException
      */
-    public function turnOnPreferences(): ?string
+    public function turnOnPreferencesOrGetRefusal(): ?string
     {
         $update = $this->preferencesUpdate();
 
