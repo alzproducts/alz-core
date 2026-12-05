@@ -334,15 +334,17 @@ final readonly class DoofinderFeedProcessor implements ProductSearchFeedProcesso
      */
     private function writeNonItemNode(XMLReader $reader, mixed $handle): void
     {
-        $bytesWritten = match ($reader->nodeType) {
-            XMLReader::ELEMENT => \fwrite($handle, self::getOpeningTag($reader)),
-            XMLReader::END_ELEMENT => \fwrite($handle, "</{$reader->localName}>"),
-            XMLReader::TEXT, XMLReader::CDATA => \fwrite($handle, \htmlspecialchars($reader->value, ENT_XML1 | ENT_QUOTES, 'UTF-8')),
-            XMLReader::XML_DECLARATION => \fwrite($handle, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"),
+        $chunk = match ($reader->nodeType) {
+            XMLReader::ELEMENT => self::getOpeningTag($reader),
+            XMLReader::END_ELEMENT => "</{$reader->localName}>",
+            XMLReader::TEXT, XMLReader::CDATA => \htmlspecialchars($reader->value, ENT_XML1 | ENT_QUOTES, 'UTF-8'),
+            XMLReader::XML_DECLARATION => "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
             default => null,
         };
 
-        unset($bytesWritten);
+        if ($chunk !== null) {
+            \fwrite($handle, $chunk);
+        }
     }
 
     /**

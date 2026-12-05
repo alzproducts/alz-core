@@ -16,7 +16,7 @@ final readonly class ClickUpUserCache implements ClickUpUserCacheInterface
 {
     private const string KEY_PREFIX = 'clickup:user:';
 
-    private const int TTL_SECONDS = 604800;
+    private const int TTL_SECONDS = 7 * 24 * 60 * 60;
 
     public function __construct(
         private CacheRepository $cache,
