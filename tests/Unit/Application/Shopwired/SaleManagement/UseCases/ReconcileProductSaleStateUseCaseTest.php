@@ -277,6 +277,33 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         $this->useCase->execute($productId);
     }
 
+    #[Test]
+    public function fallback_reason_keeps_the_stored_sale_start_date(): void
+    {
+        $productId = IntId::from(51);
+        $view = self::createView(customFields: [self::stringField('sale_date_start', '2026-03-23')]);
+
+        $this->productRepo->shouldReceive('hasSaleStateDrift')->once()->andReturnTrue();
+        $this->productRepo->shouldReceive('findDetailedProductView')->once()->andReturn($view);
+        $this->specification->shouldReceive('evaluate')->once()->andReturn(new ProductSaleStateResult(
+            productId: $productId,
+            shouldBeOnSale: true,
+            needsAddToSale: true,
+            needsRemoveFromSale: false,
+        ));
+        $this->saleSettingsRepo->shouldReceive('findByProduct')->once()->andReturnNull();
+        $this->saleSettingsRepo->shouldReceive('save')
+            ->once()
+            ->with(
+                Mockery::any(),
+                Mockery::on(static fn(SaleSettings $s): bool => $s->saleReason === 'Reconciliation'
+                    && $s->saleStartDate?->format('Y-m-d') === '2026-03-23'),
+            );
+        $this->dispatcher->shouldReceive('dispatchAddToSale')->once();
+
+        $this->useCase->execute($productId);
+    }
+
     /**
      * @param list<AbstractCustomFieldValue> $customFields
      */

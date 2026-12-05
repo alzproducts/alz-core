@@ -84,7 +84,6 @@ final readonly class ReconcileProductSaleStateUseCase
 
     private static function buildSaleSettingsFromView(ProductView $view): SaleSettings
     {
-        return SaleSettings::fromTypedCustomFields($view->customFields)
-            ?? new SaleSettings(saleReason: 'Reconciliation');
+        return SaleSettings::fromTypedCustomFieldsOrReason($view->customFields, 'Reconciliation');
     }
 }
