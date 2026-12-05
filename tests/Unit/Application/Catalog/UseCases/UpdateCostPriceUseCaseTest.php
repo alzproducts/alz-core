@@ -288,6 +288,11 @@ final class UpdateCostPriceUseCaseTest extends TestCase
             ->with(Mockery::on(static fn(Guid $id): bool => $id->value === $stockId1))
             ->once();
 
+        $this->changeLogRepository
+            ->shouldReceive('record')
+            ->once()
+            ->with(Mockery::on(static fn(array $changes): bool => \count($changes) === 1 && $changes[0]->sku->value === 'SKU-001'));
+
         $result = $this->useCase->execute('AcmeCo', $commands);
 
         self::assertSame(1, $result->total);
