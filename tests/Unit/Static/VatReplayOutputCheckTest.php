@@ -19,10 +19,29 @@ final class VatReplayOutputCheckTest extends TestCase
 
     private const string VALID = 'tests/Fixtures/vat-replay/valid.json';
 
+    private const string FIXTURE_FILTER = 'database/reports/vat-replay-fixture-expected.jq';
+
+    private const string FIXTURE_RUN = 'tests/Fixtures/vat-replay/fixture-run.json';
+
     #[Test]
     public function the_valid_fixture_passes(): void
     {
         $this->assertSame(0, self::check(self::valid()));
+    }
+
+    #[Test]
+    public function a_run_of_vat_replay_fixture_sql_passes_both_checks(): void
+    {
+        $run = self::load(self::FIXTURE_RUN);
+
+        $this->assertSame(0, self::check($run));
+        $this->assertSame(0, self::check($run, self::FIXTURE_FILTER));
+    }
+
+    #[Test]
+    public function a_well_shaped_output_with_other_values_fails_the_fixture_check(): void
+    {
+        $this->assertSame(1, self::check(self::valid(), self::FIXTURE_FILTER));
     }
 
     /**
@@ -65,10 +84,10 @@ final class VatReplayOutputCheckTest extends TestCase
     /**
      * @param array<string, mixed> $output
      */
-    private static function check(array $output): ?int
+    private static function check(array $output, string $filter = self::FILTER): ?int
     {
         $json = \json_encode($output, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION | \JSON_FORCE_OBJECT);
-        $process = new Process(['jq', '-e', '-f', self::FILTER], \dirname(__DIR__, 3), null, $json);
+        $process = new Process(['jq', '-e', '-f', $filter], \dirname(__DIR__, 3), null, $json);
         $process->run();
 
         return $process->getExitCode();
@@ -79,7 +98,15 @@ final class VatReplayOutputCheckTest extends TestCase
      */
     private static function valid(): array
     {
-        $contents = \file_get_contents(\dirname(__DIR__, 3) . '/' . self::VALID);
+        return self::load(self::VALID);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function load(string $relativePath): array
+    {
+        $contents = \file_get_contents(\dirname(__DIR__, 3) . '/' . $relativePath);
         self::assertIsString($contents);
 
         /** @var array<string, mixed> */

@@ -11,6 +11,10 @@ use Illuminate\Database\Query\Builder;
 
 final class ProductListScope
 {
+    public const string TITLE_SEARCH_VECTOR = "to_tsvector('english', title)";
+
+    private const string SEARCH_QUERY = "websearch_to_tsquery('english', ?)";
+
     public static function apply(Builder $q, ProductListQueryParams $query): void
     {
         foreach ($query->filters as $field => $value) {
@@ -32,7 +36,7 @@ final class ProductListScope
             ProductFilterField::Sku => $q->where('sku', $value),
             ProductFilterField::HasFreeDelivery => $q->where('has_free_delivery', $value),
             ProductFilterField::Search => $q->whereRaw(
-                "to_tsvector('english', title) @@ websearch_to_tsquery('english', ?)",
+                self::TITLE_SEARCH_VECTOR . ' @@ ' . self::SEARCH_QUERY,
                 [$value],
             ),
         };
@@ -44,7 +48,7 @@ final class ProductListScope
             $q->orderBy(ProductSortFieldMapper::toColumn($query->sortField), $query->sortDirection->value)->orderBy('id');
         } elseif ($searchTerm !== null) {
             $q->orderByRaw(
-                "ts_rank(to_tsvector('english', title), websearch_to_tsquery('english', ?)) DESC",
+                'ts_rank(' . self::TITLE_SEARCH_VECTOR . ', ' . self::SEARCH_QUERY . ') DESC',
                 [$searchTerm],
             )->orderBy('title')->orderBy('id');
         } else {
