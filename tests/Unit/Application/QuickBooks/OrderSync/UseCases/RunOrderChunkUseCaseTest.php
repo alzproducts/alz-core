@@ -38,6 +38,7 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncDispatcher;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncRunRepository;
+use Tests\Support\SameValue;
 use Throwable;
 
 #[CoversClass(RunOrderChunkUseCase::class)]
@@ -87,7 +88,7 @@ final class RunOrderChunkUseCaseTest extends TestCase
         $this->runChunk($run);
 
         self::assertSame([], $this->dispatcher->chunks);
-        self::assertEquals([
+        SameValue::assert([
             ['markStarted', self::RUN_ID],
             ['endJob', self::RUN_ID, new OrderSyncRunCountsDTO(0, 0, 4, 0, 0), false],
         ], $this->runs->calls);
@@ -111,8 +112,8 @@ final class RunOrderChunkUseCaseTest extends TestCase
 
         $this->runChunk(self::chunkRun($attempt));
 
-        self::assertEquals([self::chunkRun($attempt + 1, [2, 4])], $this->dispatcher->chunks);
-        self::assertEquals([
+        SameValue::assert([self::chunkRun($attempt + 1, [2, 4])], $this->dispatcher->chunks);
+        SameValue::assert([
             ['markStarted', self::RUN_ID],
             ['endJob', self::RUN_ID, new OrderSyncRunCountsDTO(0, 0, 1, 0, 1), false],
         ], $this->runs->calls, 'The re-attempted references count at the attempt that ends them.');
@@ -151,7 +152,7 @@ final class RunOrderChunkUseCaseTest extends TestCase
             self::assertSame(['references' => [2]], $e->context());
         }
         self::assertSame([], $this->dispatcher->chunks);
-        self::assertEquals([
+        SameValue::assert([
             ['markStarted', self::RUN_ID],
             ['addCounts', self::RUN_ID, new OrderSyncRunCountsDTO(0, 0, 2, 0, 2), true],
         ], $this->runs->calls, 'The finished outcomes and the unfinished reference count before the throw; the failure handler ends the job.');
@@ -177,8 +178,8 @@ final class RunOrderChunkUseCaseTest extends TestCase
 
             $this->runChunk(self::chunkRun($attempt));
 
-            self::assertEquals([self::chunkRun($attempt + 1)], $this->dispatcher->chunks);
-            self::assertEquals([
+            SameValue::assert([self::chunkRun($attempt + 1)], $this->dispatcher->chunks);
+            SameValue::assert([
                 ['markStarted', self::RUN_ID],
                 ['endJob', self::RUN_ID, OrderSyncRunCountsDTO::zero(), false],
             ], $this->runs->calls);
@@ -199,7 +200,7 @@ final class RunOrderChunkUseCaseTest extends TestCase
             self::assertSame($failure, $e->getPrevious());
         }
         self::assertSame([], $this->dispatcher->chunks);
-        self::assertEquals([
+        SameValue::assert([
             ['markStarted', self::RUN_ID],
             ['addCounts', self::RUN_ID, new OrderSyncRunCountsDTO(0, 0, 0, 0, 2), true],
         ], $this->runs->calls);

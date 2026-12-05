@@ -18,7 +18,6 @@ use PHPUnit\Framework\TestCase;
  *
  * Note: SKU is nullable to support legacy products without SKUs.
  * Active purchasable variants should have SKUs for inventory tracking.
- * See docs/known-issues.md "Product Variations with Missing SKUs".
  */
 #[CoversClass(ProductVariation::class)]
 final class ProductVariationTest extends TestCase

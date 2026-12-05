@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in `.claude/settings.local.json`. Orientation, to be checked against the code: [`docs/architecture-overview.md`](docs/architecture-overview.md).
+Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in `.claude/settings.local.json`.
 
 ## Production
 
 - Production operations (commands, shells, deploys, variables, data) are human-only, except reads the Read allowlist (`database/agent-read/grants.sql`) permits; Railway CLI and MCP are denied.
 - Production logs are in Grafana: `{app="alz-core",env="production"}`, labels `service` and `level` (`debug`, `info`, `warn`, `error`). Application log records only, `info` and above by default, sensitive context keys redacted. Boot, Swoole and crash output stays in Railway: ask the user for it.
-- Prod database reads the Read allowlist permits: run `bin/agent-db -c '<SQL>'` yourself, naming columns (`SELECT *` is denied; [guide](docs/guides/agent-production-reads.md)).
+- Prod database reads the Read allowlist permits: run `bin/agent-db -c '<SQL>'` yourself, naming columns (`SELECT *` is denied; `bin/agent-db help`).
 - Every other prod database query: hand over paste-ready SQL for the Supabase dashboard SQL editor, never a `psql` or connection-string command, unless the user agrees another route for that query.
 - Every value in a local `.env`, the trunk checkout's included, is non-production: copying it into any worktree, test or verify run is safe. A blank vendor secret switches that integration off ([ADR-0015](docs/adr/0015-blank-credentials-switch-integrations-off.md)).
 
@@ -16,7 +16,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 - A worktree runs its own compose Postgres (`make db-up`, or `make serve`), or with `make pair WITH=<alz-admin worktree>` that worktree's own Supabase stack. Serve, run queued jobs and call the API (`bin/stack curl`, which sends `X-Local-Bypass`) through the worktree's `bin/stack` (`bin/stack help`).
 - Prove an alz-core HTTP API runtime criterion with the verify skill ([`.agents/skills/verify/SKILL.md`](.agents/skills/verify/SKILL.md)), never `bin/stack`, `make test` or the developer's Supabase. Dev-stack and tooling criteria run on `bin/stack`, `repo-static` and `docker` group tests through their `make` targets, and QuickBooks connect or alz-admin UI journeys on the paired `bin/stack`.
 - In a worktree, every host DB route (Pest, the pre-push hook, `make migrate`, seeds, raw `php artisan`) uses the worktree's own or paired database or refuses (raw `php artisan` reaches no database; the rest name `make db-up`). The `supabase-*` targets need `make pair`.
-- Fresh worktree: `make install` first, never `composer install` or an `APP_ENV` override by hand ([local setup](docs/guides/local-setup.md)).
+- Fresh worktree: `make install` first, never `composer install` or an `APP_ENV` override by hand.
 - Start a needed service without asking: `make db-up`, `make redis`, `make supabase-start` (including the `make db-reset-full` it runs on a stopped stack). A manual `make db-reset-full` (wipes local data, reseeds via `dev:seed-fake`; in a worktree, only its own or paired database) still needs the user's go-ahead until COR-377, as do `make supabase-reset` and seeds.
 - Auth rejections log to `storage/logs/security-*.log`, not `laravel.log`. Only the stack app and the product-list bench write `octane.log`.
 

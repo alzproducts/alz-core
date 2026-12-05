@@ -41,7 +41,8 @@ Usage: bin/stack <command>
   db-env                 print the stack's Postgres as host connection keys (DB_HOST, DB_PORT, ...) for bin/worktree-db
   db-reset               recreate the stack's Postgres empty under the same password; recreates a running app and worker
   recreate               recreate the app and worker when the stack has them (after a paired make db-reset-full)
-Env: ALZ_STACK_PORT=<n> pins the app to 127.0.0.1:<n> on the host (default: a free port)
+Env: ALZ_STACK_PORT=<n> pins the app to 127.0.0.1:<n> on the host (default: a free port); a QuickBooks connect needs
+     8000, its fixed OAuth callback (QUICKBOOKS_REDIRECT_URI)
      ALZ_STACK_ADMIN_WAIT=<seconds> how long up --admin waits for the admin dev server to listen (default 120)
 EOF
     exit 64

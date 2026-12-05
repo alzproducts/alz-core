@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\SameValue;
 
 #[CoversClass(Deadline::class)]
 final class DeadlineTest extends TestCase
@@ -19,7 +20,7 @@ final class DeadlineTest extends TestCase
     {
         $now = new DateTimeImmutable('2026-11-21 10:00:00.250000');
 
-        $this->assertEquals(new DateTimeImmutable('2026-11-21 10:00:30.250000'), Deadline::after($now, 30)->at);
+        SameValue::assert(new DateTimeImmutable('2026-11-21 10:00:30.250000'), Deadline::after($now, 30)->at);
     }
 
     #[Test]
@@ -52,7 +53,7 @@ final class DeadlineTest extends TestCase
     {
         $at = new DateTimeImmutable('2026-11-21 10:00:30.250000');
 
-        $this->assertEquals(new DateTimeImmutable('2026-11-21 09:58:00.250000'), Deadline::before($at, 150)->at);
+        SameValue::assert(new DateTimeImmutable('2026-11-21 09:58:00.250000'), Deadline::before($at, 150)->at);
     }
 
     #[Test]

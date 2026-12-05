@@ -3,7 +3,16 @@
 -- It returns no names, emails, addresses, countries, order references, external IDs, prices, costs or margins.
 -- Cohort: winning orders of orders_deduplicated with at least one line, none of whose same-reference orders has a refund.
 -- Each excluded order counts under its first matching reason; null_original_shipping applies to zap_as_built only.
--- Run command: docs/reports/money-vat-flow-review.md, "Running the VAT replay". psql must pass -v sql_sha256=<sha256 of this file>.
+-- A human runs it against prod with a read-only service (credentials from PGSERVICE or ~/.pgpass), then checks the output:
+--   mkdir -p examples/vat-replay
+--   PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=120s' PGSERVICE=<prod read-only service> \
+--     psql -X -v ON_ERROR_STOP=1 -v sql_sha256="$(shasum -a 256 database/reports/vat-replay.sql | cut -c1-64)" \
+--     -At -f database/reports/vat-replay.sql > examples/vat-replay/vat-replay.json
+--   jq -e -f database/reports/vat-replay-output-check.jq examples/vat-replay/vat-replay.json
+-- Or paste it into the Supabase SQL editor for prod, with :'sql_sha256' replaced by this file's sha256 literal, and save the
+-- single result cell. The editor copies it CSV-escaped; unwrap it before the jq check:
+--   jq -R 'ltrimstr("\"") | rtrimstr("\"") | gsub("\"\""; "\"") | fromjson' examples/vat-replay/vat-replay.json \
+--     > examples/vat-replay/vat-replay.unwrapped.json && mv examples/vat-replay/vat-replay.unwrapped.json examples/vat-replay/vat-replay.json
 WITH src_orders AS (
     SELECT d.external_id AS order_key,
         d.tax_value,

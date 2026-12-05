@@ -356,7 +356,7 @@ final class ReviewsIoClientTest extends TestCase
         $this->expectException(InvalidApiRequestException::class);
         $this->expectExceptionMessage('API request validation failed');
 
-        // @phpstan-ignore argument.type
+        // @phpstan-ignore argument.type (non-string SKU exercises the 'string' validation rule)
         $this->client->getProductRatingBatch([123]); // Integer instead of string
     }
 
@@ -368,7 +368,7 @@ final class ReviewsIoClientTest extends TestCase
         $this->expectException(InvalidApiRequestException::class);
         $this->expectExceptionMessage('API request validation failed');
 
-        // @phpstan-ignore argument.type
+        // @phpstan-ignore argument.type (null SKU exercises the 'required' validation rule)
         $this->client->getProductRatingBatch([null]); // Null SKU in array
     }
 

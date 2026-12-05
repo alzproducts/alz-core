@@ -15,6 +15,13 @@ parameters:
                 - app/Domain/*
                 - app/Application/*
 
+        # A discarded Faker generator reseeds the global mt_rand state, breaking seeded runs. tests/ is not analysed:
+        # FakerFactoryCreateTest covers it.
+        -
+            method: 'Faker\Factory::create()'
+            message: 'take a seeded Faker from the container: make(Generator::class, [''locale'' => ...]); canonical OrderSliceGenerator'
+            errorIdentifier: 'alz.noFakerFactoryCreate'
+
     disallowedFunctionCalls:
         # Rule #41: No config() helper in Domain/Application layers
         # Config values should be injected via constructor, not pulled from global helper.

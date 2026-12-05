@@ -26,6 +26,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 #[CoversClass(EloquentOrderSyncRepository::class)]
@@ -123,7 +124,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
         $before = self::row();
 
         self::assertNull($this->repository->claim(self::REALM, self::REFERENCE, self::EXTERNAL_ID, new OrderSyncClaimRulesDTO($forceRetry, false, false)));
-        self::assertEquals($before, self::row());
+        SameValue::assert($before, self::row());
     }
 
     /**
@@ -146,7 +147,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
         $before = self::row();
 
         self::assertNull($this->repository->claim(self::REALM, self::REFERENCE, self::EXTERNAL_ID, new OrderSyncClaimRulesDTO(true, true, false)));
-        self::assertEquals($before, self::row());
+        SameValue::assert($before, self::row());
     }
 
     /**
@@ -198,7 +199,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
         $before = self::row();
 
         self::assertNull($this->repository->claim(self::REALM, self::REFERENCE, self::EXTERNAL_ID, new OrderSyncClaimRulesDTO(false, false, $retryItemMissing)));
-        self::assertEquals($before, self::row());
+        SameValue::assert($before, self::row());
     }
 
     #[Test]
@@ -246,7 +247,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
         self::assertSame($row->id, $claim->orderSyncId);
         self::assertSame($row->claim_token, $claim->claimToken);
         self::assertTrue(self::leaseMinutesLeft() > 14.0);
-        self::assertEquals(new DateTimeImmutable($row->lease_expires_at)->format('U'), $claim->leaseExpiresAt->format('U'));
+        self::assertSame(new DateTimeImmutable($row->lease_expires_at)->format('U'), $claim->leaseExpiresAt->format('U'));
         self::assertSame(SyncReasonCode::OutcomeUnknown, $claim->storedCode);
         self::assertSame([5, 5], [$claim->attempts, $row->attempts]);
         self::assertSame(['outcome_unknown', 'Timed out'], [$row->last_error_code, $row->last_error_message]);
@@ -310,7 +311,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
 
         self::assertFalse($this->repository->release($before->id, $token));
 
-        self::assertEquals($before, self::row());
+        SameValue::assert($before, self::row());
         self::assertSame([], self::errors());
     }
 
@@ -387,7 +388,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
         }
 
         self::assertNotNull($thrown);
-        self::assertEquals($before, self::row());
+        SameValue::assert($before, self::row());
         self::assertSame([], self::errors());
         self::assertNull($thrown->getPrevious());
         self::assertStringNotContainsString('Timed out', $thrown->reason . $thrown->getMessage());
@@ -406,7 +407,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
         self::assertFalse($this->repository->release($first->orderSyncId, $first->claimToken));
         self::assertSame([], self::errors());
 
-        self::assertEquals($before, self::row());
+        SameValue::assert($before, self::row());
         self::assertSame($second->claimToken, self::row()->claim_token);
     }
 

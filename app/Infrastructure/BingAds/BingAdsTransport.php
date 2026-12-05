@@ -232,17 +232,16 @@ final class BingAdsTransport
      */
     private function buildCampaignPerformanceReportRequest(DateRange $range): SoapVar
     {
-        // SDK properties are untyped but PHPDoc claims enum types - all assignments below are valid at runtime
         $report = new CampaignPerformanceReportRequest();
-        $report->Format = ReportFormat::Csv; // @phpstan-ignore assign.propertyType
+        $report->Format = ReportFormat::Csv; // @phpstan-ignore assign.propertyType (SDK properties are untyped but PHPDoc claims other types; valid at runtime)
         $report->ReportName = 'Campaign Performance Report';
         $report->ReturnOnlyCompleteData = true;
-        $report->Aggregation = ReportAggregation::Daily; // @phpstan-ignore assign.propertyType
+        $report->Aggregation = ReportAggregation::Daily; // @phpstan-ignore assign.propertyType (SDK properties are untyped but PHPDoc claims other types; valid at runtime)
 
         // Scope to configured account
         $report->Scope = new AccountThroughCampaignReportScope();
         $report->Scope->AccountIds = [(int) $this->config->accountId];
-        $report->Scope->Campaigns = null; // @phpstan-ignore assign.propertyType
+        $report->Scope->Campaigns = null; // @phpstan-ignore assign.propertyType (SDK PHPDoc type differs from the untyped property; valid at runtime)
 
         // Custom date range
         $report->Time = new ReportTime();
@@ -250,7 +249,7 @@ final class BingAdsTransport
         $report->Time->CustomDateRangeEnd = $this->createReportDate($range->to);
 
         // Columns for CampaignMetrics
-        $report->Columns = self::REPORT_COLUMNS; // @phpstan-ignore assign.propertyType
+        $report->Columns = self::REPORT_COLUMNS; // @phpstan-ignore assign.propertyType (SDK PHPDoc type differs from the untyped property; valid at runtime)
 
         // Wrap in SoapVar for SOAP inheritance serialization
         return new SoapVar(
@@ -348,9 +347,9 @@ final class BingAdsTransport
      *
      * @phpstan-ignore-next-line shipmonk.nonNormalizedType (specific exceptions documented for caller clarity)
      * @throws ConnectionException When connection fails
-     * @phpstan-ignore-next-line shipmonk.nonNormalizedType
+     * @phpstan-ignore-next-line shipmonk.nonNormalizedType (specific exceptions documented for caller clarity)
      * @throws RequestException When HTTP response indicates error (4xx/5xx)
-     * @phpstan-ignore-next-line shipmonk.nonNormalizedType
+     * @phpstan-ignore-next-line shipmonk.nonNormalizedType (specific exceptions documented for caller clarity)
      * @throws RuntimeException When PendingRequest fails internally
      * @throws Exception When HTTP client encounters unexpected error
      */
@@ -471,11 +470,9 @@ final class BingAdsTransport
         $oauthTokens = new OAuthTokens()
             ->withAccessToken($session->accessToken);
 
-        // SDK PHPDoc says @param string, but property is typed OAuthTokens and
-        // ServiceClient accesses ->AccessToken on it. PHPDoc is wrong.
         /** @noinspection PhpParamsInspection */
         $authentication = new OAuthDesktopMobileAuthCodeGrant()
-            ->withOAuthTokens($oauthTokens); // @phpstan-ignore argument.type
+            ->withOAuthTokens($oauthTokens); // @phpstan-ignore argument.type (SDK PHPDoc says @param string, but the property is typed OAuthTokens and ServiceClient reads ->AccessToken from it)
 
         return new AuthorizationData()
             ->withAuthentication($authentication)

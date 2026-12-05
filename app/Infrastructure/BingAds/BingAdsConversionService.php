@@ -115,6 +115,8 @@ final readonly class BingAdsConversionService
     }
 
     /**
+     * Bing matches the goal name to its OfflineConversionGoal case-sensitively and silently drops a mismatch.
+     *
      * @throws UnsupportedConversionTypeException When Bing does not support the given ConversionType
      */
     private function resolveGoalName(ConversionType $type): string

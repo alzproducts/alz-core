@@ -73,7 +73,8 @@ interface CustomerClientInterface
      *
      * Searches across BOTH trade and non-trade customers (no trade filter applied).
      * Returns null if no customer found with that email.
-     * Assumes email uniqueness (returns first match).
+     * ShopWired allows one email on several accounts (e.g. trade and non-trade); this returns whichever match
+     * ShopWired lists first; use getCustomerById() when the exact account matters.
      *
      * @throws InvalidApiRequestException When request parameters are invalid (400)
      * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)

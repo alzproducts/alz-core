@@ -143,8 +143,8 @@ final class EloquentProductRepositoryUpsertDiagnosticTest extends TestCase
 
         $row = DB::table('shopwired.products')->where('external_id', self::PRODUCT_ID)->first(['price', 'sale_price']);
         self::assertNotNull($row);
-        self::assertEquals(45.5, $row->price);
-        self::assertEquals(39.99, $row->sale_price);
+        self::assertSame(45.5, (float) $row->price);
+        self::assertSame(39.99, (float) $row->sale_price);
     }
 
     /**

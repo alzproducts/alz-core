@@ -9,6 +9,7 @@ use DateInterval;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 use Webmozart\Assert\InvalidArgumentException;
 
@@ -90,8 +91,8 @@ final class DateRangeTest extends TestCase
         $chunks = $range->chunk(7);
 
         $this->assertCount(1, $chunks);
-        $this->assertEquals($range->from, $chunks[0]->from);
-        $this->assertEquals($range->to, $chunks[0]->to);
+        $this->assertSame($range->from, $chunks[0]->from);
+        $this->assertSame($range->to, $chunks[0]->to);
     }
 
     #[Test]
@@ -102,8 +103,8 @@ final class DateRangeTest extends TestCase
         $chunks = $range->chunk(7);
 
         $this->assertCount(1, $chunks);
-        $this->assertEquals($range->from, $chunks[0]->from);
-        $this->assertEquals($range->to, $chunks[0]->to);
+        $this->assertSame($range->from, $chunks[0]->from);
+        $this->assertSame($range->to, $chunks[0]->to);
     }
 
     #[Test]
@@ -221,7 +222,7 @@ final class DateRangeTest extends TestCase
         $oneDay = new DateInterval('P1D');
 
         for ($i = 0; $i < \count($chunks) - 1; $i++) {
-            $this->assertEquals(
+            SameValue::assert(
                 $chunks[$i]->to->add($oneDay),
                 $chunks[$i + 1]->from,
                 "Gap or overlap between chunk {$i} and " . ($i + 1),
@@ -229,7 +230,7 @@ final class DateRangeTest extends TestCase
         }
 
         // First and last match the original range
-        $this->assertEquals($range->from, $chunks[0]->from);
-        $this->assertEquals($range->to, $chunks[\count($chunks) - 1]->to);
+        $this->assertSame($range->from, $chunks[0]->from);
+        $this->assertSame($range->to, $chunks[\count($chunks) - 1]->to);
     }
 }

@@ -537,7 +537,7 @@ final class ResilientCacheTest extends TestCase
 
         $result = $this->resilientCache->remember('data-key', 60, static fn() => $data);
 
-        $this->assertEquals($data, $result);
+        $this->assertSame($data, $result);
     }
 
     #[Test]

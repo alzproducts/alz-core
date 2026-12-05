@@ -19,8 +19,8 @@ use PHPStan\Rules\RuleErrorBuilder;
  * assertEquals() uses loose comparison (==), allowing type juggling.
  * assertSame() uses strict comparison (===).
  *
- * Note: tests/ is excluded from PHPStan analysis. This rule catches
- * any assertEquals() usage in production code (e.g. Assert::assertEquals()).
+ * Note: tests/ is excluded from PHPStan analysis; NoAssertEqualsTest
+ * (tests/Unit/Static) enforces the ban there.
  *
  * @implements Rule<StaticCall>
  */

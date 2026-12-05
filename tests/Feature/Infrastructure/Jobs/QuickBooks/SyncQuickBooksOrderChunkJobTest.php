@@ -42,6 +42,7 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\Feature\Concerns\RunsQueuedJobs;
 use Tests\Fixtures\QuickBooks\FakeSlotRedis;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 use Tests\Unit\Infrastructure\QuickBooks\RecordingLogger;
 use Throwable;
@@ -95,7 +96,7 @@ final class SyncQuickBooksOrderChunkJobTest extends TestCase
         self::assertFalse($job->hasFailed());
         self::assertCount(1, $this->synced);
         [$chunk, $deadline] = $this->synced[0];
-        self::assertEquals(self::chunkRun()->chunk, $chunk);
+        SameValue::assert(self::chunkRun()->chunk, $chunk);
         self::assertSame(OrderSyncTrigger::Range, $chunk->trigger);
         self::assertSame(self::RUN_ID, $chunk->runId);
         self::assertSame('2026-11-24T12:10:00+00:00', $deadline->at->format(\DATE_ATOM));
@@ -137,7 +138,7 @@ final class SyncQuickBooksOrderChunkJobTest extends TestCase
         self::assertFalse($job->isReleased());
         self::assertSame([], $this->synced);
         $copy = $this->onlyCopy();
-        self::assertEquals(self::chunkRun(attempt: $attempt), $copy->run);
+        SameValue::assert(self::chunkRun(attempt: $attempt), $copy->run);
         self::assertSame('low', $copy->queue);
         self::assertIsInt($copy->delay);
         self::assertGreaterThanOrEqual(20, $copy->delay);
@@ -172,7 +173,7 @@ final class SyncQuickBooksOrderChunkJobTest extends TestCase
             self::assertInstanceOf(SyncQuickBooksOrderChunkJob::class, $job);
         }
 
-        self::assertEquals(self::chunkRun(), $job->run);
+        SameValue::assert(self::chunkRun(), $job->run);
         self::assertSame([], $this->synced);
         self::assertSame([], $this->failureLog->records);
     }
@@ -199,7 +200,7 @@ final class SyncQuickBooksOrderChunkJobTest extends TestCase
         self::assertFalse($this->work(self::job())->hasFailed());
 
         $copy = $this->onlyCopy();
-        self::assertEquals(self::chunkRun(attempt: 2, references: [2, 4]), $copy->run);
+        SameValue::assert(self::chunkRun(attempt: 2, references: [2, 4]), $copy->run);
         self::assertSame(600, $copy->delay);
     }
 
@@ -212,7 +213,7 @@ final class SyncQuickBooksOrderChunkJobTest extends TestCase
 
         self::assertSame([], $this->synced);
         $copy = $this->onlyCopy();
-        self::assertEquals(self::chunkRun(attempt: 2), $copy->run);
+        SameValue::assert(self::chunkRun(attempt: 2), $copy->run);
         self::assertSame(600, $copy->delay);
     }
 

@@ -27,7 +27,7 @@ DB_RUN := bin/worktree-db
 # intentional: a failed worktree check exits 75 rather than falling through to the main checkout's shared-Supabase branch.
 IN_WORKTREE = { in_worktree="$$($(DB_RUN) --is-worktree)" || exit 75; [ "$$in_worktree" = 1 ]; }
 # intentional: a recipe-line check, not $(error), so a worktree skips it; a worktree never reads ALZ_ADMIN (bin/supabase-pair).
-REQUIRE_ALZ_ADMIN = [ -n "$(ALZ_ADMIN)" ] || { echo "ALZ_ADMIN not set. Add to ~/.zshrc: export ALZ_ADMIN=/path/to/alz-admin" >&2; exit 1; }
+REQUIRE_ALZ_ADMIN = [ -n "$(ALZ_ADMIN)" ] || { echo "ALZ_ADMIN not set: point it at a local alz-admin checkout, which owns the shared Supabase (a worktree needs none). Add to ~/.zshrc: export ALZ_ADMIN=/path/to/alz-admin" >&2; exit 1; }
 PAIR := bin/supabase-pair
 GIT_HOOKS_TEST := tests/Unit/Static/GitHooksInstalledTest.php
 # intentional: the empty-suite flag is added only when TEST_ARGS is set (the offline dev image's `--exclude-group=repo-static`), so a missing guard file still fails a plain `make lint`.

@@ -8,13 +8,10 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 
 - Mutation testing (Pest Mutate) exists to catch the weak assertions AI-generated tests tend to carry, such as a lone `assertNotNull($result)`. Assert the actual value.
 - Run `make mutate-domain` and `make mutate-app` after writing tests, and fix escaped mutants until the target's minimum score passes. `make help` lists the mutation and coverage targets.
-- EqualIdentical mutants: use `assertSame()`, not `assertEquals()`.
 - After writing tests for a feature, run `make test-coverage` before opening a PR.
 
 ## Coverage
 
-- Test runtime business logic, error paths, transformations and API interactions; exclude boot-time validation, framework boilerplate and deployment config.
-- Data containers with no logic (events, simple Results, delegating UseCases) are excluded; anything with validation, branching or transformation is tested.
 - Add an exclusion to the layer config (`phpunit-domain.xml` or `phpunit-app.xml`), to `phpunit.xml` and to `codecov.yml`; use `@codeCoverageIgnore` in source only for one-offs.
 
 ## ShouldBeUnique jobs

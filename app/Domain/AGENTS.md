@@ -11,7 +11,6 @@
 
 - `webmozart/assert` is for programming errors and internal contract violations.
 - Exceptions are for business rule violations and runtime conditions.
-- Domain throws rather than catches; it catches only PHP built-in exceptions (`\InvalidArgumentException`, `\DateMalformedStringException`) to rethrow them as domain exceptions.
 
 ## Native Domain Types
 

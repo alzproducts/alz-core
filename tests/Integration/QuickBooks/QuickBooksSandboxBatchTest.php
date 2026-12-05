@@ -45,6 +45,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use QuickBooksOnline\API\Data\IPPInvoice;
 use QuickBooksOnline\API\Data\IPPSalesReceipt;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 /**
@@ -226,7 +227,7 @@ final class QuickBooksSandboxBatchTest extends TestCase
             ->findDocuments($this->accessToken, \array_map(\mb_strtolower(...), $numbers), self::deadline())->documents;
 
         self::report('document lookup probe', $found);
-        self::assertEquals([
+        SameValue::assert([
             new ExistingDocumentDTO($numbers[0], (string) $outcomes[0]->qboId, DocType::Invoice),
             new ExistingDocumentDTO($numbers[1], (string) $outcomes[1]->qboId, DocType::SalesReceipt),
         ], $found);

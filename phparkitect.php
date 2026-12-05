@@ -5,8 +5,10 @@ declare(strict_types=1);
 use Arkitect\ClassSet;
 use Arkitect\CLI\Config;
 use Arkitect\Expression\ForClasses\HaveNameMatching;
+use Arkitect\Expression\ForClasses\IsFinal;
 use Arkitect\Expression\ForClasses\MatchOneOfTheseNames;
 use Arkitect\Expression\ForClasses\NotDependsOnTheseNamespaces;
+use Arkitect\Expression\ForClasses\NotExtend;
 use Arkitect\Expression\ForClasses\NotHaveDependencyOutsideNamespace;
 use Arkitect\Expression\ForClasses\NotHaveNameMatching;
 use Arkitect\Expression\ForClasses\NotResideInTheseNamespaces;
@@ -725,6 +727,40 @@ return static function (Config $config): void {
                        'Illuminate\Support\Facades',
                    ]))
                    ->because('the products list builder may read only the fingerprinted list_inputs row and shared inputs.');
+
+    // RULE: No Laravel FormRequest in Presentation
+    //
+    // WHY: Request validation uses Spatie Data classes, not FormRequests.
+    //
+    $rules[] = Rule::allClasses()
+                   ->that(new ResideInOneOfTheseNamespaces($presentation))
+                   ->should(new NotExtend('Illuminate\Foundation\Http\FormRequest'))
+                   ->because('Presentation validates requests with Spatie Data classes, not Laravel FormRequests.');
+
+    // RULE: Infrastructure Requests, Responses, Eloquent repositories and Eloquent view models are final
+    //
+    $rules[] = Rule::allClasses()
+                   ->that(new ResideInOneOfTheseNamespaces('App\Infrastructure\*\Requests'))
+                   ->should(new IsFinal())
+                   ->because('Infrastructure request DTOs are closed to inheritance.');
+
+    $rules[] = Rule::allClasses()
+                   ->that(new ResideInOneOfTheseNamespaces('App\Infrastructure\*\Responses', 'App\Infrastructure\*\Responses\*'))
+                   ->andThat(new NotHaveNameMatching('*Interface'))
+                   ->should(new IsFinal())
+                   ->because('Infrastructure response DTOs are closed to inheritance.');
+
+    $rules[] = Rule::allClasses()
+                   ->that(new ResideInOneOfTheseNamespaces($infrastructure))
+                   ->andThat(new HaveNameMatching('Eloquent*Repository'))
+                   ->should(new IsFinal())
+                   ->because('Eloquent repositories are closed to inheritance.');
+
+    $rules[] = Rule::allClasses()
+                   ->that(new ResideInOneOfTheseNamespaces($infrastructure))
+                   ->andThat(new HaveNameMatching('*ViewModel'))
+                   ->should(new IsFinal())
+                   ->because('Eloquent view models are closed to inheritance.');
 
     $config->add($classSet, ...$rules);
     /*

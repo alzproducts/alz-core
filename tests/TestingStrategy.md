@@ -35,10 +35,6 @@ Coverage and mutation gates are set in the `Makefile` and `codecov.yml`; this fi
 - Skip every-controller-method tests, delegating middleware and console commands that only dispatch jobs.
 - No mutation testing.
 
-## Excluded from coverage
-
-Service providers, exception classes, simple DTOs, git hooks and config files carry no testable logic.
-
 ## Should I write a test?
 
 1. Domain logic: thorough unit tests with edge cases.
@@ -49,7 +45,7 @@ Service providers, exception classes, simple DTOs, git hooks and config files ca
 
 ## Test-first
 
-Under TDD (`/tdd-php`) every layer is written test-first, and the layer sets the depth: Domain and Application get many cycles; Infrastructure and Presentation get one or two (happy path and error path at the boundary, or route, auth gate and response shape). Light means fewer cycles, not skipping the test.
+Under TDD every layer is written test-first, and the layer sets the depth: Domain and Application get many cycles; Infrastructure and Presentation get one or two (happy path and error path at the boundary, or route, auth gate and response shape). Light means fewer cycles, not skipping the test.
 
 ## Revisit when
 

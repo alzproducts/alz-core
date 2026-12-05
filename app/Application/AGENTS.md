@@ -1,9 +1,5 @@
 # Application Layer
 
-- `Services/` holds caching decorators and stateful business logic; a UseCase stays thin and orchestrates Services.
-- Put interfaces in `Application/Contracts/{Integration}/` when an integration has two or more; a single one stays flat in `Application/Contracts/`.
-- Log business events only (workflow milestones, coordination), never technical details.
-
 ## Exception Handling
 
 Default is not to catch: Infrastructure has already logged the technical detail and Presentation decides the response, so a catch only duplicates logging. Catch only to:

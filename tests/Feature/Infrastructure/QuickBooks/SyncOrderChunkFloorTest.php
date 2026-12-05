@@ -200,7 +200,7 @@ final class SyncOrderChunkFloorTest extends TestCase
         }
 
         self::assertSame(0, $this->ownSyncs()->where('reference', self::REFERENCE)->count());
-        self::assertEquals($rows, $this->syncTables());
+        self::assertSame($rows, $this->syncTables());
         self::assertSame([], $this->posting->calls);
     }
 
