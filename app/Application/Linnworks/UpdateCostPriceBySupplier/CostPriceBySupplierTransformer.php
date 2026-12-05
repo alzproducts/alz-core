@@ -179,7 +179,7 @@ final readonly class CostPriceBySupplierTransformer
         $changes = [];
         foreach (self::lastCommandPerSku($commands, $failedSkus) as $sku => $command) {
             $stat = $linnworksWrite->previousStatBySku[$sku] ?? null;
-            if ($stat === null || $stat->purchasePrice->toNet() === $command->costPrice->toNet()) {
+            if ($stat === null || $stat->purchasePrice->roundedNetEquals($command->costPrice)) {
                 continue;
             }
             $changes[] = new CostPriceChangeCommand(

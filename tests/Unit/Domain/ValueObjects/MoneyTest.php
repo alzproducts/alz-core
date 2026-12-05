@@ -243,6 +243,17 @@ final class MoneyTest extends TestCase
     }
 
     #[Test]
+    public function rounded_net_equals_ignores_differences_below_a_penny(): void
+    {
+        $source = Money::exclusive(10.0049, precision: null);
+        $rounded = Money::exclusive(10.00);
+
+        self::assertFalse($source->amountEquals($rounded));
+        self::assertTrue($source->roundedNetEquals($rounded));
+        self::assertFalse($source->roundedNetEquals(Money::exclusive(10.01)));
+    }
+
+    #[Test]
     public function is_zero_returns_true_for_zero_amount(): void
     {
         $money = Money::inclusive(0.0);
