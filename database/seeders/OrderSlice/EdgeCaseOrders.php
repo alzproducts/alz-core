@@ -130,8 +130,8 @@ final class EdgeCaseOrders
     private static function refunded(int $slot): EdgeCaseOrder
     {
         $lines = [LineSpec::standard(FixtureSku::Sku008->value, 24.00)];
-        $baseline = OrderTotals::baseline($lines, 4.99);
-        $first = \round($baseline / 2, 2);
+        $unrefundedTotal = OrderTotals::unrefundedTotal($lines, 4.99);
+        $first = \round($unrefundedTotal / 2, 2);
 
         return self::edge(
             EdgeCase::Refunded,
@@ -139,7 +139,7 @@ final class EdgeCaseOrders
             $slot,
             status: OrderStatusType::Refunded,
             lines: $lines,
-            refunds: [$first, \round($baseline - $first, 3)],
+            refunds: [$first, \round($unrefundedTotal - $first, 3)],
         );
     }
 }

@@ -62,7 +62,7 @@ final readonly class BulkOrderBuilder
         $hasVatRelief = $this->chance($profile->vatReliefShare);
         $lines = $this->lines($profile, $hasVatRelief);
         $shipping = $this->random->pick(self::SHIPPING_NET);
-        [$status, $refunds] = $this->status($profile, OrderTotals::baseline($lines, $shipping));
+        [$status, $refunds] = $this->status($profile, OrderTotals::unrefundedTotal($lines, $shipping));
 
         return new OrderSpec(
             externalId: SeedIds::ORDER_BASE + $slot * 2,
@@ -95,8 +95,7 @@ final readonly class BulkOrderBuilder
      */
     private function lines(OrderProfile $profile, bool $hasVatRelief): array
     {
-        $remainingShare = 1.0 - $profile->vatReliefShare;
-        $zeroRated = $hasVatRelief || ($remainingShare > 0.0 && $this->chance(($profile->zeroRatedShare - $profile->vatReliefShare) / $remainingShare));
+        $zeroRated = $hasVatRelief || $this->drawsZeroRatedWithoutVatRelief($profile);
         $count = $this->draw($profile->linesPerOrder) ?? 1;
         $lines = [];
 
@@ -107,16 +106,24 @@ final readonly class BulkOrderBuilder
         return $lines;
     }
 
+    private function drawsZeroRatedWithoutVatRelief(OrderProfile $profile): bool
+    {
+        $withoutVatReliefShare = 1.0 - $profile->vatReliefShare;
+
+        return $withoutVatReliefShare > 0.0
+            && $this->chance(($profile->zeroRatedShare - $profile->vatReliefShare) / $withoutVatReliefShare);
+    }
+
     private function line(OrderProfile $profile, bool $zeroRated): LineSpec
     {
-        $tuple = $this->tuple($profile, $zeroRated);
+        $price = $this->linePrice($profile, $zeroRated);
         $quantity = $this->draw($profile->quantities) ?? $this->random->int(1, 3);
         $sku = $this->random->pick(FixtureSku::values());
 
-        return new LineSpec($sku, $tuple->price, $tuple->priceVat, $tuple->vatRate, $quantity);
+        return LineSpec::priced($sku, $price, $quantity);
     }
 
-    private function tuple(OrderProfile $profile, bool $zeroRated): LineSpec
+    private function linePrice(OrderProfile $profile, bool $zeroRated): LinePrice
     {
         for ($attempt = 0; $attempt < self::MAX_TUPLE_REDRAWS; $attempt++) {
             $tuple = $this->draw($profile->priceTuples);
@@ -125,29 +132,29 @@ final readonly class BulkOrderBuilder
                 break;
             }
 
-            if (($tuple->vatRate === 0) === $zeroRated) {
+            if ($tuple->isZeroRated() === $zeroRated) {
                 return $tuple;
             }
         }
 
         $price = $this->random->money(100, 6_000);
 
-        return $zeroRated ? LineSpec::zeroRated('', $price) : LineSpec::standard('', $price);
+        return $zeroRated ? LinePrice::zeroRated($price) : LinePrice::standard($price);
     }
 
     /**
      * @return array{OrderStatusType, list<float>}
      */
-    private function status(OrderProfile $profile, float $baseline): array
+    private function status(OrderProfile $profile, float $unrefundedTotal): array
     {
         $refundDraw = $this->fraction();
 
         if ($refundDraw < $profile->refundedShare) {
-            return [OrderStatusType::Refunded, [$baseline]];
+            return [OrderStatusType::Refunded, [$unrefundedTotal]];
         }
 
         if ($refundDraw < $profile->refundedShare + $profile->partRefundedShare) {
-            $refund = \round($baseline * $this->random->int(10, 90) / 100, 2);
+            $refund = \round($unrefundedTotal * $this->random->int(10, 90) / 100, 2);
 
             return [OrderStatusType::PartRefunded, [\max(0.01, $refund)]];
         }

@@ -14,7 +14,7 @@ final readonly class OrderProfile
      * @param Weighted<PaymentMethod> $paymentMethods
      * @param Weighted<int> $linesPerOrder
      * @param Weighted<int> $quantities
-     * @param Weighted<LineSpec> $priceTuples
+     * @param Weighted<LinePrice> $priceTuples
      * @param Weighted<string> $countries
      */
     public function __construct(
@@ -124,7 +124,7 @@ final readonly class OrderProfile
     /**
      * @param array<mixed> $row
      */
-    private static function priceTuple(array $row): ?LineSpec
+    private static function priceTuple(array $row): ?LinePrice
     {
         $price = ProfileReader::number($row['price'] ?? null);
         $priceVat = ProfileReader::number($row['price_vat'] ?? null);
@@ -134,7 +134,7 @@ final readonly class OrderProfile
             return null;
         }
 
-        return new LineSpec('', $price, $priceVat, (int) $vatRate);
+        return new LinePrice($price, $priceVat, (int) $vatRate);
     }
 
     /**
