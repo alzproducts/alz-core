@@ -80,7 +80,7 @@ final readonly class UpdateProductSellingPricesUseCase
             return PriceUpdateResult::fromPhases($total, $preFlight, null);
         }
 
-        $saleSubmissionContext = $this->saleStatePersistence->persistSaleState(
+        $saleSubmissionContext = $this->saleStatePersistence->persistSaleStateBeforePriceWrite(
             $productId,
             $saleSettings,
             $product,

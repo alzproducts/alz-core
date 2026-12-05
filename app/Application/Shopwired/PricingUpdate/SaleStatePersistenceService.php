@@ -31,7 +31,7 @@ final readonly class SaleStatePersistenceService
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function persistSaleState(
+    public function persistSaleStateBeforePriceWrite(
         IntId $productId,
         ?SaleSettings $saleSettings,
         Product $product,
