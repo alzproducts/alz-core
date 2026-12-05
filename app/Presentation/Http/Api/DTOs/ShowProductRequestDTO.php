@@ -43,4 +43,9 @@ final class ShowProductRequestDTO extends Data
             ),
         ));
     }
+
+    protected function includeParameter(): ?string
+    {
+        return $this->include;
+    }
 }

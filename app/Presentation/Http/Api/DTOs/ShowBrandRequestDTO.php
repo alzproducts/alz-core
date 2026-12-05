@@ -37,4 +37,9 @@ final class ShowBrandRequestDTO extends Data
     {
         return BrandInclude::values();
     }
+
+    protected function includeParameter(): ?string
+    {
+        return $this->include;
+    }
 }

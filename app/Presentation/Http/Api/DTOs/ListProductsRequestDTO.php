@@ -113,4 +113,9 @@ final class ListProductsRequestDTO extends Data
             ProductFilterField::Search->value => $trimmedSearch !== '' ? $trimmedSearch : null,
         ], static fn(mixed $v): bool => $v !== null);
     }
+
+    protected function includeParameter(): ?string
+    {
+        return $this->include;
+    }
 }
