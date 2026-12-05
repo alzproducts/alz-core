@@ -14,7 +14,7 @@ use Tests\Unit\Static\Support\CiPhpExtensionsCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
 /**
- * Every CI setup-php step loads bcmath, so PHPArkitect sees `BcMath\Number` as a built-in in every job (COR-295 AC6).
+ * Every CI setup-php step loads bcmath, so PHPArkitect sees `BcMath\Number` as a built-in in every job.
  */
 #[CoversNothing]
 #[Group('repo-static')]

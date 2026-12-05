@@ -5,7 +5,7 @@
 # Realtime objects), a hosted branch per run, and a NOLOGIN `postgres` role (hides the mismatch).
 # A passing local migrate proves little, since Laravel never re-runs a recorded migration; CI's fresh migrate is the gate.
 # Callers pass versions.env's lines, BASELINE_DB_PASSWORD and BASELINE_DIR; see database/AGENTS.md.
-# intentional: no .env interpolation and no fixed host ports (COR-255 P13).
+# intentional: no .env interpolation and no fixed host ports.
 services:
     pgsql:
         image: 'supabase/postgres:${SUPABASE_POSTGRES_VERSION:?}'

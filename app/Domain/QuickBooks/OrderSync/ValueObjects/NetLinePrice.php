@@ -9,7 +9,7 @@ use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 use Webmozart\Assert\Assert;
 
 /**
- * A tax-excluded line price under COR-295 D16: a 7dp net unit price and its 2dp amount.
+ * A tax-excluded line price: a 7dp net unit price and its 2dp amount.
  */
 final readonly class NetLinePrice
 {

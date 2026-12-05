@@ -38,7 +38,7 @@ final class WarmExecutables
 
     /**
      * intentional: fails closed. Every test executes what this store holds, so a directory another user owns or could
-     * write is refused rather than trusted (COR-406/D7).
+     * write is refused rather than trusted.
      */
     private static function store(string $dir): string
     {

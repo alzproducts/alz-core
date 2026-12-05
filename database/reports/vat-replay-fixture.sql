@@ -1,4 +1,4 @@
--- COR-295: runs vat-replay.sql against hand-computed fixture orders inside one rolled-back transaction. Local database only.
+-- Runs vat-replay.sql against hand-computed fixture orders inside one rolled-back transaction. Local database only.
 -- psql -X -v ON_ERROR_STOP=1 -At -f database/reports/vat-replay-fixture.sql | jq -e -f database/reports/vat-replay-output-check.jq
 --
 -- Expected output (hand computation, per order external_id):

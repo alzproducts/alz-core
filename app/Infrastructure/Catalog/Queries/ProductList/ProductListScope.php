@@ -19,7 +19,7 @@ use Illuminate\Database\Query\Builder;
  * search sorts by rank, then title; `ProductSortField` has no relevance case, since it means nothing
  * without a search term.
  *
- * The id tiebreak keeps paging stable when rows tie on the sort value (COR-244).
+ * The id tiebreak keeps paging stable when rows tie on the sort value.
  */
 final class ProductListScope
 {

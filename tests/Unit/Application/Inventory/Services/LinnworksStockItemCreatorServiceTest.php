@@ -29,7 +29,7 @@ use Tests\TestCase;
 /**
  * Tests for LinnworksStockItemCreatorService.
  *
- * Per TestingStrategy.md: Tests atomic transaction logic including
+ * Tests atomic transaction logic including
  * lock acquisition, item creation, and rollback on failure.
  */
 #[CoversClass(LinnworksStockItemCreatorService::class)]

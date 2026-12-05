@@ -11,7 +11,7 @@ use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
- * `phpunit.xml` excludes `list-parity` by default and `--group=list-parity` opts in (COR-284 AC1, AC2). Asserts Pest's selection
+ * `phpunit.xml` excludes `list-parity` by default and `--group=list-parity` opts in. Asserts Pest's selection
  * with `--list-tests`; the parity test body needs a capture that a fresh worktree lacks. Spawns Pest, so it stays out of the verify sidecar.
  */
 #[CoversNothing]

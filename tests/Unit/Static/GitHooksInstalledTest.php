@@ -16,7 +16,7 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\GitHooksInstalledCheck;
 
 /**
- * The pre-commit and pre-push hooks are switched on in this checkout. Fix: `make install` (COR-336).
+ * The pre-commit and pre-push hooks are switched on in this checkout. Fix: `make install`.
  */
 #[CoversNothing]
 #[Group('repo-static')]

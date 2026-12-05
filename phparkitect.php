@@ -708,7 +708,7 @@ return static function (Config $config): void {
     //
     // WHY: A stored list fragment stays valid while the fingerprint of the `list_inputs` row
     // matches. Any input the assembler fetches itself escapes that fingerprint and serves a
-    // stale fragment (COR-258 D6).
+    // stale fragment.
     //
     $rules[] = Rule::allClasses()
                    ->that(new ResideInOneOfTheseNamespaces('App\Infrastructure\Catalog\Queries\ProductList'))

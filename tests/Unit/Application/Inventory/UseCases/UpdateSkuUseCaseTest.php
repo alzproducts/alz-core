@@ -27,9 +27,6 @@ use Tests\TestCase;
 
 /**
  * Tests for UpdateSkuUseCase branching logic.
- *
- * Per TestingStrategy.md: Test orchestration decisions (when X, do Y),
- * business workflow branches, and error handling paths.
  */
 #[CoversClass(UpdateSkuUseCase::class)]
 final class UpdateSkuUseCaseTest extends TestCase

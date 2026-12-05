@@ -35,9 +35,6 @@ use Tests\TestCase;
 
 /**
  * Tests for UpdateProductSellingPricesUseCase orchestration logic.
- *
- * Per TestingStrategy.md: Test workflow branches (pre-flight filtering,
- * API classification, event dispatch conditions), not internal data transformation.
  */
 #[CoversClass(UpdateProductSellingPricesUseCase::class)]
 final class UpdateProductSellingPricesUseCaseTest extends TestCase

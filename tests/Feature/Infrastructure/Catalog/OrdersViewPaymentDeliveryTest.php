@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Schema test for migration 2026_12_03_400000: `payment_type` and `absorbed_delivery_estimate` on `catalog.orders_view` (COR-424).
+ * Schema test for migration 2026_12_03_400000: `payment_type` and `absorbed_delivery_estimate` on `catalog.orders_view`.
  */
 #[CoversNothing]
 final class OrdersViewPaymentDeliveryTest extends TestCase

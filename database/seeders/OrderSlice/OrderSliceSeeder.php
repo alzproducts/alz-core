@@ -23,8 +23,8 @@ use LogicException;
 use RuntimeException;
 
 /**
- * Writes the orders slice under the products slice's rules: same guard, `fresh`, `dry_run` and refuse-when-populated
- * (COR-299/D5). A profile is read only from the `profile` path `dev:seed-fake --profile` sets (COR-299/D12).
+ * Writes the orders slice under the products slice's rules: same guard, `fresh`, `dry_run` and refuse-when-populated.
+ * A profile is read only from the `profile` path `dev:seed-fake --profile` sets.
  */
 final class OrderSliceSeeder extends Seeder
 {

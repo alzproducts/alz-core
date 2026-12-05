@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 /**
  * Prints Intuit's consent URL; approving it in a browser stores the QBO connection through the callback.
  *
- * ⚠️ PRODUCTION ONLY — run by a human in production (COR-292). Locally it connects the sandbox company.
+ * ⚠️ PRODUCTION ONLY — run by a human in production. Locally it connects the sandbox company.
  */
 final class QuickBooksConnectCommand extends Command
 {

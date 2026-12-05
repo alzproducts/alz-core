@@ -12,7 +12,7 @@ enum DocType: string
     case SalesReceipt = 'sales_receipt';
 
     /**
-     * The Zap's path split. intentional: Credit takes the invoice path although the Zap posts nothing for it (COR-321).
+     * The Zap's path split. intentional: Credit takes the invoice path although the Zap posts nothing for it.
      */
     public static function forPaymentMethod(RawPaymentMethod $method): self
     {

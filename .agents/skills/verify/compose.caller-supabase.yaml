@@ -62,7 +62,7 @@ services:
             DB_HOST: host.docker.internal
             DB_PORT: '${VERIFY_DB_PORT:?}'
 
-    # intentional: !override drops auth-migrate, realtime-migrate and personas; the caller's Supabase owns its users (COR-340 D5).
+    # intentional: !override drops auth-migrate, realtime-migrate and personas; the caller's Supabase owns its users.
     seed:
         network_mode: 'service:relay'
         depends_on: !override

@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * The edge-case list covers every row of COR-299's edge-case table with that row's expected outcome (AC2, AC3).
+ * The edge-case list covers every order-slice edge case with its expected outcome.
  */
 #[CoversNothing]
 final class OrderSliceEdgeCasesTest extends TestCase

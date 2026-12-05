@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 /**
- * Covers SubmitQuoteConversionUseCase::execute() under the adapter seam (COR-207).
+ * Covers SubmitQuoteConversionUseCase::execute() under the adapter seam.
  * Only Google supports quote conversions; Bing does not:
  * - 404 when the submission row is missing
  * - 422 when the submission has neither gclid nor msclkid

@@ -23,7 +23,7 @@ enum PaymentKey: string
             RawPaymentMethod::OpayoDirect,
             RawPaymentMethod::OpayoForm => self::CardOpayo,
             RawPaymentMethod::ShopWiredPayments => self::ShopWiredPayments,
-            // intentional: Sagepay gets no key, so its receipts post empty refs (Zap parity; fix is COR-321 point 12).
+            // intentional: Sagepay gets no key, so its receipts post empty refs (Zap parity).
             RawPaymentMethod::SagepayDirect,
             RawPaymentMethod::SagepayForm,
             RawPaymentMethod::SagepayHosted,

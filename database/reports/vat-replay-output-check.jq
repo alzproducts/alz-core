@@ -1,4 +1,4 @@
-# COR-295: gate on the VAT replay output before anyone reads it (exit 0 only for the expected shape).
+# Gate on the VAT replay output before anyone reads it (exit 0 only for the expected shape).
 # Usage: jq -e -f database/reports/vat-replay-output-check.jq examples/vat-replay/vat-replay.json
 def count: type == "number" and . >= 0 and . == floor;
 def exactly($want): type == "object" and (keys == ($want | sort));

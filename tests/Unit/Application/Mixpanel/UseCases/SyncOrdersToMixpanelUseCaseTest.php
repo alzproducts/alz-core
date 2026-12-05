@@ -30,9 +30,6 @@ use Tests\TestCase;
 
 /**
  * Minimal tests for UseCase branching logic.
- *
- * Per TestingStrategy.md: UseCases get minimal tests for branches,
- * not comprehensive mocking. No mutation testing required.
  */
 #[CoversClass(SyncOrdersToMixpanelUseCase::class)]
 final class SyncOrdersToMixpanelUseCaseTest extends TestCase

@@ -69,7 +69,7 @@ help: ## Show this help message
 	@echo "Mode: $(MODE)"
 
 # Installation & Setup
-# intentional: plain composer/php, never $(COMPOSER)/$(EXEC), so install stays native whatever the execution mode (COR-269).
+# intentional: plain composer/php, never $(COMPOSER)/$(EXEC), so install stays native whatever the execution mode.
 install: ## Set up a fresh clone or git worktree natively (.env, deps, git hooks, key; main checkout: Supabase, Redis, migrate)
 	@$(IN_WORKTREE) || $(REQUIRE_ALZ_ADMIN)
 	@bin/install-env
@@ -317,7 +317,7 @@ migrate: ## Run database migrations
 # migrate:reset, or db:wipe directly - they destroy Supabase auth tables.
 # Use this target instead for safe, coordinated resets.
 
-# intentional: never calls supabase-start, which calls this target on a stopped stack (COR-253 Pitfall 2).
+# intentional: never calls supabase-start, which calls this target on a stopped stack.
 # intentional: a worktree recreates only its own compose Postgres, never db:wipe, which leaves the shopwired schemas (database/AGENTS.md).
 db-reset-full: ## Full reset of this checkout's database (auth + Laravel migrations + synthetic seed; worktree: its own or paired one); supabase-start also runs it on a stopped stack
 	@echo "$(YELLOW)=== FULL DATABASE RESET ===$(NC)"

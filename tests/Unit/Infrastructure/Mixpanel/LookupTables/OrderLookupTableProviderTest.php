@@ -21,7 +21,6 @@ use Tests\TestCase;
  * Unit tests for OrderLookupTableProvider.
  *
  * Tests row transformation logic and bug period handling.
- * Per TestingStrategy.md: mock dependencies, test business logic.
  */
 #[CoversClass(OrderLookupTableProvider::class)]
 final class OrderLookupTableProviderTest extends TestCase

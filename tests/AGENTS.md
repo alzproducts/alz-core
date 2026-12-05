@@ -1,6 +1,6 @@
 # Testing Guide
 
-Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer policy and the "should I write a test?" framework.
+Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer policy.
 
 `make test-integration` needs this checkout's database seeded by `make db-reset-full` (which runs `dev:seed-fake`); in an unpaired worktree, run `make db-up` first.
 

@@ -10,7 +10,6 @@ The product list stays fast while the catalogue is being written to: a mixed str
 ## How to get to it (user POV)
 
 - The dashboard's products screen calls `GET /api/products`, mostly as `per_page=1000&page=1&include=stock`, with paging, filter, sort and search variants.
-- Behind it run product webhooks, the stock mirror, supplier sync, cost-price updates, category webhooks, the daily sync's variation replace and the popularity snapshot.
 
 ## Driving it with verify
 

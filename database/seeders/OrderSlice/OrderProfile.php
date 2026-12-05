@@ -98,7 +98,7 @@ final readonly class OrderProfile
     }
 
     /**
-     * A null or unrecognised grouped method is dropped: every seeded order needs a raw method (COR-299/D2).
+     * A null or unrecognised grouped method is dropped: every seeded order needs a raw method.
      *
      * @param array<mixed> $row
      */

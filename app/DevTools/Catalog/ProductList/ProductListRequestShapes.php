@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\DevTools\Catalog\ProductList;
 
 /**
- * Fixed request shapes and samples the snapshot and the bench share, chosen to return rows on the COR-252 seed.
+ * Fixed request shapes and samples the snapshot and the bench share, chosen to return rows on the dev:seed-fake seed.
  */
 final class ProductListRequestShapes
 {

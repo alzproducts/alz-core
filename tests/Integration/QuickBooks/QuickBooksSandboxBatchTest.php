@@ -360,7 +360,7 @@ final class QuickBooksSandboxBatchTest extends TestCase
 
         $missing = \array_keys(\array_filter($refs, static fn(?string $id): bool => $id === null));
         if ($missing !== []) {
-            self::fail('STOP: the sandbox realm lacks ' . \implode(', ', $missing) . '; COR-304 setup creates them');
+            self::fail('STOP: the sandbox realm lacks ' . \implode(', ', $missing) . '; create them in the sandbox company first');
         }
 
         $sku = Sku::fromString(self::text($item->Name ?? null) ?? '');

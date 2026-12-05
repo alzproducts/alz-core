@@ -17,7 +17,7 @@ use Illuminate\Console\Command;
 /**
  * Revokes the QBO grant at Intuit and deletes the stored connection.
  *
- * ⚠️ PRODUCTION ONLY — run by a human in production (COR-292). Locally it disconnects the sandbox company.
+ * ⚠️ PRODUCTION ONLY — run by a human in production. Locally it disconnects the sandbox company.
  */
 final class QuickBooksDisconnectCommand extends Command
 {

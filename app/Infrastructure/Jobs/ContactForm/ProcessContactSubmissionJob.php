@@ -71,7 +71,7 @@ final class ProcessContactSubmissionJob extends AbstractJob implements ShouldBeU
     {
         return [
             ...parent::middleware(),
-            // intentional: outside the breaker, so the breaker still counts transients carrying retryAfter (COR-235)
+            // intentional: outside the breaker, so the breaker still counts transients carrying retryAfter
             new HandleApiExceptions(),
             ServiceCircuitBreaker::helpscout(),
         ];

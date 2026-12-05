@@ -45,4 +45,3 @@ Lead (on a submission made as above):
 - `reason` must be an exact `ContactReason` label (`app/Domain/ContactSubmission/Enums/ContactReason.php`); anything else is a 422.
 - Horizon completes the rows asynchronously: re-read a `pending` row before calling it a failure.
 - The stand-in lines carry ids only; a name, email, phone or message in them is a failure.
-- A run brought up without the blanking reaches the real vendors with the env file's keys.

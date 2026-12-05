@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# COR-297: writes the paste-ready SQL editor copy of orders-profile-export.sql, with the committed file's sha256 written in.
+# Writes the paste-ready SQL editor copy of orders-profile-export.sql, with the committed file's sha256 written in.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

@@ -159,7 +159,6 @@ cut_lines phpunit.xml '^\s*<!-- (Domain Events are data carriers|SOAP transport|
 subst phpunit.xml 's/<!-- Layer-based test suites \(Clean Architecture\) -->/<!-- Layer-based test suites -->/'
 cut_lines phpunit-app.xml '^\s*<!-- (Pure delegation UseCases|Simple result value objects)'
 cut_lines phpunit-domain.xml '^\s*<!-- Domain Events are data carriers'
-subst codecov.yml 's{# Strategy aligned with tests/TestingStrategy\.md:\n(?:# - [^\n]*\n){3}}{# Strategy aligned with tests/TestingStrategy.md\n}'
 cut_lines codecov.yml '^  # (Domain Events are data carriers|Pure delegation UseCases|Simple result value objects)'
 cut_lines .env.example '^# Used for: product feeds, image optimization, exports$'
 subst config/database.php 's/ \(Octane safety\)//'
@@ -261,22 +260,6 @@ cut_lines app/Domain/ValueObjects/PaginatedList.php '\(Deptrac boundary\)'
 subst app/Presentation/Http/Api/Resources/CustomFieldValueResource.php \
     's{stringification\)\n \* so the Domain layer stays framework-agnostic\.}{stringification).}'
 
-for f in \
-    tests/Unit/Application/Mixpanel/UseCases/SyncOrdersToMixpanelUseCaseTest.php \
-    tests/Unit/Application/Inventory/UseCases/UpdateSkuUseCaseTest.php \
-    tests/Unit/Application/Inventory/UseCases/SyncFullStockToShopwiredUseCaseTest.php \
-    tests/Unit/Application/Inventory/UseCases/SyncDeltaStockToShopwiredUseCaseTest.php \
-    tests/Unit/Application/Inventory/UseCases/GenerateVariantSkusUseCaseTest.php \
-    tests/Unit/Application/Shopwired/UseCases/SyncFilterGroupsUseCaseTest.php \
-    tests/Unit/Application/Shopwired/PricingUpdate/UseCases/UpdateProductSellingPricesUseCaseTest.php \
-    tests/Unit/Infrastructure/Mixpanel/LoggingMixpanelTransportTest.php
-do
-    subst "$f" 's{ \*\n \* Per TestingStrategy\.md:[^\n]*\n(?: \* [^\n]+\n)*}{}'
-done
-cut_lines tests/Unit/Infrastructure/Mixpanel/LookupTables/OrderLookupTableProviderTest.php 'Per TestingStrategy\.md: mock dependencies'
-cut_lines tests/Unit/Application/Inventory/Services/StockItemParamsBuilderServiceTest.php 'Per TestingStrategy\.md: Application Service'
-subst tests/Unit/Application/Inventory/Services/LinnworksStockItemCreatorServiceTest.php 's/Per TestingStrategy\.md: //'
-subst tests/Unit/Application/Inventory/Services/GenerateStockItemFromVariationServiceTest.php 's/Per TestingStrategy\.md: //'
 subst tests/Unit/Application/Feeds/ProcessProductSearchFeedUseCaseTest.php 's/ \(Application layer doesn.t catch\)//g'
 subst tests/Feature/Presentation/Console/VerifyApiConnectivityCommandTest.php 's/ \(that.s Infrastructure layer concern\)//'
 

@@ -41,9 +41,6 @@ use Tests\TestCase;
 
 /**
  * Tests for GenerateVariantSkusUseCase branching logic.
- *
- * Per TestingStrategy.md: Test orchestration decisions (early returns,
- * filtering, validation), not internal data transformation.
  */
 #[CoversClass(GenerateVariantSkusUseCase::class)]
 final class GenerateVariantSkusUseCaseTest extends TestCase

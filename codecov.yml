@@ -1,10 +1,5 @@
 # Codecov configuration
 # https://docs.codecov.com/docs/codecov-yaml
-#
-# Strategy aligned with tests/TestingStrategy.md:
-# - Domain: 90%+ coverage, strict mutation testing
-# - Application: 70%+ coverage, mutation testing for services
-# - Infrastructure/Presentation: No coverage targets (integration/smoke tests only)
 
 coverage:
   status:
@@ -21,14 +16,13 @@ coverage:
     patch: off  # Disable patch coverage - too volatile for small changes
 
 # Ignore paths that should never trigger coverage failures
-# Aligned with tests/TestingStrategy.md exclusions
 ignore:
   - "app/DevTools/**"
   - "app/Providers/**"
   - "**/*Exception.php"
   - "**/*Factory.php"
   - "**/Contracts/**"  # Interfaces have no implementation to test
-  # Domain Events are data carriers with no logic (TestingStrategy.md)
+  # Domain Events are data carriers with no logic
   - "**/*Event.php"
   # Pure delegation UseCases (no branching logic worth testing)
   - "app/Application/Shopwired/UseCases/SyncAllCustomersUseCase.php"

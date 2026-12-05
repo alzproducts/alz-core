@@ -1264,7 +1264,7 @@ final class ProductControllerTest extends TestCase
 
     /*
     |--------------------------------------------------------------------------
-    | Regression: COR-87 — missing Accept header must still return JSON
+    | Regression: missing Accept header must still return JSON
     |--------------------------------------------------------------------------
     */
 
@@ -1285,7 +1285,7 @@ final class ProductControllerTest extends TestCase
 
     /*
     |--------------------------------------------------------------------------
-    | Regression: COR-168 — custom-fields endpoint serialises the wrapper
+    | Regression: custom-fields endpoint serialises the wrapper
     |--------------------------------------------------------------------------
     */
 

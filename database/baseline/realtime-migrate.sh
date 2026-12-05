@@ -26,7 +26,7 @@ Postgrex.query!(c, \"create schema if not exists _realtime authorization supabas
 
 /app/bin/migrate
 
-# intentional: seeds.exs only logs a failed tenant set-up and exits 0 (COR-381 P1).
+# intentional: seeds.exs only logs a failed tenant set-up and exits 0.
 seed_out="$(/app/bin/realtime eval 'Realtime.Release.seeds(Realtime.Repo)' 2>&1)"
 printf '%s\n' "$seed_out"
 if [[ "$seed_out" == *'Failed to set-up tenant'* ]]; then
