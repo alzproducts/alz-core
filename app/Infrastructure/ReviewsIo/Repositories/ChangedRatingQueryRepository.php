@@ -13,12 +13,6 @@ use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\ReviewsIo\Models\ProductRatingModel;
 
-/**
- * Queries the catalog.products_with_changed_ratings Postgres view.
- *
- * Separated from EloquentProductRatingRepository because this query spans
- * multiple schemas (shopwired + reviews_io) via the catalog view.
- */
 final class ChangedRatingQueryRepository implements ChangedRatingQueryRepositoryInterface
 {
     /** @var class-string<ProductRatingModel> */

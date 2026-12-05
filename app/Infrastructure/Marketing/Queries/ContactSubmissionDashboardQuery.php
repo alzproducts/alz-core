@@ -10,14 +10,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Applies the per-view WHERE + ORDER BY to a marketing.potential_conversions_view query.
- *
- * Every view enforces `has_ad_id = true` — only paid-ad-driven leads ever appear on the
- * dashboard. Call rows have NULL lead/quote status so they currently only appear in Triage.
- *
- * Sort order is per-view: Triage shows oldest first (work-the-queue), all others show newest first.
- */
 final readonly class ContactSubmissionDashboardQuery
 {
     /**

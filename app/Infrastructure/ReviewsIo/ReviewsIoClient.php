@@ -24,23 +24,7 @@ use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 
 /**
- * Reviews.io API Client.
- *
- * Handles business logic for Reviews.io API interactions:
- * - Input validation (SKUs)
- * - Response parsing and DTO creation
- * - Domain exception wrapping for parse failures
- *
- * HTTP concerns (auth, retry, timeout, exception translation) are delegated
- * to ReviewsIoHttpTransport, following the separation of concerns principle.
- *
- * Design Philosophy: "Thin SDK"
- * - No caching (implement in Application layer via CachedRatingService)
- * - No business logic beyond validation and parsing
- * - Simple error handling (throw on failures)
- *
- * @template-pattern API Client (Template Pattern)
- * @see https://developer.reviews.io Official API documentation
+ * @see https://developer.reviews.io
  */
 final readonly class ReviewsIoClient implements ReviewsIoClientInterface
 {
@@ -55,12 +39,6 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
     ) {}
 
     /**
-     * Verify API connectivity and authentication.
-     *
-     * Makes a minimal batch request with a placeholder SKU to verify
-     * credentials work. The API will return an empty array for unknown SKUs,
-     * which is fine - we only care that auth succeeds.
-     *
      * @throws AuthenticationExpiredException When credentials invalid/expired
      * @throws ExternalServiceUnavailableException When API unavailable or rate limited
      * @throws InvalidApiRequestException When request parameters are invalid
@@ -68,25 +46,15 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
      */
     public function verifyConnectivity(): void
     {
-        // Use batch endpoint with a dummy SKU - returns empty array but validates auth
         $this->transport->get(self::ENDPOINT_RATING_BATCH, [
             'sku' => self::HEALTH_CHECK_SKU,
         ]);
     }
 
     /**
-     * Get product ratings by SKU in batch.
+     * @param string|array<string> $skus
      *
-     * Returns an array of ProductRating value objects indexed by integer keys.
-     * Example: [0 => ProductRating(sku: 'FLP-01', averageRating: 4.5, numRatings: 362)]
-     *
-     * Note: This method does not cache responses. Implement caching in the
-     * Application layer (e.g., CachedRatingService) to avoid unnecessary
-     * API calls for frequently accessed product ratings.
-     *
-     * @param string|array<string> $skus Single SKU or array of SKUs (max 100)
-     *
-     * @return list<ProductRating> Array of rating data
+     * @return list<ProductRating>
      *
      * @throws AuthenticationExpiredException When credentials invalid/expired
      * @throws ExternalServiceUnavailableException When API unavailable or rate limited
@@ -128,15 +96,10 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
     }
 
     /**
-     * Validate input data and wrap validation failures.
-     * Executes Laravel validation and translates ValidationException
-     * to InvalidApiRequestException with consistent error formatting.
+     * @param array<string, mixed> $data
+     * @param array<string, array<mixed>> $rules
      *
-     * @param array<string, mixed> $data Data to validate
-     * @param array<string, array<mixed>> $rules Laravel validation rules
-     * @param string $inputDescription Human-readable description for error messages
-     *
-     * @return array<string, mixed> Validated data
+     * @return array<string, mixed>
      *
      * @throws InvalidApiRequestException When validation fails (pre-flight API request validation)
      * @throws RuntimeException When validator cannot be resolved (container misconfiguration)
@@ -158,14 +121,9 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
     }
 
     /**
-     * Validate and normalize SKU input.
+     * @param string|array<string> $skus
      *
-     * Accepts single SKU string or array of SKUs. Validates against
-     * batch size limits, string requirements, and SKU format rules.
-     *
-     * @param string|array<string> $skus Single SKU or array of SKUs
-     *
-     * @return array<string> Validated SKU array
+     * @return array<string>
      *
      * @throws InvalidApiRequestException When SKUs are invalid
      * @throws RuntimeException When validator cannot be resolved (container misconfiguration)
@@ -183,7 +141,6 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
             'SKU(s)',
         );
 
-        // After validation passes, 'skus' is guaranteed to exist (required rule)
         if (!\array_key_exists('skus', $validated)) {
             throw new LogicException('Validated data must contain skus key');
         }
@@ -193,14 +150,14 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
     }
 
     /**
-     * Parse API response expecting an array of DTOs.
      * @template T of Data
      *
      * @param class-string<T> $dtoClass
      *
      * @return DataCollection<int|string, T>
      * @throws InvalidApiResponseException When response structure is invalid
-     * @noinspection PhpSameParameterValueInspection*/
+     * @noinspection PhpSameParameterValueInspection
+     */
     private function parseArrayResponse(mixed $data, string $dtoClass): DataCollection
     {
         if (!\is_array($data)) {
@@ -228,9 +185,6 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
         );
     }
 
-    /**
-     * Log parsing failure with context for debugging API contract changes.
-     */
     private static function logParsingFailure(string $error, mixed $data): void
     {
         Log::critical(self::SERVICE_NAME . ' API response validation failed', [
@@ -240,15 +194,9 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
     }
 
     /**
-     * Map infrastructure ratings to domain value objects, skipping invalid entries.
+     * @param array<int, RatingResponse> $ratings
      *
-     * Invalid ratings (those violating domain business rules) are logged and skipped
-     * rather than failing the entire batch. This provides resilience against
-     * unexpected API data while maintaining visibility into data quality issues.
-     *
-     * @param array<int, RatingResponse> $ratings Infrastructure DTOs from API response
-     *
-     * @return list<ProductRating> Valid domain value objects
+     * @return list<ProductRating>
      */
     private static function mapToProductRatings(array $ratings): array
     {

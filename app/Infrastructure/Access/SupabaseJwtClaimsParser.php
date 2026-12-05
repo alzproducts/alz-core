@@ -9,21 +9,6 @@ use App\Domain\Access\ValueObjects\AccessTokenClaims;
 use Illuminate\Support\Str;
 use stdClass;
 
-/**
- * Validates and extracts claims from a verified Supabase JWT payload.
- *
- * Expected shape:
- * {
- *   "sub": "uuid",           // Required: User ID
- *   "email": "user@...",     // Required: User email
- *   "aal": "aal1|aal2",      // Optional: Authentication Assurance Level, defaults to aal1
- *   "app_metadata": {        // Optional: Custom claims from Edge Function
- *     "is_approved": bool,
- *     "role_name": string,
- *     "departments_summary": string | string[]  // Normalized to array
- *   }
- * }
- */
 final class SupabaseJwtClaimsParser
 {
     /**
@@ -93,8 +78,6 @@ final class SupabaseJwtClaimsParser
     }
 
     /**
-     * Password-only sessions carry no `aal`; treat them as aal1.
-     *
      * @throws InvalidAccessTokenException
      */
     private static function extractAal(stdClass $decoded): string
@@ -111,7 +94,7 @@ final class SupabaseJwtClaimsParser
     }
 
     /**
-     * @return array{bool, ?string, list<string>|null} [isApproved, roleName, departments]
+     * @return array{bool, ?string, list<string>|null}
      *
      * @throws InvalidAccessTokenException
      */
@@ -150,8 +133,6 @@ final class SupabaseJwtClaimsParser
     }
 
     /**
-     * Accepts either a comma-separated string or an array of strings.
-     *
      * @return list<string>|null
      *
      * @throws InvalidAccessTokenException

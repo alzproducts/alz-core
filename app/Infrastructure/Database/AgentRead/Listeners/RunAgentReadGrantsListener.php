@@ -10,10 +10,6 @@ use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\NoPendingMigrations;
 use PDOException;
 
-/**
- * Runs the Read allowlist, database/agent-read/grants.sql, after every forward migrate, a run with nothing pending
- * included, so the Agent database login's grants are exactly that file's on every database alz-core migrates.
- */
 final readonly class RunAgentReadGrantsListener
 {
     public function __construct(private DatabaseManager $databases) {}

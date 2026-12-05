@@ -15,17 +15,11 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/**
- * Sends Slack notification when contact form processing fails.
- *
- * Uses aggressive retry strategy - failure notifications are critical.
- * Backoff: 10min, 1hr, 2hr (~3hr total coverage).
- */
 final class ContactFormFailedSlackListener implements ShouldQueue
 {
     public int $tries = 4;
 
-    /** @var array<int> 1min, 10min, 1hr, 2hr */
+    /** @var array<int> */
     public array $backoff = [60, 600, 3600, 7200];
 
     public function __construct(

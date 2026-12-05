@@ -15,12 +15,6 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Error handler for ClickUp HTTP transport.
- *
- * Translates HTTP exceptions to domain exceptions with logging.
- * Stateless — all methods are static.
- */
 final class ClickUpErrorHandler
 {
     private const string SERVICE_NAME = 'ClickUp';
@@ -75,11 +69,6 @@ final class ClickUpErrorHandler
         );
     }
 
-    /**
-     * 404 from a generic transport: the handler cannot know which resource type was being fetched
-     * (clients call with different endpoints — `/user`, `/list/{id}/task`, `/task/{id}`). Resource
-     * type is reported as 'unknown' and the endpoint URL is included in context for triage.
-     */
     private static function handleNotFound(RequestException $e, string $endpoint): ResourceNotFoundException
     {
         Log::warning(self::SERVICE_NAME . ' API resource not found', [

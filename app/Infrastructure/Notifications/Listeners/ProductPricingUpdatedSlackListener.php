@@ -19,14 +19,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/**
- * Sends Slack notification when product prices are updated.
- *
- * Enriches the notification with product title and URL from the database.
- * For add-to-sale events, reads SaleSettings from DB for the sale context block.
- * For removal events, uses the SaleSubmissionContext snapshot from the event.
- * Falls back gracefully if the product lookup fails.
- */
 final class ProductPricingUpdatedSlackListener implements ShouldQueue
 {
     public int $tries = 3;
@@ -60,9 +52,7 @@ final class ProductPricingUpdatedSlackListener implements ShouldQueue
     }
 
     /**
-     * Best-effort enrichment with product title and URL.
-     *
-     * @return array{string|null, string|null} [title, url]
+     * @return array{string|null, string|null}
      */
     private function enrichProductContext(ProductPricingUpdatedEvent $event): array
     {
@@ -70,7 +60,7 @@ final class ProductPricingUpdatedSlackListener implements ShouldQueue
             $view = $this->productRepository->findDetailedProductView($event->productId);
 
             return [$view->title, $view->links->publicUrl];
-        } catch (Exception $e) { // @ignoreException - enrichment is best-effort, notification still sends
+        } catch (Exception $e) {
             Log::warning('Could not enrich pricing notification with product details', [
                 'product_id' => $event->productId->value,
                 'exception' => $e->getMessage(),
@@ -81,9 +71,6 @@ final class ProductPricingUpdatedSlackListener implements ShouldQueue
     }
 
     /**
-     * For add-to-sale: read persisted settings from DB.
-     * For removals: SaleSubmissionContext snapshot is in the event (DB row already deleted).
-     *
      * @throws DatabaseOperationFailedException On query failure
      * @throws DuplicateRecordException On constraint violation
      * @throws ExternalServiceUnavailableException When database unavailable

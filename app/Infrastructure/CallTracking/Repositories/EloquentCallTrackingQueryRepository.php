@@ -17,10 +17,6 @@ use stdClass;
 
 final readonly class EloquentCallTrackingQueryRepository implements CallTrackingQueryRepositoryInterface
 {
-    /**
-     * 12 hours so the hourly sweep overlaps itself; late-arriving visits that
-     * straddle the previous run still surface as collisions next time.
-     */
     private const int LOOKBACK_HOURS = 12;
 
     public function __construct(
@@ -67,7 +63,7 @@ final readonly class EloquentCallTrackingQueryRepository implements CallTracking
     }
 
     /**
-     * @param list<stdClass> $rows Raw join-multiplied rows, one per (call, visit) match.
+     * @param list<stdClass> $rows
      *
      * @return array<string, array{call_id: string, visit_ids: list<string>, tracking_number: string}>
      */

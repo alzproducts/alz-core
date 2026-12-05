@@ -10,17 +10,12 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for reviews_io.product_ratings table.
- *
- * Stores Reviews.io product ratings cached locally for ShopWired sync.
- * The `sku` is the unique identifier for upsert operations.
- *
- * @property string $id Internal UUID
- * @property string $sku Product SKU
- * @property float|null $average_rating Average rating (NULL = no reviews)
- * @property int $num_ratings Number of ratings
- * @property CarbonImmutable $created_at When first synced
- * @property CarbonImmutable $updated_at When last updated
+ * @property string $id
+ * @property string $sku
+ * @property float|null $average_rating
+ * @property int $num_ratings
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
  */
 final class ProductRatingModel extends Model
 {

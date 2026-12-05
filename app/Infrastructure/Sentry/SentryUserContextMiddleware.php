@@ -13,12 +13,6 @@ use function Sentry\configureScope;
 use Sentry\State\Scope;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Attach authenticated user context to Sentry.
- *
- * Reads AuthenticatedUser from request attributes set by ValidateSupabaseJwtMiddleware.
- * MUST run AFTER ValidateSupabaseJwtMiddleware in the middleware chain.
- */
 final class SentryUserContextMiddleware
 {
     /**
