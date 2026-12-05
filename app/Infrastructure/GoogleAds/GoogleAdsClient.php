@@ -81,7 +81,7 @@ final readonly class GoogleAdsClient implements GoogleAdsClientInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidGoogleAdsResponseException
      */
-    public function getCampaigns(): array
+    public function getCampaignsIncludingRemoved(): array
     {
         $query = <<<GAQL
             SELECT campaign.id,

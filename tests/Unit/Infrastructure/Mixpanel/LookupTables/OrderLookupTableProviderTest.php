@@ -40,7 +40,7 @@ final class OrderLookupTableProviderTest extends TestCase
             serviceAccountUsername: 'test-user',
             serviceAccountPassword: 'test-pass',
             projectId: 'test-project',
-            analyticsSalt: self::TEST_ANALYTICS_SALT,
+            frontendOrderHashSalt: self::TEST_ANALYTICS_SALT,
             lookupTableIds: ['order_enrichment' => 'table-uuid'],
         );
 

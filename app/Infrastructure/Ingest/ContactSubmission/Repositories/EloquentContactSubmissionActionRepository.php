@@ -302,20 +302,13 @@ final readonly class EloquentContactSubmissionActionRepository implements Contac
     {
         return $this->gateway->query(
             static function () use ($submissionId, $actionType): ?ActionStatus {
-                /** @var ContactSubmissionActionModel|null $model */
-                $model = ContactSubmissionActionModel::query()
+                $statuses = ContactSubmissionActionModel::query()
                     ->where('contact_submission_id', $submissionId)
                     ->where('action_type', $actionType)
-                    ->orderByRaw("CASE status
-                        WHEN 'completed' THEN 1
-                        WHEN 'failed' THEN 2
-                        WHEN 'processing' THEN 3
-                        WHEN 'pending' THEN 4
-                        ELSE 5
-                    END")
-                    ->first(['status']);
+                    ->get(['status'])
+                    ->map(static fn(ContactSubmissionActionModel $model): ActionStatus => $model->status);
 
-                return $model?->status;
+                return $statuses->sortBy(static fn(ActionStatus $status): int => $status->summaryPrecedence())->first();
             },
         );
     }

@@ -9,7 +9,6 @@ use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use DateTimeImmutable;
-use Google\Ads\GoogleAds\V25\Common\UserIdentifier;
 use Google\Ads\GoogleAds\V25\Services\ClickConversion;
 use Google\Ads\GoogleAds\V25\Services\UploadClickConversionsRequest;
 use Override;
@@ -17,7 +16,7 @@ use Webmozart\Assert\Assert;
 
 final readonly class GoogleAdsConversionProbe implements GoogleAdsConversionProbeInterface
 {
-    private const string PROBE_EMAIL = 'conversion-probe@invalid.example';
+    private const string NON_ROUTABLE_PROBE_EMAIL = 'conversion-probe@invalid.example';
 
     public function __construct(
         private GoogleAdsTransport $transport,
@@ -43,16 +42,15 @@ final readonly class GoogleAdsConversionProbe implements GoogleAdsConversionProb
 
     private function buildProbeConversion(): ClickConversion
     {
-        $conversion = new ClickConversion();
-        $conversion->setConversionAction($this->leadConversionActionResourceName());
-        $conversion->setGclid(self::PROBE_GCLID);
-        $conversion->setConversionDateTime(new DateTimeImmutable()->format('Y-m-d H:i:sP'));
-        $conversion->setUserIdentifiers([self::buildProbeIdentifier()]);
-
-        return $conversion;
+        return GoogleAdsClickConversionBuilder::build(
+            GoogleAdsClickConversionBuilder::conversionAction($this->config->customerId, $this->leadConversionActionId()),
+            self::PROBE_GCLID,
+            new DateTimeImmutable(),
+            [GoogleAdsClickConversionBuilder::hashedEmailIdentifier(self::NON_ROUTABLE_PROBE_EMAIL)],
+        );
     }
 
-    private function leadConversionActionResourceName(): string
+    private function leadConversionActionId(): string
     {
         $actionId = $this->config->leadConversionActionId;
 
@@ -61,14 +59,6 @@ final readonly class GoogleAdsConversionProbe implements GoogleAdsConversionProb
             'Google Ads lead conversion action ID must be configured before probing the conversion upload path',
         );
 
-        return \sprintf('customers/%s/conversionActions/%s', $this->config->customerId, $actionId);
-    }
-
-    private static function buildProbeIdentifier(): UserIdentifier
-    {
-        $identifier = new UserIdentifier();
-        $identifier->setHashedEmail(\hash('sha256', self::PROBE_EMAIL));
-
-        return $identifier;
+        return $actionId;
     }
 }

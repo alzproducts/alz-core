@@ -13,6 +13,8 @@ final readonly class MixpanelConfig
 
     public const string DEFAULT_DATA_API_URL = 'https://api-eu.mixpanel.com';
 
+    public const int MAX_INSERT_ID_LENGTH = 36;
+
     private const int MAX_TIMEOUT_SECONDS = 300;
 
     private const int MAX_RETRY_ATTEMPTS = 10;
@@ -31,11 +33,11 @@ final readonly class MixpanelConfig
         public string $serviceAccountUsername,
         public string $serviceAccountPassword,
         public string $projectId,
-        public string $analyticsSalt,
+        public string $frontendOrderHashSalt,
         public array $lookupTableIds,
-        public int $timeout = 30,
+        public int $timeoutSeconds = 30,
         public int $retryTimes = 3,
-        public int $retryDelay = 100,
+        public int $retryDelayMs = 100,
         public bool $allowEmptyExport = false,
     ) {
         self::validateRequiredStrings([
@@ -44,9 +46,9 @@ final readonly class MixpanelConfig
             'mixpanel.service_account_username' => [$serviceAccountUsername, 'Mixpanel service account username cannot be empty'],
             'mixpanel.service_account_password' => [$serviceAccountPassword, 'Mixpanel service account password cannot be empty'],
             'mixpanel.project_id' => [$projectId, 'Mixpanel project ID cannot be empty'],
-            'mixpanel.analytics_salt' => [$analyticsSalt, 'Analytics salt cannot be empty'],
+            'mixpanel.analytics_salt' => [$frontendOrderHashSalt, 'Analytics salt cannot be empty'],
         ]);
-        self::validateRanges($timeout, $retryTimes, $retryDelay);
+        self::validateRanges($timeoutSeconds, $retryTimes, $retryDelayMs);
     }
 
     /**
@@ -66,11 +68,11 @@ final readonly class MixpanelConfig
     /**
      * @throws InvalidArgumentException
      */
-    private static function validateRanges(int $timeout, int $retryTimes, int $retryDelay): void
+    private static function validateRanges(int $timeoutSeconds, int $retryTimes, int $retryDelayMs): void
     {
-        if (($timeout < 1) || ($timeout > self::MAX_TIMEOUT_SECONDS)) {
+        if (($timeoutSeconds < 1) || ($timeoutSeconds > self::MAX_TIMEOUT_SECONDS)) {
             throw new InvalidArgumentException(
-                \sprintf('Timeout must be between 1-%d seconds, got %d', self::MAX_TIMEOUT_SECONDS, $timeout),
+                \sprintf('Timeout must be between 1-%d seconds, got %d', self::MAX_TIMEOUT_SECONDS, $timeoutSeconds),
             );
         }
 
@@ -80,9 +82,9 @@ final readonly class MixpanelConfig
             );
         }
 
-        if (($retryDelay < 0) || ($retryDelay > self::MAX_RETRY_DELAY_MS)) {
+        if (($retryDelayMs < 0) || ($retryDelayMs > self::MAX_RETRY_DELAY_MS)) {
             throw new InvalidArgumentException(
-                \sprintf('Retry delay must be between 0-%dms, got %d', self::MAX_RETRY_DELAY_MS, $retryDelay),
+                \sprintf('Retry delay must be between 0-%dms, got %d', self::MAX_RETRY_DELAY_MS, $retryDelayMs),
             );
         }
     }

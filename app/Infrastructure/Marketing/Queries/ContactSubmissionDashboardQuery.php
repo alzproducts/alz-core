@@ -17,6 +17,8 @@ final readonly class ContactSubmissionDashboardQuery
      */
     public static function applyView(Builder $q, ContactSubmissionView $view): void
     {
+        $q->where('has_ad_id', true);
+
         match ($view) {
             ContactSubmissionView::Triage => self::applyTriage($q),
             ContactSubmissionView::AwaitingQuote => self::applyAwaitingQuote($q),
@@ -30,8 +32,7 @@ final readonly class ContactSubmissionDashboardQuery
      */
     private static function applyTriage(Builder $q): void
     {
-        $q->where('has_ad_id', true)
-            ->whereNull('lead_status')
+        $q->whereNull('lead_status')
             ->whereNull('dismissed_at')
             ->orderBy('created_at');
     }
@@ -41,8 +42,7 @@ final readonly class ContactSubmissionDashboardQuery
      */
     private static function applyAwaitingQuote(Builder $q): void
     {
-        $q->where('has_ad_id', true)
-            ->where('lead_status', ActionStatus::Completed->value)
+        $q->where('lead_status', ActionStatus::Completed->value)
             ->whereNull('quote_status')
             ->where('is_potential_quote', true)
             ->whereNull('dismissed_at')
@@ -54,11 +54,10 @@ final readonly class ContactSubmissionDashboardQuery
      */
     private static function applyFailed(Builder $q): void
     {
-        $q->where('has_ad_id', true)
-            ->where(static function (Builder $q): void {
-                $q->where('lead_status', ActionStatus::Failed->value)
-                    ->orWhere('quote_status', ActionStatus::Failed->value);
-            })
+        $q->where(static function (Builder $q): void {
+            $q->where('lead_status', ActionStatus::Failed->value)
+                ->orWhere('quote_status', ActionStatus::Failed->value);
+        })
             ->orderByDesc('created_at');
     }
 
@@ -69,14 +68,13 @@ final readonly class ContactSubmissionDashboardQuery
     {
         $cutoff = CarbonImmutable::now()->startOfMonth()->subMonths(4);
 
-        $q->where('has_ad_id', true)
-            ->where(static function (Builder $q): void {
-                $q->where('quote_status', ActionStatus::Completed->value)
-                    ->orWhere(static function (Builder $q): void {
-                        $q->where('lead_status', ActionStatus::Completed->value)
-                            ->where('is_potential_quote', false);
-                    });
-            })
+        $q->where(static function (Builder $q): void {
+            $q->where('quote_status', ActionStatus::Completed->value)
+                ->orWhere(static function (Builder $q): void {
+                    $q->where('lead_status', ActionStatus::Completed->value)
+                        ->where('is_potential_quote', false);
+                });
+        })
             ->where('created_at', '>=', $cutoff)
             ->orderByDesc('created_at');
     }

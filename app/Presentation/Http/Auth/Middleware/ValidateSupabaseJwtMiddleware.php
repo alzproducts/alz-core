@@ -66,7 +66,7 @@ final readonly class ValidateSupabaseJwtMiddleware
             return $this->rejectMfaRequired($request, $claims);
         }
 
-        $request->attributes->set('authenticated_user', $claims->toAuthenticatedUser());
+        $request->attributes->set(AuthenticatedUser::REQUEST_ATTRIBUTE, $claims->toAuthenticatedUser());
 
         return $next($request);
     }
@@ -177,7 +177,7 @@ final readonly class ValidateSupabaseJwtMiddleware
 
         $authenticatedUser = TestUserPersonaResolver::fromConfig()->resolve($testEmail);
         $this->logLocalBypass($request, $testEmail, $authenticatedUser);
-        $request->attributes->set('authenticated_user', $authenticatedUser);
+        $request->attributes->set(AuthenticatedUser::REQUEST_ATTRIBUTE, $authenticatedUser);
 
         return $next($request);
     }

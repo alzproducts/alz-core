@@ -20,6 +20,8 @@ final readonly class BingAdsConversionService
 {
     private const string PLATFORM_NAME = 'Bing Ads';
 
+    private const array GMAIL_DOMAINS = ['gmail.com', 'googlemail.com'];
+
     public function __construct(
         private BingAdsConversionClient $client,
         private BingAdsConfig $config,
@@ -143,17 +145,17 @@ final readonly class BingAdsConversionService
         $local = \mb_substr($normalised, 0, $atPos);
         $domain = \mb_substr($normalised, $atPos + 1);
 
-        return self::normaliseEmailLocalPart($local, $domain) . '@' . $domain;
+        return self::stripPlusAliasAndGmailDots($local, $domain) . '@' . $domain;
     }
 
-    private static function normaliseEmailLocalPart(string $local, string $domain): string
+    private static function stripPlusAliasAndGmailDots(string $local, string $domain): string
     {
         $plusPos = \mb_strpos($local, '+');
         if ($plusPos !== false) {
             $local = \mb_substr($local, 0, $plusPos);
         }
 
-        if (\in_array($domain, ['gmail.com', 'googlemail.com'], true)) {
+        if (\in_array($domain, self::GMAIL_DOMAINS, true)) {
             $local = \str_replace('.', '', $local);
         }
 

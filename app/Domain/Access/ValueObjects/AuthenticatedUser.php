@@ -8,6 +8,8 @@ use Webmozart\Assert\Assert;
 
 final readonly class AuthenticatedUser
 {
+    public const string REQUEST_ATTRIBUTE = 'authenticated_user';
+
     /**
      * @param list<string>|null $departments
      */

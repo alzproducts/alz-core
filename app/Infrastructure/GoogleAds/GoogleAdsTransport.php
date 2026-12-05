@@ -172,7 +172,7 @@ final readonly class GoogleAdsTransport
 
         $codeNames = self::decodeErrorCodeNames($error);
 
-        if (self::isOnlyAlreadyUploaded($codeNames)) {
+        if ($codeNames->consistsOnlyOf(self::ALREADY_UPLOADED_CODE)) {
             Log::info(self::SERVICE_NAME . ' conversion already uploaded — treating as success', [
                 'message' => $error->getMessage(),
             ]);
@@ -185,36 +185,10 @@ final readonly class GoogleAdsTransport
             'message' => $error->getMessage(),
         ]);
 
-        throw new InvalidApiRequestException(self::SERVICE_NAME, self::describePartialFailure($error, $codeNames));
+        throw new InvalidApiRequestException(self::SERVICE_NAME, $codeNames->appendTo($error->getMessage()));
     }
 
-    /**
-     * @param list<string|null> $codeNames
-     */
-    private static function isOnlyAlreadyUploaded(array $codeNames): bool
-    {
-        return $codeNames !== []
-            && \array_all($codeNames, static fn(?string $codeName): bool => $codeName === self::ALREADY_UPLOADED_CODE);
-    }
-
-    /**
-     * @param list<string|null> $codeNames
-     */
-    private static function describePartialFailure(Status $error, array $codeNames): string
-    {
-        $decoded = \array_values(\array_filter($codeNames, static fn(?string $codeName): bool => $codeName !== null));
-
-        if ($decoded === []) {
-            return $error->getMessage();
-        }
-
-        return $error->getMessage() . ' [' . \implode(', ', $decoded) . ']';
-    }
-
-    /**
-     * @return list<string|null>
-     */
-    private static function decodeErrorCodeNames(Status $error): array
+    private static function decodeErrorCodeNames(Status $error): GoogleAdsErrorCodeNames
     {
         try {
             $failures = GoogleAdsFailures::fromStatus($error);
@@ -222,15 +196,22 @@ final readonly class GoogleAdsTransport
             $failures = [];
         }
 
-        $codeNames = [];
+        $decoded = [];
+        $undecodableCount = 0;
 
         foreach ($failures as $failure) {
             foreach ($failure->getErrors() as $failureError) {
-                $codeNames[] = self::extractErrorCodeName($failureError);
+                $codeName = self::extractErrorCodeName($failureError);
+
+                if ($codeName === null) {
+                    $undecodableCount++;
+                } else {
+                    $decoded[] = $codeName;
+                }
             }
         }
 
-        return $codeNames;
+        return new GoogleAdsErrorCodeNames($decoded, $undecodableCount);
     }
 
     /**

@@ -39,34 +39,29 @@ final class ProductPricingUpdatedSlackListener implements ShouldQueue
      */
     public function handle(ProductPricingUpdatedEvent $event): void
     {
-        [$productTitle, $productUrl] = $this->enrichProductContext($event);
+        $productContext = $this->enrichProductContext($event);
 
         $this->chat->sendPriceUpdateAlert(new PriceUpdateAlertDataDTO(
             productId: $event->productId,
             priceChanges: $event->priceChanges,
-            productTitle: $productTitle,
-            productUrl: $productUrl,
+            productTitle: $productContext->title,
+            productUrl: $productContext->publicUrl,
             saleSettings: $this->resolveSaleSettings($event),
             saleSubmissionContext: $event->saleSubmissionContext,
         ));
     }
 
-    /**
-     * @return array{string|null, string|null}
-     */
-    private function enrichProductContext(ProductPricingUpdatedEvent $event): array
+    private function enrichProductContext(ProductPricingUpdatedEvent $event): PricingAlertProductContext
     {
         try {
-            $view = $this->productRepository->findDetailedProductView($event->productId);
-
-            return [$view->title, $view->links->publicUrl];
+            return PricingAlertProductContext::fromView($this->productRepository->findDetailedProductView($event->productId));
         } catch (Exception $e) {
             Log::warning('Could not enrich pricing notification with product details', [
                 'product_id' => $event->productId->value,
                 'exception' => $e->getMessage(),
             ]);
 
-            return [null, null];
+            return PricingAlertProductContext::unavailable();
         }
     }
 

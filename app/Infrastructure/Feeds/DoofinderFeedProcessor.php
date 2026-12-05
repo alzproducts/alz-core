@@ -29,6 +29,7 @@ final readonly class DoofinderFeedProcessor implements ProductSearchFeedProcesso
         private RemoteStorageInterface $storage,
         private LoggerInterface $logger,
         private DoofinderItemTransformer $itemTransformer,
+        private string $tempDirectory,
     ) {}
 
     /**
@@ -213,7 +214,7 @@ final readonly class DoofinderFeedProcessor implements ProductSearchFeedProcesso
     private function transformFeedToTempFile(string $sourceXml): string
     {
         $reader = $this->createXmlReader($sourceXml);
-        $tempPath = \sys_get_temp_dir() . '/doofinder-feed-' . Str::uuid()->toString() . '.xml';
+        $tempPath = $this->tempDirectory . '/doofinder-feed-' . Str::uuid()->toString() . '.xml';
         $handle = $this->openTempFile($tempPath, $reader);
 
         $itemsProcessed = 0;
@@ -222,15 +223,12 @@ final readonly class DoofinderFeedProcessor implements ProductSearchFeedProcesso
 
         try {
             while ($reader->read()) {
-                $result = $this->processNode($reader, $handle, $isFirstItem);
+                $outcome = $this->processNode($reader, $handle, $isFirstItem);
 
-                if ($result !== null) {
-                    [$isFirstItem, $wasSubstituted] = $result;
+                if ($outcome !== null) {
                     $itemsProcessed++;
-
-                    if ($wasSubstituted) {
-                        $titlesSubstituted++;
-                    }
+                    $titlesSubstituted += $outcome === DoofinderItemOutcome::TitleSubstituted ? 1 : 0;
+                    $isFirstItem = $isFirstItem && $outcome === DoofinderItemOutcome::Unreadable;
                 }
             }
 
@@ -271,27 +269,38 @@ final readonly class DoofinderFeedProcessor implements ProductSearchFeedProcesso
      */
     private function openTempFile(string $tempPath, XMLReader $reader): mixed
     {
-        $handle = \fopen($tempPath, 'wb');
+        try {
+            $handle = \fopen($tempPath, 'wb');
+        } catch (Throwable $e) {
+            $reader->close();
+
+            throw self::tempFileCreationFailed($tempPath, $e);
+        }
 
         if ($handle === false) {
             $reader->close();
 
-            throw new MalformedFeedDataException(
-                feedName: self::SERVICE_NAME,
-                reason: "Failed to create temp file for feed processing: {$tempPath}",
-            );
+            throw self::tempFileCreationFailed($tempPath);
         }
 
         return $handle;
     }
 
+    private static function tempFileCreationFailed(string $tempPath, ?Throwable $previous = null): MalformedFeedDataException
+    {
+        return new MalformedFeedDataException(
+            feedName: self::SERVICE_NAME,
+            reason: "Failed to create temp file for feed processing: {$tempPath}",
+            previous: $previous,
+        );
+    }
+
     /**
      * @param resource $handle
-     * @return array{0: bool, 1: bool}|null
      *
      * @throws MalformedFeedDataException When item transformation fails
      */
-    private function processNode(XMLReader $reader, mixed $handle, bool $isFirstItem): ?array
+    private function processNode(XMLReader $reader, mixed $handle, bool $isFirstItem): ?DoofinderItemOutcome
     {
         if ($reader->nodeType === XMLReader::ELEMENT && $reader->localName === 'item') {
             return $this->processItemNode($reader, $handle, $isFirstItem);
@@ -304,29 +313,28 @@ final readonly class DoofinderFeedProcessor implements ProductSearchFeedProcesso
 
     /**
      * @param resource $handle
-     * @return array{0: bool, 1: bool}
      *
      * @throws MalformedFeedDataException When item validation or transformation fails
      */
-    private function processItemNode(XMLReader $reader, mixed $handle, bool $isFirstItem): array
+    private function processItemNode(XMLReader $reader, mixed $handle, bool $isFirstItem): DoofinderItemOutcome
     {
         $itemXml = $reader->readOuterXml();
 
         if ($itemXml === '') {
-            return [$isFirstItem, false];
+            return DoofinderItemOutcome::Unreadable;
         }
 
         if ($isFirstItem) {
             $this->itemTransformer->validateFirstItem($itemXml);
         }
 
-        [$transformedItem, $wasSubstituted] = $this->itemTransformer->transform($itemXml);
-        \fwrite($handle, $transformedItem);
+        $transformedItem = $this->itemTransformer->transform($itemXml);
+        \fwrite($handle, $transformedItem->xml);
 
         // Skip to next sibling (readOuterXml doesn't advance cursor past element)
         $reader->next();
 
-        return [false, $wasSubstituted];
+        return DoofinderItemOutcome::fromTransformedItem($transformedItem);
     }
 
     /**

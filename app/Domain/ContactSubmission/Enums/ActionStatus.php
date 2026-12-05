@@ -28,4 +28,14 @@ enum ActionStatus: string
             self::Pending, self::Processing => false,
         };
     }
+
+    public function summaryPrecedence(): int
+    {
+        return match ($this) {
+            self::Completed => 1,
+            self::Failed => 2,
+            self::Processing => 3,
+            self::Pending => 4,
+        };
+    }
 }

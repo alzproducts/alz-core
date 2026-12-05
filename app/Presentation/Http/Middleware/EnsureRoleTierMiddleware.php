@@ -58,7 +58,7 @@ final class EnsureRoleTierMiddleware
         $roleTier = RoleTier::from($tier);
 
         /** @var AuthenticatedUser|null $authenticatedUser */
-        $authenticatedUser = $request->attributes->get('authenticated_user');
+        $authenticatedUser = $request->attributes->get(AuthenticatedUser::REQUEST_ATTRIBUTE);
 
         if ($authenticatedUser === null) {
             return $this->rejectUnauthenticated($request);

@@ -55,7 +55,7 @@ final class MixpanelClientTest extends TestCase
             serviceAccountUsername: self::USERNAME,
             serviceAccountPassword: self::PASSWORD,
             projectId: self::PROJECT_ID,
-            analyticsSalt: self::ANALYTICS_SALT,
+            frontendOrderHashSalt: self::ANALYTICS_SALT,
             lookupTableIds: self::LOOKUP_TABLE_IDS,
         );
 
