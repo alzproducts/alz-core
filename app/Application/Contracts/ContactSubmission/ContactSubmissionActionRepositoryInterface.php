@@ -50,7 +50,7 @@ interface ContactSubmissionActionRepositoryInterface
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function completeClaim(string $actionId, string $claimToken, string $externalId): bool;
+    public function completeClaim(string $actionId, string $claimToken, ?string $externalId): bool;
 
     /**
      * @throws DatabaseOperationFailedException

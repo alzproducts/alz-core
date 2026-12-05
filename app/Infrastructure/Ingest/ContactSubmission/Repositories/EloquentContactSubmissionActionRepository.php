@@ -121,7 +121,7 @@ final readonly class EloquentContactSubmissionActionRepository implements Contac
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function completeClaim(string $actionId, string $claimToken, string $externalId): bool
+    public function completeClaim(string $actionId, string $claimToken, ?string $externalId): bool
     {
         return $this->updateClaimed($actionId, $claimToken, [
             'status' => ActionStatus::Completed,

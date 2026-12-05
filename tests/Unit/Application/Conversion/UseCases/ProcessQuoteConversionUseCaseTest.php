@@ -135,7 +135,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
                 $capturedDto = $dto;
             });
 
-        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, 'uploaded')->andReturnTrue();
+        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, null)->andReturnTrue();
 
         $this->execute();
 
