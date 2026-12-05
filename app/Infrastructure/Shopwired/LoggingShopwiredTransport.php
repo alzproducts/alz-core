@@ -150,7 +150,7 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
     }
 
     /**
-     * @param array<string, array{endpoint: string, data: array<mixed>}> $requests
+     * @param array<string, array{endpoint: string, data: array<string, mixed>}> $requests
      */
     private function logPoolRequest(array $requests): void
     {

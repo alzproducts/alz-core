@@ -139,7 +139,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
     }
 
     /**
-     * @param array<string, array{endpoint: string, data: array<mixed>}> $requests
+     * @param array<string, array{endpoint: string, data: array<string, mixed>}> $requests
      *
      * @throws ExternalServiceUnavailableException
      */
@@ -175,7 +175,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
     }
 
     /**
-     * @param array<string, array{endpoint: string, data: array<mixed>}> $requests
+     * @param array<string, array{endpoint: string, data: array<string, mixed>}> $requests
      *
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
@@ -218,7 +218,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
     }
 
     /**
-     * @param array<string, array{endpoint: string, data: array<mixed>}> $requests
+     * @param array<string, array{endpoint: string, data: array<string, mixed>}> $requests
      *
      * @return array<string, PromiseInterface|Response>
      */

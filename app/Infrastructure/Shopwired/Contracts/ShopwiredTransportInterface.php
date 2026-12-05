@@ -78,7 +78,7 @@ interface ShopwiredTransportInterface
     ): Response;
 
     /**
-     * @param array<string, array{endpoint: string, data: array<mixed>}> $requests
+     * @param array<string, array{endpoint: string, data: array<string, mixed>}> $requests
      *
      * @throws ExternalServiceUnavailableException
      */
