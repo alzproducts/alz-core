@@ -11,25 +11,16 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
 /**
- * Repository for the Linnworks order relation mirror.
- *
  * @extends RepositoryWriteInterface<LinnworksOrderRelationDTO>
  */
 interface OrderRelationRepositoryInterface extends RepositoryWriteInterface
 {
     /**
-     * Make the stored relations match the given set: upsert each relation by its Linnworks id,
-     * overwriting parent, child and link type, then delete every stored relation the set lacks.
-     *
-     * Both steps commit together or not at all.
-     *
      * @param non-empty-list<LinnworksOrderRelationDTO> $relations
      *
-     * @return int Number of stale relations deleted
-     *
-     * @throws DatabaseOperationFailedException On write failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function mirror(array $relations): int;
 }

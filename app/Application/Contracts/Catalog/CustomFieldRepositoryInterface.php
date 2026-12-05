@@ -15,62 +15,41 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 
 /**
- * Repository for custom field definitions — owns both sync persistence and enriched reads.
- *
- * Write path (shopwired schema only): accepts raw {@see CustomFieldDefinition} entities
- * from the ShopWired sync and upserts them into `shopwired.custom_field_definitions`.
- * Sync never touches local catalog settings.
- *
- * Read path (cross-schema): joins `shopwired.custom_field_definitions` with
- * `catalog.custom_field_{general,product}_settings` and returns {@see ConfiguredFieldDefinition}.
- * Callers never see a raw definition on the read surface.
- *
  * @extends RepositoryWriteInterface<CustomFieldDefinition>
  */
 interface CustomFieldRepositoryInterface extends RepositoryWriteInterface
 {
     /**
-     * Get all custom field definitions for a specific item type.
-     *
      * @return list<ConfiguredFieldDefinition>
      *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function findByItemType(CustomFieldItemType $itemType): array;
 
     /**
-     * Get all custom field definitions.
-     *
      * @return list<ConfiguredFieldDefinition>
      *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function findAll(): array;
 
     /**
-     * Find a custom field definition by its ShopWired external ID.
-     *
-     * @throws RecordNotFoundException When no definition matches the external ID
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws RecordNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function findByExternalId(int $externalId): ConfiguredFieldDefinition;
 
     /**
-     * Find a custom field definition by its internal catalog UUID.
-     *
-     * Used by settings-write use cases, which identify the parent definition by the
-     * UUID that the settings tables foreign-key to.
-     *
-     * @throws RecordNotFoundException When no definition matches the internal UUID
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws RecordNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function findByInternalId(Uuid $internalId): ConfiguredFieldDefinition;
 }

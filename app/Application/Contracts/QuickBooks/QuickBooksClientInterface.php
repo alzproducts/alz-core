@@ -11,18 +11,15 @@ use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use SensitiveParameter;
 
-/**
- * QuickBooks Online Accounting API reads.
- */
 interface QuickBooksClientInterface
 {
     /**
      * @return non-empty-string
      *
-     * @throws AuthenticationExpiredException      when the access token is rejected (401 or 403)
+     * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
-     * @throws QuickBooksFaultException            on any other QuickBooks Fault
-     * @throws UnexpectedApiResultException        on a missing company or a blank name
+     * @throws QuickBooksFaultException
+     * @throws UnexpectedApiResultException
      */
     public function companyName(#[SensitiveParameter] ApiKeyToken $accessToken): string;
 }

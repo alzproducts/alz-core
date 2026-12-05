@@ -17,44 +17,30 @@ use App\Domain\ValueObjects\Guid;
 interface UserApiKeyRepositoryInterface
 {
     /**
-     * Retrieve the plaintext token for a user/service pair.
-     *
-     * Returns null when no key has been configured.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws CorruptApiKeyException When the stored ciphertext cannot be decrypted
+     * @throws CorruptApiKeyException
      */
     public function tokenForUser(Guid $userId, ThirdPartyService $service): ?ApiKeyToken;
 
     /**
-     * Return lightweight metadata (existence, masked plaintext, last used).
-     *
-     * The masked value is derived from the decrypted plaintext, so a corrupt
-     * ciphertext surfaces here too — frontend recovery UX is the same as a
-     * missing key (re-paste in Settings).
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws CorruptApiKeyException When the stored ciphertext cannot be decrypted
+     * @throws CorruptApiKeyException
      */
     public function metaForUser(Guid $userId, ThirdPartyService $service): UserApiKeyMetaResult;
 
     /**
-     * Persist an encrypted key, creating or replacing any existing row for (user, service).
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws KeyEncryptionFailedException When local encryption fails
+     * @throws KeyEncryptionFailedException
      */
     public function save(Guid $userId, ThirdPartyService $service, ApiKeyToken $token): void;
 
     /**
-     * Remove the key for (user, service). No-op if no row exists.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

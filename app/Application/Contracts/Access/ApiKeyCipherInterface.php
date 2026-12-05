@@ -11,18 +11,12 @@ use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
 interface ApiKeyCipherInterface
 {
     /**
-     * Encrypt a plaintext API key token.
-     *
-     * Returns a ciphertext string in `iv:authTag:ciphertext` format (hex-joined, AES-256-GCM).
-     *
-     * @throws KeyEncryptionFailedException When IV generation or openssl encryption fails
+     * @throws KeyEncryptionFailedException
      */
     public function encrypt(ApiKeyToken $token): string;
 
     /**
-     * Decrypt a ciphertext string back to a plaintext API key token.
-     *
-     * @throws CorruptApiKeyException When the ciphertext is malformed or decryption fails
+     * @throws CorruptApiKeyException
      */
     public function decrypt(string $ciphertext): ApiKeyToken;
 }

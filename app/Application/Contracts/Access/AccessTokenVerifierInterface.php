@@ -11,10 +11,8 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 interface AccessTokenVerifierInterface
 {
     /**
-     * Verify a raw bearer token and return its claims.
-     *
-     * @throws InvalidAccessTokenException When the token is malformed, unverifiable or carries invalid claims
-     * @throws ExternalServiceUnavailableException When the signing keys cannot be fetched
+     * @throws InvalidAccessTokenException
+     * @throws ExternalServiceUnavailableException
      */
     public function verify(string $token): AccessTokenClaims;
 }

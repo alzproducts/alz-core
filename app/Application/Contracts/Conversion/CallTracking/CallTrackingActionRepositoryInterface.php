@@ -18,8 +18,6 @@ use App\Domain\ValueObjects\Uuid;
 interface CallTrackingActionRepositoryInterface extends AsyncActionRepositoryInterface
 {
     /**
-     * Partial unique index `(call_tracking_visit_id, ad_platform)` prevents duplicates.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

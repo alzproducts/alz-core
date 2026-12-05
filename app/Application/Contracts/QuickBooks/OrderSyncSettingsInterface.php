@@ -11,14 +11,12 @@ use DateTimeImmutable;
 interface OrderSyncSettingsInterface
 {
     /**
-     * The configured date, null while unset.
-     *
-     * @throws InvalidConfigurationException when the date is malformed
+     * @throws InvalidConfigurationException
      */
     public function backfillFloor(): ?DateTimeImmutable;
 
     /**
-     * @throws InvalidConfigurationException when a label is set outside the sandbox environment
+     * @throws InvalidConfigurationException
      */
     public function runLabels(): DocumentRunLabelsDTO;
 }

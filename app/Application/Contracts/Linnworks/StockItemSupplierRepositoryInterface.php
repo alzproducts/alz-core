@@ -9,38 +9,25 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
-/**
- * Repository for Linnworks stock item supplier persistence.
- *
- * Owns the linnworks.stock_item_suppliers table for targeted updates
- * (as opposed to the full delete/re-insert done by StockItemRepository during sync).
- */
 interface StockItemSupplierRepositoryInterface
 {
     /**
-     * Bulk update supplier purchase prices for multiple SKUs.
+     * @param array<string, float> $purchasePricesBySku
      *
-     * Resolves SKU → stock_item_id internally, then updates the matching
-     * supplier row by name. SKUs not found locally are silently skipped.
-     *
-     * @param array<string, float> $purchasePricesBySku SKU → net purchase price
-     *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function bulkUpdatePurchasePrices(string $supplierName, array $purchasePricesBySku): void;
 
     /**
-     * Get all suppliers for the given SKUs, grouped by SKU.
-     *
      * @param list<string> $skus
      *
-     * @return array<string, list<ProductSupplier>> SKU → suppliers
+     * @return array<string, list<ProductSupplier>>
      *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function getSuppliersBySkus(array $skus): array;
 }
