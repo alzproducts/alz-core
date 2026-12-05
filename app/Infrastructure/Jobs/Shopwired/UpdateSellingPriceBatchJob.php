@@ -18,8 +18,8 @@ use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use Psr\Log\LoggerInterface;
 
@@ -48,7 +48,7 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
             ServiceCircuitBreaker::shopwired(),
             new HandleApiExceptions(),
         ];

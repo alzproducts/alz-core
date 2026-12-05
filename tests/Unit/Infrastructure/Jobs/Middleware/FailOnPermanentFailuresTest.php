@@ -6,17 +6,17 @@ namespace Tests\Unit\Infrastructure\Jobs\Middleware;
 
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-#[CoversClass(HandleDatabaseExceptions::class)]
-final class HandleDatabaseExceptionsTest extends TestCase
+#[CoversClass(FailOnPermanentFailures::class)]
+final class FailOnPermanentFailuresTest extends TestCase
 {
-    private HandleDatabaseExceptions $middleware;
+    private FailOnPermanentFailures $middleware;
 
     private MockInterface $mockJob;
 
@@ -24,7 +24,7 @@ final class HandleDatabaseExceptionsTest extends TestCase
     {
         parent::setUp();
 
-        $this->middleware = new HandleDatabaseExceptions();
+        $this->middleware = new FailOnPermanentFailures();
         $this->mockJob = Mockery::mock('JobWithInteractsWithQueue');
     }
 
