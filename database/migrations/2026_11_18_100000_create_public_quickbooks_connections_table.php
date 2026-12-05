@@ -5,9 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * One QBO connection per QBO environment. Only alz-core reads it, through its BYPASSRLS role.
- */
 return new class extends Migration {
     public function up(): void
     {

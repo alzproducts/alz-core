@@ -5,13 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Cross-schema view that computes desired rating filter values per product
- * and returns only those where the current filters differ from the desired state.
- *
- * Aggregates review ratings across product SKUs and variation SKUs,
- * applies thresholds (4.0 and 4.5), and diffs against current filter JSONB.
- */
 return new class extends Migration {
     public function up(): void
     {
@@ -53,7 +46,6 @@ return new class extends Migration {
                 product_id,
                 desired_filter_values
             FROM with_desired
-            -- 15 = FilterGroupOptionNo::CustomerRating (keep in sync with FilterGroupOptionNo.php)
             WHERE COALESCE(filters->'15', '[]'::jsonb)
                   IS DISTINCT FROM to_jsonb(desired_filter_values)
             SQL);

@@ -8,15 +8,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Creates the catalog.margin_tier_thresholds table.
- *
- * Single-row config table (CHECK id = 1) storing the band boundaries used by
- * the margin-tier sync (COR-148):
- *   margin < low_max_pct          → "1 - Low margin"
- *   low_max_pct <= margin < std   → "2 - Standard margin"
- *   margin >= standard_max_pct    → "3 - High margin"
- *   margin IS NULL                → "4 - Unknown margin"
- *
  * intentional: single-row, not the versioned-config shape of neighbouring algorithm
  * tables. Thresholds are two parameters, with no algorithm to version.
  */

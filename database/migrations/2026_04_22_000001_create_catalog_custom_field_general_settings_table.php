@@ -7,13 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Creates the catalog.custom_field_general_settings table.
- *
- * Stores local (non-ShopWired) configuration layered onto ShopWired custom field
- * definitions. One row per definition; the unique FK enforces the one-to-one
- * relation used by Eloquent hasOne.
- */
 return new class extends Migration {
     public function up(): void
     {

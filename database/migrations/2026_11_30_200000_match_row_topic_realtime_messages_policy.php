@@ -6,19 +6,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Re-creates the staff SELECT policy on `realtime.messages` so a session joined to `quickbooks:failed-orders` reads
- * only rows stored on that topic. `realtime.topic()` is the topic the session joined, not the row's.
- *
- * Re-runnable: the policy is dropped and re-created.
- *
- * @depends 2026_11_30_100000_create_quickbooks_order_syncs_failed_orders_ping
+ * `realtime.topic()` is the topic the session joined, not the row's.
  */
 return new class extends Migration {
     private const string TOPIC = 'quickbooks:failed-orders';
 
-    /**
-     * The role list mirrors RoleTier::Staff; a test ties the two together.
-     */
     public function up(): void
     {
         $topic = self::TOPIC;

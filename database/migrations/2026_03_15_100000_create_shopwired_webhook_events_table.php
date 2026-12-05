@@ -7,13 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Create shopwired.webhook_events table for centralised webhook idempotency.
- *
- * Replaces per-entity shopwired_webhook_at columns with a dedicated table that
- * tracks webhook events by (subject_id, topic, webhook_id). Uses ShopWired's
- * monotonically increasing webhook_id for ordering instead of timestamps.
- */
 return new class extends Migration {
     public function up(): void
     {

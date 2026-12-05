@@ -6,13 +6,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Remove unique constraint on email in shopwired.customers.
- *
- * ShopWired allows duplicate emails across customer accounts (e.g., same person
- * with both trade and non-trade accounts). The unique constraint was causing
- * 7 customers to fail during sync.
- */
 return new class extends Migration {
     public function up(): void
     {

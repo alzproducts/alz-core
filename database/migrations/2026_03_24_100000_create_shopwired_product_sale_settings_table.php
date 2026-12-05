@@ -6,16 +6,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Create shopwired.product_sale_settings table.
- *
- * Stores sale metadata for products currently in a sale, persisted so
- * AddToSaleJob reads fresh settings at execution time rather than relying
- * on stale serialized constructor data from dispatch time.
- *
- * One row per product (unique on product_external_id). Rows are created
- * when a product is added to sale and deleted when removed.
- */
 return new class extends Migration {
     public function up(): void
     {

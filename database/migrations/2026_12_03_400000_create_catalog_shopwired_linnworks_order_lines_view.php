@@ -5,27 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Links each line of a surviving ShopWired order to the Linnworks lines that despatched it.
- *
- * Step 1 - find the order's related Linnworks orders. Take the orders catalog.shopwired_linnworks_related_orders
- * lists for the ShopWired order as direct, split or merged. Merged-away orders (merge_source) are left out by that
- * link type, never by linnworks.orders.is_cancelled, which is stale for orders merged after they were synced. Resend
- * and exchange orders are left out until a cost-accuracy issue costs them. A listed order is only related: it may
- * hold none of this line's goods, so the next step decides which of its lines count.
- *
- * Step 2 - match the line to those orders' Linnworks lines by SKU or stock item. A Linnworks line matches when its
- * sku, channel_sku or item_number equals the ShopWired line's SKU, or when its own stock item's item_number does
- * (some lines have a blank sku but still carry a stock item). Each Linnworks line counts once however many of these
- * it satisfies. A line with no match stays in the view with null cost and null stock item; it is never paired by
- * elimination.
- *
- * Step 3 - cost the line from the matched lines. despatch_unit_cost is the average of their non-null despatch unit
- * costs weighted by quantity, over quantities above zero, so a SKU split across orders costs the same whichever
- * order holds it; it is null when none is costed, never zero. stock_item_id is the matched stock item, lower-cased
- * because Linnworks stores ids with inconsistent capitals, and only when exactly one stock item matched: with two
- * or more it is null, so the consumer never guesses between them.
- */
 return new class extends Migration {
     public function up(): void
     {

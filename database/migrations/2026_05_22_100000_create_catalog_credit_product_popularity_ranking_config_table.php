@@ -7,20 +7,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Creates the catalog.credit_product_popularity_ranking_config table.
- *
- * Mirrors catalog.product_popularity_ranking_config but for credit-only sales
- * with overlapping windows, turnover-heavy weighting, and a 3-tier output system
- * (tier_1_size / tier_2_size) replacing the boolean best-seller flag.
- */
 return new class extends Migration {
     public function up(): void
     {
         Schema::create('catalog.credit_product_popularity_ranking_config', static function (Blueprint $table): void {
             $table->smallInteger('algorithm_version')->primary();
 
-            // Stored as INTERVAL after post-create ALTER TABLE (Blueprint has no INTERVAL type)
             $table->string('main_period_interval');
             $table->string('recent_period_interval');
 
@@ -37,14 +29,12 @@ return new class extends Migration {
             $table->timestampTz('created_at')->useCurrent();
         });
 
-        // Convert string columns to PostgreSQL INTERVAL type
         DB::statement('
             ALTER TABLE catalog.credit_product_popularity_ranking_config
                 ALTER COLUMN main_period_interval   TYPE INTERVAL USING main_period_interval::interval,
                 ALTER COLUMN recent_period_interval TYPE INTERVAL USING recent_period_interval::interval
         ');
 
-        // Business invariants enforced at DB level
         DB::statement('
             ALTER TABLE catalog.credit_product_popularity_ranking_config
                 ADD CONSTRAINT ck_credit_popularity_config_recent_lt_main   CHECK (recent_period_interval < main_period_interval),
@@ -53,14 +43,12 @@ return new class extends Migration {
                 ADD CONSTRAINT ck_credit_popularity_config_tier_sizes       CHECK (tier_1_size > 0 AND tier_2_size > tier_1_size)
         ');
 
-        // At most one active config row at any time
         DB::statement('
             CREATE UNIQUE INDEX idx_credit_popularity_config_single_active
                 ON catalog.credit_product_popularity_ranking_config (is_active)
                 WHERE is_active = true
         ');
 
-        // Seed v1 with calibrated defaults from tmp/credit-customer-popularity.sql
         DB::table('catalog.credit_product_popularity_ranking_config')->insert([
             'algorithm_version'      => 1,
             'main_period_interval'   => '12 months',
