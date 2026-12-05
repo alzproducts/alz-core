@@ -42,7 +42,7 @@
             "taxType": "App\\Domain\\ValueObjects\\TaxType::Inclusive",
             "currency": "GBP"
         },
-        "profitMargin": 70.0,
+        "profitMarginPercent": 70.0,
         "hasSingleSellingPrice": true,
         "categoryIds": [
             {
@@ -342,7 +342,7 @@
             "taxType": "App\\Domain\\ValueObjects\\TaxType::ZeroRated",
             "currency": "GBP"
         },
-        "profitMargin": null,
+        "profitMarginPercent": null,
         "hasSingleSellingPrice": false,
         "categoryIds": [
             {
@@ -445,7 +445,7 @@
                     "currency": "GBP"
                 },
                 "isOnSale": true,
-                "profitMargin": 66.67,
+                "profitMarginPercent": 66.67,
                 "mpn": null,
                 "imageIndex": null,
                 "options": [
@@ -557,7 +557,7 @@
                 },
                 "stockValue": null,
                 "isOnSale": true,
-                "profitMargin": null,
+                "profitMarginPercent": null,
                 "mpn": null,
                 "imageIndex": null,
                 "options": [
@@ -622,7 +622,7 @@
                 },
                 "stockValue": null,
                 "isOnSale": true,
-                "profitMargin": null,
+                "profitMarginPercent": null,
                 "mpn": null,
                 "imageIndex": null,
                 "options": [
@@ -775,7 +775,7 @@
             "taxType": "App\\Domain\\ValueObjects\\TaxType::Inclusive",
             "currency": "GBP"
         },
-        "profitMargin": null,
+        "profitMarginPercent": null,
         "hasSingleSellingPrice": false,
         "categoryIds": [
             {
@@ -864,7 +864,7 @@
                 },
                 "stockValue": null,
                 "isOnSale": true,
-                "profitMargin": null,
+                "profitMarginPercent": null,
                 "mpn": null,
                 "imageIndex": null,
                 "options": [
@@ -923,7 +923,7 @@
                 },
                 "stockValue": null,
                 "isOnSale": false,
-                "profitMargin": null,
+                "profitMarginPercent": null,
                 "mpn": null,
                 "imageIndex": null,
                 "options": [
@@ -1043,7 +1043,7 @@
             "taxType": "App\\Domain\\ValueObjects\\TaxType::Inclusive",
             "currency": "GBP"
         },
-        "profitMargin": null,
+        "profitMarginPercent": null,
         "hasSingleSellingPrice": true,
         "categoryIds": [
             {
@@ -1146,7 +1146,7 @@
             "taxType": "App\\Domain\\ValueObjects\\TaxType::Inclusive",
             "currency": "GBP"
         },
-        "profitMargin": null,
+        "profitMarginPercent": null,
         "hasSingleSellingPrice": true,
         "categoryIds": [
             {
@@ -1273,7 +1273,7 @@
             "taxType": "App\\Domain\\ValueObjects\\TaxType::Inclusive",
             "currency": "GBP"
         },
-        "profitMargin": null,
+        "profitMarginPercent": null,
         "hasSingleSellingPrice": true,
         "categoryIds": [
             {

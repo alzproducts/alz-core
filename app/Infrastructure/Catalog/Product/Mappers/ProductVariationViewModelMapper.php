@@ -36,7 +36,7 @@ final class ProductVariationViewModelMapper
             rrp: $model->extraData?->rrp,
             effectivePrice: $model->effective_price,
             isOnSale: $model->is_on_sale,
-            profitMargin: $model->profit_margin,
+            profitMarginPercent: $model->profit_margin,
             availableStock: $model->available_stock,
             physicalStock: $model->physical_stock,
             weight: $model->weight,

@@ -27,13 +27,13 @@ final class ProductViewPricingTest extends TestCase
             price: $price,
             effectivePrice: $effective,
             costPrice: $cost,
-            profitMargin: 67.5,
+            profitMarginPercent: 67.5,
         );
 
         self::assertSame($price, $pricing->price);
         self::assertSame($effective, $pricing->effectivePrice);
         self::assertSame($cost, $pricing->costPrice);
-        self::assertSame(67.5, $pricing->profitMargin);
+        self::assertSame(67.5, $pricing->profitMarginPercent);
     }
 
     #[Test]
@@ -43,11 +43,11 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(20.00),
             effectivePrice: Money::inclusive(20.00),
             costPrice: null,
-            profitMargin: null,
+            profitMarginPercent: null,
         );
 
         self::assertNull($pricing->costPrice);
-        self::assertNull($pricing->profitMargin);
+        self::assertNull($pricing->profitMarginPercent);
     }
 
     #[Test]
@@ -57,7 +57,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(50.00),
             effectivePrice: Money::inclusive(45.00),
             costPrice: Money::exclusive(10.00),
-            profitMargin: 73.33,
+            profitMarginPercent: 73.33,
         );
 
         $pricing = ProductViewPricing::aggregate($master, null);
@@ -65,7 +65,7 @@ final class ProductViewPricingTest extends TestCase
         self::assertSame(50.00, $pricing->price->toGross());
         self::assertSame(45.00, $pricing->effectivePrice->toGross());
         self::assertSame(10.00, $pricing->costPrice?->toNet());
-        self::assertSame(73.33, $pricing->profitMargin);
+        self::assertSame(73.33, $pricing->profitMarginPercent);
     }
 
     #[Test]
@@ -75,7 +75,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(50.00),
             effectivePrice: Money::inclusive(45.00),
             costPrice: Money::exclusive(10.00),
-            profitMargin: 73.33,
+            profitMarginPercent: 73.33,
         );
 
         $pricing = ProductViewPricing::aggregate($master, []);
@@ -83,7 +83,7 @@ final class ProductViewPricingTest extends TestCase
         self::assertSame(50.00, $pricing->price->toGross());
         self::assertSame(45.00, $pricing->effectivePrice->toGross());
         self::assertSame(10.00, $pricing->costPrice?->toNet());
-        self::assertSame(73.33, $pricing->profitMargin);
+        self::assertSame(73.33, $pricing->profitMarginPercent);
     }
 
     #[Test]
@@ -93,7 +93,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(99.99),
             effectivePrice: Money::inclusive(99.99),
             costPrice: Money::exclusive(50.00),
-            profitMargin: 40.0,
+            profitMarginPercent: 40.0,
         );
         $variations = [$this->variation(price: 10.00, effectivePrice: 10.00)];
 
@@ -110,7 +110,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(0.0),
             effectivePrice: Money::inclusive(15.00),
             costPrice: Money::exclusive(5.00),
-            profitMargin: 50.0,
+            profitMarginPercent: 50.0,
         );
         $variations = [
             $this->variation(price: 25.00, effectivePrice: 15.00),
@@ -129,7 +129,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(0.0),
             effectivePrice: Money::inclusive(20.00),
             costPrice: null,
-            profitMargin: null,
+            profitMarginPercent: null,
         );
         $variations = [
             $this->variation(price: 30.00, effectivePrice: 20.00),
@@ -149,7 +149,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(20.00),
             effectivePrice: Money::inclusive(0.0),
             costPrice: Money::exclusive(5.00),
-            profitMargin: 50.0,
+            profitMarginPercent: 50.0,
         );
         $variations = [
             $this->variation(price: 20.00, effectivePrice: 12.50),
@@ -168,7 +168,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(20.00),
             effectivePrice: Money::inclusive(0.0),
             costPrice: null,
-            profitMargin: null,
+            profitMarginPercent: null,
         );
         $variations = [
             $this->variation(price: 20.00, effectivePrice: 18.00),
@@ -187,7 +187,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(20.00),
             effectivePrice: Money::inclusive(0.0),
             costPrice: null,
-            profitMargin: null,
+            profitMarginPercent: null,
         );
         $variations = [
             $this->variation(price: 20.00, effectivePrice: 0.0),
@@ -205,7 +205,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(20.00),
             effectivePrice: Money::inclusive(18.00),
             costPrice: null,
-            profitMargin: null,
+            profitMarginPercent: null,
         );
         $variations = [
             $this->variation(price: 20.00, effectivePrice: 18.00, costPrice: 4.00),
@@ -224,7 +224,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(20.00),
             effectivePrice: Money::inclusive(18.00),
             costPrice: null,
-            profitMargin: null,
+            profitMarginPercent: null,
         );
         $variations = [
             $this->variation(price: 20.00, effectivePrice: 18.00, costPrice: 4.00),
@@ -243,7 +243,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(20.00),
             effectivePrice: Money::inclusive(18.00),
             costPrice: Money::exclusive(7.50),
-            profitMargin: 50.0,
+            profitMarginPercent: 50.0,
         );
         $variations = [
             $this->variation(price: 20.00, effectivePrice: 18.00, costPrice: 4.00),
@@ -262,7 +262,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(0.0),
             effectivePrice: Money::inclusive(0.0),
             costPrice: null,
-            profitMargin: 99.99,
+            profitMarginPercent: 99.99,
         );
         $variations = [
             $this->variation(price: 24.00, effectivePrice: 24.00, costPrice: 10.00),
@@ -271,7 +271,7 @@ final class ProductViewPricingTest extends TestCase
 
         $pricing = ProductViewPricing::aggregate($master, $variations);
 
-        self::assertSame(50.0, $pricing->profitMargin);
+        self::assertSame(50.0, $pricing->profitMarginPercent);
     }
 
     #[Test]
@@ -281,7 +281,7 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(20.00),
             effectivePrice: Money::inclusive(18.00),
             costPrice: null,
-            profitMargin: 50.0,
+            profitMarginPercent: 50.0,
         );
         $variations = [
             $this->variation(price: 20.00, effectivePrice: 18.00, costPrice: 4.00),
@@ -290,7 +290,7 @@ final class ProductViewPricingTest extends TestCase
 
         $pricing = ProductViewPricing::aggregate($master, $variations);
 
-        self::assertNull($pricing->profitMargin);
+        self::assertNull($pricing->profitMarginPercent);
     }
 
     #[Test]
@@ -300,12 +300,12 @@ final class ProductViewPricingTest extends TestCase
             price: Money::inclusive(20.00),
             effectivePrice: Money::inclusive(18.00),
             costPrice: Money::exclusive(7.50),
-            profitMargin: 50.0,
+            profitMarginPercent: 50.0,
         );
 
         $pricing = ProductViewPricing::aggregate($master, null);
 
-        self::assertSame(50.0, $pricing->profitMargin);
+        self::assertSame(50.0, $pricing->profitMarginPercent);
     }
 
     #[Test]
@@ -381,7 +381,7 @@ final class ProductViewPricingTest extends TestCase
             rrp: null,
             effectivePrice: $effectivePrice,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 10,
             physicalStock: 10,
             weight: null,

@@ -73,7 +73,7 @@ final readonly class ProductViewAssembler
             rrp: $model->extraData?->rrp,
             effectivePrice: $model->effective_price,
             isOnSale: $model->is_on_sale,
-            profitMargin: $model->profit_margin,
+            profitMarginPercent: $model->profit_margin,
             isActive: $model->is_active,
             vatExclusive: $model->vat_exclusive,
             vatRelief: $model->vat_relief ?? false,

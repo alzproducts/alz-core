@@ -35,7 +35,7 @@ final readonly class ProductView
 
     public Money $effectivePrice;
 
-    public ?float $profitMargin;
+    public ?float $profitMarginPercent;
 
     public bool $hasSingleSellingPrice;
 
@@ -81,7 +81,7 @@ final readonly class ProductView
         ?float $rrp,
         float $effectivePrice,
         public bool $isOnSale,
-        ?float $profitMargin,
+        ?float $profitMarginPercent,
         public bool $isActive,
         public bool $vatExclusive,
         public bool $vatRelief,
@@ -139,13 +139,13 @@ final readonly class ProductView
             Money::fromTaxType($price, $taxType),
             Money::fromTaxType($effectivePrice, $taxType),
             Money::nonZeroOrNull($costPrice, TaxType::Exclusive),
-            $profitMargin,
+            $profitMarginPercent,
         );
         $pricing = ProductViewPricing::aggregate($master, $derivationVariations);
         $this->price = $pricing->price;
         $this->effectivePrice = $pricing->effectivePrice;
         $this->costPrice = $pricing->costPrice;
-        $this->profitMargin = $pricing->profitMargin;
+        $this->profitMarginPercent = $pricing->profitMarginPercent;
         $this->hasSingleSellingPrice = ProductViewPricing::hasSingleSellingPrice($pricing->price, $derivationVariations);
         $this->stockLevel = Stock::fromParentAndVariants($parentAvailableStock, $parentPhysicalStock, $derivationVariations);
         $this->stockStatus = new StockStatus($discontinued, $preorderDate, $otherStockStatus);

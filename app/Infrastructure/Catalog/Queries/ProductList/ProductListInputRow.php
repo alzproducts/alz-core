@@ -38,7 +38,7 @@ final readonly class ProductListInputRow
 
     public bool $hasAnySale;
 
-    public ?float $profitMargin;
+    public ?float $profitMarginPercent;
 
     public bool $isActive;
 
@@ -103,7 +103,7 @@ final readonly class ProductListInputRow
         $this->effectivePrice = ProductListValue::float($row, 'effective_price');
         $this->isOnSale = ProductListValue::bool($row, 'is_on_sale');
         $this->hasAnySale = ProductListValue::bool($row, 'has_any_sale');
-        $this->profitMargin = ProductListValue::nullableFloat($row, 'profit_margin');
+        $this->profitMarginPercent = ProductListValue::nullableFloat($row, 'profit_margin');
         $this->isActive = ProductListValue::bool($row, 'is_active');
         $this->vatExclusive = ProductListValue::bool($row, 'vat_exclusive');
         $this->vatRelief = ProductListValue::nullableBool($row, 'vat_relief');

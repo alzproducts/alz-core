@@ -160,7 +160,7 @@ final class ProductPricingUpdatedSlackListenerTest extends TestCase
             rrp: null,
             effectivePrice: 25.00,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,

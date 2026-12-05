@@ -32,7 +32,7 @@ final readonly class ProductListVariationRow
 
     public bool $isOnSale;
 
-    public ?float $profitMargin;
+    public ?float $profitMarginPercent;
 
     public int $availableStock;
 
@@ -73,7 +73,7 @@ final readonly class ProductListVariationRow
         $this->rrp = ProductListValue::nullableFloat($row, 'rrp');
         $this->effectivePrice = ProductListValue::float($row, 'effective_price');
         $this->isOnSale = ProductListValue::bool($row, 'is_on_sale');
-        $this->profitMargin = ProductListValue::nullableFloat($row, 'profit_margin');
+        $this->profitMarginPercent = ProductListValue::nullableFloat($row, 'profit_margin');
         $this->availableStock = ProductListValue::int($row, 'available_stock');
         $this->physicalStock = ProductListValue::int($row, 'physical_stock');
         $this->weight = ProductListValue::nullableFloat($row, 'weight');
@@ -102,7 +102,7 @@ final readonly class ProductListVariationRow
             rrp: $this->rrp,
             effectivePrice: $this->effectivePrice,
             isOnSale: $this->isOnSale,
-            profitMargin: $this->profitMargin,
+            profitMarginPercent: $this->profitMarginPercent,
             availableStock: $this->availableStock,
             physicalStock: $this->physicalStock,
             weight: $this->weight,

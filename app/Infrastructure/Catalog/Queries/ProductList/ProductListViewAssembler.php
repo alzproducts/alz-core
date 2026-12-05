@@ -63,7 +63,7 @@ final class ProductListViewAssembler
             rrp: $row->rrp,
             effectivePrice: $row->effectivePrice,
             isOnSale: $row->isOnSale,
-            profitMargin: $row->profitMargin,
+            profitMarginPercent: $row->profitMarginPercent,
             isActive: $row->isActive,
             vatExclusive: $row->vatExclusive,
             vatRelief: $row->vatRelief ?? false,

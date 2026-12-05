@@ -380,7 +380,7 @@ final class ProductViewTest extends TestCase
             rrp: null,
             effectivePrice: 30.00,
             isOnSale: true,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 5,
             physicalStock: 5,
             weight: null,
@@ -417,7 +417,7 @@ final class ProductViewTest extends TestCase
             rrp: null,
             effectivePrice: 30.00,
             isOnSale: true,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 5,
             physicalStock: 5,
             weight: null,
@@ -438,7 +438,7 @@ final class ProductViewTest extends TestCase
             rrp: null,
             effectivePrice: 50.00,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 5,
             physicalStock: 5,
             weight: null,
@@ -603,7 +603,7 @@ final class ProductViewTest extends TestCase
             ],
         );
 
-        self::assertSame(70.0, $view->profitMargin);
+        self::assertSame(70.0, $view->profitMarginPercent);
     }
 
     #[Test]
@@ -611,14 +611,14 @@ final class ProductViewTest extends TestCase
     {
         $view = $this->createView(
             costPrice: 2.00,
-            profitMargin: 25.0,
+            profitMarginPercent: 25.0,
             variations: [
                 $this->createVariation(costPrice: 3.00, effectivePrice: 12.00),
                 $this->createVariation(costPrice: 3.00, effectivePrice: 12.00),
             ],
         );
 
-        self::assertSame(25.0, $view->profitMargin);
+        self::assertSame(25.0, $view->profitMarginPercent);
     }
 
     #[Test]
@@ -626,7 +626,7 @@ final class ProductViewTest extends TestCase
     {
         $view = $this->createView(
             costPrice: null,
-            profitMargin: null,
+            profitMarginPercent: null,
             effectivePrice: 0.00,
             variations: [
                 $this->createVariation(costPrice: null, effectivePrice: 12.00),
@@ -634,7 +634,7 @@ final class ProductViewTest extends TestCase
             ],
         );
 
-        self::assertNull($view->profitMargin);
+        self::assertNull($view->profitMarginPercent);
     }
 
     #[Test]
@@ -642,11 +642,11 @@ final class ProductViewTest extends TestCase
     {
         $view = $this->createView(
             costPrice: 0.0,
-            profitMargin: 100.0,
+            profitMarginPercent: 100.0,
         );
 
         self::assertNull($view->costPrice);
-        self::assertNull($view->profitMargin);
+        self::assertNull($view->profitMarginPercent);
     }
 
     #[Test]
@@ -819,7 +819,7 @@ final class ProductViewTest extends TestCase
             rrp: $rrp,
             effectivePrice: $effectivePrice ?? $price,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: $availableStock,
             physicalStock: $physicalStock,
             weight: null,
@@ -848,7 +848,7 @@ final class ProductViewTest extends TestCase
         ?array $allVariations = null,
         bool $isOnSale = false,
         ?bool $hasAnySale = null,
-        ?float $profitMargin = null,
+        ?float $profitMarginPercent = null,
         ?string $sku = null,
         array $categoryIds = [],
         ?FreeDeliveryType $freeDelivery = null,
@@ -880,7 +880,7 @@ final class ProductViewTest extends TestCase
             rrp: $rrp,
             effectivePrice: $effectivePrice,
             isOnSale: $isOnSale,
-            profitMargin: $profitMargin,
+            profitMarginPercent: $profitMarginPercent,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,

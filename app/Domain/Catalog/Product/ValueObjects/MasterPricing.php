@@ -12,6 +12,6 @@ final readonly class MasterPricing
         public Money $price,
         public Money $effectivePrice,
         public ?Money $costPrice,
-        public ?float $profitMargin,
+        public ?float $profitMarginPercent,
     ) {}
 }
