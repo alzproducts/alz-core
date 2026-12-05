@@ -10,6 +10,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Attributes\Validation\IntegerType;
 use Spatie\LaravelData\Attributes\Validation\Min;
 use Spatie\LaravelData\Attributes\Validation\Nullable;
+use Spatie\LaravelData\Attributes\Validation\Numeric;
 use Spatie\LaravelData\Attributes\Validation\Required;
 use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
@@ -32,7 +33,7 @@ final class ProductSectionRequestDTO extends Data
         public readonly ?string $sku = null,
         #[Nullable, StringType]
         public readonly ?string $title = null,
-        #[Nullable, StringType]
+        #[Nullable, StringType, Numeric]
         public readonly ?string $price = null,
         #[Nullable, StringType]
         public readonly ?string $url = null,
