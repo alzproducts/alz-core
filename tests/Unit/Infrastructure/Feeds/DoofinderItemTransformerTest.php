@@ -188,11 +188,11 @@ final class DoofinderItemTransformerTest extends TestCase
     {
         $itemXml = $this->createNonNamespacedItem('Original Title', 'Display Title');
 
-        [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertTrue($wasSubstituted);
-        $this->assertStringContainsString('>Display Title<', $transformedXml);
-        $this->assertStringNotContainsString('>Original Title<', $transformedXml);
+        $this->assertTrue($transformed->titleSubstituted);
+        $this->assertStringContainsString('>Display Title<', $transformed->xml);
+        $this->assertStringNotContainsString('>Original Title<', $transformed->xml);
     }
 
     #[Test]
@@ -200,9 +200,9 @@ final class DoofinderItemTransformerTest extends TestCase
     {
         $itemXml = $this->createNonNamespacedItem('Old', 'New');
 
-        [$_, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertTrue($wasSubstituted);
+        $this->assertTrue($transformed->titleSubstituted);
     }
 
     #[Test]
@@ -210,10 +210,10 @@ final class DoofinderItemTransformerTest extends TestCase
     {
         $itemXml = $this->createGoogleNamespacedItem('Original G:Title', 'Display G:Title');
 
-        [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertTrue($wasSubstituted);
-        $this->assertStringContainsString('Display G:Title', $transformedXml);
+        $this->assertTrue($transformed->titleSubstituted);
+        $this->assertStringContainsString('Display G:Title', $transformed->xml);
     }
 
     #[Test]
@@ -221,10 +221,10 @@ final class DoofinderItemTransformerTest extends TestCase
     {
         $itemXml = $this->createNonNamespacedItem('Original Title', '');
 
-        [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertFalse($wasSubstituted);
-        $this->assertStringContainsString('>Original Title<', $transformedXml);
+        $this->assertFalse($transformed->titleSubstituted);
+        $this->assertStringContainsString('>Original Title<', $transformed->xml);
     }
 
     #[Test]
@@ -232,9 +232,9 @@ final class DoofinderItemTransformerTest extends TestCase
     {
         $itemXml = $this->createNonNamespacedItem('Original', '');
 
-        [$_, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertFalse($wasSubstituted);
+        $this->assertFalse($transformed->titleSubstituted);
     }
 
     #[Test]
@@ -242,10 +242,10 @@ final class DoofinderItemTransformerTest extends TestCase
     {
         $itemXml = $this->createGoogleNamespacedItem('Original G:Title', '');
 
-        [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertFalse($wasSubstituted);
-        $this->assertStringContainsString('Original G:Title', $transformedXml);
+        $this->assertFalse($transformed->titleSubstituted);
+        $this->assertStringContainsString('Original G:Title', $transformed->xml);
     }
 
     #[Test]
@@ -253,10 +253,10 @@ final class DoofinderItemTransformerTest extends TestCase
     {
         $itemXml = '<item><title>Original Title</title><price>29.99</price></item>';
 
-        [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertFalse($wasSubstituted);
-        $this->assertStringContainsString('>Original Title<', $transformedXml);
+        $this->assertFalse($transformed->titleSubstituted);
+        $this->assertStringContainsString('>Original Title<', $transformed->xml);
     }
 
     #[Test]
@@ -264,10 +264,10 @@ final class DoofinderItemTransformerTest extends TestCase
     {
         $itemXml = '<item><d_title>Display Title</d_title><price>29.99</price></item>';
 
-        [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertFalse($wasSubstituted);
-        $this->assertStringContainsString('Display Title', $transformedXml);
+        $this->assertFalse($transformed->titleSubstituted);
+        $this->assertStringContainsString('Display Title', $transformed->xml);
     }
 
     #[Test]
@@ -308,11 +308,11 @@ final class DoofinderItemTransformerTest extends TestCase
 </item>
 XML;
 
-        [$transformedXml, $_] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertStringContainsString('<price>29.99</price>', $transformedXml);
-        $this->assertStringContainsString('<description>Product description</description>', $transformedXml);
-        $this->assertStringContainsString('<link>https://example.com/product</link>', $transformedXml);
+        $this->assertStringContainsString('<price>29.99</price>', $transformed->xml);
+        $this->assertStringContainsString('<description>Product description</description>', $transformed->xml);
+        $this->assertStringContainsString('<link>https://example.com/product</link>', $transformed->xml);
     }
 
     #[Test]
@@ -320,10 +320,10 @@ XML;
     {
         $itemXml = '<item id="123" sku="ABC"><title>Original</title><d_title>Display</d_title></item>';
 
-        [$transformedXml, $_] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertStringContainsString('id="123"', $transformedXml);
-        $this->assertStringContainsString('sku="ABC"', $transformedXml);
+        $this->assertStringContainsString('id="123"', $transformed->xml);
+        $this->assertStringContainsString('sku="ABC"', $transformed->xml);
     }
 
     #[Test]
@@ -331,9 +331,9 @@ XML;
     {
         $itemXml = $this->createNonNamespacedItem('Original', 'Display');
 
-        [$transformedXml, $_] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertStringNotContainsString('<?xml', $transformedXml);
+        $this->assertStringNotContainsString('<?xml', $transformed->xml);
     }
 
     #[Test]
@@ -347,9 +347,9 @@ XML;
 </item>
 XML;
 
-        [$transformedXml, $_] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertStringContainsString('Bold', $transformedXml);
+        $this->assertStringContainsString('Bold', $transformed->xml);
     }
 
     #[Test]
@@ -362,10 +362,10 @@ XML;
 </item>
 XML;
 
-        [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertTrue($wasSubstituted);
-        $this->assertMatchesRegularExpression('/Display.*More.*Special/', $transformedXml);
+        $this->assertTrue($transformed->titleSubstituted);
+        $this->assertMatchesRegularExpression('/Display.*More.*Special/', $transformed->xml);
     }
 
     #[Test]
@@ -373,9 +373,9 @@ XML;
     {
         $itemXml = '<item><title>Original</title><d_title>   </d_title></item>';
 
-        [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertIsString($transformedXml);
+        $this->assertIsString($transformed->xml);
     }
 
     #[Test]
@@ -383,9 +383,9 @@ XML;
     {
         $itemXml = '<item><title>Original</title><d_title>Display</d_title><image/></item>';
 
-        [$transformedXml, $_] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertStringContainsString('image', $transformedXml);
+        $this->assertStringContainsString('image', $transformed->xml);
     }
 
     #[Test]
@@ -399,20 +399,20 @@ XML;
 </item>
 XML;
 
-        [$transformedXml, $wasSubstituted] = $this->transformer->transform($itemXml);
+        $transformed = $this->transformer->transform($itemXml);
 
-        $this->assertTrue($wasSubstituted);
-        $this->assertStringContainsString('Non-namespaced Display', $transformedXml);
-        $this->assertStringContainsString('g:price', $transformedXml);
+        $this->assertTrue($transformed->titleSubstituted);
+        $this->assertStringContainsString('Non-namespaced Display', $transformed->xml);
+        $this->assertStringContainsString('g:price', $transformed->xml);
     }
 
     #[Test]
     #[DataProvider('provideValidItemXml')]
     public function transform_returns_valid_xml_for_various_inputs(string $inputXml): void
     {
-        [$transformedXml, $_] = $this->transformer->transform($inputXml);
+        $transformed = $this->transformer->transform($inputXml);
 
-        $parsed = new SimpleXMLElement($transformedXml);
+        $parsed = new SimpleXMLElement($transformed->xml);
         $this->assertInstanceOf(SimpleXMLElement::class, $parsed);
     }
 

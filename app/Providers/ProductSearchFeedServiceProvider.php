@@ -26,11 +26,7 @@ final class ProductSearchFeedServiceProvider extends ServiceProvider implements 
 
         $this->app->singleton(
             ProductSearchFeedProcessorInterface::class,
-            static fn(Application $app): ProductSearchFeedProcessorInterface => new DoofinderFeedProcessor(
-                storage: $app->make(RemoteStorageInterface::class),
-                logger: $app->make(LoggerInterface::class),
-                itemTransformer: new DoofinderItemTransformer($app->make(LoggerInterface::class)),
-            ),
+            static fn(Application $app): ProductSearchFeedProcessorInterface => self::createProcessor($app),
         );
 
         $this->app->when(ProcessProductSearchFeedUseCase::class)
@@ -49,6 +45,16 @@ final class ProductSearchFeedServiceProvider extends ServiceProvider implements 
     public function provides(): array
     {
         return [DoofinderConfig::class, ProductSearchFeedProcessorInterface::class, ProcessProductSearchFeedUseCase::class];
+    }
+
+    private static function createProcessor(Application $app): DoofinderFeedProcessor
+    {
+        return new DoofinderFeedProcessor(
+            storage: $app->make(RemoteStorageInterface::class),
+            logger: $app->make(LoggerInterface::class),
+            itemTransformer: new DoofinderItemTransformer($app->make(LoggerInterface::class)),
+            tempDirectory: \sys_get_temp_dir(),
+        );
     }
 
     private static function createConfig(): DoofinderConfig
