@@ -59,7 +59,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
         $this->runPreFlightValidation($supplierName, $commands);
         [$linnworksResult, $skuToGuid, $matchedStatBySku] = $this->performBulkUpdate($supplierName, $commands);
         $result = $this->updateLocalDatabase($supplierName, $commands, $linnworksResult, $skuToGuid);
-        $this->recordChangeLog($commands, $matchedStatBySku, $linnworksResult);
+        $this->recordChangeLogBestEffort($commands, $matchedStatBySku, $linnworksResult);
         $this->dispatchReconciliationSyncs($result);
         $this->logResult($result);
 
@@ -212,7 +212,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
      * @param list<UpdateCostPriceCommand> $commands
      * @param array<string, StockItemSupplierStat> $matchedStatBySku
      */
-    private function recordChangeLog(array $commands, array $matchedStatBySku, CostPriceUpdateResult $linnworksResult): void
+    private function recordChangeLogBestEffort(array $commands, array $matchedStatBySku, CostPriceUpdateResult $linnworksResult): void
     {
         $changes = CostPriceBySupplierTransformer::buildChangeRecords($commands, $matchedStatBySku, $linnworksResult);
 
