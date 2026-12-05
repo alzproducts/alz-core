@@ -9,6 +9,8 @@ use Webmozart\Assert\Assert;
 
 final readonly class OrderAnalyticsHashMatcher
 {
+    private const string TIMESTAMP_FALLBACK_SALT_PREFIX = 'alz-';
+
     /**
      * @param array<string, int|string> $existingHashSet
      */
@@ -30,7 +32,12 @@ final readonly class OrderAnalyticsHashMatcher
     }
 
     /**
-     * @return list<string>
+     * @return array{
+     *     sha256ConfiguredSalt: string,
+     *     sha256TimestampFallbackSalt: string,
+     *     legacyBase64ConfiguredSalt: string,
+     *     legacyBase64TimestampFallbackSalt: string,
+     * }
      */
     public static function generateCandidateHashes(
         int $orderReference,
@@ -40,14 +47,14 @@ final readonly class OrderAnalyticsHashMatcher
         Assert::greaterThan($orderReference, 0, 'Order reference must be positive');
         Assert::notEmpty($configuredSalt, 'Analytics salt cannot be empty');
 
-        $fallbackSalt = self::buildFallbackSalt($orderPlacedAt);
+        $timestampFallbackSalt = self::timestampFallbackSalt($orderPlacedAt);
         $referenceStr = (string) $orderReference;
 
         return [
-            self::sha256Hash($referenceStr . $configuredSalt),
-            self::sha256Hash($referenceStr . $fallbackSalt),
-            self::legacyBase64Hash($referenceStr . $configuredSalt),
-            self::legacyBase64Hash($referenceStr . $fallbackSalt),
+            'sha256ConfiguredSalt' => self::sha256Hash($referenceStr . $configuredSalt),
+            'sha256TimestampFallbackSalt' => self::sha256Hash($referenceStr . $timestampFallbackSalt),
+            'legacyBase64ConfiguredSalt' => self::legacyBase64Hash($referenceStr . $configuredSalt),
+            'legacyBase64TimestampFallbackSalt' => self::legacyBase64Hash($referenceStr . $timestampFallbackSalt),
         ];
     }
 
@@ -66,8 +73,8 @@ final readonly class OrderAnalyticsHashMatcher
         return \mb_substr($stripped, 0, 32);
     }
 
-    private static function buildFallbackSalt(DateTimeImmutable $orderPlacedAt): string
+    private static function timestampFallbackSalt(DateTimeImmutable $orderPlacedAt): string
     {
-        return 'alz-' . $orderPlacedAt->getTimestamp();
+        return self::TIMESTAMP_FALLBACK_SALT_PREFIX . $orderPlacedAt->getTimestamp();
     }
 }

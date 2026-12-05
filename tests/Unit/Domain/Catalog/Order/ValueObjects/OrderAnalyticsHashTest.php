@@ -8,7 +8,6 @@ use App\Domain\Catalog\Order\ValueObjects\OrderAnalyticsHash;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
-use ReflectionClass;
 use Tests\TestCase;
 
 #[CoversClass(OrderAnalyticsHash::class)]
@@ -60,6 +59,14 @@ final class OrderAnalyticsHashTest extends TestCase
     }
 
     #[Test]
+    public function it_matches_the_shopwired_theme_checkout_page_data_js_golden_vector(): void
+    {
+        $hash = OrderAnalyticsHash::fromReference(12345, 'test-salt');
+
+        $this->assertSame('e4f966ba352ded54a9c19067bb0f8bd63254229ebf1cac800a6472eaf6ef3239', $hash->value);
+    }
+
+    #[Test]
     public function it_matches_frontend_sha256_algorithm(): void
     {
         $reference = 99999;
@@ -104,15 +111,6 @@ final class OrderAnalyticsHashTest extends TestCase
         $hash = OrderAnalyticsHash::fromReference(12345, 'test-salt');
 
         $this->assertSame($hash->value, (string) $hash);
-    }
-
-    #[Test]
-    public function hash_length_constant_is_64(): void
-    {
-        $reflection = new ReflectionClass(OrderAnalyticsHash::class);
-        $constant = $reflection->getConstant('HASH_LENGTH');
-
-        $this->assertSame(64, $constant);
     }
 
     #[Test]
