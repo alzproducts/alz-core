@@ -7,13 +7,12 @@ namespace App\DevTools\Catalog\ProductList;
 use App\Application\Contracts\Linnworks\StockItemRepositoryInterface;
 use App\Domain\Inventory\ValueObjects\StockItemFull;
 use App\Infrastructure\Database\DatabaseGateway;
+use App\Infrastructure\Linnworks\Clients\InventoryClient;
 use App\Infrastructure\Linnworks\Models\StockItemModel;
 use RuntimeException;
 
 final class SupplierSyncWriter
 {
-    private const int PAGE_SIZE = 200;
-
     /** @var list<list<string>> */
     private array $pages = [];
 
@@ -32,7 +31,7 @@ final class SupplierSyncWriter
         /** @var list<object{id: string}> $rows */
         $rows = $this->database->query(fn(): array => $this->database->connection()->select('SELECT id FROM linnworks.stock_items ORDER BY stock_item_id'));
 
-        $this->pages = \array_chunk(\array_map(static fn(object $row): string => $row->id, $rows), self::PAGE_SIZE);
+        $this->pages = \array_chunk(\array_map(static fn(object $row): string => $row->id, $rows), InventoryClient::STOCK_ITEM_BATCH_SIZE);
         $this->nextPage = 0;
     }
 
