@@ -101,7 +101,7 @@ final readonly class PricingBuilder
      */
     private function boundaries(int $count): array
     {
-        $boundaries = [SeedRandom::BASE_TIMESTAMP + $this->random->int(0, 60 * self::DAY)];
+        $boundaries = [SeedRandom::baseTimestamp() + $this->random->int(0, 60 * self::DAY)];
 
         while (\count($boundaries) < $count) {
             $boundaries[] = $boundaries[\count($boundaries) - 1] + $this->random->int(7 * self::DAY, 60 * self::DAY);

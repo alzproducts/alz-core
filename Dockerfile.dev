@@ -60,6 +60,7 @@ RUN cp .env.example .env \
     && set_env() { \
          if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi; \
        } \
+    && set_env APP_ENV local \
     && set_env DB_HOST 127.0.0.1 \
     && set_env DB_PORT 5432 \
     && set_env DB_DATABASE postgres \
@@ -115,6 +116,8 @@ env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/t
   || { cat /tmp/realtime-migrate.log >&2; exit 1; }
 exec "$@"
 EOF
+
+ENV ALZ_CONTAINER=1
 
 ENTRYPOINT ["/usr/local/bin/dev-entrypoint"]
 CMD ["bash"]

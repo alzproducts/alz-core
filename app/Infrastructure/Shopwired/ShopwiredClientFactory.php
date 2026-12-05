@@ -31,69 +31,69 @@ use Illuminate\Support\Facades\Config;
 
 final class ShopwiredClientFactory
 {
-    private static ?ShopwiredTransportInterface $transport = null;
+    private ?ShopwiredTransportInterface $transport = null;
 
-    public static function createConnectivityClient(TransientLogThrottle $logThrottle): ConnectivityClientInterface
+    public function createConnectivityClient(TransientLogThrottle $logThrottle): ConnectivityClientInterface
     {
-        return new ShopwiredClient(self::getTransport($logThrottle));
+        return new ShopwiredClient($this->getTransport($logThrottle));
     }
 
-    public static function createBrandClient(TransientLogThrottle $logThrottle): BrandClientInterface
+    public function createBrandClient(TransientLogThrottle $logThrottle): BrandClientInterface
     {
-        return new BrandClient(self::getTransport($logThrottle));
+        return new BrandClient($this->getTransport($logThrottle));
     }
 
-    public static function createCategoryClient(TransientLogThrottle $logThrottle): CategoryClientInterface
+    public function createCategoryClient(TransientLogThrottle $logThrottle): CategoryClientInterface
     {
-        return new CategoryClient(self::getTransport($logThrottle));
+        return new CategoryClient($this->getTransport($logThrottle));
     }
 
-    public static function createCustomFieldClient(TransientLogThrottle $logThrottle): CustomFieldClientInterface
+    public function createCustomFieldClient(TransientLogThrottle $logThrottle): CustomFieldClientInterface
     {
-        return new CustomFieldClient(self::getTransport($logThrottle));
+        return new CustomFieldClient($this->getTransport($logThrottle));
     }
 
-    public static function createFilterGroupClient(TransientLogThrottle $logThrottle): FilterGroupClientInterface
+    public function createFilterGroupClient(TransientLogThrottle $logThrottle): FilterGroupClientInterface
     {
-        return new FilterGroupClient(self::getTransport($logThrottle));
+        return new FilterGroupClient($this->getTransport($logThrottle));
     }
 
-    public static function createCustomerClient(TransientLogThrottle $logThrottle): CustomerClientInterface
+    public function createCustomerClient(TransientLogThrottle $logThrottle): CustomerClientInterface
     {
-        return new CustomerClient(self::getTransport($logThrottle));
+        return new CustomerClient($this->getTransport($logThrottle));
     }
 
-    public static function createOrderClient(TransientLogThrottle $logThrottle): OrderClientInterface
+    public function createOrderClient(TransientLogThrottle $logThrottle): OrderClientInterface
     {
-        return new OrderClient(self::getTransport($logThrottle));
+        return new OrderClient($this->getTransport($logThrottle));
     }
 
-    public static function createStockClient(TransientLogThrottle $logThrottle): StockClientInterface
+    public function createStockClient(TransientLogThrottle $logThrottle): StockClientInterface
     {
-        return new StockClient(self::getTransport($logThrottle));
+        return new StockClient($this->getTransport($logThrottle));
     }
 
-    public static function createPriceUpdateClient(TransientLogThrottle $logThrottle): PriceUpdateClientInterface
+    public function createPriceUpdateClient(TransientLogThrottle $logThrottle): PriceUpdateClientInterface
     {
-        return new PriceUpdateClient(self::getTransport($logThrottle));
+        return new PriceUpdateClient($this->getTransport($logThrottle));
     }
 
-    public static function createWebhookClient(TransientLogThrottle $logThrottle): WebhookClientInterface
+    public function createWebhookClient(TransientLogThrottle $logThrottle): WebhookClientInterface
     {
-        return new WebhookClient(self::getTransport($logThrottle));
+        return new WebhookClient($this->getTransport($logThrottle));
     }
 
-    public static function getTransport(TransientLogThrottle $logThrottle): ShopwiredTransportInterface
+    public function getTransport(TransientLogThrottle $logThrottle): ShopwiredTransportInterface
     {
-        return self::$transport ??= self::createTransport($logThrottle);
+        return $this->transport ??= $this->createTransport($logThrottle);
     }
 
     /**
      * @throws InvalidConfigurationException
      */
-    private static function createTransport(TransientLogThrottle $logThrottle): ShopwiredTransportInterface
+    private function createTransport(TransientLogThrottle $logThrottle): ShopwiredTransportInterface
     {
-        $baseTransport = new ShopwiredHttpTransport(self::createConfig(), new ShopwiredErrorHandler($logThrottle));
+        $baseTransport = new ShopwiredHttpTransport($this->createConfig(), new ShopwiredErrorHandler($logThrottle));
 
         $logLevel = \config('shopwired.log_level');
 
@@ -116,13 +116,13 @@ final class ShopwiredClientFactory
     /**
      * @throws InvalidConfigurationException
      */
-    private static function createConfig(): ShopwiredConfig
+    private function createConfig(): ShopwiredConfig
     {
         $baseUrl = \config('shopwired.base_url');
 
         return new ShopwiredConfig(
-            apiKey: self::requireStringConfig('shopwired.api_key', 'SHOPWIRED_API_KEY'),
-            apiSecret: self::requireStringConfig('shopwired.api_secret', 'SHOPWIRED_API_SECRET'),
+            apiKey: $this->requireStringConfig('shopwired.api_key', 'SHOPWIRED_API_KEY'),
+            apiSecret: $this->requireStringConfig('shopwired.api_secret', 'SHOPWIRED_API_SECRET'),
             baseUrl: \is_string($baseUrl) && ($baseUrl !== '') ? $baseUrl : ShopwiredConfig::DEFAULT_BASE_URL,
             timeout: Config::integer('shopwired.timeout', 30),
         );
@@ -131,7 +131,7 @@ final class ShopwiredClientFactory
     /**
      * @throws InvalidConfigurationException
      */
-    private static function requireStringConfig(string $key, string $envVar): string
+    private function requireStringConfig(string $key, string $envVar): string
     {
         $value = \config($key);
 
@@ -140,13 +140,5 @@ final class ShopwiredClientFactory
         }
 
         return $value;
-    }
-
-    /**
-     * @internal
-     */
-    public static function reset(): void
-    {
-        self::$transport = null;
     }
 }

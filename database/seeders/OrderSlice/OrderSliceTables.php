@@ -18,12 +18,17 @@ final class OrderSliceTables
 
     public const string ORDER_ADMIN_COMMENTS = 'shopwired.order_admin_comments';
 
-    public const array INSERT_ORDER = [
+    public const array SEEDED = [
         self::ORDERS,
         self::ORDER_PRODUCTS,
         self::ORDER_REFUNDS,
         self::ORDER_PRODUCT_EXTRA_DATA,
+    ];
+
+    public const array TRUNCATE_ONLY = [
         self::ORDER_DISCOUNTS,
         self::ORDER_ADMIN_COMMENTS,
     ];
+
+    public const array ALL = [...self::SEEDED, ...self::TRUNCATE_ONLY];
 }

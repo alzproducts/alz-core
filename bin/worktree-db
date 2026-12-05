@@ -7,7 +7,6 @@ STACK="$BIN/stack"
 PAIR_FILE="$(dirname "$BIN")/tmp/alz-admin-pair"
 MAIN_DB_PORT=54322
 NO_DB='no database for this worktree: run make db-up (or make serve)'
-DOCKERENV="${WORKTREE_DB_DOCKERENV:-/.dockerenv}"
 
 die() {
     local code="$1"
@@ -29,7 +28,7 @@ is_worktree() {
 
 caller_sets() { [ -n "${DB_URL+x}" ] || [ -n "${DB_HOST+x}" ] || [ -n "${DB_PORT+x}" ]; }
 
-passes_through() { [ "${CI:-}" = true ] || [ -f "$DOCKERENV" ] || caller_sets; }
+passes_through() { [ "${CI:-}" = true ] || [ "${ALZ_CONTAINER:-}" = 1 ] || caller_sets; }
 
 dotenv_value() {
     [ -f .env ] || return 0

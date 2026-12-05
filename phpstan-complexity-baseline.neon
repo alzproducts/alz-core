@@ -15,13 +15,6 @@ parameters:
 
 
 		-
-			message: '#Method transformFeedToTempFile\(\) is \d+ lines long#'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Infrastructure/Feeds/DoofinderFeedProcessor.php
-
-
-		-
 			message: '#Method extractStatsFromTempFile\(\) is \d+ lines long#'
 			identifier: alz.excessiveMethodLength
 			count: 1
@@ -106,21 +99,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Method filterOrdersWithValidSkus() is 44 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Application/Mixpanel/UseCases/SyncOrdersToMixpanelUseCase.php
-
-
-		-
 			rawMessage: 'Method getCustomerTradeMap() is 22 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Application/Mixpanel/UseCases/SyncOrdersToMixpanelUseCase.php
-
-
-		-
-			rawMessage: 'Method getExistingHashes() is 36 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Mixpanel/UseCases/SyncOrdersToMixpanelUseCase.php
@@ -201,13 +180,6 @@ parameters:
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/Services/HandleProductWebhookService.php
-
-
-		-
-			rawMessage: 'Method execute() is 40 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Application/Shopwired/UseCases/CheckShopwiredWebhookHealthUseCase.php
 
 
 		-
@@ -313,13 +285,6 @@ parameters:
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/UseCases/Webhooks/CreateOrderRefundUseCase.php
-
-
-		-
-			rawMessage: 'Method execute() is 22 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Application/Shopwired/UseCases/Webhooks/DeleteOrderRefundUseCase.php
 
 
 		-
@@ -498,13 +463,6 @@ parameters:
 
 
 		-
-			rawMessage: 'Method getExistingOrderHashes() is 52 lines long — exceeds the 30-line limit. Break it into smaller, focused methods.'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Infrastructure/Mixpanel/MixpanelClient.php
-
-
-		-
 			rawMessage: 'Method parseJsonlOrderHashes() is 61 lines long — exceeds the 30-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
@@ -649,12 +607,6 @@ parameters:
 			count: 1
 			path: app/Infrastructure/Shopwired/Repositories/EloquentProductStockRepository.php
 
-
-		-
-			rawMessage: 'Method __construct() is 46 lines long — exceeds the 40-line limit. Break it into smaller, focused methods.'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Infrastructure/Shopwired/Responses/OrderResponse.php
 
 		-
 			rawMessage: 'Method presentEmbeds() is 29 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'

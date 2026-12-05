@@ -62,6 +62,17 @@ final class JobTimeoutBelowRetryAfterTest extends TestCase
     }
 
     #[Test]
+    public function every_supervisor_timeout_is_below_its_connection_retry_after(): void
+    {
+        foreach ($this->supervisorsByEnvironment() as $label => $settings) {
+            $retryAfter = \config("queue.connections.{$settings['connection']}.retry_after");
+            $this->assertIsInt($retryAfter);
+
+            $this->assertLessThan($retryAfter, $settings['timeout'], "{$label} timeout must be below retry_after of {$settings['connection']}");
+        }
+    }
+
+    #[Test]
     public function it_rejects_a_job_whose_timeout_reaches_the_retry_after(): void
     {
         $this->expectException(AssertionFailedError::class);
@@ -112,6 +123,32 @@ final class JobTimeoutBelowRetryAfterTest extends TestCase
         $this->assertInstanceOf(QueueName::class, $case);
 
         return $case->value;
+    }
+
+    /** @return array<string, array{connection: string, queue: list<string>, timeout: int}> */
+    private function supervisorsByEnvironment(): array
+    {
+        $defaults = \config('horizon.defaults');
+        $environments = \config('horizon.environments');
+        $this->assertIsArray($defaults);
+        $this->assertIsArray($environments);
+        $supervisors = [];
+
+        foreach ($environments as $environment => $overrides) {
+            $this->assertIsArray($overrides);
+
+            foreach ($defaults as $name => $settings) {
+                $this->assertIsArray($settings);
+                $override = $overrides[$name] ?? [];
+                $this->assertIsArray($override);
+
+                /** @var array{connection: string, queue: list<string>, timeout: int} $effective */
+                $effective = [...$settings, ...$override];
+                $supervisors["{$environment} {$name}"] = $effective;
+            }
+        }
+
+        return $supervisors;
     }
 
     private function retryAfterFor(string $queue): int

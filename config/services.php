@@ -34,7 +34,7 @@ return [
         'local_bypass_secret' => env('SUPABASE_LOCAL_BYPASS_SECRET'),
         'local_test_email' => env('SUPABASE_LOCAL_TEST_EMAIL'),
 
-        'require_mfa' => env('SUPABASE_REQUIRE_MFA', true),
+        'require_mfa' => env('SUPABASE_REQUIRE_MFA', true) !== false,
     ],
 
     'ad_spend_sync' => [

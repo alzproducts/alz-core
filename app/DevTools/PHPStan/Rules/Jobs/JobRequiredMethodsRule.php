@@ -31,7 +31,7 @@ final class JobRequiredMethodsRule implements Rule
     {
         $classReflection = $node->getClassReflection();
 
-        if (! self::isConcreteJobClass($classReflection)) {
+        if (! ConcreteJobClass::matches($classReflection)) {
             return [];
         }
 
@@ -40,12 +40,6 @@ final class JobRequiredMethodsRule implements Rule
         return self::findMissingMethodErrors($classReflection, $runsOnce);
     }
 
-    private static function isConcreteJobClass(ClassReflection $classReflection): bool
-    {
-        return \str_contains($classReflection->getName(), 'App\\Infrastructure\\Jobs\\')
-            && ! $classReflection->isAbstract()
-            && ! $classReflection->isEnum();
-    }
 
     /**
      * @return list<IdentifierRuleError>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Presentation\Http\Api\InternalApiExceptionMapper;
 use App\Presentation\Http\Api\Middleware\ForceJsonResponseMiddleware;
+use App\Presentation\Http\Api\RateLimitExceededExceptionMapper;
 use App\Presentation\Http\Auth\Middleware\ValidateSupabaseJwtMiddleware;
 use App\Presentation\Http\Middleware\EnsureUserApprovedMiddleware;
 use App\Presentation\Http\Middleware\SetCloudflareClientIpMiddleware;
@@ -15,10 +16,7 @@ use App\Presentation\Http\QuickBooks\QuickBooksOrderSyncExceptionMapper;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Http\Exceptions\ThrottleRequestsException;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
-use Illuminate\Support\Facades\Log;
 use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -39,9 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(static function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
 
-        $middleware->prepend(ForceJsonResponseMiddleware::class);
-
-        $middleware->prepend(SetCloudflareClientIpMiddleware::class);
+        $middleware->prepend([SetCloudflareClientIpMiddleware::class, ForceJsonResponseMiddleware::class]);
 
         $middleware->append(SetRequestContextMiddleware::class);
 
@@ -58,16 +54,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         Integration::handles($exceptions);
 
-        $exceptions->render(static function (ThrottleRequestsException $e, Request $request): null {
-            Log::channel('security')->warning('Rate limit exceeded', [
-                'event' => 'rate_limit.exceeded',
-                'ip' => $request->ip(),
-                'path' => $request->path(),
-                'user_agent' => $request->userAgent(),
-            ]);
-
-            return null;
-        });
+        $exceptions->render(RateLimitExceededExceptionMapper::logThenRenderDefault(...));
 
         $exceptions->render(QuickBooksCallbackExceptionMapper::render(...));
         $exceptions->render(QuickBooksOrderSyncExceptionMapper::render(...));

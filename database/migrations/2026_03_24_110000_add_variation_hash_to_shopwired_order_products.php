@@ -48,9 +48,8 @@ return new class extends Migration {
 
     public function down(): void
     {
-        DB::statement('DROP INDEX IF EXISTS shopwired."order_products_oed_eid_vhash_idx"');
-
         Schema::table('shopwired.order_products', static function (Blueprint $table): void {
+            $table->dropIndex('order_products_oed_eid_vhash_idx');
             $table->dropColumn('variation_hash');
         });
     }

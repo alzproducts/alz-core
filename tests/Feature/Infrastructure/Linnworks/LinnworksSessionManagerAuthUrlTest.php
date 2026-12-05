@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure\Linnworks;
 
+use App\Infrastructure\Linnworks\LinnworksConfig;
+use App\Infrastructure\Linnworks\LinnworksErrorHandler;
+use App\Infrastructure\Linnworks\LinnworksHttpTransport;
 use App\Infrastructure\Linnworks\LinnworksSessionManager;
+use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -61,6 +66,24 @@ final class LinnworksSessionManagerAuthUrlTest extends TestCase
         $this->app->make(LinnworksSessionManager::class)->getSession();
 
         $this->assertAuthPostSentTo('https://api.linnworks.net/api/Auth/AuthorizeByApplication');
+    }
+
+    #[Test]
+    public function a_v2_call_against_the_verify_fake_origin_keeps_the_fake_host(): void
+    {
+        \preg_match("/const string ORIGIN = '([^']+)';/", File::get(\base_path('.agents/skills/verify/linnworks-fake/fake.php')), $origin);
+        self::assertArrayHasKey(1, $origin);
+        Http::fake(['*' => Http::response(['Token' => 'token', 'Server' => $origin[1], 'TTL' => 3600])]);
+
+        $transport = new LinnworksHttpTransport(
+            new LinnworksConfig(applicationId: 'verify-placeholder', applicationSecret: 'verify-placeholder', installationToken: 'verify-placeholder'),
+            $this->app->make(LinnworksSessionManager::class),
+            new LinnworksErrorHandler(\app(TransientLogThrottle::class)),
+        );
+
+        $transport->get('/v2/orders');
+
+        Http::assertSent(static fn(Request $request): bool => \str_starts_with($request->url(), $origin[1] . '/v2/orders'));
     }
 
     private function assertAuthPostSentTo(string $url): void

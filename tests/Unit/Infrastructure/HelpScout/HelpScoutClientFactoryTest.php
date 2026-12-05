@@ -37,25 +37,16 @@ final class HelpScoutClientFactoryTest extends TestCase
         ]);
     }
 
-    #[Override]
-    protected function tearDown(): void
-    {
-        HelpScoutClientFactory::reset();
-
-        parent::tearDown();
-    }
-
     #[Test]
     public function the_write_client_sends_with_the_configured_timeout(): void
     {
         $failure = new ConnectException('Connection timed out', new Request('POST', 'conversations/42/notes'));
         $token = new Response(200, ['Content-Type' => 'application/json'], '{"access_token":"test-token","expires_in":7200}');
         $transport = new MockHandler([$token, $failure]);
-        HelpScoutClientFactory::useSdkTransport($transport(...));
 
         $thrown = null;
         try {
-            HelpScoutClientFactory::createConversationWriteClient()
+            (new HelpScoutClientFactory($transport(...)))->createConversationWriteClient()
                 ->addNoteToConversation(IntId::from(42), 'note', IntId::from(7));
         } catch (ExternalServiceUnavailableException $e) {
             $thrown = $e;

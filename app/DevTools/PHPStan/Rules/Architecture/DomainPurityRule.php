@@ -27,7 +27,8 @@ final readonly class DomainPurityRule implements Rule
     /** @return list<IdentifierRuleError> */
     public function processNode(Node $node, Scope $scope): array
     {
-        if (! \str_starts_with($scope->getNamespace() . '\\', $this->namespacePrefix)) {
+        $namespace = $scope->getNamespace();
+        if ($namespace === null || ! \str_starts_with($namespace . '\\', $this->namespacePrefix)) {
             return [];
         }
 

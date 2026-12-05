@@ -24,6 +24,8 @@ final class OrderSliceRowsTest extends TestCase
 {
     private const int SEED = 252;
 
+    private const int ALZ_ADMIN_QUICKBOOKS_SYNC_REFERENCE_MAX_LENGTH = 8;
+
     private const int FIRST_BULK_EXTERNAL_ID = SeedIds::ORDER_BASE + 2 * 1_001;
 
     #[Test]
@@ -40,11 +42,19 @@ final class OrderSliceRowsTest extends TestCase
     #[Test]
     public function every_order_reference_is_a_4_digit_integer(): void
     {
+        $this->assertSame([1_000, 9_999], [SeedIds::ORDER_REFERENCE_BASE, SeedIds::ORDER_REFERENCE_MAX]);
+
         foreach (self::synthetic()->rows(OrderSliceTables::ORDERS) as $order) {
             $this->assertIsInt($order['reference']);
-            $this->assertGreaterThanOrEqual(1_000, $order['reference']);
-            $this->assertLessThanOrEqual(9_999, $order['reference']);
+            $this->assertGreaterThanOrEqual(SeedIds::ORDER_REFERENCE_BASE, $order['reference']);
+            $this->assertLessThanOrEqual(SeedIds::ORDER_REFERENCE_MAX, $order['reference']);
         }
+    }
+
+    #[Test]
+    public function a_seeded_reference_fits_the_alz_admin_quickbooks_sync_reference_input(): void
+    {
+        $this->assertLessThanOrEqual(self::ALZ_ADMIN_QUICKBOOKS_SYNC_REFERENCE_MAX_LENGTH, \mb_strlen((string) SeedIds::ORDER_REFERENCE_MAX));
     }
 
     #[Test]
@@ -79,7 +89,7 @@ final class OrderSliceRowsTest extends TestCase
         $second = self::synthetic();
         $other = new OrderSliceGenerator()->generate(OrderProfile::synthetic(), self::SEED + 1);
 
-        foreach (OrderSliceTables::INSERT_ORDER as $table) {
+        foreach (OrderSliceTables::SEEDED as $table) {
             $this->assertSame($first->rows($table), $second->rows($table), $table);
         }
 

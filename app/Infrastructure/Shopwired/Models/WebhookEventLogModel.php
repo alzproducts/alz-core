@@ -18,7 +18,7 @@ use Override;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-final class WebhookEventModel extends Model
+final class WebhookEventLogModel extends Model
 {
     use HasUuids;
 

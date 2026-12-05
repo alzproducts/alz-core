@@ -44,7 +44,7 @@ final readonly class VndErrorFormatter
         foreach ($fieldErrors as $err) {
             $path = $err->getPath();
             $errMessage = $err->getMessage();
-            $details[] = ($path !== '' ? $path : 'unknown') . ': ' . ($errMessage !== '' ? $errMessage : 'invalid');
+            $details[] = ($path === null || $path === '' ? 'unknown' : $path) . ': ' . ($errMessage !== '' ? $errMessage : 'invalid');
         }
 
         return $message . ' [' . \implode('; ', $details) . ']';

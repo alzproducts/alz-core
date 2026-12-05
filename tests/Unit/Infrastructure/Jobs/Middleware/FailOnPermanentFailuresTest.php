@@ -6,6 +6,7 @@ namespace Tests\Unit\Infrastructure\Jobs\Middleware;
 
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use Mockery;
 use Mockery\MockInterface;
@@ -25,7 +26,7 @@ final class FailOnPermanentFailuresTest extends TestCase
         parent::setUp();
 
         $this->middleware = new FailOnPermanentFailures();
-        $this->mockJob = Mockery::mock('JobWithInteractsWithQueue');
+        $this->mockJob = Mockery::mock(AbstractJob::class);
     }
 
     #[Test]

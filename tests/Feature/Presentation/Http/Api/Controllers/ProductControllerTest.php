@@ -218,6 +218,24 @@ final class ProductControllerTest extends TestCase
     }
 
     #[Test]
+    public function unknown_sort_by_returns_422(): void
+    {
+        $response = $this->asApprovedUser()->getJson('/api/products?sort_by=colour');
+
+        $response->assertStatus(422);
+        $this->assertSame('validation_error', $response->json('error.type'));
+    }
+
+    #[Test]
+    public function unknown_sort_direction_returns_422(): void
+    {
+        $response = $this->asApprovedUser()->getJson('/api/products?sort_direction=sideways');
+
+        $response->assertStatus(422);
+        $this->assertSame('validation_error', $response->json('error.type'));
+    }
+
+    #[Test]
     public function per_page_below_minimum_returns_422(): void
     {
         $response = $this->asApprovedUser()->getJson('/api/products?per_page=0');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Catalog;
 
+use Database\Seeders\ProductSlice\SeedIds;
 use Illuminate\Support\Facades\DB;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -15,9 +16,9 @@ use Tests\TestCase;
 #[Group('integration')]
 final class OffersFilterOnSaleGuardTest extends TestCase
 {
-    private const int PRODUCT_EXTERNAL_ID = 2147483011;
+    private const int PRODUCT_EXTERNAL_ID = SeedIds::GUARD_FIXTURE_FIRST_ID + 10;
 
-    private const int VARIATION_EXTERNAL_ID = 2147483012;
+    private const int VARIATION_EXTERNAL_ID = SeedIds::GUARD_FIXTURE_FIRST_ID + 11;
 
     private const string HAS_ANY_SALE = <<<'SQL'
         (

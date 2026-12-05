@@ -56,7 +56,10 @@ final readonly class AddProductToSaleUseCase
             $this->fieldUpdateClient->update($productId->value, ...$fieldUpdates);
         }
 
-        $this->productUpdateClient->updateCustomFields($productId->value, SaleSettings::toCustomFieldsArray($saleSettings, new DateTimeImmutable()));
+        $this->productUpdateClient->updateCustomFields(
+            $productId->value,
+            SaleSettings::toCustomFieldsArray($saleSettings, new DateTimeImmutable()),
+        );
 
         if ($saleSettings === null) {
             throw new SaleAppliedWithoutSettingsException($productId->value);

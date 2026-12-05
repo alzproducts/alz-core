@@ -30,6 +30,7 @@ final class EloquentProductRepositoryUpsertDiagnosticTest extends TestCase
 
     private const int VARIATION_ID = 2147470031;
 
+
     private const string SKU_PREFIX = 'UPSERT-DIAG-';
 
     private const string LOG_MESSAGE = 'Product upsert diagnostic';
@@ -232,15 +233,15 @@ final class EloquentProductRepositoryUpsertDiagnosticTest extends TestCase
         return $captured[0];
     }
 
-    private function insertStoredProduct(string $price, ?string $salePrice, string $updatedAt): void
+    private function insertStoredProduct(string $price, ?string $salePrice, string $updatedAt, int $externalId = self::PRODUCT_ID, string $sku = self::SKU_PREFIX . 'P1'): void
     {
         $now = \now();
         DB::table('shopwired.products')->insert([
-            'external_id' => self::PRODUCT_ID,
-            'sku' => self::SKU_PREFIX . 'P1',
+            'external_id' => $externalId,
+            'sku' => $sku,
             'title' => 'Upsert diagnostic product',
-            'slug' => 'upsert-diag-p1',
-            'url' => '/upsert-diag-p1',
+            'slug' => 'upsert-diag-' . $externalId,
+            'url' => '/upsert-diag-' . $externalId,
             'price' => $price,
             'sale_price' => $salePrice,
             'stock' => 0,

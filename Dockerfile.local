@@ -24,3 +24,5 @@ RUN printf 'opcache.validate_timestamps=1\nopcache.revalidate_freq=0\n' > /usr/l
     && node --version
 
 USER www-data
+
+ENV ALZ_CONTAINER=1

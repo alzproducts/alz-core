@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DevTools\PHPStan\Rules\Complexity;
 
 use PhpParser\Node;
+use PhpParser\Node\Param;
 use PhpParser\Node\Stmt\ClassMethod;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
@@ -45,7 +46,12 @@ final class ExcessiveMethodLengthRule implements Rule
      */
     public function processNode(Node $node, Scope $scope): array
     {
-        if (! self::isInAppNamespace($scope) || self::isExcludedMethod($node) || self::isDtoConstructor($node, $scope)) {
+        if (
+            ! self::isInAppNamespace($scope)
+            || self::isExcludedMethod($node)
+            || self::isDtoConstructor($node, $scope)
+            || self::isPromotionOnlyConstructor($node)
+        ) {
             return [];
         }
 
@@ -109,6 +115,15 @@ final class ExcessiveMethodLengthRule implements Rule
         $namespace = $scope->getNamespace();
 
         return $namespace !== null && \str_contains($namespace, '\\DTOs');
+    }
+
+    private static function isPromotionOnlyConstructor(ClassMethod $node): bool
+    {
+        if ($node->name->name !== '__construct' || $node->stmts !== []) {
+            return false;
+        }
+
+        return \array_all($node->params, static fn(Param $param): bool => $param->isPromoted());
     }
 
     private static function measureLength(ClassMethod $node): ?int

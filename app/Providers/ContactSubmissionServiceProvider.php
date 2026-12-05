@@ -85,7 +85,7 @@ final class ContactSubmissionServiceProvider extends ServiceProvider implements 
         $this->app->singleton(
             ConversationWriteClientInterface::class,
             static fn(Application $app): ConversationWriteClientInterface => IntegrationCredentials::areSet(IntegrationCredentials::HELPSCOUT)
-                ? HelpScoutClientFactory::createConversationWriteClient()
+                ? $app->make(HelpScoutClientFactory::class)->createConversationWriteClient()
                 : $app->make(StandInConversationWriteClient::class),
         );
 

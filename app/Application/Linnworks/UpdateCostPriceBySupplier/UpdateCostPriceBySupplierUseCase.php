@@ -59,7 +59,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
         $this->runPreFlightValidation($supplierName, $commands);
         $linnworksWrite = $this->performBulkUpdate($supplierName, $commands);
         $result = $this->updateLocalDatabase($supplierName, $commands, $linnworksWrite);
-        $this->recordChangeLog($commands, $linnworksWrite);
+        $this->recordChangeLogBestEffort($commands, $linnworksWrite);
         $this->dispatchReconciliationSyncs($result);
         $this->logResult($result);
 
@@ -208,7 +208,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
     /**
      * @param list<UpdateCostPriceCommand> $commands
      */
-    private function recordChangeLog(array $commands, LinnworksCostPriceWriteDTO $linnworksWrite): void
+    private function recordChangeLogBestEffort(array $commands, LinnworksCostPriceWriteDTO $linnworksWrite): void
     {
         $changes = CostPriceBySupplierTransformer::buildChangeRecords($commands, $linnworksWrite);
 
