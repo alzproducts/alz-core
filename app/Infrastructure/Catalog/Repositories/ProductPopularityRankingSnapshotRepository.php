@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Repositories;
 
 use App\Application\Contracts\Catalog\ProductPopularityRankingSnapshotRepositoryInterface;
+use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
 final readonly class ProductPopularityRankingSnapshotRepository implements ProductPopularityRankingSnapshotRepositoryInterface
 {
     public function __construct(
-        private DatabaseGateway $databaseGateway,
+        private DatabaseGatewayInterface $databaseGateway,
     ) {}
 
     /**
