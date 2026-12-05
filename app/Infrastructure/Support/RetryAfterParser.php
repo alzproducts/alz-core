@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Support;
 
+use Carbon\CarbonImmutable;
+
 /**
  * @see https://datatracker.ietf.org/doc/html/rfc7231#section-7.1.3
  */
@@ -28,9 +30,10 @@ final class RetryAfterParser
             return self::capSeconds((int) $stringValue, $maxSeconds);
         }
 
-        $timestamp = \strtotime($stringValue);
+        $now = CarbonImmutable::now()->getTimestamp();
+        $timestamp = \strtotime($stringValue, $now);
 
-        return $timestamp !== false ? self::capSeconds($timestamp - \time(), $maxSeconds) : null;
+        return $timestamp !== false ? self::capSeconds($timestamp - $now, $maxSeconds) : null;
     }
 
     /**

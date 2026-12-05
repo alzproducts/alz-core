@@ -26,6 +26,14 @@ final class ExcessiveMethodLengthRuleTest extends RuleTestCase
         );
     }
 
+    public function testNoErrorOnExcludedMapperMethodExceedingTwentyLines(): void
+    {
+        $this->analyse(
+            [__DIR__ . '/Fixtures/ExcessiveMethodLengthRule/ExcludedMapperMethodClass.php'],
+            [],
+        );
+    }
+
     public function testErrorOnMethodExceedingTwentyLines(): void
     {
         $this->analyse(

@@ -74,10 +74,10 @@ final class ProductSliceIdsTest extends TestCase
     }
 
     #[Test]
-    public function sale_category_membership_matches_has_any_sale(): void
+    public function sale_category_membership_matches_the_products_view_has_any_sale_rule(): void
     {
         $slice = SliceFixture::rows();
-        $hasAnySale = self::hasAnySale($slice);
+        $hasAnySale = self::productsViewHasAnySale($slice);
         $inSaleCategory = [];
 
         foreach ($slice->rows(SliceTables::PRODUCTS) as $product) {
@@ -138,7 +138,7 @@ final class ProductSliceIdsTest extends TestCase
     /**
      * @return array<int, bool>
      */
-    private static function hasAnySale(SliceRows $slice): array
+    private static function productsViewHasAnySale(SliceRows $slice): array
     {
         $onSale = static fn(?float $sale, ?float $price): bool => $sale !== null && $price !== null && $sale > 0 && $sale < $price;
         $products = [];

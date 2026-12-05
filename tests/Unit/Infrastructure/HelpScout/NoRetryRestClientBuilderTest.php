@@ -7,21 +7,20 @@ namespace Tests\Unit\Infrastructure\HelpScout;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\HelpScout\Clients\ConversationWriteClient;
-use App\Infrastructure\HelpScout\HelpScoutClientFactory;
+use App\Infrastructure\HelpScout\HelpScoutConfig;
+use App\Infrastructure\HelpScout\Mappers\CustomerMapper;
+use App\Infrastructure\HelpScout\Services\NameFormatterService;
+use App\Infrastructure\HelpScout\Services\PhoneFormatterService;
 use App\Infrastructure\HelpScout\Support\NoRetryRestClientBuilder;
-use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use HelpScout\Api\ApiClient;
-use HelpScout\Api\Http\RestClient;
 use Illuminate\Support\Facades\Log;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use ReflectionProperty;
 use Tests\TestCase;
 
 #[CoversClass(NoRetryRestClientBuilder::class)]
@@ -36,28 +35,14 @@ final class NoRetryRestClientBuilderTest extends TestCase
         parent::setUp();
 
         Log::spy();
-        HelpScoutClientFactory::reset();
-
-        \config([
-            'helpscout.timeout_seconds' => self::TIMEOUT_SECONDS,
-            'helpscout.mailboxes' => ['support' => 123],
-            'helpscout.auth' => ['type' => 'client_credentials', 'appId' => 'app-id', 'appSecret' => 'app-secret'],
-        ]);
-    }
-
-    #[Override]
-    protected function tearDown(): void
-    {
-        HelpScoutClientFactory::reset();
-
-        parent::tearDown();
     }
 
     #[Test]
     public function a_write_that_fails_to_connect_is_sent_once_with_the_configured_timeout(): void
     {
-        $writeClient = HelpScoutClientFactory::createConversationWriteClient();
-        $mockHandler = self::installMockHandler($writeClient, 5);
+        $failure = new ConnectException('Connection timed out', new Request('POST', 'conversations/42/notes'));
+        $mockHandler = new MockHandler(\array_fill(0, 5, $failure));
+        $writeClient = self::writeClientOver($mockHandler);
 
         $thrown = null;
         try {
@@ -73,25 +58,22 @@ final class NoRetryRestClientBuilderTest extends TestCase
         $this->assertSame('POST', $mockHandler->getLastRequest()?->getMethod());
     }
 
-    private static function installMockHandler(ConversationWriteClient $writeClient, int $failures): MockHandler
+    private static function writeClientOver(MockHandler $transport): ConversationWriteClient
     {
-        $apiClient = (new ReflectionProperty(ConversationWriteClient::class, 'sdkClient'))->getValue($writeClient);
-        self::assertInstanceOf(ApiClient::class, $apiClient);
+        $builder = new NoRetryRestClientBuilder(
+            [
+                'auth' => ['type' => 'client_credentials', 'appId' => 'app-id', 'appSecret' => 'app-secret'],
+                'guzzle' => ['timeout' => self::TIMEOUT_SECONDS],
+            ],
+            $transport(...),
+        );
+        $apiClient = new ApiClient($builder->build());
         $apiClient->setAccessToken('test-access-token');
 
-        $restClient = (new ReflectionProperty(ApiClient::class, 'restClient'))->getValue($apiClient);
-        self::assertInstanceOf(RestClient::class, $restClient);
-
-        $guzzleClient = (new ReflectionProperty(RestClient::class, 'client'))->getValue($restClient);
-        self::assertInstanceOf(Client::class, $guzzleClient);
-
-        $handlerStack = $guzzleClient->getConfig('handler');
-        self::assertInstanceOf(HandlerStack::class, $handlerStack);
-
-        $failure = new ConnectException('Connection timed out', new Request('POST', 'conversations/42/notes'));
-        $mockHandler = new MockHandler(\array_fill(0, $failures, $failure));
-        $handlerStack->setHandler($mockHandler);
-
-        return $mockHandler;
+        return new ConversationWriteClient(
+            $apiClient,
+            new HelpScoutConfig(mailboxes: ['support' => 123], timeoutSeconds: self::TIMEOUT_SECONDS),
+            new CustomerMapper(new NameFormatterService(), new PhoneFormatterService()),
+        );
     }
 }

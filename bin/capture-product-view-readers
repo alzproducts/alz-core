@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
+set -euo pipefail
+
+BIN="$(cd "$(dirname "$0")" && pwd -P)"
+REPO="$(cd "$BIN/.." && pwd -P)"
+BASELINE_COMMIT=1d5f69683439c5e7dec651511b9f8d339a33f95a
+TEST_DIR=tests/Feature/Infrastructure/Catalog/ProductViewReaders
+TEST_FILE="$TEST_DIR/ProductViewReadersParityTest.php"
+WORK="$REPO/tmp/product-view-readers-capture"
+PROJECT="pvr-capture-$$"
+
+die() {
+    local code="$1"
+    shift
+    echo "bin/capture-product-view-readers: $*" >&2
+    exit "$code"
+}
+
+help() {
+    cat <<EOF
+usage: bin/capture-product-view-readers
+
+Regenerates $TEST_DIR/Fixtures/*.json, the golden files
+ProductViewReadersParityTest compares against, from the commit the products-list rework
+started from ($BASELINE_COMMIT). Run it only when a reader's output
+is meant to change, then review the fixture diff.
+
+It checks the baseline commit out detached in $WORK, migrates an empty
+Supabase baseline (database/baseline/compose.yaml, compose project $PROJECT) under CI's
+test env, runs this checkout's test file there with PRODUCT_VIEW_READERS_CAPTURE=1, runs it
+again without to prove the capture is deterministic, and copies the JSON files back. The
+worktree and the compose project are removed on exit.
+
+Needs: docker, composer, php, openssl.
+Exit codes: 0 captured, 64 usage, 69 a needed tool is missing, 70 a step failed,
+73 $WORK already exists (remove it with git worktree remove --force).
+EOF
+}
+
+case "$#:${1:-}" in
+0:) ;;
+1:help | 1:-h | 1:--help) help; exit 0 ;;
+*) die 64 'usage: bin/capture-product-view-readers [help]' ;;
+esac
+
+for tool in docker composer php openssl git; do
+    command -v "$tool" >/dev/null 2>&1 || die 69 "$tool is not on PATH"
+done
+[ ! -e "$WORK" ] || die 73 "$WORK already exists; remove it with: git worktree remove --force $WORK"
+
+password="$(openssl rand -hex 24)"
+export BASELINE_DB_PASSWORD="$password"
+export BASELINE_DIR="$REPO/database/baseline"
+dc() { docker compose -p "$PROJECT" -f "$BASELINE_DIR/compose.yaml" --env-file "$BASELINE_DIR/versions.env" "$@"; }
+
+cleanup() {
+    dc down -v --remove-orphans >/dev/null 2>&1 || true
+    git -C "$REPO" worktree remove --force "$WORK" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+step() { echo "==> $*" >&2; }
+
+step "checking out $BASELINE_COMMIT in $WORK"
+mkdir -p "$(dirname "$WORK")"
+git -C "$REPO" worktree add --detach "$WORK" "$BASELINE_COMMIT" >/dev/null || die 70 'git worktree add failed'
+
+step "starting the Supabase baseline ($PROJECT)"
+dc up -d --wait pgsql || die 70 'the baseline pgsql did not start'
+dc run --rm auth-migrate || die 70 'auth-migrate failed'
+dc run --rm realtime-migrate || die 70 'realtime-migrate failed'
+published="$(dc port pgsql 5432)"
+port="${published##*:}"
+case "$port" in
+'' | *[!0-9]*) die 70 "unexpected published port: $published" ;;
+esac
+
+unset DB_URL
+export APP_ENV=testing DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT="$port" DB_DATABASE=postgres \
+    DB_USERNAME=postgres DB_PASSWORD="$password" DB_SSLMODE=disable CACHE_STORE=array \
+    QUEUE_CONNECTION=sync TELESCOPE_ENABLED=false
+
+step 'installing the baseline commit and migrating it'
+(
+    cd "$WORK"
+    composer install --no-interaction --prefer-dist --no-progress --ignore-platform-req=ext-swoole
+    cp .env.example .env
+    php artisan key:generate
+    php artisan migrate --force
+) || die 70 'installing or migrating the baseline commit failed'
+
+mkdir -p "$WORK/$TEST_DIR/Fixtures"
+cp "$REPO/$TEST_FILE" "$WORK/$TEST_FILE"
+
+step 'capturing the golden files'
+(cd "$WORK" && PRODUCT_VIEW_READERS_CAPTURE=1 vendor/bin/pest --no-coverage "$TEST_FILE") ||
+    die 70 'the capture run failed'
+
+step 'rerunning without capture to prove it is deterministic'
+(cd "$WORK" && vendor/bin/pest --no-coverage "$TEST_FILE") ||
+    die 70 'the capture is not deterministic; nothing was copied back'
+
+cp "$WORK/$TEST_DIR"/Fixtures/*.json "$REPO/$TEST_DIR/Fixtures/"
+step "copied; review with: git -C $REPO diff -- $TEST_DIR/Fixtures"
