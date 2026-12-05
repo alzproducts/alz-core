@@ -708,7 +708,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
             email: 'test@example.com',
             name: 'Test User',
             subject: 'Test Subject',
-            body: 'Test body',
+            htmlBody: 'Test body',
             mailbox: Mailbox::Support,
             type: ConversationType::Email,
             status: ConversationStatus::Active,

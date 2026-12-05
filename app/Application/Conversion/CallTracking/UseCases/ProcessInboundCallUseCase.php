@@ -88,7 +88,7 @@ final readonly class ProcessInboundCallUseCase
             email: null,
             name: $callerPhone,
             subject: 'Inbound call from ' . $callerPhone,
-            body: 'This is a Tracked Conversion Call',
+            htmlBody: 'This is a Tracked Conversion Call',
             mailbox: Mailbox::Support,
             type: ConversationType::Phone,
             status: ConversationStatus::Active,

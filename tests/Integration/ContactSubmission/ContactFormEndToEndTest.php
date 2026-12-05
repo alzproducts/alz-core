@@ -106,7 +106,7 @@ final class ContactFormEndToEndTest extends TestCase
         self::assertSame(\mb_strtolower($payload['form']['email']), $capturedCommand->email);
         self::assertSame($payload['form']['name'], $capturedCommand->name);
         self::assertSame(Mailbox::Support, $capturedCommand->mailbox);
-        self::assertStringContainsString($payload['form']['message'], $capturedCommand->body);
+        self::assertStringContainsString($payload['form']['message'], $capturedCommand->htmlBody);
 
         $action->refresh();
         self::assertSame(ActionStatus::Completed, $action->status);
@@ -142,8 +142,8 @@ final class ContactFormEndToEndTest extends TestCase
         );
 
         self::assertNotNull($capturedCommand);
-        self::assertStringContainsString("<strong>Product:</strong> <a href=\"{$payload['product']['url']}\">{$payload['product']['title']}</a> - {$payload['product']['sku']}", $capturedCommand->body);
-        self::assertStringContainsString("<strong>Price (excl VAT):</strong> {$payload['product']['price']}", $capturedCommand->body);
+        self::assertStringContainsString("<strong>Product:</strong> <a href=\"{$payload['product']['url']}\">{$payload['product']['title']}</a> - {$payload['product']['sku']}", $capturedCommand->htmlBody);
+        self::assertStringContainsString("<strong>Price (excl VAT):</strong> {$payload['product']['price']}", $capturedCommand->htmlBody);
     }
 
     #[Test]
@@ -178,9 +178,9 @@ final class ContactFormEndToEndTest extends TestCase
         );
 
         self::assertNotNull($capturedCommand);
-        self::assertStringContainsString('<strong>Customer Type:</strong> ' . CustomerType::Nhs->label(), $capturedCommand->body);
-        self::assertStringContainsString("<strong>Order Number:</strong> {$payload['form']['order_number']}", $capturedCommand->body);
-        self::assertStringContainsString("<strong>Delivery Postcode:</strong> {$payload['form']['delivery_postcode']}", $capturedCommand->body);
+        self::assertStringContainsString('<strong>Customer Type:</strong> ' . CustomerType::Nhs->label(), $capturedCommand->htmlBody);
+        self::assertStringContainsString("<strong>Order Number:</strong> {$payload['form']['order_number']}", $capturedCommand->htmlBody);
+        self::assertStringContainsString("<strong>Delivery Postcode:</strong> {$payload['form']['delivery_postcode']}", $capturedCommand->htmlBody);
     }
 
     #[Test]
@@ -228,12 +228,12 @@ final class ContactFormEndToEndTest extends TestCase
         );
 
         self::assertNotNull($capturedCommand);
-        self::assertStringNotContainsString($payload['attribution']['gclid'], $capturedCommand->body);
-        self::assertStringNotContainsString($payload['attribution']['msclkid'], $capturedCommand->body);
-        self::assertStringNotContainsString($payload['attribution']['fbclid'], $capturedCommand->body);
-        self::assertStringNotContainsString($payload['attribution']['utm_source'], $capturedCommand->body);
-        self::assertStringNotContainsString($payload['context']['user_agent'], $capturedCommand->body);
-        self::assertStringNotContainsString($payload['context']['page_url'], $capturedCommand->body);
+        self::assertStringNotContainsString($payload['attribution']['gclid'], $capturedCommand->htmlBody);
+        self::assertStringNotContainsString($payload['attribution']['msclkid'], $capturedCommand->htmlBody);
+        self::assertStringNotContainsString($payload['attribution']['fbclid'], $capturedCommand->htmlBody);
+        self::assertStringNotContainsString($payload['attribution']['utm_source'], $capturedCommand->htmlBody);
+        self::assertStringNotContainsString($payload['context']['user_agent'], $capturedCommand->htmlBody);
+        self::assertStringNotContainsString($payload['context']['page_url'], $capturedCommand->htmlBody);
     }
 
     /**
