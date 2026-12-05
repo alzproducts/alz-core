@@ -10,7 +10,7 @@ use Webmozart\Assert\Assert;
 final readonly class Category
 {
     /**
-     * @param list<int> $parentIds
+     * @param list<int> $ancestorIdsNearestFirst
      * @param array<string, mixed> $customFields
      */
     public function __construct(
@@ -30,7 +30,7 @@ final readonly class Category
         public ?string $metaKeywords,
         public bool $metaNoIndex,
         public ?CategoryImage $image = null,
-        public array $parentIds = [],
+        public array $ancestorIdsNearestFirst = [],
         public array $customFields = [],
     ) {
         Assert::greaterThan($id, 0);
