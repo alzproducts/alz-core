@@ -29,7 +29,7 @@ use Tests\TestCase;
 
 #[CoversClass(HelpScoutHttpTransport::class)]
 #[CoversClass(HelpScoutErrorHandler::class)]
-final class HelpScoutHttpTransportSingleAttemptTest extends TestCase
+final class HelpScoutHttpTransportGetOnceRedactedTest extends TestCase
 {
     private const string EMAIL = 'jane.doe@example.com';
 
@@ -90,7 +90,7 @@ final class HelpScoutHttpTransportSingleAttemptTest extends TestCase
             return Http::response(['_embedded' => ['conversations' => []]]);
         });
 
-        $response = $this->transport->getSingleAttempt('/conversations', self::QUERY_PARAMS, 10);
+        $response = $this->transport->getOnceRedacted('/conversations', self::QUERY_PARAMS, 10);
 
         self::assertSame(200, $response->status());
         self::assertSame(10, $timeout);
@@ -107,7 +107,7 @@ final class HelpScoutHttpTransportSingleAttemptTest extends TestCase
         Http::fake(['*' => Http::failedConnection()]);
 
         try {
-            $this->transport->getSingleAttempt('/conversations', self::QUERY_PARAMS, 10);
+            $this->transport->getOnceRedacted('/conversations', self::QUERY_PARAMS, 10);
             self::fail('Expected ExternalServiceUnavailableException');
         } catch (ExternalServiceUnavailableException $e) {
             self::assertSame('HelpScout', $e->serviceName);
@@ -127,7 +127,7 @@ final class HelpScoutHttpTransportSingleAttemptTest extends TestCase
         Http::fake(['*' => Http::response(['message' => self::EMAIL], 503)]);
 
         try {
-            $this->transport->getSingleAttempt('/conversations', self::QUERY_PARAMS, 10);
+            $this->transport->getOnceRedacted('/conversations', self::QUERY_PARAMS, 10);
             self::fail('Expected ExternalServiceUnavailableException');
         } catch (ExternalServiceUnavailableException $e) {
             self::assertNull($e->getPrevious());
@@ -143,7 +143,7 @@ final class HelpScoutHttpTransportSingleAttemptTest extends TestCase
         Http::fake(['*' => Http::response(['error' => 'Unauthorized'], 401)]);
 
         try {
-            $this->transport->getSingleAttempt('/conversations', self::QUERY_PARAMS, 10);
+            $this->transport->getOnceRedacted('/conversations', self::QUERY_PARAMS, 10);
             self::fail('Expected AuthenticationExpiredException');
         } catch (AuthenticationExpiredException $e) {
             self::assertSame('Invalid credentials', $e->detail);
@@ -159,7 +159,7 @@ final class HelpScoutHttpTransportSingleAttemptTest extends TestCase
         Http::fake(['*' => Http::response(['_embedded' => ['errors' => [['rejectedValue' => self::EMAIL]]]], 400)]);
 
         try {
-            $this->transport->getSingleAttempt('/conversations', self::QUERY_PARAMS, 10);
+            $this->transport->getOnceRedacted('/conversations', self::QUERY_PARAMS, 10);
             self::fail('Expected InvalidApiRequestException');
         } catch (InvalidApiRequestException $e) {
             self::assertSame('Invalid request parameters', $e->detail);
@@ -176,7 +176,7 @@ final class HelpScoutHttpTransportSingleAttemptTest extends TestCase
         Http::fake(['*' => Http::response([], 429, ['Retry-After' => '42'])]);
 
         try {
-            $this->transport->getSingleAttempt('/conversations', self::QUERY_PARAMS, 10);
+            $this->transport->getOnceRedacted('/conversations', self::QUERY_PARAMS, 10);
             self::fail('Expected ExternalServiceUnavailableException');
         } catch (ExternalServiceUnavailableException $e) {
             self::assertSame(42, $e->retryAfter);

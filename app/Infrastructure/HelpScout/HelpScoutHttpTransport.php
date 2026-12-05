@@ -56,7 +56,7 @@ final readonly class HelpScoutHttpTransport
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      */
-    public function getSingleAttempt(string $endpoint, array $queryParams, int $timeoutSeconds): Response
+    public function getOnceRedacted(string $endpoint, array $queryParams, int $timeoutSeconds): Response
     {
         try {
             /** @var array<string, string> $authHeaders */

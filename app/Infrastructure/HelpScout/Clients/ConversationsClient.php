@@ -22,7 +22,7 @@ final readonly class ConversationsClient implements ConversationsClientInterface
 {
     private const string ENDPOINT = '/conversations';
 
-    private const int LOOKUP_TIMEOUT_SECONDS = 10;
+    public const int LOOKUP_TIMEOUT_SECONDS = 10;
 
     public function __construct(
         private HelpScoutHttpTransport $transport,
@@ -60,7 +60,7 @@ final readonly class ConversationsClient implements ConversationsClientInterface
     {
         /** @var list<DomainConversation> */
         return HelpScoutResponseParser::parseEmbeddedCollectionToDomain(
-            $this->transport->getSingleAttempt(self::ENDPOINT, $this->buildApiParams($params), self::LOOKUP_TIMEOUT_SECONDS),
+            $this->transport->getOnceRedacted(self::ENDPOINT, $this->buildApiParams($params), self::LOOKUP_TIMEOUT_SECONDS),
             'conversations',
             ConversationResponse::class,
         );

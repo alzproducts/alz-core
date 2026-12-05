@@ -22,7 +22,9 @@ final class ProcessContactSubmissionJob extends AbstractJob implements ShouldBeU
 
     public int $maxExceptions = 5;
 
-    public int $timeout = 75;
+    public const int TIMEOUT_SECONDS = 75;
+
+    public int $timeout = self::TIMEOUT_SECONDS;
 
     /**
      * @var array<int>

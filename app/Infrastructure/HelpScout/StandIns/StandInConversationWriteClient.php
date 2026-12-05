@@ -12,15 +12,15 @@ use Random\RandomException;
 
 final readonly class StandInConversationWriteClient implements ConversationWriteClientInterface
 {
+    private const int FAKE_CONVERSATION_ID_MIN = 100_000_000;
+
+    private const int FAKE_CONVERSATION_ID_MAX = 999_999_999;
+
     public function __construct(private StandInCallLogger $logger) {}
 
     public function createConversationFromCustomer(CreateCustomerConversationCommand $command): int
     {
-        try {
-            $conversationId = \random_int(100_000_000, 999_999_999);
-        } catch (RandomException) {
-            $conversationId = 100_000_000;
-        }
+        $conversationId = self::fakeConversationId();
 
         $this->logger->record(StandInCallLogger::HELPSCOUT, 'createConversationFromCustomer', [
             'mailbox' => $command->mailbox->name,
@@ -36,5 +36,14 @@ final readonly class StandInConversationWriteClient implements ConversationWrite
             'conversation_id' => $conversationId->value,
             'user_id' => $userId->value,
         ]);
+    }
+
+    private static function fakeConversationId(): int
+    {
+        try {
+            return \random_int(self::FAKE_CONVERSATION_ID_MIN, self::FAKE_CONVERSATION_ID_MAX);
+        } catch (RandomException) {
+            return self::FAKE_CONVERSATION_ID_MIN;
+        }
     }
 }
