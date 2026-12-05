@@ -75,8 +75,8 @@ final readonly class ProcessQuoteConversionUseCase
         $this->logger->info('Processing quote conversion', [
             'submission_id' => $submissionId,
             'action_id' => $actionId,
-            'value' => $details->value,
-            'converted_at' => $details->convertedAt,
+            'value' => $details->valueGbpExVat,
+            'converted_at' => $details->rawConvertedAt,
             'platform' => $platform->value,
         ]);
     }

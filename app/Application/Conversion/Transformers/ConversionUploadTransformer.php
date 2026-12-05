@@ -9,9 +9,6 @@ use App\Application\Conversion\QuoteConversionDetailsDTO;
 use App\Domain\ContactSubmission\ValueObjects\ContactSubmission;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Shared\Money\ValueObjects\Money;
-use DateMalformedStringException;
-use DateTimeImmutable;
 
 final readonly class ConversionUploadTransformer
 {
@@ -45,8 +42,8 @@ final readonly class ConversionUploadTransformer
         return new ConversionUploadDTO(
             clickId: self::requireClickId($clickId),
             email: $submission->form->email,
-            convertedAt: self::parseConvertedAt($details->convertedAt),
-            value: Money::exclusive($details->value),
+            convertedAt: $details->convertedAt(),
+            value: $details->value(),
             phone: $submission->form->phone,
         );
     }
@@ -61,21 +58,5 @@ final readonly class ConversionUploadTransformer
         }
 
         return $clickId;
-    }
-
-    /**
-     * @throws MalformedStoredDataException
-     */
-    private static function parseConvertedAt(string $convertedAt): DateTimeImmutable
-    {
-        try {
-            return new DateTimeImmutable($convertedAt);
-        } catch (DateMalformedStringException $e) {
-            throw new MalformedStoredDataException(
-                'ConversionJobPayload',
-                'converted_at must be a parseable date string',
-                previous: $e,
-            );
-        }
     }
 }

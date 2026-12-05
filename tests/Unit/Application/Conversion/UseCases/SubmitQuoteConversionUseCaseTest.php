@@ -100,7 +100,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
 
         $this->expectException(RecordNotFoundException::class);
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+        $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
     }
 
     #[Test]
@@ -115,7 +115,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
         $this->dispatcher->shouldNotReceive('dispatchQuoteConversion');
 
         try {
-            $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+            $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
             self::fail('Expected InsufficientDataException');
         } catch (InsufficientDataException $e) {
             self::assertSame('ContactSubmission', $e->entityType);
@@ -140,7 +140,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
         $this->actionRepository->shouldNotReceive('createQuoteAction');
         $this->dispatcher->shouldNotReceive('dispatchQuoteConversion');
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+        $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
 
         self::assertTrue($errorLogged, 'expected a graceful-skip error log when no platform supports the quote');
     }
@@ -160,7 +160,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
         $this->dispatcher->shouldNotReceive('dispatchQuoteConversion');
 
         try {
-            $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+            $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
             self::fail('Expected InsufficientDataException');
         } catch (InsufficientDataException $e) {
             self::assertSame('ContactSubmission', $e->entityType);
@@ -190,7 +190,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
 
         $this->expectException(DuplicateRecordException::class);
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+        $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
     }
 
     #[Test]
@@ -222,7 +222,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
                 $captured = $cmd;
             });
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+        $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
 
         self::assertNotNull($storedValue);
         self::assertSame(self::VALUE, $storedValue->toNet());
@@ -260,7 +260,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
                 $captured = $cmd;
             });
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+        $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
 
         self::assertNotNull($captured);
         self::assertSame(AdPlatform::Google, $captured->platform);
