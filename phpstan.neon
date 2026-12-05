@@ -159,9 +159,6 @@ parameters:
                 - app/Infrastructure/Linnworks/LinnworksClientFactory.php
                 - app/Infrastructure/Shopwired/ShopwiredClientFactory.php
         -
-            identifier: alz.noStaticProperties
-            path: app/DevTools/PHPStan/Rules/Infrastructure/NoSdkExceptionsInThrowsRule.php
-        -
             identifier: alz.noCatchReturnEmpty
             paths:
                 - app/Infrastructure/Support/ResilientCache.php
