@@ -8,8 +8,6 @@ use App\Domain\Catalog\Product\Enums\ProductInclude;
 
 final class ProductListFragmentFormat
 {
-    public const int VERSION = 1;
-
     /**
      * @param list<ProductInclude> $includes
      */
@@ -26,6 +24,6 @@ final class ProductListFragmentFormat
 
     public static function salt(string $release, string $shape): string
     {
-        return self::VERSION . ':' . $release . ':' . $shape;
+        return $release . ':' . $shape;
     }
 }
