@@ -58,7 +58,7 @@ final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnes
         $this->mock(ErrorReporterInterface::class, static function (MockInterface $mock) use ($tampered): void {
             $mock->expects('report')->once()->withArgs(
                 static fn(mixed $exception, array $context): bool => $exception instanceof ProductListFragmentDriftException
-                    && $exception->productId === $tampered
+                    && $exception->productId->value === $tampered
                     && $exception->shape === self::SHAPE
                     && $context === ['product_id' => $tampered, 'shape' => self::SHAPE],
             );

@@ -27,6 +27,8 @@ use Tests\TestCase;
 #[CoversClass(CheckProductListFragmentDriftUseCase::class)]
 final class CheckProductListFragmentDriftUseCaseTest extends TestCase
 {
+    private const string DRIFTED_PRODUCT_ID = '0b9a4f8e-3c1d-4e2a-9f6b-7d5c8a1e2b3f';
+
     private ProductListFragmentStoreInterface&MockInterface $store;
 
     private ProductListReaderInterface&MockInterface $reader;
@@ -93,20 +95,20 @@ final class CheckProductListFragmentDriftUseCaseTest extends TestCase
     #[Test]
     public function check_reports_and_deletes_a_fragment_whose_body_differs_under_a_matching_fingerprint(): void
     {
-        $drifted = self::fragment('p1', 'none');
+        $drifted = self::fragment(self::DRIFTED_PRODUCT_ID, 'none');
         $this->store->expects('sample')->andReturn([$drifted, self::fragment('p2', 'none')]);
-        $this->reader->expects('rebuild')->andReturn([self::entry('p1'), self::entry('p2')]);
+        $this->reader->expects('rebuild')->andReturn([self::entry(self::DRIFTED_PRODUCT_ID), self::entry('p2')]);
         $this->renderer->expects('render')
-            ->with(Mockery::on(static fn(ProductListEntryDTO $entry): bool => $entry->productId === 'p1'))
+            ->with(Mockery::on(static fn(ProductListEntryDTO $entry): bool => $entry->productId === self::DRIFTED_PRODUCT_ID))
             ->andReturn('{"id":2}');
         $this->renderer->expects('render')
             ->with(Mockery::on(static fn(ProductListEntryDTO $entry): bool => $entry->productId === 'p2'))
             ->andReturn('{"id":1}');
         $this->errorReporter->expects('report')->once()->with(
-            Mockery::on(static fn(mixed $e): bool => $e instanceof ProductListFragmentDriftException && $e->productId === 'p1' && $e->shape === 'none'),
-            ['product_id' => 'p1', 'shape' => 'none'],
+            Mockery::on(static fn(mixed $e): bool => $e instanceof ProductListFragmentDriftException && $e->productId->value === self::DRIFTED_PRODUCT_ID && $e->shape === 'none'),
+            ['product_id' => self::DRIFTED_PRODUCT_ID, 'shape' => 'none'],
         );
-        $this->store->expects('deleteMany')->once()->with([['productId' => 'p1', 'shape' => 'none']]);
+        $this->store->expects('deleteMany')->once()->with([['productId' => self::DRIFTED_PRODUCT_ID, 'shape' => 'none']]);
         $this->store->expects('deleteOrphans')->andReturn(0);
 
         $result = $this->useCase->check(50);
