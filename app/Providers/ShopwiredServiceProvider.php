@@ -122,7 +122,7 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
     {
         $this->registerClients();
         $this->registerRepositories();
-        $this->registerFactories();
+        $this->registerRequestScopedFactories();
         $this->registerDispatchers();
         $this->registerWebhookServices();
         $this->registerWebhookBindings();
@@ -208,16 +208,20 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
         $this->app->singleton(OrderStatusSummaryQueryRepositoryInterface::class, OrderStatusSummaryQueryRepository::class);
         $this->app->singleton(CustomerRepositoryInterface::class, EloquentCustomerRepository::class);
         $this->app->singleton(CustomFieldRepositoryInterface::class, EloquentCustomFieldRepository::class);
-        $this->app->scoped(CategoryRepositoryInterface::class, EloquentCategoryRepository::class);
-        $this->app->scoped(BrandRepositoryInterface::class, EloquentBrandRepository::class);
         $this->app->singleton(FilterGroupRepositoryInterface::class, EloquentFilterGroupRepository::class);
         $this->app->singleton(ProductIdentifierResolverInterface::class, ProductIdentifierResolver::class);
         $this->app->singleton(SaleSettingsRepositoryInterface::class, EloquentSaleSettingsRepository::class);
+        $this->registerRepositoriesHoldingRequestScopedAssemblers();
+    }
 
+    private function registerRepositoriesHoldingRequestScopedAssemblers(): void
+    {
+        $this->app->scoped(CategoryRepositoryInterface::class, EloquentCategoryRepository::class);
+        $this->app->scoped(BrandRepositoryInterface::class, EloquentBrandRepository::class);
         $this->app->scoped(ProductRepositoryInterface::class, EloquentProductRepository::class);
     }
 
-    private function registerFactories(): void
+    private function registerRequestScopedFactories(): void
     {
         $this->app->scoped(ProductDomainFactory::class);
         $this->app->scoped(UnknownCustomFieldReporter::class);
