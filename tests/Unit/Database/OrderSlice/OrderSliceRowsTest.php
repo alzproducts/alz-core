@@ -89,7 +89,7 @@ final class OrderSliceRowsTest extends TestCase
         $second = self::synthetic();
         $other = new OrderSliceGenerator()->generate(OrderProfile::synthetic(), self::SEED + 1);
 
-        foreach (OrderSliceTables::INSERT_ORDER as $table) {
+        foreach (OrderSliceTables::SEEDED as $table) {
             $this->assertSame($first->rows($table), $second->rows($table), $table);
         }
 

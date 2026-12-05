@@ -262,24 +262,24 @@ final class SeedFakeDataOrdersTest extends TestCase
     #[Test]
     public function a_dry_run_writes_no_orders_slice_rows(): void
     {
-        DB::statement('TRUNCATE TABLE ' . \implode(', ', OrderSliceTables::INSERT_ORDER));
+        DB::statement('TRUNCATE TABLE ' . \implode(', ', OrderSliceTables::ALL));
 
         $this->artisan('dev:seed-fake', ['--dry-run' => true])->assertSuccessful();
 
-        $this->assertSame(\array_fill_keys(OrderSliceTables::INSERT_ORDER, 0), $this->sliceCounts());
+        $this->assertSame(\array_fill_keys(OrderSliceTables::ALL, 0), $this->sliceCounts());
     }
 
     #[Test]
     public function fresh_removes_orders_slice_rows_the_seeder_did_not_write(): void
     {
         $this->insertForeignOrder();
-        foreach (OrderSliceTables::INSERT_ORDER as $table) {
+        foreach (OrderSliceTables::ALL as $table) {
             $this->assertSame(1, DB::table($table)->where(...self::externalIdClause($table))->count(), $table);
         }
 
         $this->seedFresh();
 
-        foreach (OrderSliceTables::INSERT_ORDER as $table) {
+        foreach (OrderSliceTables::ALL as $table) {
             $this->assertSame(0, DB::table($table)->where(...self::externalIdClause($table))->count(), $table);
         }
     }
@@ -322,7 +322,7 @@ final class SeedFakeDataOrdersTest extends TestCase
 
     private function insertForeignOrder(): void
     {
-        DB::statement('TRUNCATE TABLE ' . \implode(', ', OrderSliceTables::INSERT_ORDER));
+        DB::statement('TRUNCATE TABLE ' . \implode(', ', OrderSliceTables::ALL));
 
         $faker = $this->app->make(Generator::class, ['locale' => 'en_GB']);
         $faker->seed(1);
@@ -355,8 +355,8 @@ final class SeedFakeDataOrdersTest extends TestCase
     private function sliceCounts(): array
     {
         return \array_combine(
-            OrderSliceTables::INSERT_ORDER,
-            \array_map(static fn(string $table): int => DB::table($table)->count(), OrderSliceTables::INSERT_ORDER),
+            OrderSliceTables::ALL,
+            \array_map(static fn(string $table): int => DB::table($table)->count(), OrderSliceTables::ALL),
         );
     }
 
