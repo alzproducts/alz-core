@@ -9,6 +9,7 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimRulesDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncFailureDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncPostedDTO;
+use App\Application\QuickBooks\OrderSync\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncRowStatus;
 use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -80,7 +81,7 @@ final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryI
      * @throws ExternalServiceUnavailableException
      */
     #[Override]
-    public function recordSynced(string $orderSyncId, string $claimToken, OrderSyncPostedDTO $posted): bool
+    public function recordSynced(string $orderSyncId, string $claimToken, OrderSyncPostedDTO $posted): ClaimedWrite
     {
         return $this->updateClaimed($orderSyncId, $claimToken, [
             'status' => OrderSyncRowStatus::Synced->value,
@@ -98,11 +99,13 @@ final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryI
      * @throws ExternalServiceUnavailableException
      */
     #[Override]
-    public function recordFailed(string $orderSyncId, string $claimToken, OrderSyncFailureDTO $failure): bool
+    public function recordFailed(string $orderSyncId, string $claimToken, OrderSyncFailureDTO $failure): ClaimedWrite
     {
         // intentional: the chained exceptions hold the bound message, which can be customer data, so both rethrows drop them.
         try {
-            return $this->eloquentGateway->transact(static fn(): bool => self::writeFailure($orderSyncId, $claimToken, $failure));
+            return ClaimedWrite::fromRowWritten(
+                $this->eloquentGateway->transact(static fn(): bool => self::writeFailure($orderSyncId, $claimToken, $failure)),
+            );
         } catch (DatabaseOperationFailedException $e) {
             throw self::withoutChain($e);
         } catch (ExternalServiceUnavailableException $e) {
@@ -116,7 +119,7 @@ final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryI
      * @throws ExternalServiceUnavailableException
      */
     #[Override]
-    public function release(string $orderSyncId, string $claimToken): bool
+    public function release(string $orderSyncId, string $claimToken): ClaimedWrite
     {
         return $this->updateClaimed($orderSyncId, $claimToken, ['status' => new Expression(self::RELEASED_STATUS_SQL)]);
     }
@@ -177,12 +180,12 @@ final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryI
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function updateClaimed(string $orderSyncId, string $claimToken, array $data): bool
+    private function updateClaimed(string $orderSyncId, string $claimToken, array $data): ClaimedWrite
     {
-        return $this->eloquentGateway->updateWhereAll(
+        return ClaimedWrite::fromRowWritten($this->eloquentGateway->updateWhereAll(
             OrderSyncModel::class,
             self::claimed($orderSyncId, $claimToken),
             [...$data, 'claim_token' => null, 'lease_expires_at' => null],
-        ) > 0;
+        ) > 0);
     }
 }

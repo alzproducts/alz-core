@@ -72,7 +72,7 @@ final class SyncProductUseCaseTest extends TestCase
             ->once()
             ->with($product, $presentEmbeds);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once()
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 12345), WebhookTopic::ProductUpdated, 1, $eventTime);
 
@@ -109,7 +109,7 @@ final class SyncProductUseCaseTest extends TestCase
             ->once()
             ->with($product, []);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once();
 
         $this->dispatcher->shouldReceive('dispatchProductSync')
@@ -137,7 +137,7 @@ final class SyncProductUseCaseTest extends TestCase
 
         $this->idempotency->shouldNotReceive('isSuperseded');
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchProductSync');
 
         $this->logger->shouldReceive('info')
@@ -166,7 +166,7 @@ final class SyncProductUseCaseTest extends TestCase
             ->andReturnTrue();
 
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchProductSync');
 
         $this->logger->shouldReceive('info')

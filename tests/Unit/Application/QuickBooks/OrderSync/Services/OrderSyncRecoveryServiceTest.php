@@ -8,6 +8,7 @@ use App\Application\Contracts\QuickBooks\OrderSyncRepositoryInterface;
 use App\Application\QuickBooks\OrderSync\DTOs\ClaimedOrderDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\SourceOrderRowDTO;
+use App\Application\QuickBooks\OrderSync\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\Services\OrderSyncRecoveryService;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Catalog\Order\ValueObjects\OrderLifecycleStatus;
@@ -48,8 +49,8 @@ final class OrderSyncRecoveryServiceTest extends TestCase
     #[Test]
     public function a_rejected_token_is_dropped_after_every_release(): void
     {
-        $this->orderSyncs->shouldReceive('release')->once()->globally()->ordered()->with('sync-1', 'token-1')->andReturn(true);
-        $this->orderSyncs->shouldReceive('release')->once()->globally()->ordered()->with('sync-2', 'token-2')->andReturn(false);
+        $this->orderSyncs->shouldReceive('release')->once()->globally()->ordered()->with('sync-1', 'token-1')->andReturn(ClaimedWrite::Written);
+        $this->orderSyncs->shouldReceive('release')->once()->globally()->ordered()->with('sync-2', 'token-2')->andReturn(ClaimedWrite::ClaimLost);
         $this->tokens->shouldReceive('forgetAccessToken')->once()->globally()->ordered();
 
         $this->service()->recover([self::claimed(1), self::claimed(2)], new AuthenticationExpiredException('QuickBooks'));
@@ -58,7 +59,7 @@ final class OrderSyncRecoveryServiceTest extends TestCase
     #[Test]
     public function any_other_cause_keeps_the_token(): void
     {
-        $this->orderSyncs->shouldReceive('release')->once()->andReturn(true);
+        $this->orderSyncs->shouldReceive('release')->once()->andReturn(ClaimedWrite::Written);
         $this->tokens->shouldNotReceive('forgetAccessToken');
 
         $this->service()->recover([self::claimed(1)], new RuntimeException('cause'));
@@ -68,7 +69,7 @@ final class OrderSyncRecoveryServiceTest extends TestCase
     public function nothing_thrown_here_escapes_and_only_its_class_is_logged(): void
     {
         $this->orderSyncs->shouldReceive('release')->with('sync-1', 'token-1')->once()->andThrow(new RuntimeException('customer data'));
-        $this->orderSyncs->shouldReceive('release')->with('sync-2', 'token-2')->once()->andReturn(true);
+        $this->orderSyncs->shouldReceive('release')->with('sync-2', 'token-2')->once()->andReturn(ClaimedWrite::Written);
         $this->tokens->shouldReceive('forgetAccessToken')->once()->andThrow(new RuntimeException('customer data'));
         $this->logger->shouldReceive('error')->once()
             ->with('QuickBooks order sync row could not be released', ['reference' => 1, 'exception' => RuntimeException::class]);

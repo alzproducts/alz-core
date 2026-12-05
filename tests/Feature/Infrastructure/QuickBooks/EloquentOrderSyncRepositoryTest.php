@@ -9,6 +9,7 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncClaimRulesDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncFailureDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncPostedDTO;
+use App\Application\QuickBooks\OrderSync\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
@@ -207,7 +208,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
     {
         $claim = $this->claim();
 
-        self::assertTrue($this->repository->recordSynced($claim->orderSyncId, $claim->claimToken, new OrderSyncPostedDTO(DocType::SalesReceipt, 'txn-9', 'DOC-9', 'hash-9')));
+        self::assertSame(ClaimedWrite::Written, $this->repository->recordSynced($claim->orderSyncId, $claim->claimToken, new OrderSyncPostedDTO(DocType::SalesReceipt, 'txn-9', 'DOC-9', 'hash-9')));
 
         $row = self::row();
         self::assertSame('synced', $row->status);
@@ -268,7 +269,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
         $this->seedRow([...self::lapsed(), 'attempts' => 3, 'last_error_code' => 'qbo_unavailable', 'last_error_message' => 'Down']);
         $claim = $this->claim();
 
-        self::assertTrue($this->repository->release($claim->orderSyncId, $claim->claimToken));
+        self::assertSame(ClaimedWrite::Written, $this->repository->release($claim->orderSyncId, $claim->claimToken));
 
         $row = self::row();
         self::assertSame(['failed', 4, 'qbo_unavailable', 'Down'], [$row->status, $row->attempts, $row->last_error_code, $row->last_error_message]);
@@ -282,7 +283,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
     {
         $claim = $this->claim();
 
-        self::assertTrue($this->repository->release($claim->orderSyncId, $claim->claimToken));
+        self::assertSame(ClaimedWrite::Written, $this->repository->release($claim->orderSyncId, $claim->claimToken));
 
         $row = self::row();
         self::assertSame(['pending', 1, null, null], [$row->status, $row->attempts, $row->last_error_code, $row->last_error_message]);
@@ -309,7 +310,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
         $this->seedRow(['status' => $status, 'attempts' => 2, 'claim_token' => self::TOKEN, 'lease_expires_at' => '2099-01-01 00:00:00+00', 'last_error_code' => 'item_missing']);
         $before = self::row();
 
-        self::assertFalse($this->repository->release($before->id, $token));
+        self::assertSame(ClaimedWrite::ClaimLost, $this->repository->release($before->id, $token));
 
         SameValue::assert($before, self::row());
         self::assertSame([], self::errors());
@@ -335,7 +336,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
             ++$transactions;
         });
 
-        self::assertTrue($this->repository->recordFailed($claim->orderSyncId, $claim->claimToken, self::failure($docType)));
+        self::assertSame(ClaimedWrite::Written, $this->repository->recordFailed($claim->orderSyncId, $claim->claimToken, self::failure($docType)));
         // A nested transaction turns a deadlock into a logged message that holds the bound values.
         self::assertSame(1, $transactions);
 
@@ -359,7 +360,7 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
     {
         $claim = $this->claim();
 
-        self::assertTrue($this->repository->recordFailed($claim->orderSyncId, $claim->claimToken, new OrderSyncFailureDTO(
+        self::assertSame(ClaimedWrite::Written, $this->repository->recordFailed($claim->orderSyncId, $claim->claimToken, new OrderSyncFailureDTO(
             SyncReasonCode::ZeroLines,
             SyncReasonCode::ZeroLines,
             'No lines',
@@ -402,9 +403,9 @@ final class EloquentOrderSyncRepositoryTest extends TestCase
         $second = $this->claim();
         $before = self::row();
 
-        self::assertFalse($this->repository->recordSynced($first->orderSyncId, $first->claimToken, new OrderSyncPostedDTO(DocType::Invoice, 'txn-1', null, null)));
-        self::assertFalse($this->repository->recordFailed($first->orderSyncId, $first->claimToken, self::failure()));
-        self::assertFalse($this->repository->release($first->orderSyncId, $first->claimToken));
+        self::assertSame(ClaimedWrite::ClaimLost, $this->repository->recordSynced($first->orderSyncId, $first->claimToken, new OrderSyncPostedDTO(DocType::Invoice, 'txn-1', null, null)));
+        self::assertSame(ClaimedWrite::ClaimLost, $this->repository->recordFailed($first->orderSyncId, $first->claimToken, self::failure()));
+        self::assertSame(ClaimedWrite::ClaimLost, $this->repository->release($first->orderSyncId, $first->claimToken));
         self::assertSame([], self::errors());
 
         SameValue::assert($before, self::row());
