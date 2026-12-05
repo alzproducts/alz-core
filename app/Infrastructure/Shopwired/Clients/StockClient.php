@@ -58,7 +58,7 @@ final readonly class StockClient implements StockClientInterface
                 continue;
             }
 
-            self::parseUpdatedResponse($poolResult->responses[$key]->json());
+            self::validateUpdatedResponse($poolResult->responses[$key]->json());
 
             \array_push($pushed, ...$batch);
         }

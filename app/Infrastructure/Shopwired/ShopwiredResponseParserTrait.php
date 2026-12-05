@@ -178,7 +178,7 @@ trait ShopwiredResponseParserTrait
     /**
      * @throws InvalidApiResponseException
      */
-    private static function parseUpdatedResponse(mixed $data): int
+    private static function validateUpdatedResponse(mixed $data): void
     {
         if (! \is_array($data) || ! isset($data['updated']) || ! \is_int($data['updated']) || ($data['updated'] < 0)) {
             self::logParsingFailure('Expected updated response with non-negative integer updated field', $data);
@@ -188,8 +188,6 @@ trait ShopwiredResponseParserTrait
                 message: 'Expected updated response',
             );
         }
-
-        return $data['updated'];
     }
 
     private static function logParsingFailure(string $error, mixed $data): void
