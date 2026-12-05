@@ -31,18 +31,8 @@ final readonly class ProductViewPricing
             price: self::resolvePrice($master->price, $variations),
             effectivePrice: $commonEffective ?? self::resolveEffectiveFallback($master->effectivePrice, $variations),
             costPrice: $resolvedCost,
-            profitMarginPercent: self::resolveMargin($master, $commonEffective, $commonCost, $resolvedCost),
+            profitMarginPercent: self::recomputeMargin($commonEffective, $commonCost) ?? $master->profitMarginPercent,
         );
-    }
-
-    private static function resolveMargin(
-        MasterPricing $master,
-        ?Money $commonEffective,
-        ?Money $commonCost,
-        ?Money $resolvedCost,
-    ): ?float {
-        return self::recomputeMargin($commonEffective, $commonCost)
-            ?? ($resolvedCost === null ? null : $master->profitMarginPercent);
     }
 
     /**
