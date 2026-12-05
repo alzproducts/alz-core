@@ -195,7 +195,7 @@ final class SkuBelongsToProductValidatorTest extends TestCase
             id: $id,
             productExternalId: 1,
             sku: $sku,
-            price: 10.00,
+            priceOverride: 10.00,
             costPrice: null,
             salePrice: null,
             stock: 50,

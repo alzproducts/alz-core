@@ -36,7 +36,7 @@ final readonly class ProductRetailPricingTransformer
             }
 
             $map[$variation->sku] = ProductRetailPricing::forVariation(
-                $variation->price,
+                $variation->priceOverride,
                 $variation->salePrice,
                 $product->price,
             );

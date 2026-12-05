@@ -21,7 +21,7 @@ final readonly class VariationPriceResolver
         ?float $parentSalePrice,
     ): ResolvedVariationPrices {
         return new ResolvedVariationPrices(
-            price: $variation->price ?? $parentPrice,
+            price: $variation->priceOverride ?? $parentPrice,
             costPrice: $this->resolveCostPrice($variation->costPrice, $parentCostPrice),
             salePrice: $variation->salePrice ?? $parentSalePrice,
         );

@@ -56,7 +56,7 @@ final readonly class ProductUpsertDiagnostic
         return \array_map(static fn(ProductVariation $v): array => [
             'id' => $v->id,
             'sku' => $v->sku,
-            'price' => $v->price,
+            'price' => $v->priceOverride,
             'sale_price' => $v->salePrice,
         ], $product->variations ?? []);
     }

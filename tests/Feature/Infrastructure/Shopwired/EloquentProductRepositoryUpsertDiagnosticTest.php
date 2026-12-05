@@ -92,7 +92,7 @@ final class EloquentProductRepositoryUpsertDiagnosticTest extends TestCase
             id: self::VARIATION_ID,
             productExternalId: self::PRODUCT_ID,
             sku: self::SKU_PREFIX . 'V1',
-            price: 12.5,
+            priceOverride: 12.5,
             costPrice: null,
             salePrice: 10.0,
             stock: 0,

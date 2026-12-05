@@ -47,7 +47,7 @@ final class ProductVariationResponse extends Data implements DomainConvertibleCh
             id: $this->id,
             productExternalId: (int) $parentId,
             sku: $this->sku === '' ? null : $this->sku,
-            price: $this->price,
+            priceOverride: $this->price,
             costPrice: $this->costPrice,
             salePrice: $this->salePrice,
             stock: $this->stock,

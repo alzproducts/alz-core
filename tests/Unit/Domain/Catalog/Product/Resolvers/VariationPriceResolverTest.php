@@ -212,7 +212,7 @@ final class VariationPriceResolverTest extends TestCase
             id: 1001,
             productExternalId: 12345,
             sku: 'VAR-001',
-            price: $price,
+            priceOverride: $price,
             costPrice: $costPrice,
             salePrice: $salePrice,
             stock: 10,

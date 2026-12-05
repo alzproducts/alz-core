@@ -164,7 +164,7 @@ final class VariationImageResolverTest extends TestCase
             id: 1001,
             productExternalId: 12345,
             sku: 'VAR-001',
-            price: 29.99,
+            priceOverride: 29.99,
             costPrice: 15.00,
             salePrice: null,
             stock: 10,

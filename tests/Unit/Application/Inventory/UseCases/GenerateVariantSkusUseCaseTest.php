@@ -462,7 +462,7 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
             id: $id,
             productExternalId: 12345,
             sku: $sku,
-            price: 29.99,
+            priceOverride: 29.99,
             costPrice: 15.00,
             salePrice: null,
             stock: 10,
