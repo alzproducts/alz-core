@@ -42,9 +42,6 @@ use Tests\Feature\Concerns\RunsQueuedJobs;
 use Tests\Fixtures\QuickBooks\FakeSlotRedis;
 use Tests\TestCase;
 
-/**
- * Runs real chunk jobs against a recorded run, through the dispatcher's open-job tally.
- */
 #[CoversClass(EloquentOrderSyncRunRepository::class)]
 #[CoversClass(QueuedOrderSyncDispatcher::class)]
 #[CoversClass(SyncQuickBooksOrderChunkJob::class)]

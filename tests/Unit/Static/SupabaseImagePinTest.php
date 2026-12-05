@@ -12,9 +12,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\SupabaseImagePinCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * The Supabase image versions live only in `database/baseline/versions.env`, and every consumer reads them (AC7, AC9).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class SupabaseImagePinTest extends TestCase

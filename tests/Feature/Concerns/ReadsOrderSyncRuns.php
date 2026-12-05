@@ -22,8 +22,5 @@ trait ReadsOrderSyncRuns
             ->all();
     }
 
-    /**
-     * Narrows the run table to runs matching what this test's requests carry, so a run committed by another session stays out.
-     */
     abstract private function ownRuns(Builder $runs): Builder;
 }

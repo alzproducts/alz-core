@@ -12,9 +12,6 @@ use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * The verify stack's persona step writes an auth.users row per bypass persona, in own-Postgres mode only.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class VerifyPersonasTest extends TestCase

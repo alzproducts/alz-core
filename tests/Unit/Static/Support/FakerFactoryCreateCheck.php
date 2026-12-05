@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * No test builds a Faker generator with the Faker factory: a discarded generator reseeds the global mt_rand state.
- * PHPStan covers app/ and database/ through `alz.noFakerFactoryCreate`; it does not analyse tests/.
- */
 final class FakerFactoryCreateCheck
 {
     // intentional: built by concatenation so this file does not itself contain the class name

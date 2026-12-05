@@ -12,9 +12,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\SupabaseLookAlikeCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * No migration creates a Supabase-owned schema, object or role (AC6).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class SupabaseLookAlikeTest extends TestCase

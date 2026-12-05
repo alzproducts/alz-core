@@ -416,7 +416,6 @@ final class ShopwiredLinnworksOrderLinesViewTest extends TestCase
         return [$externalId, $lines];
     }
 
-    /** A Linnworks order naming the ShopWired external id is the sale's direct order. */
     private function linnworksOrder(?string $secondaryReference, string $referenceNum = 'LW'): string
     {
         $linnworksOrderId = (string) Str::uuid();

@@ -14,10 +14,6 @@ use Tests\TestCase;
 #[CoversClass(TestSlackNotificationCommand::class)]
 final class TestSlackNotificationCommandTest extends TestCase
 {
-    /**
-     * Artisan builds every command at start, so `composer install` in production-defaulted CI
-     * (no secrets) must not resolve the Slack binding, which throws there.
-     */
     #[Test]
     public function it_builds_in_production_with_a_blank_slack_token(): void
     {

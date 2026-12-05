@@ -31,11 +31,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Integration tests for InventoryFieldUpdateClient.
- *
- * Tests the HTTP boundary behavior for Linnworks inventory field updates.
- */
 #[CoversClass(InventoryFieldUpdateClient::class)]
 #[Group('integration')]
 final class InventoryFieldUpdateClientTest extends TestCase
@@ -80,12 +75,6 @@ final class InventoryFieldUpdateClientTest extends TestCase
             expiresAt: new DateTimeImmutable('+1 hour'),
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_updates_a_field_using_guid_identifier(): void
@@ -231,12 +220,6 @@ final class InventoryFieldUpdateClientTest extends TestCase
 
         Http::assertNothingSent();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Error Path Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_invalid_api_request_on_400_response(): void

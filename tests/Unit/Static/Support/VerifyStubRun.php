@@ -7,10 +7,6 @@ namespace Tests\Unit\Static\Support;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
-/**
- * The verify entry point against a fixture git repo, with a `docker` stub first on PATH that records each call
- * and keeps its labelled resources as files, one directory per kind.
- */
 final readonly class VerifyStubRun
 {
     public const array KINDS = ['container', 'network', 'volume', 'image'];
@@ -132,11 +128,7 @@ final readonly class VerifyStubRun
         return \mb_trim($process->mustRun()->getOutput());
     }
 
-    /**
-     * Commits these files on top of the checkout, with the bootable defaults in the first commit; null removes one.
-     *
-     * @param array<string, string|null> $changes
-     */
+    /** @param array<string, string|null> $changes */
     public function commit(array $changes = []): string
     {
         $files = \is_file("{$this->repo}/seeded") ? $changes : [...self::FILES, 'seeded' => 'yes', ...$changes];
@@ -213,9 +205,6 @@ final readonly class VerifyStubRun
         );
     }
 
-    /**
-     * Starts verify, waits for a build the `hang` knob stopped, then kills the entry point outright and the build after it.
-     */
     public function killDuringBuild(string $verb): void
     {
         $process = $this->command($this->evidence, $verb);
@@ -236,9 +225,6 @@ final readonly class VerifyStubRun
         (new Process(['kill', \mb_trim((string) \file_get_contents("{$this->root}/hung-build"))]))->run();
     }
 
-    /**
-     * Writes the fixture checkout's `.env`, the main env file of a run on it, left uncommitted.
-     */
     public function env(string $contents): void
     {
         \file_put_contents("{$this->repo}/.env", $contents);

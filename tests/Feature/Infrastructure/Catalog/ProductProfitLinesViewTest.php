@@ -202,7 +202,6 @@ final class ProductProfitLinesViewTest extends TestCase
             ->all();
     }
 
-    /** A direct, processed Linnworks order despatching one line of the SKU. */
     private function despatched(int $shopwiredExternalId, string $sku): void
     {
         $linnworksOrderId = (string) Str::uuid();

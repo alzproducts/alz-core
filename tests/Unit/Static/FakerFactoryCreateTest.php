@@ -11,9 +11,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\FakerFactoryCreateCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * PHPStan skips tests/, so the ban on the Faker factory reaches it through this scan.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class FakerFactoryCreateTest extends TestCase

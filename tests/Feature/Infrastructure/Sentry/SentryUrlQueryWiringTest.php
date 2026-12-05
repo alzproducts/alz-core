@@ -18,9 +18,6 @@ use Sentry\Tracing\Span;
 use Sentry\Tracing\TransactionContext;
 use Tests\TestCase;
 
-/**
- * Drives the client the app itself builds, so the hooks are proven wired, not only correct.
- */
 final class SentryUrlQueryWiringTest extends TestCase
 {
     private const string DIRTY = 'https://api.example.test/path?apikey=x&sku=y#part';

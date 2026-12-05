@@ -11,9 +11,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
-/**
- * The jq gate the user runs on the prod replay output before anyone reads it (AC7, D9).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class VatReplayOutputCheckTest extends TestCase

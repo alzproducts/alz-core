@@ -29,9 +29,6 @@ use Tests\Support\SameValue;
 use Tests\TestCase;
 use Tests\Unit\Infrastructure\QuickBooks\RecordingLogger;
 
-/**
- * The range lies in 2031, where no seeded order is placed.
- */
 #[CoversClass(SyncQuickBooksOrderRangeJob::class)]
 final class SyncQuickBooksOrderRangeJobTest extends TestCase
 {

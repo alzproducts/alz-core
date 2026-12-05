@@ -6,9 +6,6 @@ namespace Tests\Feature\Concerns;
 
 use Illuminate\Support\Facades\DB;
 
-/**
- * Seeds postable ShopWired orders, each with one line.
- */
 trait InsertsSourceOrders
 {
     /**

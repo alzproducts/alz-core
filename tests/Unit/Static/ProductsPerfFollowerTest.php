@@ -11,10 +11,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
-/**
- * The `products-perf.sh` Octane log follower against a throwaway container: what the container prints reaches the log as the
- * container itself reads it, and its stop step leaves neither half of the pipe running. Needs a Docker daemon: `make test-docker`.
- */
 #[CoversNothing]
 #[Group('docker')]
 final class ProductsPerfFollowerTest extends TestCase
@@ -25,7 +21,6 @@ final class ProductsPerfFollowerTest extends TestCase
 
     private const string LOG = '/logs/octane-stdout.log';
 
-    /** `LOG_FLUSH_SECONDS` in `products-perf.php`: how long the load waits for the log before reading it. */
     private const int LOG_FLUSH_SECONDS = 3;
 
     private string $root;
@@ -85,7 +80,6 @@ final class ProductsPerfFollowerTest extends TestCase
         $this->assertFileDoesNotExist("{$this->logs}/octane-stdout.log");
         $this->assertTrue($this->follower('follow_start', $this->container, self::LOG, $this->state)->isSuccessful());
 
-        // The load reads the log once at its window start and again at its end: the second read must see the growth.
         $warmup = self::lines(1, 5);
         $this->assertSame(\mb_strlen($warmup, '8bit'), $this->printAndRead('warmup', $warmup, \mb_strlen($warmup, '8bit')));
 
@@ -120,10 +114,6 @@ final class ProductsPerfFollowerTest extends TestCase
         return $process;
     }
 
-    /**
-     * Prints $lines on the container's stdout, then reads the log's size inside the container until it is $expected or
-     * `LOG_FLUSH_SECONDS` have passed since the last line; a read that finishes after the window is discarded.
-     */
     private function printAndRead(string $name, string $lines, int $expected): ?int
     {
         \file_put_contents("{$this->logs}/{$name}.txt", $lines);

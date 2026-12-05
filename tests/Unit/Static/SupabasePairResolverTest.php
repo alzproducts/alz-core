@@ -13,10 +13,6 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 use Tests\Unit\Static\Support\WorktreeDbFixture;
 
-/**
- * bin/supabase-pair's status read and env resolution, in a fixture alz-core main checkout and worktree paired with a
- * fixture alz-admin worktree; `pnpm` answers the status JSON and `docker` the project labels on each published port.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class SupabasePairResolverTest extends TestCase
@@ -372,10 +368,6 @@ final class SupabasePairResolverTest extends TestCase
         $this->assertFileDoesNotExist("{$this->fixture->worktree}/tmp/alz-admin-pair");
     }
 
-    /**
-     * bin/supabase-pair reads `$BIN/stack status`; StackStubRun stubs the other direction, so the fixture worktree's own
-     * bin/stack is replaced by one that exits with the given code.
-     */
     private function stubStackStatus(int $code): void
     {
         $stack = "{$this->fixture->worktree}/bin/stack";

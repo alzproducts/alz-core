@@ -13,9 +13,6 @@ use Closure;
 use DateTimeImmutable;
 use Override;
 
-/**
- * The real repository, with a hook before each write: a hook that throws stops its write.
- */
 final class InterceptedOrderSyncRepository implements OrderSyncRepositoryInterface
 {
     /** @var (Closure(int): void)|null given the reference */

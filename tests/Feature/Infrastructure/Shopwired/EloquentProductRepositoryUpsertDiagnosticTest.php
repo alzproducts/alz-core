@@ -19,9 +19,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Runs against the shared Postgres database inside a rolled-back transaction.
- */
 #[CoversClass(EloquentProductRepository::class)]
 final class EloquentProductRepositoryUpsertDiagnosticTest extends TestCase
 {

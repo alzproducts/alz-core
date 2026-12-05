@@ -6,10 +6,6 @@ namespace Tests\Feature\Concerns;
 
 use Illuminate\Support\Facades\Http;
 
-/**
- * Real aal2 Supabase JWTs for an approved user with a chosen `role_name`, run through the
- * real JWT, approval and role middleware (unlike AuthenticatesAsApprovedUser, which stubs them).
- */
 trait SendsRoleTokens
 {
     use SignsSupabaseTokens;
@@ -28,10 +24,6 @@ trait SendsRoleTokens
         Http::fake([self::ROLE_TOKEN_JWKS_URL => Http::response($this->supabaseJwksBody($keyPair['jwk']))]);
     }
 
-    /**
-     * Claims nest under `app_metadata` at aal2, so the request clears JWT and approval checks
-     * and only the role decides the outcome.
-     */
     protected function asRole(?string $roleName, bool $omitRoleName = false): static
     {
         $appMetadata = ['is_approved' => true];

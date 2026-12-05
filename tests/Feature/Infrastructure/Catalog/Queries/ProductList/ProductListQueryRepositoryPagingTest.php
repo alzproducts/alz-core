@@ -19,13 +19,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * The page total and page contents, checked against counts and id lists built here from
- * shopwired.products and the fixtures.
- *
- * Fixtures live in a sentinel category, inserted in a rolled-back REPEATABLE READ transaction so
- * the expected lists and the list read share one snapshot even while other tests commit.
- */
 #[CoversClass(ProductListQueryRepository::class)]
 final class ProductListQueryRepositoryPagingTest extends TestCase
 {
@@ -209,10 +202,6 @@ final class ProductListQueryRepositoryPagingTest extends TestCase
         }, $page->entries);
     }
 
-    /**
-     * Prices repeat every five fixtures so the price sort needs its id tiebreak; every third
-     * fixture is inactive; titles alternate between matching the search word and not.
-     */
     private function insertProducts(): void
     {
         $now = \now();

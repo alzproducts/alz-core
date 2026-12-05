@@ -10,13 +10,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Guard test: ensures the "Customer Rating" filter group exists with optionNo 15.
- *
- * The rating filter sync view and jobs depend on this hardcoded optionNo.
- * If someone renumbers or deletes this filter group in ShopWired and re-syncs,
- * this test fails on pre-push — preventing broken code from reaching the remote.
- */
 #[CoversNothing]
 #[Group('integration')]
 final class CustomerRatingFilterGroupGuardTest extends TestCase

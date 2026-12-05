@@ -33,9 +33,6 @@ use Tests\Fixtures\QuickBooks\SpyOrderSyncDispatcher;
 use Tests\Support\SameValue;
 use Tests\TestCase;
 
-/**
- * The real chunk use case, over rows.
- */
 #[CoversNothing]
 final class OrderChunkRunTest extends TestCase
 {

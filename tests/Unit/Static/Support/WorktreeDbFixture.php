@@ -8,12 +8,6 @@ use RuntimeException;
 use Symfony\Component\Process\Process;
 use Throwable;
 
-/**
- * A main checkout and a linked worktree holding the real Makefile, bin/worktree-db, bin/stack and its Supabase pin file, run under `env -i` with a
- * stub-only PATH: `docker` answers for the worktree's Postgres while it is up, and `php` logs the connection Laravel would
- * build (a process-env key, even blank, over the checkout's .env). Every .env names the main database, 127.0.0.1:54322.
- * `composer`, `pnpm` and `psql` log to tool-calls; bin/install-git-hooks is the real one, writing the fixture's own hooks.
- */
 final readonly class WorktreeDbFixture
 {
     public const int PORT = 55001;
@@ -65,10 +59,6 @@ final readonly class WorktreeDbFixture
         exit 0
         SH;
 
-    /**
-     * Logs like LOGGER, plus its cwd and the SUPABASE_* and AUTH_HOOK_SECRET keys it was handed (ALZ_CORE_PATH on db:setup-local);
-     * status answers from status/, which `supabase:start` replaces with status-started/ when there is one.
-     */
     private const string PNPM = <<<'SH'
         #!/bin/sh
         S="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -135,9 +125,6 @@ final readonly class WorktreeDbFixture
         \file_put_contents("{$this->root}/db-up", (string) $port);
     }
 
-    /**
-     * An alz-admin main checkout and one linked worktree, set up with its own stack identity (ADM-96).
-     */
     public function admin(): void
     {
         $template = self::template('admin', self::buildAdmin(...));
@@ -161,17 +148,11 @@ final readonly class WorktreeDbFixture
         \file_put_contents("{$this->worktree}/tmp/alz-admin-pair", ($path ?? $this->adminWorktree()) . "\n");
     }
 
-    /**
-     * What the stub `pnpm exec tsx scripts/worktree-stack.ts coords` prints, in place of its default coordinates.
-     */
     public function coords(string $lines): void
     {
         \file_put_contents("{$this->root}/coords", $lines);
     }
 
-    /**
-     * What the stub `pnpm exec supabase status -o json` prints and exits with.
-     */
     public function status(?string $json, string $stderr = '', int $code = 0): void
     {
         $dir = "{$this->root}/status";
@@ -185,9 +166,6 @@ final readonly class WorktreeDbFixture
         \file_put_contents("{$dir}/code", (string) $code);
     }
 
-    /**
-     * A running stack's status: API_URL and DB_URL on the given ports, each published by a container with that label.
-     */
     public function stack(int $apiPort, int $dbPort, string $label): void
     {
         $this->status((string) \json_encode(['API_URL' => "http://127.0.0.1:{$apiPort}", 'DB_URL' => "postgresql://postgres:postgres@127.0.0.1:{$dbPort}/postgres"]));
@@ -195,9 +173,6 @@ final readonly class WorktreeDbFixture
         $this->publish($dbPort, $label);
     }
 
-    /**
-     * A stopped stack (the pinned CLI's not-running stderr, exit 1) that `pnpm supabase:start` brings up as stack() would.
-     */
     public function stoppedUntilStart(int $apiPort, int $dbPort, string $label): void
     {
         $this->stack($apiPort, $dbPort, $label);
@@ -205,9 +180,6 @@ final readonly class WorktreeDbFixture
         $this->status(null, (string) \file_get_contents(\dirname(__DIR__, 3) . '/Fixtures/supabase-status/stopped-not-running.stderr'), 1);
     }
 
-    /**
-     * The containers `docker ps --filter publish=<port>` lists, by their com.supabase.cli.project label ('' for none).
-     */
     public function publish(int $port, string ...$labels): void
     {
         if (!\is_dir("{$this->root}/labels")) {
@@ -268,11 +240,7 @@ final readonly class WorktreeDbFixture
         }
     }
 
-    /**
-     * The per-process template root $build makes on first use; tests copy it, so each still gets its own root.
-     *
-     * @param callable(string): void $build
-     */
+    /** @param callable(string): void $build */
     private static function template(string $name, callable $build): string
     {
         /** @var array<string, string> $templates */
@@ -340,9 +308,6 @@ final readonly class WorktreeDbFixture
         self::git($root, $main, 'worktree', 'add', '-q', "{$root}/admin-wt", '-b', 'wt');
     }
 
-    /**
-     * A fresh root holding a portable copy (`cp -RP`, links kept as links) of the template's named entries.
-     */
     private static function copy(string $template, string $prefix, string ...$entries): string
     {
         $root = \sys_get_temp_dir() . "/{$prefix}-" . \bin2hex(\random_bytes(6));
@@ -354,8 +319,6 @@ final readonly class WorktreeDbFixture
     }
 
     /**
-     * Points a copied main checkout and its linked worktree at each other instead of at the template.
-     *
      * intentional: the copy's gitdir is written first so `git worktree repair` has one inconsistency to fix, inside the
      * copy; with both pointers still on the (valid) template, a git older than this machine's can rewrite the template.
      */

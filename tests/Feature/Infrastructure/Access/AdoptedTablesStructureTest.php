@@ -11,8 +11,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * The tables adopted from alz-admin have production's structure.
- *
  * intentional: no DatabaseTransactions — the query empties search_path for its transaction, which must end with it.
  */
 #[CoversNothing]

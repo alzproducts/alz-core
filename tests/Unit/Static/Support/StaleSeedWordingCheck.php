@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * Repo text no longer names the retired prod-sync seed command or describes local data as synced (AC12),
- * and the docs no longer name the deleted prod-sync command.
- */
 final class StaleSeedWordingCheck
 {
     // intentional: built by concatenation so this file does not itself contain the retired name
@@ -16,9 +12,6 @@ final class StaleSeedWordingCheck
     // intentional: concatenated like RETIRED_COMMAND but checked per doc, not repo-wide — the production-access inventory names it
     public const string DELETED_COMMAND = 'dev:sync-' . 'from-prod';
 
-    /**
-     * Paths never scanned: local AI workspaces, other worktrees and IDE state.
-     */
     public const array EXEMPT_PREFIXES = ['.ai/', '.claude/worktrees/', '.idea/'];
 
     /**

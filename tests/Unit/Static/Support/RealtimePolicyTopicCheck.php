@@ -7,13 +7,7 @@ namespace Tests\Unit\Static\Support;
 use PhpToken;
 
 /**
- * A `realtime.messages` policy whose USING calls `realtime.topic()` also compares the row's `topic` with it:
  * `realtime.topic()` is the topic the session joined, so on its own it admits rows stored on every topic.
- *
- * A policy name is judged by the last migration, by filename, that holds a CREATE POLICY for it or an ALTER POLICY
- * with USING. Every such statement in that file is judged; earlier files are replaced. A name that is not literal is
- * always judged. Not seen: SQL assembling the table name or the USING expression at run time. Not proven: that the
- * comparison is joined with AND.
  */
 final class RealtimePolicyTopicCheck
 {
@@ -84,9 +78,6 @@ final class RealtimePolicyTopicCheck
         return $violations;
     }
 
-    /**
-     * The source without PHP or SQL comments, so a commented-out statement is neither judged nor a replacement.
-     */
     private static function sql(string $source): string
     {
         $code = '';
@@ -141,10 +132,6 @@ final class RealtimePolicyTopicCheck
         return ['name' => $written, 'literal' => false];
     }
 
-    /**
-     * The parenthesised USING expression of the statement continuing at `$from`, or null when it has none. An
-     * expression whose parentheses never close runs to the end of the source.
-     */
     private static function usingExpression(string $sql, int $from): ?string
     {
         $rest = \mb_strcut($sql, $from);
@@ -157,7 +144,6 @@ final class RealtimePolicyTopicCheck
 
         $expression = \mb_strcut($rest, $using[0][1] + \mb_strlen($using[0][0], '8bit') - 1);
 
-        // Quoted strings are consumed whole, so a parenthesis inside one does not count.
         \preg_match_all("/'[^']*'|[()]/", $expression, $tokens, PREG_OFFSET_CAPTURE);
 
         $depth = 0;

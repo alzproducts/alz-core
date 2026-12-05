@@ -328,11 +328,7 @@ final class QuickBooksMappingRoutesTest extends TestCase
         self::assertLessThanOrEqual(QuickBooksMappingDeadlineFactory::SECONDS - 5, $elapsed);
     }
 
-    /**
-     * Every key resolved to a matching active entity, except the three drifted keys the check must report.
-     *
-     * @return list<MappingCandidateDTO>
-     */
+    /** @return list<MappingCandidateDTO> */
     private static function quickBooksHolding(MappingEntity $entity): array
     {
         $candidates = [];

@@ -15,13 +15,6 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
-/**
- * A category write changes `main_category_ids` of every product under it, not just rows keyed on
- * the written category: the product sits in child C2 and only parent C1 is written.
- *
- * The category PUT routes have no test of their own: they only call ShopWired, and the local
- * change they cause arrives through the webhook and refresh paths tested here.
- */
 #[CoversNothing]
 final class CategoryWritersFreshnessTest extends ProductListFreshnessTestCase
 {

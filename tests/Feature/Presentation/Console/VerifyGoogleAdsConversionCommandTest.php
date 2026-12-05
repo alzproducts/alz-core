@@ -19,12 +19,6 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * Verdict-rule tests for verify:googleads-conversions. Every detail-carrying
- * exception is constructed with an explicit detail argument — the default leaves
- * ->detail equal to the static Sentry-grouping message, which would make the
- * code and ALLOWLISTED assertions vacuous.
- */
 #[CoversClass(VerifyGoogleAdsConversionCommand::class)]
 final class VerifyGoogleAdsConversionCommandTest extends TestCase
 {
@@ -218,11 +212,6 @@ final class VerifyGoogleAdsConversionCommandTest extends TestCase
             ->assertExitCode(Command::FAILURE);
     }
 
-    /**
-     * Binding a throwing factory proves the dry run never resolves the probe —
-     * stronger than shouldNotReceive(), which would still pass if the container
-     * built the whole SDK client chain.
-     */
     #[Test]
     public function it_never_resolves_the_probe_during_a_dry_run(): void
     {

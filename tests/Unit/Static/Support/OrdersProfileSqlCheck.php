@@ -4,17 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * The orders profile export SQL: one read-only statement whose SELECT lists name no PII or
- * reference column outside `count(...)`, never select `order_placed_at` or `delivery_date` outside an aggregate, and
- * never expand a whole row. FROM, JOIN, WHERE, ON, GROUP BY, HAVING and ORDER BY may name any column: they shape which
- * rows are counted but return no values. Comments are ignored; string literals never count as identifiers.
- */
 final class OrdersProfileSqlCheck
 {
     public const string PATH = 'database/seed-profile/orders-profile-export.sql';
 
-    /** Matched as substrings of a column's last name segment. */
     public const array BANNED_WORDS = [
         'name', 'email', 'telephone', 'company', 'address', 'city', 'province', 'state', 'postcode', 'reference',
         'external_id', 'customer_id', 'birth', 'device', 'transaction', 'url', 'comments', 'custom_fields', 'variation',
@@ -63,11 +56,7 @@ final class OrdersProfileSqlCheck
         return [...self::statementViolations($words), ...self::selectListViolations($words)];
     }
 
-    /**
-     * Lower-cased tokens, with every string literal collapsed to `''`.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private static function words(string $sql): array
     {
         $stripped = (string) \preg_replace(["/--[^\n]*/", "/'(?:[^']|'')*'/"], ['', "''"], $sql);

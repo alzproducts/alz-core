@@ -12,9 +12,6 @@ use Symfony\Component\Process\Process;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\GitHooksInstalledCheck;
 
-/**
- * `bin/changed-tests` and `make test-changed`, run in a throwaway repo whose origin/HEAD points at a base commit.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class ChangedTestsSelectionTest extends TestCase

@@ -4,18 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * AC11 for the profile export SQL: a column naming a price, cost, margin, title, SKU, supplier, email or name
- * may appear in a SELECT list only inside `count(...)` (which covers `count(DISTINCT ...)`) or as a reference to
- * a `count(...)` alias. FROM, JOIN, WHERE, ON, GROUP BY, HAVING and ORDER BY may name them: they shape which rows
- * are counted but return no values. Comments and string literals are ignored.
- */
 final class ProfileSqlCheck
 {
-    /**
-     * Subqueries whose SELECT list may name a banned column, keyed by their normalised text (string literals
-     * blanked, one space between tokens); editing one makes it fail until it is reviewed again.
-     */
     public const array EXEMPT_QUERIES = [
         'SELECT sku FROM p WHERE sku IS NOT NULL UNION SELECT sku FROM v WHERE sku IS NOT NULL' => 'the all_skus CTE, read only by EXISTS predicates',
         'SELECT title FROM p GROUP BY title HAVING count ( * ) > 1' => 'derived table consumed only by count(*)',
@@ -117,8 +107,6 @@ final class ProfileSqlCheck
     }
 
     /**
-     * Banned columns in a SELECT list outside `count(...)`, each with the indexes of its enclosing `(`.
-     *
      * @param list<string> $tokens
      *
      * @return list<array{int, list<int>}>

@@ -17,7 +17,6 @@ use Override;
 
 abstract class TestCase extends BaseTestCase
 {
-    /** bin/install-env's CLOSED_PORT. */
     private const string CLOSED_WORKTREE_PORT = '9';
 
     #[Override]

@@ -14,10 +14,6 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * The seed refuses anywhere but a local or testing app on a loopback database with the sale category in the
- * reserved slots, before any database call (AC7).
- */
 #[CoversClass(SeedFakeDataCommand::class)]
 final class SeedFakeDataCommandGuardTest extends TestCase
 {
@@ -201,9 +197,6 @@ final class SeedFakeDataCommandGuardTest extends TestCase
         \config(["database.connections.{$connection}.url" => $url]);
     }
 
-    /**
-     * A configured production: blank integration secrets would refuse to boot first.
-     */
     private function simulateProduction(): void
     {
         $this->app->detectEnvironment(static fn(): string => 'production');

@@ -22,9 +22,6 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
-/**
- * GET /api/products reflects each ShopWired product writer's commit on the next request.
- */
 #[CoversNothing]
 final class ShopwiredProductWritersFreshnessTest extends ProductListFreshnessTestCase
 {
@@ -140,11 +137,6 @@ final class ShopwiredProductWritersFreshnessTest extends ProductListFreshnessTes
         self::assertArrayHasKey(self::productExternalId(0), $products);
     }
 
-    /**
-     * No listed field exposes an arbitrary definition, and the ones that type listed fields
-     * (`discontinued`, `free_delivery`) are real rows on the shared database, so this asserts the
-     * invalidation itself: the fragment built under the old definitions is not served again.
-     */
     #[Test]
     public function custom_field_definition_sync_rebuilds_the_fragment_on_the_next_request(): void
     {
