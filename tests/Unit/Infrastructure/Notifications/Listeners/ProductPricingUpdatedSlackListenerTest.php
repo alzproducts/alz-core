@@ -178,7 +178,7 @@ final class ProductPricingUpdatedSlackListenerTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 100,
             parentPhysicalStock: 100,
-            allVariations: [],
+            derivationVariations: [],
         );
     }
 }

@@ -177,7 +177,7 @@ final class ProductListResponseFactoryTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: [$variation],
+            derivationVariations: [$variation],
         );
     }
 }

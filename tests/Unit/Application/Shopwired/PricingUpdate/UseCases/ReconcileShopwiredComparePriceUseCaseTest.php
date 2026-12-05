@@ -252,7 +252,7 @@ final class ReconcileShopwiredComparePriceUseCaseTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: $variations,
+            derivationVariations: $variations,
             freeDelivery: FreeDeliveryType::None,
         );
     }

@@ -957,7 +957,7 @@ final class ProductControllerTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: -4,
             parentPhysicalStock: 0,
-            allVariations: [$variation],
+            derivationVariations: [$variation],
         );
 
         $dto = self::listPage(items: [$product], total: 1, perPage: 500, currentPage: 1);
@@ -1311,7 +1311,7 @@ final class ProductControllerTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: [$variation],
+            derivationVariations: [$variation],
         );
     }
 
@@ -1359,7 +1359,7 @@ final class ProductControllerTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: null,
+            derivationVariations: null,
             popularity: $popularity,
             discontinued: $discontinued,
             preorderDate: $preorderDate,
@@ -1435,7 +1435,7 @@ final class ProductControllerTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: $variations,
+            derivationVariations: $variations,
             stock: new ProductStock(
                 quantity: null,
                 available: null,

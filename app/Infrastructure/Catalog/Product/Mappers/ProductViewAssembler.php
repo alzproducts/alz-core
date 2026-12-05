@@ -82,7 +82,7 @@ final readonly class ProductViewAssembler
             categoryIds: $model->category_ids,
             mainCategoryIds: $model->main_category_ids,
             variations: \in_array(ProductInclude::Variations, $includes, true) ? $allVariations : null,
-            allVariations: $allVariations,
+            derivationVariations: $allVariations,
             images: self::buildImages($model->images),
             customFields: \in_array(ProductInclude::CustomFields, $includes, true) ? $typedCustomFields : CustomFieldValueList::empty(),
             filters: $this->resolveFilters($model, $includes),

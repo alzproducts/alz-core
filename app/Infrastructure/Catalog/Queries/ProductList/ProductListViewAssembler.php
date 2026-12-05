@@ -72,7 +72,7 @@ final class ProductListViewAssembler
             categoryIds: $row->categoryIds,
             mainCategoryIds: $row->mainCategoryIds,
             variations: \in_array(ProductInclude::Variations, $includes, true) ? $allVariations : null,
-            allVariations: $allVariations,
+            derivationVariations: $allVariations,
             images: $row->images,
             customFields: CustomFieldValueList::empty(),
             filters: [],

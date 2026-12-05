@@ -63,7 +63,7 @@ final readonly class ProductView
      * @param list<int> $categoryIds
      * @param list<int> $mainCategoryIds
      * @param list<ProductVariationView>|null $variations
-     * @param list<ProductVariationView>|null $allVariations
+     * @param list<ProductVariationView>|null $derivationVariations
      * @param list<ProductImage> $images
      * @param list<ProductFilter> $filters
      */
@@ -99,7 +99,7 @@ final readonly class ProductView
         bool $hasAnySale,
         int $parentAvailableStock,
         int $parentPhysicalStock,
-        ?array $allVariations = null,
+        ?array $derivationVariations = null,
         public ?SaleSettings $saleSettings = null,
         public ?FreeDeliveryType $freeDelivery = null,
         /** @var list<ProductSupplier>|null */
@@ -118,7 +118,7 @@ final readonly class ProductView
         ?string $otherStockStatus = null,
     ) {
         $taxType = $vatExclusive ? TaxType::ZeroRated : TaxType::Inclusive;
-        $derivationVariations = $allVariations ?? $variations;
+        $derivationVariations ??= $variations;
 
         $this->id = IntId::from($externalId);
         $this->sku = $sku !== null && \mb_trim($sku) !== '' ? Sku::fromTrusted(\mb_trim($sku)) : null;

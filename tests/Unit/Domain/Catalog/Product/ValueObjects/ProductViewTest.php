@@ -480,7 +480,7 @@ final class ProductViewTest extends TestCase
     {
         $view = $this->createView(
             variations: null,
-            allVariations: [
+            derivationVariations: [
                 $this->createVariation(availableStock: 3, physicalStock: 4),
                 $this->createVariation(availableStock: 7, physicalStock: 9),
             ],
@@ -834,7 +834,7 @@ final class ProductViewTest extends TestCase
 
     /**
      * @param list<ProductVariationView>|null $variations
-     * @param list<ProductVariationView>|null $allVariations
+     * @param list<ProductVariationView>|null $derivationVariations
      * @param list<int> $categoryIds
      * @param list<AbstractCustomFieldValue> $customFields
      */
@@ -845,7 +845,7 @@ final class ProductViewTest extends TestCase
         ?float $rrp = null,
         float $effectivePrice = 100.00,
         ?array $variations = null,
-        ?array $allVariations = null,
+        ?array $derivationVariations = null,
         bool $isOnSale = false,
         ?bool $hasAnySale = null,
         ?float $profitMarginPercent = null,
@@ -861,7 +861,7 @@ final class ProductViewTest extends TestCase
         ?DateTimeImmutable $preorderDate = null,
         ?string $otherStockStatus = null,
     ): ProductView {
-        $effectiveAllVariations = $allVariations ?? $variations;
+        $effectiveDerivationVariations = $derivationVariations ?? $variations;
 
         return new ProductView(
             externalId: 1,
@@ -894,11 +894,11 @@ final class ProductViewTest extends TestCase
             sortOrder: null,
             createdAt: $createdAt ?? new DateTimeImmutable('2024-01-01'),
             updatedAt: $updatedAt ?? new DateTimeImmutable('2024-01-01'),
-            meta: new ProductViewMeta($effectiveAllVariations, null, null),
+            meta: new ProductViewMeta($effectiveDerivationVariations, null, null),
             hasAnySale: $hasAnySale ?? $isOnSale,
             parentAvailableStock: $parentAvailableStock,
             parentPhysicalStock: $parentPhysicalStock,
-            allVariations: $effectiveAllVariations,
+            derivationVariations: $effectiveDerivationVariations,
             freeDelivery: $freeDelivery,
             discontinued: $discontinued,
             preorderDate: $preorderDate,
