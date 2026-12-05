@@ -76,7 +76,7 @@ final class ClickUpErrorHandler
             'error' => $e->getMessage(),
         ]);
 
-        return new ResourceNotFoundException(self::SERVICE_NAME, 'unknown', $endpoint, $e);
+        return ResourceNotFoundException::atEndpoint(self::SERVICE_NAME, $endpoint, $e);
     }
 
     private static function handleRateLimit(RequestException $e, string $endpoint): ExternalServiceUnavailableException

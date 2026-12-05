@@ -128,7 +128,7 @@ final readonly class ReviewsIoHttpTransport
             'error' => $e->getMessage(),
         ]);
 
-        return new ResourceNotFoundException(self::SERVICE_NAME, $endpoint, 'unknown');
+        return ResourceNotFoundException::atEndpoint(self::SERVICE_NAME, $endpoint, $e);
     }
 
     private function handleRateLimit(RequestException $e): ExternalServiceUnavailableException
