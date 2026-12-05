@@ -36,7 +36,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Covers ProcessLeadConversionUseCase on the action claim (ADR-0012):
+ * Covers ProcessLeadConversionUseCase on the action claim:
  *  - type guard: a misrouted action throws before any write; a missing one is skipped
  *  - claim outcomes: unclaimable → no upload; past the attempt limit → failed, no upload
  *  - upload outcomes: success completes with 'uploaded'; a transient returns the row to

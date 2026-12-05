@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
  * Uploads a lead conversion to an ad platform (Google, Bing, …), resolved from
  * the passed {@see AdPlatform} via the adapter seam.
  *
- * Runs only on a claim of a due `pending` action (ADR-0012): a transient failure
+ * Runs only on a claim of a due `pending` action: a transient failure
  * returns the row to `pending` with its retry delay, a permanent one fails it,
  * and any other throwable leaves it `processing` for the lease sweep.
  */

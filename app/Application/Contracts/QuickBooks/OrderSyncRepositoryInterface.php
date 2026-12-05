@@ -16,6 +16,12 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
  * Per-realm sync state for one order reference, claimed under a 15-minute lease.
  * Record and release calls change the row only while the caller's claim token still matches; they
  * return false, with nothing written, when it does not.
+ *
+ * The row is unique per (realm, reference): not reference alone, because mappings are company-scoped
+ * and a newly connected company would see another's rows as synced; not `external_id`, because an
+ * edited order gets a new one under the same reference and would post twice. A `synced` row is final:
+ * an edited order keeps its first document, never updated or voided, and a later trigger reports
+ * `already_synced`.
  */
 interface OrderSyncRepositoryInterface
 {

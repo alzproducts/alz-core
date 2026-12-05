@@ -52,7 +52,7 @@ use Override;
 use Psr\Log\LoggerInterface;
 
 /**
- * Deferred: boot never resolves the QBO config, so blank keys fail on first use (ADR-0015).
+ * Deferred: boot never resolves the QBO config, so blank keys fail on first use.
  */
 final class QuickBooksServiceProvider extends ServiceProvider implements DeferrableProvider
 {

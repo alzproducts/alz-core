@@ -31,7 +31,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * Creates the HelpScout conversation for a contact submission under a claim on its action (ADR-0012).
+ * Creates the HelpScout conversation for a contact submission under a claim on its action.
  *
  * The claim holder owns every terminal write: a transient failure returns the action to
  * `pending`, a permanent one fails it through {@see HandleContactSubmissionFailureUseCase},

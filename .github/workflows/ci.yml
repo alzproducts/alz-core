@@ -98,7 +98,7 @@ jobs:
       APP_ENV: testing
       APP_DEBUG: true
       DB_CONNECTION: pgsql
-      # The Supabase baseline (ADR-0016); DB_PORT and DB_PASSWORD come from the "Start the Supabase baseline" step.
+      # The Supabase baseline; DB_PORT and DB_PASSWORD come from the "Start the Supabase baseline" step.
       DB_HOST: 127.0.0.1
       DB_DATABASE: postgres
       DB_USERNAME: postgres

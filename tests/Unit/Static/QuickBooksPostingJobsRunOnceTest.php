@@ -13,7 +13,7 @@ use ReflectionClass;
 use Tests\TestCase;
 
 /**
- * ADR-0024: a job that can post a QuickBooks document runs once. Every job under Jobs/QuickBooks is in scope
+ * A job that can post a QuickBooks document runs once. Every job under Jobs/QuickBooks is in scope
  * unless it is listed in NON_POSTING.
  */
 #[CoversNothing]
@@ -49,7 +49,7 @@ final class QuickBooksPostingJobsRunOnceTest extends TestCase
     {
         $tries = new ReflectionClass($class)->getProperty('tries');
 
-        $this->assertSame(1, $tries->getDefaultValue(), "{$class} must set \$tries = 1 (ADR-0024).");
+        $this->assertSame(1, $tries->getDefaultValue(), "{$class} must set \$tries = 1.");
     }
 
     /** @param class-string $class */
@@ -59,11 +59,11 @@ final class QuickBooksPostingJobsRunOnceTest extends TestCase
     {
         $source = (string) \file_get_contents((string) new ReflectionClass($class)->getFileName());
 
-        $this->assertDoesNotMatchRegularExpression('/->release\s*\(/', $source, "{$class} must not call release() (ADR-0024).");
+        $this->assertDoesNotMatchRegularExpression('/->release\s*\(/', $source, "{$class} must not call release().");
         $this->assertStringNotContainsString(
             'HandleApiExceptions',
             $source,
-            "{$class} must not use HandleApiExceptions, which releases on a transient failure (ADR-0024).",
+            "{$class} must not use HandleApiExceptions, which releases on a transient failure.",
         );
     }
 
@@ -75,7 +75,7 @@ final class QuickBooksPostingJobsRunOnceTest extends TestCase
         $job = new ReflectionClass($class)->newInstanceWithoutConstructor();
 
         foreach ($job->middleware() as $middleware) {
-            $this->assertNotInstanceOf(HandleApiExceptions::class, $middleware, "{$class} (ADR-0024).");
+            $this->assertNotInstanceOf(HandleApiExceptions::class, $middleware, "{$class}.");
         }
     }
 }

@@ -25,8 +25,6 @@ use Illuminate\Support\Facades\DB;
  * order holds it; it is null when none is costed, never zero. stock_item_id is the matched stock item, lower-cased
  * because Linnworks stores ids with inconsistent capitals, and only when exactly one stock item matched: with two
  * or more it is null, so the consumer never guesses between them.
- *
- * @see docs/adr/0025-order-link-lists-related-not-line-holding-orders.md
  */
 return new class extends Migration {
     public function up(): void

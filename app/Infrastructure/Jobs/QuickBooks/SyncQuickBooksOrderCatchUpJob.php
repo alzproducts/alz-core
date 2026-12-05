@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Runs once, as the next hour's run is the recovery (ADR-0024). Unique, so a backed-up queue never runs two at once;
+ * Runs once, as the next hour's run is the recovery. Unique, so a backed-up queue never runs two at once;
  * the lock lasts no longer than the schedule interval, so a lost lock cannot block later runs.
  */
 final class SyncQuickBooksOrderCatchUpJob extends AbstractJob implements ShouldBeUnique

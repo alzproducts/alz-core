@@ -1,6 +1,6 @@
 # Contact and lead
 
-A storefront visitor submits the contact form; the queue worker opens a HelpScout conversation and posts a Slack notice. When the submission carries ad click ids, staff marking it a lead uploads a lead conversion to Google Ads (gclid) and Bing Ads (msclkid). This journey's `up` blanks those four integrations' secrets, so stand-ins answer instead and log one `Integration stand-in swallowed a call` line per call (ADR-0015), and no real conversation, Slack post or upload is made.
+A storefront visitor submits the contact form; the queue worker opens a HelpScout conversation and posts a Slack notice. When the submission carries ad click ids, staff marking it a lead uploads a lead conversion to Google Ads (gclid) and Bing Ads (msclkid). This journey's `up` blanks those four integrations' secrets, so stand-ins answer instead and log one `Integration stand-in swallowed a call` line per call, and no real conversation, Slack post or upload is made.
 
 ## Sub-features
 

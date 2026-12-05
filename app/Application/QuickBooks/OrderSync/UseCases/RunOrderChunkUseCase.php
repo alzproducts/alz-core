@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Runs one attempt at a chunk and owns its re-attempts (ADR-0024). A reference adds to the run's counts at the
+ * Runs one attempt at a chunk and owns its re-attempts. A reference adds to the run's counts at the
  * attempt that ends it, so a re-attempted one counts once.
  */
 final readonly class RunOrderChunkUseCase

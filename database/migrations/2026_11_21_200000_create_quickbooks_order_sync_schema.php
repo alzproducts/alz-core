@@ -76,7 +76,7 @@ return new class extends Migration {
         SQL);
 
         // intentional: no sync-status join and no eligibility filter; the builder decides skips (COR-301 D7).
-        // Money and rates are cast to text so the source scale survives (ADR-0022).
+        // Money and rates are cast to text so the source scale survives.
         DB::statement(<<<'SQL'
             CREATE VIEW quickbooks.order_sync_source AS
             SELECT
@@ -144,7 +144,7 @@ return new class extends Migration {
      */
     private function revokeSupabaseAccess(): void
     {
-        $roles = "ARRAY['PUBLIC', '" . \implode("', '", self::SUPABASE_ROLES) . "']";
+        $roles = "ARRAY['PUBLIC', '" . implode("', '", self::SUPABASE_ROLES) . "']";
 
         DB::statement(<<<SQL
             DO \$\$

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\QuickBooks\OrderSync\Enums;
 
 /**
- * Semantic key for a QBO ref that is the same on every document (ADR-0018).
+ * Semantic key for a QBO ref that is the same on every document.
  */
 enum FixedRefKey: string
 {

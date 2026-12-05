@@ -133,7 +133,7 @@ Route::prefix('webhooks/twilio')
 |--------------------------------------------------------------------------
 |
 | Called by a named service caller with its own bearer token and IP
-| allowlist (config/service-callers.php, docs/adr/0023), never a JWT.
+| allowlist (config/service-callers.php), never a JWT.
 |
 */
 

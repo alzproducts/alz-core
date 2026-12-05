@@ -3,7 +3,7 @@
 # ==============================================================================
 # Build: docker build -f Dockerfile.dev $(sed 's/^/--build-arg /' database/baseline/versions.env) -t alz-core-dev .
 # Run:   docker run --rm --network none alz-core-dev make test TEST_ARGS=--exclude-group=repo-static
-# Bakes vendor (with dev deps), .env and the Supabase baseline (ADR-0016), migrated on database `postgres` as role `postgres`.
+# Bakes vendor (with dev deps), .env and the Supabase baseline, migrated on database `postgres` as role `postgres`.
 # Each start re-runs Realtime's tenant set-up (about 4 s), so realtime.messages has a partition for that day.
 # Not included: Redis, Swoole/Octane, integration tests.
 # Uses Dockerfile.dev.dockerignore (BuildKit), not the production .dockerignore.

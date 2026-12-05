@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Fails a claimed contact submission action and notifies support (ADR-0012).
+ * Fails a claimed contact submission action and notifies support.
  *
  * The failure event fires only when this claim holder's `failClaim` changed the row,
  * so a lost claim never notifies.

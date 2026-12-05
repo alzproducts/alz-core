@@ -13,7 +13,7 @@ use PHPStan\Testing\RuleTestCase;
  */
 final class NoDecimalMoneyIdentityComparisonRuleTest extends RuleTestCase
 {
-    private const string TIP = 'Use $a->compare($b) === 0 (ADR-0022).';
+    private const string TIP = 'Use $a->compare($b) === 0.';
 
     protected function getRule(): Rule
     {

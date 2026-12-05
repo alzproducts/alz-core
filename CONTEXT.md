@@ -148,16 +148,16 @@ The aggregate-only description of production's shape (never rows, names or refer
 _Avoid_: "prod snapshot", "prod export", which imply copied rows.
 
 **Stand-in**:
-The class an integration binds in place of its real client when a secret credential is blank outside production; it logs one line per call and does nothing else (ADR-0015).
+The class an integration binds in place of its real client when a secret credential is blank outside production; it logs one line per call and does nothing else.
 _Avoid_: "fake", "mock", which name test doubles; a stand-in runs in the app.
 
 **Supabase baseline**:
-The production-matched database every environment outside production migrates on (ADR-0016).
+The production-matched database every environment outside production migrates on.
 _Avoid_: "Supabase stack", which names the full Supabase CLI stack in local development.
 
 **Supabase look-alike**:
 An object a migration creates in a non-Supabase database to imitate one Supabase owns.
-_Avoid_: "stand-in", which names the integration class of ADR-0015.
+_Avoid_: "stand-in", which names the class an integration binds when its secret is blank.
 
 **Vendor fake**:
 An HTTP service inside a verify run that answers in place of a vendor's API.

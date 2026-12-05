@@ -13,8 +13,6 @@ use Illuminate\Support\Facades\DB;
  *
  * Tests assume them within a session: DB::statement("SET ROLE authenticated"), combined with
  * SET LOCAL request.jwt.claims for auth.uid()/auth.role().
- *
- * @see docs/adr/0016-migrate-on-the-supabase-baseline.md
  */
 return new class extends Migration {
     public function up(): void

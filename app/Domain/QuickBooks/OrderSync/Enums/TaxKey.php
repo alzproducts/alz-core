@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\QuickBooks\OrderSync\Enums;
 
 /**
- * Semantic key a line's QBO tax code resolves from (ADR-0018). `eu_goods` is for goods lines only, `eu_shipping` for the shipping line only.
+ * Semantic key a line's QBO tax code resolves from. `eu_goods` is for goods lines only, `eu_shipping` for the shipping line only.
  */
 enum TaxKey: string
 {

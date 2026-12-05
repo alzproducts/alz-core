@@ -16,7 +16,7 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 
 /**
- * ADR-0022: two DecimalMoney values are equal by amount, which === (identity) gets wrong. Compare with compare().
+ * Two DecimalMoney values are equal by amount, which === (identity) gets wrong. Compare with compare().
  * Pint's strict_comparison already rewrites ==.
  *
  * @implements Rule<BinaryOp>
@@ -43,7 +43,7 @@ final class NoDecimalMoneyIdentityComparisonRule implements Rule
         return [
             RuleErrorBuilder::message(\sprintf('DecimalMoney compared with %s.', $node->getOperatorSigil()))
                 ->identifier('alz.decimalMoneyIdentity')
-                ->tip('Use $a->compare($b) === 0 (ADR-0022).')
+                ->tip('Use $a->compare($b) === 0.')
                 ->build(),
         ];
     }

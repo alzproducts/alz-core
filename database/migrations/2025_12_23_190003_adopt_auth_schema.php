@@ -10,8 +10,6 @@ use Illuminate\Support\Facades\DB;
  *
  * Supabase owns the `auth` schema (auth.uid(), auth.role(), auth.email(), auth.users).
  * Every environment alz-core migrates runs the Supabase baseline, so this only checks it is there.
- *
- * @see docs/adr/0016-migrate-on-the-supabase-baseline.md
  */
 return new class extends Migration {
     public function up(): void

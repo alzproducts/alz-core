@@ -21,7 +21,7 @@ use App\Application\QuickBooks\OrderSync\Transformers\SourceOrderTransformer;
 use LogicException;
 
 /**
- * Builds orders' drafts. Needs no QuickBooks dependency, so it resolves with blank credentials (ADR-0015).
+ * Builds orders' drafts. Needs no QuickBooks dependency, so it resolves with blank credentials.
  */
 final readonly class OrderSyncPreparationService
 {

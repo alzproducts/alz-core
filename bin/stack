@@ -9,7 +9,7 @@
 set -euo pipefail
 
 SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate relay'
-# DB_ONESHOTS: the baseline migrations a DB-only start runs on pgsql, in order (ADR-0016).
+# DB_ONESHOTS: the baseline migrations a DB-only start runs on pgsql, in order.
 DB_ONESHOTS='auth-migrate realtime-migrate'
 
 die() {

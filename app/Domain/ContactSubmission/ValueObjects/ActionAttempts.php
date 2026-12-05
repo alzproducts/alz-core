@@ -7,7 +7,7 @@ namespace App\Domain\ContactSubmission\ValueObjects;
 use Webmozart\Assert\Assert;
 
 /**
- * A contact action's attempt count after its claim; the row's only retry budget (ADR-0012).
+ * A contact action's attempt count after its claim; the row's only retry budget.
  */
 final readonly class ActionAttempts
 {

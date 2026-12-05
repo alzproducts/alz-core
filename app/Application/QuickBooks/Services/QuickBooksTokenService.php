@@ -25,7 +25,13 @@ use SensitiveParameter;
 
 /**
  * Owns the QBO token lifecycle. Every refresh runs under the fail-closed token lock because Intuit
- * rotates the refresh token on use (ADR-0021).
+ * rotates the refresh token on use.
+ *
+ * Not `LockableCache`: when its lock is unavailable it falls back to an unlocked refresh, which
+ * double-rotates the token and forces a human reconnect, so a cache-store outage stops refreshes
+ * instead (`LockAcquisitionException`). Under the lock a refresh re-reads the stored credential, and
+ * disconnect takes the same lock. A new integration whose vendor rotates a stored credential follows
+ * this class.
  */
 final readonly class QuickBooksTokenService
 {
@@ -70,7 +76,7 @@ final readonly class QuickBooksTokenService
      */
     public function accessToken(): ApiKeyToken
     {
-        // intentional: this read only refuses a deleted connection; a refresh re-reads it under the lock (ADR-0021).
+        // intentional: this read only refuses a deleted connection; a refresh re-reads it under the lock.
         $this->storedConnection();
 
         return $this->accessTokens->get() ?? $this->refreshUnderLock(force: false);

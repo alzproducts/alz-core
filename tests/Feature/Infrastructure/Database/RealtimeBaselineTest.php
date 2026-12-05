@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * The Supabase baseline carries Realtime's tenant schema, as hosted Supabase does (ADR-0016).
+ * The Supabase baseline carries Realtime's tenant schema, as hosted Supabase does.
  */
 #[CoversNothing]
 final class RealtimeBaselineTest extends TestCase

@@ -1,6 +1,6 @@
 # Order Status Summary API — alz-connect Contract
 
-API contract for alz-connect's homepage order status data, read from alz-core's database. Decision: [ADR-0023](../adr/0023-service-callers-authenticate-by-token-with-ip-allowlist.md).
+API contract for alz-connect's homepage order status data, read from alz-core's database. Authentication: `AuthenticateServiceCallerMiddleware`.
 
 | Method | Path | Purpose |
 |--------|------|---------|

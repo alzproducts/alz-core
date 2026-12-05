@@ -7,7 +7,7 @@ namespace App\Domain\QuickBooks\OrderSync\Enums;
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
 
 /**
- * Semantic key a sales receipt's deposit account and payment method resolve from (ADR-0018).
+ * Semantic key a sales receipt's deposit account and payment method resolve from.
  */
 enum PaymentKey: string
 {

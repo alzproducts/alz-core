@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 /**
- * Covers ProcessQuoteConversionUseCase on the action claim (ADR-0012): the type
+ * Covers ProcessQuoteConversionUseCase on the action claim: the type
  * guard, the attempt limit, and the complete / return-to-pending / fail outcomes
  * of the upload. The quote upload carries the payload's value and converted-at.
  *

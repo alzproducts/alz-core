@@ -23,6 +23,11 @@ use Psr\Log\LoggerInterface;
 /**
  * Source-agnostic entry point for lead-conversion submission — keeps the controller
  * and admin frontend unaware of whether the UUID belongs to a contact form or a call row.
+ *
+ * Call tracking is an independent system with its own model, tables and submit use case; it shares
+ * only the platform upload layer, and this routing is the one coupling point. Do not promote calls to
+ * ContactSubmission (a call is not a form submission) or add a ConversionSource interface (it touches
+ * every layer for a problem that does not exist at scale); a third source routes here by UUID.
  */
 final readonly class ConversionSubmissionOrchestratorService
 {

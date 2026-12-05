@@ -259,7 +259,7 @@ parameters:
                 - app/Infrastructure/Shopwired/Responses/OrderResponse.php
                 - app/Infrastructure/Shopwired/Factories/ProductDomainFactory.php
                 - app/Infrastructure/ReviewsIo/ReviewsIoClient.php
-        # Retry search before create: a permanent search failure is logged and falls through to create (ADR-0012).
+        # Retry search before create: a permanent search failure is logged and falls through to create.
         -
             identifier: alz.noCatchReturnEmpty
             path: app/Application/ContactSubmission/Resolvers/ExistingConversationResolver.php
@@ -361,7 +361,7 @@ parameters:
         -
             identifier: missingType.checkedException
             path: app/Domain/Catalog/Product/ValueObjects/Popularity.php
-        # BcMath\Number declares ValueError and ArithmeticError; inputs are asserted decimal strings and non-zero divisors (ADR-0022).
+        # BcMath\Number declares ValueError and ArithmeticError; inputs are asserted decimal strings and non-zero divisors.
         -
             identifier: missingType.checkedException
             paths:

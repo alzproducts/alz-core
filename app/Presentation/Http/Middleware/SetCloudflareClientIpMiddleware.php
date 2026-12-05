@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Cloudflare, could forge CF-Connecting-IP. Tolerable — the resulting IP feeds
  * fuzzy order matching, rate limiting and logging, and is never the sole basis
  * for authorization: the service caller allowlist is a secondary check on it,
- * made only after the caller's token is accepted (docs/adr/0023).
+ * made only after the caller's token is accepted.
  */
 final class SetCloudflareClientIpMiddleware
 {

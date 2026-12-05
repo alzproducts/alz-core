@@ -30,7 +30,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
  * - Data exceptions, unsupported conversion type, misrouted action: Caught in handle() → fail immediately
  * - Unexpected Throwable: Retried by Laravel; the action row stays `processing` until the lease sweep
  *
- * The use case writes the action row's failure under its claim (ADR-0012), so there is no `failed()`.
+ * The use case writes the action row's failure under its claim, so there is no `failed()`.
  */
 final class ProcessLeadConversionJob extends AbstractJob implements ShouldBeUnique
 {

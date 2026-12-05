@@ -202,7 +202,7 @@ final class SeedFakeDataCommandGuardTest extends TestCase
     }
 
     /**
-     * A configured production: blank integration secrets would refuse to boot first (ADR-0015).
+     * A configured production: blank integration secrets would refuse to boot first.
      */
     private function simulateProduction(): void
     {

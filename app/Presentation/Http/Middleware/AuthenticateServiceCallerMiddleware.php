@@ -14,9 +14,16 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Allows only the named service caller: its bearer token is the gate, its IP
- * allowlist is defence in depth (docs/adr/0023).
+ * allowlist is defence in depth.
  *
  * MUST be declared AFTER the route's throttle, so a refused request is still rate limited.
+ *
+ * The IP alone is not enough: a request reaching the origin directly can forge `CF-Connecting-IP`.
+ * Only the token's SHA-256 is stored, so a leaked environment exposes no usable token, and each caller
+ * has its own token, so a leak or a rotation touches one caller. Not Sanctum (token table, no IP
+ * filter) and not a custom guard (Laravel runs it before the throttle). A new caller's variable names
+ * avoid every name the verify stack refuses to set (`CREDENTIAL_PATTERN`, `CREDENTIAL_NAMES` in
+ * `.agents/skills/verify/verify`).
  *
  * Usage: AuthenticateServiceCallerMiddleware::using('alz_connect')
  */

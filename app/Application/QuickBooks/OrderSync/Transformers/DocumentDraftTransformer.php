@@ -16,7 +16,7 @@ use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\OrderSync\Exceptions\UnsupportedVatRateException;
 
 /**
- * Turns one sync-source order into the Invoice or SalesReceipt the Zap would post, holding semantic keys, never QBO IDs (ADR-0018).
+ * Turns one sync-source order into the Invoice or SalesReceipt the Zap would post, holding semantic keys, never QBO IDs.
  * The draft is posted as built, with no totals guard.
  */
 final class DocumentDraftTransformer

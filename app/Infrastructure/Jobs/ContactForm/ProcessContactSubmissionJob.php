@@ -22,7 +22,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
  * Uses ShouldBeUnique by submission ID to prevent duplicate HelpScout tickets
  * if the job is retried while another instance is still processing.
  *
- * The use case owns the action row (ADR-0012); the job never writes it, so it defines no failed().
+ * The use case owns the action row; the job never writes it, so it defines no failed().
  *
  * Exception Strategy:
  * - TransientApiFailure: Handled by {@see HandleApiExceptions} middleware (release/rethrow)

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Realtime's tenant migrations on the Supabase baseline (ADR-0016), run as `bash <this file>` in the supabase/realtime image.
+# Realtime's tenant migrations on the Supabase baseline, run as `bash <this file>` in the supabase/realtime image.
 # Inputs: DB_HOST and DB_PASSWORD (supabase_admin's) required; DB_PORT (5432) and SELF_HOST_TENANT_DB_PORT (DB_PORT) optional.
 set -euo pipefail
 

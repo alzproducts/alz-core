@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Integrations without a stand-in keep failing on use when their credentials are blank (ADR-0015).
+ * Integrations without a stand-in keep failing on use when their credentials are blank.
  */
 #[CoversNothing]
 final class BlankCredentialsWithoutStandInTest extends TestCase

@@ -15,7 +15,7 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use Throwable;
 
 /**
- * Runs once: a second run would dispatch a second set of chunks (ADR-0024).
+ * Runs once: a second run would dispatch a second set of chunks.
  */
 final class SyncQuickBooksOrderRangeJob extends AbstractJob
 {

@@ -5,7 +5,7 @@
 -- orders_deduplicated; the edited-order share reads shopwired.orders. Every share's denominator is deduplicated references.
 -- Each multi-row distribution drops rows seen on fewer than 5 distinct orders and adds them to its `suppressed` total
 -- (orders for order distributions, lines for qty and price_tuples). Scalar shares are never suppressed.
--- The output holds real price tuples: it stays in gitignored examples/seed-profile/ and is never committed (ADR-0013).
+-- The output holds real price tuples: it stays in gitignored examples/seed-profile/ and is never committed.
 --
 -- A human runs it on prod in the Supabase dashboard SQL editor, never through psql:
 --   1. bash database/seed-profile/orders-profile-editor-copy.sh

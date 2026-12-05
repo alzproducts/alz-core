@@ -15,7 +15,7 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use SensitiveParameter;
 
 /**
- * Nothing is cached between calls (ADR-0011).
+ * Nothing is cached between calls.
  */
 interface QuickBooksMappingCandidatesInterface
 {

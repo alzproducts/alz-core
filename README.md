@@ -64,7 +64,7 @@ Phone leads from paid ads were invisible to Google and Bing attribution; only fo
 
 - **Consent first.** Visitors who decline marketing consent, or an empty pool, get the default business number.
 - **No silent mis-attribution.** A call matching more than one visit is flagged as a collision and surfaced to operators.
-- **Independent but unified.** Own domain model and tables, one dashboard view over both conversion sources ([ADR 0004](docs/adr/0004-call-tracking-independent-of-contact-submission.md)).
+- **Independent but unified.** Own domain model and tables, one dashboard view over both conversion sources.
 
 ## Architecture
 
@@ -143,7 +143,7 @@ Caching is used only where an external contract requires it:
 - **Alert throttling**, which suppresses repeat error notifications.
 - **ClickUp user identity lookups**, a small performance cache.
 
-See `ResilientCacheInterface` and `LockableCacheInterface` for the cache abstractions and [ADR 0011](docs/adr/0011-no-general-cache-in-front-of-synced-data.md) for why nothing sits in front of synced data.
+See `ResilientCacheInterface` and `LockableCacheInterface` for the cache abstractions, and [the architecture overview](docs/architecture-overview.md#caching) for why nothing sits in front of synced data.
 
 Would revisit if read latency on synced tables became a measurable constraint.
 
@@ -173,8 +173,6 @@ Would revisit if HelpScout shipped an SDK version that preserves all response fi
 Offline conversion uploads to Google Ads and Bing Ads go through a single adapter interface. Each adapter declares the conversion types it supports and reads its own click ID out of the shared attribution.
 
 The pipeline resolves the eligible adapters per conversion instead of branching on platform name. Adding a platform is one new adapter rather than edits across every use case and job.
-
-See [ADR 0010](docs/adr/0010-conversion-uploads-per-platform-adapters.md).
 
 ## Integrations
 
@@ -228,7 +226,7 @@ Every change gets its own Linear issue, branch, and pull request, and larger wor
 Local data is synthetic: `make db-reset-full` resets the checkout's database (the main checkout's Supabase, a worktree's own Postgres, or a paired worktree's alz-admin stack), runs the migrations and seeds the synthetic, production-shaped data with `php artisan dev:seed-fake` (no sync jobs, no external calls; `SeedFakeDataCommand` defines the contents). `make supabase-start` runs the same reset whenever it starts a stopped stack, and leaves a running stack's data alone.
 
 - **Sale category:** `dev:seed-fake` refuses a `SHOPWIRED_SALE_CATEGORY_ID` outside its reserved IDs, 2000000000 to 2000000099 (see `.env.example`).
-- **Blank vendor secrets switch integrations off outside production ([ADR-0015](docs/adr/0015-blank-credentials-switch-integrations-off.md)):** with its secret blank, HelpScout contact writes, Slack and the Google Ads and Bing conversion uploads bind stand-ins that log each call; every other integration (ShopWired, Linnworks, Mixpanel and the rest) fails on use.
+- **Blank vendor secrets switch integrations off outside production:** with its secret blank, HelpScout contact writes, Slack and the Google Ads and Bing conversion uploads bind stand-ins that log each call; every other integration (ShopWired, Linnworks, Mixpanel and the rest) fails on use.
 - **Do not run `php artisan schedule:work` or a queue worker against the seed while vendor credentials are set:** scheduled syncs would write production data over the synthetic seed, and pushes could send seed data to the live services.
 
 ### Division of labour with AI

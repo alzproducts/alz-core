@@ -29,7 +29,7 @@ final class OrderTotalsViewModel extends Model
     protected $guarded = [];
 
     /**
-     * intentional: the amounts stay uncast, as the driver's exact decimal text (ADR-0022).
+     * intentional: the amounts stay uncast, as the driver's exact decimal text.
      *
      * @return array<string, string>
      */

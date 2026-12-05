@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Lease-and-return columns (ADR-0012) plus the quote details the sweeper needs to
+ * Lease-and-return columns plus the quote details the sweeper needs to
  * rebuild a quote command from the row. All nullable with no backfill: rows created
  * before deploy carry no lease or quote details.
  *
