@@ -6,6 +6,7 @@ namespace App\Infrastructure\GoogleAds\Transformers;
 
 use App\Domain\AdSpend\ValueObjects\Campaign;
 use App\Infrastructure\GoogleAds\Exceptions\InvalidGoogleAdsResponseException;
+use Google\Ads\GoogleAds\V25\Enums\CampaignStatusEnum\CampaignStatus;
 use Google\Ads\GoogleAds\V25\Services\GoogleAdsRow;
 
 final class CampaignRowTransformer
@@ -39,11 +40,11 @@ final class CampaignRowTransformer
     private static function getStatusString(int $enumValue): string
     {
         return match ($enumValue) {
-            0 => 'UNSPECIFIED',
-            1 => 'UNKNOWN',
-            2 => 'ENABLED',
-            3 => 'PAUSED',
-            4 => 'REMOVED',
+            CampaignStatus::UNSPECIFIED => 'UNSPECIFIED',
+            CampaignStatus::UNKNOWN => 'UNKNOWN',
+            CampaignStatus::ENABLED => 'ENABLED',
+            CampaignStatus::PAUSED => 'PAUSED',
+            CampaignStatus::REMOVED => 'REMOVED',
             default => throw InvalidGoogleAdsResponseException::invalidValue(
                 'campaign.status',
                 "Unknown campaign status enum value: {$enumValue}",
