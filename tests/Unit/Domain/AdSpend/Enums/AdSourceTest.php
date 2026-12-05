@@ -33,15 +33,11 @@ final class AdSourceTest extends TestCase
     }
 
     #[Test]
-    public function prefix_returns_first_character_of_value(): void
+    public function prefixes_are_unique_across_sources(): void
     {
-        foreach (AdSource::cases() as $source) {
-            self::assertSame(
-                $source->value[0],
-                $source->prefix(),
-                "Prefix for {$source->name} should be first character of '{$source->value}'",
-            );
-        }
+        $prefixes = \array_map(static fn(AdSource $source): string => $source->prefix(), AdSource::cases());
+
+        self::assertSame($prefixes, \array_values(\array_unique($prefixes)));
     }
 
     #[Test]
