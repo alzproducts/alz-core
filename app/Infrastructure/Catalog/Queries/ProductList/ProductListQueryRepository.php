@@ -15,7 +15,6 @@ use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Database\DatabaseGateway;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Webmozart\Assert\Assert;
 
@@ -40,20 +39,18 @@ final readonly class ProductListQueryRepository implements ProductListReaderInte
     public function page(ProductListQueryParams $query): ProductListPageResult
     {
         $shape = ProductListFragmentFormat::shape($query->includes);
-        $connection = $this->gateway->connection();
-        $scope = $connection->table(self::VIEW);
+        $scope = $this->gateway->connection()->table(self::VIEW);
         ProductListScope::apply($scope, $query);
 
         $perPage = $query->pagination->perPage;
         $offset = ($query->pagination->page - 1) * $perPage;
         $page = self::pageSelect($scope)->limit($perPage)->offset($offset);
-        $statement = ProductListSql::statement($page->toSql(), ProductListSql::FRAGMENT_JOIN);
-        $bindings = [...$page->getBindings(), ProductListFragmentFormat::salt($this->release, $shape), $shape];
+        $statement = ProductListSql::cachedPage($page, ProductListFragmentFormat::salt($this->release, $shape), $shape);
 
-        [$total, $rows, $shared] = ProductListSnapshot::read($this->gateway, static function () use ($connection, $statement, $bindings, $scope, $offset): array {
-            [$rows, $shared] = self::readRows($connection, $statement, $bindings);
+        [$total, $rows, $shared] = ProductListSnapshot::read($this->gateway, static function (ProductListSnapshot $snapshot) use ($statement, $scope, $offset): array {
+            [$rows, $shared] = self::readRows($snapshot, $statement);
 
-            return [self::total($rows, $scope, $offset), $rows, $shared];
+            return [self::total($snapshot, $rows, $scope, $offset), $rows, $shared];
         });
 
         return new ProductListPageResult(
@@ -86,49 +83,41 @@ final readonly class ProductListQueryRepository implements ProductListReaderInte
         }
 
         Assert::allUuid($productIds, 'Product list rebuild takes product uuids');
-        $connection = $this->gateway->connection();
-        $page = self::pageSelect($connection->table(self::VIEW)->orderBy('id'))
+        $page = self::pageSelect($this->gateway->connection()->table(self::VIEW)->orderBy('id'))
             ->whereRaw('id = ANY(?::uuid[])', ['{' . \implode(',', $productIds) . '}']);
-        $statement = ProductListSql::statement($page->toSql(), ProductListSql::NO_FRAGMENT_JOIN);
-        $bindings = [...$page->getBindings(), ProductListFragmentFormat::salt($this->release, ProductListFragmentFormat::shape($includes))];
+        $statement = ProductListSql::freshRows($page, ProductListFragmentFormat::salt($this->release, ProductListFragmentFormat::shape($includes)));
 
-        [$rows, $shared] = ProductListSnapshot::read($this->gateway, static fn(): array => self::readRows($connection, $statement, $bindings));
+        [$rows, $shared] = ProductListSnapshot::read($this->gateway, static fn(ProductListSnapshot $snapshot): array => self::readRows($snapshot, $statement));
 
         return self::entries($rows, $shared, $includes);
     }
 
     /**
-     * @param array<mixed> $bindings
+     * @param array{string, list<mixed>} $statement
      *
      * @return array{array<mixed>, ?SharedListInputs}
      */
-    private static function readRows(ConnectionInterface $connection, string $statement, array $bindings): array
+    private static function readRows(ProductListSnapshot $snapshot, array $statement): array
     {
-        $rows = $connection->select($statement, $bindings);
+        $rows = $snapshot->select($statement);
         $hasMiss = \array_any(
             $rows,
             static fn(mixed $row): bool => ProductListValue::nullableString(ProductListValue::row($row), 'cached_body') === null,
         );
 
-        if (! $hasMiss) {
-            return [$rows, null];
-        }
-
-        $shared = ProductListValue::row($connection->selectOne(ProductListSql::sharedInputsStatement()));
-
-        return [$rows, SharedListInputs::fromJson(ProductListValue::string($shared, 'shared_inputs'))];
+        return [$rows, $hasMiss ? $snapshot->sharedInputs() : null];
     }
 
     /**
      * @param array<mixed> $rows
      */
-    private static function total(array $rows, Builder $scope, int $offset): int
+    private static function total(ProductListSnapshot $snapshot, array $rows, Builder $scope, int $offset): int
     {
         if ($rows !== []) {
             return ProductListValue::int(ProductListValue::row($rows[\array_key_first($rows)]), 'page_total');
         }
 
-        return $offset === 0 ? 0 : (clone $scope)->reorder()->count();
+        return $offset === 0 ? 0 : $snapshot->count($scope);
     }
 
     private static function pageSelect(Builder $scope): Builder
