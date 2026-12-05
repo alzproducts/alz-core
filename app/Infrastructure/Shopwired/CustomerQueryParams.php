@@ -29,8 +29,6 @@ final readonly class CustomerQueryParams implements PaginatableQueryParamsInterf
         return $this->baseParams->getCount();
     }
 
-    /**
-     * @noinspection PhpUnnecessaryStaticReferenceInspection*/
     public function nextPage(): static
     {
         return $this->withBaseParams($this->baseParams->nextPage());

@@ -84,7 +84,6 @@ final readonly class ShopwiredQueryParams implements PaginatableQueryParamsInter
         return new self($this->count, $this->offset, $this->embeds, $this->sort, $fields);
     }
 
-    /** @noinspection PhpUnnecessaryStaticReferenceInspection */
     public function nextPage(): static
     {
         return new self($this->count, $this->offset + $this->count, $this->embeds, $this->sort, $this->fields);

@@ -32,9 +32,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         return $this->baseParams->getCount();
     }
 
-    /**
-     * @noinspection PhpUnnecessaryStaticReferenceInspection
-     */
     public function nextPage(): static
     {
         return $this->withBaseParams($this->baseParams->nextPage());
