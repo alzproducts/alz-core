@@ -117,5 +117,7 @@ env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/t
 exec "$@"
 EOF
 
+ENV ALZ_CONTAINER=1
+
 ENTRYPOINT ["/usr/local/bin/dev-entrypoint"]
 CMD ["bash"]
