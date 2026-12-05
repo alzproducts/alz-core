@@ -9,13 +9,12 @@ use App\Application\Contracts\Shopwired\CategoryRepositoryInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Infrastructure\Shopwired\CustomFields\UnknownCustomFieldReporter;
 use App\Infrastructure\Shopwired\Filters\UnknownFilterGroupReporter;
-use App\Providers\ShopwiredServiceProvider;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-#[CoversClass(ShopwiredServiceProvider::class)]
+#[CoversNothing]
 final class ShopwiredServiceProviderTest extends TestCase
 {
     /**

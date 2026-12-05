@@ -8,13 +8,12 @@ use App\Infrastructure\Catalog\Brand\Mappers\BrandViewAssembler;
 use App\Infrastructure\Catalog\Category\Mappers\CategoryViewAssembler;
 use App\Infrastructure\Catalog\Product\Mappers\ProductModelMapper;
 use App\Infrastructure\Catalog\Product\Mappers\ProductViewAssembler;
-use App\Providers\ShopwiredServiceProvider;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-#[CoversClass(ShopwiredServiceProvider::class)]
+#[CoversNothing]
 final class ShopwiredCustomFieldFactoryScopeTest extends TestCase
 {
     /**

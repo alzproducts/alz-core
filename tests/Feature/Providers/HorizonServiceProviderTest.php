@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Providers;
 
 use App\Presentation\Http\Middleware\HorizonBasicAuthMiddleware;
-use App\Providers\HorizonServiceProvider;
 use Illuminate\Support\Facades\Gate;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-#[CoversClass(HorizonServiceProvider::class)]
+#[CoversNothing]
 final class HorizonServiceProviderTest extends TestCase
 {
     #[Test]
