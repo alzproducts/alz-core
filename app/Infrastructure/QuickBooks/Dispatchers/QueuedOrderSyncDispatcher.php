@@ -50,7 +50,7 @@ final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInt
     #[Override]
     public function dispatchRange(OrderRangeRunDTO $run): void
     {
-        $this->counted($run->runId, static function () use ($run): void {
+        $this->countOpenThenPush($run->runId, static function () use ($run): void {
             SyncQuickBooksOrderRangeJob::dispatch($run);
         });
     }
@@ -63,7 +63,7 @@ final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInt
     #[Override]
     public function dispatchChunk(OrderChunkRunDTO $run): void
     {
-        $this->counted($run->chunk->runId, static function () use ($run): void {
+        $this->countOpenThenPush($run->chunk->runId, static function () use ($run): void {
             if ($run->attempt > 1) {
                 SyncQuickBooksOrderChunkJob::dispatch($run)->delay(self::REATTEMPT_DELAY_SECONDS);
 
@@ -95,7 +95,7 @@ final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInt
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function counted(?string $runId, Closure $push): void
+    private function countOpenThenPush(?string $runId, Closure $push): void
     {
         $this->runs->addOpenJob($runId);
 
