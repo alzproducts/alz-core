@@ -57,20 +57,6 @@ final readonly class OrderClient implements OrderClientInterface
         'lineItemVatCalculation',
         'deliveryDate',
         'customerSource',
-        'status',
-        'billingAddress',
-        'shippingAddress',
-        'tax',
-        'customer',
-        'shipping',
-        'discounts',
-        'fees',
-        'refunds',
-        'partialPayments',
-        'adminComments',
-        'fileArchives',
-        'products',
-        'customFields',
     ];
 
     /**

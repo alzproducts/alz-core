@@ -65,10 +65,6 @@ final readonly class CustomerClient implements CustomerClientInterface
         'postcode',
         'rewardPoints',
         'notes',
-        'country',
-        'state',
-        'wishlists',
-        'customFields',
     ];
 
     public function __construct(

@@ -52,17 +52,11 @@ final readonly class ProductClient implements ProductClientInterface
         'sortOrder',
         'active',
         'vatExclusive',
-        'vatRelief',
         'weight',
         'metaTitle',
         'metaDescription',
         'createdAt',
         'updatedAt',
-        'variations',
-        'images',
-        'categories',
-        'customFields',
-        'filters',
     ];
 
     /**
