@@ -42,7 +42,7 @@ final readonly class CampaignLookupTableProvider implements LookupTableProviderI
      */
     public function fetchRows(): array
     {
-        $campaigns = $this->googleAdsClient->getCampaigns();
+        $campaigns = $this->googleAdsClient->getCampaignsIncludingRemoved();
 
         return \array_map(
             static fn(Campaign $campaign): array => [
