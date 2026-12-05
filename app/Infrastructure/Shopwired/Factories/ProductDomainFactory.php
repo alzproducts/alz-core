@@ -10,6 +10,7 @@ use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Exceptions\Data\InvalidGtinException;
+use App\Domain\Inventory\ValueObjects\Weight;
 use App\Infrastructure\Shopwired\Responses\ProductImageResponse;
 use App\Infrastructure\Shopwired\Responses\ProductResponse;
 use App\Infrastructure\Shopwired\Responses\ProductVariationOptionResponse;
@@ -39,7 +40,7 @@ final class ProductDomainFactory
             isActive: $response->isActive,
             vatExclusive: $response->vatExclusive,
             vatRelief: $response->vatRelief,
-            weight: $response->weight,
+            weight: $response->weight === null ? null : Weight::kilogram($response->weight),
             metaTitle: $response->metaTitle,
             metaDescription: $response->metaDescription,
             categoryIds: $response->getCategoryIds(),
@@ -73,7 +74,7 @@ final class ProductDomainFactory
             isActive: $response->isActive,
             vatExclusive: $response->vatExclusive,
             vatRelief: $response->vatRelief instanceof Optional ? false : $response->vatRelief,
-            weight: $response->weight,
+            weight: $response->weight === null ? null : Weight::kilogram($response->weight),
             metaTitle: $response->metaTitle,
             metaDescription: $response->metaDescription,
             categoryIds: $response->getCategoryIds(),

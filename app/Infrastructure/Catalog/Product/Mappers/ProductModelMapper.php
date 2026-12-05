@@ -13,6 +13,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Inventory\ValueObjects\Weight;
 use App\Infrastructure\Catalog\Product\Models\ProductModel;
 use App\Infrastructure\Catalog\Product\Models\ProductVariationModel;
 use App\Infrastructure\Shopwired\Factories\CustomFieldFactory;
@@ -63,7 +64,7 @@ final class ProductModelMapper
             isActive: $model->is_active,
             vatExclusive: $model->vat_exclusive,
             vatRelief: $model->vat_relief ?? false,
-            weight: $model->weight,
+            weight: $model->weight === null ? null : Weight::kilogram($model->weight),
             metaTitle: $model->meta_title,
             metaDescription: $model->meta_description,
             categoryIds: $model->category_ids,
