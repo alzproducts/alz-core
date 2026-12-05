@@ -15,6 +15,7 @@ Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every ve
 - The app, worker and seed load the main checkout's `.env`, found through `git rev-parse --git-common-dir`. A missing file gives a blank run, as does a caller-supplied Supabase.
 - The stack sets its own DB, Redis and app keys, so the env file can never point the run at other services; `--env-override` refuses the keys the script's `STACK_KEYS` lists.
 - The network allows outbound calls, so any integration key the env file sets is live. Blank it with `--env-override KEY=` when a journey must not reach the vendor.
+- The stack always blanks `SLACK_BOT_USER_OAUTH_TOKEN` and `LOG_SLACK_WEBHOOK_URL`, so Slack calls go to its stand-in.
 - ShopWired and Linnworks calls always go to the run's vendor fake with placeholder keys, base runs included.
 - Single-quote an env-file value that holds `$`, or `up` refuses it. Only a human edits that file.
 

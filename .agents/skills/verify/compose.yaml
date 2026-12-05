@@ -41,6 +41,9 @@ x-app-env: &app-env
     LINNWORKS_APPLICATION_ID: verify-placeholder
     LINNWORKS_APPLICATION_SECRET: verify-placeholder
     LINNWORKS_INSTALLATION_TOKEN: verify-placeholder
+    # intentional: blank, never a placeholder host: blank Slack credentials switch Slack off.
+    SLACK_BOT_USER_OAUTH_TOKEN: ''
+    LOG_SLACK_WEBHOOK_URL: ''
     # intentional: the main .env may skip the entrypoint's DB check; a run always exercises it.
     SKIP_DB_CHECK: 'false'
 
