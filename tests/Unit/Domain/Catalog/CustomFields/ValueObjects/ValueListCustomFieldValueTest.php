@@ -114,7 +114,7 @@ final class ValueListCustomFieldValueTest extends TestCase
     public function it_rejects_text_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'notes',
             type: CustomFieldType::Text,
             label: null,
@@ -133,7 +133,7 @@ final class ValueListCustomFieldValueTest extends TestCase
     public function it_rejects_toggle_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'is_featured',
             type: CustomFieldType::Toggle,
             label: null,
@@ -152,7 +152,7 @@ final class ValueListCustomFieldValueTest extends TestCase
     public function it_rejects_choice_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'color',
             type: CustomFieldType::Choice,
             label: null,
@@ -171,7 +171,7 @@ final class ValueListCustomFieldValueTest extends TestCase
     public function it_rejects_product_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'related',
             type: CustomFieldType::ProductList,
             label: null,
@@ -200,7 +200,7 @@ final class ValueListCustomFieldValueTest extends TestCase
     private function createValueListDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'tags',
             type: CustomFieldType::ValueList,
             label: 'Product Tags',

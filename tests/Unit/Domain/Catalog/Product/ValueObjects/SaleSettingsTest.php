@@ -505,7 +505,7 @@ final class SaleSettingsTest extends TestCase
             new ConfiguredFieldDefinition(
                 new Uuid('11111111-2222-3333-4444-555555555555'),
                 new CustomFieldDefinition(
-                    id: 1,
+                    shopwiredId: 1,
                     name: $name,
                     type: CustomFieldType::Text,
                     label: null,
@@ -526,7 +526,7 @@ final class SaleSettingsTest extends TestCase
             new ConfiguredFieldDefinition(
                 new Uuid('11111111-2222-3333-4444-555555555555'),
                 new CustomFieldDefinition(
-                    id: 1,
+                    shopwiredId: 1,
                     name: $name,
                     type: CustomFieldType::Date,
                     label: null,

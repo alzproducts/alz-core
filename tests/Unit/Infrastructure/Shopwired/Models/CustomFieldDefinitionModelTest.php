@@ -37,7 +37,7 @@ final class CustomFieldDefinitionModelTest extends TestCase
 
         $configured = $model->toConfiguredDomain();
 
-        self::assertSame(42, $configured->base->id);
+        self::assertSame(42, $configured->base->shopwiredId);
         self::assertNotNull($configured->generalSettings);
         self::assertSame('Shown on hover', $configured->generalSettings->tooltip);
         self::assertSame(CustomFieldValueSelectType::Brand, $configured->generalSettings->selectType);

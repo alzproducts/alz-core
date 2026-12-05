@@ -131,7 +131,7 @@
                         },
                         "base": {
                             "@class": "App\\Domain\\Catalog\\CustomFields\\ValueObjects\\CustomFieldDefinition",
-                            "id": 2147481505,
+                            "shopwiredId": 2147481505,
                             "name": "related_pins",
                             "type": "App\\Domain\\Catalog\\CustomFields\\Enums\\CustomFieldType::ProductList",
                             "label": null,
@@ -154,7 +154,7 @@
                         },
                         "base": {
                             "@class": "App\\Domain\\Catalog\\CustomFields\\ValueObjects\\CustomFieldDefinition",
-                            "id": 2147481500,
+                            "shopwiredId": 2147481500,
                             "name": "free_delivery",
                             "type": "App\\Domain\\Catalog\\CustomFields\\Enums\\CustomFieldType::List",
                             "label": null,
@@ -180,7 +180,7 @@
                         },
                         "base": {
                             "@class": "App\\Domain\\Catalog\\CustomFields\\ValueObjects\\CustomFieldDefinition",
-                            "id": 2147481503,
+                            "shopwiredId": 2147481503,
                             "name": "custom_label_0",
                             "type": "App\\Domain\\Catalog\\CustomFields\\Enums\\CustomFieldType::Text",
                             "label": null,
@@ -203,7 +203,7 @@
                         },
                         "base": {
                             "@class": "App\\Domain\\Catalog\\CustomFields\\ValueObjects\\CustomFieldDefinition",
-                            "id": 2147481504,
+                            "shopwiredId": 2147481504,
                             "name": "custom_label_1",
                             "type": "App\\Domain\\Catalog\\CustomFields\\Enums\\CustomFieldType::Text",
                             "label": null,
@@ -658,7 +658,7 @@
                         },
                         "base": {
                             "@class": "App\\Domain\\Catalog\\CustomFields\\ValueObjects\\CustomFieldDefinition",
-                            "id": 2147481501,
+                            "shopwiredId": 2147481501,
                             "name": "discontinued",
                             "type": "App\\Domain\\Catalog\\CustomFields\\Enums\\CustomFieldType::Text",
                             "label": null,
@@ -681,7 +681,7 @@
                         },
                         "base": {
                             "@class": "App\\Domain\\Catalog\\CustomFields\\ValueObjects\\CustomFieldDefinition",
-                            "id": 2147481504,
+                            "shopwiredId": 2147481504,
                             "name": "custom_label_1",
                             "type": "App\\Domain\\Catalog\\CustomFields\\Enums\\CustomFieldType::Text",
                             "label": null,
@@ -704,7 +704,7 @@
                         },
                         "base": {
                             "@class": "App\\Domain\\Catalog\\CustomFields\\ValueObjects\\CustomFieldDefinition",
-                            "id": 2147481502,
+                            "shopwiredId": 2147481502,
                             "name": "other_stock_status",
                             "type": "App\\Domain\\Catalog\\CustomFields\\Enums\\CustomFieldType::Text",
                             "label": null,
@@ -959,7 +959,7 @@
                         },
                         "base": {
                             "@class": "App\\Domain\\Catalog\\CustomFields\\ValueObjects\\CustomFieldDefinition",
-                            "id": 2147481500,
+                            "shopwiredId": 2147481500,
                             "name": "free_delivery",
                             "type": "App\\Domain\\Catalog\\CustomFields\\Enums\\CustomFieldType::List",
                             "label": null,
@@ -1206,7 +1206,7 @@
                         },
                         "base": {
                             "@class": "App\\Domain\\Catalog\\CustomFields\\ValueObjects\\CustomFieldDefinition",
-                            "id": 2147481501,
+                            "shopwiredId": 2147481501,
                             "name": "discontinued",
                             "type": "App\\Domain\\Catalog\\CustomFields\\Enums\\CustomFieldType::Text",
                             "label": null,
@@ -1333,7 +1333,7 @@
                         },
                         "base": {
                             "@class": "App\\Domain\\Catalog\\CustomFields\\ValueObjects\\CustomFieldDefinition",
-                            "id": 2147481506,
+                            "shopwiredId": 2147481506,
                             "name": "related_exclude_self",
                             "type": "App\\Domain\\Catalog\\CustomFields\\Enums\\CustomFieldType::Toggle",
                             "label": null,

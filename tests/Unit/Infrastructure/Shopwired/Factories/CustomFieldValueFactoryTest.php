@@ -175,7 +175,7 @@ final class CustomFieldValueFactoryTest extends TestCase
     private function createChoiceDefinition(string $name, array $allowedValues): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: $name,
             type: CustomFieldType::Choice,
             label: \ucfirst($name),
@@ -191,7 +191,7 @@ final class CustomFieldValueFactoryTest extends TestCase
     private function createListDefinition(string $name, array $allowedValues): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 2,
+            shopwiredId: 2,
             name: $name,
             type: CustomFieldType::List,
             label: \ucfirst($name),
@@ -204,7 +204,7 @@ final class CustomFieldValueFactoryTest extends TestCase
     private function createDateDefinition(string $name): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 3,
+            shopwiredId: 3,
             name: $name,
             type: CustomFieldType::Date,
             label: \ucfirst($name),

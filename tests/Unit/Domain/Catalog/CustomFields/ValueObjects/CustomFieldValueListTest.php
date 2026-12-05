@@ -255,7 +255,7 @@ final class CustomFieldValueListTest extends TestCase
         return new ConfiguredFieldDefinition(
             new Uuid('11111111-2222-3333-4444-555555555555'),
             new CustomFieldDefinition(
-                id: 1,
+                shopwiredId: 1,
                 name: $name,
                 type: $type,
                 label: \ucfirst($name),

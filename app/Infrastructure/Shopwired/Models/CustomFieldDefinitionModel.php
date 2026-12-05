@@ -79,7 +79,7 @@ final class CustomFieldDefinitionModel extends Model implements EloquentDomainMa
     public function toDomain(): CustomFieldDefinition
     {
         return new CustomFieldDefinition(
-            id: $this->external_id,
+            shopwiredId: $this->external_id,
             name: $this->name,
             type: $this->type,
             label: $this->label,

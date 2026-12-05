@@ -19,7 +19,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function it_creates_valid_text_field(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'product_notes',
             type: CustomFieldType::Text,
             label: 'Product Notes',
@@ -28,7 +28,7 @@ final class CustomFieldDefinitionTest extends TestCase
             allowedValues: null,
         );
 
-        self::assertSame(1, $definition->id);
+        self::assertSame(1, $definition->shopwiredId);
         self::assertSame('product_notes', $definition->name);
         self::assertSame(CustomFieldType::Text, $definition->type);
         self::assertSame('Product Notes', $definition->label);
@@ -41,7 +41,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function it_creates_valid_choice_field_with_allowed_values(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 2,
+            shopwiredId: 2,
             name: 'color',
             type: CustomFieldType::Choice,
             label: 'Color',
@@ -57,7 +57,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function it_allows_null_label(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'internal_code',
             type: CustomFieldType::Text,
             label: null,
@@ -76,7 +76,7 @@ final class CustomFieldDefinitionTest extends TestCase
         $this->expectExceptionMessage('Custom field ID must be positive');
 
         new CustomFieldDefinition(
-            id: 0,
+            shopwiredId: 0,
             name: 'field',
             type: CustomFieldType::Text,
             label: null,
@@ -93,7 +93,7 @@ final class CustomFieldDefinitionTest extends TestCase
         $this->expectExceptionMessage('Custom field name cannot be empty');
 
         new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: '',
             type: CustomFieldType::Text,
             label: null,
@@ -110,7 +110,7 @@ final class CustomFieldDefinitionTest extends TestCase
         $this->expectExceptionMessage('Custom field name cannot exceed 40 characters');
 
         new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: \str_repeat('a', 41),
             type: CustomFieldType::Text,
             label: null,
@@ -127,7 +127,7 @@ final class CustomFieldDefinitionTest extends TestCase
         $this->expectExceptionMessage('Choice/list types require allowedValues');
 
         new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'color',
             type: CustomFieldType::Choice,
             label: null,
@@ -144,7 +144,7 @@ final class CustomFieldDefinitionTest extends TestCase
         $this->expectExceptionMessage('Choice/list types require at least one allowedValue');
 
         new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'color',
             type: CustomFieldType::Choice,
             label: null,
@@ -161,7 +161,7 @@ final class CustomFieldDefinitionTest extends TestCase
         $this->expectExceptionMessage('Choice/list types require allowedValues');
 
         new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'size',
             type: CustomFieldType::List,
             label: null,
@@ -175,7 +175,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function has_allowed_values_returns_true_when_values_exist(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'color',
             type: CustomFieldType::Choice,
             label: null,
@@ -191,7 +191,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function has_allowed_values_returns_false_when_null(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'notes',
             type: CustomFieldType::Text,
             label: null,
@@ -207,7 +207,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function is_value_allowed_returns_true_for_valid_choice(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'color',
             type: CustomFieldType::Choice,
             label: null,
@@ -225,7 +225,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function is_value_allowed_returns_false_for_invalid_choice(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'color',
             type: CustomFieldType::Choice,
             label: null,
@@ -241,7 +241,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function is_value_allowed_returns_true_when_no_restrictions(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'notes',
             type: CustomFieldType::Text,
             label: null,
@@ -257,7 +257,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function is_product_field_returns_true_for_product_type(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'field',
             type: CustomFieldType::Text,
             label: null,
@@ -275,7 +275,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function is_customer_field_returns_true_for_customer_type(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'field',
             type: CustomFieldType::Text,
             label: null,
@@ -293,7 +293,7 @@ final class CustomFieldDefinitionTest extends TestCase
     public function is_order_field_returns_true_for_order_type(): void
     {
         $definition = new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'field',
             type: CustomFieldType::Text,
             label: null,

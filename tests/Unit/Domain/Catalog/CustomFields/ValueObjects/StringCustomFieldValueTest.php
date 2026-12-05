@@ -102,7 +102,7 @@ final class StringCustomFieldValueTest extends TestCase
     public function it_rejects_toggle_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'is_featured',
             type: CustomFieldType::Toggle,
             label: null,
@@ -121,7 +121,7 @@ final class StringCustomFieldValueTest extends TestCase
     public function it_rejects_date_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'release_date',
             type: CustomFieldType::Date,
             label: null,
@@ -140,7 +140,7 @@ final class StringCustomFieldValueTest extends TestCase
     public function it_rejects_value_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'tags',
             type: CustomFieldType::ValueList,
             label: null,
@@ -159,7 +159,7 @@ final class StringCustomFieldValueTest extends TestCase
     public function it_rejects_product_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'related',
             type: CustomFieldType::ProductList,
             label: null,
@@ -199,7 +199,7 @@ final class StringCustomFieldValueTest extends TestCase
     public function it_exposes_typed_metadata_accessors(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 10,
+            shopwiredId: 10,
             name: 'material',
             type: CustomFieldType::Text,
             label: 'Material',
@@ -221,7 +221,7 @@ final class StringCustomFieldValueTest extends TestCase
     public function it_exposes_null_label_and_sort_order(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 11,
+            shopwiredId: 11,
             name: 'notes',
             type: CustomFieldType::Text,
             label: null,
@@ -239,7 +239,7 @@ final class StringCustomFieldValueTest extends TestCase
     private function createTextDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'product_notes',
             type: CustomFieldType::Text,
             label: 'Product Notes',
@@ -255,7 +255,7 @@ final class StringCustomFieldValueTest extends TestCase
     private function createChoiceDefinition(array $allowedValues): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 2,
+            shopwiredId: 2,
             name: 'color',
             type: CustomFieldType::Choice,
             label: 'Color',
@@ -271,7 +271,7 @@ final class StringCustomFieldValueTest extends TestCase
     private function createListDefinition(array $allowedValues): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 3,
+            shopwiredId: 3,
             name: 'size',
             type: CustomFieldType::List,
             label: 'Size',

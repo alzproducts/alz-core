@@ -34,7 +34,7 @@ final class EloquentCustomFieldRepository extends AbstractEloquentRepository imp
     protected function getEntityIdentifier(object $entity): int
     {
         /** @var CustomFieldDefinition $entity */
-        return $entity->id;
+        return $entity->shopwiredId;
     }
 
     /**
@@ -45,7 +45,7 @@ final class EloquentCustomFieldRepository extends AbstractEloquentRepository imp
     protected function entityToAttributes(object $entity): array
     {
         return [
-            'external_id' => $entity->id,
+            'external_id' => $entity->shopwiredId,
             ...CustomFieldDefinitionModel::fromDomainAttributes($entity),
         ];
     }

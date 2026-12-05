@@ -1237,7 +1237,7 @@ final class ProductControllerTest extends TestCase
             new ConfiguredFieldDefinition(
                 internalId: new Uuid('11111111-2222-3333-4444-555555555555'),
                 base: new CustomFieldDefinition(
-                    id: 1,
+                    shopwiredId: 1,
                     name: $name,
                     type: CustomFieldType::Text,
                     label: \ucfirst($name),

@@ -54,7 +54,7 @@ final class CustomFieldDefinitionResponse extends Data implements DomainConverti
         }
 
         return new CustomFieldDefinition(
-            id: $this->id,
+            shopwiredId: $this->id,
             name: $this->name,
             type: $type,
             label: $this->label,
