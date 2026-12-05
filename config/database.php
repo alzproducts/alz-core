@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Infrastructure\Database\Enums\ConnectionSessionGuard;
 use Illuminate\Support\Str;
 
 $basePostgres = [
@@ -26,9 +27,9 @@ return [
 
         'pgsql' => ['driver' => 'pgsql', ...$basePostgres],
 
-        'pgsql_rls' => ['driver' => 'pgsql', ...$basePostgres],
+        'pgsql_rls' => ['driver' => 'pgsql', ...$basePostgres, ConnectionSessionGuard::CONFIG_KEY => ConnectionSessionGuard::RequireRlsUser],
 
-        'pgsql_admin' => ['driver' => 'pgsql', ...$basePostgres],
+        'pgsql_admin' => ['driver' => 'pgsql', ...$basePostgres, ConnectionSessionGuard::CONFIG_KEY => ConnectionSessionGuard::ResetJwtClaims],
 
     ],
 
