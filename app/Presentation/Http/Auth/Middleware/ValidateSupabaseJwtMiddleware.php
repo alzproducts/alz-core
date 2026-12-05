@@ -61,8 +61,7 @@ final readonly class ValidateSupabaseJwtMiddleware
      */
     private function enforceMfaAndAuthenticate(Request $request, Closure $next, AccessTokenClaims $claims): Response
     {
-        // intentional: strict false, so an empty or mistyped SUPABASE_REQUIRE_MFA keeps MFA enforced.
-        if ((\config('services.supabase.require_mfa') !== false) && !$claims->isMfaVerified()) {
+        if (\config()->boolean('services.supabase.require_mfa') && !$claims->isMfaVerified()) {
             return $this->rejectMfaRequired($request, $claims);
         }
 
