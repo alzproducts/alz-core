@@ -10,9 +10,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * One seed fixes every row of every slice table; another seed changes them (AC4). No database is touched.
- */
 #[CoversNothing]
 final class ProductSliceDeterminismTest extends TestCase
 {

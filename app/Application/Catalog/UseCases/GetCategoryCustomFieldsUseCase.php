@@ -21,13 +21,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Get enriched custom fields for a single category.
- *
- * Returns ALL defined custom fields with definition metadata (label, allowed_values, sort_order),
- * including fields with no value on the category (represented as NullCustomFieldValue).
- * Optionally filters to a subset of field names.
- */
 final readonly class GetCategoryCustomFieldsUseCase
 {
     public function __construct(
@@ -38,15 +31,15 @@ final readonly class GetCategoryCustomFieldsUseCase
     ) {}
 
     /**
-     * @param list<string> $fieldNames Optional filter — only return these field names
+     * @param list<string> $fieldNames
      *
-     * @throws ResourceNotFoundException When no category matches the ID
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws RecordNotFoundException When category row not found in database
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws RecordNotFoundException
+     * @throws MissingRequiredDataException
      */
     public function execute(int $categoryId, array $fieldNames = []): CustomFieldValueList
     {
@@ -62,7 +55,7 @@ final readonly class GetCategoryCustomFieldsUseCase
             $fields = CustomFieldMergerService::mergeWithDefinitions(
                 $category->customFields ?? CustomFieldValueList::empty(),
                 $definitions,
-            )->withNames($fieldNames);
+            )->withNamesOrAll($fieldNames);
 
             $this->logEnd($categoryId, $fields->count());
 

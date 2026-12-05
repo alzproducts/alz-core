@@ -15,12 +15,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductVariationView::class)]
 final class ProductVariationViewTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Constructor passthrough
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function is_on_sale_reflects_constructor_value(): void
     {
@@ -40,24 +34,18 @@ final class ProductVariationViewTest extends TestCase
     #[Test]
     public function profit_margin_reflects_constructor_value(): void
     {
-        $view = $this->createView(profitMargin: 42.5);
+        $view = $this->createView(profitMarginPercent: 42.5);
 
-        self::assertSame(42.5, $view->profitMargin);
+        self::assertSame(42.5, $view->profitMarginPercent);
     }
 
     #[Test]
     public function profit_margin_null_when_passed_null(): void
     {
-        $view = $this->createView(profitMargin: null);
+        $view = $this->createView(profitMarginPercent: null);
 
-        self::assertNull($view->profitMargin);
+        self::assertNull($view->profitMarginPercent);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Self-construction from primitives
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function self_constructs_id_from_int(): void
@@ -115,12 +103,6 @@ final class ProductVariationViewTest extends TestCase
         self::assertNull($view->sku);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | canEditCostPrice
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function can_edit_cost_price_false_when_composite_even_with_supplier(): void
     {
@@ -158,12 +140,6 @@ final class ProductVariationViewTest extends TestCase
 
         self::assertFalse($view->canEditCostPrice);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | commonDefaultSupplier — composite filtering
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function common_default_supplier_skips_composites_and_returns_shared_supplier(): void
@@ -222,12 +198,6 @@ final class ProductVariationViewTest extends TestCase
         self::assertNull(ProductVariationView::commonDefaultSupplier([]));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | commonCostPrice
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function common_cost_price_returns_shared_money_when_all_agree(): void
     {
@@ -281,12 +251,6 @@ final class ProductVariationViewTest extends TestCase
         self::assertNull(ProductVariationView::commonCostPrice([]));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | commonPrice
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function common_price_returns_shared_money_when_all_agree(): void
     {
@@ -318,12 +282,6 @@ final class ProductVariationViewTest extends TestCase
         self::assertNull(ProductVariationView::commonPrice([]));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | commonEffectivePrice
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function common_effective_price_returns_shared_money_when_all_agree(): void
     {
@@ -354,12 +312,6 @@ final class ProductVariationViewTest extends TestCase
     {
         self::assertNull(ProductVariationView::commonEffectivePrice([]));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | minPrice / minEffectivePrice
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function min_price_picks_lowest(): void
@@ -403,19 +355,13 @@ final class ProductVariationViewTest extends TestCase
         self::assertNull(ProductVariationView::minEffectivePrice([]));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
-
     private function createView(
         float $price = 100.00,
         ?float $costPrice = null,
         ?float $salePrice = null,
         float $effectivePrice = 100.00,
         bool $isOnSale = false,
-        ?float $profitMargin = null,
+        ?float $profitMarginPercent = null,
         ?float $weight = null,
         ?string $sku = null,
         bool $isComposite = false,
@@ -431,7 +377,7 @@ final class ProductVariationViewTest extends TestCase
             rrp: null,
             effectivePrice: $effectivePrice,
             isOnSale: $isOnSale,
-            profitMargin: $profitMargin,
+            profitMarginPercent: $profitMarginPercent,
             availableStock: 10,
             physicalStock: 10,
             weight: $weight,

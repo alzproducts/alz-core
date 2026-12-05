@@ -18,24 +18,12 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 
-/**
- * Update one filter group's values on a single ShopWired product.
- *
- * Filter-agnostic: the caller supplies `$optionNo` and the string values. Used
- * by both the rating-filter sync and the VAT-relief sync — and any future
- * filter sync that wants per-product writes on the bulk queue with rate
- * limiting to avoid exceeding ShopWired API limits.
- */
 final class UpdateProductFilterJob extends AbstractJob
 {
     public int $tries = 6;
 
     public int $maxExceptions = 3;
     /**
-     * Seconds to wait before retrying.
-     *
-     * 1min, 5min, 15min: progressive delays for transient failures.
-     *
      * @var array<int>
      */
     public array $backoff = [60, 300, 900];
@@ -43,7 +31,7 @@ final class UpdateProductFilterJob extends AbstractJob
     public int $timeout = 60;
 
     /**
-     * @param list<string>|null $filterValues Filter values to set, or null to remove
+     * @param list<string>|null $filterValues
      */
     public function __construct(
         public readonly IntId $productId,

@@ -36,21 +36,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Covers SubmitQuoteConversionUseCase::execute() under the adapter seam.
- * Only Google supports quote conversions; Bing does not:
- * - 404 when the submission row is missing
- * - 422 when the submission has neither gclid nor msclkid
- * - graceful skip (zero rows, no dispatch, no throw) when the only click ID is
- *   msclkid — Bing cannot receive a quote
- * - 422 when there's no completed LeadReceived action
- * - 409 when a quote action already exists for the submission
- * - 202 happy path (gclid → one Google dispatch; the action row stores the quote value and converted-at)
- * - both click IDs → Google dispatched once, Bing skipped
- *
- * The resolver is a REAL {@see AdPlatformAdapterResolverService} wrapping fake
- * in-memory adapters; the dispatcher, repositories remain mocks.
- */
 #[CoversNothing]
 final class SubmitQuoteConversionUseCaseTest extends TestCase
 {
@@ -115,7 +100,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
 
         $this->expectException(RecordNotFoundException::class);
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+        $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
     }
 
     #[Test]
@@ -130,7 +115,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
         $this->dispatcher->shouldNotReceive('dispatchQuoteConversion');
 
         try {
-            $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+            $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
             self::fail('Expected InsufficientDataException');
         } catch (InsufficientDataException $e) {
             self::assertSame('ContactSubmission', $e->entityType);
@@ -155,7 +140,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
         $this->actionRepository->shouldNotReceive('createQuoteAction');
         $this->dispatcher->shouldNotReceive('dispatchQuoteConversion');
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+        $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
 
         self::assertTrue($errorLogged, 'expected a graceful-skip error log when no platform supports the quote');
     }
@@ -175,7 +160,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
         $this->dispatcher->shouldNotReceive('dispatchQuoteConversion');
 
         try {
-            $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+            $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
             self::fail('Expected InsufficientDataException');
         } catch (InsufficientDataException $e) {
             self::assertSame('ContactSubmission', $e->entityType);
@@ -205,7 +190,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
 
         $this->expectException(DuplicateRecordException::class);
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+        $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
     }
 
     #[Test]
@@ -237,7 +222,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
                 $captured = $cmd;
             });
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+        $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
 
         self::assertNotNull($storedValue);
         self::assertSame(self::VALUE, $storedValue->toNet());
@@ -275,7 +260,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
                 $captured = $cmd;
             });
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT);
+        $this->useCase->execute(self::SUBMISSION_ID, Money::exclusive(self::VALUE), new DateTimeImmutable(self::CONVERTED_AT));
 
         self::assertNotNull($captured);
         self::assertSame(AdPlatform::Google, $captured->platform);
@@ -294,7 +279,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
                 return true;
             }
 
-            public function extractClickId(MarketingAttribution $attribution): ?string
+            public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
             {
                 return $attribution->gclid;
             }
@@ -313,7 +298,7 @@ final class SubmitQuoteConversionUseCaseTest extends TestCase
                 return $type === ConversionType::LeadReceived;
             }
 
-            public function extractClickId(MarketingAttribution $attribution): ?string
+            public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
             {
                 return $attribution->msclkid;
             }

@@ -8,23 +8,16 @@ use DateMalformedStringException;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
-/**
- * Immutable session value object for Linnworks API authentication.
- *
- * Represents a valid, time-bounded session containing the authentication
- * token and region-specific server URL. Sessions are cached in Redis
- * and automatically refreshed before expiry.
- *
- * @template-pattern API Session Value Object
- */
 final readonly class LinnworksSession
 {
+    private const int DEFAULT_TTL_SECONDS = 24 * 60 * 60;
+
     /**
-     * @param string $token Bearer authentication token
-     * @param string $serverUrl Region-specific API server URL (e.g., https://eu-ext.linnworks.net)
-     * @param DateTimeImmutable $expiresAt When this session expires
+     * @param string $token
+     * @param string $serverUrl
+     * @param DateTimeImmutable $expiresAt
      *
-     * @throws InvalidArgumentException When token or serverUrl is empty
+     * @throws InvalidArgumentException
      */
     public function __construct(
         public string $token,
@@ -40,32 +33,24 @@ final readonly class LinnworksSession
         }
     }
 
-    /**
-     * Check if this session has expired.
-     *
-     * Always calculates fresh timestamp (Octane-safe - no stale values).
-     */
     public function isExpired(): bool
     {
         return new DateTimeImmutable() >= $this->expiresAt;
     }
 
     /**
-     * Create session from Linnworks auth endpoint response.
+     * @param array<string, mixed> $response
+     * @param int $ttlBuffer
      *
-     * @param array<string, mixed> $response Auth endpoint response (untrusted external data)
-     * @param int $ttlBuffer Seconds to subtract from TTL as safety margin
-     *
-     * @throws InvalidArgumentException|DateMalformedStringException When response structure is invalid
+     * @throws InvalidArgumentException|DateMalformedStringException
      */
     public static function fromAuthResponse(array $response, int $ttlBuffer): self
     {
         $token = self::requireStringField($response, 'Token');
         $server = self::requireStringField($response, 'Server');
 
-        // Linnworks TTL is typically 24 hours; default if not provided.
         $ttl = $response['TTL'] ?? null;
-        $ttl = \is_int($ttl) ? $ttl : 86400;
+        $ttl = \is_int($ttl) ? $ttl : self::DEFAULT_TTL_SECONDS;
 
         $effectiveTtl = \max(1, $ttl - $ttlBuffer);
         $expiresAt = new DateTimeImmutable()->modify("+{$effectiveTtl} seconds");

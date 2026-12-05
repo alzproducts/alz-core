@@ -10,29 +10,14 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Weekly job: inserts snapshot rows into catalog.sku_popularity_snapshots
- * by reading from catalog.sku_popularity_ranking (expensive view) and stamping
- * CURRENT_DATE as the snapshot_date.
- *
- * The composite PK on (snapshot_date, live_sku) ensures accidental
- * double-fires on the same day throw DuplicateRecordException rather than
- * silently overwriting history.
- *
- * Scheduled Sunday 03:00 Europe/London via CatalogScheduleServiceProvider.
- * Timeout 3600s matches the `low` queue tier.
- *
- * @see SnapshotSkuPopularityRankingUseCase
- */
 final class SyncSkuPopularityRankingSnapshotJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
 
     public int $timeout = 3600;
-    /** 6 hours — blocks double-fires within the same run window */
     public int $uniqueFor = 21600;
 
     /** @var list<int> */
@@ -48,7 +33,7 @@ final class SyncSkuPopularityRankingSnapshotJob extends AbstractJob implements S
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
         ];
     }
 

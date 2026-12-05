@@ -6,9 +6,6 @@ namespace App\Application\QuickBooks\Mappings\DTOs;
 
 use Webmozart\Assert\Assert;
 
-/**
- * An unlabelled custom-field slot has an empty name.
- */
 final readonly class MappingCandidateDTO
 {
     public function __construct(

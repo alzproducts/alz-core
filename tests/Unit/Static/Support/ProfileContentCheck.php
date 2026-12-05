@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * AC11 over the repo listing: both committed profile files must be listed, and each must pass its content check.
- */
 final class ProfileContentCheck
 {
     public const string PROFILE_JSON = 'database/seed-profile/products-profile.json';

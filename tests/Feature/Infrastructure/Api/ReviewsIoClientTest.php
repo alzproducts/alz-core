@@ -28,17 +28,6 @@ use RuntimeException;
 use Tests\TestCase;
 use Throwable;
 
-/**
- * ReviewsIoClient Feature Tests
- * Tests the Reviews.io API client implementation covering:
- * - Success paths (single/multiple SKUs, empty responses)
- * - Validation failures (empty array, invalid SKUs, batch limits)
- * - API errors (HTTP 4xx/5xx, network failures)
- * - HTTP client configuration (query params, retry logic)
- * - Data transformation (snake_case → camelCase)
- *
- * Note: Constructor validation tests are in ReviewsIoConfigTest.
- */
 #[CoversClass(ValidSku::class)]
 #[CoversClass(ReviewsIoClient::class)]
 #[CoversClass(ReviewsIoHttpTransport::class)]
@@ -57,9 +46,6 @@ final class ReviewsIoClientTest extends TestCase
         $this->client = $this->createClient();
     }
 
-    /**
-     * Create a ReviewsIoClient with default test configuration.
-     */
     private function createClient(
         int $timeout = 30,
         int $retryTimes = 3,
@@ -79,12 +65,6 @@ final class ReviewsIoClientTest extends TestCase
         return new ReviewsIoClient($transport);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Success Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_retrieves_rating_for_single_sku_provided_as_string(): void
     {
@@ -100,11 +80,9 @@ final class ReviewsIoClientTest extends TestCase
 
         $result = $this->client->getProductRatingBatch('FLP-01');
 
-        // Verify HTTP request was sent correctly
         Http::assertSent(function (Request $request) {
             $this->assertStringContainsString('product/rating-batch', $request->url());
 
-            // Verify query parameters in URL
             $this->assertStringContainsString('sku=FLP-01', $request->url());
             $this->assertStringContainsString('apikey=' . self::TEST_API_KEY, $request->url());
             $this->assertStringContainsString('store=' . self::TEST_STORE_ID, $request->url());
@@ -112,7 +90,6 @@ final class ReviewsIoClientTest extends TestCase
             return true;
         });
 
-        // Verify response structure and data
         $this->assertIsArray($result);
         $this->assertCount(1, $result);
         $this->assertInstanceOf(ProductRating::class, $result[0]);
@@ -156,7 +133,6 @@ final class ReviewsIoClientTest extends TestCase
 
         $result = $this->client->getProductRatingBatch(['FLP-01', 'E2L-PA481101', 'SKU-123']);
 
-        // Verify SKUs are semicolon-joined in URL
         Http::assertSent(function (Request $request) {
             $this->assertStringContainsString('sku=FLP-01%3BE2L-PA481101%3BSKU-123', $request->url());
 
@@ -188,17 +164,16 @@ final class ReviewsIoClientTest extends TestCase
             '*' => Http::response([
                 [
                     'sku' => 'TEST-SKU',
-                    'average_rating' => 3.75, // snake_case
-                    'num_ratings' => 42,      // snake_case
+                    'average_rating' => 3.75,
+                    'num_ratings' => 42,
                 ],
             ]),
         ]);
 
         $result = $this->client->getProductRatingBatch('TEST-SKU');
 
-        // Verify Spatie Data SnakeCaseMapper worked
-        $this->assertSame(3.75, $result[0]->averageRating); // camelCase property
-        $this->assertSame(42, $result[0]->numRatings);     // camelCase property
+        $this->assertSame(3.75, $result[0]->averageRating);
+        $this->assertSame(42, $result[0]->numRatings);
     }
 
     #[Test]
@@ -232,12 +207,6 @@ final class ReviewsIoClientTest extends TestCase
 
         $this->assertCount(100, $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Failure Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_invalid_argument_exception_for_empty_sku_array(): void
@@ -348,35 +317,29 @@ final class ReviewsIoClientTest extends TestCase
         ];
     }
 
+    /**
+     * @param list<mixed> $elementsTheNativeArrayTypeAdmits
+     */
     #[Test]
-    public function it_throws_invalid_argument_exception_for_non_string_integer_sku(): void
+    #[DataProvider('nonStringSkuElementProvider')]
+    public function it_rejects_sku_elements_that_only_the_phpdoc_type_forbids(array $elementsTheNativeArrayTypeAdmits): void
     {
-        // This tests the 'string' validation rule on 'skus.*'
-        // Kills the RemoveArrayItem mutation that removes 'string' from validation
         $this->expectException(InvalidApiRequestException::class);
         $this->expectExceptionMessage('API request validation failed');
 
-        // @phpstan-ignore argument.type (non-string SKU exercises the 'string' validation rule)
-        $this->client->getProductRatingBatch([123]); // Integer instead of string
+        $this->client->getProductRatingBatch($elementsTheNativeArrayTypeAdmits);
     }
 
-    #[Test]
-    public function it_throws_invalid_argument_exception_for_array_containing_null_sku(): void
+    /**
+     * @return array<string, array{list<mixed>}>
+     */
+    public static function nonStringSkuElementProvider(): array
     {
-        // This tests the 'required' validation rule on 'skus.*'
-        // Kills the RemoveArrayItem mutation that removes 'required' from validation
-        $this->expectException(InvalidApiRequestException::class);
-        $this->expectExceptionMessage('API request validation failed');
-
-        // @phpstan-ignore argument.type (null SKU exercises the 'required' validation rule)
-        $this->client->getProductRatingBatch([null]); // Null SKU in array
+        return [
+            'integer element fails the string rule' => [[123]],
+            'null element fails the required rule' => [[null]],
+        ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | API Error Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_request_exception_on_http_404_response(): void
@@ -386,6 +349,21 @@ final class ReviewsIoClientTest extends TestCase
         $this->expectException(ResourceNotFoundException::class);
 
         $this->client->getProductRatingBatch(['SKU-404']);
+    }
+
+    #[Test]
+    public function it_reports_a_404_as_an_unknown_resource_at_the_endpoint(): void
+    {
+        Http::fake(['*' => Http::response(['error' => 'Not Found'], 404)]);
+
+        try {
+            $this->client->getProductRatingBatch(['SKU-404']);
+            $this->fail('Expected ResourceNotFoundException');
+        } catch (ResourceNotFoundException $e) {
+            $this->assertSame(ResourceNotFoundException::UNKNOWN_RESOURCE_TYPE, $e->resourceType);
+            $this->assertIsString($e->resourceId);
+            $this->assertStringContainsString('/', $e->resourceId);
+        }
     }
 
     #[Test]
@@ -519,7 +497,7 @@ final class ReviewsIoClientTest extends TestCase
     public function it_throws_exception_when_api_returns_malformed_data(): void
     {
         Http::fake(['*' => Http::response([
-            ['status' => 'error'],  // Missing sku, average_rating
+            ['status' => 'error'],
         ])]);
 
         $this->expectException(InvalidApiResponseException::class);
@@ -531,51 +509,22 @@ final class ReviewsIoClientTest extends TestCase
     #[Test]
     public function it_does_not_retry_request_exceptions(): void
     {
-        // CRITICAL: This test kills the InstanceOfToTrue mutation
-        // The retry `when` callback checks `instanceof ConnectionException`
-        // If mutated to `true` (retry ALL exceptions), RequestException would also retry
-
-        // Simulate HTTP 503 error (throws RequestException, not ConnectionException)
         Http::fake(['*' => Http::response(['error' => 'Service Unavailable'], 503)]);
 
-        // RequestException should be translated to ExternalServiceUnavailableException
         $this->expectException(ExternalServiceUnavailableException::class);
 
         $this->client->getProductRatingBatch('SKU-NO-RETRY');
-
-        // Note: We can't reliably test request count with Http::fake() in parallel tests
-        // The key assertion is that RequestException is thrown (not retried indefinitely)
     }
 
     #[Test]
     public function it_configures_retry_logic_to_only_retry_connection_exceptions(): void
     {
-        // This test kills the InstanceOfToFalse mutation
-        // The retry `when` callback must check exception type
-        // If mutated to `false` (never retry), ConnectionException wouldn't retry
-
-        // Verify that the retry logic is configured with:
-        // - when: fn($exception) => $exception instanceof ConnectionException
-        // This allows ConnectionException to trigger retries when network fails
-
-        // We verify the configuration accepts ConnectionException by testing
-        // that ConnectionException is translated to ExternalServiceUnavailableException
         Http::fake(static fn() => throw new ConnectionException('Network failure'));
 
         $this->expectException(ExternalServiceUnavailableException::class);
 
         $this->client->getProductRatingBatch('SKU-RETRY');
-
-        // Note: Http::fake() doesn't support retry simulation with exceptions
-        // This test verifies the exception type is correct (ConnectionException)
-        // which is the type checked by the retry callback
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | HTTP Client Configuration Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_configures_http_client_with_correct_base_url(): void
@@ -625,8 +574,6 @@ final class ReviewsIoClientTest extends TestCase
     #[Test]
     public function it_configures_retry_logic_with_custom_parameters(): void
     {
-        // Note: Laravel's Http::fake() doesn't expose retry configuration directly
-        // This test verifies the client accepts retry parameters without error
         $client = $this->createClient(
             timeout: 10,
             retryTimes: 5,
@@ -635,28 +582,19 @@ final class ReviewsIoClientTest extends TestCase
 
         Http::fake(['*' => Http::response([])]);
 
-        // Should not throw exception
         $result = $client->getProductRatingBatch('SKU');
 
         $this->assertIsArray($result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Verify Connectivity Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_verifies_connectivity_successfully(): void
     {
         Http::fake(['*' => Http::response([])]);
 
-        // Should not throw any exception
         $this->client->verifyConnectivity();
 
         Http::assertSent(function (Request $request) {
-            // Verify it uses the rating-batch endpoint with health check SKU
             $this->assertStringContainsString('product/rating-batch', $request->url());
             $this->assertStringContainsString('sku=VERIFY-CONNECTIVITY-HEALTH-CHECK', $request->url());
 
@@ -673,12 +611,6 @@ final class ReviewsIoClientTest extends TestCase
 
         $this->client->verifyConnectivity();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Rate Limit (429) Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_external_service_unavailable_on_rate_limit(): void

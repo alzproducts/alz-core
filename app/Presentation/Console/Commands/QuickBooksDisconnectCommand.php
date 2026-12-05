@@ -15,8 +15,6 @@ use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use Illuminate\Console\Command;
 
 /**
- * Revokes the QBO grant at Intuit and deletes the stored connection.
- *
  * ⚠️ PRODUCTION ONLY — run by a human in production. Locally it disconnects the sandbox company.
  */
 final class QuickBooksDisconnectCommand extends Command

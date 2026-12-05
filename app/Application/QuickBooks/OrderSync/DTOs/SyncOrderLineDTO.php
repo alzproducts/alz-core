@@ -9,9 +9,6 @@ use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 use App\Domain\ValueObjects\TaxRate;
 use Webmozart\Assert\Assert;
 
-/**
- * One order line: post-discount per-unit price and VAT, and the VAT rate (null when absent).
- */
 final readonly class SyncOrderLineDTO
 {
     public function __construct(

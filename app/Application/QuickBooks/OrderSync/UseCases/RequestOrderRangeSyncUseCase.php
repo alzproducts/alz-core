@@ -30,9 +30,6 @@ use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Accepts a range to sync. Everything a caller can act on is checked here, before anything is queued.
- */
 final readonly class RequestOrderRangeSyncUseCase
 {
     public function __construct(
@@ -54,8 +51,8 @@ final readonly class RequestOrderRangeSyncUseCase
      * @throws KeyEncryptionFailedException
      * @throws LockAcquisitionException
      * @throws QuickBooksMappingsUnresolvedException
-     * @throws Throwable when queueing the range job fails
-     * @throws ValidationFailedException when the floor is unset or the range passes a limit
+     * @throws Throwable
+     * @throws ValidationFailedException
      */
     public function execute(OrderRangeRequestDTO $request, string $runId, DateTimeImmutable $now): OrderRangeSyncAcceptedResult
     {

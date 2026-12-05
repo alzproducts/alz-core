@@ -4,17 +4,13 @@ declare(strict_types=1);
 
 namespace Database\Seeders\ProductSlice\Builders;
 
+use Carbon\CarbonImmutable;
+use Database\Factories\ProductSlice\AbstractSliceRowFactory;
 use Faker\Generator;
 use UnexpectedValueException;
 
-/**
- * Every random draw in the slice goes through the seeded Faker generator, so one seed fixes the whole slice.
- */
 final readonly class SeedRandom
 {
-    /** 2026-01-01 00:00:00 UTC */
-    public const int BASE_TIMESTAMP = 1_767_225_600;
-
     private const int TIMESTAMP_SPAN_SECONDS = 300 * 86_400;
 
     public function __construct(
@@ -31,17 +27,11 @@ final readonly class SeedRandom
         return $this->faker->uuid();
     }
 
-    /**
-     * A positive amount with exactly two decimal places.
-     */
     public function money(int $minPence, int $maxPence): float
     {
         return $this->int($minPence, $maxPence) / 100;
     }
 
-    /**
-     * A positive amount whose third decimal place is non-zero.
-     */
     public function moneyOverTwoDecimals(int $minPence, int $maxPence): float
     {
         return ($this->int($minPence, $maxPence) * 10 + $this->int(1, 9)) / 1000;
@@ -49,7 +39,17 @@ final readonly class SeedRandom
 
     public function timestamp(): string
     {
-        return self::formatTimestamp(self::BASE_TIMESTAMP + $this->int(0, self::TIMESTAMP_SPAN_SECONDS));
+        return self::formatTimestamp(self::baseTimestamp() + $this->int(0, self::TIMESTAMP_SPAN_SECONDS));
+    }
+
+    public static function baseTimestamp(): int
+    {
+        return self::parseTimestamp(AbstractSliceRowFactory::BASE_TIMESTAMP);
+    }
+
+    public static function parseTimestamp(string $utc): int
+    {
+        return CarbonImmutable::parse($utc, 'UTC')->getTimestamp();
     }
 
     public static function formatTimestamp(int $unixSeconds): string
@@ -105,8 +105,6 @@ final readonly class SeedRandom
     }
 
     /**
-     * A random subset of `$pool` as a membership set.
-     *
      * @param list<int> $pool
      *
      * @return array<int, true>
@@ -141,8 +139,6 @@ final readonly class SeedRandom
     }
 
     /**
-     * Expands a `bucket => count` distribution into one entry per counted item, e.g. `[2 => 3]` to `[2, 2, 2]`.
-     *
      * @param array<int, int> $histogram
      *
      * @return list<int>

@@ -5,14 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Sends a data-free Realtime Broadcast on private topic `quickbooks:failed-orders` whenever an update moves a
- * `quickbooks.order_syncs` row into or out of `failed`, and lets approved Staff-tier users with `aal2` receive it.
- *
- * Re-runnable: the function uses CREATE OR REPLACE, and the trigger and policy are dropped and re-created.
- *
- * @depends 2026_11_21_200000_create_quickbooks_order_sync_schema
- */
 return new class extends Migration {
     private const string TOPIC = 'quickbooks:failed-orders';
 
@@ -101,9 +93,6 @@ return new class extends Migration {
         SQL);
     }
 
-    /**
-     * The role list mirrors RoleTier::Staff; a test ties the two together.
-     */
     private function createStaffPolicy(): void
     {
         $topic = self::TOPIC;

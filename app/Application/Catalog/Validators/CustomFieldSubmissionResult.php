@@ -9,14 +9,6 @@ use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
 use App\Domain\Shared\Validation\Concerns\ThrowsOnValidationFailureTrait;
 use App\Domain\Shared\Validation\Contracts\DescribableValidationResultInterface;
 
-/**
- * Result of custom field submission validation.
- *
- * Named constructors for each outcome:
- * - valid() — validation succeeded
- * - unknownField() — field not in registry
- * - invalidValue() — type mismatch
- */
 final readonly class CustomFieldSubmissionResult implements DescribableValidationResultInterface
 {
     use ThrowsOnValidationFailureTrait;

@@ -12,17 +12,10 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `order.refund.deleted` webhook events.
- *
- * Deletes the refund by external ID. Idempotent — logs and returns
- * silently if the refund no longer exists. No staleness check — delete
- * events are one-time. Queues a full order sync for reconciliation
- * and dispatches a manager alert (refund deletion is unusual).
- */
 final readonly class DeleteOrderRefundUseCase
 {
     public function __construct(
@@ -54,9 +47,18 @@ final readonly class DeleteOrderRefundUseCase
 
         $this->logger->info('Order refund deleted — sync queued', $context);
 
+        $this->alertManager($orderId, $refundExternalId, $context);
+    }
+
+    /**
+     * @param array<string, int> $context
+     */
+    private function alertManager(IntId $orderId, IntId $refundExternalId, array $context): void
+    {
         $this->eventDispatcher->dispatch(new ManagerAlertEvent(
             title: 'ShopWired Order Refund Deleted',
             message: "Refund #{$refundExternalId->value} on order #{$orderId->value} was deleted in ShopWired. Please investigate if this was unexpected.",
+            firedAt: new DateTimeImmutable(),
             context: $context,
         ));
     }

@@ -12,9 +12,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\TrackedFiles;
 use Tests\Unit\Static\Support\VatReplaySqlCheck;
 
-/**
- * The VAT replay SQL is one read-only SELECT whose output holds no PII, order identifiers, prices, costs or margins (AC7).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class VatReplaySqlContentTest extends TestCase

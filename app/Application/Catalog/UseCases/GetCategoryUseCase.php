@@ -16,11 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Get a single category by external ID with conditional includes.
- *
- * @see CategoryRepositoryInterface::findCategoryForApi()
- */
 final readonly class GetCategoryUseCase
 {
     public function __construct(
@@ -29,15 +24,15 @@ final readonly class GetCategoryUseCase
     ) {}
 
     /**
-     * @param list<CategoryInclude> $includes Embed names to load
+     * @param list<CategoryInclude> $includes
      *
-     * @throws ResourceNotFoundException When no category matches the ID
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws RecordNotFoundException When category row not found in database
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws ResourceNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function execute(int $categoryId, array $includes = []): GetCategoryResult
     {

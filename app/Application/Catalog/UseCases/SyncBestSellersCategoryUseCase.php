@@ -31,11 +31,11 @@ final readonly class SyncBestSellersCategoryUseCase
     ) {}
 
     /**
-     * @throws ResourceNotFoundException When the Best Sellers category is missing or inactive
+     * @throws ResourceNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RecordNotFoundException When the category row is not found in database
+     * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */

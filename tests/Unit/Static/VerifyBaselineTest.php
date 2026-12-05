@@ -13,9 +13,6 @@ use Symfony\Component\Process\Process;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\VerifyStubRun;
 
-/**
- * `verify baseline` boots one base run beside the head run, or exits with the reason and leaves nothing behind.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class VerifyBaselineTest extends TestCase

@@ -17,16 +17,9 @@ use App\Domain\Catalog\Product\ValueObjects\ProductViewMeta;
 use App\Domain\Catalog\Product\ValueObjects\Stock;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Infrastructure\Catalog\Product\Mappers\ProductCustomFieldExtractor;
-use App\Infrastructure\Catalog\Product\Mappers\ProductViewAssembler;
-use App\Infrastructure\Catalog\Product\Mappers\ProductViewDerivations;
 use App\Infrastructure\Shopwired\ShopwiredAdminUrlResolver;
 use Webmozart\Assert\Assert;
 
-/**
- * Builds a products-list ProductView from one `list_inputs` row, matching {@see ProductViewAssembler}
- * for the includes the list accepts. It reads nothing but its arguments: anything else would escape
- * the fragment fingerprint.
- */
 final class ProductListViewAssembler
 {
     public const array SUPPORTED_INCLUDES = [ProductInclude::Variations, ProductInclude::Inventory, ProductInclude::Stock];
@@ -46,11 +39,9 @@ final class ProductListViewAssembler
             static fn(ProductListVariationRow $variation): ProductVariationView => $variation->toViewDomain($row->vatExclusive),
             $row->variations,
         );
-        $defaultSupplier = ProductViewDerivations::defaultSupplier(
-            $row->stockItem !== null,
-            $row->stockItem?->defaultSupplier?->toProductSupplier(),
-            $allVariations,
-        );
+        $defaultSupplier = $row->stockItem !== null
+            ? $row->stockItem->defaultSupplier?->toProductSupplier()
+            : ProductVariationView::commonDefaultSupplier($allVariations);
 
         return new ProductView(
             externalId: $row->externalId,
@@ -69,7 +60,7 @@ final class ProductListViewAssembler
             rrp: $row->rrp,
             effectivePrice: $row->effectivePrice,
             isOnSale: $row->isOnSale,
-            profitMargin: $row->profitMargin,
+            profitMarginPercent: $row->profitMargin,
             isActive: $row->isActive,
             vatExclusive: $row->vatExclusive,
             vatRelief: $row->vatRelief ?? false,
@@ -78,7 +69,7 @@ final class ProductListViewAssembler
             categoryIds: $row->categoryIds,
             mainCategoryIds: $row->mainCategoryIds,
             variations: \in_array(ProductInclude::Variations, $includes, true) ? $allVariations : null,
-            allVariations: $allVariations,
+            derivationVariations: $allVariations,
             images: $row->images,
             customFields: CustomFieldValueList::empty(),
             filters: [],

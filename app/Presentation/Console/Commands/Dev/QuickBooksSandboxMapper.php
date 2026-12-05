@@ -11,9 +11,6 @@ use LogicException;
 use QuickBooksOnline\API\Data\IPPIntuitEntity;
 use QuickBooksOnline\API\Facades\FacadeHelper;
 
-/**
- * The sandbox company's fixed names, and the payloads that set it up.
- */
 final readonly class QuickBooksSandboxMapper
 {
     public const string INVOICE_DOC_NUMBER = 'SYNC-PROOF-INV';
@@ -51,9 +48,6 @@ final readonly class QuickBooksSandboxMapper
         return \in_array($key->entity(), [MappingEntity::TaxCode, MappingEntity::CustomField], true);
     }
 
-    /**
-     * QBO refuses an Account without a type and a Term without a due rule.
-     */
     public static function mappingEntity(MappingEntity $entity, string $name): IPPIntuitEntity
     {
         return self::build($entity->value, match ($entity) {
@@ -73,7 +67,6 @@ final readonly class QuickBooksSandboxMapper
         ]);
     }
 
-    // intentional: carries these two preferences alone; writing a custom field slot faults.
     public static function preferences(string $id, string $syncToken): IPPIntuitEntity
     {
         return self::build('Preferences', [

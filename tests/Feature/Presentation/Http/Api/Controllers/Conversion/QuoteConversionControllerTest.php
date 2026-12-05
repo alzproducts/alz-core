@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Http\Api\Controllers\Conversion;
 
 use App\Application\Conversion\UseCases\SubmitQuoteConversionUseCase;
+use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Presentation\Http\Api\Controllers\Conversion\QuoteConversionController;
+use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -61,7 +63,11 @@ final class QuoteConversionControllerTest extends TestCase
     public function valid_request_returns_202_and_invokes_use_case(): void
     {
         $this->useCase->expects('execute')
-            ->with(self::SUBMISSION_ID, self::VALUE, self::CONVERTED_AT)
+            ->with(
+                self::SUBMISSION_ID,
+                Mockery::on(static fn(Money $value): bool => $value->amountEquals(Money::exclusive(self::VALUE))),
+                Mockery::on(static fn(DateTimeImmutable $at): bool => $at->format('Y-m-d H:i:s') === self::CONVERTED_AT . ' 00:00:00'),
+            )
             ->once();
 
         $response = $this->asApprovedUser()->postJson('/api/conversions/quote', [

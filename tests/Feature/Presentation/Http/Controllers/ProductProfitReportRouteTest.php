@@ -14,9 +14,6 @@ use Tests\Feature\Concerns\SeedsProductProfitOrders;
 use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\TestCase;
 
-/**
- * Every request names its SKUs, all prefixed `PPR-`, so rows from the seeded snapshot never match.
- */
 #[CoversNothing]
 final class ProductProfitReportRouteTest extends TestCase
 {

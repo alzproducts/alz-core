@@ -26,8 +26,6 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Staff dashboard controller for contact submissions.
- *
  * @throws DatabaseOperationFailedException
  * @throws DuplicateRecordException
  * @throws ExternalServiceUnavailableException

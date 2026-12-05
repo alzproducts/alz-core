@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\QuickBooks\OrderSync\Enums;
 
-/**
- * The reason codes of the order sync. `retryable` means attempting again may succeed; a stored `failed` row is
- * still re-attempted only with `force_retry`, so `previously_failed` is retryable.
- */
 enum SyncReasonCode: string
 {
     case Cancelled = 'cancelled';

@@ -15,14 +15,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Dismiss a triage-stage potential-conversion row (form submission or call).
- *
- * Triage-only: rejects with {@see InvalidActionStageException} (→ 409) when the row already has
- * any `lead_received` status, regardless of value. The atomic guard inside
- * {@see PotentialConversionAnnotationRepositoryInterface::markDismissed} prevents TOCTOU races
- * against concurrent lead conversion submissions.
- */
 final readonly class DismissContactSubmissionUseCase
 {
     public function __construct(
@@ -32,8 +24,8 @@ final readonly class DismissContactSubmissionUseCase
     ) {}
 
     /**
-     * @throws RecordNotFoundException When the row does not exist → HTTP 404
-     * @throws InvalidActionStageException When the row is past Triage → HTTP 409
+     * @throws RecordNotFoundException
+     * @throws InvalidActionStageException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

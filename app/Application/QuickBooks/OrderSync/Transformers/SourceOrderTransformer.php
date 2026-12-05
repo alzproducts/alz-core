@@ -15,9 +15,6 @@ use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 use App\Domain\ValueObjects\TaxRate;
 
-/**
- * Turns a stored source order into the builder's input, or the first defect that keeps it from being one.
- */
 final class SourceOrderTransformer
 {
     public static function fromRow(SourceOrderRowDTO $row): SourceOrderDTO

@@ -11,9 +11,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\NoAssertEqualsCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * PHPStan skips tests/, so the ban on `assertEquals()` reaches it through this scan.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class NoAssertEqualsTest extends TestCase

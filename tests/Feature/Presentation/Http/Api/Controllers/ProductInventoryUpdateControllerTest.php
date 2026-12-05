@@ -54,12 +54,6 @@ final class ProductInventoryUpdateControllerTest extends TestCase
         parent::tearDown();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Authentication
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function unauthenticated_request_returns_401(): void
     {
@@ -69,12 +63,6 @@ final class ProductInventoryUpdateControllerTest extends TestCase
 
         $response->assertStatus(401);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Paths — 200 with body
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_200_with_body_when_updating_minimum_level(): void
@@ -117,12 +105,6 @@ final class ProductInventoryUpdateControllerTest extends TestCase
             'failures' => [],
         ]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation — 422
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_422_when_body_is_empty(): void
@@ -206,12 +188,6 @@ final class ProductInventoryUpdateControllerTest extends TestCase
         $response->assertStatus(422);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Partial Success — per-item failures surface in body, not status
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_200_with_failure_in_body_when_linnworks_sku_not_found(): void
     {
@@ -246,7 +222,6 @@ final class ProductInventoryUpdateControllerTest extends TestCase
             ->once()
             ->withArgs(static fn($identifier): bool => $identifier->value === 'GOOD-3');
 
-        // Bulk write only happens for the two succeeded SKUs.
         $this->stockItemRepository->shouldReceive('bulkUpdateInventoryFieldsBySkus')
             ->once()
             ->withArgs(
@@ -308,7 +283,6 @@ final class ProductInventoryUpdateControllerTest extends TestCase
             'items' => [['sku' => 'ABC-123', 'minimum_level' => 5]],
         ]);
 
-        // DB failure demotes the API-succeeded item to a permanent failure in the response body.
         $response->assertStatus(200);
         $response->assertJsonPath('total', 1);
         $response->assertJsonPath('succeeded', 0);

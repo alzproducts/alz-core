@@ -8,10 +8,6 @@ use Sentry\Event;
 use Sentry\ExceptionDataBag;
 use Sentry\Stacktrace;
 
-/**
- * Strips URL queries from every part of an outgoing event. Breadcrumbs are stripped earlier,
- * as they are recorded (`SentryBeforeBreadcrumbCallback`).
- */
 final class SentryEventScrubber
 {
     public static function scrub(Event $event): Event

@@ -9,10 +9,6 @@ use App\Infrastructure\Catalog\Repositories\SkuPopularityRankingSnapshotReposito
 use App\Infrastructure\Database\DatabaseGateway;
 use RuntimeException;
 
-/**
- * The weekly product and SKU popularity snapshots, written for today. Today's rows become the latest snapshot the
- * list reads, so the writer runs only when today has none yet and deletes them again on restore.
- */
 final class PopularitySnapshotWriter
 {
     private const array TABLES = ['catalog.product_popularity_snapshots', 'catalog.sku_popularity_snapshots'];

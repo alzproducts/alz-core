@@ -8,9 +8,6 @@ use App\Application\Linnworks\DTOs\LinnworksOrderRelationDTO;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Linnworks\Models\LinnworksOrderRelationModel;
 
-/**
- * Maps between LinnworksOrderRelationModel (Eloquent) and LinnworksOrderRelationDTO.
- */
 final class OrderRelationMapper
 {
     public static function fromModel(LinnworksOrderRelationModel $model): LinnworksOrderRelationDTO

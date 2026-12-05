@@ -17,10 +17,6 @@ use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Str;
 use Override;
 
-/**
- * Every tally and count write is one UPDATE whose right-hand sides read the row as it was, so parallel job ends
- * never lose a count and exactly one of them sees the tally reach zero.
- */
 final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepositoryInterface
 {
     private const string DATE = 'Y-m-d';
@@ -80,7 +76,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     #[Override]
     public function markStarted(?string $runId): void
     {
-        if (!self::isRunId($runId)) {
+        if (self::isUntrackedRun($runId)) {
             return;
         }
 
@@ -140,13 +136,11 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     }
 
     /**
-     * A run id from before the run table, or none, has no row to write.
-     *
-     * @phpstan-assert-if-true string $runId
+     * @phpstan-assert-if-false string $runId
      */
-    private static function isRunId(?string $runId): bool
+    private static function isUntrackedRun(?string $runId): bool
     {
-        return $runId !== null && Str::isUuid($runId);
+        return $runId === null || !Str::isUuid($runId);
     }
 
     /**
@@ -173,7 +167,6 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
 
     /**
      * Reads `status`, `open_jobs` and `job_failed` as they were before this update, so `open_jobs > 1` means other jobs remain.
-     * A run that other jobs keep open keeps its status, so a queued run is left for its first job's `markStarted`.
      *
      * @return array<string, mixed>
      */
@@ -188,8 +181,6 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     }
 
     /**
-     * A finished run never changes again.
-     *
      * @param array<string, int> $increments
      * @param array<string, mixed> $set
      *
@@ -199,7 +190,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
      */
     private function updateOpen(?string $runId, array $increments, array $set = []): void
     {
-        if (!self::isRunId($runId)) {
+        if (self::isUntrackedRun($runId)) {
             return;
         }
 

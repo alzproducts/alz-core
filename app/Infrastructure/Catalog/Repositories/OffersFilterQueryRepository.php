@@ -17,14 +17,6 @@ use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Shopwired\Enums\FilterGroupOptionNo;
 use Override;
 
-/**
- * Queries the catalog.products_with_changed_offers_filters Postgres view.
- *
- * All filtering and merge logic lives in the SQL view — this repository
- * is a trivial SELECT that maps rows to DTOs. The `desired_filter_values`
- * column is jsonb (not text[]) because Offers filter values contain
- * whitespace and we want an unambiguous round-trip into PHP.
- */
 final class OffersFilterQueryRepository implements OffersFilterQueryRepositoryInterface
 {
     /** @var class-string<ProductModel> */

@@ -16,12 +16,6 @@ use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\TaxRate;
 use Webmozart\Assert\Assert;
 
-/**
- * Build CreateStockItemParams from a ShopWired variation, product, and Linnworks template.
- *
- * Resolves pricing (including standard sign matching), images, MPN,
- * and supplier details into a ready-to-create params object.
- */
 final readonly class StockItemParamsBuilderService
 {
     public function __construct(
@@ -30,42 +24,33 @@ final readonly class StockItemParamsBuilderService
         private VariationOptionMatcher $optionMatcher,
     ) {}
 
-    /**
-     * Build params for creating a Linnworks stock item from a variation.
-     */
     public function build(ProductVariation $variation, VariationProcessingContextDTO $context): CreateStockItemParams
     {
-        // Template is always validated to have a default supplier
         $supplier = $context->template->getDefaultSupplier();
         Assert::notNull($supplier, 'Template must have a default supplier (validated in validateTemplate)');
 
         $prices = $this->priceResolver->resolveFromProduct($variation, $context->product);
         $taxRate = $context->product->vatExclusive ? TaxRate::zero() : TaxRate::standard();
 
-        // Build title: "Product Name - Option Values"
         $optionValues = $variation->optionValuesString();
         $title = $optionValues !== ''
             ? $context->product->title . ' - ' . $optionValues
             : $context->product->title;
 
-        // Build Money based on tax treatment
         $retailPrice = $context->product->vatExclusive
             ? Money::zeroRated($prices->price)
             : Money::inclusive($prices->price);
 
-        // Resolve purchase price: standard sign match > variation cost > null
         $purchasePrice = $this->resolvePurchasePrice($variation, $prices->costPrice, $context->standardSignVariations);
 
-        // Resolve MPN: template supplier code (--copy-mpn) or variation MPN
         $mpn = $context->command->copyParentMpn
             ? $supplier->code
             : $variation->mpn;
 
-        // Resolve image URL
         $imageUrl = $this->imageResolver->resolveUrl($variation, $context->product->images);
 
         return new CreateStockItemParams(
-            categoryId: Guid::fromTrusted($context->template->categoryId),
+            categoryId: new Guid($context->template->categoryId),
             title: $title,
             retailPrice: $retailPrice,
             taxRate: $taxRate,
@@ -82,9 +67,7 @@ final readonly class StockItemParamsBuilderService
     }
 
     /**
-     * Resolve purchase price: standard sign match takes priority, then variation cost.
-     *
-     * @param list<ProductVariation>|null $standardSignVariations Reference variations for price matching
+     * @param list<ProductVariation>|null $standardSignVariations
      */
     private function resolvePurchasePrice(
         ProductVariation $variation,

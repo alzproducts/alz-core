@@ -5,17 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Drops `marketing.contact_submission_dashboard_view` and creates
- * `marketing.potential_conversions_view` — UNION ALL of form submissions and
- * ad-attributed phone calls. Form side preserves the LATERAL subqueries +
- * HelpScout join from the previous view; call side attributes via
- * tracking_number_shown match within the 6-hour window. Ambiguous calls
- * (>1 matching visit) are silently excluded via the window-function filter
- * `visit_match_count = 1`.
- *
- * @depends 2026_05_23_002842_rebuild_marketing_contact_submission_dashboard_view_multi_platform
- */
 return new class extends Migration {
     public function up(): void
     {

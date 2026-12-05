@@ -11,12 +11,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * Marketing attribution fields from contact form submission.
- *
- * All fields are optional. The entire section can be omitted.
- * Used for conversion tracking and campaign attribution.
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class AttributionSectionRequestDTO extends Data
 {

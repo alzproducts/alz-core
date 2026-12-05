@@ -10,16 +10,10 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Daily orchestrator: query active products with sort order differences and dispatch per-product updates.
- *
- * Does NOT call the ShopWired API directly — only queries the database view
- * and dispatches UpdateProductSortOrderJob per product.
- */
 final class SyncProductSortOrdersJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 4;
@@ -48,7 +42,7 @@ final class SyncProductSortOrdersJob extends AbstractJob implements ShouldBeUniq
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
         ];
     }
 

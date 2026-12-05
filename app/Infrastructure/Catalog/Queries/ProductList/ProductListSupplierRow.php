@@ -10,8 +10,6 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\TaxType;
 
 /**
- * A stock item's default supplier, as aggregated by {@see ProductListSql::SUPPLIER_FIELDS}.
- *
  * @internal
  */
 final readonly class ProductListSupplierRow

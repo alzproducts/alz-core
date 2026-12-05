@@ -23,11 +23,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncProductUseCase Unit Tests.
- *
- * Tests staleness guard, idempotency guard, and presentEmbeds threading.
- */
 #[CoversClass(SyncProductUseCase::class)]
 #[CoversClass(AbstractSyncEntityWebhookUseCase::class)]
 final class SyncProductUseCaseTest extends TestCase
@@ -61,10 +56,6 @@ final class SyncProductUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_saves_product_and_queues_sync_with_present_embeds(): void
     {
@@ -81,7 +72,7 @@ final class SyncProductUseCaseTest extends TestCase
             ->once()
             ->with($product, $presentEmbeds);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once()
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 12345), WebhookTopic::ProductUpdated, 1, $eventTime);
 
@@ -118,7 +109,7 @@ final class SyncProductUseCaseTest extends TestCase
             ->once()
             ->with($product, []);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once();
 
         $this->dispatcher->shouldReceive('dispatchProductSync')
@@ -138,10 +129,6 @@ final class SyncProductUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Staleness Guard
-    // ========================================================================
-
     #[Test]
     public function it_discards_stale_webhook(): void
     {
@@ -150,7 +137,7 @@ final class SyncProductUseCaseTest extends TestCase
 
         $this->idempotency->shouldNotReceive('isSuperseded');
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchProductSync');
 
         $this->logger->shouldReceive('info')
@@ -168,10 +155,6 @@ final class SyncProductUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Idempotency Guard
-    // ========================================================================
-
     #[Test]
     public function it_discards_already_processed_webhook(): void
     {
@@ -183,7 +166,7 @@ final class SyncProductUseCaseTest extends TestCase
             ->andReturnTrue();
 
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchProductSync');
 
         $this->logger->shouldReceive('info')
@@ -199,10 +182,6 @@ final class SyncProductUseCaseTest extends TestCase
             product: $product,
         );
     }
-
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
 
     private static function buildProduct(): Product
     {

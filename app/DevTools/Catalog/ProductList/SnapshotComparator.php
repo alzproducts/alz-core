@@ -7,9 +7,6 @@ namespace App\DevTools\Catalog\ProductList;
 use JsonException;
 use RuntimeException;
 
-/**
- * Compares two captures file by file and field by field.
- */
 final readonly class SnapshotComparator
 {
     public function __construct(
@@ -17,10 +14,10 @@ final readonly class SnapshotComparator
     ) {}
 
     /**
-     * @return list<string> Every difference, each prefixed with its file name; empty when the captures match
+     * @return list<string>
      *
-     * @throws RuntimeException When the reference capture does not exist
-     * @throws JsonException When a captured file is not valid JSON
+     * @throws RuntimeException
+     * @throws JsonException
      */
     public function compare(string $reference, string $candidate): array
     {

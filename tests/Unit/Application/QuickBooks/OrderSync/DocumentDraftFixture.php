@@ -21,10 +21,6 @@ use App\Domain\QuickBooks\OrderSync\Enums\TaxKey;
 use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 use DateTimeImmutable;
 
-/**
- * Invoice and sales receipt drafts with two goods lines (SKU-A standard, SKU-B zero) and a standard-rated shipping line,
- * and refs that resolve all of them.
- */
 final class DocumentDraftFixture
 {
     public static function core(bool $shipping = true, string $billEmail = 'jo@example.test'): DocumentCoreDTO
@@ -67,8 +63,8 @@ final class DocumentDraftFixture
     }
 
     /**
-     * @param array<string, non-empty-string|null> $overrides named-argument overrides; a null value drops the ref
-     * @param list<string>                         $skus      the SKUs QBO finds
+     * @param array<string, non-empty-string|null> $overrides
+     * @param list<string>                         $skus
      */
     public static function refs(array $overrides = [], array $skus = ['SKU-A', 'SKU-B'], ?array $taxCodes = null, ?array $fixedRefs = null): ResolvedDocumentRefsDTO
     {

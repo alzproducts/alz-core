@@ -9,9 +9,6 @@ use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use Illuminate\Http\Request;
 use Override;
 
-/**
- * Renders a list entry with the same code the products list endpoint uses for a miss.
- */
 final readonly class ProductListFragmentBodyFactory implements ProductListFragmentBodyRendererInterface
 {
     public function __construct(private Request $request) {}

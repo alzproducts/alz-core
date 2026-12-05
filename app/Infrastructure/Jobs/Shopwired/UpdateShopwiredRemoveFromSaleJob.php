@@ -12,19 +12,13 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Queue\Middleware\Skip;
 
-/**
- * Removes a product from sale on ShopWired: sale category, sort order restore, and custom field cleanup.
- *
- * Idempotent: skipped via Skip::when if the product is back on sale by execution time.
- * Delegates all business logic to RemoveProductFromSaleUseCase.
- */
 final class UpdateShopwiredRemoveFromSaleJob extends AbstractJob
 {
     public int $tries = 4;
@@ -47,7 +41,7 @@ final class UpdateShopwiredRemoveFromSaleJob extends AbstractJob
             ...parent::middleware(),
             // @phpstan-ignore-next-line shipmonk.checkedExceptionInCallable (Skip invokes immediately; DB exceptions bubble to queue retry)
             Skip::when(fn(): bool => \app(ProductRepositoryInterface::class)->findDetailedProductView($this->productId)->hasAnySale),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
             ServiceRateLimiter::shopwiredApi(),
             ServiceCircuitBreaker::shopwired(),
             new HandleApiExceptions(),
@@ -60,9 +54,9 @@ final class UpdateShopwiredRemoveFromSaleJob extends AbstractJob
     }
 
     /**
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws DatabaseOperationFailedException On DB query failure
-     * @throws DuplicateRecordException On constraint violation
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(RemoveProductFromSaleUseCase $useCase): void
     {

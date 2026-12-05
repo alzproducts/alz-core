@@ -13,10 +13,6 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 use Tests\Unit\Static\Support\WorktreeDbFixture;
 
-/**
- * The pair targets and the Supabase targets of a paired worktree: real `make` in a fixture alz-core worktree and a fixture
- * alz-admin worktree, with stub `pnpm` answering the paired status and stub `docker` the project labels.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class MakefilePairTargetsTest extends TestCase

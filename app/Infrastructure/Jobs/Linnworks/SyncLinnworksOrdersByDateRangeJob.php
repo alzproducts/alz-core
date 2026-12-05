@@ -13,13 +13,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Backfill Linnworks orders for a specific date range via SQL API.
- *
- * Queries order IDs by received date (not processed date) from the
- * Dashboards SQL API, then fetches full orders via v2 REST.
- * Typical runtime: ~1 minute per 700 orders.
- */
 final class SyncLinnworksOrdersByDateRangeJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
@@ -28,9 +21,6 @@ final class SyncLinnworksOrdersByDateRangeJob extends AbstractJob implements Sho
     /** @var array<int> */
     public array $backoff = [60, 300];
 
-    /**
-     * 1 hour — covers up to ~42k orders at observed throughput.
-     */
     public int $timeout = 3600;
 
     public int $uniqueFor = 3900;

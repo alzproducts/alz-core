@@ -37,7 +37,7 @@ final class DocumentFieldTextResolverTest extends TestCase
     #[DataProvider('invalidChars')]
     public function it_removes_only_the_first_colon_and_semicolon(string $value, string $expected): void
     {
-        self::assertSame($expected, DocumentFieldTextResolver::removeInvalidChars($value));
+        self::assertSame($expected, DocumentFieldTextResolver::removeFirstColonAndFirstSemicolon($value));
     }
 
     /**

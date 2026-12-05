@@ -14,9 +14,6 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * `helpscout_conversation_id` stays null until the conversation has been
- * opened, which is what makes mid-pipeline retries observable.
- *
  * @property string $id
  * @property string $call_sid
  * @property string $tracking_number_dialled
@@ -62,7 +59,7 @@ final class CallTrackingCallModel extends Model
             helpscoutConversationId: $this->helpscout_conversation_id !== null
                 ? IntId::from($this->helpscout_conversation_id)
                 : null,
-            id: Uuid::fromTrusted($this->id),
+            id: new Uuid($this->id),
             createdAt: $this->created_at->toDateTimeImmutable(),
         );
     }

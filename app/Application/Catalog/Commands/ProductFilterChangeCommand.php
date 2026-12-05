@@ -19,7 +19,7 @@ final readonly class ProductFilterChangeCommand
         public array $desiredFilterValues,
     ) {}
 
-    /** @return list<ShopwiredFilterValueInterface&BackedEnum>|null Filter values to set, or null to remove the filter */
+    /** @return list<ShopwiredFilterValueInterface&BackedEnum>|null */
     public function filterValuesForDispatch(): ?array
     {
         return $this->desiredFilterValues === [] ? null : $this->desiredFilterValues;

@@ -6,17 +6,10 @@ namespace App\Application\Catalog\Queries;
 
 use App\Domain\Catalog\Category\Enums\CategoryInclude;
 
-/**
- * Query parameters for paginated category list.
- *
- * Encapsulates includes and filter options for GET /api/categories.
- */
 final readonly class CategoryListQueryParams
 {
     /**
-     * @param list<CategoryInclude> $includes Requested embeds
-     * @param bool $includeInactive When true, includes inactive categories
-     * @param bool|null $isMainCategory When true returns only main categories; false returns only non-main; null returns all
+     * @param list<CategoryInclude> $includes
      */
     public function __construct(
         public array $includes = [],

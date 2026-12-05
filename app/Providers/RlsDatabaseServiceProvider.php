@@ -4,67 +4,65 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Presentation\Http\Middleware\SetRlsContextMiddleware;
+use App\Infrastructure\Database\Enums\ConnectionSessionGuard;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
-/**
- * Registers beforeExecuting callbacks for RLS enforcement on PostgreSQL connections.
- *
- * Two connections are configured:
- * - `pgsql_rls`: Guards against missing user context (throws if Context::get('rls_user_id') is null)
- * - `pgsql_admin`: Clears stale RLS claims from previous requests (Octane safety)
- *
- * The middleware (SetRlsContextMiddleware) sets the PostgreSQL session variable once per request.
- * These callbacks act as safety guards, not the primary mechanism.
- *
- * SECURITY: pgsql_rls ALWAYS requires user context - no exceptions.
- * - HTTP requests: SetRlsContextMiddleware sets context automatically
- * - Queue jobs: Must explicitly set Context::add('rls_user_id', $userId) before queries
- * - Migrations/seeders: Use 'pgsql' connection (configured in database.php)
- * - Admin operations: Use 'pgsql_admin' connection explicitly
- *
- * @see SetRlsContextMiddleware
- */
 final class RlsDatabaseServiceProvider extends ServiceProvider
 {
+    private const string CLEAR_JWT_CLAIMS_SQL = "SELECT set_config('request.jwt.claims', '{}', false)";
+
     public function boot(): void
     {
-        $this->registerRlsGuard();
-        $this->registerAdminSafetyReset();
+        foreach (self::guardedConnections() as $name => $guard) {
+            DB::connection($name)->beforeExecuting(match ($guard) {
+                ConnectionSessionGuard::RequireRlsUser => self::requireRlsUser(...),
+                ConnectionSessionGuard::ResetJwtClaims => self::resetJwtClaims(...),
+            });
+        }
     }
 
-    private function registerRlsGuard(): void
+    /**
+     * @return array<string, ConnectionSessionGuard>
+     */
+    private static function guardedConnections(): array
     {
-        DB::connection('pgsql_rls')->beforeExecuting(static function (
-            string $query,
-            array $bindings,
-            Connection $connection,
-        ): void {
-            $userId = Context::get('rls_user_id');
+        $guards = [];
 
-            if ($userId === null) {
-                throw new RuntimeException(
-                    'RLS user context not set. Either:'
-                    . ' (1) Set Context::add(\'rls_user_id\', $userId) before queries, or'
-                    . ' (2) Use DB::connection(\'pgsql\') for migrations/seeders, or'
-                    . ' (3) Use DB::connection(\'pgsql_admin\') for admin operations.',
-                );
+        foreach (\config()->array('database.connections') as $name => $connection) {
+            $guard = \is_array($connection) ? ($connection[ConnectionSessionGuard::CONFIG_KEY] ?? null) : null;
+
+            if ($guard instanceof ConnectionSessionGuard) {
+                $guards[(string) $name] = $guard;
             }
-        });
+        }
+
+        return $guards;
     }
 
-    private function registerAdminSafetyReset(): void
+    /**
+     * @param array<mixed> $bindings
+     */
+    private static function requireRlsUser(string $query, array $bindings, Connection $connection): void
     {
-        DB::connection('pgsql_admin')->beforeExecuting(static function (
-            string $query,
-            array $bindings,
-            Connection $connection,
-        ): void {
-            $connection->getPdo()->exec("SELECT set_config('request.jwt.claims', '{}', false)");
-        });
+        if (Context::get('rls_user_id') === null) {
+            throw new RuntimeException(
+                'RLS user context not set. Either:'
+                . ' (1) Set Context::add(\'rls_user_id\', $userId) before queries, or'
+                . ' (2) Use DB::connection(\'pgsql\') for migrations/seeders, or'
+                . ' (3) Use DB::connection(\'pgsql_admin\') for admin operations.',
+            );
+        }
+    }
+
+    /**
+     * @param array<mixed> $bindings
+     */
+    private static function resetJwtClaims(string $query, array $bindings, Connection $connection): void
+    {
+        $connection->getPdo()->exec(self::CLEAR_JWT_CLAIMS_SQL);
     }
 }

@@ -21,13 +21,6 @@ use Illuminate\Support\Collection;
 use Override;
 use Throwable;
 
-/**
- * A copy waiting for a slot waits a random time, so a run's copies do not come back together. A re-attempt waits
- * long enough for QuickBooks to recover from what stopped the last one.
- *
- * Each queued job counts as open on its run before it is pushed, so a job that ends at once cannot see the run
- * finish early, and a push that fails takes its count back.
- */
 final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInterface
 {
     public const int MIN_DELAY_SECONDS = 20;
@@ -57,7 +50,7 @@ final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInt
     #[Override]
     public function dispatchRange(OrderRangeRunDTO $run): void
     {
-        $this->counted($run->runId, static function () use ($run): void {
+        $this->countOpenThenPush($run->runId, static function () use ($run): void {
             SyncQuickBooksOrderRangeJob::dispatch($run);
         });
     }
@@ -70,7 +63,7 @@ final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInt
     #[Override]
     public function dispatchChunk(OrderChunkRunDTO $run): void
     {
-        $this->counted($run->chunk->runId, static function () use ($run): void {
+        $this->countOpenThenPush($run->chunk->runId, static function () use ($run): void {
             if ($run->attempt > 1) {
                 SyncQuickBooksOrderChunkJob::dispatch($run)->delay(self::REATTEMPT_DELAY_SECONDS);
 
@@ -82,8 +75,6 @@ final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInt
     }
 
     /**
-     * Queues the same attempt again for when a slot may be free.
-     *
      * intentional: no open-job count, as the waiting copy replaces the job that queues it and that job never ends.
      *
      * @throws InvalidConfigurationException when the queue ignores delays, so the wait would loop in this process
@@ -104,7 +95,7 @@ final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInt
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function counted(?string $runId, Closure $push): void
+    private function countOpenThenPush(?string $runId, Closure $push): void
     {
         $this->runs->addOpenJob($runId);
 

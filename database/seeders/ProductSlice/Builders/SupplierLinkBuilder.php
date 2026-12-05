@@ -9,10 +9,6 @@ use Database\Factories\ProductSlice\SupplierRowFactory;
 use Database\Seeders\ProductSlice\SeedProfile;
 use UnexpectedValueException;
 
-/**
- * Links SKU-matched stock items first, gives each linked stock item distinct suppliers, and marks at most one
- * default link per stock item (a second default would duplicate its products-view row).
- */
 final readonly class SupplierLinkBuilder
 {
     public function __construct(
@@ -72,8 +68,6 @@ final readonly class SupplierLinkBuilder
     }
 
     /**
-     * Single-link orphan stock items whose only link is not the default.
-     *
      * @param list<int> $linksPerItem
      *
      * @return array<int, true>

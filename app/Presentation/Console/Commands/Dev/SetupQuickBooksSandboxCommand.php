@@ -7,16 +7,12 @@ namespace App\Presentation\Console\Commands\Dev;
 use App\Application\QuickBooks\OrderSync\Enums\MappingEntity;
 use App\Application\QuickBooks\OrderSync\Enums\MappingKey;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
-use App\Domain\Exceptions\DomainException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use Illuminate\Console\Command;
 
-/**
- * Sets up the connected QBO sandbox company for the order sync and proves the UK VAT and shipping behaviours it relies
- * on. A re-run creates nothing. Every API step runs before any instruction prints, and a pending one skips the proofs.
- */
 final class SetupQuickBooksSandboxCommand extends Command
 {
     protected $signature = 'dev:setup-quickbooks-sandbox
@@ -26,20 +22,19 @@ final class SetupQuickBooksSandboxCommand extends Command
 
     public function handle(): int
     {
-        // intentional: before any service is resolved, since a token read can refresh through Intuit and write.
         if (!\app()->environment('local', 'testing')) {
             return $this->fails('This command only runs in a local or testing environment', 'APP_ENV');
         }
 
         try {
             return $this->option('dry-run') === true ? $this->report() : $this->setUp();
-        } catch (DomainException $e) {
+        } catch (AbstractDomainException $e) {
             return $this->stopped($e);
         }
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function setUp(): int
     {
@@ -54,7 +49,7 @@ final class SetupQuickBooksSandboxCommand extends Command
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function report(): int
     {
@@ -79,13 +74,13 @@ final class SetupQuickBooksSandboxCommand extends Command
     /**
      * @return list<string>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function preferenceInstructions(QuickBooksSandboxCompanyFactory $company): array
     {
         $off = $company->preferencesOff();
         if ($off !== []) {
-            $refused = $company->turnOnPreferences();
+            $refused = $company->turnOnPreferencesOrGetRefusal();
             if ($refused !== null) {
                 $this->warn("QuickBooks refused the Preferences update: {$refused}");
             }
@@ -106,7 +101,7 @@ final class SetupQuickBooksSandboxCommand extends Command
     /**
      * @return list<string>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function itemInstructions(QuickBooksSandboxCompanyFactory $company): array
     {
@@ -155,7 +150,7 @@ final class SetupQuickBooksSandboxCommand extends Command
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function prove(): int
     {
@@ -170,7 +165,7 @@ final class SetupQuickBooksSandboxCommand extends Command
             : $this->fails("{$failed} proof(s) failed", 'the proof documents in QuickBooks');
     }
 
-    private function stopped(DomainException $e): int
+    private function stopped(AbstractDomainException $e): int
     {
         if ($e instanceof AuthenticationExpiredException) {
             $this->forgetToken();
@@ -191,7 +186,7 @@ final class SetupQuickBooksSandboxCommand extends Command
     {
         try {
             \app(QuickBooksTokenService::class)->forgetAccessToken();
-        } catch (DomainException $e) {
+        } catch (AbstractDomainException $e) {
             $this->warn('The cached access token was not forgotten: ' . \class_basename($e));
         }
     }

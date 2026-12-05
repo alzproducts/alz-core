@@ -19,12 +19,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Catch blocks must not return empty values to hide failures.
- *
- * Returning [], null, '', or collect() in a catch block silently swallows
- * exceptions, making production debugging impossible. Exceptions should
- * be rethrown or translated to Domain exceptions.
- *
  * @implements Rule<TryCatch>
  */
 final class NoCatchReturnEmptyRule implements Rule
@@ -73,7 +67,7 @@ final class NoCatchReturnEmptyRule implements Rule
     private static function isEmptyReturn(?Expr $expr): bool
     {
         if ($expr === null) {
-            return false; // bare `return;` in void methods is fine
+            return false;
         }
 
         if ($expr instanceof Array_) {

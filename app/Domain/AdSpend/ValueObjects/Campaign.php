@@ -8,13 +8,6 @@ use Webmozart\Assert\Assert;
 
 final readonly class Campaign
 {
-    /**
-     * Ad campaign metadata.
-     *
-     * @param int    $id     Campaign ID
-     * @param string $name   Human-readable campaign name
-     * @param string $status Campaign status (ENABLED, PAUSED, REMOVED, UNKNOWN, UNSPECIFIED)
-     */
     public function __construct(
         public int $id,
         public string $name,

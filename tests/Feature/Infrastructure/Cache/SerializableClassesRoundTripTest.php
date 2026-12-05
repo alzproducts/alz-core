@@ -19,8 +19,6 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 beforeEach(function (): void {
-    // The `array` store in config/cache.php sets 'serialize' => false, so unserialize() never
-    // runs against it and every round-trip below would pass even with an empty allow-list.
     config(['cache.stores.serializing_array' => ['driver' => 'array', 'serialize' => true]]);
 
     $this->store = Cache::store('serializing_array');

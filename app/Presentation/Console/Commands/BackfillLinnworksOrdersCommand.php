@@ -18,17 +18,6 @@ use DateTimeImmutable;
 use Illuminate\Console\Command;
 use ValueError;
 
-/**
- * Backfill Linnworks orders for a specific date range.
- *
- * Safe for everyday use — requires explicit --from and --to flags.
- * Uses the Dashboards SQL API to retrieve order IDs (bypassing the
- * ~30-day fromDate limit), then fetches full orders via v2 REST.
- *
- * Examples:
- *   php artisan linnworks:backfill-orders --from=2025-01-01 --to=2025-02-01
- *   php artisan linnworks:backfill-orders --from=2026-03-01 --to=2026-03-29 --dry-run
- */
 final class BackfillLinnworksOrdersCommand extends Command
 {
     protected $signature = 'linnworks:backfill-orders
@@ -45,7 +34,7 @@ final class BackfillLinnworksOrdersCommand extends Command
      * @throws AuthenticationExpiredException
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
-     * @throws ValueError When date string contains NULL-bytes
+     * @throws ValueError
      */
     public function handle(
         BackfillLinnworksOrdersUseCase $useCase,
@@ -68,11 +57,9 @@ final class BackfillLinnworksOrdersCommand extends Command
     }
 
     /**
-     * Parse and validate --from and --to options.
-     *
      * @return array{DateTimeImmutable, DateTimeImmutable}|null
      *
-     * @throws ValueError When date string contains NULL-bytes
+     * @throws ValueError
      */
     private function parseDateRange(): ?array
     {
@@ -86,8 +73,6 @@ final class BackfillLinnworksOrdersCommand extends Command
     }
 
     /**
-     * Extract --from and --to as validated non-empty strings.
-     *
      * @return array{string, string}|null
      */
     private function extractDateStrings(): ?array
@@ -105,11 +90,9 @@ final class BackfillLinnworksOrdersCommand extends Command
     }
 
     /**
-     * Parse date strings and validate ordering.
-     *
      * @return array{DateTimeImmutable, DateTimeImmutable}|null
      *
-     * @throws ValueError When date string contains NULL-bytes
+     * @throws ValueError
      */
     private function createValidatedDates(string $fromStr, string $toStr): ?array
     {
@@ -158,8 +141,6 @@ final class BackfillLinnworksOrdersCommand extends Command
     }
 
     /**
-     * Handle dry-run check, then execute backfill.
-     *
      * @param list<Guid> $orderIds
      *
      * @throws InvalidApiResponseException
@@ -182,8 +163,6 @@ final class BackfillLinnworksOrdersCommand extends Command
     }
 
     /**
-     * Query Linnworks for order IDs in the given date range.
-     *
      * @return list<Guid>
      *
      * @throws InvalidApiResponseException
@@ -203,8 +182,6 @@ final class BackfillLinnworksOrdersCommand extends Command
     }
 
     /**
-     * Execute the backfill and output results.
-     *
      * @param list<Guid> $orderIds
      *
      * @throws InvalidApiResponseException
@@ -229,9 +206,6 @@ final class BackfillLinnworksOrdersCommand extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * Dispatch the backfill to the queue for background processing.
-     */
     private function dispatchToQueue(
         LinnworksBackfillDispatcherInterface $dispatcher,
         DateTimeImmutable $from,

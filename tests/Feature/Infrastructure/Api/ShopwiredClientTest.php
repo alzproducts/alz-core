@@ -24,18 +24,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * ShopwiredClient Feature Tests.
- *
- * Tests the Shopwired API client implementation covering:
- * - Success paths (connectivity verification)
- * - HTTP Basic Auth configuration
- * - API errors (HTTP 4xx/5xx, network failures)
- * - Rate limiting with Retry-After header
- * - Retry behavior (disabled for verifyConnectivity)
- *
- * Note: Constructor validation tests are in ShopwiredConfigTest.
- */
 #[CoversClass(ShopwiredClient::class)]
 #[CoversClass(ShopwiredHttpTransport::class)]
 final class ShopwiredClientTest extends TestCase
@@ -53,17 +41,11 @@ final class ShopwiredClientTest extends TestCase
         $this->client = $this->createClient();
     }
 
-    /**
-     * Create a ShopwiredClient with default test configuration.
-     */
     private function createClient(int $timeout = 30): ShopwiredClient
     {
         return new ShopwiredClient($this->createTransport($timeout));
     }
 
-    /**
-     * Create a ShopwiredHttpTransport with default test configuration.
-     */
     private function createTransport(int $timeout = 30): ShopwiredHttpTransport
     {
         $config = new ShopwiredConfig(
@@ -75,12 +57,6 @@ final class ShopwiredClientTest extends TestCase
         return new ShopwiredHttpTransport($config, new ShopwiredErrorHandler(\app(TransientLogThrottle::class)));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Verify Connectivity Success Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_verifies_connectivity_successfully(): void
     {
@@ -88,11 +64,9 @@ final class ShopwiredClientTest extends TestCase
             '*' => Http::response(['business_name' => 'Test Store'], 200),
         ]);
 
-        // Should not throw any exception
         $this->client->verifyConnectivity();
 
         Http::assertSent(function (Request $request) {
-            // Verify it uses the /business endpoint
             $this->assertStringContainsString('/business', $request->url());
 
             return true;
@@ -109,12 +83,10 @@ final class ShopwiredClientTest extends TestCase
         $this->client->verifyConnectivity();
 
         Http::assertSent(function (Request $request) {
-            // Verify Basic Auth header is present
             $authHeader = $request->header('Authorization');
             $this->assertNotEmpty($authHeader);
             $this->assertIsArray($authHeader);
 
-            // Verify it's Basic auth with correct credentials
             $expectedAuth = 'Basic ' . \base64_encode(self::TEST_API_KEY . ':' . self::TEST_API_SECRET);
             $this->assertSame($expectedAuth, $authHeader[0]);
 
@@ -153,12 +125,6 @@ final class ShopwiredClientTest extends TestCase
             return true;
         });
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | API Error Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_exception_on_http_400_bad_request(): void
@@ -223,12 +189,6 @@ final class ShopwiredClientTest extends TestCase
         $this->client->verifyConnectivity();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Network Error Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_exception_on_connection_failure(): void
     {
@@ -252,7 +212,6 @@ final class ShopwiredClientTest extends TestCase
     #[Test]
     public function it_handles_unexpected_exceptions(): void
     {
-        // Test the catch-all handler for unexpected exceptions (Guzzle internals, etc.)
         Http::fake(static fn() => throw new LogicException('Unexpected internal error'));
 
         try {
@@ -263,12 +222,6 @@ final class ShopwiredClientTest extends TestCase
             $this->assertInstanceOf(LogicException::class, $e->getPrevious());
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Rate Limit (429) Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_external_service_unavailable_on_rate_limit(): void
@@ -316,17 +269,9 @@ final class ShopwiredClientTest extends TestCase
         $this->fail('Expected ExternalServiceUnavailableException to be thrown');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Retry Behavior Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_does_not_retry_on_verify_connectivity(): void
     {
-        // verifyConnectivity uses retry: false for fail-fast behavior
-        // Track request count to verify no retry occurs
         $requestCount = 0;
         Http::fake(static function () use (&$requestCount) {
             $requestCount++;
@@ -341,16 +286,9 @@ final class ShopwiredClientTest extends TestCase
             $this->client->verifyConnectivity();
             $this->fail('Expected ExternalServiceUnavailableException to be thrown');
         } catch (ExternalServiceUnavailableException) {
-            // Assert exactly 1 request was made (no retry occurred)
             $this->assertSame(1, $requestCount);
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | HTTP Client Configuration Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_includes_service_name_in_auth_exception(): void
@@ -400,12 +338,6 @@ final class ShopwiredClientTest extends TestCase
         $this->fail('Expected InvalidApiRequestException to be thrown');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | URL Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('urlCombinations')]
     public function it_builds_url_correctly_with_various_slash_combinations(
@@ -446,12 +378,6 @@ final class ShopwiredClientTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | HTTP 422 Handling Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_invalid_request_on_http_422(): void
     {
@@ -476,15 +402,8 @@ final class ShopwiredClientTest extends TestCase
         try {
             $this->client->verifyConnectivity();
         } catch (InvalidApiRequestException) {
-            // Expected
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Pool Error Routing Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function pool_routes_422_response_to_invalid_api_request_exception(): void

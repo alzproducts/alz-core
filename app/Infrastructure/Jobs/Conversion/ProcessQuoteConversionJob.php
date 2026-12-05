@@ -19,25 +19,8 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Uploads a quote conversion to the given ad platform asynchronously.
- *
- * `ShouldBeUnique` is keyed on `submissionId:platform` so per-platform jobs for the
- * same submission never dedupe each other, and this never collides with
- * {@see ProcessLeadConversionJob} for the same submission.
- *
- * Exception Strategy mirrors {@see ProcessLeadConversionJob}:
- * - TransientApiFailure: Handled by {@see HandleApiExceptions} middleware (release/rethrow)
- * - PermanentApiFailure: Handled by {@see HandleApiExceptions} middleware (fail immediately)
- * - Data exceptions, unsupported conversion type, misrouted action: Caught in handle() → fail immediately
- * - Unexpected Throwable: Retried by Laravel; the action row stays `processing` until the lease sweep
- */
 final class ProcessQuoteConversionJob extends AbstractJob implements ShouldBeUnique
 {
-    /**
-     * Maximum attempts before permanent failure.
-     * 5 attempts = initial + 4 retries (using all 4 backoff delays).
-     */
     public int $tries = 5;
 
     public int $maxExceptions = 5;
@@ -45,15 +28,10 @@ final class ProcessQuoteConversionJob extends AbstractJob implements ShouldBeUni
     public int $timeout = 75;
 
     /**
-     * Seconds to wait before retrying.
-     *
-     * 1min, 5min, 1hr, 12hr: progressive delays for transient failures.
-     *
      * @var array<int>
      */
     public array $backoff = [60, 300, 3600, 43200];
 
-    /** Unique lock duration in seconds. */
     public int $uniqueFor = 300;
 
     public function __construct(

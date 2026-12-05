@@ -1,13 +1,6 @@
-# ==============================================================================
-# Offline self-contained dev image (tests + linters, no network at runtime)
-# ==============================================================================
 # Build: docker build -f Dockerfile.dev $(sed 's/^/--build-arg /' database/baseline/versions.env) -t alz-core-dev .
 # Run:   docker run --rm --network none alz-core-dev make test TEST_ARGS=--exclude-group=repo-static
-# Bakes vendor (with dev deps), .env and the Supabase baseline, migrated on database `postgres` as role `postgres`.
-# Each start re-runs Realtime's tenant set-up (about 4 s), so realtime.messages has a partition for that day.
-# Not included: Redis, Swoole/Octane, integration tests.
 # Uses Dockerfile.dev.dockerignore (BuildKit), not the production .dockerignore.
-# ==============================================================================
 
 ARG SUPABASE_POSTGRES_VERSION
 ARG SUPABASE_AUTH_VERSION
@@ -22,7 +15,6 @@ FROM supabase/postgres:${SUPABASE_POSTGRES_VERSION}
 # intentional: stays root — throwaway sandbox, avoids storage/lint-cache permission friction
 USER root
 
-# CI's extension list (.github/workflows/ci.yml) plus what the php:*-cli images build in.
 RUN apk update && apk add --no-cache \
       make git \
       php84 php84-phar php84-openssl php84-tokenizer php84-ctype php84-fileinfo php84-session php84-sodium \
@@ -64,12 +56,11 @@ RUN composer install \
 
 COPY . .
 
-# .env precedes package discovery: without it APP_ENV defaults to production and
-# AppServiceProvider's production config guard aborts the boot.
 RUN cp .env.example .env \
     && set_env() { \
          if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi; \
        } \
+    && set_env APP_ENV local \
     && set_env DB_HOST 127.0.0.1 \
     && set_env DB_PORT 5432 \
     && set_env DB_DATABASE postgres \
@@ -125,6 +116,8 @@ env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/t
   || { cat /tmp/realtime-migrate.log >&2; exit 1; }
 exec "$@"
 EOF
+
+ENV ALZ_CONTAINER=1
 
 ENTRYPOINT ["/usr/local/bin/dev-entrypoint"]
 CMD ["bash"]

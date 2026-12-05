@@ -24,11 +24,6 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * ClickUp task endpoints for the authenticated user.
- *
- * GET  /api/clickup/tasks              — list tasks (cached 120s, ?refresh=1 to invalidate)
- * POST /api/clickup/tasks/{taskId}/complete — mark a task as complete
- *
  * @throws MissingApiKeyException
  * @throws AuthenticationExpiredException
  * @throws InvalidApiRequestException

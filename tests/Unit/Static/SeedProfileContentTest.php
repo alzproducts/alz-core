@@ -14,9 +14,6 @@ use Tests\Unit\Static\Support\ProfileJsonCheck;
 use Tests\Unit\Static\Support\ProfileSqlCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * The committed seed profile and its export SQL hold only counts and structural distributions (AC11).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class SeedProfileContentTest extends TestCase

@@ -12,10 +12,6 @@ use Database\Seeders\OrderSlice\OrderSliceSeeder;
 use Database\Seeders\ProductSlice\ProductSliceSeeder;
 use Illuminate\Database\Seeder;
 
-/**
- * `dev:seed-fake`'s entry point: the products slice, then the orders slice, in one transaction, so a refusal by
- * either leaves both slices as they were.
- */
 final class FakeDataSeeder extends Seeder
 {
     public function __construct(

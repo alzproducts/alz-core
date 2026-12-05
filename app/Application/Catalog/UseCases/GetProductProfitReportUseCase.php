@@ -27,8 +27,8 @@ final readonly class GetProductProfitReportUseCase
     public function execute(ProductProfitReportQueryParams $params): ProductProfitReportResult
     {
         $this->logger->info('Building product profit report', [
-            'from' => $params->placedOn->from->format('Y-m-d'),
-            'to' => $params->placedOn->to->format('Y-m-d'),
+            'from' => $params->placedOnLondonDaysInclusive->from->format('Y-m-d'),
+            'to' => $params->placedOnLondonDaysInclusive->to->format('Y-m-d'),
             'payment_type' => $params->paymentType->value,
             'sku_count' => \count($params->skus),
             'page' => $params->pagination->page,

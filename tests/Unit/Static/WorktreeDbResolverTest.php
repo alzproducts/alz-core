@@ -13,9 +13,6 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 use Tests\Unit\Static\Support\WorktreeDbFixture;
 
-/**
- * bin/worktree-db's steps, in a fixture main checkout and linked worktree whose .env names the main database (54322).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class WorktreeDbResolverTest extends TestCase
@@ -101,15 +98,33 @@ final class WorktreeDbResolverTest extends TestCase
         $this->assertSame([], $this->fixture->calls('docker-calls'), 'a pass-through never asks the stack');
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function containerImages(): iterable
+    {
+        yield 'offline dev image' => ['Dockerfile.dev'];
+        yield 'local stack image' => ['Dockerfile.local'];
+    }
+
+    #[Test]
+    #[DataProvider('containerImages')]
+    public function every_image_that_runs_make_marks_itself_a_container(string $dockerfile): void
+    {
+        $contents = \file_get_contents(\dirname(__DIR__, 3) . '/' . $dockerfile);
+
+        $this->assertIsString($contents);
+        $this->assertMatchesRegularExpression('/^ENV ALZ_CONTAINER=1$/m', $contents);
+    }
+
     #[Test]
     public function a_container_run_passes_through_unchanged_without_git(): void
     {
         $dir = "{$this->fixture->root}/no-git";
         \mkdir("{$dir}/bin", 0o700, true);
         \symlink((string) \readlink("{$this->fixture->main}/bin/worktree-db"), "{$dir}/bin/worktree-db");
-        \file_put_contents("{$this->fixture->root}/dockerenv", '');
 
-        $run = $this->fixture->run($dir, ['WORKTREE_DB_DOCKERENV' => "{$this->fixture->root}/dockerenv"], 'bin/worktree-db', 'php', 'vendor/bin/pest');
+        $run = $this->fixture->run($dir, ['ALZ_CONTAINER' => '1'], 'bin/worktree-db', 'php', 'vendor/bin/pest');
 
         $this->assertSame(0, $run->getExitCode(), $run->getErrorOutput());
         $this->assertSame(['vendor/bin/pest | host= port= user= password= url='], $this->fixture->calls('php-calls'));
@@ -203,9 +218,8 @@ final class WorktreeDbResolverTest extends TestCase
     public function a_destructive_container_run_in_a_worktree_still_refuses_the_env_database(): void
     {
         $this->fixture->dbUp();
-        \file_put_contents("{$this->fixture->root}/dockerenv", '');
 
-        $run = $this->resolve($this->fixture->worktree, ['WORKTREE_DB_DOCKERENV' => "{$this->fixture->root}/dockerenv"], '--destructive', 'php', 'artisan', 'dev:seed-fake');
+        $run = $this->resolve($this->fixture->worktree, ['ALZ_CONTAINER' => '1'], '--destructive', 'php', 'artisan', 'dev:seed-fake');
 
         $this->assertSame(75, $run->getExitCode());
         $this->assertStringContainsString("its database port '54322' is not this worktree's Postgres", $run->getErrorOutput());

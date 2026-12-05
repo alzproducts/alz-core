@@ -13,12 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Popularity::class)]
 final class PopularityTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Invariants
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function accepts_rank_one_as_lower_bound(): void
     {
@@ -76,12 +70,6 @@ final class PopularityTest extends TestCase
         self::assertSame(100, $popularity->max);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromRank — nullable factory
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_rank_returns_null_when_rank_is_null(): void
     {
@@ -109,12 +97,6 @@ final class PopularityTest extends TestCase
         self::assertSame(3, $popularity->rank);
         self::assertSame(12, $popularity->max);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | level — discrete fill level for visual bars
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function level_top_rank_fills_all_segments(): void
@@ -163,12 +145,6 @@ final class PopularityTest extends TestCase
 
         (new Popularity(rank: 1, max: 12))->level(0);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray — wire-shape serialization
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_array_includes_rank_max_and_level(): void

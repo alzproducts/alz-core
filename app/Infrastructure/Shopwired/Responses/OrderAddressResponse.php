@@ -10,12 +10,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Order Address (billing/shipping).
- *
- * Always embedded in Standard/Detail modes.
- * Core address fields are non-nullable; optional contact fields are nullable.
- *
- * Note: Address has BOTH `state` and `province` as separate fields.
  * Numeric suffixes require explicit MapInputName (SnakeCaseMapper doesn't handle them).
  *
  * @see https://shopwired.readme.io/reference/listorders

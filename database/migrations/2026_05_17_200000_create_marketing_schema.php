@@ -5,14 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Creates the dedicated 'marketing' PostgreSQL schema with Supabase permissions.
- *
- * The marketing schema stores lead/quote tracking and conversion data.
- *
- * Sets up DEFAULT PRIVILEGES so tables created afterward automatically
- * inherit the correct permissions for Supabase roles.
- */
 return new class extends Migration {
     public function up(): void
     {
@@ -57,7 +49,6 @@ return new class extends Migration {
         try {
             DB::statement($sql);
         } catch (Exception) {
-            // @ignoreException Role/schema may not exist during rollback
         }
     }
 };

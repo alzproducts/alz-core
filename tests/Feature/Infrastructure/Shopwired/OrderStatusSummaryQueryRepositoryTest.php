@@ -34,7 +34,6 @@ final class OrderStatusSummaryQueryRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        // Rows already in the database stay outside the summary; the transaction restores them.
         DB::table('shopwired.orders')
             ->whereIn('status_id', [self::NOT_PAID, self::PAID, self::RECEIVED])
             ->update(['status_id' => null]);
@@ -46,6 +45,19 @@ final class OrderStatusSummaryQueryRepositoryTest extends TestCase
         $this->insertOrder(1, 73876);
 
         SameValue::assert(new OrderStatusSummaryDTO(0, [], 0), $this->summary());
+    }
+
+    #[Test]
+    public function it_keeps_excluded_test_customers_and_returns_bare_numeric_references(): void
+    {
+        \config()->set('shopwired.excluded_customer_emails', ['buyer@example.test']);
+        $this->insertOrder(1, self::PAID);
+        $this->insertOrder(2, self::NOT_PAID);
+
+        SameValue::assert(
+            new OrderStatusSummaryDTO(1, [(string) (self::BASE_ID + 2)], 0),
+            $this->summary(),
+        );
     }
 
     #[Test]

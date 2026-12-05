@@ -16,13 +16,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * Selected product from contact form submission.
- *
- * Optional section - entire product object can be omitted.
- * ProductId is required when the section is present; SKU is optional.
- * Stored as JSONB, so no length limits on string fields.
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class ProductSectionRequestDTO extends Data
 {

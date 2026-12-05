@@ -18,12 +18,6 @@ use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Validate and update custom fields on a category via ShopWired.
- *
- * Validates submitted key-value pairs against the custom field registry,
- * then delegates to the existing fetch-merge-PUT update pattern.
- */
 final readonly class UpdateCategoryCustomFieldsUseCase
 {
     public function __construct(
@@ -33,16 +27,16 @@ final readonly class UpdateCategoryCustomFieldsUseCase
     ) {}
 
     /**
-     * @param array<string, string|int|bool|list<string>|list<int>|null> $rawFields Custom field name => value pairs
+     * @param array<string, string|int|bool|list<string>|list<int>|null> $rawFields
      *
-     * @throws ValidationFailedException When fields fail validation (unknown field or type mismatch)
-     * @throws ResourceNotAvailableException When category not found (404)
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
-     * @throws DatabaseOperationFailedException When custom field registry fails to load
-     * @throws DuplicateRecordException On constraint violation
+     * @throws ValidationFailedException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(IntId $categoryId, array $rawFields): void
     {

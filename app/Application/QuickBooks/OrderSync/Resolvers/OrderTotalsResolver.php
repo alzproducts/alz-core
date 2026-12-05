@@ -10,16 +10,10 @@ use App\Application\QuickBooks\OrderSync\DTOs\ShippingLineDraftDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\SourceOrderTotalsDTO;
 use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 
-/**
- * The two VAT-inclusive totals a dry run compares, each in whole pence.
- */
 final class OrderTotalsResolver
 {
     private const int PENCE = 2;
 
-    /**
-     * VAT is rounded per line, then summed.
-     */
     public static function expectedTotal(DocumentCoreDTO $document): DecimalMoney
     {
         $lines = [...$document->goodsLines, ...($document->shippingLine === null ? [] : [$document->shippingLine])];
@@ -33,9 +27,6 @@ final class OrderTotalsResolver
         )->round(self::PENCE);
     }
 
-    /**
-     * The order's original total, summed exactly and rounded once.
-     */
     public static function shopwiredTotal(SourceOrderTotalsDTO $totals): DecimalMoney
     {
         return DecimalMoney::fromString($totals->subTotalNet)

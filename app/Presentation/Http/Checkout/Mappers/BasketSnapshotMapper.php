@@ -12,14 +12,6 @@ use DateMalformedStringException;
 use DateTimeImmutable;
 use Illuminate\Http\Request;
 
-/**
- * Builds a {@see BasketSnapshotCommand} application command from the HTTP request.
- *
- * Owns all HTTP-extraction concerns: parses the validated DTO, captures IP and
- * user agent server-side (never trusted from client input), and constructs the
- * Money VO. `delivery_date` is DTO-validated as `Y-m-d`, so the date catch
- * defends against validation bypass only.
- */
 final readonly class BasketSnapshotMapper
 {
     /**
@@ -41,13 +33,6 @@ final readonly class BasketSnapshotMapper
     }
 
     /**
-     * Parse the ISO date validated by the DTO.
-     *
-     * The DTO's `#[DateFormat('Y-m-d')]` already rejects malformed input, so a parse
-     * failure here would indicate a validation bypass — translate to a domain exception
-     * that maps to a meaningful HTTP response. Mirrors the date-parsing pattern in
-     * SubmitQuoteConversionUseCase::buildCommand().
-     *
      * @throws MalformedStoredDataException When the date string is not parseable
      */
     private static function parseDeliveryDate(?string $value): ?DateTimeImmutable

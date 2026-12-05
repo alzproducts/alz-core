@@ -11,10 +11,6 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for catalog.product_extra_data table.
- *
- * Generic per-SKU extension data. RRP is the first column; more can be added later.
- *
  * @property string $id Internal UUID
  * @property string $sku SKU identifier
  * @property float|null $rrp Recommended retail price
@@ -34,8 +30,6 @@ final class ProductExtraDataModel extends Model
     protected $keyType = 'string';
 
     /**
-     * Convert a domain command to model attributes for bulk upsert.
-     *
      * @return array{sku: string, rrp: float|null}
      */
     public static function attributesFromDomain(UpdateRetailPriceCommand $command): array

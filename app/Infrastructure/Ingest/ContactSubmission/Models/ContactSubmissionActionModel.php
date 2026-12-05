@@ -19,7 +19,7 @@ use Override;
  * @property string $id
  * @property string $contact_submission_id
  * @property ActionType $action_type
- * @property AdPlatform|null $ad_platform NULL for HelpScout rows
+ * @property AdPlatform|null $ad_platform
  * @property ActionStatus $status
  * @property string|null $external_id
  * @property string|null $error_message

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders\ProductSlice\Builders;
 
-/**
- * Which product (by position) plays which structural role. Sets are `position => true`.
- */
 final readonly class ProductRoles
 {
     /**

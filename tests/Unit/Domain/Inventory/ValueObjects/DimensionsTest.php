@@ -11,20 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Dimensions Value Object Unit Tests.
- *
- * Tests dimension validation, volume calculation, and factory methods.
- */
 #[CoversClass(Dimensions::class)]
 final class DimensionsTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_dimensions_with_all_values(): void
     {
@@ -44,12 +33,6 @@ final class DimensionsTest extends TestCase
         $this->assertSame(0.0, $dimensions->width);
         $this->assertSame(0.0, $dimensions->depth);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_for_negative_height(): void
@@ -78,12 +61,6 @@ final class DimensionsTest extends TestCase
         new Dimensions(10.0, 5.0, -1.0);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Factory Method Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function zero_creates_zero_dimensions(): void
     {
@@ -93,12 +70,6 @@ final class DimensionsTest extends TestCase
         $this->assertSame(0.0, $dimensions->width);
         $this->assertSame(0.0, $dimensions->depth);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | isEmpty Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function isEmpty_returns_true_when_all_dimensions_are_zero(): void
@@ -129,18 +100,12 @@ final class DimensionsTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Volume Calculation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function volume_calculates_cubic_volume(): void
     {
         $dimensions = new Dimensions(10.0, 5.0, 2.0);
 
-        $this->assertSame(100.0, $dimensions->volume()); // 10 * 5 * 2
+        $this->assertSame(100.0, $dimensions->volume());
     }
 
     #[Test]
@@ -157,7 +122,7 @@ final class DimensionsTest extends TestCase
     {
         $dimensions = new Dimensions(2.5, 4.0, 3.0);
 
-        $this->assertSame(30.0, $dimensions->volume()); // 2.5 * 4 * 3
+        $this->assertSame(30.0, $dimensions->volume());
     }
 
     #[Test]
@@ -165,7 +130,6 @@ final class DimensionsTest extends TestCase
     {
         $dimensions = new Dimensions(0.1, 0.1, 0.1);
 
-        // 0.1 * 0.1 * 0.1 = 0.001 (but floating point may vary)
         $this->assertEqualsWithDelta(0.001, $dimensions->volume(), 0.0001);
     }
 }

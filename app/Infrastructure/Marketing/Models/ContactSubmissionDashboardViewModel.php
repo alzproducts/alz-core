@@ -81,7 +81,7 @@ final class ContactSubmissionDashboardViewModel extends Model
     public function toDomain(): ContactSubmissionListItemDTO
     {
         return new ContactSubmissionListItemDTO(
-            id: Guid::fromTrusted($this->id),
+            id: new Guid($this->id),
             source: $this->source,
             name: $this->name,
             email: $this->email,

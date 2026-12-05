@@ -13,17 +13,10 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Reconciles a single product's sale state against DB reality.
- *
- * Dispatched with a 5-minute delay after price updates to allow
- * ShopWired webhooks to sync fresh state before checking.
- * ShouldBeUnique per product ID to avoid redundant reconciliations.
- */
 final class ReconcileProductSaleStateJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
@@ -51,7 +44,7 @@ final class ReconcileProductSaleStateJob extends AbstractJob implements ShouldBe
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
         ];
     }
 
@@ -61,11 +54,11 @@ final class ReconcileProductSaleStateJob extends AbstractJob implements ShouldBe
     }
 
     /**
-     * @throws RecordNotFoundException When product not found in DB
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database unavailable
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function handle(ReconcileProductSaleStateUseCase $useCase): void
     {

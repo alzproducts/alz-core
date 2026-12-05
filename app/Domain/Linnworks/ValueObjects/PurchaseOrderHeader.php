@@ -10,32 +10,17 @@ use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\TaxRate;
 use DateTimeImmutable;
 
-/**
- * Linnworks purchase order header value object.
- *
- * Represents the full header data returned by the Get_PurchaseOrder endpoint.
- * Field names match the Linnworks API response (22 fields).
- *
- * @template-pattern Domain Value Object
- */
 final readonly class PurchaseOrderHeader
 {
     public function __construct(
-        // ── Identifiers ──
         public Guid $pkPurchaseId,
         public Guid $fkSupplierId,
         public Guid $fkLocationId,
         public string $externalInvoiceNumber,
-
-        // ── Status ──
         public PurchaseOrderStatus $status,
         public bool $locked,
-
-        // ── Counts ──
         public int $lineCount,
         public int $deliveredLinesCount,
-
-        // ── Financial ──
         public string $currency,
         public string $supplierReferenceNumber,
         public int $unitAmountTaxIncludedType,
@@ -49,8 +34,6 @@ final readonly class PurchaseOrderHeader
         public float $convertedOtherCost,
         public float $convertedOtherTax,
         public float $convertedGrandTotal,
-
-        // ── Dates ──
         public ?DateTimeImmutable $dateOfPurchase = null,
         public ?DateTimeImmutable $dateOfDelivery = null,
         public ?DateTimeImmutable $quotedDeliveryDate = null,

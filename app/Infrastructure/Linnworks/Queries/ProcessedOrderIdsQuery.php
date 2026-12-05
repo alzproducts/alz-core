@@ -12,9 +12,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for ProcessedOrderIdsQuery results.
- *
- * @internal Implementation detail of ProcessedOrderIdsQuery
+ * @internal
  */
 final class ProcessedOrderIdsRow extends Data
 {
@@ -25,17 +23,9 @@ final class ProcessedOrderIdsRow extends Data
 }
 
 /**
- * Query processed order IDs via Linnworks Dashboards SQL API.
- *
- * Returns all processed order GUIDs, optionally filtered by date range.
- * Used for historical backfill where the v2 GetOrders API's ~30-day
- * fromDate limit prevents reaching older orders.
- *
  * Note: "dReceievedDate" is Linnworks' actual column name (typo in their schema).
  *
  * @extends AbstractLinnworksQuery<list<Guid>>
- *
- * @template-pattern Query Object
  */
 final readonly class ProcessedOrderIdsQuery extends AbstractLinnworksQuery
 {
@@ -62,8 +52,6 @@ final readonly class ProcessedOrderIdsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * Map query results to list of order GUIDs.
-     *
      * @return list<Guid>
      */
     public function mapResponse(SqlQueryResponse $response): array

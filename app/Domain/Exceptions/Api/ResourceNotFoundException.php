@@ -4,23 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Api;
 
+use App\Domain\Exceptions\Contracts\NotFoundExceptionInterface;
 use Override;
 use Throwable;
 
-/**
- * Resource not found in external service.
- *
- * Thrown when a requested resource (order, customer, product, etc.) does not exist.
- * This is a permanent error - retrying won't help (unlike ExternalServiceUnavailableException).
- *
- * Use cases:
- * - API returns 404 for a specific resource ID
- * - Search returns no results for a known identifier
- *
- * @see RecordNotFoundException For transient local-DB row-not-found (retryable)
- */
-final class ResourceNotFoundException extends PermanentApiFailure
+final class ResourceNotFoundException extends PermanentApiFailure implements NotFoundExceptionInterface
 {
+    public const string UNKNOWN_RESOURCE_TYPE = 'unknown';
+
     public function __construct(
         string $serviceName,
         public readonly string $resourceType,
@@ -32,6 +23,11 @@ final class ResourceNotFoundException extends PermanentApiFailure
             'Resource not found in external service',
             $previous,
         );
+    }
+
+    public static function atEndpoint(string $serviceName, string $endpoint, ?Throwable $previous = null): self
+    {
+        return new self($serviceName, self::UNKNOWN_RESOURCE_TYPE, $endpoint, $previous);
     }
 
     #[Override]

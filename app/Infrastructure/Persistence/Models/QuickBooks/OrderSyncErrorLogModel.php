@@ -9,8 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Append-only: rows are inserted and never updated.
- *
  * @property int $id
  * @property string $order_sync_id
  * @property string $trigger

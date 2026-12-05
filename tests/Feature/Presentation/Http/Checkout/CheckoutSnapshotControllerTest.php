@@ -12,12 +12,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
-/**
- * Feature tests for POST /api/checkout/snapshot.
- *
- * Verifies the full HTTP boundary — DTO validation, IP/UA capture, persistence,
- * and rate limiting. Shares the database so cleanup is explicit in tearDown.
- */
 #[CoversClass(CheckoutSnapshotController::class)]
 final class CheckoutSnapshotControllerTest extends TestCase
 {
@@ -33,7 +27,6 @@ final class CheckoutSnapshotControllerTest extends TestCase
                 ->delete();
         }
 
-        // Wipe rate-limit keys created by these tests
         BasketSnapshotModel::query()
             ->where('user_agent', 'symfony-test')
             ->delete();

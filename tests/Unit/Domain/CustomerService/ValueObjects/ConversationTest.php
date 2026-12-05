@@ -18,12 +18,6 @@ use Tests\TestCase;
 #[CoversClass(Conversation::class)]
 final class ConversationTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_valid_conversation_with_all_properties(): void
     {
@@ -120,12 +114,6 @@ final class ConversationTest extends TestCase
         $this->assertNull($conversation->mailboxName);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Boundary Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_accepts_conversation_id_of_one(): void
     {
@@ -141,12 +129,6 @@ final class ConversationTest extends TestCase
 
         $this->assertSame(1, $conversation->number);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_rejects_zero_conversation_id(): void
@@ -192,12 +174,6 @@ final class ConversationTest extends TestCase
 
         $this->createMinimalConversation(subject: '');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Method Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function with_mailbox_name_returns_new_instance_with_name(): void
@@ -284,12 +260,6 @@ final class ConversationTest extends TestCase
         $this->assertSame('Original Name', $original->mailboxName);
         $this->assertNull($withNullName->mailboxName);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helper Methods
-    |--------------------------------------------------------------------------
-    */
 
     private function createMinimalConversation(
         int $id = 12345,

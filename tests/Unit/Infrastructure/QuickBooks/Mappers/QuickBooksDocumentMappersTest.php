@@ -6,9 +6,12 @@ namespace Tests\Unit\Infrastructure\QuickBooks\Mappers;
 
 use App\Application\QuickBooks\OrderSync\DTOs\DocumentRunLabelsDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\InvoiceDraftDTO;
+use App\Application\QuickBooks\OrderSync\DTOs\ResolvedDocumentRefsDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\SalesReceiptDraftDTO;
 use App\Application\QuickBooks\OrderSync\Transformers\DocumentDraftTransformer;
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
+use App\Domain\QuickBooks\OrderSync\Enums\FixedRefKey;
+use App\Domain\QuickBooks\OrderSync\Enums\TaxKey;
 use App\Infrastructure\QuickBooks\Mappers\QuickBooksDocumentPayload;
 use App\Infrastructure\QuickBooks\Mappers\QuickBooksInvoiceMapper;
 use App\Infrastructure\QuickBooks\Mappers\QuickBooksSalesReceiptMapper;
@@ -162,12 +165,38 @@ final class QuickBooksDocumentMappersTest extends TestCase
         $this->assertNull(self::v($receipt->DepositToAccountRef));
     }
 
-    #[Test]
-    public function a_ref_missing_past_the_postable_check_is_a_logic_error(): void
+    /**
+     * @return iterable<string, array{InvoiceDraftDTO|SalesReceiptDraftDTO, ResolvedDocumentRefsDTO}>
+     */
+    public static function refsAMapperRequires(): iterable
     {
+        $invoice = DocumentDraftFixture::invoice();
+        $receipt = DocumentDraftFixture::receipt();
+        $standardOnly = [TaxKey::Standard->value => 'tax-std'];
+        $zeroOnly = [TaxKey::Zero->value => 'tax-zero'];
+
+        yield 'invoice item' => [$invoice, DocumentDraftFixture::refs(skus: ['SKU-A'])];
+        yield 'invoice standard tax code' => [$invoice, DocumentDraftFixture::refs(taxCodes: $zeroOnly)];
+        yield 'invoice zero tax code' => [$invoice, DocumentDraftFixture::refs(taxCodes: $standardOnly)];
+        yield 'invoice department' => [$invoice, DocumentDraftFixture::refs(fixedRefs: [FixedRefKey::SalesClass->value => 'class-1'])];
+        yield 'invoice sales class' => [$invoice, DocumentDraftFixture::refs(fixedRefs: [FixedRefKey::Department->value => 'dept-1'])];
+        yield 'invoice terms' => [$invoice, DocumentDraftFixture::refs(['termsId' => null])];
+        yield 'invoice po number field' => [$invoice, DocumentDraftFixture::refs(['poNumberFieldId' => null])];
+        yield 'receipt transaction id field' => [$receipt, DocumentDraftFixture::refs(['transactionIdFieldId' => null])];
+        yield 'receipt payment method' => [$receipt, DocumentDraftFixture::refs(['paymentMethodId' => null])];
+        yield 'receipt deposit account' => [$receipt, DocumentDraftFixture::refs(['depositAccountId' => null])];
+    }
+
+    #[Test]
+    #[DataProvider('refsAMapperRequires')]
+    public function every_ref_a_mapper_requires_is_one_a_postable_document_already_rejects(InvoiceDraftDTO|SalesReceiptDraftDTO $draft, ResolvedDocumentRefsDTO $refs): void
+    {
+        $this->assertNotSame([], $refs->missingFor($draft));
         $this->expectException(LogicException::class);
 
-        QuickBooksInvoiceMapper::toEntity(DocumentDraftFixture::invoice(), DocumentDraftFixture::refs(['termsId' => null]));
+        $draft instanceof InvoiceDraftDTO
+            ? QuickBooksInvoiceMapper::toEntity($draft, $refs)
+            : QuickBooksSalesReceiptMapper::toEntity($draft, $refs);
     }
 
     private static function v(mixed $field): mixed

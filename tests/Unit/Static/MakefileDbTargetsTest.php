@@ -13,34 +13,25 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 use Tests\Unit\Static\Support\WorktreeDbFixture;
 
-/**
- * Every Makefile target that opens the database runs through bin/worktree-db: real `make` in a fixture main checkout and
- * linked worktree, under `env -i` with stub tools, with each .env naming the main database (127.0.0.1:54322).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class MakefileDbTargetsTest extends TestCase
 {
-    /** Targets whose own recipe opens the database through $(DB_RUN), with the number of DB-opening commands each runs. */
     private const array DB_TARGETS = [
         'test' => 1, 'test-changed' => 1, 'test-integration' => 1, 'test-seed-command' => 1, 'test-redis' => 1,
         'test-quickbooks-sandbox' => 1, 'test-app' => 1, 'test-app-coverage' => 1, 'test-coverage-ci' => 1,
         'coverage-html' => 1, 'pest-mutate' => 1, 'mutate-app' => 1, 'migrate' => 1, 'seed-fake' => 1, 'ide-helper' => 3,
     ];
 
-    /** Targets that reach the database only through a recursive make of DB_TARGETS, with each run's command count. */
     private const array RECURSIVE_TARGETS = ['test-ai' => 2, 'test-mutate' => 2, 'test-coverage' => 1];
 
-    /** Targets whose php commands open no database. */
     private const array NO_DB_TARGETS = [
         'lint', 'lint-sequential', 'lint-full', 'git-hooks-check', 'test-quick', 'test-domain', 'test-domain-coverage',
         'mutate-domain', 'test-docker', 'pail',
     ];
 
-    /** Targets that branch on bin/worktree-db --is-worktree instead. */
     private const array BRANCHING_TARGETS = ['install', 'db-reset-full'];
 
-    /** The paired status's DB_URL connection, postgresql://postgres:postgres@127.0.0.1:40022/postgres. */
     private const string PAIRED_CONNECTION = 'host=127.0.0.1 port=40022 user=postgres password=postgres url=';
 
     private WorktreeDbFixture $fixture;

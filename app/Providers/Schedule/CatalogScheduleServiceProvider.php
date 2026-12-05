@@ -20,31 +20,10 @@ use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
-/**
- * Catalog Schedule Definitions
- *
- * Product-level state syncs to ShopWired product filters (three hourly + one 10-minute stock-driven):
- *   - Customer rating filter (from reviews_io.product_ratings)
- *   - VAT relief filter (from shopwired.products.vat_relief)
- *   - Offers → On Sale filter (derived from pricing state + variant inheritance)
- *   - Shipping Offers filter (from shopwired.products.custom_fields->>'free_delivery')
- *   - Shipping Options filter (from shopwired product + variation stock; 10-min cadence, offset +5 min from the upstream stock sync)
- *
- * Popularity-driven consumer syncs (daily, 04:00–05:00 window):
- *   - Product sort orders (04:00, consumes latest snapshot)
- *   - Best Sellers category membership (04:00, top-N from snapshot)
- *   - Best Sellers label (04:15, custom_label_4 list merge)
- *   - Related products custom field (04:30, algorithm SQL + order-sensitive diff)
- *   - Margin-tier label (04:45, custom_label_1 four-tier band)
- *   - Credit-tier label (05:00, custom_label_0 three-tier band, credit-only)
- *
- * Products list fragment cache (hourly):
- *   - Drift check and orphan sweep over catalog.product_list_fragments
- *
- * Snapshot writers live in {@see PopularitySnapshotScheduleServiceProvider}.
- */
 final class CatalogScheduleServiceProvider extends ServiceProvider
 {
+    private const string EVERY_TEN_MINUTES_BETWEEN_FULL_STOCK_SYNCS = '5-59/10 * * * *';
+
     /**
      * @throws RuntimeException
      */
@@ -65,11 +44,6 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Independent hourly sync: maps product ratings to ShopWired filter values.
-     *
-     * Reads from reviews_io.product_ratings (populated by ReviewsIo Stage 1) but runs
-     * independently — catches up on any filter drift each hour.
-     *
      * @throws RuntimeException
      */
     private function registerRatingFilterSchedule(): void
@@ -83,11 +57,6 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Hourly sync: maps `shopwired.products.vat_relief` to the ShopWired
-     * "Eligible for VAT Relief?" product filter (optionNo 2).
-     *
-     * Rows with `vat_relief IS NULL` are skipped — the view excludes them.
-     *
      * @throws RuntimeException
      */
     private function registerVatReliefFilterSchedule(): void
@@ -101,14 +70,6 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Hourly sync: maps ShopWired product pricing (parent + variants) to the
-     * "Offers → On Sale" filter (optionNo 14).
-     *
-     * The SQL view is merge-preserving so sibling Offers filter values (e.g.
-     * "Free Delivery") survive a dispatch. The first run after deploy will
-     * also normalise legacy lowercase `"On sale"` entries to canonical
-     * `"On Sale"`.
-     *
      * @throws RuntimeException
      */
     private function registerOffersFilterSchedule(): void
@@ -122,9 +83,6 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Hourly sync: maps `shopwired.products.custom_fields->>'free_delivery'` to the
-     * ShopWired "Shipping Offers" product filter (optionNo 20).
-     *
      * @throws RuntimeException
      */
     private function registerShippingOffersFilterSchedule(): void
@@ -138,36 +96,19 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * 10-minute sync: maps shopwired product + variation stock availability to the
-     * ShopWired "Shipping Options" product filter (optionNo 25).
-     *
-     * Stock columns (shopwired.products.stock + shopwired.product_variations.stock) are
-     * Linnworks-mirrored copies written by SyncFullStockToShopwiredJob every 10 minutes
-     * aligned to HH:00. This job is offset to HH:05 to read freshly-mirrored data.
-     *
-     * Grace = 10 matches the cadence (mirrors SyncFullStockToShopwiredJob pattern).
-     *
      * @throws RuntimeException
      */
     private function registerShippingOptionsFilterSchedule(): void
     {
         Schedule::job(new SyncShippingOptionsFiltersJob())
             ->name('sync-shipping-options-filters')
-            // HH:05, HH:15, HH:25, ... — offset 5 min after SyncFullStockToShopwiredJob (HH:00)
-            // so we read freshly-mirrored stock rather than racing with the stock writer.
-            ->cron('5-59/10 * * * *')
+            ->cron(self::EVERY_TEN_MINUTES_BETWEEN_FULL_STOCK_SYNCS)
             ->timezone('Europe/London')
             ->onOneServer()
             ->withoutOverlapping(10);
     }
 
     /**
-     * Daily product sort order sync from popularity snapshot.
-     *
-     * Runs at 04:00 Europe/London — one hour after the weekly popularity snapshot
-     * (Sunday 03:00), so every daily run (including Sunday) consumes the freshest
-     * snapshot rather than racing ahead of it.
-     *
      * @throws RuntimeException
      */
     private function registerProductSortOrderSyncSchedule(): void
@@ -181,13 +122,6 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Daily Best Sellers category sync from popularity ranking.
-     *
-     * Runs at 04:00 Europe/London — same window as the sort order sync, one hour
-     * after the weekly snapshot (Sunday 03:00). On the six non-snapshot days the
-     * diff query returns zero rows and the orchestrator exits cleanly, providing
-     * drift protection against manual ShopWired admin edits mid-week.
-     *
      * @throws RuntimeException
      */
     private function registerBestSellersCategorySchedule(): void
@@ -201,11 +135,6 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Daily Best Sellers label sync from popularity ranking to custom_label_4.
-     *
-     * Runs at 04:15 Europe/London — 15 minutes after the Best Sellers category sync (04:00),
-     * giving the category membership jobs a head start before the label sync dispatches.
-     *
      * @throws RuntimeException
      */
     private function registerBestSellerLabelSchedule(): void
@@ -219,12 +148,6 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Daily related products custom field sync.
-     *
-     * Runs at 04:30 Europe/London — 30 minutes after the Best Sellers sync (04:00),
-     * allowing the heavier algorithm SQL (up to 300s timeout) a clean window.
-     * Only products whose related list has changed are dispatched.
-     *
      * @throws RuntimeException
      */
     private function registerRelatedProductsSyncSchedule(): void
@@ -238,9 +161,6 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Daily margin-tier label sync to custom_label_1. 04:45 Europe/London,
-     * 15 minutes after related products (04:30).
-     *
      * @throws RuntimeException
      */
     private function registerMarginTierLabelSchedule(): void
@@ -254,10 +174,6 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Daily credit-tier label sync to custom_label_0. 05:00 Europe/London,
-     * after the margin-tier label sync (04:45). On non-snapshot days the diff
-     * returns zero rows and the orchestrator exits cleanly.
-     *
      * @throws RuntimeException
      */
     private function registerCreditTierLabelSchedule(): void
@@ -271,9 +187,6 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Hourly drift check on the products list fragment cache: reports and
-     * deletes fragments whose body no longer matches a rebuild, and deletes orphaned fragments.
-     *
      * @throws RuntimeException
      */
     private function registerProductListFragmentDriftSchedule(): void

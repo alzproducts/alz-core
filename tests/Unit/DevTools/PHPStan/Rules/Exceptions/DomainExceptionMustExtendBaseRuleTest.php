@@ -24,7 +24,7 @@ final class DomainExceptionMustExtendBaseRuleTest extends RuleTestCase
     {
         $this->analyse([self::FIXTURES . '/ContextExceptions.php'], [
             [
-                'Domain exception must extend App\Domain\Exceptions\DomainException (for business rule violations) or LogicException (for programming errors).',
+                'Domain exception must extend App\Domain\Exceptions\AbstractDomainException (for business rule violations) or LogicException (for programming errors).',
                 15,
             ],
         ]);

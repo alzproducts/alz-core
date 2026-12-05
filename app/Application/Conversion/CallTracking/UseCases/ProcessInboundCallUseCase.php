@@ -22,14 +22,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Process an inbound call notification: log the call and open a HelpScout
- * phone conversation for support visibility.
- *
- * Idempotency is handled by infrastructure guarantees:
- *   - `call_sid` unique constraint + INSERT ON CONFLICT DO NOTHING → safe to re-save
- *   - Job-level Skip middleware → already-complete calls never reach here
- */
 final readonly class ProcessInboundCallUseCase
 {
     public function __construct(
@@ -96,7 +88,7 @@ final readonly class ProcessInboundCallUseCase
             email: null,
             name: $callerPhone,
             subject: 'Inbound call from ' . $callerPhone,
-            body: 'This is a Tracked Conversion Call',
+            htmlBody: 'This is a Tracked Conversion Call',
             mailbox: Mailbox::Support,
             type: ConversationType::Phone,
             status: ConversationStatus::Active,

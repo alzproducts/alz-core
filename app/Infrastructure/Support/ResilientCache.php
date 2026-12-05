@@ -7,7 +7,6 @@ namespace App\Infrastructure\Support;
 use App\Application\Contracts\ResilientCacheInterface;
 use Closure;
 use Illuminate\Cache\CacheManager;
-use Illuminate\Contracts\Cache\Repository;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -18,95 +17,73 @@ final readonly class ResilientCache implements ResilientCacheInterface
         private LoggerInterface $logger,
     ) {}
 
-    public function remember(string $key, int $ttl, Closure $callback, ?string $tag = null): mixed
+    public function remember(string $key, int $ttl, Closure $callback): mixed
     {
-        $cached = $this->tryGet($key, $tag);
+        $cached = $this->tryGet($key);
 
         if ($cached !== null) {
             return $cached;
         }
 
         $value = $callback();
-        $this->tryPut($key, $value, $ttl, $tag);
+        $this->tryPut($key, $value, $ttl);
 
         return $value;
     }
 
-    public function rememberInt(string $key, int $ttl, Closure $callback, ?string $tag = null): ?int
+    public function rememberInt(string $key, int $ttl, Closure $callback): ?int
     {
-        $value = $this->remember($key, $ttl, $callback, $tag);
+        $value = $this->remember($key, $ttl, $callback);
 
         return ($value === null) ? null : (int) $value;
     }
 
-    public function get(string $key, ?string $tag = null): mixed
+    public function get(string $key): mixed
     {
-        return $this->tryGet($key, $tag);
+        return $this->tryGet($key);
     }
 
-    public function put(string $key, mixed $value, int $ttl, ?string $tag = null): void
+    public function put(string $key, mixed $value, int $ttl): void
     {
-        $this->tryPut($key, $value, $ttl, $tag);
+        $this->tryPut($key, $value, $ttl);
     }
 
-    public function forget(string $key, ?string $tag = null): void
+    public function forget(string $key): void
     {
         try {
-            $this->cacheStore($tag)->forget($key);
-        } catch (Throwable $e) { // @ignoreException - graceful degradation: cache expires naturally
-            $this->logFailure('delete', $key, $e, $tag);
+            $this->cache->store()->forget($key);
+        } catch (Throwable $e) {
+            $this->logFailure('delete', $key, $e);
         }
     }
 
-    public function flushTag(string $tag): void
+    private function tryGet(string $key): mixed
     {
         try {
-            $this->cache->tags([$tag])->flush();
-        } catch (Throwable $e) { // @ignoreException - graceful degradation: tagged entries expire naturally
-            $this->logFailure('flush', $tag, $e, $tag);
-        }
-    }
-
-    private function tryGet(string $key, ?string $tag): mixed
-    {
-        try {
-            return $this->cacheStore($tag)->get($key);
-        } catch (Throwable $e) { // @ignoreException - graceful degradation: treat as cache miss
-            $this->logFailure('read', $key, $e, $tag);
+            return $this->cache->store()->get($key);
+        } catch (Throwable $e) {
+            $this->logFailure('read', $key, $e);
 
             return null;
         }
     }
 
-    private function tryPut(string $key, mixed $value, int $ttl, ?string $tag): void
+    private function tryPut(string $key, mixed $value, int $ttl): void
     {
         try {
-            $this->cacheStore($tag)->put($key, $value, $ttl);
-        } catch (Throwable $e) { // @ignoreException - graceful degradation: return fresh data anyway
-            $this->logFailure('write', $key, $e, $tag);
+            $this->cache->store()->put($key, $value, $ttl);
+        } catch (Throwable $e) {
+            $this->logFailure('write', $key, $e);
         }
     }
 
-    private function cacheStore(?string $tag): Repository
+    private function logFailure(string $operation, string $key, Throwable $e): void
     {
-        return $tag !== null
-            ? $this->cache->tags([$tag])
-            : $this->cache->store();
-    }
-
-    private function logFailure(string $operation, string $key, Throwable $e, ?string $tag): void
-    {
-        $context = [
+        $this->logger->warning("cache {$operation} failed", [
             'operation' => $operation,
             'key' => $key,
             'exception' => $e::class,
             'message' => $e->getMessage(),
-        ];
-
-        if ($tag !== null) {
-            $context['tag'] = $tag;
-        }
-
-        $this->logger->warning("cache {$operation} failed", $context);
+        ]);
     }
 }

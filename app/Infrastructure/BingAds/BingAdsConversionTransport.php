@@ -22,12 +22,6 @@ use Microsoft\MsAds\Rest\Model\CampaignManagementService\ApplyOfflineConversions
 use Microsoft\MsAds\Rest\Model\CampaignManagementService\ApplyOfflineConversionsResponse;
 use Microsoft\MsAds\Rest\Model\CampaignManagementService\BatchError;
 
-/**
- * Transport layer for Bing Ads REST SDK (offline conversions).
- *
- * Wraps the REST SDK's CampaignManagementServiceApi and handles all exception
- * translation. Auth is bridged from {@see BingAdsSessionManager}.
- */
 final readonly class BingAdsConversionTransport
 {
     private const string SERVICE_NAME = 'Bing Ads REST';
@@ -62,8 +56,6 @@ final readonly class BingAdsConversionTransport
 
         $this->handlePartialErrors($response);
 
-        // Successful uploads have no per-conversion ID — only the TrackingId from
-        // the response headers ties the request back to Microsoft's audit log.
         Log::info(self::SERVICE_NAME . ' conversion accepted', [
             'tracking_id' => self::extractTrackingIdFromHeaders($headers),
         ]);
@@ -98,14 +90,7 @@ final readonly class BingAdsConversionTransport
     }
 
     /**
-     * Translate batch-level partial failures into a single Domain exception.
-     *
-     * Only the first error message is preserved — safe because
-     * {@see BingAdsConversionClient::uploadOfflineConversion} wraps a single
-     * OfflineConversion per request. If batching is ever added, this needs to
-     * aggregate all PartialErrors so failures aren't silently dropped.
-     *
-     * @throws InvalidApiRequestException When at least one conversion was rejected
+     * @throws InvalidApiRequestException
      */
     private function handlePartialErrors(ApplyOfflineConversionsResponse $response): void
     {
@@ -116,23 +101,11 @@ final readonly class BingAdsConversionTransport
             return;
         }
 
-        $firstError = $partialErrors[0];
-        $code = $firstError->getCode();
-        $message = $firstError->getMessage() ?? 'Unknown partial error';
+        $errors = new BingAdsPartialErrors($partialErrors);
 
-        Log::error(self::SERVICE_NAME . ' conversion upload partial errors', [
-            'count' => \count($partialErrors),
-            'first_code' => $code,
-            'first_message' => $message,
-        ]);
+        Log::error(self::SERVICE_NAME . ' conversion upload partial errors', $errors->logContext());
 
-        // Bing's BatchError message can echo back rejected user input (email, msclkid, phone)
-        // depending on the error type. Keep the full message in logs only; the exception carries
-        // the code for Sentry grouping without risking PII in error tracking.
-        throw new InvalidApiRequestException(
-            self::SERVICE_NAME,
-            \sprintf('Conversion rejected by Bing (code: %s)', $code ?? 'unknown'),
-        );
+        throw new InvalidApiRequestException(self::SERVICE_NAME, $errors->redactedDetail());
     }
 
     private function handleApiException(RestApiException $e): AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiRequestException

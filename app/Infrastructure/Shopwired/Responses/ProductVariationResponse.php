@@ -8,6 +8,7 @@ use App\Domain\Catalog\Product\ValueObjects\Gtin;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariationOption;
 use App\Domain\Exceptions\Data\InvalidGtinException;
+use App\Domain\Inventory\ValueObjects\Weight;
 use App\Infrastructure\Contracts\DomainConvertibleChildInterface;
 use Illuminate\Support\Facades\Log;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -16,19 +17,13 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Product Variation.
- *
- * Represents a purchasable variant of a product (e.g., "Large, Red").
- * Nested within ProductResponse.
- *
  * @see https://shopwired.readme.io/reference/getproduct
  */
 #[MapInputName(SnakeCaseMapper::class)]
 final class ProductVariationResponse extends Data implements DomainConvertibleChildInterface
 {
     /**
-     * @param ?float $price null = inherit parent price, 0.00 = temporarily removed from sale
-     * @param list<ProductVariationOptionResponse> $values API returns "values" not "options"
+     * @param list<ProductVariationOptionResponse> $values
      */
     public function __construct(
         public readonly int $id,
@@ -46,22 +41,17 @@ final class ProductVariationResponse extends Data implements DomainConvertibleCh
         public readonly array $values = [],
     ) {}
 
-    /**
-     * Convert to domain value object.
-     *
-     * @param int|string $parentId Parent product's ShopWired ID (required for sync key)
-     */
     public function toDomain(int|string $parentId): ProductVariation
     {
         return new ProductVariation(
             id: $this->id,
             productExternalId: (int) $parentId,
             sku: $this->sku === '' ? null : $this->sku,
-            price: $this->price,
+            priceOverride: $this->price,
             costPrice: $this->costPrice,
             salePrice: $this->salePrice,
             stock: $this->stock,
-            weight: $this->weight,
+            weight: $this->weight === null ? null : Weight::kilogram($this->weight),
             gtin: $this->parseGtin(),
             mpn: $this->mpn,
             imageIndex: $this->imageIndex,
@@ -72,15 +62,9 @@ final class ProductVariationResponse extends Data implements DomainConvertibleCh
         );
     }
 
-    /**
-     * Parse GTIN string to value object, logging warnings for invalid values.
-     *
-     * Invalid GTINs are logged but not fatal - products can sync without valid barcodes.
-     */
     private function parseGtin(): ?Gtin
     {
-        // 'Does not apply' is a common placeholder in ShopWired for products without GTINs
-        if ($this->gtin === null || $this->gtin === '' || $this->gtin === 'Does not apply') {
+        if ($this->gtin === null || $this->gtin === '' || $this->gtin === ProductResponse::GTIN_NOT_APPLICABLE) {
             return null;
         }
 

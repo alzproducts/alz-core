@@ -269,11 +269,7 @@ final class OrderLineCostsViewTest extends TestCase
         return [$externalId, $lineIds];
     }
 
-    /**
-     * A direct Linnworks order despatching one line of the SKU; a zero cost leaves the link view's cost null.
-     *
-     * @return string the despatched stock item id, lower-case as the link view holds it
-     */
+    /** @return string the despatched stock item id, lower-case as the link view holds it */
     private function despatched(int $shopwiredExternalId, string $sku, string $cost, string $itemNumber = 'N'): string
     {
         $linnworksOrderId = (string) Str::uuid();

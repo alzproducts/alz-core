@@ -12,9 +12,6 @@ use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * The verify stack blanks the Slack credentials in every service that runs the app, so no run reaches a real workspace.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class VerifyComposeSlackTest extends TestCase

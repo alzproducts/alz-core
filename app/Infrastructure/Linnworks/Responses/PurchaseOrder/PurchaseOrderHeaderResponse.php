@@ -17,14 +17,6 @@ use Illuminate\Support\Facades\Log;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks PurchaseOrder header API response DTO.
- *
- * Maps the Get_PurchaseOrder response to a typed structure.
- * API uses PascalCase with some inconsistencies (pkPurchaseID vs fkSupplierId).
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class PurchaseOrderHeaderResponse extends Data implements DomainConvertibleInterface
 {
@@ -59,7 +51,7 @@ final class PurchaseOrderHeaderResponse extends Data implements DomainConvertibl
     ) {}
 
     /**
-     * @throws InvalidApiResponseException When status value doesn't match a known PurchaseOrderStatus
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): PurchaseOrderHeader
     {
@@ -78,9 +70,9 @@ final class PurchaseOrderHeaderResponse extends Data implements DomainConvertibl
         }
 
         return new PurchaseOrderHeader(
-            pkPurchaseId: Guid::fromTrusted($this->pkPurchaseId),
-            fkSupplierId: Guid::fromTrusted($this->fkSupplierId),
-            fkLocationId: Guid::fromTrusted($this->fkLocationId),
+            pkPurchaseId: new Guid($this->pkPurchaseId),
+            fkSupplierId: new Guid($this->fkSupplierId),
+            fkLocationId: new Guid($this->fkLocationId),
             externalInvoiceNumber: $this->externalInvoiceNumber,
             status: $status,
             locked: $this->locked,
@@ -92,7 +84,7 @@ final class PurchaseOrderHeaderResponse extends Data implements DomainConvertibl
             postagePaid: Money::exclusive($this->postagePaid),
             totalCost: $this->totalCost,
             taxPaid: $this->taxPaid,
-            shippingTaxRate: $this->shippingTaxRate < 0 ? null : TaxRate::fromPercentage($this->shippingTaxRate), // -1 means "not set"
+            shippingTaxRate: $this->shippingTaxRate < 0 ? null : TaxRate::fromPercentage($this->shippingTaxRate),
             conversionRate: $this->conversionRate,
             convertedShippingCost: $this->convertedShippingCost,
             convertedShippingTax: $this->convertedShippingTax,

@@ -11,18 +11,13 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for the operations.sku_changes audit table.
- *
- * Tracks cross-platform SKU update attempts between Linnworks and ShopWired.
- * Status is implicit: completed_at NULL = in-progress or failed.
- *
- * @property string $id UUID primary key
- * @property string $old_sku Original SKU before update
- * @property string $new_sku Target SKU after update
- * @property string $reason Business reason for change (enum value)
- * @property string|null $error_message Error details when update fails
- * @property CarbonImmutable $created_at When the update was initiated
- * @property CarbonImmutable|null $completed_at When the update completed successfully
+ * @property string $id
+ * @property string $old_sku
+ * @property string $new_sku
+ * @property string $reason
+ * @property string|null $error_message
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable|null $completed_at
  */
 final class SkuChangeModel extends Model
 {
@@ -34,12 +29,6 @@ final class SkuChangeModel extends Model
 
     protected $keyType = 'string';
 
-    /**
-     * Disable automatic timestamps - we manage created_at/completed_at explicitly.
-     *
-     * - created_at: Set by database DEFAULT (gen_random_uuid)
-     * - completed_at: Set manually on successful completion
-     */
     public $timestamps = false;
 
     protected $fillable = [

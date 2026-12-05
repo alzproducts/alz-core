@@ -14,14 +14,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Tests for VariationPriceResolver domain service.
- *
- * Tests the price resolution logic including ShopWired's sentinel values:
- * - null price = inherit from parent
- * - 0.00 price = explicit zero (valid for selling price, invalid for cost)
- * - -1.0 costPrice = ShopWired sentinel for "inherit from parent"
- */
 #[CoversClass(VariationPriceResolver::class)]
 final class VariationPriceResolverTest extends TestCase
 {
@@ -32,12 +24,6 @@ final class VariationPriceResolverTest extends TestCase
         parent::setUp();
         $this->resolver = new VariationPriceResolver();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Price Resolution Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_variation_price_when_set(): void
@@ -60,18 +46,11 @@ final class VariationPriceResolverTest extends TestCase
     #[Test]
     public function it_keeps_zero_price_when_explicitly_set(): void
     {
-        // 0.00 is a valid selling price (e.g., "temporarily removed from sale")
         $variation = self::createVariation(price: 0.0);
         $result = $this->resolver->resolve($variation, parentPrice: 29.99, parentCostPrice: null, parentSalePrice: null);
 
         self::assertSame(0.0, $result->price);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Cost Price Resolution Tests (ShopWired Sentinel Values)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_variation_cost_price_when_positive(): void
@@ -94,8 +73,7 @@ final class VariationPriceResolverTest extends TestCase
     #[Test]
     public function it_inherits_parent_cost_price_when_variation_is_negative_one_sentinel(): void
     {
-        // -1.0 is ShopWired's sentinel for "not set, inherit from parent"
-        $variation = self::createVariation(costPrice: -1.0);
+        $variation = self::createVariation(costPrice: VariationPriceResolver::SHOPWIRED_COST_NOT_SET);
         $result = $this->resolver->resolve($variation, parentPrice: 29.99, parentCostPrice: 15.00, parentSalePrice: null);
 
         self::assertSame(15.00, $result->costPrice);
@@ -104,8 +82,7 @@ final class VariationPriceResolverTest extends TestCase
     #[Test]
     public function it_returns_null_cost_price_when_variation_is_zero(): void
     {
-        // 0.00 cost price is invalid (items always have some cost)
-        $variation = self::createVariation(costPrice: 0.0);
+        $variation = self::createVariation(costPrice: VariationPriceResolver::UNKNOWN_ZERO_COST);
         $result = $this->resolver->resolve($variation, parentPrice: 29.99, parentCostPrice: 15.00, parentSalePrice: null);
 
         self::assertNull($result->costPrice);
@@ -123,7 +100,7 @@ final class VariationPriceResolverTest extends TestCase
     #[Test]
     public function it_returns_null_cost_price_when_sentinel_and_parent_is_null(): void
     {
-        $variation = self::createVariation(costPrice: -1.0);
+        $variation = self::createVariation(costPrice: VariationPriceResolver::SHOPWIRED_COST_NOT_SET);
         $result = $this->resolver->resolve($variation, parentPrice: 29.99, parentCostPrice: null, parentSalePrice: null);
 
         self::assertNull($result->costPrice);
@@ -132,11 +109,8 @@ final class VariationPriceResolverTest extends TestCase
     #[Test]
     public function it_returns_null_cost_price_when_parent_is_negative_one_sentinel(): void
     {
-        // Parent's cost price of -1.0 is ShopWired's "not set" sentinel — must be normalized
-        // before inheritance, otherwise the sentinel leaks into ResolvedVariationPrices and
-        // trips its `greaterThan($costPrice, 0)` assertion.
         $variation = self::createVariation(costPrice: null);
-        $result = $this->resolver->resolve($variation, parentPrice: 29.99, parentCostPrice: -1.0, parentSalePrice: null);
+        $result = $this->resolver->resolve($variation, parentPrice: 29.99, parentCostPrice: VariationPriceResolver::SHOPWIRED_COST_NOT_SET, parentSalePrice: null);
 
         self::assertNull($result->costPrice);
     }
@@ -144,18 +118,11 @@ final class VariationPriceResolverTest extends TestCase
     #[Test]
     public function it_returns_null_cost_price_when_parent_is_zero(): void
     {
-        // 0.00 is never a valid cost price; normalize parent to null before inheritance.
         $variation = self::createVariation(costPrice: null);
-        $result = $this->resolver->resolve($variation, parentPrice: 29.99, parentCostPrice: 0.0, parentSalePrice: null);
+        $result = $this->resolver->resolve($variation, parentPrice: 29.99, parentCostPrice: VariationPriceResolver::UNKNOWN_ZERO_COST, parentSalePrice: null);
 
         self::assertNull($result->costPrice);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Sale Price Resolution Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_variation_sale_price_when_set(): void
@@ -187,18 +154,11 @@ final class VariationPriceResolverTest extends TestCase
     #[Test]
     public function it_keeps_zero_sale_price_when_explicitly_set(): void
     {
-        // 0.00 sale price is valid (item marked as free temporarily)
         $variation = self::createVariation(salePrice: 0.0);
         $result = $this->resolver->resolve($variation, parentPrice: 29.99, parentCostPrice: null, parentSalePrice: 19.99);
 
         self::assertSame(0.0, $result->salePrice);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | resolveFromProduct() Convenience Method
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function resolve_from_product_extracts_parent_prices(): void
@@ -213,12 +173,6 @@ final class VariationPriceResolverTest extends TestCase
         self::assertSame(39.99, $result->salePrice);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Data Providers & Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
      * @return array<string, array{variationCost: float|null, parentCost: float|null, expected: float|null}>
      */
@@ -227,12 +181,12 @@ final class VariationPriceResolverTest extends TestCase
         return [
             'positive variation cost' => ['variationCost' => 10.00, 'parentCost' => 15.00, 'expected' => 10.00],
             'null inherits parent' => ['variationCost' => null, 'parentCost' => 15.00, 'expected' => 15.00],
-            '-1 sentinel inherits parent' => ['variationCost' => -1.0, 'parentCost' => 15.00, 'expected' => 15.00],
-            'zero becomes null' => ['variationCost' => 0.0, 'parentCost' => 15.00, 'expected' => null],
+            '-1 sentinel inherits parent' => ['variationCost' => VariationPriceResolver::SHOPWIRED_COST_NOT_SET, 'parentCost' => 15.00, 'expected' => 15.00],
+            'zero becomes null' => ['variationCost' => VariationPriceResolver::UNKNOWN_ZERO_COST, 'parentCost' => 15.00, 'expected' => null],
             'null with null parent' => ['variationCost' => null, 'parentCost' => null, 'expected' => null],
-            'parent -1 sentinel normalises to null' => ['variationCost' => null, 'parentCost' => -1.0, 'expected' => null],
-            'parent zero normalises to null' => ['variationCost' => null, 'parentCost' => 0.0, 'expected' => null],
-            'variation -1 with parent -1 both null' => ['variationCost' => -1.0, 'parentCost' => -1.0, 'expected' => null],
+            'parent -1 sentinel normalises to null' => ['variationCost' => null, 'parentCost' => VariationPriceResolver::SHOPWIRED_COST_NOT_SET, 'expected' => null],
+            'parent zero normalises to null' => ['variationCost' => null, 'parentCost' => VariationPriceResolver::UNKNOWN_ZERO_COST, 'expected' => null],
+            'variation -1 with parent -1 both null' => ['variationCost' => VariationPriceResolver::SHOPWIRED_COST_NOT_SET, 'parentCost' => VariationPriceResolver::SHOPWIRED_COST_NOT_SET, 'expected' => null],
         ];
     }
 
@@ -258,7 +212,7 @@ final class VariationPriceResolverTest extends TestCase
             id: 1001,
             productExternalId: 12345,
             sku: 'VAR-001',
-            price: $price,
+            priceOverride: $price,
             costPrice: $costPrice,
             salePrice: $salePrice,
             stock: 10,

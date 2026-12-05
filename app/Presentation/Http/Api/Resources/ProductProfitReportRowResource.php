@@ -10,9 +10,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * Money fields are net-of-VAT decimal strings to 2dp. The response's `totals` cover every line the
- * filters match, not only the current page.
- *
  * @mixin ProductProfitReportRowDTO
  */
 final class ProductProfitReportRowResource extends JsonResource

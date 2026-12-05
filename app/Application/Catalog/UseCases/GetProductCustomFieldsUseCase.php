@@ -20,13 +20,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Get enriched custom fields for a single product.
- *
- * Returns ALL defined custom fields with definition metadata (label, allowed_values, sort_order),
- * including fields with no value on the product (represented as NullCustomFieldValue).
- * Optionally filters to a subset of field names.
- */
 final readonly class GetProductCustomFieldsUseCase
 {
     public function __construct(
@@ -37,14 +30,14 @@ final readonly class GetProductCustomFieldsUseCase
     ) {}
 
     /**
-     * @param list<string> $fieldNames Optional filter — only return these field names
+     * @param list<string> $fieldNames
      *
-     * @throws ResourceNotFoundException When no product matches the ID
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws RecordNotFoundException When product row not found in database
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws RecordNotFoundException
      */
     public function execute(int $productId, array $fieldNames = []): CustomFieldValueList
     {
@@ -58,7 +51,7 @@ final readonly class GetProductCustomFieldsUseCase
 
             $definitions = $this->customFieldRepository->findByItemType(CustomFieldItemType::Product);
             $fields = CustomFieldMergerService::mergeWithDefinitions($product->customFields, $definitions)
-                ->withNames($fieldNames);
+                ->withNamesOrAll($fieldNames);
 
             $this->logEnd($productId, $fields->count());
 

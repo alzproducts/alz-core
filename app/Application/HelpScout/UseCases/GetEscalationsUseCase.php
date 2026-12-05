@@ -15,19 +15,6 @@ use App\Domain\Exceptions\Infrastructure\ConfigurationNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
-/**
- * Orchestrates escalation queries across mailboxes.
- *
- * Executes 5 parallel HelpScout API queries:
- * - Support mailbox: priority late + standard late
- * - Purchase Orders mailbox: priority late + standard late
- * - All mailboxes: manually assigned (by tag)
- *
- * Results are deduplicated by conversation ID, then sorted by priority hierarchy:
- * 1. Priority-tagged conversations (oldest first by waitingSince)
- * 2. Assigned-tagged conversations (oldest first by waitingSince)
- * 3. Standard late conversations (oldest first by waitingSince)
- */
 final readonly class GetEscalationsUseCase
 {
     public function __construct(
@@ -37,17 +24,13 @@ final readonly class GetEscalationsUseCase
     ) {}
 
     /**
-     * Execute escalations queries and return sorted, deduplicated results.
-     *
-     * @param bool $forceRefresh Invalidate cache before fetching (for manual refresh)
-     *
      * @return list<Conversation>
      *
-     * @throws ConfigurationNotFoundException When escalations config missing or disabled
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When API or database unavailable
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ConfigurationNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(bool $forceRefresh = false): array
     {
@@ -64,8 +47,6 @@ final readonly class GetEscalationsUseCase
     }
 
     /**
-     * Build all query parameters from config.
-     *
      * @return list<ConversationQueryParams>
      */
     private function buildQueries(EscalationsConfig $config): array
@@ -81,8 +62,6 @@ final readonly class GetEscalationsUseCase
     }
 
     /**
-     * Build priority + standard queries for a single mailbox.
-     *
      * @param list<string> $priorityTags
      * @param list<string> $excludedTags
      *
@@ -110,16 +89,12 @@ final readonly class GetEscalationsUseCase
     }
 
     /**
-     * Execute queries and process results.
-     *
-     * Uses batch fetching for parallel execution at the Infrastructure layer.
-     *
      * @param list<ConversationQueryParams> $queries
      *
      * @return list<Conversation>
      *
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function executeAndProcess(array $queries, EscalationsConfig $config): array
     {
@@ -130,8 +105,6 @@ final readonly class GetEscalationsUseCase
     }
 
     /**
-     * Remove duplicate conversations by ID, keeping first occurrence.
-     *
      * @param list<Conversation> $conversations
      *
      * @return list<Conversation>

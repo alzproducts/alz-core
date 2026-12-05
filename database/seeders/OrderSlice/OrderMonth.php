@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace Database\Seeders\OrderSlice;
 
-/**
- * The one complete calendar month every seeded order is placed in: October 2026, already ended when the slice was
- * written. Absolute timestamps, never relative to the time of seeding, so a range run covers the whole set.
- */
+use Database\Seeders\ProductSlice\Builders\SeedRandom;
+
 final class OrderMonth
 {
-    /** 2026-10-01 12:00:00 UTC; midday keeps every timestamp inside October as a Europe/London date too. */
-    public const int FIRST = 1_790_856_000;
+    private const string FIRST_PLACED_AT = '2026-10-01 12:00:00';
 
-    /** 2026-10-31 12:00:00 UTC */
-    public const int LAST = 1_793_448_000;
+    private const string LAST_PLACED_AT = '2026-10-31 12:00:00';
+
+    public static function first(): int
+    {
+        return SeedRandom::parseTimestamp(self::FIRST_PLACED_AT);
+    }
+
+    public static function last(): int
+    {
+        return SeedRandom::parseTimestamp(self::LAST_PLACED_AT);
+    }
 }

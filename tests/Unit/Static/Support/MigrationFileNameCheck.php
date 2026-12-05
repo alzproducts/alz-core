@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * Migration files are named `{timestamp}_{action}_{schema}_{table}.php`: a `YYYY_MM_DD_HHMMSS` timestamp, a verb from
- * the list below and a snake_case subject.
- */
 final class MigrationFileNameCheck
 {
     public const string DIRECTORY = 'database/migrations';

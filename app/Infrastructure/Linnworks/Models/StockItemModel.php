@@ -9,6 +9,7 @@ use App\Domain\Catalog\Product\ValueObjects\ProductStock;
 use App\Domain\Inventory\ValueObjects\StockItemFull;
 use App\Infrastructure\Contracts\EloquentDomainMappableInterface;
 use App\Infrastructure\Linnworks\Mappers\StockItemModelMapper;
+use App\Infrastructure\Linnworks\Support\LinnworksMinimumLevel;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -16,14 +17,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
 /**
- * Eloquent model for linnworks.stock_items table.
- *
- * Stores Linnworks stock items synced from the API. The `stock_item_id` is Linnworks'
- * GUID identifier, while `id` is our internal UUID.
- *
- * @property string $id Internal UUID
- * @property string $stock_item_id Linnworks GUID
- * @property string $item_number SKU
+ * @property string $id
+ * @property string $stock_item_id
+ * @property string $item_number
  * @property string $item_title
  * @property string|null $barcode
  * @property int|null $quantity
@@ -43,11 +39,11 @@ use Override;
  * @property float|null $width
  * @property float|null $depth
  * @property bool $is_composite
- * @property string $category_id Linnworks category GUID
- * @property string $category_name Linnworks category name
- * @property CarbonImmutable|null $linnworks_created_at When created in Linnworks
- * @property CarbonImmutable $created_at When first synced locally
- * @property CarbonImmutable $updated_at When last updated locally
+ * @property string $category_id
+ * @property string $category_name
+ * @property CarbonImmutable|null $linnworks_created_at
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
  *
  * @implements EloquentDomainMappableInterface<StockItemFull>
  */
@@ -57,7 +53,6 @@ final class StockItemModel extends Model implements EloquentDomainMappableInterf
 
     protected $table = 'linnworks.stock_items';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -133,11 +128,6 @@ final class StockItemModel extends Model implements EloquentDomainMappableInterf
         );
     }
 
-    /**
-     * Get the default supplier model, or null if none marked as default.
-     *
-     * Returns null if the suppliers relation hasn't been loaded.
-     */
     public function defaultSupplier(): ?StockItemSupplierModel
     {
         if (! $this->relationLoaded('suppliers')) {
@@ -149,12 +139,11 @@ final class StockItemModel extends Model implements EloquentDomainMappableInterf
         );
     }
 
-    /** Project this stock item as a catalog inventory enrichment VO. */
     public function toProductInventory(): ProductInventory
     {
         return new ProductInventory(
             barcode: $this->barcode,
-            minimumLevel: $this->minimum_level === null || $this->minimum_level < 0 ? null : $this->minimum_level, // -1 means "not set"
+            minimumLevel: LinnworksMinimumLevel::decode($this->minimum_level),
             weight: $this->weight,
             weightUnit: $this->weight_unit,
             height: $this->height,
@@ -165,13 +154,6 @@ final class StockItemModel extends Model implements EloquentDomainMappableInterf
         );
     }
 
-    /**
-     * Build a catalog stock-level VO from an optional master record plus aggregate values.
-     *
-     * $master may be null when the product tracks stock only at the variation level — in
-     * that case the master-level fields (quantity, available, in_order, due) remain null
-     * and callers rely on the aggregate values.
-     */
     public static function buildProductStock(
         ?self $master,
         int $aggregateAvailable,

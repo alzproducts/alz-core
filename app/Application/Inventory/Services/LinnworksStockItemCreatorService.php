@@ -22,20 +22,6 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Creates complete Linnworks stock items with atomic transaction semantics.
- *
- * Handles the full item creation flow:
- * 1. [LOCKED] Generate SKU + create inventory item
- * 2. Link default supplier
- * 3. Add extended properties
- * 4. Add image (if provided)
- *
- * On failure after item creation, automatically rolls back by deleting the item.
- * This service is reusable for any Linnworks item creation - not tied to variations.
- *
- * @template-pattern Application Service
- */
 final readonly class LinnworksStockItemCreatorService
 {
     private const int LOCK_TIMEOUT_SECONDS = 30;
@@ -48,23 +34,14 @@ final readonly class LinnworksStockItemCreatorService
     ) {}
 
     /**
-     * Create a complete Linnworks stock item.
+     * @return array{Sku, Guid}
      *
-     * Atomic operation: generates SKU under distributed lock, creates item,
-     * links supplier, adds extended properties, and optionally adds image.
-     * Automatically rolls back (deletes item) on any failure after creation.
-     *
-     * Returns both SKU and stockItemId so callers can perform rollback if
-     * subsequent operations fail (e.g., updating external systems).
-     *
-     * @return array{Sku, Guid} Tuple of [generated SKU, stockItemId]
-     *
-     * @throws LockAcquisitionException When SKU generation lock unavailable
-     * @throws ResourceNotFoundException When category or supplier not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws LockAcquisitionException
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function create(CreateStockItemParams $params): array
     {
@@ -76,7 +53,6 @@ final readonly class LinnworksStockItemCreatorService
         $stockItemId = null;
 
         try {
-            // LOCKED: Generate SKU and create item atomically
             [$sku, $stockItemId] = $this->lockManager->withLock(
                 LockName::SkuGeneration->value,
                 self::LOCK_TIMEOUT_SECONDS,
@@ -92,7 +68,6 @@ final readonly class LinnworksStockItemCreatorService
                 },
             );
 
-            // Outside lock: Complete item setup
             $this->completeItemSetup($stockItemId, $params);
 
             $this->logger->info('Linnworks stock item created', [
@@ -102,7 +77,6 @@ final readonly class LinnworksStockItemCreatorService
 
             return [$sku, $stockItemId];
         } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
-            // Attempt rollback if item was created
             if ($stockItemId !== null) {
                 $this->attemptRollback($stockItemId, $params->title);
             }
@@ -111,9 +85,6 @@ final readonly class LinnworksStockItemCreatorService
         }
     }
 
-    /**
-     * Build the AddInventoryItemCommand from the params.
-     */
     private static function buildAddItemCommand(Sku $sku, CreateStockItemParams $params): AddInventoryItemCommand
     {
         return new AddInventoryItemCommand(
@@ -128,13 +99,11 @@ final readonly class LinnworksStockItemCreatorService
     }
 
     /**
-     * Complete item setup: supplier, extended properties, image.
-     *
-     * @throws ResourceNotFoundException When stock item or supplier not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function completeItemSetup(Guid $stockItemId, CreateStockItemParams $params): void
     {
@@ -156,11 +125,11 @@ final readonly class LinnworksStockItemCreatorService
     }
 
     /**
-     * @throws ResourceNotFoundException When stock item or supplier not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function linkDefaultSupplier(Guid $stockItemId, Guid $supplierId, ?Money $purchasePrice, ?string $supplierCode): void
     {
@@ -175,9 +144,6 @@ final readonly class LinnworksStockItemCreatorService
         );
     }
 
-    /**
-     * Attempt to delete Linnworks item on failure.
-     */
     private function attemptRollback(Guid $stockItemId, string $title): void
     {
         try {
@@ -187,7 +153,6 @@ final readonly class LinnworksStockItemCreatorService
                 'title' => $title,
             ]);
         } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
-            // Critical: orphaned item in Linnworks
             $this->logger->critical('Failed to rollback Linnworks item - manual cleanup required', [
                 'stock_item_id' => $stockItemId->value,
                 'title' => $title,

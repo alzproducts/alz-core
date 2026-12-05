@@ -26,15 +26,6 @@ use App\Infrastructure\Linnworks\Requests\ExtendedPropertyRequest;
 use App\Infrastructure\Linnworks\Requests\UpdateStockSupplierStatRequest;
 use Illuminate\Support\Str;
 
-/**
- * Linnworks inventory update operations.
- *
- * Handles SKU updates with flexible identifier resolution:
- * - SKU: Resolved to stockItemId via resolveStockItemId() (extra API call)
- * - GUID: Used directly as stockItemId (no resolution, optimal for bulk)
- *
- * @template-pattern Infrastructure API Client
- */
 final readonly class InventoryUpdateClient implements InventoryUpdateClientInterface
 {
     public function __construct(
@@ -45,11 +36,11 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotFoundException When stock item not found by SKU
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function updateSku(Sku|Guid $identifier, Sku $newSku): void
     {
@@ -68,11 +59,11 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotFoundException When category not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function addInventoryItem(Guid $categoryId, AddInventoryItemCommand $command): Guid
     {
@@ -91,11 +82,11 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotFoundException When stock item or supplier not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function createSupplierStat(Sku|Guid $identifier, SupplierLinkParams $params): void
     {
@@ -112,11 +103,11 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotFoundException When stock item not found
-     * @throws InvalidApiRequestException When parameters invalid or $name not a known EP
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function addExtendedProperty(Sku|Guid $identifier, string $name, string $value): void
     {
@@ -131,16 +122,14 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotFoundException When stock item not found
-     * @throws InvalidApiRequestException When parameters invalid or URL unreachable
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function addImage(Sku|Guid $identifier, string $imageUrl): void
     {
-        // AddImageToInventoryItem uses SKU (ItemNumber), not stockItemId
-        // Use SKU directly if available, otherwise fetch item to get SKU
         $sku = $identifier instanceof Sku
             ? $identifier->value
             : $this->inventoryClient->getStockItemFull($identifier)->sku;
@@ -158,11 +147,11 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotFoundException When stock item not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function deleteInventoryItem(Sku|Guid $identifier): void
     {
@@ -174,11 +163,11 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotFoundException When stock item not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function setExtendedProperties(Sku|Guid $identifier, array $properties): void
     {
@@ -211,10 +200,6 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
     }
 
     /**
-     * Split desired extended properties into update vs create payloads based on
-     * whether a matching row already exists on the stock item. Properties whose
-     * current value equals the desired value are skipped entirely.
-     *
      * @param list<ExtendedPropertyWrite> $properties
      *
      * @return array{updates: list<array<string, string>>, creates: list<array<string, string>>}
@@ -231,7 +216,7 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
             $existing = $stockItem->getExtendedProperty($property->name->value);
 
             if ($existing !== null && $existing->value === $property->value) {
-                continue; // Already matches — skip write
+                continue;
             }
 
             if ($existing !== null) {
@@ -249,11 +234,11 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
      *
      * @param list<StockItemSupplierStat> $supplierStats
      *
-     * @throws ResourceNotFoundException When resource not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function updateStockSupplierStats(array $supplierStats): void
     {
@@ -265,13 +250,11 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
     }
 
     /**
-     * Create a new extended property on a stock item.
-     *
-     * @throws ResourceNotFoundException When stock item not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function createExtendedProperty(ExtendedPropertyWrite $property, Guid $stockItemId): void
     {
@@ -282,15 +265,13 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
     }
 
     /**
-     * Delete multiple inventory items.
-     *
      * @param list<Guid> $stockItemIds
      *
-     * @throws ResourceNotFoundException When any stock item not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function deleteInventoryItems(array $stockItemIds): void
     {

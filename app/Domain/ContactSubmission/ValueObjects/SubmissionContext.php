@@ -7,12 +7,6 @@ namespace App\Domain\ContactSubmission\ValueObjects;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * Contextual information about the submission request.
- *
- * IP address is captured server-side (always available).
- * Page URL is client-sent - nullable for resilience against JS bugs.
- */
 final readonly class SubmissionContext
 {
     public function __construct(

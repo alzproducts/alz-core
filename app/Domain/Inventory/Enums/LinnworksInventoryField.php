@@ -4,13 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Inventory\Enums;
 
-/**
- * Valid field names for Linnworks UpdateInventoryItemField API.
- *
- * These are the exact values expected by the Linnworks API.
- *
- * @see https://apps.linnworks.net/Api/Method/Inventory-UpdateInventoryItemField
- */
 enum LinnworksInventoryField: string
 {
     case SKU = 'SKU';

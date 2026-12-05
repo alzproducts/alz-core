@@ -13,15 +13,6 @@ use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Operations\Models\PricePeriodModel;
 use Carbon\CarbonImmutable;
 
-/**
- * Eloquent implementation of SCD2 price period repository.
- *
- * Uses DatabaseGateway for transactional writes. Each price change:
- * 1. Closes the current period (UPDATE effective_to = now())
- * 2. Inserts a new period with the given pricing
- *
- * Both operations share the same timestamp for consistency.
- */
 final readonly class EloquentPricePeriodRepository implements PricePeriodRepositoryInterface
 {
     public function __construct(
@@ -39,7 +30,6 @@ final readonly class EloquentPricePeriodRepository implements PricePeriodReposit
 
         $this->gateway->transact(
             static function () use ($snapshot, $now): void {
-                // Close the current period (no-op if no current period exists)
                 PricePeriodModel::query()
                     ->where('sku', $snapshot->sku->value)
                     ->whereNull('effective_to')

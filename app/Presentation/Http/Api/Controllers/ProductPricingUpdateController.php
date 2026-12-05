@@ -27,11 +27,6 @@ use App\Presentation\Http\Api\Responses\PriceUpdateResponseDTO;
 use App\Presentation\Http\Shopwired\DTOs\SkuPriceUpdateDTO;
 use App\Presentation\Http\Shopwired\DTOs\UpdateProductPricesDTO;
 
-/**
- * Consumer API endpoints for product pricing updates.
- *
- * All endpoints require Supabase JWT authentication + approval gate.
- */
 final readonly class ProductPricingUpdateController
 {
     public function __construct(
@@ -39,8 +34,6 @@ final readonly class ProductPricingUpdateController
     ) {}
 
     /**
-     * Update retail prices for a single product's SKUs.
-     *
      * @throws ResourceNotFoundException When the product is not found locally
      * @throws InvalidApiResponseException When API response parsing fails
      * @throws ExternalServiceUnavailableException When API transport fails
@@ -69,8 +62,6 @@ final readonly class ProductPricingUpdateController
     }
 
     /**
-     * Bulk update cost prices for multiple SKUs with a shared supplier.
-     *
      * intentional: method-injected so a blank Linnworks config fails only this route.
      *
      * @throws InvalidSkuException When any SKU format is invalid

@@ -36,13 +36,6 @@ use Illuminate\Notifications\Slack\SlackMessage;
 use InvalidArgumentException;
 use Throwable;
 
-/**
- * Test Slack notification connectivity.
- *
- * Two modes:
- * - Basic: sends a simple test message to verify Slack credentials (raw connectivity)
- * - --notification: sends a real notification via ChatNotificationInterface (end-to-end)
- */
 final class TestSlackNotificationCommand extends Command
 {
     protected $signature = 'slack:test
@@ -77,11 +70,6 @@ final class TestSlackNotificationCommand extends Command
         return $this->handleBasicTest();
     }
 
-    /**
-     * Basic connectivity test — sends a simple message directly to Slack.
-     *
-     * Bypasses ChatNotificationInterface to isolate Slack credential issues.
-     */
     private function handleBasicTest(): int
     {
         /** @var string|null $channel */
@@ -111,7 +99,7 @@ final class TestSlackNotificationCommand extends Command
             $this->line("  Message: {$message}");
 
             return self::SUCCESS;
-        } catch (Throwable $e) { // @ignoreException - connectivity test: report failure to user
+        } catch (Throwable $e) {
             $this->error('✗ Failed to send notification');
             $this->line("  Error: {$e->getMessage()}");
             $this->newLine();
@@ -124,11 +112,6 @@ final class TestSlackNotificationCommand extends Command
         }
     }
 
-    /**
-     * End-to-end test — sends a notification via ChatNotificationInterface.
-     *
-     * Tests the full stack: interface → SlackChatNotificationClient → Slack API.
-     */
     private function handleNotification(string $type): int
     {
         $this->info("Sending {$type} notification via ChatNotificationInterface...");
@@ -152,7 +135,7 @@ final class TestSlackNotificationCommand extends Command
             $this->line('  Available: admin-alert, contact-failed, contact-processed, variant-skus, pricing-updated');
 
             return self::FAILURE;
-        } catch (Throwable $e) { // @ignoreException - connectivity test: report failure to user
+        } catch (BindingResolutionException|ExternalServiceUnavailableException $e) {
             $this->error('✗ Failed to send notification');
             $this->line("  Error: {$e->getMessage()}");
 

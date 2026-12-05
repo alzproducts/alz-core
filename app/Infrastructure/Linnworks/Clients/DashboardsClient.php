@@ -17,15 +17,7 @@ use Illuminate\Support\Facades\Log;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 
 /**
- * Low-level Linnworks Dashboards API client.
- *
- * Executes query objects against the Dashboards/ExecuteCustomScriptQuery endpoint.
- * NOT for direct use - compose into category-specific facade clients like
- * StockDashboardsClient.
- *
  * @internal
- *
- * @template-pattern Infrastructure API Client
  */
 final readonly class DashboardsClient
 {
@@ -38,19 +30,17 @@ final readonly class DashboardsClient
     ) {}
 
     /**
-     * Execute a query object and return typed result.
-     *
      * @template TResult
      *
      * @param LinnworksQueryInterface<TResult> $query
      *
      * @return TResult
      *
-     * @throws InvalidApiResponseException When query fails or response malformed
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(LinnworksQueryInterface $query): mixed
     {
@@ -63,9 +53,7 @@ final readonly class DashboardsClient
     }
 
     /**
-     * Parse the raw transport response into a typed SqlQueryResponse DTO.
-     *
-     * @throws InvalidApiResponseException When the DTO fails Spatie validation.
+     * @throws InvalidApiResponseException
      */
     private static function parseSqlQueryResponse(Response $response): SqlQueryResponse
     {
@@ -86,7 +74,7 @@ final readonly class DashboardsClient
     }
 
     /**
-     * @throws InvalidApiResponseException When the DTO reports an error.
+     * @throws InvalidApiResponseException
      */
     private static function assertNotError(SqlQueryResponse $dto, string $sql, Response $response): void
     {

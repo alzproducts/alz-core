@@ -13,15 +13,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Boundary contract test for the attribution-collision SQL.
- *
- * Verifies the 6-hour attribution window, the 12-hour lookback scope, and
- * the post-filter that keeps only calls with >1 matching visit. The view
- * silently excludes these rows, so this query is the only path that surfaces
- * them to operators — the SQL semantics must match the view's exclusion
- * semantics exactly or alerts will diverge from dashboard state.
- */
 #[CoversNothing]
 #[Group('integration')]
 final class EloquentCallTrackingQueryRepositoryTest extends TestCase

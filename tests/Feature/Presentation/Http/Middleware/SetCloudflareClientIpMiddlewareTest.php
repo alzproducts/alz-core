@@ -13,14 +13,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * SetCloudflareClientIpMiddleware Tests.
- *
- * A throwaway route echoes $request->ip() so each case asserts the IP the rest
- * of the app would observe. REMOTE_ADDR is set to a Cloudflare egress IP to
- * stand in for the proxy hop; the middleware should override it with the real
- * client only when CF-Connecting-IP carries a valid IP.
- */
 #[CoversClass(SetCloudflareClientIpMiddleware::class)]
 final class SetCloudflareClientIpMiddlewareTest extends TestCase
 {
@@ -107,12 +99,7 @@ final class SetCloudflareClientIpMiddlewareTest extends TestCase
         $response->assertContent(self::PROXY_IP);
     }
 
-    /**
-     * Hit the test route with a fixed proxy REMOTE_ADDR, optionally injecting a
-     * CF-Connecting-IP header.
-     *
-     * @param string|null $cfConnectingIp Value for CF-Connecting-IP; null omits the header entirely
-     */
+    /** @param string|null $cfConnectingIp Value for CF-Connecting-IP; null omits the header entirely */
     private function callWithClientIp(?string $cfConnectingIp): TestResponse
     {
         $server = ['REMOTE_ADDR' => self::PROXY_IP];

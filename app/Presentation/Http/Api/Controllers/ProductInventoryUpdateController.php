@@ -14,12 +14,6 @@ use App\Presentation\Http\Api\DTOs\UpdateInventoryItemDTO;
 use App\Presentation\Http\Api\DTOs\UpdateInventoryRequestDTO;
 use App\Presentation\Http\Api\Responses\BulkUpdateResponseDTO;
 
-/**
- * PUT /api/products/inventory — bulk update Linnworks inventory fields.
- *
- * Only `minimum_level` is exposed; JIT is wired throughout but blocked by the current
- * Linnworks subscription. Re-add `jit` to UpdateInventoryItemDTO once upgraded.
- */
 final readonly class ProductInventoryUpdateController
 {
     public function __construct(

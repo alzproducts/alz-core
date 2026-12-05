@@ -14,8 +14,6 @@ use DateTimeImmutable;
 interface OrderSyncSourceQueryRepositoryInterface
 {
     /**
-     * Keyed by reference; a reference no order has is omitted.
-     *
      * @param list<int> $references
      *
      * @return array<int, SourceOrderRowDTO>
@@ -27,8 +25,6 @@ interface OrderSyncSourceQueryRepositoryInterface
     public function findByReferences(array $references): array;
 
     /**
-     * How many references were placed from `$from` up to but not including `$before`, whatever their status or sync row.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -36,9 +32,7 @@ interface OrderSyncSourceQueryRepositoryInterface
     public function countPlacedIn(DateTimeImmutable $from, DateTimeImmutable $before): int;
 
     /**
-     * The references {@see countPlacedIn()} counts.
-     *
-     * @return list<int> distinct, ascending
+     * @return list<int>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -47,10 +41,7 @@ interface OrderSyncSourceQueryRepositoryInterface
     public function referencesPlacedIn(DateTimeImmutable $from, DateTimeImmutable $before): array;
 
     /**
-     * Orders not cancelled, placed in the window, with no sync row for the realm, a row neither `synced` nor
-     * `failed`, or a `failed` `item_missing` row.
-     *
-     * @return list<int> distinct, ascending
+     * @return list<int>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

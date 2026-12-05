@@ -18,10 +18,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ValueListCustomFieldValue::class)]
 final class ValueListCustomFieldValueTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_value_list(): void
     {
@@ -51,10 +47,6 @@ final class ValueListCustomFieldValueTest extends TestCase
         self::assertSame(['only-one'], $value->values);
     }
 
-    // ========================================================================
-    // isEmpty Helper
-    // ========================================================================
-
     #[Test]
     public function is_empty_returns_true_for_empty_array(): void
     {
@@ -73,10 +65,6 @@ final class ValueListCustomFieldValueTest extends TestCase
         self::assertFalse($value->isEmpty());
     }
 
-    // ========================================================================
-    // count Helper
-    // ========================================================================
-
     #[Test]
     public function count_returns_zero_for_empty_array(): void
     {
@@ -94,10 +82,6 @@ final class ValueListCustomFieldValueTest extends TestCase
 
         self::assertSame(5, $value->count());
     }
-
-    // ========================================================================
-    // Inherited Methods from Abstract
-    // ========================================================================
 
     #[Test]
     public function name_returns_definition_name(): void
@@ -126,15 +110,11 @@ final class ValueListCustomFieldValueTest extends TestCase
         self::assertSame(CustomFieldType::ValueList, $value->type());
     }
 
-    // ========================================================================
-    // Validation - Type Mismatch
-    // ========================================================================
-
     #[Test]
     public function it_rejects_text_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'notes',
             type: CustomFieldType::Text,
             label: null,
@@ -153,7 +133,7 @@ final class ValueListCustomFieldValueTest extends TestCase
     public function it_rejects_toggle_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'is_featured',
             type: CustomFieldType::Toggle,
             label: null,
@@ -172,7 +152,7 @@ final class ValueListCustomFieldValueTest extends TestCase
     public function it_rejects_choice_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'color',
             type: CustomFieldType::Choice,
             label: null,
@@ -191,7 +171,7 @@ final class ValueListCustomFieldValueTest extends TestCase
     public function it_rejects_product_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'related',
             type: CustomFieldType::ProductList,
             label: null,
@@ -206,30 +186,10 @@ final class ValueListCustomFieldValueTest extends TestCase
         new ValueListCustomFieldValue($definition, []);
     }
 
-    // ========================================================================
-    // Validation - Array Content
-    // ========================================================================
-
-    #[Test]
-    public function it_rejects_array_with_non_string_values(): void
-    {
-        $definition = $this->createValueListDefinition();
-
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('ValueList values must all be strings');
-
-        // @phpstan-ignore argument.type (testing runtime validation)
-        new ValueListCustomFieldValue($definition, ['valid', 123, 'also valid']);
-    }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
-
     private function createValueListDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'tags',
             type: CustomFieldType::ValueList,
             label: 'Product Tags',

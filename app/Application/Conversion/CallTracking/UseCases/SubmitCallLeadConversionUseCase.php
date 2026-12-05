@@ -24,15 +24,6 @@ use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 use Webmozart\Assert\Assert;
 
-/**
- * Fans out one action row per eligible platform (gclid → Google, msclkid → Bing);
- * per-platform jobs upload independently so a failure on one does not block the other.
- *
- * Action rows + annotation are inserted in a single transaction (keyed by the call id) so the
- * dashboard never sees a call lead row without its `is_potential_quote` classification — without
- * this, an `is_potential_quote=true` call would land lead_status='completed' but never surface in
- * the AwaitingQuote view. Dispatchers fire post-commit.
- */
 final readonly class SubmitCallLeadConversionUseCase
 {
     public function __construct(
@@ -45,8 +36,8 @@ final readonly class SubmitCallLeadConversionUseCase
     ) {}
 
     /**
-     * @throws InsufficientDataException When the visit has neither gclid nor msclkid
-     * @throws DuplicateRecordException When a lead action already exists for a platform
+     * @throws InsufficientDataException
+     * @throws DuplicateRecordException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
      */
@@ -139,15 +130,11 @@ final readonly class SubmitCallLeadConversionUseCase
     }
 
     /**
-     * Platforms an upload can actually be attempted on, resolved through the
-     * adapter seam. Distinguishes a hard data error (no click ID at all) from a
-     * graceful skip (a click ID whose platform cannot receive this conversion).
-     *
      * @param array<string, mixed> $logContext
      *
-     * @return list<AdPlatform> empty means nothing to dispatch (already logged)
+     * @return list<AdPlatform>
      *
-     * @throws InsufficientDataException When no ad-platform click ID is present at all
+     * @throws InsufficientDataException
      */
     private function eligiblePlatformsToDispatch(MarketingAttribution $attribution, array $logContext): array
     {

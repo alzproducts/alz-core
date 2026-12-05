@@ -7,22 +7,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Creates the catalog.related_products_algorithm_params table.
- *
- * Stores versioned algorithm parameters for the related products algorithm.
- * Each row represents one algorithm version. At most one row may be active
- * at any time, enforced by a partial unique index on (is_active = true).
- *
- * Enables the pg_trgm extension required for the similarity() function
- * used in the algorithm SQL.
- *
- * Seeded with v1 using the calibrated defaults from tmp/related-products-test.sql.
- */
 return new class extends Migration {
     public function up(): void
     {
-        // Required by similarity() in the related products algorithm SQL
         DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm');
 
         Schema::create('catalog.related_products_algorithm_params', static function (Blueprint $table): void {
@@ -45,7 +32,6 @@ return new class extends Migration {
             $table->timestampTz('created_at')->useCurrent();
         });
 
-        // Business invariants enforced at DB level
         DB::statement('
             ALTER TABLE catalog.related_products_algorithm_params
                 ADD CONSTRAINT ck_related_products_params_positive_weights
@@ -54,14 +40,12 @@ return new class extends Migration {
                     CHECK (max_results BETWEEN 2 AND 20)
         ');
 
-        // At most one active config row at any time
         DB::statement('
             CREATE UNIQUE INDEX idx_related_products_params_single_active
                 ON catalog.related_products_algorithm_params (is_active)
                 WHERE is_active = true
         ');
 
-        // Seed v1 with calibrated defaults from tmp/related-products-test.sql
         DB::table('catalog.related_products_algorithm_params')->insert([
             'algorithm_version'  => 1,
             'category_weight'    => 0.450,

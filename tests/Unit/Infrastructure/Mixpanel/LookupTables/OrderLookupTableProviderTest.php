@@ -17,11 +17,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Unit tests for OrderLookupTableProvider.
- *
- * Tests row transformation logic and bug period handling.
- */
 #[CoversClass(OrderLookupTableProvider::class)]
 final class OrderLookupTableProviderTest extends TestCase
 {
@@ -45,7 +40,7 @@ final class OrderLookupTableProviderTest extends TestCase
             serviceAccountUsername: 'test-user',
             serviceAccountPassword: 'test-pass',
             projectId: 'test-project',
-            analyticsSalt: self::TEST_ANALYTICS_SALT,
+            frontendOrderHashSalt: self::TEST_ANALYTICS_SALT,
             lookupTableIds: ['order_enrichment' => 'table-uuid'],
         );
 
@@ -58,10 +53,6 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->provider = new OrderLookupTableProvider($this->config, $this->database);
     }
-
-    // ========================================================================
-    // Metadata Tests
-    // ========================================================================
 
     #[Test]
     public function it_returns_correct_table_key(): void
@@ -93,16 +84,12 @@ final class OrderLookupTableProviderTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Row Transformation Tests
-    // ========================================================================
-
     #[Test]
     public function it_transforms_single_order_to_row_outside_bug_period(): void
     {
         $dbRow = $this->createDbRow(
             reference: '12345',
-            orderPlacedAt: '2024-06-15 10:30:00', // Before bug period
+            orderPlacedAt: '2024-06-15 10:30:00',
             userIsCredit: true,
             userAccountCreatedAt: '2024-01-01 00:00:00',
             userCompanyName: 'Test Company',
@@ -114,27 +101,26 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        // Only one row - outside bug period
         self::assertCount(1, $rows);
 
         $expectedHash = OrderAnalyticsHash::fromReference(12345, self::TEST_ANALYTICS_SALT)->value;
 
-        self::assertSame($expectedHash, $rows[0][0]);
-        self::assertSame('true', $rows[0][1]);  // user_is_credit
-        self::assertSame('2024-01-01 00:00:00', $rows[0][2]); // user_account_created_at
-        self::assertSame('Test Company', $rows[0][3]); // user_company_name
-        self::assertSame('false', $rows[0][4]); // user_is_trade
-        self::assertSame('true', $rows[0][5]);  // order_is_first_order
-        self::assertSame('3', $rows[0][6]);     // user_total_orders
-        self::assertSame('150.50', $rows[0][7]); // user_lifetime_value
+        self::assertSame($expectedHash, $rows[0]['order_id_hashed']);
+        self::assertSame('true', $rows[0]['user_is_credit']);
+        self::assertSame('2024-01-01 00:00:00', $rows[0]['user_account_created_at']);
+        self::assertSame('Test Company', $rows[0]['user_company_name']);
+        self::assertSame('false', $rows[0]['user_is_trade']);
+        self::assertSame('true', $rows[0]['order_is_first_order']);
+        self::assertSame('3', $rows[0]['user_total_orders']);
+        self::assertSame('150.50', $rows[0]['user_lifetime_value']);
     }
 
     #[Test]
     public function it_creates_duplicate_row_for_bug_period_order(): void
     {
-        $orderPlacedAt = '2025-10-15 14:30:00'; // Within bug period
+        $orderPlacedAt = '2025-10-15 14:30:00';
         $dbRow = $this->createDbRow(
             reference: '99999',
             orderPlacedAt: $orderPlacedAt,
@@ -149,30 +135,25 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        // Two rows - one standard, one with fallback hash
         self::assertCount(2, $rows);
 
-        // Standard hash
         $expectedStandardHash = OrderAnalyticsHash::fromReference(99999, self::TEST_ANALYTICS_SALT)->value;
-        self::assertSame($expectedStandardHash, $rows[0][0]);
+        self::assertSame($expectedStandardHash, $rows[0]['order_id_hashed']);
 
-        // Fallback hash (alz-{timestamp})
         $fallbackSalt = 'alz-' . \strtotime($orderPlacedAt);
         $expectedFallbackHash = \hash('sha256', '99999' . $fallbackSalt);
-        self::assertSame($expectedFallbackHash, $rows[1][0]);
+        self::assertSame($expectedFallbackHash, $rows[1]['order_id_hashed']);
 
-        // Both rows should have identical enrichment data
-        self::assertSame($rows[0][1], $rows[1][1]); // user_is_credit
-        self::assertSame($rows[0][4], $rows[1][4]); // user_is_trade
-        self::assertSame($rows[0][7], $rows[1][7]); // user_lifetime_value
+        self::assertSame($rows[0]['user_is_credit'], $rows[1]['user_is_credit']);
+        self::assertSame($rows[0]['user_is_trade'], $rows[1]['user_is_trade']);
+        self::assertSame($rows[0]['user_lifetime_value'], $rows[1]['user_lifetime_value']);
     }
 
     #[Test]
     public function it_handles_bug_period_boundary_start(): void
     {
-        // Exactly at bug period start
         $dbRow = $this->createDbRow(
             reference: '1111',
             orderPlacedAt: '2025-09-01 00:00:00',
@@ -180,16 +161,14 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        // Should get duplicate (bug period inclusive)
         self::assertCount(2, $rows);
     }
 
     #[Test]
     public function it_handles_bug_period_boundary_end(): void
     {
-        // Last moment of bug period
         $dbRow = $this->createDbRow(
             reference: '2222',
             orderPlacedAt: '2026-01-26 23:59:59',
@@ -197,16 +176,14 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        // Should get duplicate (bug period inclusive)
         self::assertCount(2, $rows);
     }
 
     #[Test]
     public function it_does_not_duplicate_order_after_bug_period(): void
     {
-        // Just after bug period ends
         $dbRow = $this->createDbRow(
             reference: '3333',
             orderPlacedAt: '2026-01-27 00:00:00',
@@ -214,16 +191,14 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        // Only one row - after bug period
         self::assertCount(1, $rows);
     }
 
     #[Test]
     public function it_does_not_duplicate_order_before_bug_period(): void
     {
-        // Just before bug period starts
         $dbRow = $this->createDbRow(
             reference: '4444',
             orderPlacedAt: '2025-08-31 23:59:59',
@@ -231,15 +206,10 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        // Only one row - before bug period
         self::assertCount(1, $rows);
     }
-
-    // ========================================================================
-    // Field Formatting Tests
-    // ========================================================================
 
     #[Test]
     public function it_formats_boolean_fields_as_strings(): void
@@ -252,12 +222,12 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
         $row = $rows[0];
 
-        self::assertSame('true', $row[1]); // user_is_credit
-        self::assertSame('true', $row[4]); // user_is_trade
-        self::assertSame('true', $row[5]); // order_is_first_order
+        self::assertSame('true', $row['user_is_credit']);
+        self::assertSame('true', $row['user_is_trade']);
+        self::assertSame('true', $row['order_is_first_order']);
     }
 
     #[Test]
@@ -271,12 +241,12 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
         $row = $rows[0];
 
-        self::assertSame('false', $row[1]); // user_is_credit
-        self::assertSame('false', $row[4]); // user_is_trade
-        self::assertSame('false', $row[5]); // order_is_first_order
+        self::assertSame('false', $row['user_is_credit']);
+        self::assertSame('false', $row['user_is_trade']);
+        self::assertSame('false', $row['order_is_first_order']);
     }
 
     #[Test]
@@ -286,9 +256,9 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        self::assertSame('', $rows[0][2]); // Empty string for null
+        self::assertSame('', $rows[0]['user_account_created_at']);
     }
 
     #[Test]
@@ -298,9 +268,9 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        self::assertSame('', $rows[0][3]); // Empty string for null
+        self::assertSame('', $rows[0]['user_company_name']);
     }
 
     #[Test]
@@ -310,9 +280,9 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        self::assertSame('1234.50', $rows[0][7]); // Padded to 2 decimals
+        self::assertSame('1234.50', $rows[0]['user_lifetime_value']);
     }
 
     #[Test]
@@ -322,9 +292,9 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        self::assertSame('500.00', $rows[0][7]);
+        self::assertSame('500.00', $rows[0]['user_lifetime_value']);
     }
 
     #[Test]
@@ -334,33 +304,28 @@ final class OrderLookupTableProviderTest extends TestCase
 
         $this->mockQueryReturns([$dbRow]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        self::assertSame('0.00', $rows[0][7]);
+        self::assertSame('0.00', $rows[0]['user_lifetime_value']);
     }
-
-    // ========================================================================
-    // Multiple Orders Tests
-    // ========================================================================
 
     #[Test]
     public function it_handles_mixed_bug_period_and_normal_orders(): void
     {
         $normalOrder = $this->createDbRow(
             reference: '100',
-            orderPlacedAt: '2024-06-15 10:00:00', // Before bug period
+            orderPlacedAt: '2024-06-15 10:00:00',
         );
 
         $bugPeriodOrder = $this->createDbRow(
             reference: '200',
-            orderPlacedAt: '2025-10-15 10:00:00', // In bug period
+            orderPlacedAt: '2025-10-15 10:00:00',
         );
 
         $this->mockQueryReturns([$normalOrder, $bugPeriodOrder]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
-        // 1 + 2 = 3 rows
         self::assertCount(3, $rows);
     }
 
@@ -369,14 +334,10 @@ final class OrderLookupTableProviderTest extends TestCase
     {
         $this->mockQueryReturns([]);
 
-        $rows = $this->provider->fetchRows();
+        $rows = $this->fetchNamedRows();
 
         self::assertSame([], $rows);
     }
-
-    // ========================================================================
-    // Exception Propagation Tests
-    // ========================================================================
 
     #[Test]
     public function it_propagates_external_service_unavailable_exception(): void
@@ -408,13 +369,6 @@ final class OrderLookupTableProviderTest extends TestCase
         $this->provider->fetchRows();
     }
 
-    // ========================================================================
-    // Helper Methods
-    // ========================================================================
-
-    /**
-     * Create a mock database row object.
-     */
     private function createDbRow(
         string $reference = '12345',
         string $orderPlacedAt = '2024-06-15 10:30:00',
@@ -440,8 +394,19 @@ final class OrderLookupTableProviderTest extends TestCase
     }
 
     /**
-     * Mock the database query to return given rows.
-     *
+     * @return list<array<string, string>>
+     */
+    private function fetchNamedRows(): array
+    {
+        $headers = $this->provider->getHeaders();
+
+        return \array_map(
+            static fn(array $row): array => \array_combine($headers, $row),
+            $this->provider->fetchRows(),
+        );
+    }
+
+    /**
      * @param list<object> $rows
      */
     private function mockQueryReturns(array $rows): void

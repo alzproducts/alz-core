@@ -1,17 +1,5 @@
 -- Runs vat-replay.sql against hand-computed fixture orders inside one rolled-back transaction. Local database only.
--- psql -X -v ON_ERROR_STOP=1 -At -f database/reports/vat-replay-fixture.sql | jq -e -f database/reports/vat-replay-output-check.jq
---
--- Expected output (hand computation, per order external_id):
---   1001 two lines of gross 1.481999 at 20%: net7 1.2349992; m1 amounts 1.23 + 1.23, Zap amounts 1.24 + 1.24 and both lines fall back.
---        tax_value 0.50: m1 per_line 0.50 (delta 0), m1 per_rate 0.49 (delta -1); Zap per_line and per_rate 0.50 (delta 0).
---   1002 gross 1.005 at 0%: the fallback snap 1.005 rounds half away to 1.01, as precise_round does (half-even gives 1.00); no fallback.
---   1003 refunded; 1004 (cancelled, refunded) shares reference 4 with winner 1005: both excluded from the cohort, counted nowhere.
---   1006 (cancelled) shares reference 5 with winner 1007; 1006's lines would add 1.00 VAT if joined by reference. 1007 delta 0.
---   1008 null_tax_value, 1009 null_shipping_rate, 1010 unmapped_rate (5%), 1011 ireland_remap: one excluded order each.
---   1012 NULL original shipping: m1 only, VAT 2.00 vs tax_value 2.01 (delta -1, ship=unknown); null_original_shipping 1.
---   1013 shipping net 4.125 at 20%: both variants post 4.13 (half away), VAT 2.00 + 0.83 = 2.83 = tax_value (delta 0).
--- Totals: m1 orders 5 (per_line mismatched 1, per_rate 2); zap_as_built orders 4, mismatched 0, fallback_lines 2, fallback_orders 1;
---   baseline 0; every excluded reason 1.
+-- psql -X -v ON_ERROR_STOP=1 -At -f database/reports/vat-replay-fixture.sql | jq -e -f database/reports/vat-replay-fixture-expected.jq
 \set QUIET on
 \set ON_ERROR_STOP on
 SELECT :'HOST' IN ('127.0.0.1', 'localhost', '::1') AS fixture_local_host \gset

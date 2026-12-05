@@ -9,9 +9,6 @@ use Illuminate\Process\Factory as ProcessFactory;
 use JsonException;
 use RuntimeException;
 
-/**
- * Captures every list shape body and every other-reader result into one labelled directory with a manifest.
- */
 final readonly class ProductListSnapshotService
 {
     private const int JSON_FLAGS = \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR;
@@ -24,7 +21,7 @@ final readonly class ProductListSnapshotService
     ) {}
 
     /**
-     * @return list<string> Names of the files written, manifest excluded
+     * @return list<string>
      *
      * @throws RuntimeException
      * @throws JsonException
@@ -74,7 +71,7 @@ final readonly class ProductListSnapshotService
     /**
      * @param list<string> $arguments
      *
-     * @throws RuntimeException When git fails
+     * @throws RuntimeException
      */
     private function git(array $arguments): string
     {

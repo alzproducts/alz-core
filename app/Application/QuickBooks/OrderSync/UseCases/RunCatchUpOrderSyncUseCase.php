@@ -34,10 +34,6 @@ use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * One hourly catch-up run. A refusal or skip writes nothing; once the run row exists every exception is thrown, so
- * the job's failure handler ends the run rather than leaving it open to block later runs.
- */
 final readonly class RunCatchUpOrderSyncUseCase
 {
     private const int WINDOW_HOURS = 48;
@@ -61,7 +57,7 @@ final readonly class RunCatchUpOrderSyncUseCase
      * @throws InvalidApiResponseException
      * @throws KeyEncryptionFailedException
      * @throws LockAcquisitionException
-     * @throws Throwable what queueing a chunk threw
+     * @throws Throwable
      */
     public function execute(string $runId, DateTimeImmutable $now): CatchUpOrderSyncResult
     {
@@ -89,9 +85,6 @@ final readonly class RunCatchUpOrderSyncUseCase
         return $now->setTimestamp($now->getTimestamp() - $hours * 3600);
     }
 
-    /**
-     * An older order the run missed is left to the manual range sync.
-     */
     private function windowStart(DateTimeImmutable $now): DateTimeImmutable|CatchUpOrderSyncResult
     {
         try {
@@ -106,8 +99,6 @@ final readonly class RunCatchUpOrderSyncUseCase
     }
 
     /**
-     * A run requested 24 hours ago or more stops blocking, so a lost job cannot halt the sync for longer.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -151,15 +142,12 @@ final readonly class RunCatchUpOrderSyncUseCase
     }
 
     /**
-     * The job holds one unit of the run's open-job tally until every chunk is queued, so an early chunk cannot end
-     * the run mid-dispatch.
-     *
      * @param non-empty-list<int> $candidates
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws Throwable what queueing a chunk threw
+     * @throws Throwable
      */
     private function queue(string $runId, string $realmId, array $candidates, DateTimeImmutable $now): CatchUpOrderSyncResult
     {

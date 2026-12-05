@@ -9,21 +9,12 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Webmozart\Assert\Assert;
 
-/**
- * Custom field value containing a date or datetime.
- *
- * Used for field types:
- * - Date: Date only (no time component)
- * - DateTime: Date with time
- *
- * Accepts Unix timestamps (int) or ISO 8601 date strings. All values normalised to Europe/London.
- */
 final readonly class DateTimeCustomFieldValue extends AbstractCustomFieldValue
 {
     private const string TIMEZONE = 'Europe/London';
 
     /**
-     * @throws InvalidCustomFieldValueException If value cannot be parsed as timestamp
+     * @throws InvalidCustomFieldValueException
      */
     public function __construct(
         ConfiguredFieldDefinition $definition,
@@ -38,11 +29,7 @@ final readonly class DateTimeCustomFieldValue extends AbstractCustomFieldValue
     }
 
     /**
-     * Create from a Unix timestamp.
-     *
-     * @param int $timestamp Unix timestamp in seconds
-     *
-     * @throws InvalidCustomFieldValueException If timestamp is invalid
+     * @throws InvalidCustomFieldValueException
      */
     public static function fromTimestamp(ConfiguredFieldDefinition $definition, int $timestamp): self
     {
@@ -62,9 +49,7 @@ final readonly class DateTimeCustomFieldValue extends AbstractCustomFieldValue
     }
 
     /**
-     * Create from an ISO 8601 date or datetime string (e.g. "2026-06-15" or "2026-06-15T10:30:00").
-     *
-     * @throws InvalidCustomFieldValueException If the string cannot be parsed
+     * @throws InvalidCustomFieldValueException
      */
     public static function fromDateString(ConfiguredFieldDefinition $definition, string $dateString): self
     {

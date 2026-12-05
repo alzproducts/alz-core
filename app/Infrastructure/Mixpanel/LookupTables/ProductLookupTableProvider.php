@@ -10,22 +10,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Database\DatabaseGateway;
 
-/**
- * Provides product enrichment lookup table data from Linnworks and ShopWired.
- *
- * Maps SKUs to product context for Mixpanel analytics:
- * - group_identifier: ShopWired product ID (always parent, even for variants)
- * - title: Product title from ShopWired or Linnworks
- * - default_category: Linnworks category name
- * - default_supplier: Linnworks default supplier name
- *
- * Uses UNION to include ALL SKUs from either system:
- * 1. ShopWired SKUs (products + variations) with optional Linnworks enrichment
- * 2. Linnworks-only SKUs (discontinued products with order history)
- *
- * This ensures Mixpanel events for any product—current or discontinued—can
- * be enriched with whatever data is available.
- */
 final readonly class ProductLookupTableProvider implements LookupTableProviderInterface
 {
     public function __construct(
@@ -51,20 +35,11 @@ final readonly class ProductLookupTableProvider implements LookupTableProviderIn
     }
 
     /**
-     * Fetch all SKUs with enrichment data.
-     *
-     * Uses UNION to combine:
-     * 1. ShopWired SKUs (products + variations) LEFT JOIN Linnworks
-     * 2. Linnworks-only SKUs (not in ShopWired)
-     *
-     * PostgreSQL DISTINCT ON ensures one row per SKU with deterministic
-     * supplier selection (alphabetically first) when multiple exist.
-     *
      * @return list<list<string>>
      *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws DatabaseOperationFailedException When query fails permanently
-     * @throws DuplicateRecordException When unique constraint violated (defensive - shouldn't occur in reads)
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function fetchRows(): array
     {
@@ -85,22 +60,6 @@ final readonly class ProductLookupTableProvider implements LookupTableProviderIn
         );
     }
 
-    /**
-     * Build SQL query for product enrichment data using UNION.
-     *
-     * Combines three sources:
-     * 1. ShopWired products with master SKU → LEFT JOIN Linnworks
-     * 2. ShopWired variations → LEFT JOIN Linnworks
-     * 3. Linnworks-only SKUs (not in ShopWired) → for discontinued products
-     *
-     * DISTINCT ON ensures exactly one row per SKU, with alphabetical supplier
-     * selection for determinism when multiple default suppliers exist.
-     *
-     * group_identifier logic (with SKU as fallback):
-     * - ShopWired products: external_id (the product itself)
-     * - ShopWired variations: product_external_id (parent product)
-     * - Linnworks-only or null: SKU itself (no grouping available)
-     */
     private function buildQuery(): string
     {
         return <<<'SQL'
@@ -111,7 +70,6 @@ final readonly class ProductLookupTableProvider implements LookupTableProviderIn
                 default_category,
                 default_supplier
             FROM (
-                -- ShopWired products with master SKU
                 SELECT
                     p.sku AS sku,
                     p.external_id::text AS group_identifier,
@@ -126,7 +84,6 @@ final readonly class ProductLookupTableProvider implements LookupTableProviderIn
 
                 UNION ALL
 
-                -- ShopWired variations
                 SELECT
                     pv.sku AS sku,
                     pv.product_external_id::text AS group_identifier,
@@ -142,7 +99,6 @@ final readonly class ProductLookupTableProvider implements LookupTableProviderIn
 
                 UNION ALL
 
-                -- Linnworks-only SKUs (discontinued products not in ShopWired)
                 SELECT
                     si.item_number AS sku,
                     si.item_number AS group_identifier,

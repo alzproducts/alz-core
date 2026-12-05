@@ -24,18 +24,13 @@ use App\Infrastructure\Linnworks\Responses\SupplierResponse;
 use App\Infrastructure\Linnworks\Support\LinnworksResponseParserTrait;
 use Generator;
 
-/**
- * Linnworks inventory API client.
- *
- * @template-pattern Infrastructure API Client
- */
 final readonly class InventoryClient implements InventoryClientInterface
 {
     use LinnworksResponseParserTrait;
 
+    public const int STOCK_ITEM_BATCH_SIZE = 200;
+
     /**
-     * Data requirements for GetStockItemsFull endpoint.
-     *
      * @var list<string>
      */
     private const array DATA_REQUIREMENTS_FULL = [
@@ -46,11 +41,6 @@ final readonly class InventoryClient implements InventoryClientInterface
     ];
 
     /**
-     * Data requirements for GetStockItemsFullByIds endpoint.
-     *
-     * Unlike GetStockItemsFull, this endpoint doesn't support 'Pricing' requirement.
-     * Prices are still returned in the base response fields (PurchasePrice, RetailPrice).
-     *
      * @var list<string>
      */
     private const array DATA_REQUIREMENTS_BY_IDS = [
@@ -64,17 +54,15 @@ final readonly class InventoryClient implements InventoryClientInterface
     ) {}
 
     /**
-     * Get StockItemId mappings for multiple SKUs.
+     * @param list<string> $skus
      *
-     * @param list<string> $skus List of SKUs to look up
+     * @return list<SkuStockIdMappingResponse>
      *
-     * @return list<SkuStockIdMappingResponse> Mappings found (may be fewer than requested)
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     private function getStockItemIdsBySkus(array $skus): array
     {
@@ -92,11 +80,11 @@ final readonly class InventoryClient implements InventoryClientInterface
      *
      * @return array<string, Guid>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found (404)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function resolveStockItemIds(array $skus): array
     {
@@ -119,11 +107,11 @@ final readonly class InventoryClient implements InventoryClientInterface
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotFoundException When SKU doesn't exist in Linnworks
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function resolveStockItemId(Sku|Guid $identifier): Guid
     {
@@ -135,13 +123,11 @@ final readonly class InventoryClient implements InventoryClientInterface
     }
 
     /**
-     * Resolve a single SKU string to its StockItemId GUID.
-     *
-     * @throws ResourceNotFoundException When SKU doesn't exist in Linnworks
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     private function resolveSkuToStockItemId(string $sku): Guid
     {
@@ -160,26 +146,20 @@ final readonly class InventoryClient implements InventoryClientInterface
     }
 
     /**
-     * Iterate all stock items with extended properties in batches.
+     * @return Generator<int, list<StockItemFull>, mixed, void>
      *
-     * Memory-efficient generator that fetches stock items from GetStockItemsFull
-     * endpoint with ExtendedProperties included. Yields batches of ~200 items.
-     *
-     * @return Generator<int, list<StockItemFull>, mixed, void> Yields batches (page number as key)
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found (404)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function iterateStockItemBatches(): Generator
     {
-        $batchSize = 200;
         $pageNumber = 1;
 
         do {
-            $batch = $this->fetchStockItemsFullPage($pageNumber, $batchSize);
+            $batch = $this->fetchStockItemsFullPage($pageNumber, self::STOCK_ITEM_BATCH_SIZE);
             $batchCount = \count($batch);
 
             if ($batchCount > 0) {
@@ -187,24 +167,17 @@ final readonly class InventoryClient implements InventoryClientInterface
             }
 
             $pageNumber++;
-        } while ($batchCount === $batchSize);
+        } while ($batchCount === self::STOCK_ITEM_BATCH_SIZE);
     }
 
     /**
-     * Fetch a single page from GetStockItemsFull endpoint.
-     *
-     * Note: This endpoint uses raw form params (not the standard 'request' JSON wrapper).
-     * Format discovered via legacy alz-connect project: \Alz\ProductsA::Linn_GetStockItemsFull_BySearch
-     *
-     * @see https://apidocs.linnworks.net/reference/getstockitemsfull
-     *
      * @return list<StockItemFull>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found (404)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     private function fetchStockItemsFullPage(int $pageNumber, int $entriesPerPage): array
     {
@@ -226,12 +199,12 @@ final readonly class InventoryClient implements InventoryClientInterface
     /**
      * {@inheritDoc}
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When response format unexpected
-     * @throws ResourceNotFoundException When resource not found
-     * @throws InvalidSkuException When generated SKU fails validation (should not happen)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
+     * @throws InvalidSkuException
      */
     public function getNewItemNumber(): Sku
     {
@@ -254,11 +227,11 @@ final readonly class InventoryClient implements InventoryClientInterface
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotFoundException When stock item doesn't exist
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function getStockItemFull(Sku|Guid $identifier): StockItemFull
     {
@@ -283,11 +256,11 @@ final readonly class InventoryClient implements InventoryClientInterface
      *
      * @return list<StockItemFull>
      *
-     * @throws ResourceNotFoundException When resource not found
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function getStockItemsFullByIds(array $stockItemIds): array
     {
@@ -305,11 +278,11 @@ final readonly class InventoryClient implements InventoryClientInterface
      *
      * @return list<Supplier>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found (404)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function getSuppliers(): array
     {
@@ -329,11 +302,11 @@ final readonly class InventoryClient implements InventoryClientInterface
      *
      * @return array<string, list<StockItemSupplierStat>>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found (404)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function getStockSupplierStatsBulk(array $stockItemIds): array
     {
@@ -358,20 +331,15 @@ final readonly class InventoryClient implements InventoryClientInterface
     }
 
     /**
-     * Fetch full stock items by their StockItemIds.
-     *
-     * Uses GetStockItemsFullByIds endpoint which returns the same structure
-     * as GetStockItemsFull but for specific IDs.
-     *
-     * @param list<string> $stockItemIds GUIDs of stock items to fetch
+     * @param list<string> $stockItemIds
      *
      * @return list<StockItemFull>
      *
-     * @throws ResourceNotFoundException When resource not found
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     private function fetchStockItemsFullByIds(array $stockItemIds): array
     {

@@ -7,9 +7,6 @@ namespace App\Infrastructure\Linnworks\Requests;
 use App\Domain\Inventory\ValueObjects\SupplierLinkParams;
 use App\Domain\ValueObjects\Guid;
 
-/**
- * Structural mapping for the Linnworks CreateStockSupplierStat API endpoint.
- */
 final readonly class CreateStockSupplierStatRequest
 {
     private function __construct(

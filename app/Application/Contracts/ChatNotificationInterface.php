@@ -13,32 +13,23 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\ValueObjects\IntId;
 
-/**
- * Sends chat notifications with domain-level data.
- *
- * Each method maps to a distinct notification type. The implementation
- * handles all delivery mechanics (message formatting, channel routing,
- * config resolution).
- */
 interface ChatNotificationInterface
 {
     /**
-     * Send an alert to the channel for the given audience.
-     *
-     * @throws InvalidConfigurationException When target channel is not configured
-     * @throws ExternalServiceUnavailableException On delivery failure
+     * @throws InvalidConfigurationException
+     * @throws ExternalServiceUnavailableException
      */
     public function sendAlert(AlertAudience $audience, AlertNotificationDataDTO $data): void;
 
     /**
-     * @throws InvalidConfigurationException When target channel is not configured
-     * @throws ExternalServiceUnavailableException On delivery failure
+     * @throws InvalidConfigurationException
+     * @throws ExternalServiceUnavailableException
      */
     public function sendPriceUpdateAlert(PriceUpdateAlertDataDTO $data): void;
 
     /**
-     * @throws InvalidConfigurationException When target channel is not configured
-     * @throws ExternalServiceUnavailableException On delivery failure
+     * @throws InvalidConfigurationException
+     * @throws ExternalServiceUnavailableException
      */
     public function sendContactFormProcessed(
         IntId $conversationId,
@@ -47,8 +38,8 @@ interface ChatNotificationInterface
     ): void;
 
     /**
-     * @throws InvalidConfigurationException When target channel is not configured
-     * @throws ExternalServiceUnavailableException On delivery failure
+     * @throws InvalidConfigurationException
+     * @throws ExternalServiceUnavailableException
      */
     public function sendContactFormFailed(
         ContactSubmission $submission,
@@ -58,8 +49,8 @@ interface ChatNotificationInterface
     ): void;
 
     /**
-     * @throws InvalidConfigurationException When target channel is not configured
-     * @throws ExternalServiceUnavailableException On delivery failure
+     * @throws InvalidConfigurationException
+     * @throws ExternalServiceUnavailableException
      */
     public function sendVariantSkusGenerated(VariantSkuNotificationDataDTO $data): void;
 }

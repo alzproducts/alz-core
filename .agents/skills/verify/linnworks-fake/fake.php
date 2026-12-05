@@ -8,19 +8,9 @@ use PDO;
 use PDOException;
 use Random\RandomException;
 
-/**
- * The verify stack's Linnworks vendor fake, the router script of `php -S` in the linnworks-fake service.
- *
- * Reads answer from the run's seeded linnworks rows; writes are acknowledged and dropped, except AddInventoryItem,
- * whose items are kept in this container only, so a later read of the new item finds it. Each request except
- * /health appends one JSON line (method, path, query, body, status; never headers) to $FAKE_LOG; the auth call's
- * body, which carries the credentials, is never logged.
- */
-
 final class Fake
 {
     public const string AUTH_PATH = '/api/Auth/AuthorizeByApplication';
-    // intentional: dotless, so the app's /v2/ host rewrite, which needs a dot after the first label, leaves calls here.
     public const string ORIGIN = 'http://linnworks-fake:8080';
     public const string DEFAULT_LOCATION = '00000000-0000-0000-0000-000000000000';
     public const string CREATED_FILE = '/tmp/created-items.json';
@@ -80,8 +70,6 @@ function rows(string $sql, array $args = []): array
 }
 
 /**
- * Rows whose $column is one of $values, in $order.
- *
  * @param list<string> $values
  *
  * @return list<array<array-key, mixed>>
@@ -148,8 +136,6 @@ function flag(array $row, string $key): bool
 }
 
 /**
- * The strings of a decoded JSON list.
- *
  * @return list<string>
  */
 function strings(mixed $value): array
@@ -158,8 +144,6 @@ function strings(mixed $value): array
 }
 
 /**
- * A form body's fields: the `request` JSON wrapper decoded, else each field, JSON-decoded where it holds JSON.
- *
  * @return array<array-key, mixed>
  */
 function formFields(string $body): array
@@ -192,8 +176,6 @@ function jsonBody(string $body): array
 }
 
 /**
- * Items AddInventoryItem created in this container, keyed by lower-cased StockItemId.
- *
  * @param (callable(array<string, array<array-key, mixed>>): array<string, array<array-key, mixed>>)|null $change
  *
  * @return array<string, array<array-key, mixed>>
@@ -229,9 +211,6 @@ function createdItems(?callable $change = null): array
     return $items;
 }
 
-/**
- * A stable positive int for a GUID; the app parses StockItemIntId but stores it nowhere.
- */
 function intId(string $guid): int
 {
     return \crc32(\mb_strtolower($guid)) & 0x7FFFFFFF;
@@ -257,8 +236,6 @@ function stockLevel(array $row): array
 }
 
 /**
- * One stock_item_suppliers row as a StockItemFull supplier; the app requires the last three non-null there.
- *
  * @param array<array-key, mixed> $row
  *
  * @return array<string, mixed>
@@ -299,9 +276,6 @@ function extendedProperty(array $row): array
 }
 
 /**
- * A stock_items row as a StockItemFull, with its seeded suppliers and extended properties, so a sync of it
- * re-inserts the child rows it deletes.
- *
  * @param array<array-key, mixed> $row
  * @param array<string, list<array<string, mixed>>> $suppliers keyed by lower-cased stock_item_id
  * @param array<string, list<array<string, mixed>>> $properties keyed by lower-cased stock_item_id
@@ -421,8 +395,6 @@ function itemsByIds(array $fields): array
 }
 
 /**
- * One page of every seeded stock item, as a bare list; a page shorter than entriesPerPage ends the app's paging.
- *
  * @param array<array-key, mixed> $fields
  *
  * @return array{int, mixed}
@@ -438,8 +410,6 @@ function itemsPage(array $fields): array
 }
 
 /**
- * A SKU unique to this call that matches no seeded stock item.
- *
  * @return array{int, mixed}
  *
  * @throws PDOException
@@ -551,8 +521,6 @@ function supplierStats(array $fields): array
 }
 
 /**
- * Acknowledges a write to seeded stock items; one the seed lacks is a 400, as Linnworks answers.
- *
  * @param list<string> $ids
  *
  * @return array{int, mixed}
@@ -612,7 +580,6 @@ function route(string $method, string $path, string $body): array
         '/api/Inventory/CreateStockSupplierStat',
         '/api/Inventory/CreateInventoryItemExtendedProperties',
         '/api/Inventory/AddImageToInventoryItem' => [200, null],
-        // intentional: 404, not 5xx, so the app's transport fails fast instead of retrying an unfaked route.
         default => [404, ['Message' => 'The verify Linnworks fake does not serve this route']],
     };
 }
@@ -632,7 +599,7 @@ $requestBody = (string) \file_get_contents('php://input');
 
 try {
     [$status, $payload] = route($requestMethod, $requestPath, $requestBody);
-} catch (PDOException|RandomException $e) { // @ignoreException
+} catch (PDOException|RandomException $e) {
     [$status, $payload] = [500, ['Message' => 'fake database error: ' . $e->getMessage()]];
 }
 

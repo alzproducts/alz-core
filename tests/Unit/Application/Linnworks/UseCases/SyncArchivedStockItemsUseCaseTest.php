@@ -6,6 +6,7 @@ namespace Tests\Unit\Application\Linnworks\UseCases;
 
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Contracts\Linnworks\StockItemRepositoryInterface;
+use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\UseCases\SyncArchivedStockItemsUseCase;
 use App\Application\Results\SaveManyResult;
 use App\Domain\Inventory\ValueObjects\Dimensions;
@@ -18,18 +19,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Unit tests for the archived stock item sync orchestration.
- *
- * The use case is deliberately thin — its responsibilities are:
- * 1. Fetch rows via the dashboards client
- * 2. Short-circuit on an empty result
- * 3. Upsert via the repository
- * 4. Log the outcome with counts
- *
- * These tests pin that behaviour with tight assertions so mutation testing
- * can't silently relax the contract.
- */
 #[CoversClass(SyncArchivedStockItemsUseCase::class)]
 final class SyncArchivedStockItemsUseCaseTest extends TestCase
 {
@@ -153,9 +142,9 @@ final class SyncArchivedStockItemsUseCaseTest extends TestCase
         $this->useCase->execute();
     }
 
-    private function createStockItem(string $stockItemId, string $sku): StockItemFull
+    private function createStockItem(string $stockItemId, string $sku): ArchivedStockItemDTO
     {
-        return new StockItemFull(
+        return new ArchivedStockItemDTO(new StockItemFull(
             stockItemId: $stockItemId,
             sku: $sku,
             title: "Item {$sku}",
@@ -174,6 +163,6 @@ final class SyncArchivedStockItemsUseCaseTest extends TestCase
             isComposite: false,
             categoryId: '00000000-0000-0000-0000-000000000000',
             categoryName: 'Default',
-        );
+        ), isArchived: true, isLogicallyDeleted: true);
     }
 }

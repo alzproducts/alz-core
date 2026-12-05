@@ -20,14 +20,6 @@ use App\Infrastructure\Linnworks\Queries\PurchaseOrderIdsByDateRangeQuery;
 use App\Infrastructure\Linnworks\Queries\PurchaseOrderItemsBatchQuery;
 use DateTimeImmutable;
 
-/**
- * Purchase-order-related queries via Linnworks Dashboards SQL API.
- *
- * Facade providing typed methods for the Application layer, internally
- * using query objects for self-contained SQL construction and response mapping.
- *
- * @template-pattern Infrastructure API Client Facade
- */
 final readonly class PurchaseDashboardsClient implements PurchaseDashboardsClientInterface
 {
     public function __construct(
@@ -39,11 +31,11 @@ final readonly class PurchaseDashboardsClient implements PurchaseDashboardsClien
      *
      * @return list<Guid>
      *
-     * @throws InvalidApiResponseException When query fails
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getFastSyncPurchaseOrderIds(
         DateTimeImmutable $createdSince,
@@ -60,11 +52,11 @@ final readonly class PurchaseDashboardsClient implements PurchaseDashboardsClien
      *
      * @return list<Guid>
      *
-     * @throws InvalidApiResponseException When query fails
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getPurchaseOrderIdsByDateRange(
         DateTimeImmutable $from,
@@ -81,11 +73,11 @@ final readonly class PurchaseDashboardsClient implements PurchaseDashboardsClien
      *
      * @return list<Guid>
      *
-     * @throws InvalidApiResponseException When query fails
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getAllPurchaseOrderIds(): array
     {
@@ -98,11 +90,11 @@ final readonly class PurchaseDashboardsClient implements PurchaseDashboardsClien
      *
      * @return array<string, array{header: PurchaseOrderHeader, noteCount: int}>
      *
-     * @throws InvalidApiResponseException When query fails
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getPurchaseOrderHeadersBatch(array $purchaseIds): array
     {
@@ -117,11 +109,11 @@ final readonly class PurchaseDashboardsClient implements PurchaseDashboardsClien
      *
      * @return array<string, list<PurchaseOrderItem>>
      *
-     * @throws InvalidApiResponseException When query fails
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getPurchaseOrderItemsBatch(array $purchaseIds): array
     {

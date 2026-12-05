@@ -11,10 +11,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Product Image.
- *
- * Nested object within Product response containing image data.
- *
  * @see https://shopwired.readme.io/reference/getproduct
  */
 #[MapInputName(SnakeCaseMapper::class)]

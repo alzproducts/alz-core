@@ -23,15 +23,15 @@ use Throwable;
  */
 final class SyncQuickBooksOrderChunkJob extends AbstractJob
 {
-    /** Below the timeout, so there is room to record what a late call did and queue what is left. */
     public const int DEADLINE_SECONDS = 600;
+
+    public const int WIND_DOWN_SECONDS = 300;
+
+    public const int TIMEOUT_SECONDS = self::DEADLINE_SECONDS + self::WIND_DOWN_SECONDS;
 
     public int $tries = 1;
 
-    public int $timeout = 900;
-
-    /** @var array<int> Required by JobRequiredMethodsRule; unused with $tries=1 */
-    public array $backoff = [];
+    public int $timeout = self::TIMEOUT_SECONDS;
 
     public function __construct(
         public readonly OrderChunkRunDTO $run,

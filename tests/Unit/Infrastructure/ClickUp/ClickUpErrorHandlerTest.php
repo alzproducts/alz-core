@@ -81,7 +81,7 @@ final class ClickUpErrorHandlerTest extends TestCase
 
         $this->assertInstanceOf(ResourceNotFoundException::class, $result);
         $this->assertSame('ClickUp', $result->serviceName);
-        $this->assertSame('unknown', $result->resourceType);
+        $this->assertSame(ResourceNotFoundException::UNKNOWN_RESOURCE_TYPE, $result->resourceType);
         $this->assertSame(self::TEST_ENDPOINT, $result->resourceId);
     }
 

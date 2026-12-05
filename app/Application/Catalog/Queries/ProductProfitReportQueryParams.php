@@ -15,11 +15,10 @@ use DateTimeImmutable;
 final readonly class ProductProfitReportQueryParams
 {
     /**
-     * @param DateRange $placedOn inclusive Europe/London calendar days of the order's placed_at
-     * @param list<string> $skus empty means every SKU
+     * @param list<string> $skus
      */
     public function __construct(
-        public DateRange $placedOn,
+        public DateRange $placedOnLondonDaysInclusive,
         public PageRequest $pagination,
         public ProductProfitReportPaymentType $paymentType = ProductProfitReportPaymentType::All,
         public bool $includeAbsorbedDeliveryEstimate = true,
@@ -29,10 +28,10 @@ final readonly class ProductProfitReportQueryParams
     ) {}
 
     /**
-     * @return array{DateTimeImmutable, DateTimeImmutable} the half-open placed_at bounds
+     * @return array{DateTimeImmutable, DateTimeImmutable}
      */
-    public function placedBounds(): array
+    public function placedAtHalfOpenBounds(): array
     {
-        return OrderSyncCalendarResolver::rangeBounds($this->placedOn->from, $this->placedOn->to);
+        return OrderSyncCalendarResolver::rangeBounds($this->placedOnLondonDaysInclusive->from, $this->placedOnLondonDaysInclusive->to);
     }
 }

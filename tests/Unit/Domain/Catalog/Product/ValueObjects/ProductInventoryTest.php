@@ -13,16 +13,10 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductInventory::class)]
 final class ProductInventoryTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Barcode parsing
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function valid_barcode_is_parsed_as_gtin(): void
     {
-        $inventory = $this->createInventory(barcode: '5901234123457'); // valid EAN-13
+        $inventory = $this->createInventory(barcode: '5901234123457');
 
         self::assertSame('5901234123457', $inventory->barcode?->value);
     }
@@ -50,12 +44,6 @@ final class ProductInventoryTest extends TestCase
 
         self::assertNull($inventory->barcode);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Weight construction
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function weight_is_constructed_when_value_and_unit_provided(): void
@@ -90,12 +78,6 @@ final class ProductInventoryTest extends TestCase
         self::assertNull($inventory->weight);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Dimensions construction
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function dimensions_constructed_when_all_values_provided(): void
     {
@@ -124,12 +106,6 @@ final class ProductInventoryTest extends TestCase
         self::assertSame(0.0, $inventory->dimensions->width);
         self::assertSame(0.0, $inventory->dimensions->depth);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Pass-through primitives
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function minimum_level_is_passed_through(): void
@@ -162,12 +138,6 @@ final class ProductInventoryTest extends TestCase
 
         self::assertSame('Electronics', $inventory->categoryName);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray serialisation
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_array_returns_expected_structure(): void
@@ -216,12 +186,6 @@ final class ProductInventoryTest extends TestCase
         self::assertNull($result['weight']);
         self::assertNull($result['dimensions']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createInventory(
         ?string $barcode = null,

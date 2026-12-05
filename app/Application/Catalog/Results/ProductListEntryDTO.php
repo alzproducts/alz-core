@@ -7,10 +7,6 @@ namespace App\Application\Catalog\Results;
 use App\Domain\Catalog\Product\ValueObjects\ProductView;
 use Webmozart\Assert\Assert;
 
-/**
- * One product of a list page: either its stored fragment body, still valid for the
- * fingerprint, or the view to render because no valid fragment exists.
- */
 final readonly class ProductListEntryDTO
 {
     public function __construct(

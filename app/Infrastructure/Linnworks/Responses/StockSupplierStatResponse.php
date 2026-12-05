@@ -13,16 +13,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks bulk supplier-stat response DTO.
- *
- * Maps fields from GetStockSupplierStatsBulk endpoint (full 15-field supplier-stat objects).
- * Used for the read step of the read-modify-write pattern in UpdateStockSupplierStat.
- *
- * @see https://apps.linnworks.net/Api/Class/linnworks-spa-commondata-Inventory-ClassBase-StockItemSupplierStat
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class StockSupplierStatResponse extends Data implements DomainConvertibleInterface
 {
@@ -31,7 +21,6 @@ final class StockSupplierStatResponse extends Data implements DomainConvertibleI
         public readonly ?int $stockItemIntId,
         #[MapInputName('SupplierID')]
         public readonly string $supplierId,
-        /** @note Linnworks uses "Supplier" for the name, not "SupplierName" */
         public readonly string $supplier,
         public readonly ?string $code,
         public readonly ?string $supplierBarcode,

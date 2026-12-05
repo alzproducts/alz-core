@@ -10,14 +10,6 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * ShopWired API Response: Filter Group Definition.
- *
- * Infrastructure DTO for parsing filter group definition API responses.
- * Handles snake_case → camelCase mapping automatically.
- *
- * Note: This endpoint is undocumented in official ShopWired API docs.
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class FilterGroupDefinitionResponse extends Data implements DomainConvertibleInterface
 {
@@ -29,9 +21,6 @@ final class FilterGroupDefinitionResponse extends Data implements DomainConverti
         public readonly int $sortOrder,
     ) {}
 
-    /**
-     * Convert to Domain Value Object.
-     */
     public function toDomain(): FilterGroupDefinition
     {
         return new FilterGroupDefinition(

@@ -18,9 +18,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use Tests\TestCase;
 
-/**
- * Real Redis: proves two processes' grants stay inside every fixed window's limit.
- */
 #[CoversClass(QuickBooksRateLimiter::class)]
 #[Group('redis')]
 final class QuickBooksRateLimiterRedisTest extends TestCase
@@ -65,7 +62,6 @@ final class QuickBooksRateLimiterRedisTest extends TestCase
             $this->assertIsNumeric($start);
             $this->assertIsNumeric($end);
             $this->assertGreaterThanOrEqual((float) $start, $grantedAt, "grant {$i} came before its window opened");
-            // the margin covers the round trip between the grant and reading the clock
             $this->assertLessThanOrEqual((float) $end + 0.1, $grantedAt, "grant {$i} came after its window closed");
 
             $grantsPerWindow[(string) $start] = ($grantsPerWindow[(string) $start] ?? 0) + 1;

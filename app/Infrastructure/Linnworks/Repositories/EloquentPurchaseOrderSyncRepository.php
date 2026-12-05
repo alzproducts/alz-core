@@ -26,27 +26,12 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent implementation of the purchase order sync repository.
- *
- * Sync strategy:
- * - Purchase orders: upsert by linnworks_purchase_id (Linnworks GUID)
- * - Items: upsert by linnworks_purchase_item_id + delete orphans
- * - Additional costs: upsert by linnworks_additional_cost_item_id + delete orphans
- * - Delivered records: upsert by linnworks_delivery_record_id + delete orphans
- * - Notes: upsert by linnworks_purchase_order_note_id + delete orphans (full sync only)
- * - Extended properties: upsert by row_id + delete orphans (full sync only)
- *
- * saveCore() skips notes and EPs — they aren't fetched in the single-call sync
- * so their absence must not trigger deletion.
- *
  * @extends AbstractEloquentRepository<PurchaseOrderFull>
  */
 final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentRepository implements PurchaseOrderSyncRepositoryInterface
 {
     /**
-     * Persist a complete purchase order with all child entities atomically.
-     *
-     * @param object $entity PurchaseOrderFull
+     * @param object $entity
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -74,8 +59,6 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     }
 
     /**
-     * Persist a purchase order core without touching notes or extended properties.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -92,16 +75,10 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
             );
 
             $this->syncItems($purchaseId, $purchaseOrder->items);
-            // Additional costs, delivered records, notes, and EPs intentionally
-            // untouched — Core only contains SQL-fetchable data.
         }, attempts: 3);
     }
 
     /**
-     * Persist multiple Core purchase orders in bulk (3 DB calls total).
-     *
-     * No transaction wrapper — idempotent upserts self-correct on next sync.
-     *
      * @param list<PurchaseOrderCore> $purchaseOrders
      *
      * @throws DatabaseOperationFailedException
@@ -166,8 +143,6 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     }
 
     /**
-     * Flatten a list of PurchaseOrderCore into bulk-upsert-ready rows.
-     *
      * @param list<PurchaseOrderCore> $purchaseOrders
      *
      * @return array{
@@ -207,8 +182,6 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     }
 
     /**
-     * Sync purchase order items: upsert by linnworks_purchase_item_id, then orphan-delete.
-     *
      * @param list<PurchaseOrderItem> $items
      *
      * @throws DatabaseOperationFailedException
@@ -244,8 +217,6 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     }
 
     /**
-     * Sync additional costs: upsert by linnworks_additional_cost_item_id, then orphan-delete.
-     *
      * @param list<PurchaseOrderAdditionalCost> $costs
      *
      * @throws DatabaseOperationFailedException
@@ -284,8 +255,6 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     }
 
     /**
-     * Sync delivered records: upsert by linnworks_delivery_record_id, then orphan-delete.
-     *
      * @param list<PurchaseOrderDeliveredRecord> $records
      *
      * @throws DatabaseOperationFailedException
@@ -321,10 +290,6 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     }
 
     /**
-     * Sync notes: upsert by linnworks_purchase_order_note_id, then orphan-delete.
-     *
-     * Only called from save(PurchaseOrderFull) — NOT from saveCore().
-     *
      * @param list<PurchaseOrderNote> $notes
      *
      * @throws DatabaseOperationFailedException
@@ -360,10 +325,6 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     }
 
     /**
-     * Sync extended properties: upsert by row_id, then orphan-delete.
-     *
-     * Only called from save(PurchaseOrderFull) — NOT from saveCore().
-     *
      * @param list<PurchaseOrderExtendedProperty> $extendedProperties
      *
      * @throws DatabaseOperationFailedException
@@ -402,9 +363,6 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     }
 
     /**
-     * Delete all child rows for a given purchase order (used when the incoming
-     * child list is empty and represents the authoritative state).
-     *
      * @param class-string<Model> $modelClass
      *
      * @throws DatabaseOperationFailedException

@@ -46,10 +46,6 @@ final class ReconcileBulkSaleStateUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // No Drifted Products
-    // ========================================================================
-
     #[Test]
     public function does_not_dispatch_when_no_products_have_sale_state_drift(): void
     {
@@ -62,10 +58,6 @@ final class ReconcileBulkSaleStateUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    // ========================================================================
-    // Multiple Drifted Products
-    // ========================================================================
 
     #[Test]
     public function dispatches_reconciliation_for_each_drifted_product(): void
@@ -89,10 +81,6 @@ final class ReconcileBulkSaleStateUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    // ========================================================================
-    // Single Drifted Product
-    // ========================================================================
 
     #[Test]
     public function dispatches_once_for_single_drifted_product(): void

@@ -15,11 +15,6 @@ use App\Infrastructure\Linnworks\Models\SupplierModel;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 
 /**
- * Eloquent implementation of Linnworks supplier directory repository.
- *
- * Persists Domain Supplier entities to PostgreSQL using Eloquent models.
- * Uses upsert strategy based on Linnworks pk_supplier_id for idempotent sync.
- *
  * @extends AbstractEloquentRepository<Supplier>
  */
 final class EloquentSupplierRepository extends AbstractEloquentRepository implements SupplierRepositoryInterface
@@ -53,9 +48,6 @@ final class EloquentSupplierRepository extends AbstractEloquentRepository implem
         return $this->reconcileDelete('pk_supplier_id', $pkSupplierIds);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Abstract Method Implementations
-    // ─────────────────────────────────────────────────────────────────────────
 
     protected function getModelClass(): string
     {

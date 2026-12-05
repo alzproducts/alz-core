@@ -13,10 +13,6 @@ use ReflectionClass;
 use ReflectionProperty;
 use Tests\TestCase;
 
-/**
- * The fingerprint covers exactly the `list_inputs` columns, so the row class must read exactly those:
- * a property with no column, or a column with no property, lets a response field escape the fingerprint.
- */
 #[CoversClass(ProductListInputRow::class)]
 final class ProductListInputRowTest extends TestCase
 {

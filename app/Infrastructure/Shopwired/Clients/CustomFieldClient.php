@@ -18,14 +18,6 @@ use App\Infrastructure\Shopwired\ShopwiredQueryParams;
 use App\Infrastructure\Shopwired\ShopwiredResponseParserTrait;
 
 /**
- * ShopWired Custom Fields API Client.
- *
- * Fetches custom field definitions (schema/metadata) from the ShopWired API.
- * HTTP concerns (auth, retry, timeout) are delegated to ShopwiredHttpTransport.
- *
- * This is a simple endpoint with ~100-150 definitions total, requiring only
- * 2-3 API calls. No generator or batching needed - fetchAll() is sufficient.
- *
  * @see https://shopwired.readme.io/reference/listcustomfields
  */
 final readonly class CustomFieldClient implements CustomFieldClientInterface
@@ -39,15 +31,13 @@ final readonly class CustomFieldClient implements CustomFieldClientInterface
     ) {}
 
     /**
-     * List all custom field definitions.
-     *
      * @return list<CustomFieldDefinition>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails or no definitions returned
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function listAll(): array
     {
@@ -59,7 +49,6 @@ final readonly class CustomFieldClient implements CustomFieldClientInterface
             fetchPage: fn(ShopwiredQueryParams $p): array => $this->fetchPage($p),
         );
 
-        // Zero definitions is an error - ShopWired always has custom fields
         if ($definitions === []) {
             throw new InvalidApiResponseException(
                 serviceName: 'Shopwired',
@@ -71,15 +60,13 @@ final readonly class CustomFieldClient implements CustomFieldClientInterface
     }
 
     /**
-     * Fetch a single page of custom field definitions.
-     *
      * @return list<CustomFieldDefinition>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function fetchPage(ShopwiredQueryParams $params): array
     {

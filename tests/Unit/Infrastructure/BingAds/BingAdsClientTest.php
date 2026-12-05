@@ -19,15 +19,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * BingAdsClient Unit Tests.
- *
- * Tests the business logic layer for the Bing Ads API, covering:
- * - Ad source identification
- * - Connectivity verification delegation
- * - Campaign metrics retrieval and CSV transformation
- * - Exception propagation from transport layer
- */
 #[CoversClass(BingAdsClient::class)]
 final class BingAdsClientTest extends TestCase
 {
@@ -43,23 +34,11 @@ final class BingAdsClientTest extends TestCase
         $this->client = new BingAdsClient($this->mockTransport);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | getSource Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_bing_as_ad_source(): void
     {
         $this->assertSame(AdSource::Bing, $this->client->getSource());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | verifyConnectivity Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_verifies_connectivity_by_fetching_account(): void
@@ -71,7 +50,6 @@ final class BingAdsClientTest extends TestCase
 
         $this->client->verifyConnectivity();
 
-        // Assert: No exception thrown means connectivity verified
         $this->assertTrue(true);
     }
 
@@ -104,12 +82,6 @@ final class BingAdsClientTest extends TestCase
 
         $this->client->verifyConnectivity();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | getCampaignMetricsByDateRange Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_empty_array_when_transport_returns_null(): void

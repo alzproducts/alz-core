@@ -7,60 +7,23 @@ namespace App\Infrastructure\ReviewsIo;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use InvalidArgumentException;
 
-/**
- * Immutable configuration for Reviews.io API client.
- *
- * This value object encapsulates all configuration needed to communicate
- * with the Reviews.io API. Validation happens at construction time (fail-fast),
- * ensuring the client always receives valid configuration.
- *
- * @template-pattern API Client Config Value Object
- */
 final readonly class ReviewsIoConfig
 {
-    /**
-     * Maximum SKUs per batch request (Reviews.io API limit).
-     */
     public const int MAX_BATCH_SIZE = 100;
 
-    /**
-     * Maximum length for a single SKU (e-commerce standard).
-     */
     public const int MAX_SKU_LENGTH = 100;
 
-    /**
-     * Delimiter used to separate SKUs in batch requests.
-     */
     public const string SKU_DELIMITER = ';';
 
-    /**
-     * Default Reviews.io API base URL.
-     */
     private const string DEFAULT_BASE_URL = 'https://api.reviews.co.uk/';
 
-    /**
-     * Maximum allowed timeout in seconds.
-     */
     private const int MAX_TIMEOUT_SECONDS = 300;
 
-    /**
-     * Maximum retry attempts allowed.
-     */
     private const int MAX_RETRY_ATTEMPTS = 10;
 
-    /**
-     * Maximum retry delay in milliseconds.
-     */
     private const int MAX_RETRY_DELAY_MS = 5000;
 
     /**
-     * @param string $apiKey Reviews.io API key
-     * @param string $storeId Reviews.io store identifier
-     * @param string $baseUrl API base URL (defaults to production)
-     * @param int $timeout Request timeout in seconds (1-300)
-     * @param int $retryTimes Number of retry attempts (0-10)
-     * @param int $retryDelay Delay between retries in milliseconds (0-5000)
-     *
      * @throws InvalidConfigurationException When required credentials are empty
      * @throws InvalidArgumentException When numeric parameters are out of bounds
      */

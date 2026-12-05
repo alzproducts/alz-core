@@ -11,9 +11,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\StaleSeedWordingCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * No stale seed command name or "synced data" wording remains (AC12), and no doc names the deleted prod-sync command.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class StaleSeedWordingTest extends TestCase

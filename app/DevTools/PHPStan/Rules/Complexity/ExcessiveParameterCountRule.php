@@ -12,12 +12,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Non-constructor methods must not accept more than 4 parameters.
- *
- * Many parameters signal a method is doing too much or needs a parameter
- * object. Constructors are excluded — dependency injection count is enforced
- * separately by the cognitive-complexity dependency_tree setting.
- *
  * @implements Rule<ClassMethod>
  */
 final class ExcessiveParameterCountRule implements Rule

@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Infrastructure\Linnworks\Clients;
 
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
-use App\Application\Inventory\DTOs\StockLevelDeltaDTO;
+use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
+use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemFlagsDTO;
-use App\Application\Linnworks\DTOs\ModifiedStockItemDTO;
+use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Inventory\ValueObjects\ItemStockLevel;
-use App\Domain\Inventory\ValueObjects\StockItemFull;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Linnworks\Queries\ArchivedStockItemsFullQuery;
 use App\Infrastructure\Linnworks\Queries\ArchivedStockItemsQuery;
@@ -24,14 +24,6 @@ use App\Infrastructure\Linnworks\Queries\FullStockLevelQuery;
 use App\Infrastructure\Linnworks\Queries\ModifiedStockItemQuery;
 use DateTimeImmutable;
 
-/**
- * Stock-related queries via Linnworks Dashboards SQL API.
- *
- * Facade providing typed methods for Application layer, internally using
- * query objects for self-contained SQL construction and response mapping.
- *
- * @template-pattern Infrastructure API Client Facade
- */
 final readonly class StockDashboardsClient implements StockDashboardsClientInterface
 {
     public function __construct(
@@ -58,34 +50,30 @@ final readonly class StockDashboardsClient implements StockDashboardsClientInter
     /**
      * {@inheritDoc}
      *
-     * @return list<StockLevelDeltaDTO>
-     *
      * @throws InvalidApiResponseException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    public function getStockLevelsSince(DateTimeImmutable $since): array
+    public function getStockLevelsSince(DateTimeImmutable $since): StockLevelDeltaBatchDTO
     {
-        /** @var list<StockLevelDeltaDTO> */
+        /** @var StockLevelDeltaBatchDTO */
         return $this->dashboardsClient->execute(new DeltaStockLevelQuery($since));
     }
 
     /**
      * {@inheritDoc}
      *
-     * @return list<ModifiedStockItemDTO>
-     *
      * @throws InvalidApiResponseException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    public function getModifiedStockItemIdsSince(DateTimeImmutable $since): array
+    public function getModifiedStockItemIdsSince(DateTimeImmutable $since): ModifiedStockItemsPageDTO
     {
-        /** @var list<ModifiedStockItemDTO> */
+        /** @var ModifiedStockItemsPageDTO */
         return $this->dashboardsClient->execute(new ModifiedStockItemQuery($since));
     }
 
@@ -107,7 +95,7 @@ final readonly class StockDashboardsClient implements StockDashboardsClientInter
     /**
      * {@inheritDoc}
      *
-     * @return list<StockItemFull>
+     * @return list<ArchivedStockItemDTO>
      *
      * @throws InvalidApiResponseException
      * @throws InvalidApiRequestException
@@ -117,7 +105,7 @@ final readonly class StockDashboardsClient implements StockDashboardsClientInter
      */
     public function getArchivedStockItemsFull(): array
     {
-        /** @var list<StockItemFull> */
+        /** @var list<ArchivedStockItemDTO> */
         return $this->dashboardsClient->execute(new ArchivedStockItemsFullQuery());
     }
 

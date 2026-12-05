@@ -12,17 +12,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Domain exceptions must extend the project's DomainException base class
- * or LogicException (for programming/deployment errors).
- *
- * This prevents creating exceptions in any App\Domain\...\Exceptions namespace that extend
- * random base classes like \Exception or \RuntimeException directly,
- * which would bypass the structured exception hierarchy.
- *
- * Allowed bases:
- * - App\Domain\Exceptions\DomainException (business rule violations)
- * - LogicException (programming/deployment errors, e.g. InvalidConfigurationException)
- *
  * @implements Rule<InClassNode>
  */
 final class DomainExceptionMustExtendBaseRule implements Rule
@@ -47,7 +36,7 @@ final class DomainExceptionMustExtendBaseRule implements Rule
 
         return [
             RuleErrorBuilder::message(
-                'Domain exception must extend App\\Domain\\Exceptions\\DomainException '
+                'Domain exception must extend App\\Domain\\Exceptions\\AbstractDomainException '
                 . '(for business rule violations) or LogicException (for programming errors).',
             )
                 ->identifier('alz.domainExceptionMustExtendBase')
@@ -64,7 +53,7 @@ final class DomainExceptionMustExtendBaseRule implements Rule
             return false;
         }
 
-        if ($className === 'App\\Domain\\Exceptions\\DomainException') {
+        if ($className === 'App\\Domain\\Exceptions\\AbstractDomainException') {
             return false;
         }
 
@@ -75,7 +64,7 @@ final class DomainExceptionMustExtendBaseRule implements Rule
     {
         $nativeReflection = $node->getClassReflection()->getNativeReflection();
 
-        return $nativeReflection->isSubclassOf('App\\Domain\\Exceptions\\DomainException')
+        return $nativeReflection->isSubclassOf('App\\Domain\\Exceptions\\AbstractDomainException')
             || $nativeReflection->isSubclassOf('LogicException');
     }
 }

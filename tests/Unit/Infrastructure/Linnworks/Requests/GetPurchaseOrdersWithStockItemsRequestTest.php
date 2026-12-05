@@ -13,12 +13,6 @@ use Tests\TestCase;
 #[CoversClass(GetPurchaseOrdersWithStockItemsRequest::class)]
 final class GetPurchaseOrdersWithStockItemsRequestTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | fromResolved — field mapping
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_maps_stock_item_id_and_location_ids_to_array_output(): void
     {
@@ -37,12 +31,6 @@ final class GetPurchaseOrdersWithStockItemsRequestTest extends TestCase
         ], $result['LocationIds']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromResolved — Guid objects converted to strings
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_converts_guid_location_ids_to_string_values(): void
     {
@@ -57,12 +45,6 @@ final class GetPurchaseOrdersWithStockItemsRequestTest extends TestCase
         $this->assertSame('6ba7b810-9dad-11d1-80b4-00c04fd430c8', $locationIds[0]);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromResolved — empty locationIds
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_handles_empty_location_ids_array(): void
     {
@@ -72,12 +54,6 @@ final class GetPurchaseOrdersWithStockItemsRequestTest extends TestCase
 
         $this->assertSame([], $result['LocationIds']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromResolved — multiple location IDs
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_maps_multiple_location_ids_in_order(): void
@@ -96,12 +72,6 @@ final class GetPurchaseOrdersWithStockItemsRequestTest extends TestCase
         $this->assertSame('7c9e6679-7425-40de-944b-e07fc1f90ae7', $result['LocationIds'][1]);
         $this->assertSame('886313e1-3b8a-5372-9b90-0c9aee199e5d', $result['LocationIds'][2]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray — API key names
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_correct_api_keys(): void

@@ -9,11 +9,6 @@ use Spatie\LaravelData\Attributes\Validation\Max;
 use Spatie\LaravelData\Attributes\Validation\Min;
 use Spatie\LaravelData\Data;
 
-/**
- * Request validation for GET /api/filter-groups.
- *
- * Validates pagination bounds only (no includes needed).
- */
 final class ListFilterGroupsRequestDTO extends Data
 {
     public function __construct(

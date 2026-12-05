@@ -6,9 +6,6 @@ namespace App\Infrastructure\ClickUp\Responses;
 
 use Spatie\LaravelData\Data;
 
-/**
- * Nested status object inside a ClickUp task.
- */
 final class StatusSubResponse extends Data
 {
     public function __construct(

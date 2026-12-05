@@ -16,13 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Upsert the general settings for a custom field definition using partial-update
- * semantics. The {@see SaveCustomFieldGeneralSettingsCommand} already carries the
- * merged values for touched columns; untouched columns are left alone by the repo.
- *
- * Addressed by internal UUID — the canonical identifier for settings rows.
- */
 final readonly class SaveCustomFieldGeneralSettingsUseCase
 {
     public function __construct(
@@ -32,7 +25,7 @@ final readonly class SaveCustomFieldGeneralSettingsUseCase
     ) {}
 
     /**
-     * @throws RecordNotFoundException When no definition matches the internal UUID (refresh load)
+     * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

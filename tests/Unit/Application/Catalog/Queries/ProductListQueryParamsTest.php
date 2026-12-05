@@ -17,12 +17,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductListQueryParams::class)]
 final class ProductListQueryParamsTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Constructor defaults
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function constructor_defaults_sort_field_to_null(): void
     {
@@ -54,12 +48,6 @@ final class ProductListQueryParamsTest extends TestCase
 
         self::assertSame([], $params->filters);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | active() static factory
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function active_factory_sets_sort_field_to_title(): void
@@ -102,12 +90,6 @@ final class ProductListQueryParamsTest extends TestCase
 
         self::assertSame([], $params->includes);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | hasInclude()
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function has_include_returns_true_when_include_is_in_list(): void

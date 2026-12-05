@@ -19,9 +19,6 @@ return new class extends Migration {
             );
         });
 
-        // Backfill variation_hash for existing rows using PHP to ensure
-        // hash output matches the application-level computeLineItemHash().
-        // Batch UPDATE per chunk to avoid N+1 writes on large tables.
         OrderProductModel::query()
             ->chunkById(1000, static function ($products): void {
                 $caseClauses = [];
@@ -29,7 +26,6 @@ return new class extends Migration {
                 $ids = [];
 
                 foreach ($products as $product) {
-                    /** @var OrderProductModel $product */
                     $hash = OrderProductModel::computeLineItemHash($product);
                     $caseClauses[] = 'WHEN id = ? THEN ?';
                     $bindings[] = $product->id;
@@ -52,11 +48,8 @@ return new class extends Migration {
 
     public function down(): void
     {
-        // dropIndex() omits the schema qualifier, causing PostgreSQL to fail when
-        // the search_path doesn't include 'shopwired'. Use raw DDL instead.
-        DB::statement('DROP INDEX IF EXISTS shopwired."order_products_oed_eid_vhash_idx"');
-
         Schema::table('shopwired.order_products', static function (Blueprint $table): void {
+            $table->dropIndex('order_products_oed_eid_vhash_idx');
             $table->dropColumn('variation_hash');
         });
     }

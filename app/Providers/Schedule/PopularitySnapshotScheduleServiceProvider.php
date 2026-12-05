@@ -12,18 +12,6 @@ use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
-/**
- * Popularity Snapshot Schedule Definitions
- *
- * Weekly write-path snapshots for popularity ranking pipelines.
- * All run Sunday 03:00 Europe/London during the quietest traffic period;
- * downstream consumer schedules (sort orders, best-sellers, labels) read
- * the resulting snapshots later in the morning.
- *
- *   - Product popularity ranking snapshot
- *   - SKU popularity ranking snapshot
- *   - Credit-customer product popularity ranking snapshot
- */
 final class PopularitySnapshotScheduleServiceProvider extends ServiceProvider
 {
     /**
@@ -37,11 +25,6 @@ final class PopularitySnapshotScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Weekly product popularity ranking snapshot.
-     *
-     * Inserts ~2,500 rows (one per catalog product) tagged with
-     * `algorithm_version` from the active config row.
-     *
      * @throws RuntimeException
      */
     private function registerProductPopularityRankingSnapshotSchedule(): void
@@ -55,11 +38,6 @@ final class PopularitySnapshotScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Weekly SKU popularity ranking snapshot.
-     *
-     * One row per catalog SKU tagged with `algorithm_version` from the active
-     * config row.
-     *
      * @throws RuntimeException
      */
     private function registerSkuPopularityRankingSnapshotSchedule(): void
@@ -73,11 +51,6 @@ final class PopularitySnapshotScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Weekly credit-customer product popularity ranking snapshot.
-     *
-     * One row per catalog product tagged with `algorithm_version` from the
-     * active config row; products without credit sales get credit_tier = NULL.
-     *
      * @throws RuntimeException
      */
     private function registerCreditProductPopularityRankingSnapshotSchedule(): void

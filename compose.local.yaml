@@ -133,7 +133,6 @@ services:
             timeout: 5s
             retries: 30
 
-    # Migrates (dev:seed-fake runs migrate) and seeds once; app and worker start only after it exits 0.
     # intentional: Postgres's network namespace, so the seed's loopback-only host guard holds.
     seed:
         <<: *php

@@ -7,9 +7,6 @@ namespace App\Application\QuickBooks\OrderSync\Results;
 use App\Application\QuickBooks\OrderSync\DTOs\BuiltOrderDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncOutcomeDTO;
 
-/**
- * The orders still open after the item query, the outcome of each order it settled, and the items it found.
- */
 final readonly class OrderItemsResult
 {
     /**
@@ -24,7 +21,7 @@ final readonly class OrderItemsResult
 
     /**
      * @param list<BuiltOrderDTO|OrderSyncOutcomeDTO> $orders
-     * @param ItemLookupResult|null                   $items  kept only when an order is left open
+     * @param ItemLookupResult|null                   $items
      */
     public static function of(array $orders, ?ItemLookupResult $items): self
     {

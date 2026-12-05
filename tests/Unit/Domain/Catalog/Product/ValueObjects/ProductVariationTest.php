@@ -8,27 +8,16 @@ use App\Domain\Catalog\Product\ValueObjects\Gtin;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariationOption;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Inventory\ValueObjects\Weight;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Tests for ProductVariation value object validation and business logic.
- *
- * Note: SKU is nullable to support legacy products without SKUs.
- * Active purchasable variants should have SKUs for inventory tracking.
- */
 #[CoversClass(ProductVariation::class)]
 final class ProductVariationTest extends TestCase
 {
-    // ========================================================================
-    // Factory Helper
-    // ========================================================================
-
     /**
-     * Create a variation with sensible defaults for testing.
-     *
      * @param array<string, mixed> $overrides
      * @param list<ProductVariationOption> $options
      */
@@ -44,7 +33,7 @@ final class ProductVariationTest extends TestCase
             'costPrice' => 15.00,
             'salePrice' => null,
             'stock' => 50,
-            'weight' => 0.5,
+            'weight' => Weight::kilogram(0.5),
             'gtin' => null,
             'mpn' => null,
             'imageIndex' => null,
@@ -57,7 +46,7 @@ final class ProductVariationTest extends TestCase
             id: $data['id'],
             productExternalId: $data['productExternalId'],
             sku: $data['sku'],
-            price: $data['price'],
+            priceOverride: $data['price'],
             costPrice: $data['costPrice'],
             salePrice: $data['salePrice'],
             stock: $data['stock'],
@@ -69,95 +58,70 @@ final class ProductVariationTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_variation(): void
     {
-        // Act
         $variation = self::createVariation();
 
-        // Assert
         self::assertSame(1001, $variation->id);
         self::assertSame(12345, $variation->productExternalId);
         self::assertSame('VAR-SKU-001', $variation->sku);
-        self::assertSame(29.99, $variation->price);
+        self::assertSame(29.99, $variation->priceOverride);
         self::assertSame(50, $variation->stock);
     }
 
     #[Test]
     public function it_creates_variation_with_all_optional_fields(): void
     {
-        // Arrange
         $gtin = Gtin::fromTrusted('9780201633610');
         $options = [
             new ProductVariationOption(1, 'Size', 10, 'Large'),
             new ProductVariationOption(2, 'Color', 20, 'Red'),
         ];
 
-        // Act
         $variation = self::createVariation([
             'gtin' => $gtin,
             'mpn' => 'MPN-12345',
             'imageIndex' => 2,
         ], options: $options);
 
-        // Assert
         self::assertSame('9780201633610', $variation->gtin?->value);
         self::assertSame('MPN-12345', $variation->mpn);
         self::assertSame(2, $variation->imageIndex);
         self::assertCount(2, $variation->options);
     }
 
-    // ========================================================================
-    // SKU Handling - Nullable for Legacy Data
-    // ========================================================================
-
     #[Test]
     public function it_allows_null_sku_for_legacy_data(): void
     {
-        // Act
         $variation = self::createVariation(['sku' => null]);
 
-        // Assert
         self::assertNull($variation->sku);
     }
 
     #[Test]
     public function it_treats_empty_sku_as_null(): void
     {
-        // Act
         $variation = self::createVariation(['sku' => '']);
 
-        // Assert - empty string normalized to null
         self::assertNull($variation->sku);
     }
 
     #[Test]
     public function it_treats_whitespace_only_sku_as_null(): void
     {
-        // Act
         $variation = self::createVariation(['sku' => '   ']);
 
-        // Assert - whitespace-only normalized to null
         self::assertNull($variation->sku);
     }
 
     #[Test]
     public function it_trims_sku_whitespace(): void
     {
-        // Act
         $variation = self::createVariation(['sku' => '  ABC-123  ']);
 
-        // Assert - SKU should be trimmed
         self::assertSame('ABC-123', $variation->sku);
     }
-
-    // ========================================================================
-    // Constructor Validation
-    // ========================================================================
 
     #[Test]
     public function it_rejects_non_positive_id(): void
@@ -189,28 +153,18 @@ final class ProductVariationTest extends TestCase
     #[Test]
     public function it_allows_zero_price(): void
     {
-        // Act
         $variation = self::createVariation(['price' => 0.0]);
 
-        // Assert
-        self::assertSame(0.0, $variation->price);
+        self::assertSame(0.0, $variation->priceOverride);
     }
 
     #[Test]
     public function it_allows_negative_stock_for_backorders(): void
     {
-        // ShopWired supports backorders
-
-        // Act
         $variation = self::createVariation(['stock' => -10]);
 
-        // Assert
         self::assertSame(-10, $variation->stock);
     }
-
-    // ========================================================================
-    // Stock Methods
-    // ========================================================================
 
     #[Test]
     public function is_in_stock_true_when_positive_stock(): void
@@ -239,10 +193,6 @@ final class ProductVariationTest extends TestCase
         $variation = self::createVariation(['stock' => 75]);
         self::assertSame(75, $variation->getStockLevel());
     }
-
-    // ========================================================================
-    // Options Display
-    // ========================================================================
 
     #[Test]
     public function options_display_string_returns_empty_for_no_options(): void
@@ -274,10 +224,6 @@ final class ProductVariationTest extends TestCase
         self::assertSame('Size: Large, Color: Red', $variation->optionsDisplayString());
     }
 
-    // ========================================================================
-    // Option Values String (for Linnworks titles)
-    // ========================================================================
-
     #[Test]
     public function option_values_string_returns_empty_for_no_options(): void
     {
@@ -308,10 +254,6 @@ final class ProductVariationTest extends TestCase
         self::assertSame('Large Red', $variation->optionValuesString());
     }
 
-    // ========================================================================
-    // Interface Methods
-    // ========================================================================
-
     #[Test]
     public function sku_method_returns_sku(): void
     {
@@ -320,10 +262,10 @@ final class ProductVariationTest extends TestCase
     }
 
     #[Test]
-    public function price_method_returns_price(): void
+    public function price_override_method_returns_price_override(): void
     {
         $variation = self::createVariation(['price' => 49.99]);
-        self::assertSame(49.99, $variation->price());
+        self::assertSame(49.99, $variation->priceOverride());
     }
 
     #[Test]
@@ -343,13 +285,10 @@ final class ProductVariationTest extends TestCase
     #[Test]
     public function weight_method_returns_weight(): void
     {
-        $variation = self::createVariation(['weight' => 1.5]);
-        self::assertSame(1.5, $variation->weight());
+        $weight = Weight::kilogram(1.5);
+        $variation = self::createVariation(['weight' => $weight]);
+        self::assertSame($weight, $variation->weight());
     }
-
-    // ========================================================================
-    // isSaleActive — uses own price when set, parent price as fallback
-    // ========================================================================
 
     #[Test]
     public function is_sale_active_true_when_sale_price_below_own_price(): void
@@ -391,10 +330,6 @@ final class ProductVariationTest extends TestCase
         self::assertFalse($variation->isSaleActive(99.99));
     }
 
-    // ========================================================================
-    // anyOnSale — static aggregate
-    // ========================================================================
-
     #[Test]
     public function any_on_sale_false_for_empty_list(): void
     {
@@ -422,10 +357,6 @@ final class ProductVariationTest extends TestCase
 
         self::assertFalse(ProductVariation::anyOnSale($variations, 29.99));
     }
-
-    // ========================================================================
-    // onSaleSkus — static aggregate
-    // ========================================================================
 
     #[Test]
     public function on_sale_skus_returns_empty_for_empty_variations(): void

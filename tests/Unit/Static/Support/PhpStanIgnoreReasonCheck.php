@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * Every inline PHPStan suppression comment in the PHP source carries a parenthesised reason.
- */
 final class PhpStanIgnoreReasonCheck
 {
     // intentional: built by concatenation so this file does not itself contain a suppression tag

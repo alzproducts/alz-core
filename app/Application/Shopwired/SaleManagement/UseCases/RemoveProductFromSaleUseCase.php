@@ -23,9 +23,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 
-/**
- * Removes a product from sale on ShopWired: sale category removal and sale custom field cleanup.
- */
 final readonly class RemoveProductFromSaleUseCase
 {
     public function __construct(
@@ -37,16 +34,16 @@ final readonly class RemoveProductFromSaleUseCase
     ) {}
 
     /**
-     * @throws ResourceNotFoundException When product not found in DB
-     * @throws DuplicateRecordException On sale settings DB constraint violation
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws DatabaseOperationFailedException On DB query failure
-     * @throws RecordNotFoundException When product row not found in database
-     * @throws ResourceNotAvailableException When product not found on API
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API or DB unavailable
-     * @throws InvalidApiResponseException When response parsing fails
+     * @throws ResourceNotFoundException
+     * @throws DuplicateRecordException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws RecordNotFoundException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(IntId $productId): void
     {
@@ -59,13 +56,10 @@ final readonly class RemoveProductFromSaleUseCase
 
         $this->productUpdateClient->updateCustomFields($productId->value, SaleCustomField::emptyValues());
 
-        // Safety-net: ensure sale settings row is cleared (handles retries/edge cases)
         $this->saleSettingsRepo->delete($productId);
     }
 
     /**
-     * Build field updates for removing a product from sale: drop the sale category.
-     *
      * @return list<ProductFieldUpdate>
      */
     private static function buildRemovalFieldUpdates(ProductView $view, int $saleCategoryId): array

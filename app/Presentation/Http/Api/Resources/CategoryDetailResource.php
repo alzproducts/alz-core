@@ -12,11 +12,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for single category detail with conditional embeds.
- *
- * Wraps GetCategoryResult to access both the category and the includes list.
- * Base fields match CategoryResource; embeds are added conditionally.
- *
  * @mixin GetCategoryResult
  */
 final class CategoryDetailResource extends JsonResource

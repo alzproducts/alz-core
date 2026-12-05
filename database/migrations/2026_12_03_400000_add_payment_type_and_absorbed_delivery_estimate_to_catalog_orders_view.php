@@ -2,22 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Adds `payment_type` and `absorbed_delivery_estimate` to `catalog.orders_view` (COR-424).
- *
- * `payment_type` mirrors `DocType::forPaymentMethod()`: `ACCOUNT` where it returns an invoice, else `CHECKOUT`.
- * Orders stored before `payment_method_raw` existed fall back to the grouped `payment_method`.
- * `absorbed_delivery_estimate` is the free-delivery rate for an order shipped free (`shipping_total_net = 0`):
- * Express when `shipping_method` names an Express service, else Standard, rates read from
- * `catalog.free_delivery_shipping_costs`.
- *
- * @see DocType
- * @see 2026_04_17_000001_create_catalog_orders_view - original columns kept in order
- */
 return new class extends Migration {
     public function up(): void
     {

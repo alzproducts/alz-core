@@ -10,7 +10,7 @@ use Spatie\LaravelData\Data;
 
 /**
  * Built only through fromQuery(), never validated: this route is outside `api/*`, so a validation
- * failure would answer 302 instead of 400 (P14). The use case does every rejection.
+ * failure would answer 302 instead of 400. The use case does every rejection.
  */
 final class QuickBooksCallbackRequestDTO extends Data
 {

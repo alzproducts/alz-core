@@ -7,9 +7,6 @@ namespace App\Domain\Shared\Money\Validators;
 use App\Domain\Shared\Validation\Concerns\ThrowsOnValidationFailureTrait;
 use App\Domain\Shared\Validation\Contracts\DescribableValidationResultInterface;
 
-/**
- * Result of a single VAT round-trip validation check.
- */
 final readonly class VatRoundTripResult implements DescribableValidationResultInterface
 {
     use ThrowsOnValidationFailureTrait;

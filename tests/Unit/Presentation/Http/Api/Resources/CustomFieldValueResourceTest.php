@@ -29,15 +29,11 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CustomFieldValueResource::class)]
 final class CustomFieldValueResourceTest extends TestCase
 {
-    // ========================================================================
-    // String subtype
-    // ========================================================================
-
     #[Test]
     public function it_serializes_string_custom_field_value(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'material',
             type: CustomFieldType::Text,
             label: 'Material',
@@ -57,15 +53,11 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(3, $result['sort_order']);
     }
 
-    // ========================================================================
-    // Toggle subtype
-    // ========================================================================
-
     #[Test]
     public function it_serializes_toggle_custom_field_value(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 2,
+            shopwiredId: 2,
             name: 'is_featured',
             type: CustomFieldType::Toggle,
             label: 'Featured',
@@ -85,15 +77,11 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(1, $result['sort_order']);
     }
 
-    // ========================================================================
-    // DateTime subtype — ATOM formatting lives here
-    // ========================================================================
-
     #[Test]
     public function it_serializes_datetime_custom_field_value_as_atom_string(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 3,
+            shopwiredId: 3,
             name: 'published_at',
             type: CustomFieldType::DateTime,
             label: 'Published At',
@@ -114,15 +102,11 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(2, $result['sort_order']);
     }
 
-    // ========================================================================
-    // ValueList subtype
-    // ========================================================================
-
     #[Test]
     public function it_serializes_value_list_custom_field_value(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 4,
+            shopwiredId: 4,
             name: 'tags',
             type: CustomFieldType::ValueList,
             label: 'Tags',
@@ -142,15 +126,11 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(0, $result['sort_order']);
     }
 
-    // ========================================================================
-    // ProductList subtype
-    // ========================================================================
-
     #[Test]
     public function it_serializes_product_list_custom_field_value(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 5,
+            shopwiredId: 5,
             name: 'related_products',
             type: CustomFieldType::ProductList,
             label: 'Related Products',
@@ -170,15 +150,11 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(5, $result['sort_order']);
     }
 
-    // ========================================================================
-    // Null subtype
-    // ========================================================================
-
     #[Test]
     public function it_serializes_null_custom_field_value_with_null_value(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 6,
+            shopwiredId: 6,
             name: 'color',
             type: CustomFieldType::Choice,
             label: 'Color',
@@ -198,15 +174,11 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(1, $result['sort_order']);
     }
 
-    // ========================================================================
-    // allowed_values and sort_order pass-through
-    // ========================================================================
-
     #[Test]
     public function it_includes_allowed_values_and_sort_order_from_definition(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 7,
+            shopwiredId: 7,
             name: 'size',
             type: CustomFieldType::Choice,
             label: 'Size',
@@ -222,15 +194,11 @@ final class CustomFieldValueResourceTest extends TestCase
         self::assertSame(9, $result['sort_order']);
     }
 
-    // ========================================================================
-    // general block
-    // ========================================================================
-
     #[Test]
     public function it_includes_general_defaults_when_no_settings_row_exists(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 10,
+            shopwiredId: 10,
             name: 'notes',
             type: CustomFieldType::Text,
             label: 'Notes',
@@ -255,7 +223,7 @@ final class CustomFieldValueResourceTest extends TestCase
     public function it_includes_populated_general_block_when_settings_exist(): void
     {
         $base = new CustomFieldDefinition(
-            id: 11,
+            shopwiredId: 11,
             name: 'material',
             type: CustomFieldType::Text,
             label: 'Material',
@@ -288,17 +256,13 @@ final class CustomFieldValueResourceTest extends TestCase
         ], $result['general']);
     }
 
-    // ========================================================================
-    // product block
-    // ========================================================================
-
     #[Test]
     public function it_includes_null_product_block_for_non_product_entity(): void
     {
         $definition = new ConfiguredFieldDefinition(
             new Uuid('11111111-2222-3333-4444-555555555555'),
             new CustomFieldDefinition(
-                id: 12,
+                shopwiredId: 12,
                 name: 'brand_note',
                 type: CustomFieldType::Text,
                 label: 'Brand Note',
@@ -320,7 +284,7 @@ final class CustomFieldValueResourceTest extends TestCase
     public function it_includes_product_defaults_when_product_field_has_no_settings_row(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 13,
+            shopwiredId: 13,
             name: 'stock_note',
             type: CustomFieldType::Text,
             label: 'Stock Note',
@@ -339,7 +303,7 @@ final class CustomFieldValueResourceTest extends TestCase
     public function it_includes_populated_product_block_when_settings_exist(): void
     {
         $base = new CustomFieldDefinition(
-            id: 14,
+            shopwiredId: 14,
             name: 'update_mode',
             type: CustomFieldType::Text,
             label: 'Update Mode',
@@ -359,10 +323,6 @@ final class CustomFieldValueResourceTest extends TestCase
 
         self::assertSame(['stock_item_update_mode' => StockItemUpdateMode::Single->value], $result['product']);
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     private static function wrap(CustomFieldDefinition $base): ConfiguredFieldDefinition
     {

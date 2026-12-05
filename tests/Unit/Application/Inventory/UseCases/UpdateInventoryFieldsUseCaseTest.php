@@ -63,12 +63,6 @@ final class UpdateInventoryFieldsUseCaseTest extends TestCase
         parent::tearDown();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Happy path — every SKU succeeds
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_all_succeeded_when_every_api_call_and_db_write_succeed(): void
     {
@@ -101,12 +95,6 @@ final class UpdateInventoryFieldsUseCaseTest extends TestCase
         $this->assertSame([], $result->permanentFailures);
         $this->assertSame([], $result->temporaryFailures);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Partial success — mix of permanent / transient / unknown failures
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_partitions_failures_by_exception_base_type_and_only_writes_succeeded_skus(): void
@@ -180,12 +168,6 @@ final class UpdateInventoryFieldsUseCaseTest extends TestCase
         $this->useCase->execute($commands);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | All API calls fail — bulk write must not be attempted
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_skips_the_db_write_entirely_when_every_api_call_fails(): void
     {
@@ -216,12 +198,6 @@ final class UpdateInventoryFieldsUseCaseTest extends TestCase
         $this->assertSame('FAIL-1', $result->permanentFailures[0]['identifier']);
         $this->assertSame('FAIL-2', $result->temporaryFailures[0]['identifier']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | DB write failure — succeeded items demoted, reconciliation syncs dispatched
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_demotes_succeeded_items_and_dispatches_reconciliation_syncs_when_the_db_write_fails(): void
@@ -269,7 +245,6 @@ final class UpdateInventoryFieldsUseCaseTest extends TestCase
 
         $result = $this->useCase->execute($commands);
 
-        // Both API-succeeded items are demoted to permanent failures alongside the genuine PERM-C failure.
         $this->assertSame(3, $result->total);
         $this->assertSame(0, $result->succeeded);
         $this->assertSame([], $result->temporaryFailures);
@@ -318,12 +293,6 @@ final class UpdateInventoryFieldsUseCaseTest extends TestCase
         $this->assertCount(2, $result->permanentFailures);
         $this->assertSame(['OK-X', 'OK-Y'], \array_column($result->permanentFailures, 'identifier'));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Logging — aggregate counts only
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_logs_aggregate_counts_at_start_and_completion(): void

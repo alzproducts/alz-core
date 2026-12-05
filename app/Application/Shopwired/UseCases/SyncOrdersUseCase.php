@@ -15,36 +15,10 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate order synchronization from ShopWired API to local database.
- *
- * Supports both full sync (all orders) and quick sync (recent orders only).
- * Uses generator-based pagination for memory efficiency with large order volumes.
- *
- * Batching strategy:
- * - API returns ~100 orders per page
- * - Buffer 10 pages (~1000 orders) before DB write
- * - Reduces DB round-trips while keeping memory bounded
- *
- * Usage:
- * - Full sync (null): Daily job syncing all orders
- * - Quick sync (5): Hourly job catching recent orders (~500 orders)
- * - Micro sync (1): Every 5 min job (~100 orders)
- *
- * @see SyncOrdersRangeUseCase For date-range based sync (operational flexibility)
- */
 final readonly class SyncOrdersUseCase
 {
-    /**
-     * Number of pages to buffer before writing to database.
-     * 10 pages × ~100 orders/page = ~1000 orders per batch.
-     */
     private const int PAGES_PER_BATCH = 10;
 
-    /**
-     * Log progress every N batches at info level.
-     * 10 batches × ~1000 orders/batch = ~10,000 orders between progress logs.
-     */
     private const int PROGRESS_LOG_INTERVAL = 10;
 
     public function __construct(
@@ -54,21 +28,11 @@ final readonly class SyncOrdersUseCase
     ) {}
 
     /**
-     * Synchronize orders from ShopWired API to local database.
-     *
-     * Iterates through order pages, buffering PAGES_PER_BATCH pages
-     * before flushing to database. Uses continue-on-failure semantics:
-     * individual save failures are logged and counted, but processing continues.
-     *
-     * @param int|null $maxPages Max pages to fetch (null = all, 1 page ≈ 100 orders)
-     *
-     * @return SyncResult Results with fetched/saved/failed counts
-     *
-     * @throws AuthenticationExpiredException When ShopWired credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ExternalServiceUnavailableException When ShopWired API unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ResourceNotAvailableException When ShopWired resource not available
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotAvailableException
      */
     public function execute(?int $maxPages = null): SyncResult
     {
@@ -97,7 +61,6 @@ final readonly class SyncOrdersUseCase
                 'buffer_size' => \count($buffer),
             ]);
 
-            // Flush buffer when we've accumulated enough pages
             if ($pagesBuffered >= self::PAGES_PER_BATCH) {
                 $result = $this->flushBuffer($buffer, $pageNumber);
                 $totalSaved += $result->saved;
@@ -109,7 +72,6 @@ final readonly class SyncOrdersUseCase
                 self::releaseMemory();
                 $batchesFlushed++;
 
-                // Log progress at info level periodically for operator visibility
                 if ($batchesFlushed % self::PROGRESS_LOG_INTERVAL === 0) {
                     $this->logger->info('Order sync progress', [
                         'fetched' => $totalFetched,
@@ -122,7 +84,6 @@ final readonly class SyncOrdersUseCase
             }
         }
 
-        // Flush remaining orders in buffer
         if ($buffer !== []) {
             $result = $this->flushBuffer($buffer, 'final');
             $totalSaved += $result->saved;
@@ -152,9 +113,6 @@ final readonly class SyncOrdersUseCase
         );
     }
 
-    /**
-     * Reclaim memory between batches: collect cyclic refs, then return freed slab pages to OS.
-     */
     private static function releaseMemory(): void
     {
         \gc_collect_cycles();
@@ -162,12 +120,9 @@ final readonly class SyncOrdersUseCase
     }
 
     /**
-     * Flush buffered orders to database.
+     * @param list<Order> $orders
      *
-     * @param list<Order> $orders Orders to save
-     * @param int|string $batchIdentifier For logging (page number or 'final')
-     *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ExternalServiceUnavailableException
      */
     private function flushBuffer(array $orders, int|string $batchIdentifier): SyncResult
     {

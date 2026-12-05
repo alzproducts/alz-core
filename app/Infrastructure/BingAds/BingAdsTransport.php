@@ -9,6 +9,7 @@ namespace App\Infrastructure\BingAds;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\ValueObjects\DateRange;
+use App\Infrastructure\BingAds\Enums\BingAdsFaultCode;
 use App\Infrastructure\Support\TransientLogThrottle;
 use DateTimeImmutable;
 use Exception;
@@ -39,23 +40,6 @@ use SoapFault;
 use SoapVar;
 use ZipArchive;
 
-/**
- * Transport layer for Bing Ads SDK.
- *
- * Wraps SOAP calls to Microsoft Advertising API and handles exception translation.
- * This separation allows the client to focus solely on business logic.
- *
- * Key responsibilities:
- * - Build SDK ServiceClient with OAuth tokens from SessionManager
- * - Execute SOAP operations via the SDK
- * - Translate SOAP faults to domain exceptions
- * - Log failures with context before translation
- *
- * Unlike Google Ads SDK which handles token refresh internally,
- * Bing Ads requires manual OAuth management via BingAdsSessionManager.
- *
- * @template-pattern API Client SDK Transport
- */
 final class BingAdsTransport
 {
     private const string SERVICE_NAME = 'Bing Ads';
@@ -63,31 +47,9 @@ final class BingAdsTransport
     private const string SERVICE_KEY = 'bing-ads';
 
     /**
-     * SOAP fault codes indicating authentication failure.
-     * https://learn.microsoft.com/en-us/advertising/customer-management-service/operation-error-codes
-     */
-    private const array AUTH_ERROR_CODES = [
-        105, // InvalidCredentials
-        106, // UserIsNotAuthorized
-        109, // InvalidOAuthAccessToken
-        123, // InsufficientPermissions
-    ];
-
-    /**
-     * SOAP fault codes indicating rate limiting.
-     */
-    private const array RATE_LIMIT_CODES = [
-        117, // CallRateExceeded
-        207, // QuotaExceeded
-    ];
-
-    /**
-     * Columns to include in campaign performance reports.
-     * These map to CampaignMetrics domain value object fields.
-     *
      * @var list<string>
      */
-    private const array REPORT_COLUMNS = [
+    public const array REPORT_COLUMNS = [
         CampaignPerformanceReportColumn::CampaignId,
         CampaignPerformanceReportColumn::CampaignName,
         CampaignPerformanceReportColumn::TimePeriod,
@@ -97,21 +59,10 @@ final class BingAdsTransport
         CampaignPerformanceReportColumn::Conversions,
     ];
 
-    /**
-     * Polling interval in seconds between status checks.
-     * Microsoft recommends 2-15 minute intervals for large reports.
-     */
     private const int POLL_INTERVAL_SECONDS = 10;
 
-    /**
-     * Maximum polling attempts before timeout.
-     * 30 attempts × 10 seconds = 5 minutes max wait.
-     */
     private const int MAX_POLL_ATTEMPTS = 30;
 
-    /**
-     * HTTP timeout for downloading report ZIP files.
-     */
     private const int DOWNLOAD_TIMEOUT_SECONDS = 120;
 
     public function __construct(
@@ -121,16 +72,12 @@ final class BingAdsTransport
     ) {}
 
     /**
-     * Get account details from Customer Management service.
-     *
-     * Used for connectivity verification and currency validation.
-     *
      * Note: SDK PHPDoc types this as AdvertiserAccount but returns stdClass at runtime.
      *
      * @return object{CurrencyCode: string, Id: int, Name: string}
      *
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function getAccount(): object
     {
@@ -150,20 +97,13 @@ final class BingAdsTransport
         } catch (SoapFault $e) {
             throw $this->handleSoapFault($e);
         } catch (Exception $e) {
-            // SDK initialization errors (WSDL loading, network issues)
             throw $this->handleServerError($e);
         }
     }
 
     /**
-     * Get campaign performance report as CSV content.
-     *
-     * Handles the full async flow: submit → poll → download ZIP → extract CSV.
-     *
-     * @return string|null CSV content, or null if report has no data for date range
-     *
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable or report generation fails
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function getCampaignPerformanceReportCsv(DateRange $range): ?string
     {
@@ -173,7 +113,6 @@ final class BingAdsTransport
             /** @var SoapClient $soapClient */
             $soapClient = $service->GetService();
 
-            // Submit report request
             $reportRequestId = $this->submitReport($soapClient, $range);
 
             Log::info(self::SERVICE_NAME . ' report submitted', [
@@ -182,41 +121,32 @@ final class BingAdsTransport
                 'to' => $range->to->format('Y-m-d'),
             ]);
 
-            // Poll for completion
             $downloadUrl = $this->pollUntilComplete($soapClient, $reportRequestId);
 
             if ($downloadUrl === null) {
-                return null; // No data for date range
+                return null;
             }
 
-            // Download and extract
             $zipContent = $this->downloadReport($downloadUrl);
 
             return self::extractCsvFromZip($zipContent);
         } /** @noinspection PhpRedundantCatchClauseInspection */ catch (SoapFault $e) {
             throw $this->handleSoapFault($e);
         } catch (AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
-            // Domain exceptions from pollUntilComplete() - pass through, don't double-wrap
             throw $e;
         } catch (Exception $e) {
-            // SDK init, HTTP, or ZIP errors - translate to Domain
             throw $this->handleServerError($e);
         }
     }
 
     /**
-     * Submit a campaign performance report request.
-     *
-     * @return string Report request ID for polling
-     *
-     * @throws SoapFault When SOAP call fails
+     * @throws SoapFault
      */
     private function submitReport(SoapClient $soapClient, DateRange $range): string
     {
         $reportRequest = $this->buildCampaignPerformanceReportRequest($range);
 
         $submitRequest = new SubmitGenerateReportRequest();
-        // @phpstan-ignore assign.propertyType (SDK PHPDoc says ReportRequest but SOAP requires SoapVar wrapper)
         $submitRequest->ReportRequest = $reportRequest;
 
         /** @var object{ReportRequestId: string} $response */
@@ -226,32 +156,26 @@ final class BingAdsTransport
     }
 
     /**
-     * Build a CampaignPerformanceReportRequest with daily aggregation.
-     *
      * Must wrap in SoapVar for proper SOAP serialization of derived type.
      */
     private function buildCampaignPerformanceReportRequest(DateRange $range): SoapVar
     {
         $report = new CampaignPerformanceReportRequest();
-        $report->Format = ReportFormat::Csv; // @phpstan-ignore assign.propertyType (SDK properties are untyped but PHPDoc claims other types; valid at runtime)
+        $report->Format = ReportFormat::Csv;
         $report->ReportName = 'Campaign Performance Report';
         $report->ReturnOnlyCompleteData = true;
-        $report->Aggregation = ReportAggregation::Daily; // @phpstan-ignore assign.propertyType (SDK properties are untyped but PHPDoc claims other types; valid at runtime)
+        $report->Aggregation = ReportAggregation::Daily;
 
-        // Scope to configured account
         $report->Scope = new AccountThroughCampaignReportScope();
         $report->Scope->AccountIds = [(int) $this->config->accountId];
-        $report->Scope->Campaigns = null; // @phpstan-ignore assign.propertyType (SDK PHPDoc type differs from the untyped property; valid at runtime)
+        $report->Scope->Campaigns = null;
 
-        // Custom date range
         $report->Time = new ReportTime();
         $report->Time->CustomDateRangeStart = $this->createReportDate($range->from);
         $report->Time->CustomDateRangeEnd = $this->createReportDate($range->to);
 
-        // Columns for CampaignMetrics
-        $report->Columns = self::REPORT_COLUMNS; // @phpstan-ignore assign.propertyType (SDK PHPDoc type differs from the untyped property; valid at runtime)
+        $report->Columns = self::REPORT_COLUMNS;
 
-        // Wrap in SoapVar for SOAP inheritance serialization
         return new SoapVar(
             $report,
             SOAP_ENC_OBJECT,
@@ -260,9 +184,6 @@ final class BingAdsTransport
         );
     }
 
-    /**
-     * Create a Bing Ads Date object from DateTimeImmutable.
-     */
     private function createReportDate(DateTimeImmutable $dateTime): Date
     {
         $date = new Date();
@@ -274,12 +195,8 @@ final class BingAdsTransport
     }
 
     /**
-     * Poll for report completion.
-     *
-     * @return string|null Download URL, or null if report has no data
-     *
-     * @throws SoapFault When SOAP call fails
-     * @throws ExternalServiceUnavailableException When report generation fails or times out
+     * @throws SoapFault
+     * @throws ExternalServiceUnavailableException
      */
     private function pollUntilComplete(SoapClient $soapClient, string $reportRequestId): ?string
     {
@@ -287,7 +204,6 @@ final class BingAdsTransport
         $pollRequest->ReportRequestId = $reportRequestId;
 
         for ($attempt = 1; $attempt <= self::MAX_POLL_ATTEMPTS; $attempt++) {
-            // Wait before polling (except first attempt)
             if ($attempt > 1) {
                 \sleep(self::POLL_INTERVAL_SECONDS);
             }
@@ -322,14 +238,12 @@ final class BingAdsTransport
                 );
             }
 
-            // Status is Pending - continue polling
             Log::debug(self::SERVICE_NAME . ' report pending', [
                 'requestId' => $reportRequestId,
                 'attempt' => $attempt,
             ]);
         }
 
-        // Exceeded max attempts
         Log::warning(self::SERVICE_NAME . ' report polling timeout', [
             'requestId' => $reportRequestId,
             'attempts' => self::MAX_POLL_ATTEMPTS,
@@ -343,15 +257,13 @@ final class BingAdsTransport
     }
 
     /**
-     * Download report ZIP from temporary URL.
-     *
      * @phpstan-ignore-next-line shipmonk.nonNormalizedType (specific exceptions documented for caller clarity)
-     * @throws ConnectionException When connection fails
+     * @throws ConnectionException
      * @phpstan-ignore-next-line shipmonk.nonNormalizedType (specific exceptions documented for caller clarity)
-     * @throws RequestException When HTTP response indicates error (4xx/5xx)
+     * @throws RequestException
      * @phpstan-ignore-next-line shipmonk.nonNormalizedType (specific exceptions documented for caller clarity)
-     * @throws RuntimeException When PendingRequest fails internally
-     * @throws Exception When HTTP client encounters unexpected error
+     * @throws RuntimeException
+     * @throws Exception
      */
     private function downloadReport(string $url): string
     {
@@ -369,9 +281,7 @@ final class BingAdsTransport
     }
 
     /**
-     * Extract CSV content from ZIP data.
-     *
-     * @throws RuntimeException When ZIP is invalid or contains no CSV
+     * @throws RuntimeException
      * @noinspection PhpInconsistentReturnPointsInspection
      */
     private static function extractCsvFromZip(string $zipContent): string
@@ -396,7 +306,6 @@ final class BingAdsTransport
             }
 
             try {
-                // Find CSV file in archive
                 for ($i = 0; $i < $zip->numFiles; $i++) {
                     $filename = $zip->getNameIndex($i);
 
@@ -421,9 +330,7 @@ final class BingAdsTransport
     }
 
     /**
-     * Create a Reporting service client with fresh OAuth token.
-     *
-     * @throws Exception When WSDL loading or SDK initialization fails
+     * @throws Exception
      */
     private function createReportingService(): ServiceClient
     {
@@ -442,9 +349,7 @@ final class BingAdsTransport
     }
 
     /**
-     * Create a Customer Management service client with fresh OAuth token.
-     *
-     * @throws Exception When WSDL loading or SDK initialization fails
+     * @throws Exception
      */
     private function createCustomerManagementService(): ServiceClient
     {
@@ -462,17 +367,13 @@ final class BingAdsTransport
         );
     }
 
-    /**
-     * Build SDK AuthorizationData from our session.
-     */
     private function buildAuthorizationData(BingAdsSession $session): AuthorizationData
     {
         $oauthTokens = new OAuthTokens()
             ->withAccessToken($session->accessToken);
 
-        /** @noinspection PhpParamsInspection */
         $authentication = new OAuthDesktopMobileAuthCodeGrant()
-            ->withOAuthTokens($oauthTokens); // @phpstan-ignore argument.type (SDK PHPDoc says @param string, but the property is typed OAuthTokens and ServiceClient reads ->AccessToken from it)
+            ->withOAuthTokens($oauthTokens);
 
         return new AuthorizationData()
             ->withAuthentication($authentication)
@@ -481,30 +382,22 @@ final class BingAdsTransport
             ->withCustomerId($this->config->customerId);
     }
 
-    /**
-     * Route SOAP faults to specific handlers by error code.
-     */
     private function handleSoapFault(SoapFault $e): AuthenticationExpiredException|ExternalServiceUnavailableException
     {
         $errorCode = self::extractErrorCode($e);
+        $faultCode = $errorCode === null ? null : BingAdsFaultCode::tryFrom($errorCode);
 
-        if (\in_array($errorCode, self::AUTH_ERROR_CODES, true)) {
+        if ($faultCode?->isAuthFailure() === true) {
             return $this->handleAuthenticationFailure($e, $errorCode);
         }
 
-        if (\in_array($errorCode, self::RATE_LIMIT_CODES, true)) {
+        if ($faultCode?->isRateLimit() === true) {
             return $this->handleRateLimit($e);
         }
 
         return $this->handleServerError($e);
     }
 
-    /**
-     * Extract numeric error code from SOAP fault.
-     *
-     * SOAP fault details have dynamic structure depending on error type.
-     * We check for two known structures: ApiFaultDetail and AdApiFaultDetail.
-     */
     private static function extractErrorCode(SoapFault $e): ?int
     {
         if (!isset($e->detail) || !\is_object($e->detail)) {
@@ -516,13 +409,10 @@ final class BingAdsTransport
     }
 
     /**
-     * Extract error code from ApiFaultDetail structure (operation-level errors).
-     *
      * @param object{ApiFaultDetail?: object{OperationErrors?: object{OperationError?: object{Code?: int}|array<int, object{Code?: int}>}}} $detail
      */
     private static function extractFromApiFaultDetail(object $detail): ?int
     {
-        // @phpstan-ignore-next-line (SOAP detail has dynamic structure with nested properties)
         if (!isset($detail->ApiFaultDetail->OperationErrors->OperationError)) {
             return null;
         }
@@ -538,13 +428,10 @@ final class BingAdsTransport
     }
 
     /**
-     * Extract error code from AdApiFaultDetail structure (API-level errors).
-     *
      * @param object{AdApiFaultDetail?: object{Errors?: object{AdApiError?: object{Code?: int}|array<int, object{Code?: int}>}}} $detail
      */
     private static function extractFromAdApiFaultDetail(object $detail): ?int
     {
-        // @phpstan-ignore-next-line (SOAP detail has dynamic structure with nested properties)
         if (!isset($detail->AdApiFaultDetail->Errors->AdApiError)) {
             return null;
         }
@@ -559,9 +446,6 @@ final class BingAdsTransport
         return null;
     }
 
-    /**
-     * Handle authentication failure - permanent, needs credential fix.
-     */
     private function handleAuthenticationFailure(SoapFault $e, ?int $code): AuthenticationExpiredException
     {
         Log::error(self::SERVICE_NAME . ' authentication failed', [
@@ -569,7 +453,6 @@ final class BingAdsTransport
             'error' => $e->getMessage(),
         ]);
 
-        // Invalidate cached session so next request gets fresh token
         $this->sessionManager->invalidate();
 
         return new AuthenticationExpiredException(
@@ -579,24 +462,15 @@ final class BingAdsTransport
         );
     }
 
-    /**
-     * Handle rate limit - transient, include retry delay.
-     */
     private function handleRateLimit(SoapFault $e): ExternalServiceUnavailableException
     {
         Log::warning(self::SERVICE_NAME . ' rate limited', [
             'error' => $e->getMessage(),
         ]);
 
-        // Microsoft recommends 60 second backoff for rate limits
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, 60, $e);
     }
 
-    /**
-     * Handle server/SDK errors - transient.
-     *
-     * Handles both SOAP faults and SDK initialization errors (WSDL loading, network issues).
-     */
     private function handleServerError(Exception $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' error', [

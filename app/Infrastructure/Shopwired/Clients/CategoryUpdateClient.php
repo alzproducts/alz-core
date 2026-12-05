@@ -16,12 +16,6 @@ use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Infrastructure\Shopwired\Clients\Traits\MergesCustomFieldsTrait;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 
-/**
- * ShopWired Category Update Client.
- *
- * Scalar fields use simple PUT. Custom fields use fetch-merge-PUT
- * to preserve existing values not included in the update.
- */
 final readonly class CategoryUpdateClient implements CategoryUpdateClientInterface
 {
     use MergesCustomFieldsTrait;
@@ -36,10 +30,10 @@ final readonly class CategoryUpdateClient implements CategoryUpdateClientInterfa
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotAvailableException When category not found (404)
-     * @throws InvalidApiRequestException When request parameters invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function update(int $categoryId, CategoryFieldUpdate ...$updates): void
     {
@@ -58,11 +52,11 @@ final readonly class CategoryUpdateClient implements CategoryUpdateClientInterfa
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotAvailableException When category not found (404)
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function updateCustomFields(int $categoryId, array $customFields): void
     {

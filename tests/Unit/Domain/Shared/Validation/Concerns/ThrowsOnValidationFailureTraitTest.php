@@ -6,10 +6,11 @@ namespace Tests\Unit\Domain\Shared\Validation\Concerns;
 
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Validation\Concerns\ThrowsOnValidationFailureTrait;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/** Trait tested via anonymous classes — no #[CoversClass] (PHPUnit doesn't support traits). */
+#[CoversTrait(ThrowsOnValidationFailureTrait::class)]
 final class ThrowsOnValidationFailureTraitTest extends TestCase
 {
     #[Test]
@@ -17,7 +18,6 @@ final class ThrowsOnValidationFailureTraitTest extends TestCase
     {
         $result = $this->createPassingResult();
 
-        // Should not throw
         $result->orFail();
 
         self::assertTrue($result->passed());

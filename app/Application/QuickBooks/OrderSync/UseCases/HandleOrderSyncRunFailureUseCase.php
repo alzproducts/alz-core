@@ -13,10 +13,6 @@ use App\Application\QuickBooks\OrderSync\Exceptions\OrderChunkUnfinishedExceptio
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Logs, then ends the job's run failed in one short update that never throws, so it can run while the worker is
- * being killed.
- */
 final readonly class HandleOrderSyncRunFailureUseCase
 {
     public function __construct(
@@ -68,7 +64,7 @@ final readonly class HandleOrderSyncRunFailureUseCase
     {
         try {
             $this->runs->endJob($runId, OrderSyncRunCountsDTO::zero(), true);
-        } catch (Throwable $e) { // @ignoreException - a failure handler must return, or the worker loses the job's own error
+        } catch (Throwable $e) {
             $this->logger->error('Ending a failed QuickBooks order sync run failed', ['run_id' => $runId, 'exception' => $e::class]);
         }
     }

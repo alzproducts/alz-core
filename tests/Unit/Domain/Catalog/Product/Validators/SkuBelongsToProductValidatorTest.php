@@ -111,7 +111,6 @@ final class SkuBelongsToProductValidatorTest extends TestCase
             requiredSkus: [Sku::fromTrusted('MASTER-001')],
         ))->validate();
 
-        // Should not throw
         $result->orFail();
 
         self::assertTrue($result->passed());
@@ -152,10 +151,6 @@ final class SkuBelongsToProductValidatorTest extends TestCase
             $result->context(),
         );
     }
-
-    // ========================================================================
-    // Factory Helpers
-    // ========================================================================
 
     /**
      * @param  list<ProductVariation>  $variations
@@ -200,7 +195,7 @@ final class SkuBelongsToProductValidatorTest extends TestCase
             id: $id,
             productExternalId: 1,
             sku: $sku,
-            price: 10.00,
+            priceOverride: 10.00,
             costPrice: null,
             salePrice: null,
             stock: 50,

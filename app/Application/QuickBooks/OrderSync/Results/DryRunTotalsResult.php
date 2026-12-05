@@ -12,14 +12,14 @@ final readonly class DryRunTotalsResult
     private const string UNBUILDABLE = 'unbuildable';
 
     /**
-     * @param list<DryRunOrderDTO> $orders earliest placed first
+     * @param list<DryRunOrderDTO> $orders
      */
     public function __construct(
         public array $orders,
     ) {}
 
     /**
-     * @return array<string, int> match, warning and unbuildable, zeros included
+     * @return array<string, int>
      */
     public function counts(): array
     {

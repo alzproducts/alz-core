@@ -14,10 +14,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Illuminate\Console\Command;
 
-/**
- * Rebuilds a sample of stored GET /api/products fragments from live inputs, reports and deletes
- * each one whose fingerprint still matches but whose body differs, then deletes orphaned fragments.
- */
 final class CheckProductListFragmentDriftCommand extends Command
 {
     private const int SAMPLE_SIZE = 50;

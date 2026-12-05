@@ -13,23 +13,12 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * StockItemSupplierStat Value Object Unit Tests.
- *
- * Tests the complete supplier stat record from the Linnworks bulk stats API.
- */
 #[CoversClass(StockItemSupplierStat::class)]
 final class StockItemSupplierStatTest extends TestCase
 {
     private const string STOCK_ITEM_ID = 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e';
 
     private const string SUPPLIER_ID = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @param array<string, mixed> $overrides
@@ -59,12 +48,6 @@ final class StockItemSupplierStatTest extends TestCase
 
         return new StockItemSupplierStat(...$data);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_creates_a_stat_with_all_properties(): void
@@ -119,12 +102,6 @@ final class StockItemSupplierStatTest extends TestCase
         $this->assertNull($stat->supplierPackSize);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_when_supplier_name_is_empty(): void
     {
@@ -133,12 +110,6 @@ final class StockItemSupplierStatTest extends TestCase
 
         $this->createStat(['supplierName' => '']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | withPurchasePrice Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_new_instance_with_updated_purchase_price(): void
@@ -175,12 +146,6 @@ final class StockItemSupplierStatTest extends TestCase
         $this->assertSame($original->supplierMinOrderQty, $updated->supplierMinOrderQty);
         $this->assertSame($original->supplierPackSize, $updated->supplierPackSize);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Edge Case Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_accepts_zero_purchase_price(): void

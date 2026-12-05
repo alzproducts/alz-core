@@ -27,8 +27,6 @@ use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
- * Consumer API controller for product categories.
- *
  * @throws DatabaseOperationFailedException
  * @throws DuplicateRecordException
  * @throws ExternalServiceUnavailableException
@@ -47,8 +45,6 @@ final readonly class CategoryController
     ) {}
 
     /**
-     * List categories with optional active filtering.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -70,8 +66,6 @@ final readonly class CategoryController
     }
 
     /**
-     * Show a single category by ShopWired external ID with optional embeds.
-     *
      * @throws ResourceNotFoundException When category not found
      * @throws DatabaseOperationFailedException On query failure
      * @throws DuplicateRecordException On constraint violation
@@ -92,8 +86,6 @@ final readonly class CategoryController
     }
 
     /**
-     * Get enriched custom fields for a category.
-     *
      * @throws ResourceNotFoundException When category not found
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
      * @throws DatabaseOperationFailedException On query failure

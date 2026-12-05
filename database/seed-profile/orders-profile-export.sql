@@ -1,4 +1,3 @@
--- Orders seed profile export.
 -- One read-only SELECT returning one jsonb value: counts, shares, distributions and (price, price_vat, vat_rate) tuples.
 -- It returns no names, emails, addresses, references, external IDs, customer IDs, titles, SKUs, costs or order dates.
 -- Window: orders placed in the last 12 complete calendar months. Shape distributions and the cancelled share read

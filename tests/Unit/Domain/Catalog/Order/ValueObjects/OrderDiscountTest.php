@@ -10,23 +10,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderDiscount Value Object Unit Tests.
- *
- * Tests the OrderDiscount domain value object including assertions.
- */
 #[CoversClass(OrderDiscount::class)]
 final class OrderDiscountTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid order discount with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createOrderDiscount(array $overrides = []): OrderDiscount
@@ -44,12 +31,6 @@ final class OrderDiscountTest extends TestCase
 
         return new OrderDiscount(...$data);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_creates_order_discount_with_all_fields(): void
@@ -79,12 +60,6 @@ final class OrderDiscountTest extends TestCase
         $this->assertNull($discount->voucherId);
         $this->assertNull($discount->offerId);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Value Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_if_value_is_negative(): void

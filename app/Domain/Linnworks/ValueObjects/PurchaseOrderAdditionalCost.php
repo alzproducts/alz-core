@@ -6,13 +6,6 @@ namespace App\Domain\Linnworks\ValueObjects;
 
 use App\Domain\ValueObjects\TaxRate;
 
-/**
- * Linnworks purchase order additional cost value object.
- *
- * Represents shipping and other cost line items on a PO (16 fields).
- *
- * @template-pattern Domain Value Object
- */
 final readonly class PurchaseOrderAdditionalCost
 {
     public function __construct(

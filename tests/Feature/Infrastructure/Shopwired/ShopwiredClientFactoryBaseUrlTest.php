@@ -22,21 +22,12 @@ final class ShopwiredClientFactoryBaseUrlTest extends TestCase
     {
         parent::setUp();
 
-        ShopwiredClientFactory::reset();
         \config([
             'shopwired.api_key' => 'verify-placeholder',
             'shopwired.api_secret' => 'verify-placeholder',
             'shopwired.log_level' => null,
         ]);
         Http::fake(['*' => Http::response([])]);
-    }
-
-    #[Override]
-    protected function tearDown(): void
-    {
-        ShopwiredClientFactory::reset();
-
-        parent::tearDown();
     }
 
     #[Test]
@@ -63,7 +54,7 @@ final class ShopwiredClientFactoryBaseUrlTest extends TestCase
 
     private function sendProductsRequest(): void
     {
-        $transport = ShopwiredClientFactory::getTransport($this->app->make(TransientLogThrottle::class));
+        $transport = $this->app->make(ShopwiredClientFactory::class)->getTransport($this->app->make(TransientLogThrottle::class));
 
         self::assertInstanceOf(ShopwiredHttpTransport::class, $transport);
 

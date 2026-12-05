@@ -12,12 +12,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Domain layer must only throw exceptions, never catch them.
- *
- * Catching exceptions in Domain indicates infrastructure concerns leaking in.
- * Domain code should declare what CAN go wrong (@throws), and let outer layers
- * decide how to handle it.
- *
  * @implements Rule<TryCatch>
  */
 final class NoTryCatchInDomainRule implements Rule

@@ -11,14 +11,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks PurchaseOrder additional cost API response DTO.
- *
- * Maps the Get_Additional_Cost response items.
- * Note: API returns items under lowercase `items` key (not `Items`).
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class PurchaseOrderAdditionalCostResponse extends Data implements DomainConvertibleInterface
 {
@@ -50,7 +42,7 @@ final class PurchaseOrderAdditionalCostResponse extends Data implements DomainCo
             additionalCostTypeId: $this->additionalCostTypeId,
             reference: $this->reference,
             subTotalLineCost: $this->subTotalLineCost,
-            taxRate: $this->taxRate < 0 ? null : TaxRate::fromPercentage($this->taxRate), // -1 means "not set"
+            taxRate: $this->taxRate < 0 ? null : TaxRate::fromPercentage($this->taxRate),
             tax: $this->tax,
             currency: $this->currency,
             conversionRate: $this->conversionRate,

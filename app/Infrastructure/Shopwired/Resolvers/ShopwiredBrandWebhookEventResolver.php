@@ -8,12 +8,9 @@ use App\Application\Contracts\Shopwired\BrandWebhookEventResolverInterface;
 use App\Domain\Catalog\Brand\Enums\BrandWebhookIntent;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 
-/**
- * Maps ShopWired-specific brand webhook topic strings to generic domain intents.
- */
 final class ShopwiredBrandWebhookEventResolver implements BrandWebhookEventResolverInterface
 {
-    /** @throws InvalidApiResponseException When the topic string is not a recognised brand webhook topic */
+    /** @throws InvalidApiResponseException */
     public function resolve(string $topic): BrandWebhookIntent
     {
         return match ($topic) {

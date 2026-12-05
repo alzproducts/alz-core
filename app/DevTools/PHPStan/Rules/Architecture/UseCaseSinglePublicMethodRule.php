@@ -13,11 +13,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * A UseCase exposes one public method, so its interface stays simple for callers.
- *
- * Applies to classes in `*UseCase.php` files under `Application/**\/UseCases/`. The constructor is not counted.
- * Split extra public steps into private methods, or move shared logic into a collaborator.
- *
  * @implements Rule<InClassNode>
  */
 final class UseCaseSinglePublicMethodRule implements Rule

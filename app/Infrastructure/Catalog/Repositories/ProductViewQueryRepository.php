@@ -22,9 +22,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Override;
 use Webmozart\Assert\Assert;
 
-/**
- * Read-model queries against catalog.products_view via ProductViewModel.
- */
 final class ProductViewQueryRepository implements ProductViewQueryRepositoryInterface
 {
     /** @var class-string<ProductViewModel> */
@@ -95,7 +92,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
                 Assert::notNull($tier, 'SQL returned unrecognised margin tier label');
 
                 return new MarginTierAssignmentDTO(
-                    productId: IntId::fromTrusted($row->external_id),
+                    productId: IntId::from($row->external_id),
                     targetLabel: $tier,
                 );
             },
@@ -129,7 +126,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
                 );
 
                 return new CreditTierLabelChangeDTO(
-                    productId: IntId::fromTrusted($row->external_id),
+                    productId: IntId::from($row->external_id),
                     targetTier: $tier,
                 );
             },
@@ -138,8 +135,6 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     }
 
     /**
-     * Products with popularity_rank <= 2 that do NOT yet have the Best Sellers label.
-     *
      * @return list<ProductViewModel>
      *
      * @throws DatabaseOperationFailedException
@@ -163,8 +158,6 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     }
 
     /**
-     * Products outside rank threshold that still carry the Best Sellers label.
-     *
      * @return list<ProductViewModel>
      *
      * @throws DatabaseOperationFailedException
@@ -192,7 +185,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     private static function mapToIds(array $rows): array
     {
         return \array_map(
-            static fn(ProductViewModel $row): IntId => IntId::fromTrusted($row->external_id),
+            static fn(ProductViewModel $row): IntId => IntId::from($row->external_id),
             $rows,
         );
     }
@@ -212,7 +205,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
             $ids = $customFields['related_products'] ?? [];
 
             $result[$product->external_id] = \array_map(
-                static fn(int $id): IntId => IntId::fromTrusted($id),
+                static fn(int $id): IntId => IntId::from($id),
                 $ids,
             );
         }

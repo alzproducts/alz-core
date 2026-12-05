@@ -22,15 +22,6 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
-/**
- * HTTP transport layer for HelpScout API.
- *
- * Uses direct HTTP for API calls while leveraging the SDK's OAuth2
- * authenticator for token management. This approach provides full
- * field support (including `snooze`) that the SDK's entity hydration drops.
- *
- * @template-pattern API Client HTTP Transport
- */
 final readonly class HelpScoutHttpTransport
 {
     private const string SERVICE_NAME = 'HelpScout';
@@ -43,21 +34,15 @@ final readonly class HelpScoutHttpTransport
     ) {}
 
     /**
-     * Perform GET request to HelpScout API.
+     * @param array<string, mixed> $queryParams
      *
-     * @param string $endpoint API endpoint (relative path, e.g., '/conversations')
-     * @param array<string, mixed> $queryParams Query parameters
-     *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function get(string $endpoint, array $queryParams = []): Response
     {
         return $this->executeWithAuthRetry(
-            // @phpstan-ignore missingType.checkedException, missingType.checkedException (closure exceptions caught in executeWithAuthRetry)
             fn(): Response => $this->createRequest()
                 ->send('GET', HelpScoutConfig::BASE_URL . $endpoint, ['query' => $queryParams])
                 ->throw(),
@@ -65,19 +50,13 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * Perform one GET request with no retry and no auth re-mint, for queries carrying submitter PII.
+     * @param array<string, mixed> $queryParams
      *
-     * Failures are translated without the URL, response body or previous exception, so the
-     * query string never reaches a log or error report.
-     *
-     * @param string $endpoint API endpoint (relative path, e.g., '/conversations')
-     * @param array<string, mixed> $queryParams Query parameters
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400/422)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, times out, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
-    public function getSingleAttempt(string $endpoint, array $queryParams, int $timeoutSeconds): Response
+    public function getOnceRedacted(string $endpoint, array $queryParams, int $timeoutSeconds): Response
     {
         try {
             /** @var array<string, string> $authHeaders */
@@ -98,19 +77,13 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * Perform concurrent GET requests to HelpScout API conversations endpoint.
+     * @param array<string, array<string, mixed>> $requests
      *
-     * Uses Http::pool() for parallel execution - no serialization required.
-     * Auth headers are fetched ONCE before the pool to avoid per-request
-     * token refresh race conditions.
+     * @return array<string, Response>
      *
-     * @param array<string, array<string, mixed>> $requests Keyed array of query params
-     *
-     * @return array<string, Response> Keyed responses matching input keys
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function poolGet(array $requests): array
     {
@@ -129,12 +102,7 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * Execute the concurrent GET pool with freshly-fetched auth headers.
-     *
-     * Auth headers are fetched ONCE per pool run to avoid per-request
-     * token refresh race conditions.
-     *
-     * @param array<string, array<string, mixed>> $requests Keyed array of query params
+     * @param array<string, array<string, mixed>> $requests
      *
      * @return array<string, Response|Throwable>
      */
@@ -148,8 +116,6 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * Detect a 401 among pool results.
-     *
      * In Http::pool an HTTP 401 arrives as a failed Response, not a thrown
      * exception — only connection-level failures arrive as Throwable.
      *
@@ -164,10 +130,8 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * Build pool GET request definitions for concurrent execution.
-     *
-     * @param array<string, array<string, mixed>> $requests Keyed query params
-     * @param array<string, string> $authHeaders Pre-fetched OAuth2 headers
+     * @param array<string, array<string, mixed>> $requests
+     * @param array<string, string> $authHeaders
      *
      * @return array<string, PromiseInterface|Response>
      */
@@ -189,15 +153,13 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * Process all pool results, translating failures to exceptions.
-     *
      * @param array<string, Response|Throwable> $poolResults
      *
      * @return array<string, Response>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function processPoolResults(array $poolResults): array
     {
@@ -214,11 +176,9 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * Handle a single pool GET result, translating failures to exceptions.
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function handlePoolGetResult(string $key, Response|Throwable $result): Response
     {
@@ -238,9 +198,9 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function handleThrowableResult(string $key, Throwable $throwable): never
     {
@@ -262,21 +222,16 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * Execute a request closure, re-minting the OAuth token and retrying once on a 401.
-     *
      * The SDK hands out a cached bearer token without an expiry check, so an expired
-     * token yields a 401. Refreshing re-mints it in the SDK's singleton authenticator;
-     * the retried closure then sends the fresh token. A second 401 (creds genuinely
-     * revoked) is translated to AuthenticationExpiredException — no infinite loop.
-     * 403 is not retried: a refresh cannot grant missing permissions.
+     * token yields a 401.
      *
      * @param-immediately-invoked-callable $request
      *
      * @param Closure(): Response $request
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401 after retry, or 403)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function executeWithAuthRetry(Closure $request): Response
     {
@@ -306,14 +261,10 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * Re-mint the OAuth access token via the SDK authenticator.
-     *
      * The call mutates the SDK's in-memory singleton authenticator, so the next
-     * getAuthHeader() returns the fresh token. A failed re-mint means the app
-     * credentials themselves are dead (revoked/misconfigured) — a permanent outage
-     * that must surface, not routine expiry.
+     * getAuthHeader() returns the fresh token.
      *
-     * @throws AuthenticationExpiredException When the token re-mint fails
+     * @throws AuthenticationExpiredException
      */
     private function refreshAuthToken(): void
     {
@@ -330,13 +281,7 @@ final readonly class HelpScoutHttpTransport
     }
 
     /**
-     * Create configured HTTP request with auth and retry logic.
-     *
-     * Fetches the OAuth2 bearer token from the SDK's authenticator. Token refresh
-     * on expiry is handled explicitly by executeWithAuthRetry (the SDK's own
-     * refresh-on-401 flow is bypassed by this direct-HTTP transport).
-     *
-     * @throws RuntimeException When SDK fails to provide auth header (token refresh failure)
+     * @throws RuntimeException
      */
     private function createRequest(): PendingRequest
     {

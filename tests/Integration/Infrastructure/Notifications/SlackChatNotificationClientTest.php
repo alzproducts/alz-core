@@ -24,11 +24,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Integration tests for SlackChatNotificationClient.
- *
- * Tests config resolution, notification dispatch, and exception translation.
- */
 #[CoversClass(SlackChatNotificationClient::class)]
 #[Group('integration')]
 final class SlackChatNotificationClientTest extends TestCase

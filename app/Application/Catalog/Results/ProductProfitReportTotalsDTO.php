@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Catalog\Results;
 
-/**
- * The product profit report's totals over every matched line, not only the page; money as in the rows.
- */
 final readonly class ProductProfitReportTotalsDTO
 {
     public function __construct(

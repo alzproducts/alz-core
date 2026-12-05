@@ -7,16 +7,10 @@ namespace App\Application\Catalog\UseCases;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\ValueObjects\ProductView;
 
-/**
- * Result wrapper for GetProductUseCase.
- *
- * Carries the product and the includes list so the presentation layer
- * knows which embeds were requested (controls serialization).
- */
 final readonly class GetProductResult
 {
     /**
-     * @param list<ProductInclude> $includes Requested embeds
+     * @param list<ProductInclude> $includes
      */
     public function __construct(
         public ProductView $product,

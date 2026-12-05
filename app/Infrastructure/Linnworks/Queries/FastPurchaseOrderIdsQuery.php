@@ -13,9 +13,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for FastPurchaseOrderIdsQuery results.
- *
- * @internal Implementation detail of FastPurchaseOrderIdsQuery
+ * @internal
  */
 final class FastPurchaseOrderIdsRow extends Data
 {
@@ -26,16 +24,7 @@ final class FastPurchaseOrderIdsRow extends Data
 }
 
 /**
- * Query purchase order IDs for fast sync via Linnworks Dashboards SQL API.
- *
- * Returns OPEN/PENDING/PARTIAL POs created since the given date plus,
- * optionally, DELIVERED POs with a delivery date of today. Filtered to
- * OurWarehouse (default location) only — this is the primary fulfillment
- * warehouse used for rapid polling.
- *
  * @extends AbstractLinnworksQuery<list<Guid>>
- *
- * @template-pattern Query Object
  */
 final readonly class FastPurchaseOrderIdsQuery extends AbstractLinnworksQuery
 {
@@ -63,8 +52,6 @@ final readonly class FastPurchaseOrderIdsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * Map query results to list of purchase order GUIDs.
-     *
      * @return list<Guid>
      */
     public function mapResponse(SqlQueryResponse $response): array

@@ -5,15 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Gives `catalog.orders_view.absorbed_delivery_estimate` a zero for an order that charged delivery through an
- * Adhoc Shipping Charge line (SKU `100324` or `1005688`, override applied) (COR-429).
- *
- * Staff add such a line to a free-shipping order instead of a shipping charge, so the customer paid for delivery
- * and none was absorbed. Every other column and the free-delivery rule are unchanged from COR-424.
- *
- * @see 2026_12_03_400000_add_payment_type_and_absorbed_delivery_estimate_to_catalog_orders_view
- */
 return new class extends Migration {
     public function up(): void
     {

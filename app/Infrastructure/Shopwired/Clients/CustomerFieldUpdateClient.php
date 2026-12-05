@@ -13,11 +13,6 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 
-/**
- * Simple field updates for ShopWired customers.
- *
- * @template-pattern Infrastructure API Client
- */
 final readonly class CustomerFieldUpdateClient implements CustomerFieldUpdateClientInterface
 {
     private const string ENDPOINT = 'customers';
@@ -29,10 +24,10 @@ final readonly class CustomerFieldUpdateClient implements CustomerFieldUpdateCli
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotAvailableException When customer not found (404)
-     * @throws InvalidApiRequestException When request parameters invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function update(int $customerId, CustomerFieldUpdate ...$updates): void
     {

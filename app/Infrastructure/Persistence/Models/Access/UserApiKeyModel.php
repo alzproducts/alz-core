@@ -4,19 +4,15 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Persistence\Models\Access;
 
+use App\Domain\Access\Enums\ThirdPartyService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for public.user_api_keys.
- *
- * Uses the pgsql (admin) connection — the Consumer API routes do not set an RLS
- * context, so queries must filter by user_id explicitly in the application layer.
- *
  * @property string $id
  * @property string $user_id
- * @property string $service
+ * @property ThirdPartyService $service
  * @property string $encrypted_key
  * @property string|null $added_by
  * @property string|null $updated_by
@@ -43,6 +39,7 @@ final class UserApiKeyModel extends Model
     protected function casts(): array
     {
         return [
+            'service' => ThirdPartyService::class,
             'is_valid' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

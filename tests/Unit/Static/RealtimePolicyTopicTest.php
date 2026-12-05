@@ -12,9 +12,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\RealtimePolicyTopicCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * A `realtime.messages` policy calling `realtime.topic()` also compares the row's `topic` with it.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class RealtimePolicyTopicTest extends TestCase

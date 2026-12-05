@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Exceptions;
 
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Tests message formatting logic only.
- * Inheritance, previous exception support are standard PHP - verified by PHPStan.
- *
- * Note: No #[CoversClass] attribute because exception classes are excluded from coverage in phpunit.xml.
- */
+#[CoversNothing]
 final class DuplicateRecordExceptionTest extends TestCase
 {
     #[Test]

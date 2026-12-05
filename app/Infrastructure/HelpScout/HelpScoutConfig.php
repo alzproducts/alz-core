@@ -7,48 +7,23 @@ namespace App\Infrastructure\HelpScout;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use InvalidArgumentException;
 
-/**
- * Immutable configuration for HelpScout API client.
- *
- * Validation happens at construction time (fail-fast), ensuring the client
- * always receives valid configuration.
- *
- * @template-pattern API Client Config Value Object
- */
 final readonly class HelpScoutConfig
 {
-    /**
-     * HelpScout API base URL (v2).
-     */
     public const string BASE_URL = 'https://api.helpscout.net/v2';
 
-    /**
-     * Default timeout in seconds for API requests.
-     */
     private const int DEFAULT_TIMEOUT_SECONDS = 30;
 
-    /**
-     * Maximum allowed timeout in seconds.
-     */
     private const int MAX_TIMEOUT_SECONDS = 120;
 
-    /**
-     * Default retry attempts for transient failures.
-     */
     private const int DEFAULT_RETRY_ATTEMPTS = 3;
 
-    /**
-     * Maximum retry attempts allowed.
-     */
     private const int MAX_RETRY_ATTEMPTS = 10;
 
     /**
-     * @param array<string, int> $mailboxes Mailbox IDs ['support' => id, 'purchase_orders' => id, ...]
-     * @param int $timeoutSeconds HTTP timeout in seconds (1-120)
-     * @param int $retryAttempts Number of retry attempts for transient failures (1-10)
+     * @param array<string, int> $mailboxes
      *
-     * @throws InvalidConfigurationException When mailboxes are not configured
-     * @throws InvalidArgumentException When parameters are invalid
+     * @throws InvalidConfigurationException
+     * @throws InvalidArgumentException
      */
     public function __construct(
         public array $mailboxes,
@@ -63,8 +38,8 @@ final readonly class HelpScoutConfig
     /**
      * @param array<string, int> $mailboxes
      *
-     * @throws InvalidConfigurationException When mailboxes are empty
-     * @throws InvalidArgumentException When individual entries are invalid
+     * @throws InvalidConfigurationException
+     * @throws InvalidArgumentException
      */
     private static function validateMailboxes(array $mailboxes): void
     {
@@ -104,9 +79,7 @@ final readonly class HelpScoutConfig
     }
 
     /**
-     * Get a specific mailbox ID by name.
-     *
-     * @throws InvalidArgumentException When mailbox name is not configured
+     * @throws InvalidArgumentException
      */
     public function getMailboxId(string $name): int
     {

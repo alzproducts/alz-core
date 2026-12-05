@@ -1,6 +1,3 @@
-# Layered over compose.yaml by a run against a caller-supplied Supabase. The relay's network namespace is
-# the one app, worker and seed share, so the caller's loopback URLs work in them unchanged.
-
 x-caller-env: &caller-env
     DB_HOST: 127.0.0.1
     DB_PORT: '${VERIFY_DB_PORT:?}'
@@ -38,7 +35,6 @@ services:
             PGDATABASE: postgres
             PGPASSWORD: '${VERIFY_DB_PASSWORD:?}'
             PGSSLMODE: disable
-        # A reply through both forwards: a listener alone accepts while the caller is gone.
         healthcheck:
             test:
                 - CMD-SHELL
@@ -47,7 +43,6 @@ services:
             timeout: 8s
             retries: 5
 
-    # No pgsql in this mode: each vendor fake reads the seeded rows from the caller's Postgres, by the relay's own route.
     shopwired-fake:
         extra_hosts:
             - 'host.docker.internal:host-gateway'

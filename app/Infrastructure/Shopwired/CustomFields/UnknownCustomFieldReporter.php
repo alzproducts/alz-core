@@ -7,16 +7,6 @@ namespace App\Infrastructure\Shopwired\CustomFields;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Per-request aggregator for unknown custom field names encountered on the
- * read path. Exists so the multiple CustomFieldFactory instances active in a
- * single request (Product mapper, Product view assembler, Category, Brand)
- * collapse into one summary log line instead of one per factory.
- *
- * **Lifecycle**: MUST be bound `scoped` — counts persist per request/job and
- * are flushed via app terminating callback. A singleton binding would
- * accumulate counts across requests under Octane and silently lie.
- */
 final class UnknownCustomFieldReporter
 {
     /** @var array<value-of<CustomFieldItemType>, array<string, int>> */

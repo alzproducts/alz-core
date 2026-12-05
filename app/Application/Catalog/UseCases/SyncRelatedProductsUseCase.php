@@ -26,7 +26,7 @@ final readonly class SyncRelatedProductsUseCase
     ) {}
 
     /**
-     * @throws ResourceNotFoundException When no active algorithm params row exists
+     * @throws ResourceNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

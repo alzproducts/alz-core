@@ -7,9 +7,6 @@ namespace App\Application\QuickBooks\OrderSync\Results;
 use App\Application\QuickBooks\OrderSync\Enums\SyncOutcome;
 use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
 
-/**
- * What the row-state rules say of one reference; a null outcome means claimable.
- */
 final readonly class OrderEligibilityResult
 {
     private function __construct(

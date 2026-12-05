@@ -13,12 +13,6 @@ use Webmozart\Assert\InvalidArgumentException;
 #[CoversClass(TaxRate::class)]
 final class TaxRateTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Factory Method Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_percentage_creates_tax_rate(): void
     {
@@ -60,12 +54,6 @@ final class TaxRateTest extends TestCase
         TaxRate::fromPercentage(-5.0);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Conversion Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function to_decimal_converts_percentage_to_decimal(): void
     {
@@ -81,12 +69,6 @@ final class TaxRateTest extends TestCase
 
         self::assertSame(0.0, $rate->toDecimal());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Boolean Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function is_zero_returns_true_for_zero_rate(): void

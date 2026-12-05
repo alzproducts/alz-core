@@ -12,12 +12,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Row classes from Queries/ must not be imported outside their Queries namespace.
- *
- * Row DTOs are internal implementation details of their Query classes, co-located
- * in the same file. Importing them outside Queries indicates a layer boundary
- * violation — use the Query's public API instead.
- *
  * @implements Rule<Use_>
  */
 final class RowClassNotImportedOutsideQueriesRule implements Rule

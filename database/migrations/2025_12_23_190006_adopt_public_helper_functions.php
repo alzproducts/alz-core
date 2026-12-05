@@ -5,30 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Adoption Migration: public helper functions (standalone)
- *
- * Creates trigger functions for audit fields and timestamps.
- * These functions use auth.uid() from the mock auth schema.
- *
- * NOTE: handle_new_user() is NOT included here - it depends on the profiles
- * table and is created in a later migration.
- *
- * Functions created:
- *   - set_audit_fields_insert() - sets created_at, updated_at, added_by, updated_by
- *   - set_audit_fields_update() - sets updated_at, updated_by
- *   - set_added_by() - sets added_by to auth.uid()
- *   - set_updated_by() - sets updated_by to auth.uid()
- *   - set_timestamps() - sets created_at, updated_at
- *   - update_timestamp() - sets updated_at
- *   - increment_version() - increments version column
- *
- * In production, these functions already exist - migration skips creation.
- * In CI/testing, creates the functions from scratch.
- *
- * Source: ${FRONTEND_APP}/supabase/migrations/
- *   - 00000000000000_initial_schema.sql (lines 126-195)
- */
 return new class extends Migration {
     public function up(): void
     {
@@ -43,8 +19,6 @@ return new class extends Migration {
 
     public function down(): void
     {
-        // Note: Will fail if triggers depend on these functions.
-        // For adoption migrations, down() is rarely called.
         DB::statement('DROP FUNCTION IF EXISTS public.increment_version()');
         DB::statement('DROP FUNCTION IF EXISTS public.update_timestamp()');
         DB::statement('DROP FUNCTION IF EXISTS public.set_timestamps()');

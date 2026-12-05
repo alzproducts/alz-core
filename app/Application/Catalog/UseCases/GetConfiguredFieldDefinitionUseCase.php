@@ -13,9 +13,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Fetch a single custom field definition enriched with its local settings blocks.
- */
 final readonly class GetConfiguredFieldDefinitionUseCase
 {
     public function __construct(
@@ -24,7 +21,7 @@ final readonly class GetConfiguredFieldDefinitionUseCase
     ) {}
 
     /**
-     * @throws RecordNotFoundException When no definition matches the external ID
+     * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

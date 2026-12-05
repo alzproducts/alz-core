@@ -11,11 +11,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Captures a pre-checkout basket snapshot for later fuzzy-matching to a completed order.
- *
- * Logs metadata only (hashed IP, presence of optional fields) to avoid PII in logs.
- */
 final readonly class CaptureBasketSnapshotUseCase
 {
     public function __construct(
@@ -24,11 +19,9 @@ final readonly class CaptureBasketSnapshotUseCase
     ) {}
 
     /**
-     * Persist the snapshot.
-     *
-     * @throws DatabaseOperationFailedException On insert failure
-     * @throws DuplicateRecordException On unique constraint violation
-     * @throws ExternalServiceUnavailableException On transient database failure
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(BasketSnapshotCommand $snapshot): void
     {

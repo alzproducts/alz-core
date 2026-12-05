@@ -8,9 +8,6 @@ use App\Application\QuickBooks\OrderSync\Enums\CustomerFailureKind;
 use App\Domain\QuickBooks\ValueObjects\QuickBooksFault;
 use Webmozart\Assert\Assert;
 
-/**
- * One draft display name's outcome: a match, or why no document can post against it.
- */
 final readonly class CustomerResolutionDTO
 {
     private function __construct(

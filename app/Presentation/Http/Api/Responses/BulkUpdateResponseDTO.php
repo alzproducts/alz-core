@@ -11,16 +11,6 @@ use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Universal JSON response envelope for bulk update API endpoints.
- *
- * Guarantees a consistent top-level shape:
- *
- *     {"total": 5, "succeeded": 3, "failures": [{"sku": "...", "error": "..."}]}
- *
- * Implements Responsable so controllers can return this directly.
- * Per-result-type factories handle the domain-to-response mapping.
- */
 final readonly class BulkUpdateResponseDTO implements Responsable
 {
     /**
@@ -50,12 +40,6 @@ final readonly class BulkUpdateResponseDTO implements Responsable
     }
 
     /**
-     * Build the response from a SKU-keyed batch update result.
-     *
-     * Permanent and temporary failures are flattened into a single `failures` array
-     * — the wire contract intentionally hides the distinction; clients always see
-     * `{sku, error}` regardless of underlying retry semantics.
-     *
      * @param BatchUpdateResult<string> $result
      */
     public static function fromBatchUpdateResult(BatchUpdateResult $result): self

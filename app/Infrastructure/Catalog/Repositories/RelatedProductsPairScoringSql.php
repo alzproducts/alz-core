@@ -5,20 +5,11 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Repositories;
 
 /**
- * Pair scoring and ranking CTEs of the related products algorithm query.
- *
- * Every pair is ranked before the min_content_score filter, so a pair failing it still takes a rank
- * slot. Only pairs that could reach a product's top max_results are scored: pairs sharing a category
- * or a rare title trigram, plus any other pair whose total could beat that product's K-th scored
- * total. A pair in neither set has content below min_content_score, so its total is below
- * min_content_score + pop_score. A min_content_score of 0 scores every pair.
- *
  * intentional: big pair sets are never joined back to products by key; each side's columns ride
  * along from pair_products, so a misestimated CTE row count cannot pick a per-row nested loop.
  */
 final class RelatedProductsPairScoringSql
 {
-    /** Pair CTEs, from title prefixes through algorithmic_results. */
     public static function ctes(): string
     {
         return self::titlePrefixCtes()
@@ -29,9 +20,7 @@ final class RelatedProductsPairScoringSql
     }
 
     /**
-     * Prefix filter for the title similarity join: two titles whose trigram similarity reaches t share
-     * one of the rarest n - ceil(t * n) + 1 trigrams of each title. The 0.001 margin absorbs the float4
-     * rounding of similarity(). Trigrams become integer ids so the per-pair overlap test skips collation.
+     * The 0.001 margin absorbs the float4 rounding of similarity().
      */
     private static function titlePrefixCtes(): string
     {
@@ -59,7 +48,6 @@ final class RelatedProductsPairScoringSql
         SQL;
     }
 
-    /** One row per active product carrying every column either side of a pair needs. */
     private static function pairProductsCte(): string
     {
         return <<<'SQL'
@@ -84,7 +72,6 @@ final class RelatedProductsPairScoringSql
         SQL;
     }
 
-    /** Pairs sharing a category or a title prefix trigram; every valid pair when min_content_score is 0. */
     private static function candidatePairsCte(): string
     {
         return 'candidate_pairs AS MATERIALIZED (' . self::scoredPairColumns()
@@ -95,7 +82,6 @@ final class RelatedProductsPairScoringSql
         ';
     }
 
-    /** K-th best candidate total per product (K = max_results - pins), then the other pairs that could beat it. */
     private static function extensionPairsCtes(): string
     {
         return <<<'SQL'
@@ -126,7 +112,6 @@ final class RelatedProductsPairScoringSql
         ';
     }
 
-    /** ranked + algorithmic_results CTEs; related_external_id breaks exact score ties so reruns agree. */
     private static function rankingCtes(): string
     {
         return <<<'SQL'
@@ -148,7 +133,6 @@ final class RelatedProductsPairScoringSql
         SQL;
     }
 
-    /** Category Jaccard + title trigram + popularity, for a pair of pair_products rows a and b. */
     private static function scoredPairColumns(): string
     {
         return <<<'SQL'
@@ -165,7 +149,6 @@ final class RelatedProductsPairScoringSql
         SQL;
     }
 
-    /** Self-pairs, exclusions, pins and self-excluded related products drop out; fully pinned products rank nothing. */
     private static function validPairPredicate(): string
     {
         return <<<'SQL'

@@ -7,17 +7,6 @@ namespace App\Domain\Exceptions\Api;
 use Override;
 use Throwable;
 
-/**
- * Resource not yet available in external service.
- *
- * Thrown when a requested resource may exist but is not yet queryable,
- * typically due to eventual consistency lag (e.g., webhook arrives before
- * the GET API has the resource available).
- *
- * This is a transient error — retrying after a short delay usually succeeds.
- *
- * @see ResourceNotFoundException For genuinely missing resources (permanent)
- */
 final class ResourceNotAvailableException extends TransientApiFailure
 {
     public function __construct(

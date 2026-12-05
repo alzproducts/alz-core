@@ -15,11 +15,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * List products with optional includes and filters.
- *
- * @see ProductListReaderInterface::page()
- */
 final readonly class ListProductsUseCase
 {
     public function __construct(
@@ -28,11 +23,11 @@ final readonly class ListProductsUseCase
     ) {}
 
     /**
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(ProductListQueryParams $query): ProductListPageResult
     {

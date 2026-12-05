@@ -12,18 +12,11 @@ use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Log;
 use Psr\SimpleCache\InvalidArgumentException;
 
-/**
- * Caches ClickUp user identity (ID + email) per Supabase user UUID.
- *
- * Key: `clickup:user:{supabaseUuid}` — TTL: 24 hours.
- * Stores JSON `{"id":"...","email":"..."}` so both pieces are available
- * without a second cache key or an extra ClickUp API call.
- */
 final readonly class ClickUpUserCache implements ClickUpUserCacheInterface
 {
     private const string KEY_PREFIX = 'clickup:user:';
 
-    private const int TTL_SECONDS = 604800; // 7 days
+    private const int TTL_SECONDS = 7 * 24 * 60 * 60;
 
     public function __construct(
         private CacheRepository $cache,

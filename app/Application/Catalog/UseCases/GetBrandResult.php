@@ -7,16 +7,10 @@ namespace App\Application\Catalog\UseCases;
 use App\Domain\Catalog\Brand\Enums\BrandInclude;
 use App\Domain\Catalog\Brand\ValueObjects\BrandView;
 
-/**
- * Result wrapper for GetBrandUseCase.
- *
- * Carries the brand and the includes list so the presentation layer
- * knows which embeds were requested (controls serialization).
- */
 final readonly class GetBrandResult
 {
     /**
-     * @param list<BrandInclude> $includes Requested embeds
+     * @param list<BrandInclude> $includes
      */
     public function __construct(
         public BrandView $brand,

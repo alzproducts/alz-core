@@ -14,9 +14,6 @@ use App\Domain\QuickBooks\OrderSync\Exceptions\UnsupportedVatRateException;
 use App\Domain\QuickBooks\OrderSync\ValueObjects\NetLinePrice;
 use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 
-/**
- * Tax-excluded lines: goods priced by `NetLinePrice`, and the post-discount shipping net at 2dp.
- */
 final class LineDraftTransformer
 {
     /**

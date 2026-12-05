@@ -15,34 +15,10 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate product synchronization from ShopWired API to local database.
- *
- * Performs full catalog sync only (no incremental mode). ShopWired Products API
- * only supports title sorting, making date-based incremental sync impractical.
- *
- * Uses generator-based pagination for memory efficiency with ~1,500 products.
- *
- * Batching strategy:
- * - API returns ~100 products per page
- * - Buffer 10 pages (~1000 products) before DB write
- * - Reduces DB round-trips while keeping memory bounded
- *
- * Usage:
- * - Full sync: Daily job syncing all ~1,500 products (~2-5 min)
- */
 final readonly class SyncProductsUseCase
 {
-    /**
-     * Number of pages to buffer before writing to database.
-     * 10 pages × ~100 products/page = ~1000 products per batch.
-     */
     private const int PAGES_PER_BATCH = 10;
 
-    /**
-     * Log progress every N batches at info level.
-     * 5 batches × ~1000 products/batch = ~5,000 products between progress logs.
-     */
     private const int PROGRESS_LOG_INTERVAL = 5;
 
     public function __construct(
@@ -52,19 +28,11 @@ final readonly class SyncProductsUseCase
     ) {}
 
     /**
-     * Synchronize products from ShopWired API to local database.
-     *
-     * Iterates through product pages, buffering PAGES_PER_BATCH pages
-     * before flushing to database. Uses continue-on-failure semantics:
-     * individual save failures are logged and counted, but processing continues.
-     *
-     * @return SyncResult Results with fetched/saved/failed counts
-     *
-     * @throws AuthenticationExpiredException When ShopWired credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ExternalServiceUnavailableException When ShopWired API unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ResourceNotAvailableException When ShopWired resource not available
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotAvailableException
      */
     public function execute(): SyncResult
     {
@@ -92,7 +60,6 @@ final readonly class SyncProductsUseCase
                 'buffer_size' => \count($buffer),
             ]);
 
-            // Flush buffer when we've accumulated enough pages
             if ($pagesBuffered >= self::PAGES_PER_BATCH) {
                 $result = $this->flushBuffer($buffer, $pageNumber);
                 $totalSaved += $result->saved;
@@ -103,7 +70,6 @@ final readonly class SyncProductsUseCase
                 $pagesBuffered = 0;
                 $batchesFlushed++;
 
-                // Log progress at info level periodically for operator visibility
                 if ($batchesFlushed % self::PROGRESS_LOG_INTERVAL === 0) {
                     $this->logger->info('Product sync progress', [
                         'fetched' => $totalFetched,
@@ -114,7 +80,6 @@ final readonly class SyncProductsUseCase
             }
         }
 
-        // Flush remaining products in buffer
         if ($buffer !== []) {
             $result = $this->flushBuffer($buffer, 'final');
             $totalSaved += $result->saved;
@@ -143,12 +108,9 @@ final readonly class SyncProductsUseCase
     }
 
     /**
-     * Flush buffered products to database.
+     * @param list<Product> $products
      *
-     * @param list<Product> $products Products to save
-     * @param int|string $batchIdentifier For logging (page number or 'final')
-     *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ExternalServiceUnavailableException
      */
     private function flushBuffer(array $products, int|string $batchIdentifier): SyncResult
     {

@@ -13,9 +13,7 @@ use InvalidArgumentException;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for PurchaseOrderItemsBatchQuery results.
- *
- * @internal Implementation detail of PurchaseOrderItemsBatchQuery
+ * @internal
  */
 final class PurchaseOrderItemsBatchRow extends Data
 {
@@ -35,21 +33,17 @@ final class PurchaseOrderItemsBatchRow extends Data
 }
 
 /**
- * Batch-fetch purchase order items grouped by parent purchase ID.
- *
  * Note: The Linnworks DB has a known typo — the FK column is `fkPurchasId`
  * (missing 'e'), not `fkPurchaseId`.
  *
  * @extends AbstractLinnworksQuery<array<string, list<PurchaseOrderItem>>>
- *
- * @template-pattern Query Object
  */
 final readonly class PurchaseOrderItemsBatchQuery extends AbstractLinnworksQuery
 {
     /**
      * @param list<Guid> $purchaseIds
      *
-     * @throws InvalidArgumentException When purchase IDs are empty
+     * @throws InvalidArgumentException
      */
     public function __construct(
         private array $purchaseIds,
@@ -73,8 +67,6 @@ final readonly class PurchaseOrderItemsBatchQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * Map query results to items grouped by purchase ID.
-     *
      * @return array<string, list<PurchaseOrderItem>>
      */
     public function mapResponse(SqlQueryResponse $response): array
@@ -92,12 +84,11 @@ final readonly class PurchaseOrderItemsBatchQuery extends AbstractLinnworksQuery
 
     private static function mapRowToItem(PurchaseOrderItemsBatchRow $row): PurchaseOrderItem
     {
-        // Linnworks uses -1 to signal "tax rate not set".
         $taxRateValue = (float) $row->TaxRate;
 
         return new PurchaseOrderItem(
-            pkPurchaseItemId: Guid::fromTrusted($row->pkPurchaseItemId),
-            fkStockItemId: Guid::fromTrusted($row->fkStockItemId),
+            pkPurchaseItemId: new Guid($row->pkPurchaseItemId),
+            fkStockItemId: new Guid($row->fkStockItemId),
             quantity: (int) $row->Quantity,
             delivered: (int) $row->Delivered,
             packQuantity: (int) $row->PackQuantity,

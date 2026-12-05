@@ -20,7 +20,6 @@ final class BackfillLinnworksOrdersCommandTest extends TestCase
     {
         parent::setUp();
 
-        // Resolving the injected use case builds the Linnworks client, which refuses blank credentials.
         \config([
             'linnworks.application_id' => 'test-application-id',
             'linnworks.application_secret' => 'test-application-secret',

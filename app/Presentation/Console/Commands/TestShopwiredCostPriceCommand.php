@@ -23,12 +23,9 @@ use App\Domain\ValueObjects\IntId;
 use Illuminate\Console\Command;
 
 /**
- * TEMPORARY: Test how ShopWired handles costPrice field values.
- *
- * Useful for exploring cost price update behavior via the standard product
- * update endpoint. Price/salePrice use the dedicated POST products/prices endpoint.
- *
- * Delete after testing is complete.
+ * ⚠️ PRODUCTION ONLY — writes a live ShopWired cost price. Run against the production
+ * worker; a local run would use production ShopWired credentials but refresh the
+ * product into the local DB.
  */
 final class TestShopwiredCostPriceCommand extends Command
 {
@@ -48,7 +45,7 @@ final class TestShopwiredCostPriceCommand extends Command
      * @throws ResourceNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws RecordNotFoundException When variation row not found in database
+     * @throws RecordNotFoundException
      */
     public function handle(
         ProductSyncService $syncService,
@@ -100,7 +97,7 @@ final class TestShopwiredCostPriceCommand extends Command
      * @throws ResourceNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws RecordNotFoundException When variation row not found in database
+     * @throws RecordNotFoundException
      */
     private function sendCostPriceUpdate(BasicProductUpdateClientInterface $updateClient, ProductVariation $variation, float $value): void
     {

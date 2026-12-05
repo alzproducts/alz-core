@@ -25,6 +25,7 @@ use Database\Seeders\OrderSlice\OrderSliceTables;
 use Database\Seeders\OrderSlice\OrderSpec;
 use Database\Seeders\ProductSlice\Builders\SeedRandom;
 use Database\Seeders\ProductSlice\Contracts\SliceGeneratorInterface;
+use Database\Seeders\ProductSlice\SeedIds;
 use Database\Seeders\ProductSlice\SeedProfile;
 use Database\Seeders\ProductSlice\SliceRows;
 use Database\Seeders\ProductSlice\SliceTables;
@@ -40,16 +41,11 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * `dev:seed-fake`'s orders slice against the local database, inside a rolled-back transaction, with a one-row
- * products stub (AC1, AC4–AC7, AC12, AC13, AC16, AC17). Serial and outside the default suite: `--fresh` TRUNCATEs
- * the shared orders-slice tables.
- */
 #[CoversClass(SeedFakeDataCommand::class)]
 #[Group('seed-command')]
 final class SeedFakeDataOrdersTest extends TestCase
 {
-    private const int SALE_CATEGORY_ID = 2_000_000_001;
+    private const int SALE_CATEGORY_ID = SeedIds::SALE_CATEGORY_ID;
 
     private const int FOREIGN_EXTERNAL_ID = 7;
 
@@ -195,8 +191,8 @@ final class SeedFakeDataOrdersTest extends TestCase
         $this->seedFresh();
 
         $orders = $this->app->make(OrderRepositoryInterface::class)->getOrdersInDateRange(
-            new DateTimeImmutable('@' . (OrderMonth::FIRST - 86_400)),
-            new DateTimeImmutable('@' . (OrderMonth::LAST + 86_400)),
+            new DateTimeImmutable('@' . (OrderMonth::first() - 86_400)),
+            new DateTimeImmutable('@' . (OrderMonth::last() + 86_400)),
             OrderQueryMode::Raw,
         );
 
@@ -267,24 +263,24 @@ final class SeedFakeDataOrdersTest extends TestCase
     #[Test]
     public function a_dry_run_writes_no_orders_slice_rows(): void
     {
-        DB::statement('TRUNCATE TABLE ' . \implode(', ', OrderSliceTables::INSERT_ORDER));
+        DB::statement('TRUNCATE TABLE ' . \implode(', ', OrderSliceTables::ALL));
 
         $this->artisan('dev:seed-fake', ['--dry-run' => true])->assertSuccessful();
 
-        $this->assertSame(\array_fill_keys(OrderSliceTables::INSERT_ORDER, 0), $this->sliceCounts());
+        $this->assertSame(\array_fill_keys(OrderSliceTables::ALL, 0), $this->sliceCounts());
     }
 
     #[Test]
     public function fresh_removes_orders_slice_rows_the_seeder_did_not_write(): void
     {
         $this->insertForeignOrder();
-        foreach (OrderSliceTables::INSERT_ORDER as $table) {
+        foreach (OrderSliceTables::ALL as $table) {
             $this->assertSame(1, DB::table($table)->where(...self::externalIdClause($table))->count(), $table);
         }
 
         $this->seedFresh();
 
-        foreach (OrderSliceTables::INSERT_ORDER as $table) {
+        foreach (OrderSliceTables::ALL as $table) {
             $this->assertSame(0, DB::table($table)->where(...self::externalIdClause($table))->count(), $table);
         }
     }
@@ -327,7 +323,7 @@ final class SeedFakeDataOrdersTest extends TestCase
 
     private function insertForeignOrder(): void
     {
-        DB::statement('TRUNCATE TABLE ' . \implode(', ', OrderSliceTables::INSERT_ORDER));
+        DB::statement('TRUNCATE TABLE ' . \implode(', ', OrderSliceTables::ALL));
 
         $faker = $this->app->make(Generator::class, ['locale' => 'en_GB']);
         $faker->seed(1);
@@ -335,7 +331,7 @@ final class SeedFakeDataOrdersTest extends TestCase
         $builder->add(new OrderSpec(
             externalId: self::FOREIGN_EXTERNAL_ID,
             reference: self::FOREIGN_EXTERNAL_ID,
-            placedAt: OrderMonth::FIRST,
+            placedAt: OrderMonth::first(),
             paymentMethod: RawPaymentMethod::PayPal,
             status: OrderStatusType::Processing,
             customer: new Customer(1, 'Foreign Row', 'foreign@example.com', '1 Other Road', 'York', 'YO1 7HH'),
@@ -360,8 +356,8 @@ final class SeedFakeDataOrdersTest extends TestCase
     private function sliceCounts(): array
     {
         return \array_combine(
-            OrderSliceTables::INSERT_ORDER,
-            \array_map(static fn(string $table): int => DB::table($table)->count(), OrderSliceTables::INSERT_ORDER),
+            OrderSliceTables::ALL,
+            \array_map(static fn(string $table): int => DB::table($table)->count(), OrderSliceTables::ALL),
         );
     }
 

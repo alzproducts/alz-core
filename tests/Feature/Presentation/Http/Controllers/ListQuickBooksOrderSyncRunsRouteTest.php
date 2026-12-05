@@ -29,7 +29,6 @@ final class ListQuickBooksOrderSyncRunsRouteTest extends TestCase
 
     private const string OLDEST_RUN = '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e';
 
-    /** Runs already in the snapshot; the test's own runs are dated 2099, so they head the list. */
     private int $existingRuns = 0;
 
     #[Override]

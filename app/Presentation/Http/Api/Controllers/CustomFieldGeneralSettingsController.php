@@ -13,15 +13,6 @@ use App\Domain\ValueObjects\Uuid;
 use App\Presentation\Http\Api\DTOs\UpdateCustomFieldGeneralSettingsRequestDTO;
 use App\Presentation\Http\Api\Resources\ConfiguredFieldDefinitionResource;
 
-/**
- * PUT /catalog/custom-field-definitions/{definitionUuid}/general-settings
- *
- * Upserts the `catalog.custom_field_general_settings` row associated with the
- * definition using partial-update semantics (absent fields left unchanged,
- * explicit nulls clear the column). Keyed by the internal UUID — the canonical
- * identifier for catalog-owned settings rows. Returns the full enriched
- * definition so the frontend can replace its cache entry in one round-trip.
- */
 final readonly class CustomFieldGeneralSettingsController
 {
     public function __construct(

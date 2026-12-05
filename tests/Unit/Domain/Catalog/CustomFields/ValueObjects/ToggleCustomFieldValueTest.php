@@ -18,10 +18,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ToggleCustomFieldValue::class)]
 final class ToggleCustomFieldValueTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_creates_value_with_true(): void
     {
@@ -41,10 +37,6 @@ final class ToggleCustomFieldValueTest extends TestCase
         self::assertFalse($value->value);
         self::assertFalse($value->rawValue());
     }
-
-    // ========================================================================
-    // Inherited Methods from Abstract
-    // ========================================================================
 
     #[Test]
     public function name_returns_definition_name(): void
@@ -68,7 +60,7 @@ final class ToggleCustomFieldValueTest extends TestCase
     public function label_can_be_null(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'internal_flag',
             type: CustomFieldType::Toggle,
             label: null,
@@ -90,15 +82,11 @@ final class ToggleCustomFieldValueTest extends TestCase
         self::assertSame(CustomFieldType::Toggle, $value->type());
     }
 
-    // ========================================================================
-    // Validation - Type Mismatch
-    // ========================================================================
-
     #[Test]
     public function it_rejects_text_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'notes',
             type: CustomFieldType::Text,
             label: null,
@@ -117,7 +105,7 @@ final class ToggleCustomFieldValueTest extends TestCase
     public function it_rejects_choice_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'color',
             type: CustomFieldType::Choice,
             label: null,
@@ -136,7 +124,7 @@ final class ToggleCustomFieldValueTest extends TestCase
     public function it_rejects_date_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'release_date',
             type: CustomFieldType::Date,
             label: null,
@@ -155,7 +143,7 @@ final class ToggleCustomFieldValueTest extends TestCase
     public function it_rejects_date_time_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'published_at',
             type: CustomFieldType::DateTime,
             label: null,
@@ -174,7 +162,7 @@ final class ToggleCustomFieldValueTest extends TestCase
     public function it_rejects_value_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'tags',
             type: CustomFieldType::ValueList,
             label: null,
@@ -193,7 +181,7 @@ final class ToggleCustomFieldValueTest extends TestCase
     public function it_rejects_product_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'related',
             type: CustomFieldType::ProductList,
             label: null,
@@ -208,14 +196,10 @@ final class ToggleCustomFieldValueTest extends TestCase
         new ToggleCustomFieldValue($definition, false);
     }
 
-    // ========================================================================
-    // Helpers
-    // ========================================================================
-
     private function createToggleDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'is_featured',
             type: CustomFieldType::Toggle,
             label: 'Featured Product',

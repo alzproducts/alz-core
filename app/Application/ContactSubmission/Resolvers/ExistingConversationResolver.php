@@ -8,6 +8,7 @@ use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\HelpScout\ContactConversationLookupInterface;
 use App\Application\HelpScout\Queries\ConversationQueryParams;
+use App\Application\HelpScout\Queries\QuerySafeEmailParams;
 use App\Domain\ContactSubmission\ValueObjects\ContactSubmission;
 use App\Domain\CustomerService\ValueObjects\Conversation;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -17,13 +18,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Finds the HelpScout conversation an earlier attempt created before its ID was recorded.
- *
- * A match needs the submitted email, the create's subject and a creation time no earlier than
- * the action's less clock skew, and must not already belong to another action. Anything but
- * exactly one match returns null, so the caller creates.
- */
 final readonly class ExistingConversationResolver
 {
     private const int CLOCK_SKEW_SECONDS = 60;
@@ -36,9 +30,7 @@ final readonly class ExistingConversationResolver
     ) {}
 
     /**
-     * Only a retry can find a conversation, so a first attempt returns null without a search.
-     *
-     * @throws ExternalServiceUnavailableException When HelpScout or the database is unavailable, or the search times out
+     * @throws ExternalServiceUnavailableException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
@@ -50,14 +42,13 @@ final readonly class ExistingConversationResolver
     ): ?string {
         $email = $submission->form->email;
         $createdSince = $claim->createdAt->setTimestamp($claim->createdAt->getTimestamp() - self::CLOCK_SKEW_SECONDS);
-        $params = ($claim->attempts > 1)
-            ? ConversationQueryParams::contactFormRetry($email, $createdSince, $this->mailboxId)
-            : null;
+        $queryEmail = ($claim->attempts > 1) ? QuerySafeEmailParams::tryFrom($email) : null;
 
-        if ($params === null) {
+        if ($queryEmail === null) {
             return null;
         }
 
+        $params = ConversationQueryParams::contactFormRetry($queryEmail, $createdSince, $this->mailboxId);
         $conversations = $this->search($params, $submissionId, $actionId);
         $candidates = self::matchingIds($conversations, $email, $submission->helpScoutSubject(), $createdSince);
 
@@ -84,7 +75,6 @@ final readonly class ExistingConversationResolver
     }
 
     /**
-     * A permanent failure leaves nothing to match, so the caller creates.
      * intentional: a 401 is not re-minted here, keeping the search inside the job timeout.
      *
      * @return list<Conversation>

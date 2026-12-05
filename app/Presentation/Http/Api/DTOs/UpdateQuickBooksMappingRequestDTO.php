@@ -10,9 +10,6 @@ use Spatie\LaravelData\Attributes\Validation\Required;
 use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 
-/**
- * Carries no name: the stored name is always the candidate's QuickBooks name.
- */
 final class UpdateQuickBooksMappingRequestDTO extends Data
 {
     public function __construct(

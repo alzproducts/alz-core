@@ -4,16 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Inventory;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 
-/**
- * Thrown when a template stock item doesn't meet requirements for an operation.
- *
- * Used when copying from a template item but the template lacks required data
- * (e.g., no default supplier, missing category, etc.).
- */
-final class InvalidTemplateException extends DomainException
+final class InvalidTemplateException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $templateSku,

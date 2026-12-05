@@ -14,16 +14,6 @@ use Spatie\LaravelData\Attributes\Validation\Max;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Optional;
 
-/**
- * PUT body for `catalog.custom_field_general_settings`.
- *
- * Partial-update semantics via {@see Optional}:
- * - field absent from body → property is `Optional` → no change
- * - field sent as `null`   → property is `null`     → clear the column
- * - field sent with value  → property is the value  → set the column
- *
- * `admin_only` cannot be null — the DB default handles first-create.
- */
 final class UpdateCustomFieldGeneralSettingsRequestDTO extends Data
 {
     public function __construct(

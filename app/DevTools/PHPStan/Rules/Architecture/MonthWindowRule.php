@@ -14,9 +14,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Subtracting months from a mid-month date overflows at month ends (31 May - 3 months = 3 March), leaving gaps
- * in a month window. Anchor on the first of the month: startOfMonth()->subMonths($n).
- *
  * @implements Rule<MethodCall>
  */
 final class MonthWindowRule implements Rule

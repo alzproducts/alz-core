@@ -13,9 +13,6 @@ use Firebase\JWT\Key;
 use stdClass;
 use Throwable;
 
-/**
- * Verifies Supabase Auth ES256 access tokens against the project's JWKS.
- */
 final readonly class SupabaseJwtVerifier implements AccessTokenVerifierInterface
 {
     private const string ALGORITHM = 'ES256';
@@ -93,7 +90,7 @@ final readonly class SupabaseJwtVerifier implements AccessTokenVerifierInterface
     {
         try {
             return JWT::decode($token, $key);
-        } catch (Throwable $e) { // @ignoreException - every decode failure is a rejected token
+        } catch (Throwable $e) {
             throw InvalidAccessTokenException::verificationFailed($e);
         }
     }

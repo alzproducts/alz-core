@@ -19,10 +19,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(SkuSupplierLinkResult::class)]
 final class SkuSupplierLinkValidatorTest extends TestCase
 {
-    // ========================================================================
-    // Validator tests
-    // ========================================================================
-
     #[Test]
     public function it_passes_when_all_skus_have_specified_supplier_linked(): void
     {
@@ -160,10 +156,6 @@ final class SkuSupplierLinkValidatorTest extends TestCase
         self::assertSame(['SKU-A', 'SKU-C'], $unlinkedValues);
     }
 
-    // ========================================================================
-    // Result tests
-    // ========================================================================
-
     #[Test]
     public function passed_returns_true_when_no_unlinked_skus(): void
     {
@@ -260,15 +252,10 @@ final class SkuSupplierLinkValidatorTest extends TestCase
     {
         $result = new SkuSupplierLinkResult([], 'AcmeCo');
 
-        // Should not throw
         $result->orFail();
 
         self::assertTrue($result->passed());
     }
-
-    // ========================================================================
-    // Factory helpers
-    // ========================================================================
 
     private static function makeCommand(Sku $sku): UpdateCostPriceCommand
     {

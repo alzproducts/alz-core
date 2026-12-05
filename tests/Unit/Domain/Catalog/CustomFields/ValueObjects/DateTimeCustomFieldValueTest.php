@@ -21,10 +21,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DateTimeCustomFieldValue::class)]
 final class DateTimeCustomFieldValueTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path - Direct Construction
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_date_value(): void
     {
@@ -46,10 +42,6 @@ final class DateTimeCustomFieldValueTest extends TestCase
         self::assertSame($dateTime, $value->value);
         self::assertSame($dateTime, $value->rawValue());
     }
-
-    // ========================================================================
-    // Happy Path - fromTimestamp Factory
-    // ========================================================================
 
     #[Test]
     public function from_timestamp_creates_value_in_london_timezone(): void
@@ -95,10 +87,6 @@ final class DateTimeCustomFieldValueTest extends TestCase
 
         self::assertSame('1970-01-01 01:00:00', $value->value->format('Y-m-d H:i:s'));
     }
-
-    // ========================================================================
-    // Happy Path - fromDateString Factory
-    // ========================================================================
 
     #[Test]
     public function from_date_string_parses_date_only(): void
@@ -149,10 +137,6 @@ final class DateTimeCustomFieldValueTest extends TestCase
         }
     }
 
-    // ========================================================================
-    // Inherited Methods from Abstract
-    // ========================================================================
-
     #[Test]
     public function name_returns_definition_name(): void
     {
@@ -189,10 +173,6 @@ final class DateTimeCustomFieldValueTest extends TestCase
         self::assertSame(CustomFieldType::DateTime, $value->type());
     }
 
-    // ========================================================================
-    // Typed accessors
-    // ========================================================================
-
     #[Test]
     public function it_preserves_datetime_immutable_value_and_timestamp(): void
     {
@@ -218,15 +198,11 @@ final class DateTimeCustomFieldValueTest extends TestCase
         self::assertSame(1, $value->definition->base->sortOrder);
     }
 
-    // ========================================================================
-    // Validation - Type Mismatch
-    // ========================================================================
-
     #[Test]
     public function it_rejects_text_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'notes',
             type: CustomFieldType::Text,
             label: null,
@@ -245,7 +221,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     public function it_rejects_toggle_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'is_featured',
             type: CustomFieldType::Toggle,
             label: null,
@@ -264,7 +240,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     public function it_rejects_choice_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'color',
             type: CustomFieldType::Choice,
             label: null,
@@ -283,7 +259,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     public function it_rejects_value_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'tags',
             type: CustomFieldType::ValueList,
             label: null,
@@ -302,7 +278,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     public function it_rejects_product_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'related',
             type: CustomFieldType::ProductList,
             label: null,
@@ -317,14 +293,10 @@ final class DateTimeCustomFieldValueTest extends TestCase
         new DateTimeCustomFieldValue($definition, new DateTimeImmutable());
     }
 
-    // ========================================================================
-    // Helpers
-    // ========================================================================
-
     private function createDateDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'release_date',
             type: CustomFieldType::Date,
             label: 'Release Date',
@@ -337,7 +309,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     private function createDateTimeDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 2,
+            shopwiredId: 2,
             name: 'published_at',
             type: CustomFieldType::DateTime,
             label: 'Published At',

@@ -8,11 +8,6 @@ use Spatie\LaravelData\Attributes\Validation\Nullable;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
-/**
- * Request validation for GET /api/products/{productId}/custom-fields.
- *
- * Optional `fields[]` query parameter to filter returned custom fields.
- */
 final class GetProductCustomFieldsRequestDTO extends Data
 {
     /**

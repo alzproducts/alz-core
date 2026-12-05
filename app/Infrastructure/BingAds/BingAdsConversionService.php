@@ -16,13 +16,11 @@ use DateTimeZone;
 use Microsoft\MsAds\Rest\Model\CampaignManagementService\OfflineConversion;
 use Webmozart\Assert\Assert;
 
-/**
- * Builds {@see OfflineConversion} models from application DTOs and delegates
- * the upload to {@see BingAdsConversionClient}.
- */
 final readonly class BingAdsConversionService
 {
     private const string PLATFORM_NAME = 'Bing Ads';
+
+    private const array GMAIL_DOMAINS = ['gmail.com', 'googlemail.com'];
 
     public function __construct(
         private BingAdsConversionClient $client,
@@ -35,7 +33,7 @@ final readonly class BingAdsConversionService
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
-     * @throws UnsupportedConversionTypeException When Bing does not support the given ConversionType
+     * @throws UnsupportedConversionTypeException
      */
     public function uploadOfflineConversion(ConversionType $type, ConversionUploadDTO $data): void
     {
@@ -51,9 +49,7 @@ final readonly class BingAdsConversionService
     {
         $fields = [
             'ConversionName' => $this->resolveGoalName($type),
-            // Bing's REST endpoint requires UTC xs:dateTime; non-UTC input is the documented
-            // #1 cause of error 5614 (FutureConversionTimeCannotBeSet). The Z-suffix format
-            // sidesteps the SDK serializer's `instanceof \DateTime` check (which excludes
+            // The Z-suffix string sidesteps the SDK serializer's `instanceof \DateTime` check (which excludes
             // DateTimeImmutable) by passing through the scalar branch.
             'ConversionTime' => $data->convertedAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
             'MicrosoftClickId' => $data->clickId,
@@ -115,9 +111,7 @@ final readonly class BingAdsConversionService
     }
 
     /**
-     * Bing matches the goal name to its OfflineConversionGoal case-sensitively and silently drops a mismatch.
-     *
-     * @throws UnsupportedConversionTypeException When Bing does not support the given ConversionType
+     * @throws UnsupportedConversionTypeException
      */
     private function resolveGoalName(ConversionType $type): string
     {
@@ -126,7 +120,6 @@ final readonly class BingAdsConversionService
             ConversionType::QuoteIssued => throw new UnsupportedConversionTypeException($type, self::PLATFORM_NAME),
         };
 
-        // LeadReceived goal name presence is enforced at config-load time by BingAdsClientFactory::createConversionConfig().
         Assert::notNull(
             $goalName,
             'Bing Ads conversion goal name must be configured before using the conversion client',
@@ -140,10 +133,6 @@ final readonly class BingAdsConversionService
         return \hash('sha256', self::normaliseEmail($email));
     }
 
-    /**
-     * Per Microsoft's Enhanced Conversions spec: trim, lowercase, drop the `+alias`
-     * sub-address, and additionally strip dots from Gmail/Googlemail local parts.
-     */
     private static function normaliseEmail(string $email): string
     {
         $normalised = \mb_strtolower(\mb_trim($email));
@@ -156,17 +145,17 @@ final readonly class BingAdsConversionService
         $local = \mb_substr($normalised, 0, $atPos);
         $domain = \mb_substr($normalised, $atPos + 1);
 
-        return self::normaliseEmailLocalPart($local, $domain) . '@' . $domain;
+        return self::stripPlusAliasAndGmailDots($local, $domain) . '@' . $domain;
     }
 
-    private static function normaliseEmailLocalPart(string $local, string $domain): string
+    private static function stripPlusAliasAndGmailDots(string $local, string $domain): string
     {
         $plusPos = \mb_strpos($local, '+');
         if ($plusPos !== false) {
             $local = \mb_substr($local, 0, $plusPos);
         }
 
-        if (\in_array($domain, ['gmail.com', 'googlemail.com'], true)) {
+        if (\in_array($domain, self::GMAIL_DOMAINS, true)) {
             $local = \str_replace('.', '', $local);
         }
 

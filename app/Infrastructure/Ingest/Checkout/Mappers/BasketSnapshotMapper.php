@@ -7,11 +7,6 @@ namespace App\Infrastructure\Ingest\Checkout\Mappers;
 use App\Application\Checkout\Commands\BasketSnapshotCommand;
 use App\Application\Checkout\DTOs\VatReliefDeclarationDTO;
 
-/**
- * Maps {@see BasketSnapshotCommand} application commands to Eloquent attribute arrays.
- *
- * Snapshots are insert-only — no reverse mapping is needed.
- */
 final class BasketSnapshotMapper
 {
     /**
@@ -31,9 +26,6 @@ final class BasketSnapshotMapper
     }
 
     /**
-     * Serialise the declaration to a snake-case array with null fields stripped,
-     * so the persisted JSON reflects only what was actually submitted.
-     *
      * @return array<string, mixed>|null
      */
     private static function serializeVatRelief(?VatReliefDeclarationDTO $declaration): ?array

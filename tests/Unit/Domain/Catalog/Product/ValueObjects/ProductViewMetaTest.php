@@ -15,10 +15,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductViewMeta::class)]
 final class ProductViewMetaTest extends TestCase
 {
-    // ========================================================================
-    // canEditCostPrice
-    // ========================================================================
-
     #[Test]
     public function can_edit_cost_price_false_when_no_variations_and_no_default_supplier(): void
     {
@@ -115,10 +111,6 @@ final class ProductViewMetaTest extends TestCase
         self::assertFalse($meta->canEditCostPrice);
     }
 
-    // ========================================================================
-    // canEditCostPrice — composite awareness
-    // ========================================================================
-
     #[Test]
     public function can_edit_cost_price_false_when_product_itself_is_composite(): void
     {
@@ -160,10 +152,6 @@ final class ProductViewMetaTest extends TestCase
         self::assertTrue($meta->canEditCostPrice);
     }
 
-    // ========================================================================
-    // Helpers
-    // ========================================================================
-
     private static function createVariation(
         float $price,
         ?float $salePrice = null,
@@ -180,7 +168,7 @@ final class ProductViewMetaTest extends TestCase
             rrp: null,
             effectivePrice: $salePrice !== null && $salePrice > 0 ? $salePrice : $price,
             isOnSale: $salePrice !== null && $salePrice > 0,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 10,
             physicalStock: 10,
             weight: null,

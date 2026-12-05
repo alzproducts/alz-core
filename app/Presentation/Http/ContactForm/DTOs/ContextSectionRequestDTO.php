@@ -12,12 +12,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * Page and session context from contact form submission.
- *
- * Timestamp is required; other fields are optional.
- * URLs and user agent stored as TEXT columns (no length limit).
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class ContextSectionRequestDTO extends Data
 {

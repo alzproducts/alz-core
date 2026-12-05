@@ -8,12 +8,7 @@ use App\Application\Results\SaveManyResult;
 use App\Application\Results\SyncResult;
 
 /**
- * Mutable accumulator for backfill progress tracking.
- *
- * Tracks fetched/saved/failed counts during the buffer/flush loop
- * and converts to an immutable SyncResult when complete.
- *
- * @internal Used only by BackfillLinnworksOrdersUseCase
+ * @internal
  */
 final class BackfillTotalsResult
 {
@@ -30,8 +25,6 @@ final class BackfillTotalsResult
     private array $failedReferences = [];
 
     /**
-     * Record fetched orders from a chunk.
-     *
      * @param int<0, max> $count
      */
     public function addFetched(int $count): void
@@ -39,9 +32,6 @@ final class BackfillTotalsResult
         $this->fetched += $count;
     }
 
-    /**
-     * Accumulate a flush result into running totals.
-     */
     public function accumulateFlush(SaveManyResult $result): void
     {
         $this->saved += $result->succeeded;
@@ -49,9 +39,6 @@ final class BackfillTotalsResult
         \array_push($this->failedReferences, ...$result->failedReferences);
     }
 
-    /**
-     * Convert to an immutable SyncResult.
-     */
     public function toSyncResult(): SyncResult
     {
         return new SyncResult(
@@ -63,8 +50,6 @@ final class BackfillTotalsResult
     }
 
     /**
-     * Get log-friendly context array.
-     *
      * @return array{fetched: int<0, max>, saved: int<0, max>, failed: int<0, max>}
      */
     public function toLogContext(): array

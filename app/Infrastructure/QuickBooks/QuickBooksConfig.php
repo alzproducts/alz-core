@@ -8,9 +8,6 @@ use App\Application\Contracts\QuickBooks\QuickBooksRealmInterface;
 use Override;
 use SensitiveParameter;
 
-/**
- * Validated QBO connection settings, built only by QuickBooksConfigFactory.
- */
 final readonly class QuickBooksConfig implements QuickBooksRealmInterface
 {
     public const string AUTHORIZE_URL = 'https://appcenter.intuit.com/connect/oauth2';

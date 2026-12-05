@@ -13,18 +13,6 @@ use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use App\Infrastructure\Catalog\Product\Models\ProductModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 
-/**
- * Reads and bulk-updates stock levels in the local ShopWired database.
- *
- * Bridges both shopwired.products and shopwired.product_variations via
- * UNION queries. Product vs. variation routing on writes is resolved
- * internally — callers work with ItemStockLevel only.
- *
- * Update strategy (max 3 queries regardless of batch size):
- * 1. UNION type-detection query (SKU → product/variation)
- * 2. Bulk UPDATE shopwired.products  (VALUES join)
- * 3. Bulk UPDATE shopwired.product_variations (VALUES join)
- */
 final readonly class EloquentProductStockRepository implements ProductStockRepositoryInterface
 {
     public function __construct(
@@ -40,7 +28,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    public function getAllStockLevels(): array
+    public function getAllStockLevelsFlooredAtZero(): array
     {
         return $this->gateway->query(static function (): array {
             $sql = <<<'SQL'
@@ -71,7 +59,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    public function getStockLevelsBySkus(array $skus): array
+    public function getStockLevelsFlooredAtZeroBySkus(array $skus): array
     {
         if ($skus === []) {
             return [];
@@ -144,13 +132,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
         });
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Private Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Map raw stock DB rows to ItemStockLevel domain objects.
-     *
      * @param list<object{sku: string, stock: int}> $rows
      *
      * @return list<ItemStockLevel>
@@ -167,10 +149,6 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
     }
 
     /**
-     * Determine whether each SKU belongs to products or product_variations.
-     *
-     * Uses a single UNION query to classify all SKUs in one round-trip.
-     *
      * @param list<string> $skuValues
      *
      * @return array<string, 'product'|'variation'>
@@ -214,8 +192,6 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
     }
 
     /**
-     * Bulk-update the stock column via a single VALUES-join UPDATE.
-     *
      * @param list<ItemStockLevel> $items
      */
     private static function bulkUpdateStock(string $table, array $items): void

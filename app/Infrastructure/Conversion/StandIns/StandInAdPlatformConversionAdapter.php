@@ -12,7 +12,7 @@ use App\Domain\Conversion\Enums\ConversionType;
 use App\Infrastructure\Integrations\StandInCallLogger;
 
 /**
- * intentional: supports() and extractClickId() mirror the real Google and Bing adapters,
+ * intentional: supports() and extractUnvalidatedClickId() mirror the real Google and Bing adapters,
  * so local runs create the same per-platform conversion actions production would.
  */
 final readonly class StandInAdPlatformConversionAdapter implements AdPlatformConversionAdapterInterface
@@ -35,7 +35,7 @@ final readonly class StandInAdPlatformConversionAdapter implements AdPlatformCon
         };
     }
 
-    public function extractClickId(MarketingAttribution $attribution): ?string
+    public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
     {
         return match ($this->platform) {
             AdPlatform::Google => $attribution->gclid,

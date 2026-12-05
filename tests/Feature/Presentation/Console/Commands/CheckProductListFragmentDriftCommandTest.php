@@ -21,10 +21,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Presentation\Http\Api\ProductListFreshness\ProductListFreshnessTestCase;
 
-/**
- * Runs the drift check against committed fragments: one tampered (fingerprint kept, body changed),
- * one untouched, and one whose product does not exist.
- */
 #[CoversClass(CheckProductListFragmentDriftCommand::class)]
 final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnessTestCase
 {
@@ -62,7 +58,7 @@ final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnes
         $this->mock(ErrorReporterInterface::class, static function (MockInterface $mock) use ($tampered): void {
             $mock->expects('report')->once()->withArgs(
                 static fn(mixed $exception, array $context): bool => $exception instanceof ProductListFragmentDriftException
-                    && $exception->productId === $tampered
+                    && $exception->productId->value === $tampered
                     && $exception->shape === self::SHAPE
                     && $context === ['product_id' => $tampered, 'shape' => self::SHAPE],
             );
@@ -134,10 +130,6 @@ final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnes
         return self::guid(700);
     }
 
-    /**
-     * Keeps the stored fingerprint and changes a field the body is built from: what a builder input
-     * missing from the fingerprint would leave behind.
-     */
     private function tamperTitle(string $productId): void
     {
         $updated = DB::update(
@@ -158,12 +150,7 @@ final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnes
         ]);
     }
 
-    /**
-     * The real sample is random over every stored fragment; this one returns only the fixture's,
-     * read from the table, and delegates everything else to the real store.
-     *
-     * @param list<string> $productIds
-     */
+    /** @param list<string> $productIds */
     private function pinSampleTo(array $productIds): void
     {
         // intentional: resolve first so the deferred CatalogServiceProvider's bindings cannot replace the double below

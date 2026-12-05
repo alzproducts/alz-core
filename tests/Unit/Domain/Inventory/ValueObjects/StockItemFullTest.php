@@ -17,24 +17,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * StockItemFull Value Object Unit Tests.
- *
- * Tests the Domain value object for full stock item data including
- * category, extended properties, and supplier information.
- */
 #[CoversClass(StockItemFull::class)]
 final class StockItemFullTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid StockItemFull with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createStockItemFull(array $overrides = []): StockItemFull
@@ -68,9 +54,6 @@ final class StockItemFullTest extends TestCase
         return new StockItemFull(...$data);
     }
 
-    /**
-     * Create a valid StockItemSupplier for testing.
-     */
     private function createSupplier(bool $isDefault = false, string $name = 'Test Supplier'): StockItemSupplier
     {
         return new StockItemSupplier(
@@ -87,12 +70,6 @@ final class StockItemFullTest extends TestCase
             averagePrice: null,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_creates_a_stock_item_full_with_category_data(): void
@@ -111,12 +88,6 @@ final class StockItemFullTest extends TestCase
 
         $this->createStockItemFull(['stockItemId' => '']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Supplier Helper Method Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function has_suppliers_returns_false_when_no_suppliers(): void
@@ -182,12 +153,6 @@ final class StockItemFullTest extends TestCase
         $this->assertNotNull($result);
         $this->assertSame('First Default', $result->supplierName);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Extended Properties Helper Method Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function has_extended_properties_returns_false_when_empty(): void

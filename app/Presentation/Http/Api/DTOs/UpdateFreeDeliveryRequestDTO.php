@@ -10,17 +10,6 @@ use Spatie\LaravelData\Attributes\Validation\Min;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 
-/**
- * Request validation for POST /api/products/free-delivery.
- *
- * Accepts a JSON body:
- * {
- *   "updates": [
- *     {"identifier": "SKU123", "type": "Standard"},
- *     {"identifier": 5585518, "type": "Express"}
- *   ]
- * }
- */
 final class UpdateFreeDeliveryRequestDTO extends Data
 {
     /**

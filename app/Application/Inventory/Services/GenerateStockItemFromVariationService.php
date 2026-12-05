@@ -21,18 +21,6 @@ use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Generates Linnworks stock items from ShopWired variations with full transaction semantics.
- *
- * Coordinates between Linnworks and ShopWired:
- * 1. Create Linnworks stock item (via LinnworksStockItemCreatorService)
- * 2. Write generated SKU back to ShopWired variation
- * 3. On failure: rollback Linnworks item
- *
- * This service owns the cross-system transaction boundary.
- *
- * @template-pattern Application Service
- */
 final readonly class GenerateStockItemFromVariationService
 {
     public function __construct(
@@ -43,26 +31,17 @@ final readonly class GenerateStockItemFromVariationService
     ) {}
 
     /**
-     * Generate a Linnworks stock item and write SKU back to ShopWired variation.
-     *
-     * @param CreateStockItemParams $params Stock item creation parameters
-     * @param int $variationId ShopWired variation ID to update with generated SKU
-     *
-     * @return Sku The generated SKU
-     *
-     * @throws LockAcquisitionException When SKU generation lock unavailable
-     * @throws ResourceNotFoundException When category, supplier, or variation not found
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws LockAcquisitionException
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function generate(CreateStockItemParams $params, int $variationId): Sku
     {
-        // 1. Create Linnworks stock item
         [$sku, $stockItemId] = $this->stockItemCreator->create($params);
 
-        // 2. Write SKU back to ShopWired variation
         try {
             $this->shopwiredUpdateClient->update(new UpdateBasicProductCommand(
                 identifier: IntId::from($variationId),
@@ -72,16 +51,12 @@ final readonly class GenerateStockItemFromVariationService
 
             return $sku;
         } catch (Throwable $e) {
-            // 3. ShopWired failed - rollback Linnworks item
             $this->attemptRollback($stockItemId, $variationId);
 
             throw $e;
         }
     }
 
-    /**
-     * Attempt to delete Linnworks item after ShopWired update failure.
-     */
     private function attemptRollback(Guid $stockItemId, int $variationId): void
     {
         try {
@@ -90,7 +65,7 @@ final readonly class GenerateStockItemFromVariationService
                 'stock_item_id' => $stockItemId->value,
                 'variation_id' => $variationId,
             ]);
-        } catch (Throwable $e) { // @ignoreException - rollback failure must not hide original error
+        } catch (Throwable $e) {
             $this->logger->critical('Failed to rollback Linnworks item - manual cleanup required', [
                 'stock_item_id' => $stockItemId->value,
                 'variation_id' => $variationId,

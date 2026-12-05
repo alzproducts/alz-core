@@ -19,11 +19,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * DeleteOrderRefundUseCase Unit Tests.
- *
- * Tests the idempotency of refund deletion, sync job queuing, and admin alert dispatch.
- */
 #[CoversClass(DeleteOrderRefundUseCase::class)]
 final class DeleteOrderRefundUseCaseTest extends TestCase
 {

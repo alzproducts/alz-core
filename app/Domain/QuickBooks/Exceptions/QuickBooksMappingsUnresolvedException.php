@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\QuickBooks\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 use Throwable;
 
-final class QuickBooksMappingsUnresolvedException extends DomainException
+final class QuickBooksMappingsUnresolvedException extends AbstractDomainException
 {
     /**
      * @param list<string> $missingKeys

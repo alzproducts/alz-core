@@ -8,6 +8,7 @@ use App\Application\Catalog\Queries\ProductListQueryParams;
 use App\Domain\Catalog\Product\Enums\ProductFilterField;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\Enums\ProductSortField;
+use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Shared\Pagination\Enums\SortDirection;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Presentation\Http\Api\Traits\ValidatesIncludesTrait;
@@ -20,11 +21,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
-/**
- * Request validation for GET /api/products.
- *
- * Validates pagination bounds, include parameter, optional sort/filter fields.
- */
 final class ListProductsRequestDTO extends Data
 {
     use ValidatesIncludesTrait;
@@ -36,10 +32,10 @@ final class ListProductsRequestDTO extends Data
         public readonly int $page = 1,
         #[Nullable, StringType]
         public readonly ?string $include = null,
-        #[Nullable, StringType]
-        public readonly ?string $sort_by = null,
-        #[Nullable, StringType]
-        public readonly ?string $sort_direction = null,
+        #[Nullable]
+        public readonly ?ProductSortField $sort_by = null,
+        #[Nullable]
+        public readonly ?SortDirection $sort_direction = null,
         #[Nullable, IntegerType]
         public readonly ?int $category_id = null,
         #[Nullable, BooleanType]
@@ -63,8 +59,6 @@ final class ListProductsRequestDTO extends Data
     {
         return [
             'include' => self::includeRules(),
-            'sort_by' => ['nullable', 'string', 'in:' . \implode(',', \array_column(ProductSortField::cases(), 'value'))],
-            'sort_direction' => ['nullable', 'string', 'in:' . \implode(',', \array_column(SortDirection::cases(), 'value'))],
             'category_id' => ['nullable', 'integer', 'min:1'],
             'sku' => ['nullable', 'string', 'max:100'],
             'search' => ['nullable', 'string', 'max:200'],
@@ -84,7 +78,7 @@ final class ListProductsRequestDTO extends Data
     }
 
     /**
-     * Build a ProductListQueryParams from this validated request.
+     * @throws InvalidEnumValueException
      */
     public function toQuery(): ProductListQueryParams
     {
@@ -95,18 +89,16 @@ final class ListProductsRequestDTO extends Data
             pagination: PageRequest::from(page: $this->page, perPage: $this->per_page),
             includes: \array_map(ProductInclude::fromValue(...), $this->validatedIncludes()),
             sortField: match (true) {
-                $this->sort_by !== null => ProductSortField::from($this->sort_by),
+                $this->sort_by !== null => $this->sort_by,
                 $hasSearch => null,
                 default => ProductSortField::Title,
             },
-            sortDirection: $this->sort_direction !== null ? SortDirection::from($this->sort_direction) : SortDirection::Asc,
+            sortDirection: $this->sort_direction ?? SortDirection::Asc,
             filters: $filters,
         );
     }
 
     /**
-     * Build filter array from non-null request params.
-     *
      * @return array<value-of<ProductFilterField>, mixed>
      */
     private function buildFilters(): array
@@ -122,5 +114,10 @@ final class ListProductsRequestDTO extends Data
             ProductFilterField::HasFreeDelivery->value => $this->has_free_delivery,
             ProductFilterField::Search->value => $trimmedSearch !== '' ? $trimmedSearch : null,
         ], static fn(mixed $v): bool => $v !== null);
+    }
+
+    protected function includeParameter(): ?string
+    {
+        return $this->include;
     }
 }

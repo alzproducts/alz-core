@@ -8,14 +8,6 @@ use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 
-/**
- * Linnworks purchase order delivered record value object.
- *
- * Represents a delivery event against a PO item, sourced from the
- * Get_PurchaseOrder response DeliveredRecords array.
- *
- * @template-pattern Domain Value Object
- */
 final readonly class PurchaseOrderDeliveredRecord
 {
     public function __construct(

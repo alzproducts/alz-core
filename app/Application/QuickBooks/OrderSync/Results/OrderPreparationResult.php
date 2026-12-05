@@ -7,9 +7,6 @@ namespace App\Application\QuickBooks\OrderSync\Results;
 use App\Application\QuickBooks\OrderSync\DTOs\BuiltOrderDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncOutcomeDTO;
 
-/**
- * The orders a step left open, and the outcome of each order it settled.
- */
 final readonly class OrderPreparationResult
 {
     /**

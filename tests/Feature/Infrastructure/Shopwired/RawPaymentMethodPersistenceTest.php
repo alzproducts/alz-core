@@ -30,10 +30,6 @@ use Tests\TestCase;
 use Tests\Unit\Infrastructure\Shopwired\Fixtures\ShopwiredOrderPayload;
 use Throwable;
 
-/**
- * Runs against the shared Postgres database inside a rolled-back transaction, asserting
- * only on rows this test seeds (external ids in the 2_147_298_xxx range, above real ShopWired order ids).
- */
 #[CoversNothing]
 final class RawPaymentMethodPersistenceTest extends TestCase
 {

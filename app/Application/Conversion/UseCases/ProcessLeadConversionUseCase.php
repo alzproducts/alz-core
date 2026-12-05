@@ -10,6 +10,7 @@ use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInter
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
 use App\Application\Conversion\Transformers\ConversionUploadTransformer;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
 use App\Domain\ContactSubmission\ValueObjects\ActionAttempts;
@@ -30,22 +31,8 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Uploads a lead conversion to an ad platform (Google, Bing, …), resolved from
- * the passed {@see AdPlatform} via the adapter seam.
- *
- * Runs only on a claim of a due `pending` action: a transient failure
- * returns the row to `pending` with its retry delay, a permanent one fails it,
- * and any other throwable leaves it `processing` for the lease sweep.
- */
 final readonly class ProcessLeadConversionUseCase
 {
-    /**
-     * Sentinel passed to `completeClaim()` since ad platforms return no receipt ID for
-     * uploaded conversions — the action row still requires a non-null external reference.
-     */
-    private const string COMPLETION_RECEIPT = 'uploaded';
-
     public function __construct(
         private ContactSubmissionRepositoryInterface $submissionRepository,
         private ContactSubmissionActionRepositoryInterface $actionRepository,
@@ -55,12 +42,12 @@ final readonly class ProcessLeadConversionUseCase
     ) {}
 
     /**
-     * @throws ActionTypeMismatchException When the action belongs to another pipeline
-     * @throws ExternalServiceUnavailableException When the ad platform/DB unavailable (row returned to pending)
-     * @throws PermanentApiFailure When the ad platform rejects the upload or its credentials (row failed)
-     * @throws AbstractDataException When the submission lacks a usable click ID or timestamp (row failed)
-     * @throws UnsupportedConversionTypeException When the platform does not support lead conversions (row failed)
-     * @throws DatabaseOperationFailedException When DB update fails
+     * @throws ActionTypeMismatchException
+     * @throws ExternalServiceUnavailableException
+     * @throws PermanentApiFailure
+     * @throws AbstractDataException
+     * @throws UnsupportedConversionTypeException
+     * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
     public function execute(string $submissionId, string $actionId, AdPlatform $platform): void
@@ -93,12 +80,10 @@ final readonly class ProcessLeadConversionUseCase
     }
 
     /**
-     * @return ActionClaimDTO|null null when there is nothing to run, or the attempt budget was spent and the row failed
-     *
      * @throws ActionTypeMismatchException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException When DB unavailable
+     * @throws ExternalServiceUnavailableException
      */
     private function claimDueAction(string $submissionId, string $actionId): ?ActionClaimDTO
     {
@@ -117,7 +102,7 @@ final readonly class ProcessLeadConversionUseCase
      * @throws ActionTypeMismatchException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException When DB unavailable
+     * @throws ExternalServiceUnavailableException
      */
     private function claim(string $submissionId, string $actionId): ?ActionClaimDTO
     {
@@ -140,17 +125,17 @@ final readonly class ProcessLeadConversionUseCase
     }
 
     /**
-     * @throws ExternalServiceUnavailableException When the ad platform/DB unavailable
-     * @throws AuthenticationExpiredException When ad platform credentials invalid
-     * @throws InvalidApiRequestException When the ad platform rejects the conversion
-     * @throws InvalidApiResponseException When the ad platform API response is malformed
-     * @throws UnsupportedConversionTypeException When the platform does not support lead conversions
-     * @throws RecordNotFoundException When the submission no longer exists
-     * @throws MalformedStoredDataException When stored submission JSONB is corrupted
+     * @throws ExternalServiceUnavailableException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws UnsupportedConversionTypeException
+     * @throws RecordNotFoundException
+     * @throws MalformedStoredDataException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws InsufficientDataException When the click ID or submission timestamp is missing
-     * @throws InvalidFormatException When the stored click ID has an invalid format
+     * @throws InsufficientDataException
+     * @throws InvalidFormatException
      */
     private function upload(string $submissionId, AdPlatform $platform): void
     {
@@ -159,15 +144,12 @@ final readonly class ProcessLeadConversionUseCase
 
         $adapter->upload(
             ConversionType::LeadReceived,
-            ConversionUploadTransformer::forLead($adapter->extractClickId($submission->attribution), $submission),
+            ConversionUploadTransformer::forLead($adapter->extractUnvalidatedClickId($submission->attribution), $submission),
         );
     }
 
     /**
-     * A transient failure returns the row to pending; any other fails it and is rethrown
-     * unless the claim was lost.
-     *
-     * @throws ExternalServiceUnavailableException Carrying the retry delay, or when DB unavailable
+     * @throws ExternalServiceUnavailableException
      * @throws PermanentApiFailure
      * @throws AbstractDataException
      * @throws UnsupportedConversionTypeException
@@ -186,15 +168,13 @@ final readonly class ProcessLeadConversionUseCase
             return;
         }
 
-        if ($this->failureHandler->execute($submissionId, $actionId, $claim->token, $e->getMessage())) {
+        if ($this->failureHandler->execute($submissionId, $actionId, $claim->token, $e->getMessage()) === ClaimedWrite::Written) {
             throw $e;
         }
     }
 
     /**
-     * The last attempt fails the row instead, since the claim's attempt count is the only retry budget.
-     *
-     * @throws ExternalServiceUnavailableException Carrying the delay the row was returned to pending with
+     * @throws ExternalServiceUnavailableException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
@@ -209,7 +189,7 @@ final readonly class ProcessLeadConversionUseCase
         }
 
         $delay = $attempts->retryDelay($e->retryAfter);
-        if (! $this->actionRepository->returnToPending($actionId, $claim->token, $delay)) {
+        if ($this->actionRepository->returnToPending($actionId, $claim->token, $delay) === ClaimedWrite::ClaimLost) {
             $this->logClaimLost($submissionId, $actionId);
 
             return;
@@ -221,11 +201,11 @@ final readonly class ProcessLeadConversionUseCase
     /**
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException When DB unavailable
+     * @throws ExternalServiceUnavailableException
      */
     private function complete(string $submissionId, string $actionId, AdPlatform $platform, string $claimToken): void
     {
-        if (! $this->actionRepository->completeClaim($actionId, $claimToken, self::COMPLETION_RECEIPT)) {
+        if ($this->actionRepository->completeClaim($actionId, $claimToken, null) === ClaimedWrite::ClaimLost) {
             $this->logClaimLost($submissionId, $actionId);
 
             return;

@@ -12,11 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Reports calls in the last 12 hours that matched more than one visit inside
- * the attribution window — the dashboard view excludes those rows, so this
- * is the only path that surfaces them to operators.
- */
 final readonly class DetectCallAttributionCollisionsUseCase
 {
     public function __construct(

@@ -134,7 +134,7 @@ final class ProcessInboundCallUseCaseTest extends TestCase
             ->with(Mockery::on(static fn(CreateCustomerConversationCommand $command): bool => $command->email === null
                     && $command->name === self::CALLER
                     && $command->subject === 'Inbound call from ' . self::CALLER
-                    && $command->body === 'This is a Tracked Conversion Call'
+                    && $command->htmlBody === 'This is a Tracked Conversion Call'
                     && $command->mailbox === Mailbox::Support
                     && $command->type === ConversationType::Phone
                     && $command->status === ConversationStatus::Active

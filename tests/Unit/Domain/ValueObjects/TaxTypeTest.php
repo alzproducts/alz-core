@@ -13,12 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(TaxType::class)]
 final class TaxTypeTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Enum Case Instantiation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('allCasesProvider')]
     public function enum_case_can_be_instantiated(TaxType $case, string $expectedValue): void
@@ -38,12 +32,6 @@ final class TaxTypeTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | hasTax() Method Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_tax_returns_true_for_inclusive(): void
     {
@@ -61,12 +49,6 @@ final class TaxTypeTest extends TestCase
     {
         self::assertFalse(TaxType::ZeroRated->hasTax());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Enum From Value Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('fromValueProvider')]

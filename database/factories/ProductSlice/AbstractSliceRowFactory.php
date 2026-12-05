@@ -8,9 +8,6 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Supplies one slice table's row shape. The slice generator owns structure (counts, IDs, links, traps)
- * and passes it as overrides; the definition fills every other column, so every row has the same keys.
- *
  * @template TModel of Model
  *
  * @extends Factory<TModel>
@@ -36,8 +33,6 @@ abstract class AbstractSliceRowFactory extends Factory
     }
 
     /**
-     * Reads a resolved attribute inside a lazy attribute closure, which Laravel passes the untyped attribute array.
-     *
      * @param array<array-key, mixed> $attributes
      */
     final protected static function stringAttribute(array $attributes, string $key): string

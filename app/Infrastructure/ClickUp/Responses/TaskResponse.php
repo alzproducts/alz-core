@@ -10,14 +10,11 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * ClickUp task object from the `GET /list/{id}/task` response.
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class TaskResponse extends Data implements DtoConvertibleInterface
 {
     /**
-     * @param array<int, array<string, string>> $tags Raw tag objects from ClickUp
+     * @param array<int, array<string, string>> $tags
      */
     public function __construct(
         public readonly string $id,

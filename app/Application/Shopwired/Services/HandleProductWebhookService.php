@@ -25,9 +25,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 
-/**
- * Routes product webhook events to the appropriate use case.
- */
 final readonly class HandleProductWebhookService
 {
     public function __construct(
@@ -46,7 +43,7 @@ final readonly class HandleProductWebhookService
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RecordNotFoundException When product row not found in database
+     * @throws RecordNotFoundException
      */
     public function execute(RawWebhookPayloadDTO $payload): void
     {
@@ -103,7 +100,7 @@ final readonly class HandleProductWebhookService
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RecordNotFoundException When product row not found in database
+     * @throws RecordNotFoundException
      */
     private function executeStockChanged(WebhookContextDTO $context, IntId $productId, array $data): void
     {

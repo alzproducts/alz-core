@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\Shopwired\Fixtures;
 
-/**
- * Minimal ShopWired order API object (snake_case wire keys) that `OrderResponse::from()` accepts.
- */
 final class ShopwiredOrderPayload
 {
     /**

@@ -17,7 +17,7 @@ final readonly class DuplicateDocNumbersResult
     ) {}
 
     /**
-     * @return array<string, int> orders_checked, duplicate_doc_numbers and duplicate_documents, zeros included
+     * @return array<string, int>
      */
     public function counts(): array
     {

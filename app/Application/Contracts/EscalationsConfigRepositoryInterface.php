@@ -12,18 +12,13 @@ use App\Domain\Exceptions\Infrastructure\ConfigurationNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
-/**
- * Repository for loading escalation configuration.
- */
 interface EscalationsConfigRepositoryInterface
 {
     /**
-     * Get the current escalations configuration.
-     *
-     * @throws ConfigurationNotFoundException When config is missing or disabled
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database is unavailable
+     * @throws ConfigurationNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function get(): EscalationsConfig;
 }

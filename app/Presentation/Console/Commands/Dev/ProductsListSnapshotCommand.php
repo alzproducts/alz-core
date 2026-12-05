@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Console\Commands\Dev;
 
+use App\DevTools\Catalog\LocalSeedTarget;
 use App\DevTools\Catalog\ProductList\ProductListSnapshotService;
 use App\DevTools\Catalog\ProductList\SnapshotComparator;
 use App\DevTools\Catalog\ProductList\SnapshotStore;
@@ -12,9 +13,6 @@ use InvalidArgumentException;
 use JsonException;
 use RuntimeException;
 
-/**
- * Local only. Captures the products list bodies and the other products_view readers into tmp/cor-258/<label>/.
- */
 final class ProductsListSnapshotCommand extends Command
 {
     protected $signature = 'dev:products-list-snapshot
@@ -25,18 +23,31 @@ final class ProductsListSnapshotCommand extends Command
 
     public function handle(ProductListSnapshotService $snapshot, SnapshotComparator $comparator, SnapshotStore $store): int
     {
-        $label = $this->preflightLabel();
+        $label = $this->option('out');
 
-        if ($label === null) {
+        if (! \is_string($label) || $label === '') {
+            $this->error('Pass --out=<label> to name the capture.');
+
             return self::FAILURE;
         }
 
+        $refusal = LocalSeedTarget::refusal();
+
+        if ($refusal !== null) {
+            return $this->refuse($refusal);
+        }
+
+        return $this->capture($snapshot, $comparator, $store, $label);
+    }
+
+    private function capture(ProductListSnapshotService $snapshot, SnapshotComparator $comparator, SnapshotStore $store, string $label): int
+    {
         try {
             $names = $snapshot->capture($label);
             $this->info('Captured ' . \count($names) . ' files into ' . $store->directory($label) . ': ' . \implode(', ', $names));
 
             return $this->compare($comparator, $label);
-        } catch (RuntimeException|JsonException|InvalidArgumentException $e) { // @ignoreException - delivery boundary: report any capture failure to the operator
+        } catch (RuntimeException|JsonException|InvalidArgumentException $e) {
             $this->error($e->getMessage());
             $this->line('  Check: the local database is up and seeded, and the bypass secret and test email are set.');
 
@@ -44,29 +55,12 @@ final class ProductsListSnapshotCommand extends Command
         }
     }
 
-    /**
-     * The capture label, or null (with the reason printed) when the capture must not start.
-     */
-    private function preflightLabel(): ?string
+    private function refuse(string $refusal): int
     {
-        $label = $this->option('out');
+        $this->error($refusal);
+        $this->line('  Check: APP_ENV=local, a loopback DB host and the dev:seed-fake seed.');
 
-        if (! \is_string($label) || $label === '') {
-            $this->error('Pass --out=<label> to name the capture.');
-
-            return null;
-        }
-
-        $failure = SeedFakeDataCommand::guardFailure();
-
-        if ($failure !== null) {
-            $this->error($failure);
-            $this->line('  Check: APP_ENV=local, a loopback DB host and the dev:seed-fake seed.');
-
-            return null;
-        }
-
-        return $label;
+        return self::FAILURE;
     }
 
     /**

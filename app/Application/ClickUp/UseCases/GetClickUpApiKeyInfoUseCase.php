@@ -28,7 +28,7 @@ final readonly class GetClickUpApiKeyInfoUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws CorruptApiKeyException When the stored ciphertext cannot be decrypted
+     * @throws CorruptApiKeyException
      */
     public function execute(Guid $userId): ClickUpApiKeyMetaDTO
     {

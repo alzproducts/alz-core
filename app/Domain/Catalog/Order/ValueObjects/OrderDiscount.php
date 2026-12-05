@@ -6,12 +6,6 @@ namespace App\Domain\Catalog\Order\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * Order discount value object.
- *
- * Represents a discount applied to an order.
- * IDs included for Mixpanel tracking.
- */
 final readonly class OrderDiscount
 {
     public function __construct(

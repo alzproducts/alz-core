@@ -13,9 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for linnworks.order_refund_headers, every row and column of Linnworks' [Order].[Order_Refund_Header].
- *
- * @property string $id Internal UUID
+ * @property string $id
  * @property int $pk_refund_header_id
  * @property string $fk_order_id
  * @property CarbonImmutable $created_date

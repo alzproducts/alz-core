@@ -11,11 +11,6 @@ use App\Infrastructure\Jobs\Shopwired\UpdateShopwiredAddToSaleJob;
 use App\Infrastructure\Jobs\Shopwired\UpdateShopwiredRemoveFromSaleJob;
 use Override;
 
-/**
- * Queue-backed dispatcher for sale state reconciliation.
- *
- * Translates Application-layer dispatch intents into concrete Laravel job dispatches.
- */
 final readonly class QueuedSaleReconciliationDispatcher implements SaleReconciliationDispatcherInterface
 {
     private const int RECONCILIATION_DELAY_SECONDS = 300;

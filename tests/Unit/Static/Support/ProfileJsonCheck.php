@@ -9,20 +9,12 @@ use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
 use BackedEnum;
 use JsonException;
 
-/**
- * AC11 for the seed profile JSON. Every key path must match {@see self::shape()}, a reviewed allowlist of counts,
- * ratios and distributions, and every fixed key in it must be present. Leaves are numbers, apart from the export
- * timestamp and the free-delivery type names. A key path naming a price, cost, margin, title, SKU, supplier, email
- * or name may only hold an integer count, or a ratio of counts the allowlist declares as one: `products.price_zero`
- * is a count of rows, `products.avg_price` would be a figure.
- */
 final class ProfileJsonCheck
 {
     public const array BANNED_WORDS = ['price', 'cost', 'margin', 'title', 'sku', 'supplier', 'email', 'name'];
 
     private const string INT = 'int';
 
-    /** An average of row counts, e.g. SKU snapshot rows per date. */
     private const string COUNT_RATIO = 'count_ratio';
 
     private const string TIMESTAMP = 'timestamp';

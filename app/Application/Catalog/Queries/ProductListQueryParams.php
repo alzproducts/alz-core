@@ -10,16 +10,11 @@ use App\Domain\Catalog\Product\Enums\ProductSortField;
 use App\Domain\Shared\Pagination\Enums\SortDirection;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 
-/**
- * Query parameters for paginated product list.
- *
- * Encapsulates pagination, includes, sort, and filter options for GET /api/products.
- */
 final readonly class ProductListQueryParams
 {
     /**
-     * @param list<ProductInclude> $includes Embeds to load
-     * @param array<value-of<ProductFilterField>, mixed> $filters Column filters keyed by ProductFilterField value
+     * @param list<ProductInclude> $includes
+     * @param array<value-of<ProductFilterField>, mixed> $filters
      */
     public function __construct(
         public PageRequest $pagination,
@@ -30,8 +25,6 @@ final readonly class ProductListQueryParams
     ) {}
 
     /**
-     * Construct a query for active products sorted by title (the standard API default).
-     *
      * @param list<ProductInclude> $includes
      */
     public static function active(PageRequest $pagination, array $includes = []): self

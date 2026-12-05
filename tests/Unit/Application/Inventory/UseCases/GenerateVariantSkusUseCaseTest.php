@@ -39,9 +39,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Tests for GenerateVariantSkusUseCase branching logic.
- */
 #[CoversClass(GenerateVariantSkusUseCase::class)]
 final class GenerateVariantSkusUseCaseTest extends TestCase
 {
@@ -85,12 +82,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Early Return Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_no_variations_result_when_product_has_none(): void
     {
@@ -102,10 +93,8 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
             ->with(12345)
             ->andReturn($product);
 
-        // Template never fetched when no variations
         $this->inventoryClient->shouldNotReceive('getStockItemFull');
 
-        // No generator calls
         $this->stockItemGenerator->shouldNotReceive('generate');
 
         $result = $this->useCase->execute($command);
@@ -136,7 +125,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
             ->once()
             ->andReturn($template);
 
-        // No generator calls - all have SKUs
         $this->stockItemGenerator->shouldNotReceive('generate');
 
         $result = $this->useCase->execute($command);
@@ -147,12 +135,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
         $this->assertSame(0, $result->failed);
         $this->assertTrue($result->allSucceeded());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_invalid_template_exception_when_no_default_supplier(): void
@@ -172,7 +154,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
             ->once()
             ->andReturn($template);
 
-        // Generator never called due to validation failure
         $this->stockItemGenerator->shouldNotReceive('generate');
 
         $this->expectException(InvalidTemplateException::class);
@@ -181,21 +162,15 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
         $this->useCase->execute($command);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Filtering Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_processes_only_sku_less_variations(): void
     {
         $command = $this->createCommand();
         $variations = [
-            $this->createVariation(id: 1, sku: 'HAS-SKU'),     // Skipped
-            $this->createVariation(id: 2, sku: null),          // Processed
-            $this->createVariation(id: 3, sku: 'ALSO-HAS'),    // Skipped
-            $this->createVariation(id: 4, sku: null),          // Processed
+            $this->createVariation(id: 1, sku: 'HAS-SKU'),
+            $this->createVariation(id: 2, sku: null),
+            $this->createVariation(id: 3, sku: 'ALSO-HAS'),
+            $this->createVariation(id: 4, sku: null),
         ];
         $product = $this->createProduct(variations: $variations);
         $template = $this->createTemplate(hasSupplier: true);
@@ -208,15 +183,12 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
             ->once()
             ->andReturn($template);
 
-        // Params builder returns a stub for any variation
         $this->paramsBuilder->shouldReceive('build')
             ->andReturn($this->createStubParams());
 
-        // Only called for variations 2 and 4 (the SKU-less ones)
         $this->stockItemGenerator->shouldReceive('generate')
             ->twice()
             ->andReturnUsing(function ($params, $variationId) {
-                // Verify only SKU-less variation IDs are processed
                 $this->assertContains($variationId, [2, 4]);
 
                 return Sku::fromTrusted('NEW-' . $variationId);
@@ -232,12 +204,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
         $this->assertSame(0, $result->failed);
         $this->assertSame(['NEW-2', 'NEW-4'], $result->createdVariants);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Partial Failure Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_continues_processing_after_individual_variation_failure(): void
@@ -259,11 +225,9 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
             ->once()
             ->andReturn($template);
 
-        // Params builder returns a stub for any variation
         $this->paramsBuilder->shouldReceive('build')
             ->andReturn($this->createStubParams());
 
-        // First succeeds, second fails, third succeeds
         $this->stockItemGenerator->shouldReceive('generate')
             ->times(3)
             ->andReturnUsing(static function ($params, $variationId): Sku {
@@ -287,12 +251,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
         $this->assertTrue($result->hasFailures());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Standard Sign Flag Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_loads_standard_sign_product_when_flag_enabled(): void
     {
@@ -301,7 +259,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
         $product = $this->createProduct(variations: $variations);
         $template = $this->createTemplate(hasSupplier: true);
 
-        // Standard sign product fetched from local DB
         $standardProduct = $this->createProduct(variations: [
             $this->createVariation(id: 100, sku: 'STD-001'),
         ]);
@@ -313,7 +270,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
             ->once()
             ->andReturn($template);
 
-        // Product repository IS called for standard sign product
         $this->productRepository->shouldReceive('getProduct')
             ->once()
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 99999))
@@ -346,7 +302,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
             ->once()
             ->andReturn($template);
 
-        // Product repository NOT called when standard sign disabled
         $this->productRepository->shouldNotReceive('getProduct');
 
         $this->paramsBuilder->shouldReceive('build')
@@ -360,12 +315,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
 
         $this->assertSame(1, $result->created);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | No Supplier Flag Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_passes_no_supplier_command_to_params_builder(): void
@@ -382,7 +331,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
             ->once()
             ->andReturn($template);
 
-        // Verify noSupplier command is passed to params builder (which nullifies supplierId)
         $this->paramsBuilder->shouldReceive('build')
             ->once()
             ->withArgs(static fn($variation, VariationProcessingContextDTO $ctx): bool => $ctx->command->noSupplier === true)
@@ -396,12 +344,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
 
         $this->assertSame(1, $result->created);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Event Dispatch Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_dispatches_notification_event_when_skus_created(): void
@@ -448,12 +390,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
         Event::assertNotDispatched(VariantSkusGeneratedEvent::class);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Result Metadata Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_includes_product_title_in_result(): void
     {
@@ -468,12 +404,6 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
 
         $this->assertSame('Test Product', $result->productTitle);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Fixtures & Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createCommand(
         bool $copyParentMpn = false,
@@ -532,7 +462,7 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
             id: $id,
             productExternalId: 12345,
             sku: $sku,
-            price: 29.99,
+            priceOverride: 29.99,
             costPrice: 15.00,
             salePrice: null,
             stock: 10,
@@ -590,11 +520,11 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
     private function createStubParams(): CreateStockItemParams
     {
         return new CreateStockItemParams(
-            categoryId: Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440001'),
+            categoryId: new Guid('550e8400-e29b-41d4-a716-446655440001'),
             title: 'Stub Item',
             retailPrice: Money::inclusive(29.99),
             taxRate: TaxRate::standard(),
-            supplierId: Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440002'),
+            supplierId: new Guid('550e8400-e29b-41d4-a716-446655440002'),
         );
     }
 }

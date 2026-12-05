@@ -12,6 +12,7 @@ use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Inventory\ValueObjects\Weight;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -22,13 +23,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Product::class)]
 final class ProductTest extends TestCase
 {
-    // ========================================================================
-    // Factory Helper
-    // ========================================================================
-
     /**
-     * Create a product with sensible defaults for testing.
-     *
      * @param array<string, mixed> $overrides
      * @param list<ProductVariation> $variations
      * @param list<ProductImage> $images
@@ -56,7 +51,7 @@ final class ProductTest extends TestCase
             'isActive' => true,
             'vatExclusive' => false,
             'vatRelief' => false,
-            'weight' => 0.5,
+            'weight' => Weight::kilogram(0.5),
             'metaTitle' => 'Test Product | Shop',
             'metaDescription' => 'Buy Test Product online',
             'categoryIds' => [1, 2, 3],
@@ -104,9 +99,6 @@ final class ProductTest extends TestCase
         );
     }
 
-    /**
-     * Create a variation for testing.
-     */
     private static function createVariation(
         int $id,
         string $sku,
@@ -118,28 +110,22 @@ final class ProductTest extends TestCase
             id: $id,
             productExternalId: 12345,
             sku: $sku,
-            price: $price,
+            priceOverride: $price,
             costPrice: 15.00,
             salePrice: $salePrice,
             stock: $stock,
-            weight: 0.5,
+            weight: Weight::kilogram(0.5),
             gtin: null,
             mpn: null,
             imageIndex: null,
         );
     }
 
-    // ========================================================================
-    // Constructor Validation
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_product(): void
     {
-        // Act
         $product = self::createProduct();
 
-        // Assert
         self::assertSame(12345, $product->id);
         self::assertSame('TEST-SKU-001', $product->sku);
         self::assertSame('Test Product', $product->title);
@@ -187,29 +173,22 @@ final class ProductTest extends TestCase
     #[Test]
     public function it_allows_zero_price(): void
     {
-        // Act - free products should be allowed
         $product = self::createProduct(['price' => 0.0]);
 
-        // Assert
         self::assertSame(0.0, $product->price);
     }
 
     #[Test]
     public function it_allows_negative_stock_for_backorders(): void
     {
-        // ShopWired supports backorders, so negative stock is valid business data
-
-        // Act
         $product = self::createProduct(['stock' => -5]);
 
-        // Assert
         self::assertSame(-5, $product->stock);
     }
 
     #[Test]
     public function it_allows_null_optional_fields(): void
     {
-        // Act
         $product = self::createProduct([
             'sku' => null,
             'gtin' => null,
@@ -222,59 +201,43 @@ final class ProductTest extends TestCase
             'metaDescription' => null,
         ]);
 
-        // Assert
         self::assertNull($product->sku);
         self::assertNull($product->description);
         self::assertNull($product->costPrice);
         self::assertNull($product->weight);
     }
 
-    // ========================================================================
-    // Variation Methods
-    // ========================================================================
-
     #[Test]
     public function has_variations_returns_false_for_simple_product(): void
     {
-        // Arrange
         $product = self::createProduct();
 
-        // Assert
         self::assertFalse($product->hasVariations());
     }
 
     #[Test]
     public function has_variations_returns_true_when_variations_exist(): void
     {
-        // Arrange
         $variations = [
             self::createVariation(1, 'VAR-001', 50),
             self::createVariation(2, 'VAR-002', 30),
         ];
         $product = self::createProduct(variations: $variations);
 
-        // Assert
         self::assertTrue($product->hasVariations());
     }
-
-    // ========================================================================
-    // Stock Calculation
-    // ========================================================================
 
     #[Test]
     public function total_stock_returns_master_stock_for_simple_product(): void
     {
-        // Arrange
         $product = self::createProduct(['stock' => 75]);
 
-        // Act & Assert
         self::assertSame(75, $product->totalStock());
     }
 
     #[Test]
     public function total_stock_sums_variation_stocks(): void
     {
-        // Arrange
         $variations = [
             self::createVariation(1, 'VAR-001', 50),
             self::createVariation(2, 'VAR-002', 30),
@@ -282,29 +245,20 @@ final class ProductTest extends TestCase
         ];
         $product = self::createProduct(['stock' => 0], variations: $variations);
 
-        // Act & Assert - should be 50 + 30 + 20 = 100
         self::assertSame(100, $product->totalStock());
     }
 
     #[Test]
     public function total_stock_handles_negative_variation_stock(): void
     {
-        // ShopWired can have negative stock (backorders)
-
-        // Arrange
         $variations = [
             self::createVariation(1, 'VAR-001', 50),
-            self::createVariation(2, 'VAR-002', -10), // Oversold
+            self::createVariation(2, 'VAR-002', -10),
         ];
         $product = self::createProduct(variations: $variations);
 
-        // Act & Assert - 50 + (-10) = 40
         self::assertSame(40, $product->totalStock());
     }
-
-    // ========================================================================
-    // Sale Price Logic
-    // ========================================================================
 
     #[Test]
     public function is_on_sale_false_when_no_sale_price(): void
@@ -323,7 +277,6 @@ final class ProductTest extends TestCase
     #[Test]
     public function is_on_sale_false_when_sale_price_equals_price(): void
     {
-        // Edge case: sale price set but not actually a discount
         $product = self::createProduct(['price' => 29.99, 'salePrice' => 29.99]);
         self::assertFalse($product->isOnSale());
     }
@@ -331,7 +284,6 @@ final class ProductTest extends TestCase
     #[Test]
     public function is_on_sale_false_when_sale_price_higher_than_price(): void
     {
-        // Edge case: misconfigured sale price
         $product = self::createProduct(['price' => 29.99, 'salePrice' => 39.99]);
         self::assertFalse($product->isOnSale());
     }
@@ -357,10 +309,6 @@ final class ProductTest extends TestCase
         self::assertSame(29.99, $product->effectivePrice());
     }
 
-    // ========================================================================
-    // Image Methods
-    // ========================================================================
-
     #[Test]
     public function primary_image_returns_null_when_no_images(): void
     {
@@ -371,25 +319,18 @@ final class ProductTest extends TestCase
     #[Test]
     public function primary_image_returns_first_image(): void
     {
-        // Arrange
         $images = [
             new ProductImage(1, 'https://example.com/img1.jpg', 'Primary', 0),
             new ProductImage(2, 'https://example.com/img2.jpg', 'Secondary', 1),
         ];
         $product = self::createProduct(images: $images);
 
-        // Act
         $primary = $product->primaryImage();
 
-        // Assert
         self::assertNotNull($primary);
         self::assertSame(1, $primary->id);
         self::assertSame('https://example.com/img1.jpg', $primary->url);
     }
-
-    // ========================================================================
-    // allSkus()
-    // ========================================================================
 
     #[Test]
     public function all_skus_returns_master_sku_only_for_simple_product(): void
@@ -439,7 +380,7 @@ final class ProductTest extends TestCase
             id: 2,
             productExternalId: 12345,
             sku: null,
-            price: 29.99,
+            priceOverride: 29.99,
             costPrice: null,
             salePrice: null,
             stock: 5,
@@ -475,10 +416,6 @@ final class ProductTest extends TestCase
         self::assertSame([], $product->allSkus());
     }
 
-    // ========================================================================
-    // isSaleActive (static)
-    // ========================================================================
-
     #[Test]
     #[DataProvider('saleActiveProvider')]
     public function is_sale_active_pins_each_branch(?float $salePrice, float $price, bool $expected): void
@@ -500,10 +437,6 @@ final class ProductTest extends TestCase
             'sale 0.01 below price' => [29.98, 29.99, true],
         ];
     }
-
-    // ========================================================================
-    // allOnSaleSkus
-    // ========================================================================
 
     #[Test]
     public function all_on_sale_skus_returns_master_when_sale_active(): void
@@ -586,10 +519,6 @@ final class ProductTest extends TestCase
 
         self::assertSame(['VAR-001'], $values);
     }
-
-    // ========================================================================
-    // getFilter
-    // ========================================================================
 
     #[Test]
     public function get_filter_returns_matching_filter_by_title(): void

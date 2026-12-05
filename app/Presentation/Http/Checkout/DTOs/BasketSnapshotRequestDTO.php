@@ -14,13 +14,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * Request validation for POST /api/checkout/snapshot.
- *
- * Wire format: `basket_total` is a numeric string (preserves decimal precision),
- * `delivery_date` is ISO `Y-m-d`, `vat_relief` is a structured object that
- * mirrors ShopWired's VAT-relief declaration form ({@see VatReliefRequestDTO}).
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class BasketSnapshotRequestDTO extends Data
 {

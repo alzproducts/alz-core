@@ -10,11 +10,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Order Discount.
- *
- * Always embedded in Standard/Detail modes when discounts exist.
- * IDs (voucherId, offerId) needed for Mixpanel tracking.
- *
  * @see https://shopwired.readme.io/reference/listorders
  */
 #[MapInputName(SnakeCaseMapper::class)]

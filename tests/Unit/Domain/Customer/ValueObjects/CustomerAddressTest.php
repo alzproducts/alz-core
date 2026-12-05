@@ -9,21 +9,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * CustomerAddress Value Object Unit Tests.
- *
- * Tests the CustomerAddress domain value object including
- * isShippable() and isEmpty() business logic methods.
- */
 #[CoversClass(CustomerAddress::class)]
 final class CustomerAddressTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_address_with_all_null_fields(): void
     {
@@ -63,12 +51,6 @@ final class CustomerAddressTest extends TestCase
         $this->assertSame('Greater London', $address->province);
         $this->assertSame('SW1A 1AA', $address->postcode);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | isShippable() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function is_shippable_returns_true_with_minimum_required_fields(): void
@@ -159,12 +141,6 @@ final class CustomerAddressTest extends TestCase
 
         $this->assertTrue($address->isShippable());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | isEmpty() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function is_empty_returns_true_when_all_fields_are_null(): void

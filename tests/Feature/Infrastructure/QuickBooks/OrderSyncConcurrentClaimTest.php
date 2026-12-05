@@ -15,10 +15,6 @@ use RuntimeException;
 use Tests\TestCase;
 use Throwable;
 
-/**
- * A forked child and this process claim the same unclaimed reference at once, each on its own
- * session. The rows are committed, so this test cleans up its realm instead of rolling back.
- */
 #[CoversClass(EloquentOrderSyncRepository::class)]
 final class OrderSyncConcurrentClaimTest extends TestCase
 {

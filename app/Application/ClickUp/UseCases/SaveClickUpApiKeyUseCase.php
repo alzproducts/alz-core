@@ -30,16 +30,14 @@ final readonly class SaveClickUpApiKeyUseCase
     ) {}
 
     /**
-     * Validate the token against ClickUp, then persist it (unless dry run).
-     *
-     * @throws AuthenticationExpiredException When the API key is invalid or revoked
-     * @throws InvalidApiRequestException When the request to ClickUp is malformed
-     * @throws InvalidApiResponseException When the ClickUp response cannot be parsed
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      * @throws ResourceNotFoundException
-     * @throws ExternalServiceUnavailableException When ClickUp is unavailable
-     * @throws DatabaseOperationFailedException When saving to the DB fails
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws KeyEncryptionFailedException When local encryption fails
+     * @throws KeyEncryptionFailedException
      */
     public function execute(Guid $userId, ApiKeyToken $token, bool $dryRun = false): void
     {

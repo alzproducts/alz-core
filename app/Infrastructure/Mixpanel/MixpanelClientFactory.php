@@ -10,12 +10,6 @@ use App\Infrastructure\Mixpanel\Contracts\MixpanelTransportInterface;
 use App\Infrastructure\Mixpanel\Enums\MixpanelLogLevel;
 use App\Infrastructure\Support\TransientLogThrottle;
 
-/**
- * Factory for creating MixpanelClient with all dependencies.
- *
- * Follows the template pattern: Config → Transport → Client.
- * Validates configuration at boot time (fail-fast).
- */
 final class MixpanelClientFactory
 {
     public static function create(TransientLogThrottle $logThrottle): MixpanelClientInterface
@@ -27,9 +21,7 @@ final class MixpanelClientFactory
     }
 
     /**
-     * Create transport with optional logging decorator.
-     *
-     * @throws InvalidConfigurationException When log level is invalid
+     * @throws InvalidConfigurationException
      */
     private static function createTransport(MixpanelConfig $config, TransientLogThrottle $logThrottle): MixpanelTransportInterface
     {
@@ -52,12 +44,7 @@ final class MixpanelClientFactory
     }
 
     /**
-     * Create config from Laravel configuration.
-     *
-     * Validates that environment variables are set before constructing.
-     * MixpanelConfig handles domain validation (non-empty, boundary checks).
-     *
-     * @throws InvalidConfigurationException When required config values are missing or invalid
+     * @throws InvalidConfigurationException
      */
     public static function createConfig(): MixpanelConfig
     {
@@ -67,19 +54,16 @@ final class MixpanelClientFactory
             serviceAccountUsername: self::requireString(\config('mixpanel.service_account_username'), 'MIXPANEL_SERVICE_ACCOUNT_USERNAME'),
             serviceAccountPassword: self::requireString(\config('mixpanel.service_account_password'), 'MIXPANEL_SERVICE_ACCOUNT_PASSWORD'),
             projectId: self::requireString(\config('mixpanel.project_id'), 'MIXPANEL_PROJECT_ID'),
-            analyticsSalt: self::requireString(\config('mixpanel.analytics_salt'), 'ANALYTICS_SALT'),
+            frontendOrderHashSalt: self::requireString(\config('mixpanel.analytics_salt'), 'ANALYTICS_SALT'),
             lookupTableIds: self::requireLookupTables(\config('mixpanel.lookup_tables')),
-            timeout: self::requireInt(\config('mixpanel.timeout'), 'MIXPANEL_TIMEOUT'),
+            timeoutSeconds: self::requireInt(\config('mixpanel.timeout'), 'MIXPANEL_TIMEOUT'),
             retryTimes: self::requireInt(\config('mixpanel.retry_times'), 'MIXPANEL_RETRY_TIMES'),
-            retryDelay: self::requireInt(\config('mixpanel.retry_delay'), 'MIXPANEL_RETRY_DELAY'),
-            allowEmptyExport: (bool) \config('mixpanel.allow_empty_export', false),
+            retryDelayMs: self::requireInt(\config('mixpanel.retry_delay'), 'MIXPANEL_RETRY_DELAY'),
         );
     }
 
     /**
-     * Validate that a config value is a string.
-     *
-     * @throws InvalidConfigurationException When value is not a string
+     * @throws InvalidConfigurationException
      */
     private static function requireString(mixed $value, string $envVar): string
     {
@@ -91,9 +75,7 @@ final class MixpanelClientFactory
     }
 
     /**
-     * Validate that a config value is an integer.
-     *
-     * @throws InvalidConfigurationException When value is not an integer
+     * @throws InvalidConfigurationException
      */
     private static function requireInt(mixed $value, string $envVar): int
     {
@@ -105,11 +87,9 @@ final class MixpanelClientFactory
     }
 
     /**
-     * Validate and return lookup table IDs.
-     *
      * @return array<string, string>
      *
-     * @throws InvalidConfigurationException When lookup tables are invalid
+     * @throws InvalidConfigurationException
      */
     private static function requireLookupTables(mixed $value): array
     {

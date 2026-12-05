@@ -11,17 +11,10 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `order.deleted` webhook events.
- *
- * Hard-deletes the order by external ID. Cascades to child tables
- * (products, discounts, refunds, admin comments) via FK constraints.
- * Idempotent — logs and returns silently if the order no longer exists.
- * No staleness check — delete events are fired once and have no safety net.
- */
 final readonly class DeleteOrderUseCase
 {
     public function __construct(
@@ -50,9 +43,18 @@ final readonly class DeleteOrderUseCase
 
         $this->logger->info('Order deleted', $context);
 
+        $this->alertManager($orderId, $context);
+    }
+
+    /**
+     * @param array<string, int> $context
+     */
+    private function alertManager(IntId $orderId, array $context): void
+    {
         $this->eventDispatcher->dispatch(new ManagerAlertEvent(
             title: 'ShopWired Order Deleted',
             message: "Order #{$orderId->value} was deleted in ShopWired. Please investigate if this was unexpected.",
+            firedAt: new DateTimeImmutable(),
             context: $context,
         ));
     }

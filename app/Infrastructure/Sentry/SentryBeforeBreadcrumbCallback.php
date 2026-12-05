@@ -6,9 +6,6 @@ namespace App\Infrastructure\Sentry;
 
 use Sentry\Breadcrumb;
 
-/**
- * Strips URL queries from each breadcrumb as it is recorded: HTTP client calls and log lines carry them.
- */
 final class SentryBeforeBreadcrumbCallback
 {
     /**

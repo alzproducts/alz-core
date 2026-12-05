@@ -10,12 +10,6 @@ use App\Domain\AdSpend\ValueObjects\Campaign;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 
-/**
- * Provides campaign lookup table data from Google Ads.
- *
- * Fetches campaign metadata (ID, name, status) and transforms it
- * to the tabular format expected by Mixpanel Lookup Tables.
- */
 final readonly class CampaignLookupTableProvider implements LookupTableProviderInterface
 {
     public function __construct(
@@ -43,12 +37,12 @@ final readonly class CampaignLookupTableProvider implements LookupTableProviderI
     /**
      * @return array<int, array<int, string>>
      *
-     * @throws AuthenticationExpiredException When Google Ads credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When Google Ads API is unavailable
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function fetchRows(): array
     {
-        $campaigns = $this->googleAdsClient->getCampaigns();
+        $campaigns = $this->googleAdsClient->getCampaignsIncludingRemoved();
 
         return \array_map(
             static fn(Campaign $campaign): array => [

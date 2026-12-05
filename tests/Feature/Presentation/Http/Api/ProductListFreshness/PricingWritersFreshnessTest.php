@@ -21,9 +21,6 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
-/**
- * GET /api/products reflects the cost-price, RRP and price-period writers on the next request.
- */
 #[CoversNothing]
 final class PricingWritersFreshnessTest extends ProductListFreshnessTestCase
 {

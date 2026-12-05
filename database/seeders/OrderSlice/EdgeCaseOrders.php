@@ -9,9 +9,6 @@ use App\Domain\Catalog\Order\ValueObjects\OrderStatusType;
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
 use Database\Seeders\ProductSlice\SeedIds;
 
-/**
- * The fixed edge-case orders: literal values, independent of the seed and of any profile.
- */
 final class EdgeCaseOrders
 {
     public const string MISSING_SKU = 'NOT-IN-POOL-404';
@@ -93,7 +90,7 @@ final class EdgeCaseOrders
         return new EdgeCaseOrder($case, $outcome, new OrderSpec(
             externalId: SeedIds::ORDER_BASE + $slot * 2,
             reference: SeedIds::ORDER_REFERENCE_BASE + $slot,
-            placedAt: OrderMonth::FIRST + $slot * self::HOUR,
+            placedAt: OrderMonth::first() + $slot * self::HOUR,
             paymentMethod: $method,
             status: $status,
             customer: new Customer(
@@ -114,9 +111,6 @@ final class EdgeCaseOrders
         ));
     }
 
-    /**
-     * The live row carries the higher external ID; its cancelled original sorts last in `orders_deduplicated`.
-     */
     private static function edited(int $slot): EdgeCaseOrder
     {
         $live = self::edge(EdgeCase::Edited, ExpectedOutcome::Synced, $slot)->order;
@@ -133,14 +127,11 @@ final class EdgeCaseOrders
         return new EdgeCaseOrder(EdgeCase::Edited, ExpectedOutcome::Synced, $live, $original);
     }
 
-    /**
-     * Two refund rows that together repay the whole order, so its total falls to 0.
-     */
     private static function refunded(int $slot): EdgeCaseOrder
     {
         $lines = [LineSpec::standard(FixtureSku::Sku008->value, 24.00)];
-        $baseline = OrderTotals::baseline($lines, 4.99);
-        $first = \round($baseline / 2, 2);
+        $unrefundedTotal = OrderTotals::unrefundedTotal($lines, 4.99);
+        $first = \round($unrefundedTotal / 2, 2);
 
         return self::edge(
             EdgeCase::Refunded,
@@ -148,7 +139,7 @@ final class EdgeCaseOrders
             $slot,
             status: OrderStatusType::Refunded,
             lines: $lines,
-            refunds: [$first, \round($baseline - $first, 3)],
+            refunds: [$first, \round($unrefundedTotal - $first, 3)],
         );
     }
 }

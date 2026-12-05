@@ -15,12 +15,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * ProcessProductSearchFeedJob Unit Tests.
- *
- * Tests job properties and success path only. Exception handling
- * (transient/permanent/unexpected) is tested in HandleApiExceptionsTest.
- */
 #[CoversClass(ProcessProductSearchFeedJob::class)]
 final class ProcessProductSearchFeedJobTest extends TestCase
 {

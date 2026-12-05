@@ -13,15 +13,6 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * DTO for order item from the v2 GetOrders endpoint.
- *
- * Composite sub-items are recursively flattened in toDomain() —
- * each sub-item becomes a regular LinnworksOrderItem with its
- * parentItemId set to the composite parent's RowId.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class OrderItemResponse extends Data
 {
@@ -72,11 +63,6 @@ final class OrderItemResponse extends Data
     ) {}
 
     /**
-     * Convert to domain value objects, flattening composite sub-items.
-     *
-     * Each composite sub-item is recursively flattened into a regular
-     * LinnworksOrderItem with parentItemId set to its parent's RowId.
-     *
      * @return list<LinnworksOrderItem>
      */
     public function toDomain(): array

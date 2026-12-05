@@ -26,6 +26,17 @@ final class UnknownFilterGroupReporterTest extends TestCase
     }
 
     #[Test]
+    public function the_container_shares_one_instance_per_request_scope(): void
+    {
+        $first = $this->app->make(UnknownFilterGroupReporter::class);
+        self::assertSame($first, $this->app->make(UnknownFilterGroupReporter::class));
+
+        $this->app->forgetScopedInstances();
+
+        self::assertNotSame($first, $this->app->make(UnknownFilterGroupReporter::class));
+    }
+
+    #[Test]
     public function emits_single_summary_when_one_option_no_recorded(): void
     {
         Log::shouldReceive('warning')

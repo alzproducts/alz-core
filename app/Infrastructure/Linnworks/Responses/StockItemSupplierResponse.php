@@ -12,23 +12,12 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks stock-item-supplier junction response DTO.
- *
- * Maps fields from GetStockItemsFull endpoint's Suppliers array (supplier-to-stock-item relationships).
- * The API field "Supplier" is the supplier name (not ID).
- *
- * @see https://apps.linnworks.net/Api/Class/linnworks-spa-commondata-Inventory-ClassBase-StockItemSupplierStat
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class StockItemSupplierResponse extends Data implements DomainConvertibleInterface
 {
     public function __construct(
         #[MapInputName('SupplierID')]
         public readonly string $supplierId,
-        /** @note Linnworks uses "Supplier" for the name, not "SupplierName" */
         public readonly string $supplier,
         public readonly ?string $code,
         public readonly ?string $supplierBarcode,

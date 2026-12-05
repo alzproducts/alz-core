@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Prints the hosted Supabase project's Postgres version, for bumping database/baseline/versions.env.
-# Usage: bin/supabase-hosted-version <frontend root>  (a Supabase-linked checkout; needs your Supabase login)
 set -euo pipefail
 
 usage() {

@@ -8,6 +8,7 @@ use App\Application\Contracts\Inventory\ProductStockRepositoryInterface;
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Contracts\LockManagerInterface;
 use App\Application\Contracts\Shopwired\StockClientInterface;
+use App\Application\Inventory\Enums\LockName;
 use App\Application\Inventory\UseCases\SyncFullStockToShopwiredUseCase;
 use App\Application\Results\StockUpdateResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
@@ -21,9 +22,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Tests for SyncFullStockToShopwiredUseCase branching logic.
- */
 #[CoversClass(SyncFullStockToShopwiredUseCase::class)]
 final class SyncFullStockToShopwiredUseCaseTest extends TestCase
 {
@@ -50,7 +48,6 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
         $this->lockManager = Mockery::mock(LockManagerInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
-        // Lock manager executes callback immediately (pass-through for unit tests)
         $this->lockManager->shouldReceive('withLock')
             ->andReturnUsing(static fn(string $name, int $timeout, callable $callback) => $callback());
 
@@ -63,14 +60,8 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
-    public function it_pushes_differences_between_linnworks_and_local_stock(): void
+    public function it_pushes_differences_under_the_stock_sync_lock_it_shares_with_the_delta_sync(): void
     {
         $this->linnworksClient->shouldReceive('getAllStockLevels')
             ->once()
@@ -79,11 +70,11 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
                 new ItemStockLevel(Sku::fromTrusted('SKU-B'), 20),
             ]);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->once()
             ->andReturn([
-                new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),  // different → push
-                new ItemStockLevel(Sku::fromTrusted('SKU-B'), 20), // same → skip
+                new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),
+                new ItemStockLevel(Sku::fromTrusted('SKU-B'), 20),
             ]);
 
         $pushed = [new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10)];
@@ -98,13 +89,11 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
             ->with($pushed);
 
         $this->useCase->execute();
-    }
 
-    /*
-    |--------------------------------------------------------------------------
-    | No Differences Tests
-    |--------------------------------------------------------------------------
-    */
+        $this->lockManager->shouldHaveReceived('withLock')
+            ->once()
+            ->with(LockName::StockSync->value, Mockery::any(), Mockery::any());
+    }
 
     #[Test]
     public function it_logs_and_returns_when_no_differences_found(): void
@@ -114,9 +103,9 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10),
             ]);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->andReturn([
-                new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10), // identical
+                new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10),
             ]);
 
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
@@ -129,12 +118,6 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
         $this->useCase->execute();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Difference Filtering Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_skips_linnworks_skus_not_in_local_db(): void
     {
@@ -143,8 +126,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
                 new ItemStockLevel(Sku::fromTrusted('LINNWORKS-ONLY'), 10),
             ]);
 
-        // Local DB has no matching SKU
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->andReturn([]);
 
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
@@ -158,37 +140,27 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
         $linnworksStock = [];
         $localStock = [];
 
-        // 50 items: 25 with differences, 25 identical
         for ($i = 0; $i < 50; $i++) {
             $sku = Sku::fromTrusted("SKU-{$i}");
             $linnworksStock[] = new ItemStockLevel($sku, $i * 2);
-            $localStock[] = new ItemStockLevel($sku, $i < 25 ? 0 : $i * 2); // first 25 differ
+            $localStock[] = new ItemStockLevel($sku, $i < 25 ? 0 : $i * 2);
         }
 
         $this->linnworksClient->shouldReceive('getAllStockLevels')
             ->andReturn($linnworksStock);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->andReturn($localStock);
 
         $this->shopwiredClient->shouldReceive('updateStockQuantity')
             ->once()
-            ->withArgs(static function (array $items): bool {
-                // SKU-0 has quantity 0 in both (0*2 == 0) so only 24 diffs
-                return \count($items) === 24;
-            })
+            ->withArgs(static fn(array $items): bool => \count($items) === 24)
             ->andReturnUsing(static fn(array $items) => new StockUpdateResult(pushed: $items));
 
         $this->stockRepository->shouldReceive('updateStockLevels')->once();
 
         $this->useCase->execute();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Partial Failure Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_updates_local_db_for_pushed_items_before_rethrowing_transport_failure(): void
@@ -199,13 +171,12 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
                 new ItemStockLevel(Sku::fromTrusted('SKU-B'), 20),
             ]);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),
                 new ItemStockLevel(Sku::fromTrusted('SKU-B'), 15),
             ]);
 
-        // Partial failure: SKU-A pushed, SKU-B's batch failed
         $pushed = [new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10)];
         $transportFailure = new ExternalServiceUnavailableException('Shopwired');
 
@@ -213,7 +184,6 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
             ->once()
             ->andReturn(new StockUpdateResult(pushed: $pushed, transportFailures: [$transportFailure]));
 
-        // Local DB should be updated for SKU-A (the pushed item)
         $this->stockRepository->shouldReceive('updateStockLevels')
             ->once()
             ->with($pushed);
@@ -231,19 +201,17 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10),
             ]);
 
-        $this->stockRepository->shouldReceive('getAllStockLevels')
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
             ->andReturn([
                 new ItemStockLevel(Sku::fromTrusted('SKU-A'), 5),
             ]);
 
-        // All batches failed — nothing pushed
         $transportFailure = new ExternalServiceUnavailableException('Shopwired');
 
         $this->shopwiredClient->shouldReceive('updateStockQuantity')
             ->once()
             ->andReturn(new StockUpdateResult(pushed: [], transportFailures: [$transportFailure]));
 
-        // Local DB should NOT be updated
         $this->stockRepository->shouldNotReceive('updateStockLevels');
 
         $this->expectException(ExternalServiceUnavailableException::class);

@@ -7,7 +7,6 @@ namespace Tests\Unit\Infrastructure\Support;
 use App\Infrastructure\Support\ResilientCache;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Cache\Repository;
-use Illuminate\Cache\TaggedCache;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -47,12 +46,6 @@ final class ResilientCacheTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | remember() - Cache Hit
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function remember_returns_cached_value_on_hit(): void
     {
@@ -67,12 +60,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->assertSame('cached-data', $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | remember() - Cache Miss
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function remember_executes_callback_and_caches_on_miss(): void
@@ -90,12 +77,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->assertSame(['data' => 'fresh'], $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | remember() - Graceful Degradation
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function remember_executes_callback_when_cache_read_fails(): void
@@ -146,12 +127,6 @@ final class ResilientCacheTest extends TestCase
         $this->assertSame('fresh', $result);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | get() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function get_returns_cached_value(): void
     {
@@ -188,12 +163,6 @@ final class ResilientCacheTest extends TestCase
         $this->assertNull($this->resilientCache->get('fail-key'));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | put() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function put_stores_value(): void
     {
@@ -216,12 +185,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->resilientCache->put('put-key', 'value', 300);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | forget() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function forget_deletes_from_cache(): void
@@ -247,204 +210,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->resilientCache->forget('del-key');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Tag Support — Untagged (null tag)
-    |--------------------------------------------------------------------------
-    */
-
-    #[Test]
-    public function untagged_operations_use_default_store(): void
-    {
-        $this->mockCache->shouldReceive('store')
-            ->withNoArgs()
-            ->once()
-            ->andReturn($this->mockStore);
-
-        $this->mockCache->shouldNotReceive('tags');
-
-        $this->mockStore->shouldReceive('get')
-            ->with('key')
-            ->andReturn('val');
-
-        $this->assertSame('val', $this->resilientCache->get('key'));
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Tag Support — Tagged
-    |--------------------------------------------------------------------------
-    */
-
-    #[Test]
-    public function tagged_get_routes_through_tags(): void
-    {
-        $taggedStore = Mockery::mock(TaggedCache::class);
-
-        $this->mockCache->shouldReceive('tags')
-            ->with(['products'])
-            ->once()
-            ->andReturn($taggedStore);
-
-        $taggedStore->shouldReceive('get')
-            ->with('tagged-key')
-            ->andReturn('tagged-value');
-
-        $this->assertSame('tagged-value', $this->resilientCache->get('tagged-key', 'products'));
-    }
-
-    #[Test]
-    public function tagged_put_routes_through_tags(): void
-    {
-        $taggedStore = Mockery::mock(TaggedCache::class);
-
-        $this->mockCache->shouldReceive('tags')
-            ->with(['orders'])
-            ->once()
-            ->andReturn($taggedStore);
-
-        $taggedStore->shouldReceive('put')
-            ->with('order-1', 'data', 600)
-            ->once();
-
-        $this->resilientCache->put('order-1', 'data', 600, 'orders');
-    }
-
-    #[Test]
-    public function tagged_forget_routes_through_tags(): void
-    {
-        $taggedStore = Mockery::mock(TaggedCache::class);
-
-        $this->mockCache->shouldReceive('tags')
-            ->with(['items'])
-            ->once()
-            ->andReturn($taggedStore);
-
-        $taggedStore->shouldReceive('forget')
-            ->with('item-key')
-            ->once();
-
-        $this->resilientCache->forget('item-key', 'items');
-    }
-
-    #[Test]
-    public function tagged_remember_routes_through_tags(): void
-    {
-        $taggedStore = Mockery::mock(TaggedCache::class);
-
-        $this->mockCache->shouldReceive('tags')
-            ->with(['helpscout'])
-            ->andReturn($taggedStore);
-
-        $taggedStore->shouldReceive('get')
-            ->with('hs-key')
-            ->andReturnNull();
-
-        $taggedStore->shouldReceive('put')
-            ->with('hs-key', 'fresh', 60)
-            ->once();
-
-        $result = $this->resilientCache->remember('hs-key', 60, static fn() => 'fresh', 'helpscout');
-
-        $this->assertSame('fresh', $result);
-    }
-
-    #[Test]
-    public function tagged_operation_includes_tag_in_log_context(): void
-    {
-        $taggedStore = Mockery::mock(TaggedCache::class);
-
-        $this->mockCache->shouldReceive('tags')
-            ->with(['orders'])
-            ->andReturn($taggedStore);
-
-        $taggedStore->shouldReceive('get')
-            ->andThrow(new RuntimeException('Tagged read fail'));
-
-        $this->mockLogger->shouldReceive('warning')
-            ->with('cache read failed', Mockery::on(static fn(array $ctx) => $ctx['key'] === 'order-key'
-                && $ctx['tag'] === 'orders'))
-            ->once();
-
-        $this->assertNull($this->resilientCache->get('order-key', 'orders'));
-    }
-
-    #[Test]
-    public function untagged_operation_omits_tag_from_log_context(): void
-    {
-        $this->mockStore->shouldReceive('get')
-            ->andThrow(new RuntimeException('Read fail'));
-
-        $this->mockLogger->shouldReceive('warning')
-            ->with('cache read failed', Mockery::on(static fn(array $ctx) => ! \array_key_exists('tag', $ctx)))
-            ->once();
-
-        $this->assertNull($this->resilientCache->get('no-tag-key'));
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Tag Support — Graceful degradation on non-taggable backends
-    |--------------------------------------------------------------------------
-    */
-
-    #[Test]
-    public function tagged_operation_degrades_gracefully_on_non_taggable_backend(): void
-    {
-        $this->mockCache->shouldReceive('tags')
-            ->with(['products'])
-            ->andThrow(new RuntimeException('This cache store does not support tagging'));
-
-        $this->mockLogger->shouldReceive('warning')
-            ->with('cache read failed', Mockery::type('array'))
-            ->once();
-
-        $this->assertNull($this->resilientCache->get('key', 'products'));
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | flushTag() Tests
-    |--------------------------------------------------------------------------
-    */
-
-    #[Test]
-    public function flush_tag_flushes_tagged_store(): void
-    {
-        $taggedStore = Mockery::mock(TaggedCache::class);
-
-        $this->mockCache->shouldReceive('tags')
-            ->with(['helpscout'])
-            ->once()
-            ->andReturn($taggedStore);
-
-        $taggedStore->shouldReceive('flush')
-            ->once();
-
-        $this->resilientCache->flushTag('helpscout');
-    }
-
-    #[Test]
-    public function flush_tag_logs_and_continues_on_failure(): void
-    {
-        $this->mockCache->shouldReceive('tags')
-            ->with(['bad-tag'])
-            ->andThrow(new RuntimeException('Tagging not supported'));
-
-        $this->mockLogger->shouldReceive('warning')
-            ->with('cache flush failed', Mockery::on(static fn(array $ctx) => $ctx['key'] === 'bad-tag'
-                && $ctx['tag'] === 'bad-tag'))
-            ->once();
-
-        $this->resilientCache->flushTag('bad-tag');
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | rememberInt() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function remember_int_returns_cached_integer(): void
@@ -501,12 +266,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->assertSame(777, $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Data Type Handling
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @return array<string, array{0: mixed}>

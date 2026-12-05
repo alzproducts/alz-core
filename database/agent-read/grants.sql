@@ -1,10 +1,4 @@
--- Read allowlist for the Agent database login (agent_readonly): the only place its schema USAGE and column SELECT
--- grants are written. A change here follows the schema and column rules below; PR review is the check.
---
--- Idempotent: revokes every privilege the role holds, then grants the list below. RunAgentReadGrantsListener runs it
--- after every forward migrate, so a dropped and recreated view regains its grants and a hand-made grant is undone.
--- Every grant names its columns (no table-level or schema-wide SELECT), so a table or column added later stays
--- unreadable until it is listed here.
+-- Policy enforced by tests/Feature/Infrastructure/Database/AgentRead/AgentReadGrantsPolicyTest.php.
 
 DO $$
 DECLARE
@@ -38,16 +32,10 @@ BEGIN
 END
 $$;
 
--- Schemas: the nine alz-core business schemas. Every other schema holds staff, auth, framework or token tables.
-
 GRANT USAGE ON SCHEMA catalog, checkout, customer_service, linnworks, marketing, operations, quickbooks, reviews_io, shopwired TO agent_readonly;
 
--- Columns: no person's identifier (names, emails, phones, street, town, postcode, IP addresses, ad click IDs, date
--- of birth, user agent, company names on orders and customers, tracking numbers, staff identifiers), no order
--- reference or number, payment transaction ID, QuickBooks document number, call SID or support-conversation ID, no
--- UTM value beyond source, medium and campaign on call-tracking visits, no refund label, discount name or voucher,
--- no customer-written free text, no secret or token, and no json/jsonb column (those go in the Product JSON block
--- only). Row IDs, external IDs, supplier business names, consent flags and system-written error text stay readable.
+-- Columns: beyond what the policy test name-matches, no refund label, discount name or customer-written free text
+-- (reasons, property values, admin comments). Supplier business names and system-written error text stay readable.
 
 GRANT SELECT (
     id, sku, supplier_id, supplier_name, old_cost_price, new_cost_price, changed_at
@@ -403,8 +391,6 @@ GRANT SELECT (
     id, subject_id, topic, webhook_id, event_time, created_at, updated_at
 ) ON TABLE shopwired.webhook_events TO agent_readonly;
 
--- Product JSON block: the only json/jsonb columns granted. Product and catalogue JSON only, never a column of an
--- order, customer, basket, contact or call relation: their JSON holds personal data.
 GRANT SELECT (options, parent_main_category_ids) ON TABLE catalog.product_variations_view TO agent_readonly;
 GRANT SELECT (category_ids, images, custom_fields, filters, main_category_ids) ON TABLE catalog.products_view TO agent_readonly;
 GRANT SELECT (desired_filter_values) ON TABLE catalog.products_with_changed_offers_filters TO agent_readonly;

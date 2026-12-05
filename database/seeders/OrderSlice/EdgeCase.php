@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders\OrderSlice;
 
-/**
- * One order-slice edge case; every case traces to a Zap parity-table row or a sync reason code.
- */
 enum EdgeCase: string
 {
     case PaymentMethod = 'payment_method';

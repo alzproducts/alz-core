@@ -24,10 +24,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\SameValue;
 use Tests\TestCase;
 
-/**
- * The raw assembly must answer exactly what `ProductResource::collection()` over the same views and
- * paginator would, whether each product is rendered now or spliced in from a stored body.
- */
 #[CoversNothing]
 final class ProductListResponseFactoryTest extends TestCase
 {
@@ -134,7 +130,7 @@ final class ProductListResponseFactoryTest extends TestCase
             rrp: null,
             effectivePrice: 5.99,
             isOnSale: false,
-            profitMargin: 58.26,
+            profitMarginPercent: 58.26,
             availableStock: 5,
             physicalStock: 5,
             weight: null,
@@ -163,7 +159,7 @@ final class ProductListResponseFactoryTest extends TestCase
             rrp: null,
             effectivePrice: 9.99,
             isOnSale: false,
-            profitMargin: 59.96,
+            profitMarginPercent: 59.96,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
@@ -181,7 +177,7 @@ final class ProductListResponseFactoryTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: [$variation],
+            derivationVariations: [$variation],
         );
     }
 }

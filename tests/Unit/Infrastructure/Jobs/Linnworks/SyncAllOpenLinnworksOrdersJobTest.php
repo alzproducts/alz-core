@@ -18,15 +18,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * SyncAllOpenLinnworksOrdersJob Unit Tests.
- *
- * Tests:
- * - Job properties (uniqueId)
- * - Middleware configuration
- * - handle() — delegates to use case when IDs are found
- * - handle() — skips use case when no open orders exist
- */
 #[CoversClass(SyncAllOpenLinnworksOrdersJob::class)]
 final class SyncAllOpenLinnworksOrdersJobTest extends TestCase
 {
@@ -43,24 +34,12 @@ final class SyncAllOpenLinnworksOrdersJobTest extends TestCase
         $this->mockDashboardsClient = Mockery::mock(OrderDashboardsClientInterface::class);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Job Properties
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_has_fixed_unique_id(): void
     {
         $job = new SyncAllOpenLinnworksOrdersJob();
         $this->assertSame('sync-all-open-linnworks-orders', $job->uniqueId());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Middleware
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_correct_middleware(): void
@@ -73,12 +52,6 @@ final class SyncAllOpenLinnworksOrdersJobTest extends TestCase
         $this->assertInstanceOf(ServiceCircuitBreaker::class, $middleware[1]);
         $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Success Path
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_delegates_to_use_case_when_open_orders_exist(): void
@@ -113,12 +86,6 @@ final class SyncAllOpenLinnworksOrdersJobTest extends TestCase
         $job = $this->createJobMock();
         $job->handle($this->mockUseCase, $this->mockDashboardsClient);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createJobMock(): SyncAllOpenLinnworksOrdersJob&MockInterface
     {

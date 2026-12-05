@@ -22,9 +22,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
-/**
- * Request validation for GET /api/reports/product-profit.
- */
 final class ProductProfitReportRequestDTO extends Data
 {
     private const array TRUE_VALUES = ['1', 'true'];
@@ -85,7 +82,7 @@ final class ProductProfitReportRequestDTO extends Data
         }
 
         return new ProductProfitReportQueryParams(
-            placedOn: new DateRange($from, $to),
+            placedOnLondonDaysInclusive: new DateRange($from, $to),
             pagination: PageRequest::from(page: $this->page, perPage: $this->per_page),
             paymentType: ProductProfitReportPaymentType::tryFrom($this->payment_type ?? '') ?? ProductProfitReportPaymentType::All,
             includeAbsorbedDeliveryEstimate: $this->include_absorbed_delivery_estimate === null

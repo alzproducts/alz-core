@@ -8,10 +8,6 @@ use DateTimeInterface;
 use PHPUnit\Framework\Assert;
 use UnitEnum;
 
-/**
- * Strict value comparison for objects, which `assertSame()` would compare by identity: objects reduce to their class
- * and property values, and dates to their instant, then compare with `assertSame()` so scalar types still count.
- */
 final class SameValue
 {
     public static function assert(mixed $expected, mixed $actual, string $message = ''): void

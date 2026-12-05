@@ -23,10 +23,6 @@ use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 use Throwable;
 
-/**
- * Creates a chunk's documents in one batch call. A throw the call does not document, or one while reading its results,
- * means QuickBooks may hold the documents.
- */
 final readonly class OrderSyncPostingService
 {
     public function __construct(
@@ -57,14 +53,12 @@ final readonly class OrderSyncPostingService
             return \array_map(static fn(ReadyOrderDTO $order): OrderSyncOutcomeDTO => OrderSyncOutcomeDTO::released($order->order), $ready);
         } catch (ExternalServiceUnavailableException) {
             return UnsentOrderResolver::unavailableReady($ready);
-        } catch (Throwable $e) { // @ignoreException - the documents may be stored, so it becomes each order's outcome
+        } catch (Throwable $e) {
             return $this->unknown($ready, $e);
         }
     }
 
     /**
-     * A batch still rate-limited after its in-call retries was never accepted, so none of its documents exist.
-     *
      * @param list<ReadyOrderDTO>          $ready
      * @param list<BatchItemOutcomeResult> $items
      *

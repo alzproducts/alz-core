@@ -17,9 +17,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Splits a range into chunks. The row-state rules are the chunk's, so every reference in the range is dispatched.
- */
 final readonly class RunOrderRangeSyncUseCase
 {
     public function __construct(

@@ -12,12 +12,6 @@ use Google\Ads\GoogleAds\Lib\OAuth2TokenBuilder;
 use Google\Ads\GoogleAds\Lib\V25\GoogleAdsClient as SdkGoogleAdsClient;
 use Google\Ads\GoogleAds\Lib\V25\GoogleAdsClientBuilder;
 
-/**
- * Factory for creating GoogleAdsClient with all dependencies.
- *
- * Follows the template pattern: Config → SDK → Transport → Client.
- * Validates configuration at boot time (fail-fast).
- */
 final class GoogleAdsClientFactory
 {
     public static function create(TransientLogThrottle $logThrottle): GoogleAdsClientInterface
@@ -41,12 +35,6 @@ final class GoogleAdsClientFactory
         return new GoogleAdsConversionProbe(self::buildTransport($config, $logThrottle), $config);
     }
 
-    /**
-     * Create config from Laravel configuration.
-     *
-     * Validates that environment variables are set before constructing.
-     * GoogleAdsConfig handles domain validation (non-empty strings).
-     */
     private static function createConfig(): GoogleAdsConfig
     {
         $clientId = \config('google-ads.client_id');
@@ -85,9 +73,6 @@ final class GoogleAdsClientFactory
         );
     }
 
-    /**
-     * Create conversion-capable config by extending the base config with conversion action IDs.
-     */
     public static function createConversionConfig(): GoogleAdsConfig
     {
         $leadId = \config('google-ads.lead_conversion_action_id');
@@ -107,9 +92,6 @@ final class GoogleAdsClientFactory
         return new GoogleAdsTransport(self::buildSdkClient($config), $config, $logThrottle);
     }
 
-    /**
-     * Build the Google Ads SDK client with OAuth2 credentials.
-     */
     private static function buildSdkClient(GoogleAdsConfig $config): SdkGoogleAdsClient
     {
         $oauth = new OAuth2TokenBuilder()

@@ -8,12 +8,6 @@ use App\Application\Contracts\Linnworks\LinnworksSyncDispatcherInterface;
 use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * Dispatch the two full-catalogue refresh jobs (products + stock items).
- *
- * Deduplication is handled by ShouldBeUnique guards on the underlying jobs — a 202 means
- * "dispatch attempted", not "a new job is queued".
- */
 final readonly class RefreshAllProductsUseCase
 {
     public const int ESTIMATED_DURATION_SECONDS = 120;

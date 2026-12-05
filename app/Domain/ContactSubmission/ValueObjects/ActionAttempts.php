@@ -6,9 +6,6 @@ namespace App\Domain\ContactSubmission\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * A contact action's attempt count after its claim; the row's only retry budget.
- */
 final readonly class ActionAttempts
 {
     public const int LIMIT = 5;
@@ -18,9 +15,6 @@ final readonly class ActionAttempts
         Assert::positiveInteger($count, 'Action attempt count must be at least 1');
     }
 
-    /**
-     * Seconds until the next attempt: the API's Retry-After when given, else a backoff by count.
-     */
     public function retryDelay(?int $retryAfter): int
     {
         return $retryAfter ?? match ($this->count) {

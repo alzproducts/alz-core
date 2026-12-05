@@ -24,12 +24,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Tests for GenerateStockItemFromVariationService.
- *
- * Tests cross-system coordination between
- * Linnworks item creation and ShopWired SKU update, with rollback.
- */
 #[CoversClass(GenerateStockItemFromVariationService::class)]
 final class GenerateStockItemFromVariationServiceTest extends TestCase
 {
@@ -61,27 +55,19 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_item_and_updates_shopwired(): void
     {
         $params = $this->createParams();
         $variationId = 98765;
         $generatedSku = Sku::fromTrusted('GEN-12345');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440010');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440010');
 
-        // Linnworks creation succeeds
         $this->stockItemCreator->shouldReceive('create')
             ->once()
             ->with($params)
             ->andReturn([$generatedSku, $stockItemId]);
 
-        // ShopWired update succeeds
         $this->shopwiredUpdateClient->shouldReceive('update')
             ->once()
             ->withArgs(static fn($cmd) => $cmd->identifier->value === $variationId
@@ -93,27 +79,18 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         $this->assertSame('GEN-12345', $result->value);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Linnworks Failure Tests (Exception Bubbles Up)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_propagates_linnworks_creation_failure(): void
     {
         $params = $this->createParams();
         $variationId = 11111;
 
-        // Linnworks creation fails
         $this->stockItemCreator->shouldReceive('create')
             ->once()
             ->andThrow(new LockAcquisitionException('sku-generation', 30));
 
-        // ShopWired never called
         $this->shopwiredUpdateClient->shouldNotReceive('update');
 
-        // No rollback needed (nothing created)
         $this->inventoryUpdateClient->shouldNotReceive('deleteInventoryItem');
 
         $this->expectException(LockAcquisitionException::class);
@@ -121,31 +98,22 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         $this->service->generate($params, $variationId);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | ShopWired Failure Tests (Linnworks Rollback Triggered)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_rolls_back_linnworks_item_when_shopwired_fails(): void
     {
         $params = $this->createParams();
         $variationId = 22222;
         $generatedSku = Sku::fromTrusted('ORPHAN-SKU');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440011');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440011');
 
-        // Linnworks creation succeeds
         $this->stockItemCreator->shouldReceive('create')
             ->once()
             ->andReturn([$generatedSku, $stockItemId]);
 
-        // ShopWired update fails
         $this->shopwiredUpdateClient->shouldReceive('update')
             ->once()
             ->andThrow(new InvalidApiRequestException('ShopWired', 'SKU already exists'));
 
-        // Rollback triggered - delete Linnworks item
         $this->inventoryUpdateClient->shouldReceive('deleteInventoryItem')
             ->once()
             ->with(Mockery::on(static fn($id) => $id->value === '550e8400-e29b-41d4-a716-446655440011'));
@@ -162,24 +130,20 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         $params = $this->createParams();
         $variationId = 33333;
         $generatedSku = Sku::fromTrusted('RETRY-SKU');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440012');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440012');
 
-        // Linnworks succeeds
         $this->stockItemCreator->shouldReceive('create')
             ->once()
             ->andReturn([$generatedSku, $stockItemId]);
 
-        // ShopWired fails with specific exception
         $originalException = new ExternalServiceUnavailableException('ShopWired', 120);
         $this->shopwiredUpdateClient->shouldReceive('update')
             ->once()
             ->andThrow($originalException);
 
-        // Rollback succeeds
         $this->inventoryUpdateClient->shouldReceive('deleteInventoryItem')
             ->once();
 
-        // Logger records successful rollback
         $this->logger->shouldReceive('info')
             ->once()
             ->with(
@@ -192,7 +156,6 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
             $this->service->generate($params, $variationId);
             $this->fail('Expected exception was not thrown');
         } catch (ExternalServiceUnavailableException $e) {
-            // Verify it's the original exception, not a new one
             $this->assertSame($originalException, $e);
             $this->assertSame(120, $e->retryAfter);
         }
@@ -204,24 +167,20 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         $params = $this->createParams();
         $variationId = 44444;
         $generatedSku = Sku::fromTrusted('DOUBLE-FAIL');
-        $stockItemId = Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440013');
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440013');
 
-        // Linnworks succeeds
         $this->stockItemCreator->shouldReceive('create')
             ->once()
             ->andReturn([$generatedSku, $stockItemId]);
 
-        // ShopWired fails
         $this->shopwiredUpdateClient->shouldReceive('update')
             ->once()
             ->andThrow(new InvalidApiRequestException('ShopWired', 'Validation error'));
 
-        // Rollback also fails
         $this->inventoryUpdateClient->shouldReceive('deleteInventoryItem')
             ->once()
             ->andThrow(new ExternalServiceUnavailableException('Linnworks'));
 
-        // Critical log for orphaned item
         $this->logger->shouldReceive('critical')
             ->once()
             ->with(
@@ -230,27 +189,20 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
                         && $ctx['variation_id'] === 44444),
             );
 
-        // Original ShopWired exception still thrown (not rollback exception)
         $this->expectException(InvalidApiRequestException::class);
         $this->expectExceptionMessage('API request validation failed');
 
         $this->service->generate($params, $variationId);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Fixtures & Helpers
-    |--------------------------------------------------------------------------
-    */
-
     private function createParams(): CreateStockItemParams
     {
         return new CreateStockItemParams(
-            categoryId: Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440001'),
+            categoryId: new Guid('550e8400-e29b-41d4-a716-446655440001'),
             title: 'Test Variation - Red Large',
             retailPrice: Money::inclusive(49.99),
             taxRate: TaxRate::standard(),
-            supplierId: Guid::fromTrusted('550e8400-e29b-41d4-a716-446655440002'),
+            supplierId: new Guid('550e8400-e29b-41d4-a716-446655440002'),
             purchasePrice: Money::exclusive(25.00),
             barcode: null,
             mpn: null,

@@ -15,11 +15,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * WebhookClient Feature Tests.
- *
- * Tests the WebhookClient's ability to parse API responses.
- */
 #[CoversClass(WebhookClient::class)]
 final class WebhookClientTest extends TestCase
 {

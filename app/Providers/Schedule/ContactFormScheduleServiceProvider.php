@@ -9,11 +9,6 @@ use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
-/**
- * Contact Form Integration Schedule Definitions.
- *
- * Schedules maintenance jobs for contact form submission processing.
- */
 final class ContactFormScheduleServiceProvider extends ServiceProvider
 {
     /**
@@ -21,11 +16,10 @@ final class ContactFormScheduleServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Releases expired leases and re-dispatches overdue pending actions
         Schedule::job(new CleanupStaleContactActionsJob())
             ->name('cleanup-stale-contact-actions')
             ->everyFiveMinutes()
             ->onOneServer()
-            ->withoutOverlapping(5); // 5 min lock - job timeout is 2 min
+            ->withoutOverlapping(5);
     }
 }

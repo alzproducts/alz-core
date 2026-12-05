@@ -21,17 +21,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * MixpanelHttpTransport Feature Tests.
- *
- * Tests the HTTP transport layer for the Mixpanel API, covering:
- * - Successful request execution for various HTTP methods (GET, POST, PUT)
- * - Correct application of Basic Auth and Content-Type headers
- * - Exception translation for 4xx/5xx HTTP errors (including rate limits)
- *   and connection failures
- * - Logging behavior for different error types
- * - Retry logic configuration and its conditional application
- */
 #[CoversClass(MixpanelHttpTransport::class)]
 final class MixpanelHttpTransportTest extends TestCase
 {
@@ -61,21 +50,15 @@ final class MixpanelHttpTransportTest extends TestCase
             serviceAccountUsername: self::TEST_USERNAME,
             serviceAccountPassword: self::TEST_PASSWORD,
             projectId: self::TEST_PROJECT_ID,
-            analyticsSalt: self::TEST_ANALYTICS_SALT,
+            frontendOrderHashSalt: self::TEST_ANALYTICS_SALT,
             lookupTableIds: self::TEST_LOOKUP_TABLE_IDS,
-            timeout: self::TEST_TIMEOUT_SECONDS,
+            timeoutSeconds: self::TEST_TIMEOUT_SECONDS,
             retryTimes: self::TEST_RETRY_TIMES,
-            retryDelay: self::TEST_RETRY_DELAY_MS,
+            retryDelayMs: self::TEST_RETRY_DELAY_MS,
         );
 
         $this->transport = new MixpanelHttpTransport($this->config, \app(TransientLogThrottle::class));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Success Path Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_sends_get_request_successfully(): void
@@ -125,12 +108,6 @@ final class MixpanelHttpTransportTest extends TestCase
         $this->assertTrue($response->successful());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Header Verification Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_sends_basic_auth_header(): void
     {
@@ -161,12 +138,6 @@ final class MixpanelHttpTransportTest extends TestCase
             return true;
         });
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Rate Limit (429) Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_exception_on_rate_limit_with_retry_after(): void
@@ -243,15 +214,8 @@ final class MixpanelHttpTransportTest extends TestCase
         try {
             $this->transport->request('POST', $url, '{}', 'application/json');
         } catch (ExternalServiceUnavailableException) {
-            // Expected
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | HTTP Error Translation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_exception_on_400_bad_request(): void
@@ -314,7 +278,6 @@ final class MixpanelHttpTransportTest extends TestCase
         try {
             $this->transport->request('GET', self::TEST_DATA_API_BASE_URL . '/lookup_tables/missing-table');
         } catch (InvalidApiRequestException) {
-            // Expected
         }
     }
 
@@ -341,12 +304,6 @@ final class MixpanelHttpTransportTest extends TestCase
             $this->assertInstanceOf(RequestException::class, $e->getPrevious());
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Connection Exception Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_exception_on_connection_failure(): void
@@ -376,12 +333,6 @@ final class MixpanelHttpTransportTest extends TestCase
         }
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Retry Behavior Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_does_not_retry_when_retry_is_false(): void
     {
@@ -399,7 +350,6 @@ final class MixpanelHttpTransportTest extends TestCase
             $this->transport->request('GET', self::TEST_DATA_API_BASE_URL . '/api/app/me', retry: false);
             $this->fail('Expected ExternalServiceUnavailableException');
         } catch (ExternalServiceUnavailableException) {
-            // Expected - should fail on first attempt without retry
             $this->assertSame(1, $requestCount);
         }
     }
@@ -412,10 +362,7 @@ final class MixpanelHttpTransportTest extends TestCase
         $url = self::TEST_DATA_API_BASE_URL . '/api/app/me';
         $this->transport->request('GET', $url, body: null, contentType: null);
 
-        Http::assertSent(static function (Request $request): bool {
-            // When body is null, the request body should be empty
-            return $request->body() === '';
-        });
+        Http::assertSent(static fn(Request $request): bool => $request->body() === '');
     }
 
     #[Test]
@@ -425,20 +372,10 @@ final class MixpanelHttpTransportTest extends TestCase
 
         $url = self::TEST_DATA_API_BASE_URL . '/events';
 
-        // When only body is provided but not contentType, body should not be set
         $this->transport->request('POST', $url, body: 'some-content', contentType: null);
 
-        Http::assertSent(static function (Request $request): bool {
-            // Body should be empty because contentType was null
-            return $request->body() === '';
-        });
+        Http::assertSent(static fn(Request $request): bool => $request->body() === '');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Unexpected Exception Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_handles_unexpected_exceptions_from_http_internals(): void

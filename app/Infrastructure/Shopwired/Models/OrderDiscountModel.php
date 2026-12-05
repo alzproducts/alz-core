@@ -14,19 +14,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for shopwired.order_discounts table.
- *
- * Stores discounts applied to orders, synced from ShopWired API.
- *
- * @property string $id Internal UUID
- * @property string $order_id Parent order UUID
- * @property int $order_external_id Parent order's ShopWired ID
- * @property string $name Discount name/description
- * @property float $value Discount amount
- * @property string|null $type Discount type
- * @property string|null $code Promo/voucher code used
- * @property int|null $voucher_id ShopWired voucher ID (for tracking)
- * @property int|null $offer_id ShopWired offer ID (for tracking)
+ * @property string $id
+ * @property string $order_id
+ * @property int $order_external_id
+ * @property string $name
+ * @property float $value
+ * @property string|null $type
+ * @property string|null $code
+ * @property int|null $voucher_id
+ * @property int|null $offer_id
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  *
@@ -52,21 +48,13 @@ final class OrderDiscountModel extends Model implements EloquentDomainMappableIn
     protected function casts(): array
     {
         return [
-            // Money field
             'value' => 'float',
-            // Timestamps
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Relationships
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Get the parent order.
-     *
      * @return BelongsTo<OrderModel, $this>
      */
     public function order(): BelongsTo
@@ -74,12 +62,20 @@ final class OrderDiscountModel extends Model implements EloquentDomainMappableIn
         return $this->belongsTo(OrderModel::class, 'order_id', 'id');
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Domain Mapping
-    // ─────────────────────────────────────────────────────────────────────────
-
     protected function domainClass(): string
     {
         return OrderDiscount::class;
+    }
+
+    public function toDomain(): OrderDiscount
+    {
+        return new OrderDiscount(
+            name: $this->name,
+            value: $this->value,
+            type: $this->type,
+            code: $this->code,
+            voucherId: $this->voucher_id,
+            offerId: $this->offer_id,
+        );
     }
 }

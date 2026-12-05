@@ -16,20 +16,6 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Manages Bing Ads session lifecycle: OAuth token refresh, caching, and atomic locking.
- *
- * Key responsibilities:
- * - Cache lookup and storage via LockableCache (graceful degradation)
- * - Atomic locks for concurrent authentication prevention (thundering herd)
- * - Microsoft OAuth2 token refresh calls
- * - TTL management with configurable buffer
- *
- * Unlike Google Ads SDK which handles token refresh internally, the Bing Ads PHP SDK
- * requires manual OAuth token management.
- *
- * @template-pattern Session Manager
- */
 final class BingAdsSessionManager
 {
     private const string SERVICE_NAME = 'Bing Ads';
@@ -44,16 +30,9 @@ final class BingAdsSessionManager
     ) {}
 
     /**
-     * Get a valid session (cache-first, refreshes token if needed).
-     *
-     * Uses LockableCache for:
-     * - Thundering herd prevention (atomic locks)
-     * - Graceful degradation on cache failures
-     * - Double-check pattern after lock acquisition
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When OAuth endpoint unavailable
-     * @throws InvalidApiResponseException When OAuth response missing required fields
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getSession(): BingAdsSession
     {
@@ -66,20 +45,15 @@ final class BingAdsSessionManager
         );
     }
 
-    /**
-     * Invalidate the cached session (called by transport on auth failure).
-     */
     public function invalidate(): void
     {
         $this->cache->forget(self::CACHE_KEY);
     }
 
     /**
-     * Call Microsoft OAuth2 token endpoint.
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When OAuth endpoint unavailable
-     * @throws InvalidApiResponseException When OAuth response missing required fields
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function refreshToken(): BingAdsSession
     {
@@ -109,7 +83,6 @@ final class BingAdsSessionManager
 
             throw new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
         } catch (Exception $e) {
-            // Catch-all for unexpected exceptions (SSL errors, Guzzle internals, etc.)
             Log::error(self::SERVICE_NAME . ' OAuth unexpected error', [
                 'exception' => $e::class,
                 'error' => $e->getMessage(),
@@ -120,15 +93,10 @@ final class BingAdsSessionManager
     }
 
     /**
-     * Parse OAuth response and create session with TTL buffer.
+     * @param array<string, mixed> $response
      *
-     * OAuth response parsing and TTL policy belong here (at the boundary),
-     * not in the BingAdsSession value object which stays pure.
-     *
-     * @param array<string, mixed> $response OAuth token response
-     *
-     * @throws InvalidApiResponseException When response missing required fields
-     * @throws DateMalformedStringException When date string parsing fails (should never happen with relative format)
+     * @throws InvalidApiResponseException
+     * @throws DateMalformedStringException
      */
     private static function createSessionFromOAuth(array $response): BingAdsSession
     {
@@ -156,10 +124,8 @@ final class BingAdsSessionManager
     }
 
     /**
-     * Handle OAuth token request failures.
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid (400/401/403)
-     * @throws ExternalServiceUnavailableException When OAuth endpoint unavailable (other errors)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function handleOAuthRequestException(RequestException $e): never
     {

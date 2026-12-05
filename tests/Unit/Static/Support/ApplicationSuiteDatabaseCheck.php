@@ -11,17 +11,11 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PhpToken;
 
-/**
- * No test in the phpunit `Application` testsuite needs a database: `make mutate-app` runs that suite in CI with no
- * Postgres (#1089). Flags a Laravel database testing trait referenced in the file (`use` in a class, Pest `uses()`,
- * an import), one a declared class inherits from a parent or trait, and the Laravel database assertions.
- */
 final class ApplicationSuiteDatabaseCheck
 {
     /** @var list<string> mirrors the `Application` testsuite in phpunit.xml */
     public const array DIRECTORIES = ['tests/Unit/Application', 'tests/Feature/Application'];
 
-    /** Well below the tracked Application test file count, so a broken file listing cannot pass as "no DB tests". */
     public const int MIN_FILES = 100;
 
     public const string KNOWN_FILE = 'tests/Feature/Application/Auth/TestUserPersonaResolverTest.php';
@@ -146,11 +140,7 @@ final class ApplicationSuiteDatabaseCheck
         return $next?->is([\T_STRING, \T_NAME_QUALIFIED]) === true ? $next->text : null;
     }
 
-    /**
-     * `Foo::class` and anonymous `new class` are not declarations of a named class.
-     *
-     * @param list<PhpToken> $tokens
-     */
+    /** @param list<PhpToken> $tokens */
     private static function isClassConstant(array $tokens, int $index): bool
     {
         for ($i = $index - 1; $i >= 0; $i--) {

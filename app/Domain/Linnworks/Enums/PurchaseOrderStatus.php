@@ -4,14 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Linnworks\Enums;
 
-/**
- * Linnworks purchase order lifecycle status.
- *
- * Encapsulates the allowed state transitions as a business rule:
- * PENDING → OPEN → PARTIAL → DELIVERED (forward-only, no skipping PARTIAL from PENDING).
- *
- * @template-pattern Domain Enum
- */
 enum PurchaseOrderStatus: string
 {
     case Pending = 'PENDING';
@@ -20,8 +12,6 @@ enum PurchaseOrderStatus: string
     case Delivered = 'DELIVERED';
 
     /**
-     * Get the statuses this status can transition to.
-     *
      * @return list<self>
      */
     public function allowedTransitions(): array
@@ -34,9 +24,6 @@ enum PurchaseOrderStatus: string
         };
     }
 
-    /**
-     * Check whether transitioning to the target status is allowed.
-     */
     public function canTransitionTo(self $target): bool
     {
         return match ($this) {

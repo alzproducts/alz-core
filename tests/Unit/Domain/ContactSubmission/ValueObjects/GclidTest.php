@@ -74,7 +74,6 @@ final class GclidTest extends TestCase
     {
         $this->expectException(InvalidFormatException::class);
 
-        // `.` is the fbclid separator — must not pass as a gclid.
         Gclid::from('IwAR0abcdef.ghijklmnop');
     }
 

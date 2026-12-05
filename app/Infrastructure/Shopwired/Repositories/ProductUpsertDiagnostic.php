@@ -8,22 +8,25 @@ use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Infrastructure\Catalog\Product\Models\ProductModel;
 use Illuminate\Support\Facades\Log;
+use LogicException;
 
 /**
  * intentional: temporary stale-price diagnostic for product upserts, delete once the stale-price investigation records its findings.
  */
 final readonly class ProductUpsertDiagnostic
 {
-    /** Microseconds, so the log shows whether ShopWired's updatedAt is finer than whole seconds. */
     private const string TIME_FORMAT = 'Y-m-d\TH:i:s.uP';
 
-    /**
-     * Must run inside the upsert's transaction, before the upsert.
-     */
     public static function lockStored(int $externalId): ?ProductModel
     {
+        $query = ProductModel::query();
+
+        if ($query->getConnection()->transactionLevel() === 0) {
+            throw new LogicException('lockStored must run inside the upsert transaction.');
+        }
+
         // intentional: row lock so a concurrent writer cannot commit between this read and the upsert
-        return ProductModel::query()
+        return $query
             ->where('external_id', $externalId)
             ->lockForUpdate()
             ->first(['price', 'sale_price', 'shopwired_updated_at']);
@@ -60,7 +63,7 @@ final readonly class ProductUpsertDiagnostic
         return \array_map(static fn(ProductVariation $v): array => [
             'id' => $v->id,
             'sku' => $v->sku,
-            'price' => $v->price,
+            'price' => $v->priceOverride,
             'sale_price' => $v->salePrice,
         ], $product->variations ?? []);
     }

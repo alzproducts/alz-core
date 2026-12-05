@@ -8,12 +8,6 @@ use App\Domain\CustomerService\ValueObjects\ConversationCustomer;
 use App\Infrastructure\Contracts\DomainConvertibleInterface;
 use Spatie\LaravelData\Data;
 
-/**
- * Primary customer information from a HelpScout conversation.
- *
- * Note: HelpScout uses 'first' and 'last' instead of 'firstName' and 'lastName'
- * in the primaryCustomer object (unlike other user objects).
- */
 final class CustomerResponse extends Data implements DomainConvertibleInterface
 {
     public function __construct(
@@ -24,9 +18,6 @@ final class CustomerResponse extends Data implements DomainConvertibleInterface
         public readonly ?string $email,
     ) {}
 
-    /**
-     * Transform to Domain value object.
-     */
     public function toDomain(): ConversationCustomer
     {
         return new ConversationCustomer(

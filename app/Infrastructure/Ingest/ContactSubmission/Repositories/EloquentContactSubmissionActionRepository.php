@@ -8,6 +8,7 @@ use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
 use App\Application\ContactSubmission\DTOs\RecoverableActionDTO;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Conversion\Enums\AdPlatform;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionStatus;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -121,7 +122,7 @@ final readonly class EloquentContactSubmissionActionRepository implements Contac
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function completeClaim(string $actionId, string $claimToken, string $externalId): bool
+    public function completeClaim(string $actionId, string $claimToken, ?string $externalId): ClaimedWrite
     {
         return $this->updateClaimed($actionId, $claimToken, [
             'status' => ActionStatus::Completed,
@@ -135,7 +136,7 @@ final readonly class EloquentContactSubmissionActionRepository implements Contac
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function failClaim(string $actionId, string $claimToken, string $errorMessage): bool
+    public function failClaim(string $actionId, string $claimToken, string $errorMessage): ClaimedWrite
     {
         return $this->updateClaimed($actionId, $claimToken, [
             'status' => ActionStatus::Failed,
@@ -148,7 +149,7 @@ final readonly class EloquentContactSubmissionActionRepository implements Contac
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function returnToPending(string $actionId, string $claimToken, int $delaySeconds): bool
+    public function returnToPending(string $actionId, string $claimToken, int $delaySeconds): ClaimedWrite
     {
         return $this->updateClaimed($actionId, $claimToken, [
             'status' => ActionStatus::Pending,
@@ -302,22 +303,13 @@ final readonly class EloquentContactSubmissionActionRepository implements Contac
     {
         return $this->gateway->query(
             static function () use ($submissionId, $actionType): ?ActionStatus {
-                /** @var ContactSubmissionActionModel|null $model */
-                $model = ContactSubmissionActionModel::query()
+                $statuses = ContactSubmissionActionModel::query()
                     ->where('contact_submission_id', $submissionId)
                     ->where('action_type', $actionType)
-                    // Priority per the interface. `ELSE 5` keeps any future ActionStatus case
-                    // deterministically last instead of relying on NULL-ordering.
-                    ->orderByRaw("CASE status
-                        WHEN 'completed' THEN 1
-                        WHEN 'failed' THEN 2
-                        WHEN 'processing' THEN 3
-                        WHEN 'pending' THEN 4
-                        ELSE 5
-                    END")
-                    ->first(['status']);
+                    ->get(['status'])
+                    ->map(static fn(ContactSubmissionActionModel $model): ActionStatus => $model->status);
 
-                return $model?->status;
+                return $statuses->sortBy(static fn(ActionStatus $status): int => $status->summaryPrecedence())->first();
             },
         );
     }
@@ -353,13 +345,13 @@ final readonly class EloquentContactSubmissionActionRepository implements Contac
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function updateClaimed(string $actionId, string $claimToken, array $data): bool
+    private function updateClaimed(string $actionId, string $claimToken, array $data): ClaimedWrite
     {
-        return $this->gateway->updateWhereAll(
+        return ClaimedWrite::fromRowWritten($this->gateway->updateWhereAll(
             ContactSubmissionActionModel::class,
             ['id' => $actionId, 'status' => ActionStatus::Processing->value, 'claim_token' => $claimToken],
             [...$data, 'claim_token' => null],
-        ) > 0;
+        ) > 0);
     }
 
     /**

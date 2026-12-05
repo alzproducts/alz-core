@@ -16,11 +16,6 @@ use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
 
-/**
- * Inventory-related bindings.
- *
- * Deferred — event wiring lives in EventServiceProvider.
- */
 final class InventoryServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]

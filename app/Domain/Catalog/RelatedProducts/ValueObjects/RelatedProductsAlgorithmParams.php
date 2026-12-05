@@ -6,12 +6,6 @@ namespace App\Domain\Catalog\RelatedProducts\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * Algorithm parameters for the related products computation.
- *
- * Hydrated from the versioned `catalog.related_products_algorithm_params` table.
- * Immutable — all properties are read-only.
- */
 final readonly class RelatedProductsAlgorithmParams
 {
     public function __construct(

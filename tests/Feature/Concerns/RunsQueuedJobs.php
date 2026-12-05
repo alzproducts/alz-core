@@ -16,11 +16,7 @@ use ReflectionMethod;
 use RuntimeException;
 use Throwable;
 
-/**
- * Runs a job's payload through the framework's worker, under a supervisor that would try it three times.
- *
- * @property Application $app
- */
+/** @property Application $app */
 trait RunsQueuedJobs
 {
     /**
@@ -41,9 +37,6 @@ trait RunsQueuedJobs
         return $queued;
     }
 
-    /**
-     * Runs the worker's own timeout steps, without the signal and the kill around them.
-     */
     private function timeOut(ShouldQueue $job): SyncJob
     {
         $queued = $this->queued($job, 1);

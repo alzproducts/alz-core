@@ -6,32 +6,21 @@ namespace App\Application\QuickBooks\OrderSync\Resolvers;
 
 use App\Application\QuickBooks\OrderSync\DTOs\OrderContactDTO;
 
-/**
- * Text for the document's QBO fields: the field limits and the Zap's text transforms, replicated exactly, quirks included (Zap parity).
- */
 final class DocumentFieldTextResolver
 {
     private const int SHIP_VIA_MAX_LENGTH = 31;
 
-    /**
-     * The reference both document types post: the invoice's DocNumber and the sales receipt's DocNumber and PaymentRefNum.
-     */
     public static function referenceNumber(string $orderReference): string
     {
         return 'A' . $orderReference;
     }
 
-    /**
-     * Removes only the first `:` and the first `;`, as the Zap's single string replace does.
-     */
-    public static function removeInvalidChars(string $value): string
+    public static function removeFirstColonAndFirstSemicolon(string $value): string
     {
+        // intentional: Zap parity; the Zap's single string replace drops only the first of each.
         return self::removeFirst(self::removeFirst($value, ':'), ';');
     }
 
-    /**
-     * The upper-cased text between the first `REFERENCE` and the next (or the end), with only its first space removed.
-     */
     public static function poNumber(string $comments): string
     {
         $upper = \mb_strtoupper($comments);
@@ -45,7 +34,7 @@ final class DocumentFieldTextResolver
 
     public static function shipVia(string $shippingMethod): string
     {
-        $cleaned = self::removeInvalidChars($shippingMethod);
+        $cleaned = self::removeFirstColonAndFirstSemicolon($shippingMethod);
         $parenthesis = \mb_strpos($cleaned, '(');
         $method = $parenthesis === false ? $cleaned : \mb_substr($cleaned, 0, $parenthesis);
 
@@ -58,8 +47,6 @@ final class DocumentFieldTextResolver
     }
 
     /**
-     * A free-form address, one line per field, keeping an empty line for each empty field.
-     *
      * @param array{string, string} $heading
      */
     public static function addressText(array $heading, OrderContactDTO $contact): string

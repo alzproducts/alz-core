@@ -11,20 +11,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Weight Value Object Unit Tests.
- *
- * Tests weight conversions, validation, and factory methods.
- */
 #[CoversClass(Weight::class)]
 final class WeightTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_weight_with_value_and_unit(): void
     {
@@ -42,12 +31,6 @@ final class WeightTest extends TestCase
 
         new Weight(-1.0, WeightUnit::Kilogram);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Factory Method Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function zero_creates_zero_weight_with_default_unit(): void
@@ -85,12 +68,6 @@ final class WeightTest extends TestCase
         $this->assertSame(WeightUnit::Gram, $weight->unit);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | isEmpty Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function isEmpty_returns_true_for_zero_weight(): void
     {
@@ -105,12 +82,6 @@ final class WeightTest extends TestCase
         $this->assertFalse(Weight::kilogram(0.001)->isEmpty());
         $this->assertFalse(Weight::gram(1.0)->isEmpty());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Conversion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function inGrams_converts_kg_to_grams(): void
@@ -143,12 +114,6 @@ final class WeightTest extends TestCase
 
         $this->assertSame(2.5, $weight->inKilograms());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | convertTo Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function convertTo_returns_same_instance_for_same_unit(): void

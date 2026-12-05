@@ -10,16 +10,10 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Scheduled safety net: scans all products for sale state drift.
- *
- * Runs on a schedule (e.g., hourly) to catch drift not handled by
- * the per-update reconciler. ShouldBeUnique prevents overlapping runs.
- */
 final class ReconcileBulkSaleStateJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 2;
@@ -46,7 +40,7 @@ final class ReconcileBulkSaleStateJob extends AbstractJob implements ShouldBeUni
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
         ];
     }
 
@@ -56,9 +50,9 @@ final class ReconcileBulkSaleStateJob extends AbstractJob implements ShouldBeUni
     }
 
     /**
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function handle(ReconcileBulkSaleStateUseCase $useCase): void
     {

@@ -17,15 +17,6 @@ use App\Infrastructure\Shopwired\ShopwiredPaginator;
 use App\Infrastructure\Shopwired\ShopwiredQueryParams;
 use App\Infrastructure\Shopwired\ShopwiredResponseParserTrait;
 
-/**
- * ShopWired Filter Groups API Client.
- *
- * Fetches filter group definitions from the ShopWired API.
- * HTTP concerns (auth, retry, timeout) are delegated to ShopwiredHttpTransport.
- *
- * Note: This endpoint is undocumented in official ShopWired API docs
- * but is fully functional. Filter groups are a small dataset (~10-20 groups).
- */
 final readonly class FilterGroupClient implements FilterGroupClientInterface
 {
     use ShopwiredResponseParserTrait;
@@ -37,15 +28,13 @@ final readonly class FilterGroupClient implements FilterGroupClientInterface
     ) {}
 
     /**
-     * List all filter group definitions.
-     *
      * @return list<FilterGroupDefinition>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function listAll(): array
     {
@@ -59,15 +48,13 @@ final readonly class FilterGroupClient implements FilterGroupClientInterface
     }
 
     /**
-     * Fetch a single page of filter group definitions.
-     *
      * @return list<FilterGroupDefinition>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function fetchPage(ShopwiredQueryParams $params): array
     {

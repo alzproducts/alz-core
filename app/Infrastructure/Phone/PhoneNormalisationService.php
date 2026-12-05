@@ -8,12 +8,6 @@ use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 
-/**
- * Normalises phone numbers to E.164 format for hashing in conversion uploads.
- *
- * Returns null on parse failure or invalid number — callers skip silently.
- * Default region GB: numbers without country code assumed to be UK.
- */
 final readonly class PhoneNormalisationService
 {
     private PhoneNumberUtil $phoneUtil;
@@ -29,18 +23,14 @@ final readonly class PhoneNormalisationService
             return null;
         }
 
-        $e164 = null;
-
         try {
             $parsed = $this->phoneUtil->parse(\mb_trim($phone), $defaultRegion);
-
-            if ($this->phoneUtil->isValidNumber($parsed)) {
-                $e164 = $this->phoneUtil->format($parsed, PhoneNumberFormat::E164);
-            }
         } catch (NumberParseException) {
-            // @ignoreException — unparseable numbers are silently skipped; callers treat null as "no phone"
+            return null;
         }
 
-        return $e164;
+        return $this->phoneUtil->isValidNumber($parsed)
+            ? $this->phoneUtil->format($parsed, PhoneNumberFormat::E164)
+            : null;
     }
 }

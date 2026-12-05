@@ -19,21 +19,6 @@ use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 
-/**
- * ShopWired basic product attribute updates.
- *
- * Handles updates to products and variations by resolving identifier to determine
- * the correct endpoint. Uses partial PUT semantics (missing fields unchanged).
- *
- * When `ProductType` is provided in command, uses targeted single-table lookup.
- * Otherwise falls back to searching both tables via `getBasicProduct()`.
- *
- * Endpoint routing:
- * - Product: PUT products/{id}
- * - Variation: PUT products/{productId}/variations/{variationId}
- *
- * @template-pattern Infrastructure API Client
- */
 final readonly class BasicProductUpdateClient implements BasicProductUpdateClientInterface
 {
     private const string ENDPOINT_PRODUCTS = 'products';
@@ -46,13 +31,13 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
     /**
      * {@inheritDoc}
      *
-     * @throws RecordNotFoundException When product/variation not found locally
-     * @throws ResourceNotAvailableException When product/variation not found in ShopWired
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws InvalidApiRequestException When update parameters invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws DatabaseOperationFailedException When local lookup fails
+     * @throws RecordNotFoundException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
      */
     public function update(UpdateBasicProductCommand $command): void
     {
@@ -71,15 +56,10 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
     }
 
     /**
-     * Resolve the target entity using targeted or fallback lookup.
-     *
-     * When ProductType is specified, uses single-table lookup for efficiency.
-     * Otherwise searches both products and variations tables.
-     *
-     * @throws RecordNotFoundException When entity not found
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws DatabaseOperationFailedException When local lookup fails
-     * @throws ExternalServiceUnavailableException When database unavailable
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
      */
     private function resolveEntity(UpdateBasicProductCommand $command): Product|ProductVariation
     {
@@ -91,10 +71,6 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
     }
 
     /**
-     * Build update payload from command.
-     *
-     * Only includes non-null fields for partial update semantics.
-     *
      * @return array<string, mixed>
      */
     private function buildPayload(UpdateBasicProductCommand $command): array
@@ -105,13 +81,10 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
             $payload['sku'] = $command->newSku->value;
         }
 
-        // ShopWired expects costPrice as gross (tax-inclusive)
-        // price/salePrice use the dedicated POST products/prices endpoint
         if ($command->costPrice !== null) {
             $payload['costPrice'] = $command->costPrice->toGross();
         }
 
-        // ShopWired expects weight in kilograms
         if ($command->weight !== null) {
             $payload['weight'] = $command->weight->inKilograms();
         }
@@ -124,14 +97,12 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
     }
 
     /**
-     * Update a product.
-     *
      * @param array<string, mixed> $payload
      *
-     * @throws InvalidApiRequestException When update parameters invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotAvailableException When product not found in ShopWired
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
      */
     private function updateProduct(int $productId, array $payload): void
     {
@@ -142,14 +113,12 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
     }
 
     /**
-     * Update a variation.
-     *
      * @param array<string, mixed> $payload
      *
-     * @throws InvalidApiRequestException When update parameters invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotAvailableException When variation not found in ShopWired
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
      */
     private function updateVariation(ProductVariation $variation, array $payload): void
     {

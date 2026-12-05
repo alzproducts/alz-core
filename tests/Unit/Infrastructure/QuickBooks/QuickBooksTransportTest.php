@@ -619,9 +619,6 @@ final class QuickBooksTransportTest extends TestCase
         );
     }
 
-    /**
-     * intentional: either error is accepted. libxml 2.13 warns on an empty string and 2.9 does not, so the class depends on the version.
-     */
     #[Test]
     public function an_empty_html_2xx_query_body_fails_and_is_logged_once(): void
     {
@@ -902,9 +899,6 @@ final class QuickBooksTransportTest extends TestCase
         return new QuickBooksCallSpec($call, Deadline::after(CarbonImmutable::now(), $seconds));
     }
 
-    /**
-     * Built the way the curl client builds it, so the SDK's own content-type parsing runs.
-     */
     private static function fault(int $status, string $body): FaultHandler
     {
         $fault = QuickBooksXmlParsing::quietly(
@@ -933,8 +927,6 @@ final class QuickBooksTransportTest extends TestCase
     }
 
     /**
-     * Converts PHP warnings to exceptions, as Laravel does.
-     *
      * @param callable(): void $run
      */
     private static function withWarningsAsExceptions(callable $run): void
@@ -980,9 +972,6 @@ final class QuickBooksTransportTest extends TestCase
         return new QuickBooksDataServiceSession($dataService, $httpClient ?? new QuickBooksCurlHttpClient(15));
     }
 
-    /**
-     * An IdsException result is thrown, as the SDK throws it for a local refusal; `throws` throws any other exception.
-     */
     private function addSession(mixed $result, FaultHandler|false $lastError, bool $throws = false, ?QuickBooksCurlHttpClient $httpClient = null): QuickBooksDataServiceSession
     {
         $dataService = Mockery::mock(DataService::class);
@@ -1023,7 +1012,7 @@ final class QuickBooksTransportTest extends TestCase
     }
 
     /**
-     * @param list<QuickBooksDataServiceSession> $sessions one per expected attempt, in order
+     * @param list<QuickBooksDataServiceSession> $sessions
      */
     private function transport(
         array $sessions,

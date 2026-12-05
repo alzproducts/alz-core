@@ -12,18 +12,13 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for shopwired.product_sale_settings table.
- *
- * Stores sale metadata for products currently in a sale.
- * One row per product — upserted on add-to-sale, deleted on removal.
- *
- * @property string $id Internal UUID
- * @property int $product_external_id ShopWired product external ID
- * @property string $sale_reason Why the product is on sale
- * @property string|null $sale_comments Additional sale comments
- * @property CarbonImmutable|null $sale_start_date When the sale started
- * @property CarbonImmutable|null $sale_end_date When the sale ends
- * @property int|null $sale_ends_stock Units-sold threshold that ends the sale
+ * @property string $id
+ * @property int $product_external_id
+ * @property string $sale_reason
+ * @property string|null $sale_comments
+ * @property CarbonImmutable|null $sale_start_date
+ * @property CarbonImmutable|null $sale_end_date
+ * @property int|null $sale_ends_stock
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  *
@@ -35,7 +30,6 @@ final class ProductSaleSettingsModel extends Model implements EloquentDomainMapp
 
     protected $table = 'shopwired.product_sale_settings';
 
-    /** Disable mass assignment protection (internal orchestration model, no user input). */
     protected $guarded = [];
 
     /**
