@@ -19,7 +19,7 @@ final class OrderExtendedPropertyResponse extends Data implements DomainConverti
     public function __construct(
         public readonly string $rowId,
         #[MapInputName('Name')]
-        public readonly string $properyName,
+        public readonly string $propertyName,
         #[MapInputName('Value')]
         public readonly string $propertyValue,
         #[MapInputName('Type')]
@@ -36,7 +36,7 @@ final class OrderExtendedPropertyResponse extends Data implements DomainConverti
     {
         return new LinnworksOrderExtendedProperty(
             rowId: new Guid($this->rowId),
-            name: $this->properyName,
+            name: $this->propertyName,
             value: $this->propertyValue,
             type: $this->propertyType,
             createDate: LinnworksDateParser::parse($this->createDate),
