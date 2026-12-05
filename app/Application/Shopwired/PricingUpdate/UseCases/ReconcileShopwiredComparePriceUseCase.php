@@ -50,6 +50,7 @@ final readonly class ReconcileShopwiredComparePriceUseCase
 
         $target = $productView->uniformRrp()?->toGross();
 
+        // intentional: always pushes; the local compare_price changes only on product sync, not after our own PUT.
         $this->productUpdateClient->updateComparePrice($productView->id->value, $target);
         $this->logger->info('Reconciled ShopWired comparePrice', [
             'product_id' => $productView->id->value, 'new' => $target,
