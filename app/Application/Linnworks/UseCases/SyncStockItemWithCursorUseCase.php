@@ -8,7 +8,7 @@ use App\Application\Contracts\Inventory\SyncCursorRepositoryInterface;
 use App\Application\Contracts\Linnworks\LinnworksSyncDispatcherInterface;
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Enums\SyncCursorType;
-use App\Application\Linnworks\DTOs\ModifiedStockItemDTO;
+use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -24,8 +24,6 @@ final readonly class SyncStockItemWithCursorUseCase
     private const int DEFAULT_LOOKBACK_HOURS = 24;
 
     private const int MAX_LOOKBACK_HOURS = 48;
-
-    private const int OVERFLOW_THRESHOLD = 500;
 
     public function __construct(
         private StockDashboardsClientInterface $dashboardsClient,
@@ -49,8 +47,8 @@ final readonly class SyncStockItemWithCursorUseCase
         $since = $this->resolveSince($storedCursor);
         $this->logStart($storedCursor, $since);
 
-        $modifiedItems = $this->dashboardsClient->getModifiedStockItemIdsSince($since);
-        $this->processModifiedItems($modifiedItems, $since);
+        $page = $this->dashboardsClient->getModifiedStockItemIdsSince($since);
+        $this->processModifiedItems($page, $since);
     }
 
     private function logStart(?DateTimeImmutable $storedCursor, DateTimeImmutable $since): void
@@ -62,8 +60,6 @@ final readonly class SyncStockItemWithCursorUseCase
     }
 
     /**
-     * @param list<ModifiedStockItemDTO> $modifiedItems
-     *
      * @throws AuthenticationExpiredException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -72,35 +68,33 @@ final readonly class SyncStockItemWithCursorUseCase
      * @throws InvalidApiResponseException
      * @throws ResourceNotFoundException
      */
-    private function processModifiedItems(array $modifiedItems, DateTimeImmutable $since): void
+    private function processModifiedItems(ModifiedStockItemsPageDTO $page, DateTimeImmutable $since): void
     {
-        if ($modifiedItems === []) {
+        $newCursor = $page->latestModifiedDate();
+        if ($newCursor === null) {
             $this->logger->info('Stock item cursor sync: no changes since cursor', ['since' => $since->format('Y-m-d H:i:s.v')]);
 
             return;
         }
 
-        if (\count($modifiedItems) >= self::OVERFLOW_THRESHOLD) {
-            $this->handleOverflow($modifiedItems);
+        if ($page->truncated) {
+            $this->handleOverflow($page);
 
             return;
         }
 
-        $this->dispatchAndAdvanceCursor($modifiedItems);
+        $this->dispatchThenAdvanceCursor($page, $newCursor);
     }
 
     /**
-     * @param non-empty-list<ModifiedStockItemDTO> $modifiedItems
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function handleOverflow(array $modifiedItems): void
+    private function handleOverflow(ModifiedStockItemsPageDTO $page): void
     {
-        $this->logger->warning('Stock item cursor sync: modified items hit threshold, triggering full sync', [
-            'count' => \count($modifiedItems),
-            'threshold' => self::OVERFLOW_THRESHOLD,
+        $this->logger->warning('Stock item cursor sync: modified items hit the query limit, triggering full sync', [
+            'count' => \count($page->items),
         ]);
 
         $this->dispatcher->dispatchFullStockItemsSync();
@@ -112,23 +106,20 @@ final readonly class SyncStockItemWithCursorUseCase
     }
 
     /**
-     * @param non-empty-list<ModifiedStockItemDTO> $modifiedItems
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function dispatchAndAdvanceCursor(array $modifiedItems): void
+    private function dispatchThenAdvanceCursor(ModifiedStockItemsPageDTO $page, DateTimeImmutable $newCursor): void
     {
-        foreach ($modifiedItems as $item) {
+        foreach ($page->items as $item) {
             $this->dispatcher->dispatchStockItemSync($item->stockItemId);
         }
 
-        $newCursor = $modifiedItems[\count($modifiedItems) - 1]->modifiedDate;
         $this->cursorRepository->updateLastSyncDate(SyncCursorType::LinnworksStockItemFull, $newCursor);
 
         $this->logger->info('Stock item cursor sync: completed', [
-            'dispatched' => \count($modifiedItems),
+            'dispatched' => \count($page->items),
             'new_cursor' => $newCursor->format('Y-m-d H:i:s.v'),
         ]);
     }

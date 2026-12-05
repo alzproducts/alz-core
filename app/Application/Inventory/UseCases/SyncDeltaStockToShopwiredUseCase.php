@@ -10,6 +10,7 @@ use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Contracts\LockManagerInterface;
 use App\Application\Contracts\Shopwired\StockClientInterface;
 use App\Application\Enums\SyncCursorType;
+use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
 use App\Application\Inventory\DTOs\StockLevelDeltaDTO;
 use App\Application\Inventory\Enums\LockName;
 use App\Application\Results\StockUpdateResult;
@@ -51,27 +52,36 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     {
         $storedCursor = $this->cursorRepository->getLastSyncDate(SyncCursorType::LinnworksStockDelta);
         $since = $this->resolveSince($storedCursor);
-
         $this->logger->info('Delta stock sync: starting', [
             'stored_cursor' => $storedCursor?->format('Y-m-d H:i:s.v'),
             'since' => $since->format('Y-m-d H:i:s.v'),
         ]);
 
-        $delta = $this->linnworksClient->getStockLevelsSince($since);
+        $batch = $this->linnworksClient->getStockLevelsSince($since);
+        $newCursor = $batch->latestUpdateDate();
 
-        if ($delta === []) {
-            $this->logger->info('Delta stock sync: no changes since cursor', [
-                'since' => $since->format('Y-m-d H:i:s.v'),
-            ]);
+        if ($newCursor === null) {
+            $this->logger->info('Delta stock sync: no changes since cursor', ['since' => $since->format('Y-m-d H:i:s.v')]);
 
             return;
         }
 
-        $rawCount = \count($delta);
-        $delta = self::deduplicateBySku($delta);
+        $this->syncBatch($batch, $since, $newCursor);
+    }
+
+    /**
+     * @throws LockAcquisitionException
+     * @throws AbstractApiException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function syncBatch(StockLevelDeltaBatchDTO $batch, DateTimeImmutable $since, DateTimeImmutable $newCursor): void
+    {
+        $delta = $batch->latestPerSku();
 
         $this->logger->debug('Delta stock sync: fetched from Linnworks', [
-            'raw_rows' => $rawCount,
+            'raw_rows' => \count($batch->rows),
             'after_dedup' => \count($delta),
         ]);
 
@@ -84,18 +94,20 @@ final readonly class SyncDeltaStockToShopwiredUseCase
             fn(): array => $this->syncUnderLock($delta, $skus),
         );
 
-        /** @var non-empty-list<StockLevelDeltaDTO> $delta */
-        $newCursor = $delta[\count($delta) - 1]->lastUpdateDate;
         $this->cursorRepository->updateLastSyncDate(SyncCursorType::LinnworksStockDelta, $newCursor);
+        $this->logCompleted($since, \count($delta), $outcome, $newCursor);
+    }
 
-        $result = $outcome['result'];
-        $toUpdate = $outcome['toUpdate'];
-
+    /**
+     * @param array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null} $outcome
+     */
+    private function logCompleted(DateTimeImmutable $since, int $deltaCount, array $outcome, DateTimeImmutable $newCursor): void
+    {
         $this->logger->info('Delta stock sync: completed', [
             'since' => $since->format('Y-m-d H:i:s.v'),
-            'delta_count' => \count($delta),
-            'to_update' => \count($toUpdate),
-            'pushed' => $result !== null ? \count($result->pushed) : 0,
+            'delta_count' => $deltaCount,
+            'to_update' => \count($outcome['toUpdate']),
+            'pushed' => $outcome['result'] !== null ? \count($outcome['result']->pushed) : 0,
             'new_cursor' => $newCursor->format('Y-m-d H:i:s.v'),
         ]);
     }
@@ -172,22 +184,6 @@ final readonly class SyncDeltaStockToShopwiredUseCase
         }
 
         return $result;
-    }
-
-    /**
-     * @param list<StockLevelDeltaDTO> $delta
-     *
-     * @return list<StockLevelDeltaDTO>
-     */
-    private static function deduplicateBySku(array $delta): array
-    {
-        $bySkuKey = [];
-
-        foreach ($delta as $item) {
-            $bySkuKey[$item->sku->value] = $item;
-        }
-
-        return \array_values($bySkuKey);
     }
 
     /**

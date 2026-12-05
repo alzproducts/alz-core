@@ -57,13 +57,6 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 51 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Application/Inventory/UseCases/SyncDeltaStockToShopwiredUseCase.php
-
-
-		-
 			rawMessage: 'Method compensateAndRethrow() is 48 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1

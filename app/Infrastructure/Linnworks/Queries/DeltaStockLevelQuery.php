@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Linnworks\Queries;
 
+use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
 use App\Application\Inventory\DTOs\StockLevelDeltaDTO;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Infrastructure\Linnworks\Responses\SqlQueryResponse;
@@ -39,7 +40,7 @@ final class DeltaStockLevelRow extends Data
 }
 
 /**
- * @extends AbstractLinnworksQuery<list<StockLevelDeltaDTO>>
+ * @extends AbstractLinnworksQuery<StockLevelDeltaBatchDTO>
  */
 final readonly class DeltaStockLevelQuery extends AbstractLinnworksQuery
 {
@@ -66,14 +67,11 @@ final readonly class DeltaStockLevelQuery extends AbstractLinnworksQuery
             SQL;
     }
 
-    /**
-     * @return list<StockLevelDeltaDTO>
-     */
-    public function mapResponse(SqlQueryResponse $response): array
+    public function mapResponse(SqlQueryResponse $response): StockLevelDeltaBatchDTO
     {
-        return \array_map(
+        return new StockLevelDeltaBatchDTO(\array_map(
             static fn(array $row): StockLevelDeltaDTO => DeltaStockLevelRow::from($row)->toDomain(),
             $response->results,
-        );
+        ));
     }
 }
