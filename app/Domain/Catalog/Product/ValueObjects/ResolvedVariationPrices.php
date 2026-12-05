@@ -31,13 +31,4 @@ final readonly class ResolvedVariationPrices
 
         return $this->price;
     }
-
-    public function marginPercent(): ?float
-    {
-        if ($this->costPrice === null) {
-            return null;
-        }
-
-        return (($this->effectivePrice() - $this->costPrice) / $this->costPrice) * 100;
-    }
 }
