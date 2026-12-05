@@ -6,6 +6,7 @@ namespace Tests\Unit\Infrastructure\Jobs\Middleware;
 
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use Mockery;
 use Mockery\MockInterface;
@@ -25,7 +26,7 @@ final class HandleDatabaseExceptionsTest extends TestCase
         parent::setUp();
 
         $this->middleware = new HandleDatabaseExceptions();
-        $this->mockJob = Mockery::mock('JobWithInteractsWithQueue');
+        $this->mockJob = Mockery::mock(AbstractJob::class);
     }
 
     #[Test]

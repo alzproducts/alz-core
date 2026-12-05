@@ -7,6 +7,7 @@ namespace Tests\Unit\Infrastructure\Jobs\Middleware;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\TransientApiFailure;
+use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use Illuminate\Cache\RateLimiter;
 use Override;
@@ -115,19 +116,20 @@ final class ServiceCircuitBreakerTest extends TestCase
     }
 
     /**
-     * @return object{wasReleased: bool, releaseDelay: int}
+     * @return AbstractJob&object{wasReleased: bool, releaseDelay: int}
      */
-    private function fakeJob(): object
+    private function fakeJob(): AbstractJob
     {
-        return new class {
+        return new class extends AbstractJob {
             public bool $wasReleased = false;
 
             public int $releaseDelay = 0;
 
-            public function release(int $delay = 0): void
+            #[Override]
+            public function release($delay = 0): void
             {
                 $this->wasReleased = true;
-                $this->releaseDelay = $delay;
+                $this->releaseDelay = (int) $delay;
             }
         };
     }

@@ -51,10 +51,7 @@ final class JobHandleMustCatchThrowableRule implements Rule
             return false;
         }
 
-        $className = $scope->getClassReflection()->getName();
-
-        return \str_contains($className, 'App\\Infrastructure\\Jobs\\')
-            && ! \str_contains($className, 'App\\Infrastructure\\Jobs\\Middleware\\');
+        return ConcreteJobClass::isJobClassName($scope->getClassReflection()->getName());
     }
 
     private static function hasErrorHandling(ClassMethod $node, Scope $scope): bool

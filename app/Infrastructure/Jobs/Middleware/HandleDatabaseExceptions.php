@@ -6,11 +6,12 @@ namespace App\Infrastructure\Jobs\Middleware;
 
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Infrastructure\AbstractInfrastructureException;
+use App\Infrastructure\Jobs\AbstractJob;
 use Closure;
 
 final class HandleDatabaseExceptions
 {
-    public function handle(object $job, Closure $next): void
+    public function handle(AbstractJob $job, Closure $next): void
     {
         try {
             $next($job);

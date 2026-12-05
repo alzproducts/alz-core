@@ -6,12 +6,13 @@ namespace App\Infrastructure\Jobs\Middleware;
 
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\TransientApiFailure;
+use App\Infrastructure\Jobs\AbstractJob;
 use Closure;
 use Illuminate\Support\Facades\Log;
 
 final class HandleApiExceptions
 {
-    public function handle(object $job, Closure $next): void
+    public function handle(AbstractJob $job, Closure $next): void
     {
         try {
             $next($job);
@@ -25,7 +26,7 @@ final class HandleApiExceptions
     /**
      * @throws TransientApiFailure
      */
-    private static function releaseOrRethrow(object $job, TransientApiFailure $e): void
+    private static function releaseOrRethrow(AbstractJob $job, TransientApiFailure $e): void
     {
         Log::warning('Job transient failure, releasing for retry', [
             'job' => $job::class,
