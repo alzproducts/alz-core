@@ -13,10 +13,6 @@ use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Shopwired\Models\OrderModel;
 use Override;
 
-/**
- * Serves alz-connect's homepage order status. Test customers' orders are included, and references
- * carry no `A` prefix.
- */
 final class OrderStatusSummaryQueryRepository implements OrderStatusSummaryQueryRepositoryInterface
 {
     /** @var class-string<OrderModel> */

@@ -15,12 +15,6 @@ use App\Infrastructure\Shopwired\Models\WebhookEventModel;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Centralised webhook idempotency using the shopwired.webhook_events table.
- *
- * Uses ShopWired's monotonically increasing webhook_id for ordering
- * instead of timestamps, preventing cross-topic event loss.
- */
 final readonly class EloquentWebhookIdempotencyService implements WebhookIdempotencyServiceInterface
 {
     public function __construct(

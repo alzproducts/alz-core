@@ -13,32 +13,27 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for shopwired.categories table.
- *
- * Stores ShopWired categories synced from the API.
- * The `external_id` is ShopWired's category ID, while `id` is our internal UUID.
- *
- * @property string $id Internal UUID
- * @property int $external_id ShopWired category ID
- * @property CarbonImmutable $shopwired_created_at ShopWired creation timestamp
- * @property string $title Category title
- * @property string|null $description Primary description
- * @property string|null $description2 Secondary description
- * @property string $slug URL slug
- * @property string $url Full URL path
- * @property bool $active Whether category is active
- * @property bool $featured Whether category is featured
- * @property bool $trade_only Whether category is trade-only
- * @property int $sort_order Display ordering
- * @property string|null $meta_title SEO title
- * @property string|null $meta_description SEO description
- * @property string|null $meta_keywords SEO keywords
- * @property bool $meta_no_index Whether to noindex
- * @property string|null $image_url Category image URL
- * @property list<int> $parent_ids Parent category external IDs
- * @property array<string, mixed> $custom_fields Custom field key-value pairs
- * @property CarbonImmutable $created_at When first synced locally
- * @property CarbonImmutable $updated_at When last updated locally
+ * @property string $id
+ * @property int $external_id
+ * @property CarbonImmutable $shopwired_created_at
+ * @property string $title
+ * @property string|null $description
+ * @property string|null $description2
+ * @property string $slug
+ * @property string $url
+ * @property bool $active
+ * @property bool $featured
+ * @property bool $trade_only
+ * @property int $sort_order
+ * @property string|null $meta_title
+ * @property string|null $meta_description
+ * @property string|null $meta_keywords
+ * @property bool $meta_no_index
+ * @property string|null $image_url
+ * @property list<int> $parent_ids
+ * @property array<string, mixed> $custom_fields
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
  *
  * @implements EloquentDomainMappableInterface<Category>
  */
@@ -48,7 +43,6 @@ final class CategoryModel extends Model implements EloquentDomainMappableInterfa
 
     protected $table = 'shopwired.categories';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -72,9 +66,6 @@ final class CategoryModel extends Model implements EloquentDomainMappableInterfa
         ];
     }
 
-    /**
-     * Convert this Eloquent model to its corresponding Domain object.
-     */
     public function toDomain(): Category
     {
         return new Category(
@@ -100,14 +91,9 @@ final class CategoryModel extends Model implements EloquentDomainMappableInterfa
     }
 
     /**
-     * Convert a Domain Category to Eloquent model attributes.
+     * @param Category $entity
      *
-     * Note: Does NOT include 'external_id' - that's used as the upsert key
-     * and should be handled separately by the repository.
-     *
-     * @param Category $entity The domain entity to convert
-     *
-     * @return array<string, mixed> Attributes for Eloquent create/update
+     * @return array<string, mixed>
      */
     public static function fromDomainAttributes(object $entity): array
     {

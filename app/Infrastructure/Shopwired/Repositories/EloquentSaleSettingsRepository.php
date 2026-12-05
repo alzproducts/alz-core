@@ -14,12 +14,6 @@ use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Shopwired\Models\ProductSaleSettingsModel;
 use Override;
 
-/**
- * Eloquent implementation of SaleSettingsRepositoryInterface.
- *
- * Maps SaleSettings VO ↔ ProductSaleSettingsModel columns.
- * Uses upsert on product_external_id for idempotent writes.
- */
 final readonly class EloquentSaleSettingsRepository implements SaleSettingsRepositoryInterface
 {
     /** @var class-string<ProductSaleSettingsModel> */

@@ -13,11 +13,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Order Product.
- *
- * Detail-only: Only returned when products field is requested.
- * Snapshot of product data at time of purchase (not catalog product).
- *
  * @see https://shopwired.readme.io/reference/listorders
  */
 #[MapInputName(SnakeCaseMapper::class)]
@@ -30,35 +25,24 @@ final class OrderProductResponse extends Data
      * @param list<array{name: string, value: string}> $customFields
      */
     public function __construct(
-        // Identifiers
         public readonly int $id,
-
-        // Product info
         public readonly string $title,
         public readonly string $sku,
-
-        // Pricing (required)
         public readonly float $price,
         public readonly float $priceVat,
         public readonly float $total,
         public readonly float $totalVat,
         public readonly float $originalPrice,
-
-        // Quantity & Tax
         public readonly int $quantity,
         public readonly float $vatRate,
-
-        // Notes
         public readonly ?string $comments = null,
-
-        // Optional fields (must come last in PHP 8+)
-        public readonly ?float $costPrice = null,  // Nullable: older orders may not have cost data
+        public readonly ?float $costPrice = null,
         public readonly array $variation = [],
         public readonly array $customFields = [],
     ) {}
 
     /**
-     * @throws InvalidApiResponseException When preorder date format is invalid
+     * @throws InvalidApiResponseException
      */
     public function toDomain(int $orderExternalId): OrderProduct
     {
@@ -86,13 +70,9 @@ final class OrderProductResponse extends Data
     }
 
     /**
-     * Parse pre-order information from product comments.
+     * @return array{0: bool, 1: CarbonImmutable|null}
      *
-     * ShopWired marks pre-order items with comments like "Preorder: 15/01/2026" (DD/MM/YYYY UK format).
-     *
-     * @return array{0: bool, 1: CarbonImmutable|null} [isPreorder, preorderDate]
-     *
-     * @throws InvalidApiResponseException When date string exists but fails to parse
+     * @throws InvalidApiResponseException
      */
     private function parsePreorderInfo(): array
     {
@@ -104,7 +84,6 @@ final class OrderProductResponse extends Data
         $pos = \mb_strpos($lower, 'preorder:');
 
         if ($pos === false) {
-            // Check for "preorder" without colon/date
             if (\str_contains($lower, 'preorder')) {
                 return [true, null];
             }
@@ -112,12 +91,9 @@ final class OrderProductResponse extends Data
             return [false, null];
         }
 
-        // Extract everything after "Preorder:" and trim
-        $dateStr = \mb_trim(\mb_substr($this->comments, $pos + 9)); // 9 = strlen('preorder:')
+        $dateStr = \mb_trim(\mb_substr($this->comments, $pos + 9));
 
-        // If there's a date string after "Preorder:", it must be valid
         if ($dateStr !== '') {
-            // Carbon returns null on parse failure (not false, and doesn't throw ValueError like DateTimeImmutable)
             $date = CarbonImmutable::createFromFormat(self::PREORDER_DATE_FORMAT, $dateStr);
 
             if ($date === null) {
@@ -130,7 +106,6 @@ final class OrderProductResponse extends Data
             return [true, $date->setTime(0, 0)];
         }
 
-        // "Preorder:" with no date is valid
         return [true, null];
     }
 }

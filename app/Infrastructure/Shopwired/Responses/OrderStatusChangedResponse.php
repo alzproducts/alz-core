@@ -14,11 +14,6 @@ use TypeError;
 use ValueError;
 
 /**
- * Custom webhook payload for `order.status_changed` events.
- *
- * This is NOT a full order — just the new status fields.
- * Parsed from `event.data.newStatus` in the webhook payload.
- *
  * @see https://shopwired.readme.io/reference/webhooks
  */
 #[MapInputName(SnakeCaseMapper::class)]
@@ -31,7 +26,7 @@ final class OrderStatusChangedResponse extends Data
         public readonly int $sortOrder,
     ) {}
 
-    /** @throws InvalidApiResponseException When status name doesn't match known enum values */
+    /** @throws InvalidApiResponseException */
     public function toDomain(): OrderStatus
     {
         try {

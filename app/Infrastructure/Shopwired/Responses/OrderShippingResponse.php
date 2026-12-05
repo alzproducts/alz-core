@@ -10,12 +10,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Order Shipping.
- *
- * `name` is nullable: staff can create an order without selecting a shipping method,
- * in which case ShopWired sends a shipping line with a null (or empty-string) name.
- * Note: API returns shipping as array; use Order::getFirstShipping().
- *
  * @see https://shopwired.readme.io/reference/listorders
  */
 #[MapInputName(SnakeCaseMapper::class)]

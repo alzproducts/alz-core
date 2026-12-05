@@ -11,13 +11,6 @@ use DateTimeImmutable;
 use Spatie\LaravelData\Data;
 
 /**
- * Custom webhook payload for `order.refund.created` events.
- *
- * This is NOT a full order — just the refund details.
- * Parsed from `event.data.object` in the webhook payload.
- *
- * Note: No SnakeCaseMapper — refund payloads use camelCase keys natively.
- *
  * @see https://shopwired.readme.io/reference/webhooks
  */
 final class OrderRefundCreatedResponse extends Data
@@ -31,7 +24,7 @@ final class OrderRefundCreatedResponse extends Data
     ) {}
 
     /**
-     * @throws InvalidApiResponseException When createdAt is not a valid date string
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): OrderRefund
     {

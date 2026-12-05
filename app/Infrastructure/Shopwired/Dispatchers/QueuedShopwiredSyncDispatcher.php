@@ -23,11 +23,6 @@ use App\Infrastructure\Jobs\Shopwired\UpdateProductCustomFieldsJob;
 use DateTimeImmutable;
 use Override;
 
-/**
- * Queue-backed dispatcher for ShopWired entity synchronisation.
- *
- * Translates Application-layer dispatch intents into concrete Laravel job dispatches.
- */
 final readonly class QueuedShopwiredSyncDispatcher implements ShopwiredSyncDispatcherInterface
 {
     #[Override]

@@ -13,14 +13,6 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 
-/**
- * Simple field updates for ShopWired products.
- *
- * Maps domain field enums to ShopWired API field names via match expression.
- * PHPStan validates match exhaustiveness when new enum cases are added.
- *
- * @template-pattern Infrastructure API Client
- */
 final readonly class ProductFieldUpdateClient implements ProductFieldUpdateClientInterface
 {
     private const string ENDPOINT = 'products';
@@ -32,10 +24,10 @@ final readonly class ProductFieldUpdateClient implements ProductFieldUpdateClien
     /**
      * {@inheritDoc}
      *
-     * @throws ResourceNotAvailableException When product not found (404)
-     * @throws InvalidApiRequestException When request parameters invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function update(int $productId, ProductFieldUpdate ...$updates): void
     {

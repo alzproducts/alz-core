@@ -16,9 +16,6 @@ use RuntimeException;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 use TypeError;
 
-/**
- * Parses a ShopWired product webhook payload into a domain Product object.
- */
 final readonly class ShopwiredProductWebhookParser implements ProductWebhookParserInterface
 {
     public function __construct(private ProductDomainFactory $factory) {}
@@ -26,7 +23,7 @@ final readonly class ShopwiredProductWebhookParser implements ProductWebhookPars
     /**
      * @param array<string, mixed> $data
      *
-     * @throws InvalidApiResponseException When the payload structure does not match the expected schema
+     * @throws InvalidApiResponseException
      */
     public function parseProduct(array $data): WebhookProductResultDTO
     {
@@ -51,7 +48,7 @@ final readonly class ShopwiredProductWebhookParser implements ProductWebhookPars
     /**
      * @param array<string, mixed> $data
      *
-     * @throws InvalidApiResponseException When the payload structure does not match the expected schema
+     * @throws InvalidApiResponseException
      */
     public function parseStockChange(array $data): StockChangeDTO
     {

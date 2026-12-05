@@ -16,11 +16,6 @@ use App\Infrastructure\Shopwired\Responses\WebhookResponse;
 use App\Infrastructure\Shopwired\ShopwiredResponseParserTrait;
 
 /**
- * ShopWired Webhooks API Client.
- *
- * Retrieves registered webhooks for health monitoring.
- * HTTP concerns (auth, retry, timeout) are delegated to ShopwiredHttpTransport.
- *
  * @see https://shopwired.readme.io/docs/webhooks
  */
 final readonly class WebhookClient implements WebhookClientInterface
@@ -34,15 +29,13 @@ final readonly class WebhookClient implements WebhookClientInterface
     ) {}
 
     /**
-     * List all webhooks registered with ShopWired.
-     *
      * @return list<WebhookDTO>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function listWebhooks(): array
     {

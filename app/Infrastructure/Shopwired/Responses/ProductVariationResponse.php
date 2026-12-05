@@ -16,19 +16,13 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Product Variation.
- *
- * Represents a purchasable variant of a product (e.g., "Large, Red").
- * Nested within ProductResponse.
- *
  * @see https://shopwired.readme.io/reference/getproduct
  */
 #[MapInputName(SnakeCaseMapper::class)]
 final class ProductVariationResponse extends Data implements DomainConvertibleChildInterface
 {
     /**
-     * @param ?float $price null = inherit parent price, 0.00 = temporarily removed from sale
-     * @param list<ProductVariationOptionResponse> $values API returns "values" not "options"
+     * @param list<ProductVariationOptionResponse> $values
      */
     public function __construct(
         public readonly int $id,
@@ -46,11 +40,6 @@ final class ProductVariationResponse extends Data implements DomainConvertibleCh
         public readonly array $values = [],
     ) {}
 
-    /**
-     * Convert to domain value object.
-     *
-     * @param int|string $parentId Parent product's ShopWired ID (required for sync key)
-     */
     public function toDomain(int|string $parentId): ProductVariation
     {
         return new ProductVariation(
@@ -72,14 +61,8 @@ final class ProductVariationResponse extends Data implements DomainConvertibleCh
         );
     }
 
-    /**
-     * Parse GTIN string to value object, logging warnings for invalid values.
-     *
-     * Invalid GTINs are logged but not fatal - products can sync without valid barcodes.
-     */
     private function parseGtin(): ?Gtin
     {
-        // 'Does not apply' is a common placeholder in ShopWired for products without GTINs
         if ($this->gtin === null || $this->gtin === '' || $this->gtin === 'Does not apply') {
             return null;
         }

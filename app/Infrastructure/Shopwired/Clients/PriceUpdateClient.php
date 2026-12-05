@@ -16,18 +16,6 @@ use App\Infrastructure\Shopwired\Responses\PriceUpdateItemResponse;
 use App\Infrastructure\Shopwired\ShopwiredRequestBuilderTrait;
 use App\Infrastructure\Shopwired\ShopwiredResponseParserTrait;
 
-/**
- * ShopWired Price Update API Client.
- *
- * Handles batch price updates via POST /products/prices endpoint.
- * Items are auto-batched (max 15 per request) and sent concurrently.
- *
- * ShopWired returns a JSON array of per-item results indicating whether
- * each SKU was updated. Per-item failures (updated: false) are included
- * in the results for the caller to classify.
- *
- * HTTP concerns (auth, retry, timeout) delegated to ShopwiredHttpTransport.
- */
 final readonly class PriceUpdateClient implements PriceUpdateClientInterface
 {
     use ShopwiredRequestBuilderTrait;
@@ -35,9 +23,6 @@ final readonly class PriceUpdateClient implements PriceUpdateClientInterface
 
     private const string ENDPOINT_PRICES = 'products/prices';
 
-    /**
-     * Maximum items per API request (ShopWired limit).
-     */
     private const int BATCH_SIZE = 15;
 
     public function __construct(
@@ -47,8 +32,8 @@ final readonly class PriceUpdateClient implements PriceUpdateClientInterface
     /**
      * {@inheritDoc}
      *
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
-     * @throws ExternalServiceUnavailableException When HTTP pool initialization fails
+     * @throws InvalidApiResponseException
+     * @throws ExternalServiceUnavailableException
      */
     public function updatePrices(array $commands): PriceUpdateClientResult
     {
@@ -68,16 +53,11 @@ final readonly class PriceUpdateClient implements PriceUpdateClientInterface
     }
 
     /**
-     * Collect parsed per-item results from all successful batch responses.
-     *
-     * Batches missing from $poolResult->responses failed at transport level
-     * and are already captured in $poolResult->transportFailures — skip them.
-     *
      * @param list<list<UpdatePriceCommand>> $batches
      *
      * @return list<PriceUpdateItemResult>
      *
-     * @throws InvalidApiResponseException When response parsing fails
+     * @throws InvalidApiResponseException
      */
     private static function collectBatchResults(array $batches, PoolPostResult $poolResult): array
     {
@@ -96,11 +76,9 @@ final readonly class PriceUpdateClient implements PriceUpdateClientInterface
     }
 
     /**
-     * Parse a single batch response. Returns null if the batch failed at transport level.
-     *
      * @return list<PriceUpdateItemResult>|null
      *
-     * @throws InvalidApiResponseException When response parsing fails
+     * @throws InvalidApiResponseException
      */
     private static function parseBatchResponse(int $index, PoolPostResult $poolResult): ?array
     {
@@ -120,11 +98,6 @@ final readonly class PriceUpdateClient implements PriceUpdateClientInterface
     }
 
     /**
-     * Format a batch of UpdatePriceCommand objects for the API.
-     *
-     * The price endpoint expects: {"items": [{sku, price?, salePrice?}, ...], "sendToEbay": false}.
-     * Only non-null price fields are included (null = no change).
-     *
      * @param list<UpdatePriceCommand> $batch
      *
      * @return array{items: list<array<string, string|float>>, sendToEbay: false}
@@ -138,8 +111,6 @@ final readonly class PriceUpdateClient implements PriceUpdateClientInterface
     }
 
     /**
-     * Format a single command for the API payload.
-     *
      * @return array<string, string|float>
      */
     private static function formatItem(UpdatePriceCommand $command): array

@@ -8,19 +8,8 @@ use App\Domain\Customer\ValueObjects\Customer;
 use App\Domain\Customer\ValueObjects\CustomerAddress;
 use App\Infrastructure\Shopwired\Models\CustomerModel;
 
-/**
- * Maps between CustomerModel (Eloquent) and Customer (Domain).
- *
- * Handles transformations including:
- * - Snake_case ↔ camelCase property mapping
- * - CustomerAddress value object reconstruction
- * - Timestamp conversions
- */
 final class CustomerModelMapper
 {
-    /**
-     * Convert Eloquent model to Domain Customer.
-     */
     public static function fromModel(CustomerModel $model): Customer
     {
         return new Customer(
@@ -50,11 +39,6 @@ final class CustomerModelMapper
     }
 
     /**
-     * Convert Domain Customer to Eloquent model attributes (full API/bulk path).
-     *
-     * Note: Does NOT include 'external_id' - that's used as the upsert key
-     * and should be handled separately by the repository.
-     *
      * @return array<string, mixed>
      */
     public static function toModelAttributes(Customer $customer): array
@@ -66,12 +50,7 @@ final class CustomerModelMapper
     }
 
     /**
-     * Convert Domain Customer to Eloquent model attributes for webhook persistence.
-     *
-     * Only includes embed columns (custom_fields) when they were actually present
-     * in the webhook payload, preventing silent overwrites with empty arrays.
-     *
-     * @param list<string> $presentEmbeds Embed names present in the webhook payload
+     * @param list<string> $presentEmbeds
      *
      * @return array<string, mixed>
      */
@@ -87,8 +66,6 @@ final class CustomerModelMapper
     }
 
     /**
-     * Core attributes shared between full and webhook persistence paths.
-     *
      * @return array<string, mixed>
      */
     private static function coreAttributes(Customer $customer): array

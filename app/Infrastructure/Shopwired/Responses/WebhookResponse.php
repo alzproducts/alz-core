@@ -11,11 +11,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Webhook
- *
- * Infrastructure DTO for parsing webhook API responses.
- * Handles snake_case → camelCase mapping automatically.
- *
  * @see https://shopwired.readme.io/docs/webhooks
  */
 #[MapInputName(SnakeCaseMapper::class)]

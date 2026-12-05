@@ -12,10 +12,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Order Refund.
- *
- * Always embedded in Standard/Detail modes when refunds exist.
- *
  * @see https://shopwired.readme.io/reference/listorders
  */
 #[MapInputName(SnakeCaseMapper::class)]
@@ -44,7 +40,6 @@ final class OrderRefundResponse extends Data
             return null;
         }
 
-        // Carbon returns null on parse failure (unlike DateTimeImmutable which throws)
         return CarbonImmutable::parse($this->created);
     }
 }

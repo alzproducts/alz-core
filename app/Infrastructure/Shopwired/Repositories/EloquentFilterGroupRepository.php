@@ -17,21 +17,12 @@ use App\Infrastructure\Shopwired\Models\FilterGroupDefinitionModel;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Eloquent implementation of ShopWired filter group repository.
- *
- * Persists Domain FilterGroupDefinition entities to PostgreSQL using Eloquent models.
- * Uses upsert strategy based on ShopWired's external ID for idempotent sync.
- *
  * @extends AbstractEloquentRepository<FilterGroupDefinition>
  */
 final class EloquentFilterGroupRepository extends AbstractEloquentRepository implements FilterGroupRepositoryInterface
 {
     /** @var class-string<FilterGroupDefinitionModel> */
     private const string MODEL_CLASS = FilterGroupDefinitionModel::class;
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Interface Implementation
-    // ─────────────────────────────────────────────────────────────────────────
 
     /**
      * {@inheritDoc}
@@ -96,10 +87,6 @@ final class EloquentFilterGroupRepository extends AbstractEloquentRepository imp
             page: $page,
         );
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Abstract Method Implementations
-    // ─────────────────────────────────────────────────────────────────────────
 
     protected function getModelClass(): string
     {

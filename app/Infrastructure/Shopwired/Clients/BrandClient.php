@@ -18,11 +18,6 @@ use App\Infrastructure\Shopwired\ShopwiredQueryParams;
 use App\Infrastructure\Shopwired\ShopwiredResponseParserTrait;
 
 /**
- * ShopWired Brands API Client.
- *
- * Handles brand retrieval operations from the ShopWired API.
- * HTTP concerns (auth, retry, timeout) are delegated to ShopwiredHttpTransport.
- *
  * @see https://shopwired.readme.io/docs/brands
  */
 final readonly class BrandClient implements BrandClientInterface
@@ -32,18 +27,11 @@ final readonly class BrandClient implements BrandClientInterface
     private const string ENDPOINT_BRANDS = 'brands';
 
     /**
-     * Default embeds for brand requests.
-     *
      * @var list<string>
      */
     private const array DEFAULT_EMBEDS = ['custom_fields'];
 
     /**
-     * Default fields for brand requests.
-     *
-     * Must include 'customFields' (camelCase) when 'custom_fields' embed is used.
-     * Without explicit fields, customFields data is not returned.
-     *
      * @var list<string>
      */
     private const array DEFAULT_FIELDS = [
@@ -68,15 +56,13 @@ final readonly class BrandClient implements BrandClientInterface
     ) {}
 
     /**
-     * List ALL brands with embedded custom fields (paginated fetch).
-     *
      * @return list<DomainBrand>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function listAllBrands(): array
     {
@@ -91,11 +77,11 @@ final readonly class BrandClient implements BrandClientInterface
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When brand not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getBrandById(int $id): DomainBrand
     {
@@ -110,11 +96,11 @@ final readonly class BrandClient implements BrandClientInterface
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getBrandCount(): int
     {
@@ -124,15 +110,13 @@ final readonly class BrandClient implements BrandClientInterface
     }
 
     /**
-     * Fetch a single page of brands.
-     *
      * @return list<DomainBrand>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function fetchBrandPage(ShopwiredQueryParams $params): array
     {

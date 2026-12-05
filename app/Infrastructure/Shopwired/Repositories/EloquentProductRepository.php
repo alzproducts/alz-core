@@ -33,16 +33,6 @@ use Illuminate\Support\Facades\Log;
 use Override;
 
 /**
- * Eloquent implementation of ShopWired product repository.
- *
- * Persists Domain Product entities to PostgreSQL using Eloquent models.
- * Uses upsert strategy based on ShopWired's external ID for idempotent sync.
- *
- * Variation Sync Strategy:
- * - Delete all variations by product_external_id, then insert fresh
- * - Simpler than diffing, and variations rarely change independently
- * - Composite unique (product_external_id, external_id) ensures idempotency
- *
  * @extends AbstractEloquentRepository<Product>
  */
 final class EloquentProductRepository extends AbstractEloquentRepository implements ProductRepositoryInterface
@@ -65,10 +55,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
         parent::__construct($gateway, $eloquentGateway);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Interface Implementation
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
      * {@inheritDoc}
      *
@@ -81,7 +67,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      */
     public function findProductView(ProductDetailQueryParams $query): ProductView
     {
-        // Detail endpoint always exposes variations — ensure the assembler gate sees the include
         $includes = \in_array(ProductInclude::Variations, $query->includes, true)
             ? $query->includes
             : [...$query->includes, ProductInclude::Variations];
@@ -140,7 +125,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     }
 
     /**
-     * @param array<string, mixed> $extra Additional attributes merged into the product upsert.
+     * @param array<string, mixed> $extra
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -157,11 +142,8 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     }
 
     /**
-     * Persist a product from webhook data, only including embed-dependent columns
-     * that were actually present in the webhook payload.
-     *
-     * @param list<string> $presentEmbeds Embed names present in webhook payload
-     * @param array<string, mixed> $extra Additional attributes merged into the product upsert
+     * @param list<string> $presentEmbeds
+     * @param array<string, mixed> $extra
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -178,9 +160,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     }
 
     /**
-     * Shared upsert + variation sync with error handling.
-     *
-     * @param array<string, mixed> $attributes Model attributes for the upsert
+     * @param array<string, mixed> $attributes
      * @param 'api'|'webhook' $source
      *
      * @throws DatabaseOperationFailedException
@@ -260,7 +240,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      */
     public function deleteByExternalIds(array $externalIds): int
     {
-        // Variations are cascade-deleted via FK constraint
         return $this->eloquentGateway->deleteWhereIn(
             modelClass: self::MODEL_CLASS,
             column: 'external_id',
@@ -271,15 +250,12 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     /**
      * {@inheritDoc}
      *
-     * Note: This method searches both tables sequentially when the entity type is unknown.
-     * For better performance when you know the type, consider using specific repository methods.
-     *
      * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function getBasicProduct(Sku|IntId $identifier): Product|ProductVariation
     {
@@ -289,21 +265,15 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     }
 
     /**
-     * Look up product or variation by ShopWired external ID.
-     *
-     * Searches products first, then variations. Most external IDs will be
-     * variations (SKU-less items), but products can also be looked up by ID.
-     *
      * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     private function getBasicProductById(IntId $id): Product|ProductVariation
     {
-        // Try product first
         try {
             return $this->eloquentGateway->findOrFail(
                 modelClass: self::MODEL_CLASS,
@@ -317,7 +287,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
             Log::debug('Product not found by ID, trying variation', ['external_id' => $id->value]);
         }
 
-        // Try variation - throws if neither found
         return $this->eloquentGateway->findOrFail(
             modelClass: ProductVariationModel::class,
             column: 'external_id',
@@ -329,20 +298,15 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     }
 
     /**
-     * Look up product or variation by SKU.
-     *
-     * Searches products (master SKU) first, then variations (variant SKU).
-     *
      * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     private function getBasicProductBySku(Sku $sku): Product|ProductVariation
     {
-        // Try product master SKU first
         try {
             return $this->eloquentGateway->findOrFail(
                 modelClass: self::MODEL_CLASS,
@@ -356,7 +320,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
             Log::debug('Product not found by SKU, trying variation', ['sku' => $sku->value]);
         }
 
-        // Try variation SKU - throws if neither found
         return $this->eloquentGateway->findOrFail(
             modelClass: ProductVariationModel::class,
             column: 'sku',
@@ -374,8 +337,8 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function getProduct(Sku|IntId $identifier): Product
     {
@@ -409,17 +372,12 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
         );
     }
 
-    /**
-     * Get the database column name for an identifier type.
-     */
     private static function columnForIdentifier(Sku|IntId $identifier): string
     {
         return $identifier instanceof IntId ? 'external_id' : 'sku';
     }
 
     /**
-     * Resolve Eloquent relations to eager-load for a given includes list.
-     *
      * @param list<ProductInclude> $includes
      *
      * @return list<string>
@@ -433,14 +391,10 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
             $relations[] = 'stockItem';
         }
 
-        // Always load for default supplier derivation (also satisfies Suppliers include)
         $relations[] = 'stockItem.suppliers';
 
-        // Always load product-level extra data (RRP for API response)
         $relations[] = 'extraData';
 
-        // Always load variation relations for parent-level derivation (defaultSupplier, ProductViewMeta)
-        // API exposure is gated separately in the assembler via the includes check
         $relations[] = 'variations';
         $relations[] = 'variations.extraData';
         $relations[] = 'variations.stockItem.suppliers';
@@ -450,8 +404,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
 
     /**
      * {@inheritDoc}
-     *
-     * Uses SQL UNION for single-pass query across both tables.
      *
      * @return list<string>
      *
@@ -480,8 +432,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
 
     /**
      * {@inheritDoc}
-     *
-     * Single raw SQL query using UNION + json_agg for efficient grouping.
      *
      * @return array<int, list<string>>
      *
@@ -522,10 +472,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
         });
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Abstract Method Implementations
-    // ─────────────────────────────────────────────────────────────────────────
-
     protected function getModelClass(): string
     {
         return self::MODEL_CLASS;
@@ -565,11 +511,11 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException When custom field registry fails to load
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     #[Override]
     protected function mapModelToDomain(Model $model): Product
@@ -577,10 +523,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
         /** @var ProductModel $model */
         return $this->mapper->toDomain($model);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Webhook Partial Update Methods
-    // ─────────────────────────────────────────────────────────────────────────
 
     /**
      * {@inheritDoc}
@@ -619,14 +561,12 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      */
     public function getProductByAnySku(Sku $sku): Product
     {
-        // Try product master SKU first
         try {
             return $this->getProduct($sku);
         } catch (RecordNotFoundException) {
             Log::debug('Product not found by master SKU, trying variations', ['sku' => $sku->value]);
         }
 
-        // Find variation by SKU → get parent product's external ID
         /** @var int|null $productExternalId */
         $productExternalId = $this->eloquentGateway->query(
             static function () use ($sku): ?int {
@@ -641,7 +581,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
             throw new RecordNotFoundException('Product', $sku->value);
         }
 
-        // Load parent product with variations
         return $this->getProduct(IntId::from($productExternalId));
     }
 
@@ -724,11 +663,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     }
 
     /**
-     * Build the shared query for detecting sale state drift (price ↔ category only).
-     *
-     * Custom field checks deliberately excluded — they caused an infinite
-     * reconciliation loop (local JSONB lags behind ShopWired API writes).
-     *
      * @return Builder<ProductViewModel>
      */
     private static function buildSaleStateDriftQuery(int $saleCategoryId): Builder
@@ -769,35 +703,20 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Persistence Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Sync product variations using delete+insert strategy.
-     *
-     * Deletes all existing variations by product_external_id, then bulk inserts fresh.
-     * This is simpler than upsert/diff since variations rarely change independently
-     * and the composite unique (product_external_id, external_id) ensures idempotency.
-     *
-     * Performance: Bulk insert reduces N queries to 1 (significant for 100+ variations).
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
     private function syncVariations(Product $product): void
     {
-        // 1. Delete existing variations using stable external ID
         $this->eloquentGateway->deleteWhere(
             modelClass: ProductVariationModel::class,
             column: 'product_external_id',
             value: $product->id,
         );
 
-        // 2. Bulk insert fresh variations (single query vs N queries)
         if ($product->variations !== null && $product->variations !== []) {
-            // Fetch product UUID for FK (single column query after upsert)
             /** @var string $productUuid */
             $productUuid = self::MODEL_CLASS::query()
                 ->where('external_id', $product->id)
@@ -819,16 +738,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Error Handling Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Log detailed context if exception is a cross-table SKU conflict.
-     *
-     * Our PostgreSQL trigger raises "Cross-table SKU conflict: 'ABC' already exists in shopwired.X".
-     * This provides actionable logging with the product context for debugging.
-     */
     private function logCrossTableSkuConflictIfApplicable(
         DatabaseOperationFailedException $e,
         Product $product,
@@ -849,15 +758,10 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     }
 
     /**
-     * Extract SKU and conflict table from cross-table trigger message.
-     *
-     * Message format: "Cross-table SKU conflict: 'ABC123' already exists in shopwired.products"
-     *
      * @return array{sku: string, table: string}|null
      */
     private static function extractCrossTableSkuConflict(string $message): ?array
     {
-        // Match: Cross-table SKU conflict: 'SKU_VALUE' already exists in shopwired.TABLE_NAME
         if (\preg_match(
             "/Cross-table SKU conflict: '([^']+)' already exists in (shopwired\\.\\w+)/",
             $message,
