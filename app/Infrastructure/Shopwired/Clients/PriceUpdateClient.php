@@ -23,7 +23,7 @@ final readonly class PriceUpdateClient implements PriceUpdateClientInterface
 
     private const string ENDPOINT_PRICES = 'products/prices';
 
-    private const int BATCH_SIZE = 15;
+    private const int SHOPWIRED_MAX_ITEMS_PER_REQUEST = 15;
 
     public function __construct(
         private ShopwiredTransportInterface $transport,
@@ -42,7 +42,7 @@ final readonly class PriceUpdateClient implements PriceUpdateClientInterface
         }
 
         /** @var list<list<UpdatePriceCommand>> $batches */
-        $batches = \array_chunk($commands, self::BATCH_SIZE);
+        $batches = \array_chunk($commands, self::SHOPWIRED_MAX_ITEMS_PER_REQUEST);
         $requests = self::buildPoolRequests($batches, self::ENDPOINT_PRICES, self::formatBatchData(...));
         $poolResult = $this->transport->poolPost($requests);
 

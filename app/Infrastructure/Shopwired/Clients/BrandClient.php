@@ -48,7 +48,6 @@ final readonly class BrandClient implements BrandClientInterface
         'metaKeywords',
         'metaDescription',
         'image',
-        'customFields',
     ];
 
     public function __construct(

@@ -45,16 +45,41 @@ final readonly class InventoryFieldUpdateClient implements InventoryFieldUpdateC
         $resolvedLocationId = $locationId !== null ? $locationId->value : LinnworksLocation::Default->value;
 
         foreach ($updates as $update) {
+            $params = [
+                'inventoryItemId' => $stockItemId->value,
+                'fieldName' => self::mapField($update->field)->value,
+                'fieldValue' => $update->value,
+            ];
+
+            if (self::isLocationScoped($update->field)) {
+                $this->transport->postFormParams(
+                    endpoint: '/api/Inventory/UpdateInventoryItemLocationField',
+                    params: [...$params, 'locationId' => $resolvedLocationId],
+                );
+
+                continue;
+            }
+
             $this->transport->postFormParams(
-                endpoint: '/api/Inventory/UpdateInventoryItemLocationField',
-                params: [
-                    'inventoryItemId' => $stockItemId->value,
-                    'fieldName' => self::mapField($update->field)->value,
-                    'fieldValue' => $update->value,
-                    'locationId' => $resolvedLocationId,
-                ],
+                endpoint: '/api/Inventory/UpdateInventoryItemField',
+                params: $params,
             );
         }
+    }
+
+    private static function isLocationScoped(InventoryUpdatableField $field): bool
+    {
+        return match ($field) {
+            InventoryUpdatableField::MinimumLevel,
+            InventoryUpdatableField::JIT,
+            InventoryUpdatableField::BinRack => true,
+            InventoryUpdatableField::Category,
+            InventoryUpdatableField::RetailPrice,
+            InventoryUpdatableField::PurchasePrice,
+            InventoryUpdatableField::Barcode,
+            InventoryUpdatableField::Weight,
+            InventoryUpdatableField::Title => false,
+        };
     }
 
     private static function mapField(InventoryUpdatableField $field): LinnworksInventoryField

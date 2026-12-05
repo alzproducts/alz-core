@@ -46,6 +46,14 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     /** @var list<string> */
     private const array EAGER_LOAD_RELATIONS = ['variations'];
 
+    /** @var list<string> */
+    private const array VIEW_DERIVATION_RELATIONS = [
+        'stockItem.suppliers',
+        'extraData',
+        'variations.extraData',
+        'variations.stockItem.suppliers',
+    ];
+
     public function __construct(
         DatabaseGatewayInterface $gateway,
         EloquentGateway $eloquentGateway,
@@ -75,7 +83,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
             modelClass: self::VIEW_MODEL_CLASS,
             column: 'external_id',
             value: $query->productId->value,
-            relations: self::relationsForIncludes($includes),
+            relations: self::VIEW_DERIVATION_RELATIONS,
             entityTypeName: 'Product',
             mapper: fn(ProductViewModel $model): ProductView => $this->viewMapper->toViewDomain($model, $includes),
         );
@@ -378,31 +386,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     }
 
     /**
-     * @param list<ProductInclude> $includes
-     *
-     * @return list<string>
-     */
-    private static function relationsForIncludes(array $includes): array
-    {
-        $relations = [];
-        $has = static fn(ProductInclude $i): bool => \in_array($i, $includes, true);
-
-        if ($has(ProductInclude::Inventory) || $has(ProductInclude::Stock)) {
-            $relations[] = 'stockItem';
-        }
-
-        $relations[] = 'stockItem.suppliers';
-
-        $relations[] = 'extraData';
-
-        $relations[] = 'variations';
-        $relations[] = 'variations.extraData';
-        $relations[] = 'variations.stockItem.suppliers';
-
-        return $relations;
-    }
-
-    /**
      * {@inheritDoc}
      *
      * @return list<string>
@@ -601,7 +584,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
 
         return $this->eloquentGateway->query(function () use ($includes): array {
             $query = self::VIEW_MODEL_CLASS::query()
-                ->with(self::relationsForIncludes($includes))
+                ->with(self::VIEW_DERIVATION_RELATIONS)
                 ->where('has_any_sale', true);
 
             /** @var list<ProductView> */
@@ -640,7 +623,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      */
     public function hasSaleStateDrift(IntId $productId, int $saleCategoryId): bool
     {
-        return $this->eloquentGateway->query(static fn(): bool => self::buildSaleStateDriftQuery($saleCategoryId)
+        return $this->eloquentGateway->query(static fn(): bool => self::buildSalePriceCategoryMismatchQuery($saleCategoryId)
                 ->where('external_id', $productId->value)
                 ->exists());
     }
@@ -656,16 +639,16 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     {
         return $this->eloquentGateway->query(static function () use ($saleCategoryId): array {
             /** @var list<int> */
-            return self::buildSaleStateDriftQuery($saleCategoryId)
+            return self::buildSalePriceCategoryMismatchQuery($saleCategoryId)
                 ->pluck('external_id')
                 ->all();
         });
     }
 
-    /**
-     * @return Builder<ProductViewModel>
-     */
-    private static function buildSaleStateDriftQuery(int $saleCategoryId): Builder
+    // intentional: custom fields are left out; local JSONB lags ShopWired writes,
+    // so including them re-triggers reconciliation forever.
+    /** @return Builder<ProductViewModel> */
+    private static function buildSalePriceCategoryMismatchQuery(int $saleCategoryId): Builder
     {
         $saleCategoryJson = '[' . $saleCategoryId . ']';
 

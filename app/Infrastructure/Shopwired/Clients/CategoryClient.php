@@ -51,8 +51,6 @@ final readonly class CategoryClient implements CategoryClientInterface
         'metaDescription',
         'metaNoIndex',
         'image',
-        'parents',
-        'customFields',
     ];
 
     public function __construct(

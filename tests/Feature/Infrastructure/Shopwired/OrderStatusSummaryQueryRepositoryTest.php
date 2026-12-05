@@ -48,6 +48,19 @@ final class OrderStatusSummaryQueryRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function it_keeps_excluded_test_customers_and_returns_bare_numeric_references(): void
+    {
+        \config()->set('shopwired.excluded_customer_emails', ['buyer@example.test']);
+        $this->insertOrder(1, self::PAID);
+        $this->insertOrder(2, self::NOT_PAID);
+
+        SameValue::assert(
+            new OrderStatusSummaryDTO(1, [(string) (self::BASE_ID + 2)], 0),
+            $this->summary(),
+        );
+    }
+
+    #[Test]
     public function it_counts_unarchived_paid_and_received_orders_of_any_age(): void
     {
         $this->insertOrder(1, self::PAID);

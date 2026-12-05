@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Shopwired\Responses;
 
+use DateTimeImmutable;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
+use Spatie\LaravelData\Attributes\WithCast;
+use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
@@ -15,6 +18,8 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 #[MapInputName(SnakeCaseMapper::class)]
 final class ProductResponse extends Data
 {
+    public const string GTIN_NOT_APPLICABLE = 'Does not apply';
+
     /**
      * @param list<ProductVariationResponse> $variations
      * @param list<ProductImageResponse> $images
@@ -43,8 +48,10 @@ final class ProductResponse extends Data
         public readonly ?float $weight,
         public readonly ?string $metaTitle,
         public readonly ?string $metaDescription,
-        public readonly string $createdAt,
-        public readonly string $updatedAt,
+        #[WithCast(DateTimeInterfaceCast::class, format: [\DATE_RFC2822, \DATE_ATOM])]
+        public readonly DateTimeImmutable $createdAt,
+        #[WithCast(DateTimeInterfaceCast::class, format: [\DATE_RFC2822, \DATE_ATOM])]
+        public readonly DateTimeImmutable $updatedAt,
         #[DataCollectionOf(ProductVariationResponse::class)]
         public readonly array $variations,
         #[DataCollectionOf(ProductImageResponse::class)]

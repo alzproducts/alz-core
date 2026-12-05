@@ -13,6 +13,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Infrastructure\Shopwired\CustomFields\ClearedCustomField;
 use App\Infrastructure\Shopwired\CustomFields\CustomFieldDefinitionRegistry;
 use App\Infrastructure\Shopwired\CustomFields\UnknownCustomFieldReporter;
 
@@ -67,7 +68,7 @@ final class CustomFieldFactory
             return null;
         }
 
-        if ($value === null) {
+        if (ClearedCustomField::isRequestedBy($value)) {
             return null;
         }
 

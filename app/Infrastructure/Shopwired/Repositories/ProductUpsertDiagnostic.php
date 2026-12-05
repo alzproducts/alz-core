@@ -8,6 +8,7 @@ use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Infrastructure\Catalog\Product\Models\ProductModel;
 use Illuminate\Support\Facades\Log;
+use LogicException;
 
 /**
  * intentional: temporary stale-price diagnostic for product upserts, delete once the stale-price investigation records its findings.
@@ -18,8 +19,14 @@ final readonly class ProductUpsertDiagnostic
 
     public static function lockStored(int $externalId): ?ProductModel
     {
+        $query = ProductModel::query();
+
+        if ($query->getConnection()->transactionLevel() === 0) {
+            throw new LogicException('lockStored must run inside the upsert transaction.');
+        }
+
         // intentional: row lock so a concurrent writer cannot commit between this read and the upsert
-        return ProductModel::query()
+        return $query
             ->where('external_id', $externalId)
             ->lockForUpdate()
             ->first(['price', 'sale_price', 'shopwired_updated_at']);

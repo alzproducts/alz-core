@@ -15,7 +15,6 @@ use App\Infrastructure\Shopwired\Responses\ProductResponse;
 use App\Infrastructure\Shopwired\Responses\ProductVariationOptionResponse;
 use App\Infrastructure\Shopwired\Responses\ProductVariationResponse;
 use App\Infrastructure\Shopwired\Responses\ProductWebhookResponse;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Spatie\LaravelData\Optional;
 
@@ -50,8 +49,8 @@ final class ProductDomainFactory
             rawFilters: $response->filters,
             filters: [],
             sortOrder: $response->sortOrder,
-            createdAt: CarbonImmutable::parse($response->createdAt)->toDateTimeImmutable(),
-            updatedAt: CarbonImmutable::parse($response->updatedAt)->toDateTimeImmutable(),
+            createdAt: $response->createdAt,
+            updatedAt: $response->updatedAt,
         );
     }
 
@@ -88,8 +87,8 @@ final class ProductDomainFactory
             rawFilters: $response->filters instanceof Optional ? [] : $response->filters,
             filters: [],
             sortOrder: $response->sortOrder,
-            createdAt: CarbonImmutable::parse($response->createdAt)->toDateTimeImmutable(),
-            updatedAt: CarbonImmutable::parse($response->updatedAt)->toDateTimeImmutable(),
+            createdAt: $response->createdAt,
+            updatedAt: $response->updatedAt,
         );
     }
 
@@ -146,7 +145,7 @@ final class ProductDomainFactory
 
     private function buildGtin(?string $gtin, int $productExternalId): ?Gtin
     {
-        if ($gtin === null || $gtin === '' || $gtin === 'Does not apply') {
+        if ($gtin === null || $gtin === '' || $gtin === ProductResponse::GTIN_NOT_APPLICABLE) {
             return null;
         }
 

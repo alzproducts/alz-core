@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Linnworks\Repositories;
 
 use App\Application\Contracts\Linnworks\StockItemRepositoryInterface;
+use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Results\SaveManyResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -152,7 +153,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     /**
      * {@inheritDoc}
      *
-     * @param list<StockItemFull> $items
+     * @param list<ArchivedStockItemDTO> $items
      */
     public function upsertArchivedStockItems(array $items): SaveManyResult
     {
@@ -161,10 +162,10 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
         }
 
         $rows = \array_map(
-            static fn(StockItemFull $item): array => [
-                ...StockItemModelMapper::toModelAttributes($item),
-                'is_archived' => true,
-                'is_logically_deleted' => true,
+            static fn(ArchivedStockItemDTO $item): array => [
+                ...StockItemModelMapper::toModelAttributes($item->stockItem),
+                'is_archived' => $item->isArchived,
+                'is_logically_deleted' => $item->isLogicallyDeleted,
             ],
             $items,
         );

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Linnworks\Queries;
 
+use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Inventory\Enums\WeightUnit;
 use App\Domain\Inventory\ValueObjects\Dimensions;
@@ -14,7 +15,7 @@ use App\Infrastructure\Linnworks\Responses\SqlQueryResponse;
 use App\Infrastructure\Linnworks\Support\LinnworksDateParser;
 
 /**
- * @extends AbstractLinnworksQuery<list<StockItemFull>>
+ * @extends AbstractLinnworksQuery<list<ArchivedStockItemDTO>>
  */
 final readonly class ArchivedStockItemsFullQuery extends AbstractLinnworksQuery
 {
@@ -24,7 +25,7 @@ final readonly class ArchivedStockItemsFullQuery extends AbstractLinnworksQuery
             SELECT
                 s.pkStockItemID, s.ItemNumber, s.ItemTitle, s.BarcodeNumber, s.PurchasePrice, s.RetailPrice, s.TaxRate,
                 s.Weight, s.DimHeight, s.DimWidth, s.DimDepth, s.bContainsComposites, s.CategoryId, c.CategoryName,
-                s.CreationDate
+                s.CreationDate, s.IsArchived, s.bLogicalDelete
             FROM [StockItem] s
             LEFT JOIN [ProductCategories] c ON c.CategoryId = s.CategoryId
             WHERE s.IsArchived = 1 AND s.ItemNumber IS NOT NULL AND s.ItemNumber <> ''
@@ -37,15 +38,27 @@ final readonly class ArchivedStockItemsFullQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * @return list<StockItemFull>
+     * @return list<ArchivedStockItemDTO>
      *
      * @throws InvalidApiResponseException
      */
     public function mapResponse(SqlQueryResponse $response): array
     {
         return \array_map(
-            fn(array $row): StockItemFull => $this->toDomain(ArchivedStockItemFullRow::from($row)),
+            fn(array $row): ArchivedStockItemDTO => $this->toArchivedStockItem(ArchivedStockItemFullRow::from($row)),
             $response->results,
+        );
+    }
+
+    /**
+     * @throws InvalidApiResponseException
+     */
+    private function toArchivedStockItem(ArchivedStockItemFullRow $row): ArchivedStockItemDTO
+    {
+        return new ArchivedStockItemDTO(
+            stockItem: $this->toDomain($row),
+            isArchived: $row->IsArchived === 'True',
+            isLogicallyDeleted: $row->bLogicalDelete === 'True',
         );
     }
 
