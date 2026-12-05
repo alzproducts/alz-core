@@ -26,6 +26,17 @@ final class UnknownCustomFieldReporterTest extends TestCase
     }
 
     #[Test]
+    public function the_container_shares_one_instance_per_request_scope(): void
+    {
+        $first = $this->app->make(UnknownCustomFieldReporter::class);
+        self::assertSame($first, $this->app->make(UnknownCustomFieldReporter::class));
+
+        $this->app->forgetScopedInstances();
+
+        self::assertNotSame($first, $this->app->make(UnknownCustomFieldReporter::class));
+    }
+
+    #[Test]
     public function emits_single_summary_when_one_field_recorded(): void
     {
         Log::shouldReceive('warning')
