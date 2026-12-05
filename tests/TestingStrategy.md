@@ -1,6 +1,6 @@
 # Testing Strategy
 
-Test what matters, not what the type system already guarantees. The project is a solo-developer codebase with strict types, PHPStan at max level and enforced layer boundaries, so a test earns its place by catching what static analysis cannot: incorrect business logic, wrong calculations, edge cases, integration contract violations and regressions. A test that only verifies what PHPStan guarantees is ceremony.
+Test what matters, not what the type system already guarantees. With strict types, PHPStan at max level and enforced layer boundaries, a test earns its place by catching what static analysis cannot: incorrect business logic, wrong calculations, edge cases, integration contract violations and regressions. A test that only verifies what PHPStan guarantees is ceremony.
 
 Coverage and mutation gates are set in the `Makefile` and `codecov.yml`; this file holds the judgment on what to test per layer.
 
@@ -10,7 +10,6 @@ Coverage and mutation gates are set in the `Makefile` and `codecov.yml`; this fi
 - Unit tests with no mocking; these are pure functions.
 - Test value object validation (edge and boundary values), calculations, domain rules and exception conditions.
 - Example: PHPStan knows `CampaignMetrics` returns a `float`; only a test proves the micros-to-dollars division is right.
-- Mutation testing applies, strictly.
 
 ## Application
 
@@ -35,20 +34,7 @@ Coverage and mutation gates are set in the `Makefile` and `codecov.yml`; this fi
 - Skip every-controller-method tests, delegating middleware and console commands that only dispatch jobs.
 - No mutation testing.
 
-## Should I write a test?
-
-1. Domain logic: thorough unit tests with edge cases.
-2. Application business rules: unit tests for the rules and transformations; minimal or none for pure orchestration with no branching.
-3. Infrastructure: one or two integration tests at the boundary.
-4. Presentation: a feature test for a critical path; skip pure delegation.
-5. Would PHPStan catch this bug? If yes, probably no test; if no, probably a test.
-
 ## Test-first
 
 Under TDD every layer is written test-first, and the layer sets the depth: Domain and Application get many cycles; Infrastructure and Presentation get one or two (happy path and error path at the boundary, or route, auth gate and response shape). Light means fewer cycles, not skipping the test.
 
-## Revisit when
-
-The team grows, churn rises in an area, bugs escape to production, or the PHPStan level drops.
-
-The goal is a small, fast suite that catches real bugs, not a large, slow one that catches mock configuration errors.
