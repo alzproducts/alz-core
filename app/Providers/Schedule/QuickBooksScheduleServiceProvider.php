@@ -12,9 +12,6 @@ use RuntimeException;
 
 /**
  * Weekly refresh keeps the 100-day rolling refresh-token expiry from lapsing on an idle connection.
- *
- * The catch-up job is a class string so each hour gets its own run id; it has no `withoutOverlapping()`, which would
- * cover only the seconds-long dispatch, while the job's uniqueness and its open-run check keep runs apart.
  */
 final class QuickBooksScheduleServiceProvider extends ServiceProvider
 {

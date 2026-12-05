@@ -14,9 +14,6 @@ use Illuminate\Console\Command;
 use Throwable;
 
 /**
- * Prove the Google Ads V25 conversion upload path works by sending a deliberately
- * invalid conversion and grading Google's structured rejection.
- *
  * ⚠️ PRODUCTION ONLY: This command talks to the LIVE Google Ads API using production
  * credentials. The canonical post-deploy usage is:
  *
@@ -27,20 +24,11 @@ use Throwable;
  * and executes nothing in the Ads account, and the command writes nothing to any
  * database. The audit-trail rationale behind the production-only rule (local runs
  * recording history in the wrong database) therefore does not apply.
- *
- * Verdicts:
- * - PASS      — Google rejected the fabricated gclid with an expected code
- * - FAIL      — any other rejection, credential failure, or clean acceptance
- * - INCONCLUSIVE (exits FAILURE) — allowlist policy block, or no graded response at all
  */
 final class VerifyGoogleAdsConversionCommand extends Command
 {
     use FormatsExceptionContextTrait;
 
-    /**
-     * Google's gclid-decoding failure codes — the only rejections that prove the
-     * round-trip reached payload validation.
-     */
     private const array EXPECTED_REJECTION_CODES = ['UNPARSEABLE_GCLID', 'CLICK_NOT_FOUND'];
 
     private const string ALLOWLIST_MARKER = 'ALLOWLIST';
@@ -73,16 +61,13 @@ final class VerifyGoogleAdsConversionCommand extends Command
             return $this->reportTransportFailure($e);
         } catch (InvalidConfigurationException $e) {
             return $this->reportConfigurationFailure($e);
-        } catch (Throwable $e) { // @ignoreException - probe command: report the failure to the operator
+        } catch (Throwable $e) {
             return $this->reportUnexpectedError($e);
         }
 
         return $this->reportUnexpectedAcceptance();
     }
 
-    /**
-     * The allowlist branch runs first so a policy block can never be read as a pass.
-     */
     private function judgeRejection(string $detail): int
     {
         if (\str_contains($detail, self::ALLOWLIST_MARKER)) {
@@ -160,10 +145,6 @@ final class VerifyGoogleAdsConversionCommand extends Command
         return self::FAILURE;
     }
 
-    /**
-     * Resolving the probe would build the whole Google Ads SDK client chain and fail
-     * fast on missing config, so the dry run reads the gclid off the contract instead.
-     */
     private function displayDryRun(): int
     {
         $this->info('Dry run — no Google Ads API call will be made.');
@@ -176,12 +157,6 @@ final class VerifyGoogleAdsConversionCommand extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * A partial failure can carry several codes at once, and one unexpected code among
-     * them proves a real payload defect — so a decoded code group passes only when every
-     * code in it is expected. Details without a code group (the transport's decode failed)
-     * fall back to a substring match on Google's prose.
-     */
     private static function provesExpectedRejection(string $detail): bool
     {
         $codes = self::extractRejectionCodes($detail);
@@ -197,7 +172,7 @@ final class VerifyGoogleAdsConversionCommand extends Command
     }
 
     /**
-     * @return list<string>|null Null when the detail carries no trailing code group
+     * @return list<string>|null
      */
     private static function extractRejectionCodes(string $detail): ?array
     {

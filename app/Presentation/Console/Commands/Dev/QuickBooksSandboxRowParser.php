@@ -44,9 +44,6 @@ final readonly class QuickBooksSandboxRowParser
         return self::salesLine($document, QuickBooksDocumentPayload::SHIPPING_ITEM_ID) !== null;
     }
 
-    /**
-     * The goods line outweighs the shipping line, so a 20% taxable net that covers it must include it.
-     */
     public static function hasStandardVat(object $document, string $itemId, string $taxCodeId): bool
     {
         $line = self::salesLine($document, $itemId);

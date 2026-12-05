@@ -4,31 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Presentation\Http\Middleware\SetRlsContextMiddleware;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
-/**
- * Registers beforeExecuting callbacks for RLS enforcement on PostgreSQL connections.
- *
- * Two connections are configured:
- * - `pgsql_rls`: Guards against missing user context (throws if Context::get('rls_user_id') is null)
- * - `pgsql_admin`: Clears stale RLS claims from previous requests (Octane safety)
- *
- * The middleware (SetRlsContextMiddleware) sets the PostgreSQL session variable once per request.
- * These callbacks act as safety guards, not the primary mechanism.
- *
- * SECURITY: pgsql_rls ALWAYS requires user context - no exceptions.
- * - HTTP requests: SetRlsContextMiddleware sets context automatically
- * - Queue jobs: Must explicitly set Context::add('rls_user_id', $userId) before queries
- * - Migrations/seeders: Use 'pgsql' connection (configured in database.php)
- * - Admin operations: Use 'pgsql_admin' connection explicitly
- *
- * @see SetRlsContextMiddleware
- */
 final class RlsDatabaseServiceProvider extends ServiceProvider
 {
     public function boot(): void

@@ -12,23 +12,13 @@ use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 
-/**
- * Parse and validate a `sku,price` CSV into a flat list of selling-price commands.
- *
- * Validation is all-or-nothing: any malformed row (bad column count, non-numeric/negative
- * price, invalid SKU, price failing the VAT gross→net→gross round-trip) is collected with
- * its line number and the whole file is rejected — never a partially-valid dispatch.
- * Prices are VAT-inclusive (customer-facing). The round-trip is pre-validated here so a
- * bad price rejects the batch up front instead of permanently failing one product's job
- * post-dispatch; the downstream use case re-runs the same check (defence in depth).
- */
 final class SellingPriceCsvParser
 {
     /** @var list<string> */
     private const array EXPECTED_HEADER = ['sku', 'price'];
 
     /**
-     * @return array{list<UpdatePriceCommand>, list<string>} Commands (empty on error) and row-level errors
+     * @return array{list<UpdatePriceCommand>, list<string>}
      */
     public function parse(string $file): array
     {
@@ -73,7 +63,7 @@ final class SellingPriceCsvParser
     /**
      * @param list<string> $row
      *
-     * @return UpdatePriceCommand|string Parsed command, or an error message
+     * @return UpdatePriceCommand|string
      */
     private function parseRow(array $row, int $lineNumber): UpdatePriceCommand|string
     {
@@ -92,9 +82,6 @@ final class SellingPriceCsvParser
         return $this->buildCommand($sku, $price, $lineNumber);
     }
 
-    /**
-     * @return UpdatePriceCommand|string Validated command, or an error message
-     */
     private function buildCommand(string $sku, string $price, int $lineNumber): UpdatePriceCommand|string
     {
         try {

@@ -9,19 +9,6 @@ use Illuminate\Support\ConfigurationUrlParser;
 use InvalidArgumentException;
 use Throwable;
 
-/**
- * Seed the local database with synthetic, production-shaped products and orders slices.
- *
- * Local and testing environments against a loopback database only. No sync job is dispatched
- * and no external API is called.
- *
- * Synthetic data is the only local data source: no command copies production into a checkout,
- * because scrubbing PII is easy to get wrong, an agent in a local checkout could run it, and real
- * records would reference SKUs missing from the fake catalog. A profile holds counts and
- * distributions only; one holding commercially sensitive aggregates (the orders profile's price
- * tuples) stays gitignored under `examples/seed-profile/`. `make test-integration` and the
- * products-list perf eval run on this dataset, so a seed slice is part of their contract.
- */
 final class SeedFakeDataCommand extends Command
 {
     public const int DEFAULT_FAKER_SEED = 252;
@@ -45,9 +32,6 @@ final class SeedFakeDataCommand extends Command
 
     protected $description = 'Seed synthetic production-shaped products and orders slices into the local database';
 
-    /**
-     * The reason seeding is refused here, or null when it may run.
-     */
     public static function guardFailure(): ?string
     {
         if (! \app()->environment('local', 'testing')) {
@@ -143,9 +127,6 @@ final class SeedFakeDataCommand extends Command
         ]]);
     }
 
-    /**
-     * The faker seed to use, or null (with the reason printed) when seeding must not start.
-     */
     private function preflightSeed(): ?int
     {
         $failure = self::guardFailure();
@@ -171,7 +152,7 @@ final class SeedFakeDataCommand extends Command
     {
         try {
             $exitCode = $this->call('db:seed', ['--class' => self::SEEDER, '--force' => true]);
-        } catch (Throwable $e) { // @ignoreException - delivery boundary: report any seeder failure to the operator
+        } catch (Throwable $e) {
             $this->error('Seeding failed: ' . $e->getMessage());
             $this->line('  Check: re-run with --fresh to replace an existing slice');
 

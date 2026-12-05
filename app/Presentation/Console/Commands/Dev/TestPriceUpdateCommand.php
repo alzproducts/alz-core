@@ -15,12 +15,6 @@ use DateTimeImmutable;
 use Illuminate\Console\Command;
 use Throwable;
 
-/**
- * Test price update flow against the configured test product.
- *
- * Calls UpdateProductSellingPricesUseCase directly, triggering all downstream
- * listeners (sale detection, Linnworks EPs, Slack notifications).
- */
 final class TestPriceUpdateCommand extends Command
 {
     protected $signature = 'dev:test-price-update
@@ -30,10 +24,6 @@ final class TestPriceUpdateCommand extends Command
 
     protected $description = 'Set a sale price on the test product to trigger the full pricing event chain';
 
-    /**
-     * Dependencies resolved in handle() to avoid eager resolution during
-     * artisan command discovery (which would require API keys in CI).
-     */
     public function handle(UpdateProductSellingPricesUseCase $useCase): int
     {
         $salePrice = (float) $this->argument('sale-price');
@@ -89,7 +79,7 @@ final class TestPriceUpdateCommand extends Command
             );
 
             return $this->displayPriceUpdateResult($result);
-        } catch (Throwable $e) { // @ignoreException — dev tool: report failure to user
+        } catch (Throwable $e) {
             $this->error("Failed: {$e->getMessage()}");
 
             return self::FAILURE;

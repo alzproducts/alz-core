@@ -29,12 +29,6 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Contact Submission Service Provider.
- *
- * Deferred provider for contact form submission handling.
- * Binds repositories and the HelpScout conversation write client.
- */
 final class ContactSubmissionServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]

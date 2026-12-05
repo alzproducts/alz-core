@@ -16,23 +16,8 @@ use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
 
-/**
- * Reviews.io API Client Service Provider.
- *
- * Deferred provider for ReviewsIoClient - only loads when the service is requested.
- * Configuration validation is handled by the Factory (fail-fast pattern).
- *
- * @template-pattern API Client Service Provider
- */
 final class ReviewsIoServiceProvider extends ServiceProvider implements DeferrableProvider
 {
-    /**
-     * Register Reviews.io API client.
-     *
-     * Delegates to ReviewsIoClientFactory which handles:
-     * - Configuration validation (fail-fast with RuntimeException)
-     * - Dependency wiring (Config → Transport → Client)
-     */
     #[Override]
     public function register(): void
     {
@@ -53,8 +38,6 @@ final class ReviewsIoServiceProvider extends ServiceProvider implements Deferrab
     }
 
     /**
-     * Get the services provided by the provider.
-     *
      * @return list<class-string>
      */
     #[Override]

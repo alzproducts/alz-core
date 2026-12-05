@@ -16,15 +16,6 @@ use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use Illuminate\Console\Command;
 
-/**
- * Audit ShopWired product sync by comparing API data with database.
- *
- * Use this command to diagnose sync issues, identify missing products/variations,
- * and verify data integrity between ShopWired API and local database.
- *
- * @example php artisan shopwired:audit-product-sync
- * @example php artisan shopwired:audit-product-sync --show-missing
- */
 final class ShopwiredAuditProductSyncCommand extends Command
 {
     protected $signature = 'shopwired:audit-product-sync
@@ -64,11 +55,9 @@ final class ShopwiredAuditProductSyncCommand extends Command
     }
 
     /**
-     * Extract product and variation IDs from API response.
-     *
      * @param list<Product> $apiProducts
      *
-     * @return array{list<int>, list<int>} [productIds, variationIds]
+     * @return array{list<int>, list<int>}
      */
     private function extractApiIds(array $apiProducts): array
     {
@@ -87,9 +76,7 @@ final class ShopwiredAuditProductSyncCommand extends Command
     }
 
     /**
-     * Get product and variation IDs from database.
-     *
-     * @return array{list<int>, list<int>} [productIds, variationIds]
+     * @return array{list<int>, list<int>}
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
@@ -103,8 +90,6 @@ final class ShopwiredAuditProductSyncCommand extends Command
     }
 
     /**
-     * Display the comparison table.
-     *
      * @param list<int> $apiProductIds
      * @param list<int> $apiVariationIds
      * @param list<int> $dbProductIds
@@ -128,8 +113,6 @@ final class ShopwiredAuditProductSyncCommand extends Command
     }
 
     /**
-     * Display summary of missing items.
-     *
      * @param array<int> $missingProductIds
      * @param array<int> $missingVariationIds
      */
@@ -142,8 +125,6 @@ final class ShopwiredAuditProductSyncCommand extends Command
     }
 
     /**
-     * Display summary of extra items in database (deleted from API).
-     *
      * @param list<int> $dbProductIds
      * @param list<int> $dbVariationIds
      * @param list<int> $apiProductIds
@@ -169,8 +150,6 @@ final class ShopwiredAuditProductSyncCommand extends Command
     }
 
     /**
-     * Display detailed missing items if --show-missing flag is set.
-     *
      * @param list<Product> $apiProducts
      * @param array<int> $missingProductIds
      * @param array<int> $missingVariationIds
@@ -222,8 +201,6 @@ final class ShopwiredAuditProductSyncCommand extends Command
     }
 
     /**
-     * Show missing product IDs with their SKU and title for easier debugging.
-     *
      * @param list<Product> $apiProducts
      * @param array<int> $missingIds
      */

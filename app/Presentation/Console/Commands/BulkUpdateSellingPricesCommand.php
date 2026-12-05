@@ -14,18 +14,9 @@ use App\Presentation\Console\Parsers\SellingPriceCsvParser;
 use Illuminate\Console\Command;
 
 /**
- * Bulk update ShopWired selling prices from a CSV, fanning out one queued job per
- * owning product. Each job mirrors the single-product price update exactly: same
- * ShopWired batch write, price periods, Linnworks EP sync, Slack notification.
- *
  * ⚠️ PRODUCTION ONLY — writes live ShopWired selling prices. Run against the production
  * worker; a local run would use production ShopWired credentials but the local DB,
  * stranding price periods in the wrong database (prior incident with inventory:update-skus).
- *
- *   php artisan catalog:bulk-update-selling-prices storage/prices.csv --dry-run
- *   php artisan catalog:bulk-update-selling-prices storage/prices.csv
- *
- * CSV format (header row required): sku,price   (price is gross / VAT-inclusive).
  */
 final class BulkUpdateSellingPricesCommand extends Command
 {
@@ -38,8 +29,8 @@ final class BulkUpdateSellingPricesCommand extends Command
     protected $description = 'Bulk update ShopWired selling prices from a CSV via queued jobs';
 
     /**
-     * @throws DatabaseOperationFailedException On SKU map query failure
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
      */
     public function handle(DispatchBulkSellingPriceJobsUseCase $useCase, SellingPriceCsvParser $parser): int
     {
@@ -73,8 +64,8 @@ final class BulkUpdateSellingPricesCommand extends Command
     /**
      * @param non-empty-list<UpdatePriceCommand> $commands
      *
-     * @throws DatabaseOperationFailedException On SKU map query failure
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
      */
     private function dispatchOrPreview(DispatchBulkSellingPriceJobsUseCase $useCase, array $commands): int
     {

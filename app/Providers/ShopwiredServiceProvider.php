@@ -115,17 +115,6 @@ use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
 
-/**
- * ShopWired API Client
- *
- * Deferred provider for ShopWired endpoint clients - only loads when requested.
- * Configuration validation is handled by the Factory (fail-fast pattern).
- *
- * Architecture: All endpoint clients share a single ShopwiredHttpTransport
- * instance managed by the factory (lazy singleton pattern).
- *
- * @template-pattern API Client Service Provider
- */
 final class ShopwiredServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]
@@ -219,25 +208,21 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
         $this->app->singleton(OrderStatusSummaryQueryRepositoryInterface::class, OrderStatusSummaryQueryRepository::class);
         $this->app->singleton(CustomerRepositoryInterface::class, EloquentCustomerRepository::class);
         $this->app->singleton(CustomFieldRepositoryInterface::class, EloquentCustomFieldRepository::class);
-        // Scoped: holds CustomFieldFactory with lazy-loaded registry (Octane isolation)
         $this->app->scoped(CategoryRepositoryInterface::class, EloquentCategoryRepository::class);
         $this->app->scoped(BrandRepositoryInterface::class, EloquentBrandRepository::class);
         $this->app->singleton(FilterGroupRepositoryInterface::class, EloquentFilterGroupRepository::class);
         $this->app->singleton(ProductIdentifierResolverInterface::class, ProductIdentifierResolver::class);
         $this->app->singleton(SaleSettingsRepositoryInterface::class, EloquentSaleSettingsRepository::class);
 
-        // Scoped: fresh mapper per queue job (Octane isolation)
         $this->app->scoped(ProductRepositoryInterface::class, EloquentProductRepository::class);
     }
 
     private function registerFactories(): void
     {
         $this->app->scoped(ProductDomainFactory::class);
-        // Scoped: aggregates unknown-field warnings into one summary per request — never singleton.
         $this->app->scoped(UnknownCustomFieldReporter::class);
         $this->registerCustomFieldValueFactories();
         $this->registerCustomFieldFactories();
-        // Scoped: aggregates unknown-optionNo warnings into one summary per request — never singleton.
         $this->app->scoped(UnknownFilterGroupReporter::class);
         $this->app->scoped(ProductFilterFactory::class);
         $this->app->scoped(ProductVariationModelMapper::class);
@@ -294,14 +279,12 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
 
     private function registerWebhookServices(): void
     {
-        // Event resolvers — map topic strings to domain intents (stateless)
         $this->app->singleton(OrderWebhookEventResolverInterface::class, ShopwiredOrderWebhookEventResolver::class);
         $this->app->singleton(ProductWebhookEventResolverInterface::class, ShopwiredProductWebhookEventResolver::class);
         $this->app->singleton(CustomerWebhookEventResolverInterface::class, ShopwiredCustomerWebhookEventResolver::class);
         $this->app->singleton(CategoryWebhookEventResolverInterface::class, ShopwiredCategoryWebhookEventResolver::class);
         $this->app->singleton(BrandWebhookEventResolverInterface::class, ShopwiredBrandWebhookEventResolver::class);
 
-        // Parsers — stateless → singleton, except product (scoped via ProductDomainFactory)
         $this->app->singleton(OrderWebhookParserInterface::class, ShopwiredOrderWebhookParser::class);
         $this->app->singleton(CustomerWebhookParserInterface::class, ShopwiredCustomerWebhookParser::class);
         $this->app->singleton(CategoryWebhookParserInterface::class, ShopwiredCategoryWebhookParser::class);
@@ -361,8 +344,6 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
     }
 
     /**
-     * Get the services provided by the provider.
-     *
      * @return list<class-string>
      */
     #[Override]

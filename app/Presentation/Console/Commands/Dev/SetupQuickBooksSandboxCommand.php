@@ -13,10 +13,6 @@ use App\Domain\Exceptions\DomainException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use Illuminate\Console\Command;
 
-/**
- * Sets up the connected QBO sandbox company for the order sync and proves the UK VAT and shipping behaviours it relies
- * on. A re-run creates nothing. Every API step runs before any instruction prints, and a pending one skips the proofs.
- */
 final class SetupQuickBooksSandboxCommand extends Command
 {
     protected $signature = 'dev:setup-quickbooks-sandbox
@@ -26,7 +22,6 @@ final class SetupQuickBooksSandboxCommand extends Command
 
     public function handle(): int
     {
-        // intentional: before any service is resolved, since a token read can refresh through Intuit and write.
         if (!\app()->environment('local', 'testing')) {
             return $this->fails('This command only runs in a local or testing environment', 'APP_ENV');
         }

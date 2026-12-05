@@ -8,7 +8,6 @@ use Throwable;
 
 trait FormatsExceptionContextTrait
 {
-    /** Domain exceptions expose Sentry-grouping data via context(); native Throwables do not — hence the duck-type probe. */
     protected static function formatError(Throwable $e): string
     {
         $message = $e->getMessage();

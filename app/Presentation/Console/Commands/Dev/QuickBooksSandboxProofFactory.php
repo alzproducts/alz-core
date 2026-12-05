@@ -37,10 +37,6 @@ use App\Infrastructure\QuickBooks\QuickBooksQueryEscaper;
 use App\Infrastructure\QuickBooks\QuickBooksTransport;
 use DateTimeImmutable;
 
-/**
- * One invoice and one sales receipt, found or created under fixed numbers and never voided, and what QBO made of each.
- * The refs are fixed lookups: the sync's resolution rules stay in the sync.
- */
 final readonly class QuickBooksSandboxProofFactory
 {
     private const int CALL_SECONDS = 120;
@@ -59,7 +55,7 @@ final readonly class QuickBooksSandboxProofFactory
     ) {}
 
     /**
-     * @return array<string, string|null> each proof, with why it failed
+     * @return array<string, string|null>
      *
      * @throws DomainException
      */
@@ -82,7 +78,7 @@ final readonly class QuickBooksSandboxProofFactory
     }
 
     /**
-     * @param ExistingDocumentDTO|string $document or why there is none
+     * @param ExistingDocumentDTO|string $document
      *
      * @return array<string, string|null>
      *
@@ -110,7 +106,7 @@ final readonly class QuickBooksSandboxProofFactory
     }
 
     /**
-     * @return ExistingDocumentDTO|string the document, or why there is none
+     * @return ExistingDocumentDTO|string
      *
      * @throws DomainException
      */

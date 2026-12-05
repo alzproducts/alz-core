@@ -33,13 +33,6 @@ use Laravel\Horizon\Events\LongWaitDetected;
 use Laravel\Octane\Events\RequestTerminated;
 use Monolog\ResettableInterface;
 
-/**
- * Centralised event → listener wiring.
- *
- * Non-deferred so all listeners register eagerly on boot.
- * Keeps event wiring separate from service bindings, allowing
- * feature providers to remain deferred.
- */
 final class EventServiceProvider extends ServiceProvider
 {
     public function boot(): void

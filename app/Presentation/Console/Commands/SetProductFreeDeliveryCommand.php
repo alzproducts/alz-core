@@ -10,18 +10,6 @@ use App\Domain\Catalog\Product\Enums\FreeDeliveryType;
 use Illuminate\Console\Command;
 use ValueError;
 
-/**
- * Set free delivery type on ShopWired products.
- *
- * Dispatches jobs to update the free_delivery custom field in ShopWired.
- * Variation SKUs are resolved to their parent product.
- *
- * Examples:
- *   php artisan shopwired:set-free-delivery SKU123 --type=Standard
- *   php artisan shopwired:set-free-delivery 5585518 --type=Express
- *   php artisan shopwired:set-free-delivery SKU123 SKU456 --type=None
- *   php artisan shopwired:set-free-delivery SKU123 --type=Standard --dry-run
- */
 final class SetProductFreeDeliveryCommand extends Command
 {
     protected $signature = 'shopwired:set-free-delivery
@@ -101,11 +89,6 @@ final class SetProductFreeDeliveryCommand extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * Parse identifier string to typed command.
-     *
-     * Numeric strings are converted to int (product ID), others remain string (SKU).
-     */
     private static function parseIdentifier(string $identifier, FreeDeliveryType $type): SetFreeDeliveryCommand
     {
         $parsedIdentifier = \ctype_digit($identifier) ? (int) $identifier : $identifier;

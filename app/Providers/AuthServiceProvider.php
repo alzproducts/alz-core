@@ -26,16 +26,6 @@ use LogicException;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Provides AuthenticatedUser resolution from request attributes, the access-token verifier
- * and the connection peer resolver.
- *
- * Bridges the middleware layer (which sets authenticated_user in request
- * attributes) with the controller layer (which uses DI for type-safe access).
- *
- * IMPORTANT: Only use in controllers behind auth.supabase middleware.
- * The binding throws if no authenticated user is available.
- */
 final class AuthServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     /**

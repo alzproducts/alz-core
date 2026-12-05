@@ -22,9 +22,6 @@ use QuickBooksOnline\API\Data\IPPIntuitEntity;
 use QuickBooksOnline\API\Data\IPPItem;
 use QuickBooksOnline\API\Data\IPPPreferences;
 
-/**
- * The sandbox company's sales form preferences and fixture Items.
- */
 final readonly class QuickBooksSandboxCompanyFactory
 {
     private const int CALL_SECONDS = 60;
@@ -38,7 +35,7 @@ final readonly class QuickBooksSandboxCompanyFactory
     ) {}
 
     /**
-     * @return list<string> each preference that reads off
+     * @return list<string>
      *
      * @throws DomainException
      */
@@ -55,7 +52,7 @@ final readonly class QuickBooksSandboxCompanyFactory
     /**
      * An update QBO accepts may still change nothing, so only a read-back proves it.
      *
-     * @return string|null why QBO refused the update
+     * @return string|null
      *
      * @throws DomainException
      */
@@ -73,7 +70,7 @@ final readonly class QuickBooksSandboxCompanyFactory
     }
 
     /**
-     * @return array{missing: list<string>, inactive: list<string>} fixture SKUs without a usable Item
+     * @return array{missing: list<string>, inactive: list<string>}
      *
      * @throws DomainException
      */

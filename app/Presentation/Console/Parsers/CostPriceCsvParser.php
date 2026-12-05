@@ -11,20 +11,13 @@ use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 
-/**
- * Parse and validate a `supplier,sku,cost_price` CSV into supplier-grouped batches.
- *
- * Validation is all-or-nothing: any malformed row (bad column count, empty supplier,
- * non-numeric/negative cost, invalid SKU) is collected with its line number and the whole
- * file is rejected — never a partially-valid dispatch. Cost prices are net / ex-VAT.
- */
 final class CostPriceCsvParser
 {
     /** @var list<string> */
     private const array EXPECTED_HEADER = ['supplier', 'sku', 'cost_price'];
 
     /**
-     * @return array{list<SupplierCostPriceBatchDTO>, list<string>} Batches (empty on error) and row-level errors
+     * @return array{list<SupplierCostPriceBatchDTO>, list<string>}
      */
     public function parse(string $file): array
     {
@@ -70,7 +63,7 @@ final class CostPriceCsvParser
     /**
      * @param list<string> $row
      *
-     * @return array{string, UpdateCostPriceCommand}|string Parsed [supplier, command], or an error message
+     * @return array{string, UpdateCostPriceCommand}|string
      */
     private function parseRow(array $row, int $lineNumber): array|string
     {

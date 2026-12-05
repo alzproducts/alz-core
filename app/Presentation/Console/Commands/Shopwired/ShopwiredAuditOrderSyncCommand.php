@@ -20,16 +20,6 @@ use DateTimeImmutable;
 use Illuminate\Console\Command;
 use ValueError;
 
-/**
- * Audit ShopWired order sync by comparing API data with database.
- *
- * Use this command to diagnose sync issues, identify missing orders/order lines,
- * and verify data integrity between ShopWired API and local database.
- *
- * @example php artisan shopwired:audit-order-sync
- * @example php artisan shopwired:audit-order-sync --from=2025-01-01 --to=2025-01-28
- * @example php artisan shopwired:audit-order-sync --show-missing
- */
 final class ShopwiredAuditOrderSyncCommand extends Command
 {
     protected $signature = 'shopwired:audit-order-sync
@@ -119,7 +109,7 @@ final class ShopwiredAuditOrderSyncCommand extends Command
     }
 
     /**
-     * @throws ValueError When setTime receives invalid values (impossible with 0,0,0)
+     * @throws ValueError
      */
     private function parseDate(?string $dateString, DateTimeImmutable $default): DateTimeImmutable
     {
@@ -141,7 +131,7 @@ final class ShopwiredAuditOrderSyncCommand extends Command
     /**
      * @param list<Order> $apiOrders
      *
-     * @return array{list<int>, int} [orderIds, orderLineCount]
+     * @return array{list<int>, int}
      */
     private function extractApiCounts(array $apiOrders): array
     {
@@ -159,7 +149,7 @@ final class ShopwiredAuditOrderSyncCommand extends Command
     /**
      * @param list<Order> $dbOrders
      *
-     * @return array{list<int>, int} [orderIds, orderLineCount]
+     * @return array{list<int>, int}
      */
     private function extractDbCounts(array $dbOrders): array
     {

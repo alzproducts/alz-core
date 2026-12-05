@@ -21,12 +21,6 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Database Service Provider.
- *
- * Deferred provider for database gateway and related repositories.
- * Services are only loaded when requested, allowing other features to function independently.
- */
 final class DatabaseServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]

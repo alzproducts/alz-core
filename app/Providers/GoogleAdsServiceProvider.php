@@ -25,25 +25,8 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Google Ads Service Provider.
- *
- * Deferred provider for Google Ads client. Service is only loaded when requested,
- * allowing other features to function even if Google Ads configuration is missing.
- * Configuration validation is handled by GoogleAdsClientFactory.
- *
- * Strategy pattern support: Contextual bindings wire Google Ads jobs
- * to receive use cases configured with the Google Ads client.
- * Future ad sources (Bing, Facebook) would add similar bindings in their providers.
- */
 final class GoogleAdsServiceProvider extends ServiceProvider implements DeferrableProvider
 {
-    /**
-     * Register Google Ads client and contextual bindings.
-     *
-     * Configuration is validated by GoogleAdsClientFactory when the service
-     * is first resolved.
-     */
     #[Override]
     public function register(): void
     {
@@ -133,8 +116,6 @@ final class GoogleAdsServiceProvider extends ServiceProvider implements Deferrab
     }
 
     /**
-     * Get the services provided by the provider.
-     *
      * @return list<class-string>
      */
     #[Override]

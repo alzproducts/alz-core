@@ -20,18 +20,6 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Cache Service Provider.
- *
- * Provides LockableCacheInterface with service-specific contextual bindings.
- * Each integration (BingAds, Linnworks, etc.) gets its own LockableCache instance
- * with appropriate serviceName for differentiated logging.
- *
- * LockableCache provides:
- * - Thundering herd protection via atomic locks
- * - Graceful degradation on cache/lock failures
- * - Stale value fallback option
- */
 final class CacheServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]
@@ -108,8 +96,6 @@ final class CacheServiceProvider extends ServiceProvider implements DeferrablePr
     }
 
     /**
-     * Get the services provided by the provider.
-     *
      * @return list<class-string>
      */
     #[Override]
