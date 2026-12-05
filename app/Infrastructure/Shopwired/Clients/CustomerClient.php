@@ -87,6 +87,7 @@ final readonly class CustomerClient implements CustomerClientInterface
     private function iterateNonTradeCustomerBatches(): Generator
     {
         $params = CustomerQueryParams::forBulkFetch()
+            ->withTrade(false)
             ->withBaseParams(
                 ShopwiredQueryParams::forBulkFetch()
                     ->withEmbeds(self::DEFAULT_EMBEDS)
@@ -194,7 +195,10 @@ final readonly class CustomerClient implements CustomerClientInterface
      */
     private function getNonTradeCustomerCount(): int
     {
-        $response = $this->transport->get(self::ENDPOINT_CUSTOMERS . '/count');
+        $response = $this->transport->get(
+            self::ENDPOINT_CUSTOMERS . '/count',
+            ['trade' => '0'],
+        );
 
         return self::parseCountResponse($response->json());
     }
@@ -244,11 +248,12 @@ final readonly class CustomerClient implements CustomerClientInterface
         /** @var DomainCustomer|null $customer */
         $customer = $customers[0] ?? null;
 
-        if (($customer !== null) && (\mb_strtolower($customer->email) !== \mb_strtolower($email))) {
-            return null;
-        }
+        return ($customer !== null) && self::hasExactEmail($customer, $email) ? $customer : null;
+    }
 
-        return $customer;
+    private static function hasExactEmail(DomainCustomer $customer, string $email): bool
+    {
+        return \mb_strtolower($customer->email) === \mb_strtolower($email);
     }
 
     /**
