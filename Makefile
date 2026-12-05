@@ -34,21 +34,16 @@ IN_DOCKER := $(shell test -f /.dockerenv && echo yes)
 
 DOCKER_AVAILABLE := $(shell docker info > /dev/null 2>&1 && echo yes)
 
+EXEC = php
+COMPOSER = composer
+
 ifeq ($(CI),true)
-	EXEC = php
-	COMPOSER = composer
 	MODE = $(BLUE)[CI Mode]$(NC)
 else ifeq ($(IN_DOCKER),yes)
-	EXEC = php
-	COMPOSER = composer
 	MODE = $(GREEN)[Container Mode]$(NC)
 else ifneq ($(DOCKER_AVAILABLE),yes)
-	EXEC = php
-	COMPOSER = composer
 	MODE = $(YELLOW)[Native Mode - Docker unavailable]$(NC)
 else
-	EXEC = php
-	COMPOSER = composer
 	MODE = $(GREEN)[Native Mode]$(NC)
 endif
 
