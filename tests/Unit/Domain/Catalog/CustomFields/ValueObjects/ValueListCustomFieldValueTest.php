@@ -186,17 +186,6 @@ final class ValueListCustomFieldValueTest extends TestCase
         new ValueListCustomFieldValue($definition, []);
     }
 
-    #[Test]
-    public function it_rejects_array_with_non_string_values(): void
-    {
-        $definition = $this->createValueListDefinition();
-
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('ValueList values must all be strings');
-
-        new ValueListCustomFieldValue($definition, ['valid', 123, 'also valid']);
-    }
-
     private function createValueListDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(

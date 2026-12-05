@@ -223,17 +223,6 @@ final class ProductListCustomFieldValueTest extends TestCase
     }
 
     #[Test]
-    public function it_rejects_array_with_non_integer_values(): void
-    {
-        $definition = $this->createProductListDefinition();
-
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('ProductList values must all be integers');
-
-        new ProductListCustomFieldValue($definition, [1, 'two', 3]);
-    }
-
-    #[Test]
     public function it_rejects_non_positive_ids(): void
     {
         $definition = $this->createProductListDefinition();

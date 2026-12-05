@@ -214,6 +214,41 @@ final class CustomFieldValueFactoryTest extends TestCase
         ));
     }
 
+    #[Test]
+    public function typed_value_rejects_a_value_list_with_a_non_string_element(): void
+    {
+        $this->expectException(InvalidCustomFieldValueException::class);
+
+        CustomFieldValueFactory::createTypedValueFromDefinition(
+            self::wrapType('related_tags', CustomFieldType::ValueList),
+            ['valid', 123],
+        );
+    }
+
+    #[Test]
+    public function typed_value_rejects_a_product_list_with_a_non_integer_element(): void
+    {
+        $this->expectException(InvalidCustomFieldValueException::class);
+
+        CustomFieldValueFactory::createTypedValueFromDefinition(
+            self::wrapType('related_pins', CustomFieldType::ProductList),
+            [1, 'two'],
+        );
+    }
+
+    private static function wrapType(string $name, CustomFieldType $type): ConfiguredFieldDefinition
+    {
+        return self::wrap(new CustomFieldDefinition(
+            shopwiredId: 4,
+            name: $name,
+            type: $type,
+            label: null,
+            itemType: CustomFieldItemType::Product,
+            sortOrder: 0,
+            allowedValues: null,
+        ));
+    }
+
     private static function wrap(CustomFieldDefinition $base): ConfiguredFieldDefinition
     {
         return new ConfiguredFieldDefinition(
