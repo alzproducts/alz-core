@@ -38,8 +38,8 @@ final readonly class QuickBooksSalesReceiptMapper
             'BillAddr' => self::address($draft->billingAddress),
             'ShipAddr' => self::address($draft->shippingAddress),
             'CustomField' => $transactionId === null ? null : [$transactionId],
-            'PaymentMethodRef' => $paid ? QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::required($refs->paymentMethodId)) : null,
-            'DepositToAccountRef' => $paid ? QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::required($refs->depositAccountId)) : null,
+            'PaymentMethodRef' => $paid ? QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::postableRef($refs->paymentMethodId)) : null,
+            'DepositToAccountRef' => $paid ? QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::postableRef($refs->depositAccountId)) : null,
         ]);
     }
 

@@ -504,7 +504,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     protected function mapModelToDomain(Model $model): Product
     {
         /** @var ProductModel $model */
-        return $this->mapper->toDomain($model);
+        return $this->mapper->toDomain($model, $model->variations);
     }
 
     /**

@@ -17,7 +17,6 @@ use App\Domain\Catalog\Product\ValueObjects\ProductViewMeta;
 use App\Domain\Catalog\Product\ValueObjects\Stock;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Infrastructure\Catalog\Product\Mappers\ProductCustomFieldExtractor;
-use App\Infrastructure\Catalog\Product\Mappers\ProductViewDerivations;
 use App\Infrastructure\Shopwired\ShopwiredAdminUrlResolver;
 use Webmozart\Assert\Assert;
 
@@ -40,11 +39,9 @@ final class ProductListViewAssembler
             static fn(ProductListVariationRow $variation): ProductVariationView => $variation->toViewDomain($row->vatExclusive),
             $row->variations,
         );
-        $defaultSupplier = ProductViewDerivations::defaultSupplier(
-            $row->stockItem !== null,
-            $row->stockItem?->defaultSupplier?->toProductSupplier(),
-            $allVariations,
-        );
+        $defaultSupplier = $row->stockItem !== null
+            ? $row->stockItem->defaultSupplier?->toProductSupplier()
+            : ProductVariationView::commonDefaultSupplier($allVariations);
 
         return new ProductView(
             externalId: $row->externalId,

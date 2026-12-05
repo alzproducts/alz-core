@@ -8,7 +8,7 @@ use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Infrastructure\AbstractInfrastructureException;
 use Closure;
 
-final class HandleDatabaseExceptions
+final class FailOnPermanentFailures
 {
     public function handle(object $job, Closure $next): void
     {

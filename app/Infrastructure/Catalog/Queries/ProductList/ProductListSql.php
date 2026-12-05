@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Catalog\Queries\ProductList;
 
+use Illuminate\Database\Query\Builder;
+
 /**
  * Every json_agg pins an ORDER BY on a unique key: the hash covers the aggregate's text.
  */
@@ -69,10 +71,10 @@ final class ProductListSql
         'id', 'external_id', 'name', 'type', 'label', 'item_type', 'sort_order', 'allowed_values',
     ];
 
-    public const string FRAGMENT_JOIN = 'LEFT JOIN catalog.product_list_fragments f'
+    private const string FRAGMENT_JOIN = 'LEFT JOIN catalog.product_list_fragments f'
         . ' ON f.product_id = h.product_id AND f.shape = ? AND f.fingerprint = h.fingerprint';
 
-    public const string NO_FRAGMENT_JOIN = 'LEFT JOIN catalog.product_list_fragments f ON false';
+    private const string NO_FRAGMENT_JOIN = 'LEFT JOIN catalog.product_list_fragments f ON false';
 
     private const string SHARED_INPUTS = <<<'SQL'
         SELECT (SELECT coalesce(json_agg(d ORDER BY d.item_type, d.sort_order, d.name, d.external_id), '[]'::json)
@@ -141,9 +143,26 @@ final class ProductListSql
     private const string SHARED_INPUTS_STATEMENT = 'SELECT row_to_json(s)::text AS shared_inputs FROM ({shared_inputs}) s';
 
     /**
-     * @param string $pageSql selects {@see self::PAGE_COLUMNS} plus `page_pos` and `page_total`
+     * @param Builder $page selects {@see self::PAGE_COLUMNS} plus `page_pos` and `page_total`
+     *
+     * @return array{string, list<mixed>}
      */
-    public static function statement(string $pageSql, string $fragmentJoin): string
+    public static function cachedPage(Builder $page, string $salt, string $shape): array
+    {
+        return [self::statement($page->toSql(), self::FRAGMENT_JOIN), [...$page->getBindings(), $salt, $shape]];
+    }
+
+    /**
+     * @param Builder $page selects {@see self::PAGE_COLUMNS} plus `page_pos` and `page_total`
+     *
+     * @return array{string, list<mixed>}
+     */
+    public static function freshRows(Builder $page, string $salt): array
+    {
+        return [self::statement($page->toSql(), self::NO_FRAGMENT_JOIN), [...$page->getBindings(), $salt]];
+    }
+
+    private static function statement(string $pageSql, string $fragmentJoin): string
     {
         return \strtr(self::TEMPLATE, [
             '{page}' => $pageSql,

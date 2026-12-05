@@ -17,6 +17,7 @@ use App\Infrastructure\Catalog\Product\Models\ProductModel;
 use App\Infrastructure\Catalog\Product\Models\ProductVariationModel;
 use App\Infrastructure\Shopwired\Factories\CustomFieldFactory;
 use App\Infrastructure\Shopwired\Factories\ProductFilterFactory;
+use Illuminate\Database\Eloquent\Collection;
 
 final class ProductModelMapper
 {
@@ -26,7 +27,7 @@ final class ProductModelMapper
     ) {}
 
     /**
-     * @param ProductModel $model The Eloquent model with loaded relations
+     * @param Collection<int, ProductVariationModel> $variations
      *
      * @throws DatabaseOperationFailedException When custom field registry fails to load
      * @throws DuplicateRecordException On constraint violation
@@ -34,13 +35,8 @@ final class ProductModelMapper
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
      * @throws MissingRequiredDataException When custom field definitions table is empty
      */
-    public function toDomain(ProductModel $model): Product
+    public function toDomain(ProductModel $model, Collection $variations): Product
     {
-        /** @var list<ProductVariation> $variations */
-        $variations = $model->variations->map(
-            static fn(ProductVariationModel $m): ProductVariation => ProductVariationModelMapper::toDomain($m),
-        )->all();
-
         /** @var array<string, mixed> $rawCustomFields */
         $rawCustomFields = $model->custom_fields;
 
@@ -67,7 +63,9 @@ final class ProductModelMapper
             metaTitle: $model->meta_title,
             metaDescription: $model->meta_description,
             categoryIds: $model->category_ids,
-            variations: $variations,
+            variations: \array_values($variations->map(
+                static fn(ProductVariationModel $m): ProductVariation => ProductVariationModelMapper::toDomain($m),
+            )->all()),
             images: self::buildImages($model->images),
             rawCustomFields: $rawCustomFields,
             customFields: $this->customFieldFactory->fromRawFields($rawCustomFields),

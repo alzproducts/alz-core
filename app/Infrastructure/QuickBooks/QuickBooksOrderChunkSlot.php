@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\QuickBooks;
 
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderChunkJob;
 use Closure;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Illuminate\Contracts\Redis\LimiterTimeoutException;
@@ -15,7 +16,7 @@ final readonly class QuickBooksOrderChunkSlot
 {
     public const string NAME = 'quickbooks-order-sync-chunk';
 
-    public const int HOLD_SECONDS = 960;
+    public const int HOLD_SECONDS = SyncQuickBooksOrderChunkJob::TIMEOUT_SECONDS + 60;
 
     private const string SERVICE_NAME = 'Redis';
 

@@ -16,6 +16,8 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncArchivedStockItemsJob extends AbstractJob implements ShouldBeUnique
 {
+    private const int RETRY_WINDOW_SECONDS = 21600;
+
     public int $tries = 3;
 
     public int $maxExceptions = 2;
@@ -26,7 +28,7 @@ final class SyncArchivedStockItemsJob extends AbstractJob implements ShouldBeUni
 
     public int $timeout = 900;
 
-    public int $uniqueFor = 21600;
+    public int $uniqueFor = self::RETRY_WINDOW_SECONDS;
 
     public function uniqueId(): string
     {
@@ -52,7 +54,7 @@ final class SyncArchivedStockItemsJob extends AbstractJob implements ShouldBeUni
 
     public function retryUntil(): DateTimeImmutable
     {
-        return \now()->addHours(6)->toDateTimeImmutable();
+        return \now()->addSeconds(self::RETRY_WINDOW_SECONDS)->toDateTimeImmutable();
     }
 
     /**

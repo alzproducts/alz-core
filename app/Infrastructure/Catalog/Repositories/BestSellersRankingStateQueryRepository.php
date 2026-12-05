@@ -17,8 +17,6 @@ final class BestSellersRankingStateQueryRepository implements BestSellersRanking
     /** @var class-string<ProductModel> */
     private const string MODEL_CLASS = ProductModel::class;
 
-    private const float MIN_SELLER_SCORE = 2.00;
-
     public function __construct(
         private readonly EloquentGateway $eloquentGateway,
     ) {}
@@ -38,11 +36,11 @@ final class BestSellersRankingStateQueryRepository implements BestSellersRanking
                 <<<'SQL'
                 SELECT parent_external_id
                 FROM catalog.product_popularity_ranking_latest
-                WHERE final_score >= ?
+                WHERE main_qty + recent_qty > 0
                 ORDER BY final_score DESC
                 LIMIT ?
                 SQL,
-                [self::MIN_SELLER_SCORE, $limit],
+                [$limit],
             ));
 
         return \array_map(static fn(object $row): int => $row->parent_external_id, $rows);

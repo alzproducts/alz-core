@@ -25,12 +25,13 @@ final class SyncQuickBooksOrderChunkJob extends AbstractJob
 {
     public const int DEADLINE_SECONDS = 600;
 
+    public const int WIND_DOWN_SECONDS = 300;
+
+    public const int TIMEOUT_SECONDS = self::DEADLINE_SECONDS + self::WIND_DOWN_SECONDS;
+
     public int $tries = 1;
 
-    public int $timeout = 900;
-
-    /** @var array<int> */
-    public array $backoff = [];
+    public int $timeout = self::TIMEOUT_SECONDS;
 
     public function __construct(
         public readonly OrderChunkRunDTO $run,

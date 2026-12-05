@@ -21,6 +21,8 @@ use Throwable;
 
 final class UpdateSkuJob extends AbstractJob implements ShouldBeUnique
 {
+    public const string LINNWORKS_NEW_ITEM_NUMBER_LOCK = 'linnworks-new-item-number';
+
     public int $tries = 3;
 
     public int $maxExceptions = 3;
@@ -35,7 +37,7 @@ final class UpdateSkuJob extends AbstractJob implements ShouldBeUnique
 
     public function uniqueId(): string
     {
-        return 'update-sku';
+        return self::LINNWORKS_NEW_ITEM_NUMBER_LOCK;
     }
 
     public function __construct(

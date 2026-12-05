@@ -21,8 +21,8 @@ use App\Domain\Inventory\ValueObjects\ExtendedPropertyWrite;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
@@ -48,7 +48,7 @@ final class UpdateLinnworksSellingPriceEpsJob extends AbstractJob
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
             ServiceCircuitBreaker::linnworks(),
             new HandleApiExceptions(),
         ];

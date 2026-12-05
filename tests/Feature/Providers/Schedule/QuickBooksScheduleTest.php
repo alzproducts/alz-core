@@ -6,6 +6,8 @@ namespace Tests\Feature\Providers\Schedule;
 
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderCatchUpJob;
 use App\Providers\Schedule\QuickBooksScheduleServiceProvider;
+use Cron\CronExpression;
+use DateTimeImmutable;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -81,9 +83,12 @@ final class QuickBooksScheduleTest extends TestCase
     public function the_catch_up_job_is_unique_for_one_schedule_interval(): void
     {
         $job = new SyncQuickBooksOrderCatchUpJob();
+        $cron = new CronExpression($this->catchUpEvent()->expression);
+        $from = new DateTimeImmutable('2026-01-01 00:30:00');
+        $interval = $cron->getNextRunDate($from, 1)->getTimestamp() - $cron->getNextRunDate($from)->getTimestamp();
 
         $this->assertInstanceOf(ShouldBeUnique::class, $job);
-        $this->assertSame(3600, $job->uniqueFor);
+        $this->assertSame($interval, $job->uniqueFor);
         $this->assertSame([1, 'low'], [$job->tries, $job->queue]);
     }
 

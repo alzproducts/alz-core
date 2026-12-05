@@ -204,11 +204,11 @@ final readonly class ProductViewAssembler
     {
         $stockItem = $model->relationLoaded('stockItem') ? $model->stockItem : null;
 
-        return ProductViewDerivations::defaultSupplier(
-            $stockItem !== null,
-            $stockItem?->defaultSupplier()?->toProductSupplier(),
-            $variations,
-        );
+        if ($stockItem !== null) {
+            return $stockItem->defaultSupplier()?->toProductSupplier();
+        }
+
+        return $variations !== null ? ProductVariationView::commonDefaultSupplier($variations) : null;
     }
 
     /**

@@ -18,8 +18,8 @@ use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use Psr\Log\LoggerInterface;
 
@@ -33,11 +33,11 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
     public int $timeout = 60;
 
     /**
-     * @param IntId $productId
+     * @param IntId $loggedProductId
      * @param non-empty-list<UpdatePriceCommand> $commands
      */
     public function __construct(
-        public readonly IntId $productId,
+        public readonly IntId $loggedProductId,
         public readonly array $commands,
     ) {
         $this->onQueue(QueueName::Bulk->value);
@@ -48,7 +48,7 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
             ServiceCircuitBreaker::shopwired(),
             new HandleApiExceptions(),
         ];
@@ -90,7 +90,7 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
         }
 
         $logger->error('Bulk selling price update: permanent per-SKU failures', [
-            'product_id' => $this->productId->value,
+            'product_id' => $this->loggedProductId->value,
             'failures' => \array_map(
                 static fn(FailedPriceUpdateResult $failure): array => ['sku' => $failure->sku?->value, 'error' => $failure->error],
                 $failures,
