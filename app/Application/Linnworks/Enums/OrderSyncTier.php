@@ -13,13 +13,17 @@ enum OrderSyncTier: string
     case Weekly = 'weekly';
     case Monthly = 'monthly';
 
-    public function fromDate(): DateTimeImmutable
+    public const int GET_ORDERS_MAX_LOOKBACK_DAYS = 30;
+
+    public const int MONTHLY_LOOKBACK_DAYS = self::GET_ORDERS_MAX_LOOKBACK_DAYS - 2;
+
+    public function fromDate(DateTimeImmutable $now): DateTimeImmutable
     {
         return match ($this) {
-            self::Hourly => new DateTimeImmutable('-1 hour'),
-            self::Daily => new DateTimeImmutable('-2 days'),
-            self::Weekly => new DateTimeImmutable('-2 weeks'),
-            self::Monthly => new DateTimeImmutable('-28 days'),
+            self::Hourly => $now->modify('-1 hour'),
+            self::Daily => $now->modify('-2 days'),
+            self::Weekly => $now->modify('-2 weeks'),
+            self::Monthly => $now->modify('-' . self::MONTHLY_LOOKBACK_DAYS . ' days'),
         };
     }
 }
