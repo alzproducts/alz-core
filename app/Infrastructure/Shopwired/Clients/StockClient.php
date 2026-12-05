@@ -23,7 +23,7 @@ final readonly class StockClient implements StockClientInterface
 
     private const string ENDPOINT_STOCK = 'stock';
 
-    private const int BATCH_SIZE = 15;
+    private const int SHOPWIRED_MAX_ITEMS_PER_REQUEST = 15;
 
     public function __construct(
         private ShopwiredTransportInterface $transport,
@@ -44,7 +44,7 @@ final readonly class StockClient implements StockClientInterface
         }
 
         /** @var list<list<ItemStockLevel>> $batches */
-        $batches = \array_chunk($items, self::BATCH_SIZE);
+        $batches = \array_chunk($items, self::SHOPWIRED_MAX_ITEMS_PER_REQUEST);
         $requests = self::buildPoolRequests($batches, self::ENDPOINT_STOCK, self::formatBatchData(...));
         $poolResult = $this->transport->poolPost($requests);
 
