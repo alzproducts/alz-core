@@ -25,6 +25,7 @@ use Database\Seeders\OrderSlice\OrderSliceTables;
 use Database\Seeders\OrderSlice\OrderSpec;
 use Database\Seeders\ProductSlice\Builders\SeedRandom;
 use Database\Seeders\ProductSlice\Contracts\SliceGeneratorInterface;
+use Database\Seeders\ProductSlice\SeedIds;
 use Database\Seeders\ProductSlice\SeedProfile;
 use Database\Seeders\ProductSlice\SliceRows;
 use Database\Seeders\ProductSlice\SliceTables;
@@ -44,7 +45,7 @@ use Tests\TestCase;
 #[Group('seed-command')]
 final class SeedFakeDataOrdersTest extends TestCase
 {
-    private const int SALE_CATEGORY_ID = 2_000_000_001;
+    private const int SALE_CATEGORY_ID = SeedIds::SALE_CATEGORY_ID;
 
     private const int FOREIGN_EXTERNAL_ID = 7;
 

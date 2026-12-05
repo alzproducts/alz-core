@@ -66,8 +66,8 @@ final class ProductSliceIdsTest extends TestCase
             static fn(int $id): bool => $id >= SeedIds::SINGLETON_SLOT_MIN && $id <= SeedIds::SINGLETON_SLOT_MAX,
         );
 
-        $this->assertSame([2_000_000_001], \array_values($inSlots));
-        $this->assertNotContains(2_000_000_001, \array_merge(...SliceFixture::column($categories, 'parent_ids')), 'the sale category is never a parent');
+        $this->assertSame([SeedIds::SALE_CATEGORY_ID], \array_values($inSlots));
+        $this->assertNotContains(SeedIds::SALE_CATEGORY_ID, \array_merge(...SliceFixture::column($categories, 'parent_ids')), 'the sale category is never a parent');
     }
 
     #[Test]

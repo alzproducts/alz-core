@@ -9,6 +9,7 @@ use Database\Factories\ProductSlice\CategoryRowFactory;
 use Database\Factories\ProductSlice\CustomFieldDefinitionRowFactory;
 use Database\Factories\ProductSlice\ProductRowFactory;
 use Database\Seeders\ProductSlice\Contracts\SliceGeneratorInterface;
+use Database\Seeders\ProductSlice\SeedIds;
 use Database\Seeders\ProductSlice\SeedProfile;
 use Database\Seeders\ProductSlice\SliceRows;
 use Database\Seeders\ProductSlice\SliceTables;
@@ -26,7 +27,7 @@ use Tests\TestCase;
 #[Group('seed-command')]
 final class SeedFakeDataCommandTest extends TestCase
 {
-    private const int SALE_CATEGORY_ID = 2_000_000_001;
+    private const int SALE_CATEGORY_ID = SeedIds::SALE_CATEGORY_ID;
 
     private const int DEFINITION_EXTERNAL_ID = 2_030_999_999;
 

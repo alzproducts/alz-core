@@ -18,6 +18,8 @@ final class SeedIds
 
     public const int SINGLETON_SLOT_MAX = 2_000_000_099;
 
+    public const int SALE_CATEGORY_ID = 2_000_000_001;
+
     public const int CATEGORY_BASE = 2_000_000_100;
 
     public const int PRODUCT_BASE = 2_010_000_000;

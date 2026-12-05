@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Database\Seeders\ProductSlice\SeedIds;
+
 return [
 
     'api_key' => env('SHOPWIRED_API_KEY'),
@@ -21,7 +23,7 @@ return [
 
     'sale_category_id' => (int) env(
         'SHOPWIRED_SALE_CATEGORY_ID',
-        in_array(env('APP_ENV'), ['local', 'testing'], true) ? 2000000001 : null,
+        in_array(env('APP_ENV'), ['local', 'testing'], true) ? SeedIds::SALE_CATEGORY_ID : null,
     ),
 
     'best_sellers_limit' => (int) env('SHOPWIRED_BEST_SELLERS_LIMIT', 48),

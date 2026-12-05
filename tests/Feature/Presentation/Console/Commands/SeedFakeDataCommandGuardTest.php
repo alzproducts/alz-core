@@ -6,6 +6,7 @@ namespace Tests\Feature\Presentation\Console\Commands;
 
 use App\Infrastructure\Integrations\IntegrationCredentials;
 use App\Presentation\Console\Commands\Dev\SeedFakeDataCommand;
+use Database\Seeders\ProductSlice\SeedIds;
 use Illuminate\Support\Facades\DB;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -30,7 +31,7 @@ final class SeedFakeDataCommandGuardTest extends TestCase
         \config([
             "database.connections.{$connection}.host" => '127.0.0.1',
             "database.connections.{$connection}.url" => null,
-            'shopwired.sale_category_id' => 2_000_000_001,
+            'shopwired.sale_category_id' => SeedIds::SALE_CATEGORY_ID,
         ]);
         DB::listen(function (): void {
             ++$this->queries;
