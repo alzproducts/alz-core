@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Shopwired\Responses;
 
+use DateTimeImmutable;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
+use Spatie\LaravelData\Attributes\WithCast;
+use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 use Spatie\LaravelData\Optional;
@@ -43,8 +46,10 @@ final class ProductWebhookResponse extends Data
         public readonly ?float $weight,
         public readonly ?string $metaTitle,
         public readonly ?string $metaDescription,
-        public readonly string $createdAt,
-        public readonly string $updatedAt,
+        #[WithCast(DateTimeInterfaceCast::class, format: [\DATE_RFC2822, \DATE_ATOM])]
+        public readonly DateTimeImmutable $createdAt,
+        #[WithCast(DateTimeInterfaceCast::class, format: [\DATE_RFC2822, \DATE_ATOM])]
+        public readonly DateTimeImmutable $updatedAt,
         public readonly bool|Optional $vatRelief = new Optional(),
         #[DataCollectionOf(ProductVariationResponse::class)]
         public readonly array|Optional $variations = new Optional(),
