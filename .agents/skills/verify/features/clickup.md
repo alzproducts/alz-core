@@ -27,8 +27,7 @@ Preconditions:
 
 ## Gotchas
 
-- ClickUp calls go to the run's vendor fake (`clickup-fake`), which serves one fixed user and a fixed task set and keeps no writes: a completed task still lists as open.
-- Save the key in each run before listing or completing.
+- `clickup-fake` serves one fixed user and a fixed task set and keeps no writes: a completed task still lists as open.
 - A run whose built commit predates `CLICKUP_BASE_URL` (a base run, or a branch not merged with `develop` since that seam landed) sends ClickUp calls to the real API: never drive these journeys there.
 - A blank `CLICKUP_COMPLETE_STATUS=` line in the env file makes the complete route throw; with the key absent, the default `CLOSED` applies.
 - Not driven: a rejected key, an unknown task id, and `GET` and `DELETE /api/clickup/api-key`, which reach no ClickUp endpoint.
