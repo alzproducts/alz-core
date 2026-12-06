@@ -2,3 +2,5 @@
 !tests/
 !phpunit.xml
 !pest.xml
+!composer.json
+!composer.lock

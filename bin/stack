@@ -3,8 +3,8 @@
 # shellcheck disable=SC2016
 set -euo pipefail
 
-SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate relay'
-DB_ONESHOTS='auth-migrate realtime-migrate'
+SERVICES='app worker seed pgsql redis pgsql-init relay'
+DB_ONESHOTS='pgsql-init'
 
 die() {
     local code="$1"
@@ -24,14 +24,17 @@ Usage: bin/stack <command>
                          the app and worker; --admin-env one in the admin dev server (needs --admin)
   down [--images]        stop the admin dev server and remove the stack's containers, volumes, network and generated
                          env, keeping the built images; stops the paired stack only when the up started it.
-                         down --images also removes the images
+                         down --images also removes the images, which every worktree with the same Dockerfile,
+                         Dockerfile.local and chokidar (dev images) or database/baseline (baked Postgres) shares,
+                         keeping one another worktree's stack still runs
   status                 exit 0 when the stack has app, worker or relay containers or its admin dev server runs, 1 when
                          it has none
   port                   print the app's host port (exit 1 when the stack is not up)
   logs [<service>|admin] follow a service's container log (default app), or the admin dev server's log
   curl <METHOD> <path>   one request inside the app container as the X-Local-Bypass user; body on stdin
-  db-up                  start only the stack's Postgres (no images, app or seed) and migrate it from the host;
-                         refused in a paired checkout
+  db-up                  start only the stack's Postgres (no app image, app or seed) and migrate it from the host;
+                         refused in a paired checkout. up and db-up bake the shared Postgres image (the Supabase
+                         baseline, migrated) when database/baseline changed
   db-env                 print the stack's Postgres as host connection keys (DB_HOST, DB_PORT, ...) for bin/worktree-db
   db-reset               recreate the stack's Postgres empty under the same password; recreates a running app and worker
   recreate               recreate the app and worker when the stack has them (after a paired make db-reset-full)
@@ -64,6 +67,11 @@ ADMIN_ENV_LINES=''
 ADMIN_CHECKOUT=''
 ADMIN_PORT=''
 RUNNING=''
+CHOKIDAR=''
+INPUTS=''
+DEV_IMAGE=''
+RUNTIME_IMAGE=''
+PGSQL_IMAGE=''
 OWNED_KEYS='DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_SSLMODE DB_URL REDIS_HOST REDIS_PORT
     REDIS_PASSWORD REDIS_URL REDIS_USERNAME APP_ENV APP_URL PORT QUEUE_CONNECTION CACHE_STORE LOG_CHANNEL LOG_STACK
     OCTANE_STATE_FILE SUPABASE_URL SHOPWIRED_SALE_CATEGORY_ID APP_CONFIG_CACHE APP_ROUTES_CACHE APP_EVENTS_CACHE
@@ -433,6 +441,10 @@ read_pins() {
 
 backfill_pins() {
     [ -f "$COMPOSE_ENV" ] || return 0
+    if ! grep -q '^STACK_PGSQL_IMAGE=' "$COMPOSE_ENV"; then
+        pgsql_image
+        echo "STACK_PGSQL_IMAGE=$PGSQL_IMAGE" >>"$COMPOSE_ENV"
+    fi
     grep -q '^SUPABASE_POSTGRES_VERSION=' "$COMPOSE_ENV" && grep -q '^SUPABASE_AUTH_VERSION=' "$COMPOSE_ENV" &&
         grep -q '^SUPABASE_REALTIME_VERSION=' "$COMPOSE_ENV" && return 0
     local pg auth realtime
@@ -465,14 +477,17 @@ write_env() {
     local pg auth realtime db_password
     read_pins
     mkdir -p "$STATE"
+    pgsql_image
     db_password="$(sed -n 's/^STACK_DB_PASSWORD=\([0-9a-f]\{48\}\)$/\1/p' "$COMPOSE_ENV" 2>/dev/null | tail -1)" || db_password=''
     [ -n "$db_password" ] || db_password="$(openssl rand -hex 24)"
     (
         umask 077
         {
             echo "STACK_PROJECT=$PROJECT"
-            echo "STACK_IMAGE=alz-dev-local:$PROJECT"
-            echo "STACK_RELAY_IMAGE=alz-dev-relay:$PROJECT"
+            # intentional: db-up resolves no image; compose only needs the key set, and an up rewrites it.
+            echo "STACK_IMAGE=${DEV_IMAGE:-alz-dev-local:unresolved}"
+            echo "STACK_RELAY_IMAGE=$(relay_image)"
+            echo "STACK_PGSQL_IMAGE=$PGSQL_IMAGE"
             echo "STACK_WORKTREE=$REPO"
             echo "STACK_ENV_FILE=$ENV_FILE"
             echo "STACK_FILL_ENV=$FILL_ENV"
@@ -509,6 +524,16 @@ paired_keys() {
         "STACK_PAIRED_DB_PORT=$(paired_value DB_PORT)" "STACK_PAIRED_DB_DATABASE=$(paired_value DB_DATABASE)" \
         "STACK_PAIRED_DB_USERNAME=$(paired_value DB_USERNAME)" "STACK_PAIRED_DB_PASSWORD=$(paired_value DB_PASSWORD)" \
         "STACK_PAIRED_SHOPWIRED_SALE_CATEGORY_ID=$category"
+}
+
+set_compose_key() {
+    local kept
+    ! grep -qx "$1=$2" "$COMPOSE_ENV" || return 0
+    kept="$(grep -v "^$1=" "$COMPOSE_ENV" || true)"
+    (
+        umask 077
+        printf '%s\n' "$kept" "$1=$2" >"$COMPOSE_ENV"
+    )
 }
 
 rewrite_paired_keys() {
@@ -571,31 +596,92 @@ fill_mfa_default() {
 
 image_inputs() {
     {
-        shasum -a 256 "$REPO/Dockerfile" "$REPO/Dockerfile.local" "$REPO/compose.local.paired.yaml" | cut -c1-64
+        shasum -a 256 "$REPO/Dockerfile" "$REPO/Dockerfile.local" | cut -c1-64
         printf 'chokidar=%s\n' "$1"
     } | shasum -a 256 | cut -c1-64
 }
 
-build_images() {
-    local chokidar inputs built label="com.docker.compose.project=$PROJECT"
+# The dev images hold no worktree content (the stack bind-mounts it), so every worktree with the same inputs shares
+# them: a tag named by the inputs' hash is built once and reused until an input changes.
+resolve_images() {
     command -v jq >/dev/null 2>&1 || die 75 "up needs jq"
-    chokidar="$(jq -r '.packages["node_modules/chokidar"].version // empty' "$REPO/package-lock.json" 2>/dev/null)" || chokidar=''
-    [ -n "$chokidar" ] || die 1 "package-lock.json locks no chokidar version"
-    inputs="$(image_inputs "$chokidar")" || die 1 "cannot read the image inputs (Dockerfile, Dockerfile.local, compose.local.paired.yaml)"
-    built="$(docker image inspect -f '{{index .Config.Labels "alz.dev.inputs"}}' "alz-dev-local:$PROJECT" 2>/dev/null)" || built=''
-    if [ "$built" = "$inputs" ]; then
-        echo "bin/stack: alz-dev-local:$PROJECT is current; skipping the image builds (bin/stack down --images forces them)" >&2
+    CHOKIDAR="$(jq -r '.packages["node_modules/chokidar"].version // empty' "$REPO/package-lock.json" 2>/dev/null)" || CHOKIDAR=''
+    [ -n "$CHOKIDAR" ] || die 1 "package-lock.json locks no chokidar version"
+    INPUTS="$(image_inputs "$CHOKIDAR")" || die 1 "cannot read the image inputs (Dockerfile, Dockerfile.local)"
+    DEV_IMAGE="alz-dev-local:$(printf '%s' "$INPUTS" | cut -c1-16)"
+    RUNTIME_IMAGE="alz-dev-runtime:$(printf '%s' "$INPUTS" | cut -c1-16)"
+}
+
+relay_image() {
+    local hash
+    hash="$(shasum -a 256 "$REPO/compose.local.paired.yaml" | cut -c1-16)" || die 1 "cannot read compose.local.paired.yaml"
+    echo "alz-dev-relay:$hash"
+}
+
+# The baked Postgres holds no stack secret (pgsql-init sets each stack's password), so every worktree with the same
+# database/baseline inputs shares it, like the dev images.
+pgsql_image() {
+    local hash
+    hash="$(cat "$REPO/database/baseline/versions.env" "$REPO/database/baseline/compose.yaml" \
+        "$REPO/database/baseline/roles.sql" "$REPO/database/baseline/realtime-migrate.sh" | shasum -a 256 | cut -c1-16)" ||
+        die 1 "cannot read the Postgres baseline inputs (database/baseline)"
+    PGSQL_IMAGE="alz-dev-pgsql:$hash"
+}
+
+bake_dc() {
+    compose -p "$PROJECT-bake" -f "$REPO/database/baseline/compose.yaml" \
+        --env-file "$REPO/database/baseline/versions.env" "$@"
+}
+
+bake_pgsql() {
+    pgsql_image
+    ! docker image inspect "$PGSQL_IMAGE" >/dev/null 2>&1 || return 0
+    mkdir -p "$STATE"
+    echo "bin/stack: baking $PGSQL_IMAGE, the migrated Supabase baseline every worktree shares (log: tmp/stack/bake-pgsql.log)" >&2
+    bake_steps >"$STATE/bake-pgsql.log" 2>&1 || {
+        bake_dc down -v --timeout 5 >/dev/null 2>&1 || true
+        tail -n 30 "$STATE/bake-pgsql.log" >&2 || true
+        die 1 "baking $PGSQL_IMAGE failed: tmp/stack/bake-pgsql.log"
+    }
+}
+
+# intentional: a subshell, so the BASELINE_* exports stay in it; errexit does not apply under the caller's ||, hence
+# the explicit exits.
+bake_steps() (
+    export BASELINE_DIR="$REPO/database/baseline" BASELINE_DB_PASSWORD
+    BASELINE_DB_PASSWORD="$(openssl rand -hex 24)" || exit 1
+    bake_dc down -v --timeout 5 || exit 1
+    bake_dc up -d --wait --wait-timeout 300 pgsql || exit 1
+    for svc in auth-migrate realtime-migrate; do
+        bake_dc up -d --no-deps "$svc" || exit 1
+        id="$(bake_dc ps -aq "$svc")" && [ -n "$id" ] || exit 1
+        code="$(docker wait "$id")" || exit 1
+        [ "$code" = 0 ] || { bake_dc logs --no-color "$svc"; exit 1; }
+    done
+    id="$(bake_dc ps -aq pgsql)" && [ -n "$id" ] || exit 1
+    docker stop --timeout 60 "$id" || exit 1
+    # intentional: commit copies the bake container's compose and Docker Desktop labels, which a stack's label filters
+    # would match; blank them.
+    changes=(--change 'ENV POSTGRES_PASSWORD=' --change 'LABEL alz.dev.shared=1')
+    for key in $(docker inspect -f '{{range $k, $v := .Config.Labels}}{{$k}} {{end}}' "$id"); do
+        case "$key" in com.docker.compose.* | desktop.docker.io/*) changes+=(--change "LABEL $key=") ;; esac
+    done
+    docker commit "${changes[@]}" "$id" "$PGSQL_IMAGE" || exit 1
+    bake_dc down -v --timeout 5
+)
+
+build_images() {
+    if docker image inspect "$DEV_IMAGE" >/dev/null 2>&1; then
+        echo "bin/stack: $DEV_IMAGE is current; skipping the image builds (shared by every worktree with the same Dockerfile, Dockerfile.local and chokidar)" >&2
         return
     fi
-    echo "bin/stack: building alz-dev-runtime:$PROJECT (log: tmp/stack/build-runtime.log)" >&2
-    docker build --progress plain --target runtime --label "$label" --label "alz.dev.inputs=$inputs" \
-        -t "alz-dev-runtime:$PROJECT" "$REPO" >"$STATE/build-runtime.log" 2>&1 || build_failed runtime
-    echo "bin/stack: building alz-dev-local:$PROJECT (log: tmp/stack/build-local.log)" >&2
-    docker build --progress plain -f "$REPO/Dockerfile.local" --build-arg "RUNTIME_IMAGE=alz-dev-runtime:$PROJECT" \
-        --build-arg "CHOKIDAR_VERSION=$chokidar" --label "$label" --label "alz.dev.inputs=$inputs" \
-        -t "alz-dev-local:$PROJECT" "$REPO" >"$STATE/build-local.log" 2>&1 || build_failed local
-    # intentional: compose builds the relay only when its tag is missing, so a changed overlay needs it gone.
-    docker image rm -f "alz-dev-relay:$PROJECT" >/dev/null 2>&1 || true
+    echo "bin/stack: building $RUNTIME_IMAGE (log: tmp/stack/build-runtime.log)" >&2
+    docker build --progress plain --target php-runtime --label alz.dev.shared=1 --label "alz.dev.inputs=$INPUTS" \
+        -t "$RUNTIME_IMAGE" "$REPO" >"$STATE/build-runtime.log" 2>&1 || build_failed runtime
+    echo "bin/stack: building $DEV_IMAGE (log: tmp/stack/build-local.log)" >&2
+    docker build --progress plain -f "$REPO/Dockerfile.local" --build-arg "RUNTIME_IMAGE=$RUNTIME_IMAGE" \
+        --build-arg "CHOKIDAR_VERSION=$CHOKIDAR" --label alz.dev.shared=1 --label "alz.dev.inputs=$INPUTS" \
+        -t "$DEV_IMAGE" "$REPO" >"$STATE/build-local.log" 2>&1 || build_failed local
 }
 
 build_failed() {
@@ -720,6 +806,7 @@ reup_stack() {
 
 fresh_stack() {
     [ "$MODE" = default ] || prepare_paired
+    resolve_images
     write_env
     write_run_env
     prepare_mount
@@ -728,8 +815,19 @@ fresh_stack() {
         echo "bin/stack: recreating $PROJECT's Postgres empty before the boot" >&2
         start_db --force-recreate
     fi
+    [ "$MODE" = paired ] || bake_pgsql
     echo "bin/stack: starting $PROJECT ($(mode_label "$MODE") mode)" >&2
+    [ "$MODE" = paired ] || dc up -d seed >&2 || report_failed_start
     dc up -d --wait --wait-timeout 900 app worker || report_failed_start
+    [ "$MODE" = paired ] || wait_seed
+}
+
+# intentional: docker wait, not up --wait, which fails once a waited container exits, even with 0.
+wait_seed() {
+    local id code
+    id="$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=seed" | head -1)"
+    code="$([ -z "$id" ] || docker wait "$id" 2>/dev/null)" || true
+    [ "$code" = 0 ] || report_failed_start
 }
 
 cmd_up() {
@@ -804,7 +902,12 @@ cmd_db_env() {
 db_logs_tail() { db_dc logs --no-color --tail 40 "$1" >&2 || true; }
 
 start_db() {
-    local svc id code
+    local svc id code image
+    bake_pgsql
+    image="$(service_state pgsql '{{.Config.Image}}')"
+    [ "${1:-}" = --force-recreate ] || [ -z "$image" ] || [ "$image" = "$PGSQL_IMAGE" ] ||
+        die 75 "$PROJECT's Postgres runs $image, not the current $PGSQL_IMAGE; run bin/stack db-reset to recreate it (drops its data)"
+    set_compose_key STACK_PGSQL_IMAGE "$PGSQL_IMAGE"
     db_dc up -d --wait --wait-timeout 300 "$@" pgsql >&2 || {
         db_logs_tail pgsql
         die 75 "pgsql did not start; see bin/stack logs pgsql (run bin/stack down to clean up)"
@@ -894,6 +997,30 @@ sweep_project() {
     [ -z "$ids" ] || docker image rm -f $ids >/dev/null 2>&1 || true
 }
 
+shared_images() {
+    local local_image relay pgsql
+    local_image="$(sed -n 's/^STACK_IMAGE=//p' "$COMPOSE_ENV" | tail -1)"
+    relay="$(sed -n 's/^STACK_RELAY_IMAGE=//p' "$COMPOSE_ENV" | tail -1)"
+    pgsql="$(sed -n 's/^STACK_PGSQL_IMAGE=//p' "$COMPOSE_ENV" | tail -1)"
+    case "$local_image" in
+        alz-dev-local:[0-9a-f]*) printf '%s\n' "$local_image" "alz-dev-runtime:${local_image#alz-dev-local:}" ;;
+    esac
+    case "$relay" in alz-dev-relay:[0-9a-f]*) printf '%s\n' "$relay" ;; esac
+    case "$pgsql" in alz-dev-pgsql:[0-9a-f]*) printf '%s\n' "$pgsql" ;; esac
+}
+
+# intentional: no -f, so docker keeps an image another worktree's stack still has a container on.
+remove_shared_images() {
+    local image kept=''
+    for image in $1; do
+        case "$image" in alz-dev-runtime:*) [ "$kept" != "alz-dev-local:${image#alz-dev-runtime:}" ] || continue ;; esac
+        docker image rm "$image" >/dev/null 2>&1 && continue
+        docker image inspect "$image" >/dev/null 2>&1 || continue
+        kept="$image"
+        echo "bin/stack: kept the shared image $image, which another worktree's stack still uses" >&2
+    done
+}
+
 cmd_down() {
     local images=no kind ids fail=0
     while [ "$#" -gt 0 ]; do
@@ -920,10 +1047,13 @@ cmd_down() {
             keep="$keep admin.pid"
         fi
     fi
+    local shared=''
     if [ -f "$COMPOSE_ENV" ]; then
+        shared="$(shared_images)"
         dc down -v --remove-orphans --timeout 20 >&2 || echo "bin/stack: compose down failed; removing by label" >&2
     fi
     sweep_project "$images"
+    [ "$images" = no ] || remove_shared_images "$shared"
     stop_paired_stack || { fail=1; keep="$keep admin-started-paired-stack"; }
     for kind in 'ps -a' 'volume ls' 'network ls' 'image ls'; do
         [ "$kind" != 'image ls' ] || [ "$images" = yes ] || continue

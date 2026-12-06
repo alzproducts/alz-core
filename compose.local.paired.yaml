@@ -1,7 +1,7 @@
 # Layered over compose.local.yaml by bin/stack up in a paired checkout (make pair): app and worker run against the
 # paired alz-admin worktree's Supabase stack, through a relay whose network namespace they share, so loopback URLs
 # work in them unchanged. bin/stack writes the STACK_PAIRED_* keys from bin/supabase-pair env --stack on every up.
-# intentional: no seed, pgsql, auth-migrate or realtime-migrate (bin/stack drops the own-postgres profile); the
+# intentional: no seed, pgsql or pgsql-init (bin/stack drops the own-postgres profile); the
 # paired database is migrated forward from the host and never seeded here.
 # intentional: a plain environment merge, never !override, so a key added to x-stack-env reaches paired mode too (P10).
 
@@ -25,7 +25,7 @@ services:
                 FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
                 RUN apk add --no-cache socat postgresql17-client
             labels:
-                com.docker.compose.project: '${STACK_PROJECT:?}'
+                alz.dev.shared: '1'
         # intentional: an init as PID 1, so the shell takes SIGTERM and each forward is an ordinary process.
         init: true
         command:

@@ -79,6 +79,7 @@ final readonly class VerifyStubRun
         'docker-entrypoint.sh' => "php artisan db:ping\n",
         'database/baseline/versions.env' => "SUPABASE_POSTGRES_VERSION=1\nSUPABASE_AUTH_VERSION=1\nSUPABASE_REALTIME_VERSION=1\n",
         'database/baseline/realtime-migrate.sh' => "exit 0\n",
+        'database/baseline/roles.sql' => "select 1;\n",
         'database/seeders/Seeder.php' => "one\n",
         'database/factories/Factory.php' => "one\n",
         'database/seed-profile/profile.json' => "one\n",

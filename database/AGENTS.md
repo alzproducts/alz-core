@@ -9,7 +9,7 @@
 
 ## Supabase baseline
 
-- Every database alz-core migrates runs Supabase's images, migrated as role `postgres` (not a superuser, as in production): local dev uses the Supabase CLI stack in `${FRONTEND_APP}`; CI, `docker-compose.prod.yml` and the dev image use `database/baseline/compose.yaml`; the verify skill builds its own from the same images, unless a dependent's run supplies its own Supabase (`up --supabase-url … --supabase-db-url …`).
+- Every database alz-core migrates runs Supabase's images, migrated as role `postgres` (not a superuser, as in production): local dev uses the Supabase CLI stack in `${FRONTEND_APP}`; CI, `docker-compose.prod.yml` and the dev image use `database/baseline/compose.yaml`, which `bin/stack` bakes into one shared image; the verify skill builds its own from the same images, unless a dependent's run supplies its own Supabase (`up --supabase-url … --supabase-db-url …`).
 - Caller contract for `database/baseline/compose.yaml`: `up -d --wait pgsql` → `run --rm auth-migrate` → `run --rm realtime-migrate` → `php artisan migrate --force`.
 - A migration never creates `realtime` schema objects; a missing one must fail the migration.
 - Bumping the Supabase pin in `database/baseline/versions.env`: take `SUPABASE_AUTH_VERSION` from `supabase/.temp/gotrue-version` in `${FRONTEND_APP}` after `supabase link`; a human reads production's newest `realtime.schema_migrations` version, and `SUPABASE_REALTIME_VERSION` is the newest `supabase/realtime` release tag whose newest tenant migration has that version. `bin/supabase-hosted-version <${FRONTEND_APP} root>` prints the Postgres version.

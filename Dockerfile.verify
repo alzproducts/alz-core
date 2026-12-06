@@ -2,22 +2,33 @@
 # Faker in the runtime image; either would change what production deploys or the app under test.
 
 ARG RUNTIME_IMAGE
-FROM ${RUNTIME_IMAGE}
 
-COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+# intentional: built from composer.json and composer.lock alone, like Dockerfile's builder, so the dev vendor is
+# installed once per lock rather than once per commit; the PHP extensions live in the runtime image, hence
+# --ignore-platform-reqs.
+FROM composer:2.8 AS vendor
 
-ENV COMPOSER_HOME=/tmp/composer
+WORKDIR /var/www/html
 
-COPY --chown=www-data:www-data tests/ ./tests/
-COPY --chown=www-data:www-data phpunit.xml pest.xml* ./
+COPY composer.json composer.lock ./
 
-RUN composer install \
+RUN --mount=type=cache,target=/tmp/composer-cache \
+    COMPOSER_CACHE_DIR=/tmp/composer-cache composer install \
         --no-interaction \
         --no-progress \
         --no-scripts \
         --prefer-dist \
-    && rm -rf /tmp/composer \
-    && rm -f bootstrap/cache/*.php
+        --optimize-autoloader \
+        --ignore-platform-reqs
+
+FROM ${RUNTIME_IMAGE}
+
+COPY --chown=www-data:www-data tests/ ./tests/
+COPY --chown=www-data:www-data phpunit.xml pest.xml* ./
+
+# intentional: --link, so the layer is reused until composer.lock changes; --link takes no user names, and 33:33 is
+# www-data. It lays the dev vendor over the runtime's no-dev one, which it is a superset of.
+COPY --link --from=vendor --chown=33:33 /var/www/html/vendor ./vendor
 
 # intentional: empty, so BypassFinals' stream wrapper can open it and no value reaches the sidecar.
-RUN touch .env
+RUN rm -f bootstrap/cache/*.php && touch .env

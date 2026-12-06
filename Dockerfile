@@ -1,6 +1,6 @@
 # intentional: PHP patch pinned as the floor for CVE-2026-109618 / CVE-2026-109619 — bump on each PHP security release
 # A Dockerfile because Railpack cannot build Swoole.
-FROM serversideup/php:8.4.27-cli AS builder
+FROM serversideup/php:8.4.27-cli AS extensions
 
 USER root
 
@@ -37,6 +37,8 @@ RUN pecl install swoole-6.1.2 && \
 
 RUN php -m | grep redis || (echo "ERROR: Redis extension not found in base image!" && exit 1)
 
+FROM extensions AS builder
+
 COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
@@ -51,7 +53,8 @@ RUN composer install \
     --prefer-dist \
     --optimize-autoloader
 
-FROM serversideup/php:8.4.27-cli AS runtime
+# The PHP runtime without the app; the local dev stack builds on it and bind-mounts the worktree (Dockerfile.local).
+FROM serversideup/php:8.4.27-cli AS php-runtime
 
 USER root
 
@@ -67,8 +70,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tini \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
-COPY --from=builder /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
+COPY --from=extensions /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY --from=extensions /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
 
 # Note: memory_limit is set via PHP_MEMORY_LIMIT env var (serversideup base image)
 RUN echo "post_max_size = 100M" > /usr/local/etc/php/conf.d/uploads.ini && \
@@ -87,9 +90,17 @@ RUN echo "opcache.enable=1" > /usr/local/etc/php/conf.d/opcache-production.ini &
 
 WORKDIR /var/www/html
 
+# Shell form so Docker expands PORT, which Railway injects at run time.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD sh -c "curl -f http://localhost:${PORT:-8000}/up || exit 1"
+
+FROM php-runtime AS runtime
+
 COPY --chown=www-data:www-data . .
 
-COPY --from=builder --chown=www-data:www-data /var/www/html/vendor ./vendor
+# intentional: --link, so this layer depends only on the builder's vendor and is reused while composer.lock is unchanged;
+# --link takes no user names, and 33:33 is www-data.
+COPY --link --from=builder --chown=33:33 /var/www/html/vendor ./vendor
 
 RUN chmod -R 755 storage bootstrap/cache && \
     chown -R www-data:www-data storage bootstrap/cache
@@ -100,10 +111,6 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 USER www-data
 
 EXPOSE ${PORT:-8000}
-
-# Shell form so Docker expands PORT, which Railway injects at run time.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD sh -c "curl -f http://localhost:${PORT:-8000}/up || exit 1"
 
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/docker-entrypoint.sh"]
 

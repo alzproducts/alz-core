@@ -44,6 +44,7 @@ return [
     ],
 
     'ignore_commands' => [
+        'dev:seed-fake',
     ],
 
     'watchers' => [

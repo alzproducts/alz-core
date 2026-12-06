@@ -38,17 +38,16 @@ x-env-files: &env-files
       required: true
 
 services:
+    # intentional: upstream images plus the run's own copy of the baseline files, which the verify script stages in
+    # .verify/baseline, not images baked per run: a run builds nothing for Postgres or Realtime.
     pgsql:
-        image: '${VERIFY_PGSQL_IMAGE:?}'
-        build:
-            context: ./src/database/baseline
-            dockerfile_inline: |
-                FROM supabase/postgres:${SUPABASE_POSTGRES_VERSION:?}
-                COPY roles.sql /docker-entrypoint-initdb.d/init-scripts/99-roles.sql
+        image: 'supabase/postgres:${SUPABASE_POSTGRES_VERSION:?}'
         profiles:
             - own-postgres
         environment:
             POSTGRES_PASSWORD: '${VERIFY_DB_PASSWORD:?}'
+        volumes:
+            - './baseline/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro'
         healthcheck:
             test:
                 - CMD
@@ -82,13 +81,12 @@ services:
             GOTRUE_SITE_URL: 'http://localhost:3000'
 
     realtime-migrate:
-        image: '${VERIFY_REALTIME_IMAGE:?}'
-        build:
-            context: ./src/database/baseline
-            dockerfile_inline: |
-                FROM supabase/realtime:${SUPABASE_REALTIME_VERSION:?}
-                COPY realtime-migrate.sh /usr/local/bin/realtime-migrate
-                ENTRYPOINT ["bash", "/usr/local/bin/realtime-migrate"]
+        image: 'supabase/realtime:${SUPABASE_REALTIME_VERSION:?}'
+        entrypoint:
+            - bash
+            - /baseline/realtime-migrate.sh
+        volumes:
+            - './baseline/realtime-migrate.sh:/baseline/realtime-migrate.sh:ro'
         profiles:
             - own-postgres
         restart: 'no'
@@ -100,7 +98,7 @@ services:
             DB_PASSWORD: '${VERIFY_DB_PASSWORD:?}'
 
     personas:
-        image: '${VERIFY_PGSQL_IMAGE:?}'
+        image: 'supabase/postgres:${SUPABASE_POSTGRES_VERSION:?}'
         profiles:
             - own-postgres
         entrypoint:
