@@ -35,9 +35,13 @@ final class ApprovalRoutesRequireRoleTierTest extends TestCase
                 static fn(string $entry): bool => \str_starts_with($entry, EnsureRoleTierMiddleware::class . ':'),
             ));
 
-            $expected = \in_array($key, self::ADMIN_AREA_ROUTES, true)
-                ? [EnsureRoleTierMiddleware::using(RoleTier::Staff), EnsureRoleTierMiddleware::using(RoleTier::AdminArea)]
-                : [EnsureRoleTierMiddleware::using(RoleTier::Staff)];
+            $expected = [EnsureRoleTierMiddleware::using(RoleTier::Staff)];
+            if (\in_array($key, self::ADMIN_AREA_ROUTES, true)) {
+                $expected[] = EnsureRoleTierMiddleware::using(RoleTier::AdminArea);
+            }
+            if (\str_starts_with($key, 'GET api/reports/product-profit')) {
+                $expected[] = EnsureRoleTierMiddleware::using(RoleTier::AdminOnly);
+            }
 
             self::assertSame($expected, $roleEntries, "Route [{$key}] has the wrong role middleware.");
 

@@ -91,7 +91,7 @@ final class ProductProfitReportRouteTest extends TestCase
     #[Test]
     public function a_to_date_before_the_from_date_is_refused(): void
     {
-        $this->asRole('standard')->getJson(self::URL . '?from=2026-11-02&to=2026-11-01')->assertStatus(422);
+        $this->asRole('admin')->getJson(self::URL . '?from=2026-11-02&to=2026-11-01')->assertStatus(422);
     }
 
     #[Test]
@@ -165,13 +165,13 @@ final class ProductProfitReportRouteTest extends TestCase
     #[Test]
     public function a_page_size_over_one_thousand_is_refused(): void
     {
-        $this->asRole('standard')->getJson(self::URL . '?' . self::DAY . '&per_page=1001')->assertStatus(422);
+        $this->asRole('admin')->getJson(self::URL . '?' . self::DAY . '&per_page=1001')->assertStatus(422);
     }
 
     #[Test]
     public function an_unknown_sort_field_is_refused(): void
     {
-        $this->asRole('standard')->getJson(self::URL . '?' . self::DAY . '&sort_by=title')->assertStatus(422);
+        $this->asRole('admin')->getJson(self::URL . '?' . self::DAY . '&sort_by=title')->assertStatus(422);
     }
 
     #[Test]
@@ -180,7 +180,7 @@ final class ProductProfitReportRouteTest extends TestCase
         $this->order([['sku' => 'PPR-A', 'title' => 'New']], ['order_placed_at' => '2026-11-01 10:00:00+00']);
         $this->order([['sku' => 'PPR-A', 'title' => 'Old']], ['order_placed_at' => '2026-10-01 10:00:00+00']);
 
-        $response = $this->asRole('standard')->getJson(self::URL . '?from=2026-10-01&to=2026-11-01&skus[]=PPR-A')->assertOk();
+        $response = $this->asRole('admin')->getJson(self::URL . '?from=2026-10-01&to=2026-11-01&skus[]=PPR-A')->assertOk();
 
         self::assertSame('New', $response->json('data.0.title'));
     }
@@ -225,8 +225,8 @@ final class ProductProfitReportRouteTest extends TestCase
     {
         $this->order([['sku' => 'PPR-A']], ['order_placed_at' => '2026-05-31 23:30:00+00']);
 
-        $june = $this->asRole('standard')->getJson(self::URL . '?from=2026-06-01&to=2026-06-01&skus[]=PPR-A')->assertOk();
-        $may = $this->asRole('standard')->getJson(self::URL . '?from=2026-05-31&to=2026-05-31&skus[]=PPR-A')->assertOk();
+        $june = $this->asRole('admin')->getJson(self::URL . '?from=2026-06-01&to=2026-06-01&skus[]=PPR-A')->assertOk();
+        $may = $this->asRole('admin')->getJson(self::URL . '?from=2026-05-31&to=2026-05-31&skus[]=PPR-A')->assertOk();
 
         self::assertSame(['PPR-A'], \array_column($june->json('data'), 'sku'));
         self::assertSame([], $may->json('data'));
@@ -282,7 +282,7 @@ final class ProductProfitReportRouteTest extends TestCase
     {
         $skuQuery = \implode('&', \array_map(static fn(string $sku): string => 'skus[]=' . \rawurlencode($sku), $skus));
 
-        return $this->asRole('standard')
+        return $this->asRole('admin')
             ->getJson(self::URL . '?' . self::DAY . '&' . $skuQuery . ($query === '' ? '' : '&' . $query))
             ->assertOk();
     }
