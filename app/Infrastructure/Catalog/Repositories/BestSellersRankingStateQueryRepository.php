@@ -13,6 +13,8 @@ use Override;
 
 final class BestSellersRankingStateQueryRepository implements BestSellersRankingStateQueryRepositoryInterface
 {
+    private const float MIN_SELLER_SCORE = 2.00;
+
     public function __construct(
         private readonly DatabaseGateway $dbGateway,
     ) {}
@@ -32,11 +34,11 @@ final class BestSellersRankingStateQueryRepository implements BestSellersRanking
                 <<<'SQL'
                 SELECT parent_external_id
                 FROM catalog.product_popularity_ranking_latest
-                WHERE main_qty + recent_qty > 0
+                WHERE final_score >= ?
                 ORDER BY final_score DESC
                 LIMIT ?
                 SQL,
-                [$limit],
+                [self::MIN_SELLER_SCORE, $limit],
             ));
 
         return \array_map(static fn(object $row): int => $row->parent_external_id, $rows);
