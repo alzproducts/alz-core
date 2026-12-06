@@ -247,6 +247,7 @@ final class ProductProfitReportRouteTest extends TestCase
 
         self::assertSame('linnworks_despatch', $lineCost->cost_source);
         self::assertSame(0, \bccomp($lineCost->unit_cost, '7.45', 20));
+        self::assertSame('PPR-D', $row['sku']);
         self::assertSame('7.45', $row['cost']);
     }
 
