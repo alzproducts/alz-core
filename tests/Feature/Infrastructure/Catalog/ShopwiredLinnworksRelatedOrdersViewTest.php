@@ -332,6 +332,21 @@ final class ShopwiredLinnworksRelatedOrdersViewTest extends TestCase
     }
 
     #[Test]
+    public function a_merged_away_resend_of_a_resend_carrying_the_reference_keeps_its_root_depth(): void
+    {
+        $this->shopwiredOrder(2_100_007_001, 5_107_001);
+        $original = $this->linnworksOrder('2100007001', 'A5107001');
+        $firstResend = $this->linnworksOrder(null, 'RESEND-7A');
+        $secondResend = $this->linnworksOrder('2100007001', 'A5107001');
+        $merged = $this->linnworksOrder(null, 'MERGED-7');
+        $this->relation(self::RESEND, $original, $firstResend);
+        $this->relation(self::RESEND, $firstResend, $secondResend);
+        $this->relation(self::MERGE, $merged, $secondResend);
+
+        $this->assertSame(['merge_source', 2, $merged], $this->rowsFor(2_100_007_001)[$secondResend]);
+    }
+
+    #[Test]
     public function an_order_reached_by_both_sale_and_resend_paths_takes_its_resend_evidence_and_depth(): void
     {
         $this->shopwiredOrder(2_100_000_012, 5_100_012);

@@ -158,21 +158,6 @@ return new class extends Migration {
         }
 
         DB::statement(<<<'SQL'
-            CREATE OR REPLACE VIEW catalog.shopwired_linnworks_order_lines AS
-            SELECT shopwired_order_line_id, despatch_unit_cost, stock_item_id
-            FROM catalog.shopwired_linnworks_order_lines_between('-infinity', 'infinity')
-            SQL);
-
-        DB::statement(<<<'SQL'
-            COMMENT ON VIEW catalog.shopwired_linnworks_order_lines IS
-            'One row per line of a surviving ShopWired order. A line matches the Linnworks lines of its direct, split '
-            'and merged related orders whose sku, channel_sku or item_number equals its SKU, or whose own stock item''s '
-            'item_number does. despatch_unit_cost: quantity-weighted average of the matched lines'' non-null despatch '
-            'unit cost over quantities above zero, NULL when none. stock_item_id: the matched stock item, lower-cased, '
-            'only when exactly one matched, otherwise NULL. Wraps catalog.shopwired_linnworks_order_lines_between.'
-            SQL);
-
-        DB::statement(<<<'SQL'
             CREATE OR REPLACE VIEW catalog.order_line_costs AS
             SELECT shopwired_order_line_id, unit_cost, cost_source
             FROM catalog.order_line_costs_between('-infinity', 'infinity')
@@ -185,6 +170,21 @@ return new class extends Migration {
             'stock item) that of the one stock item whose item_number is the SKU; NULL for the custom product 1005684 '
             'and for lines with no cost. cost_source names it: linnworks_despatch, default_supplier, custom_product or '
             'NULL. Wraps catalog.order_line_costs_between.'
+            SQL);
+
+        DB::statement(<<<'SQL'
+            CREATE OR REPLACE VIEW catalog.shopwired_linnworks_order_lines AS
+            SELECT shopwired_order_line_id, despatch_unit_cost, stock_item_id
+            FROM catalog.shopwired_linnworks_order_lines_between('-infinity', 'infinity')
+            SQL);
+
+        DB::statement(<<<'SQL'
+            COMMENT ON VIEW catalog.shopwired_linnworks_order_lines IS
+            'One row per line of a surviving ShopWired order. A line matches the Linnworks lines of its direct, split '
+            'and merged related orders whose sku, channel_sku or item_number equals its SKU, or whose own stock item''s '
+            'item_number does. despatch_unit_cost: quantity-weighted average of the matched lines'' non-null despatch '
+            'unit cost over quantities above zero, NULL when none. stock_item_id: the matched stock item, lower-cased, '
+            'only when exactly one matched, otherwise NULL. Wraps catalog.shopwired_linnworks_order_lines_between.'
             SQL);
     }
 

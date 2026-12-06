@@ -250,7 +250,7 @@ return new class extends Migration {
                 c.link_type,
                 CASE
                     WHEN c.link_type = 'direct' THEN 0
-                    WHEN c.basis = 'merge_source' THEN CASE WHEN c.on_sale_path THEN c.sale_depth ELSE c.root_depth END
+                    WHEN c.basis = 'merge_source' THEN coalesce(c.sale_depth, c.root_depth)
                     WHEN c.basis = 'evidence' THEN c.evidence_depth
                     WHEN c.basis = 'inherited' THEN c.root_depth
                     ELSE c.sale_depth
@@ -284,7 +284,7 @@ return new class extends Migration {
             'line matching. link_type, from evidence only: direct, split, merged (candidate orders that may hold the '
             'sale''s despatched lines), merge_source (merged away), resend, exchange, unclassified (no evidence names '
             'a class, or the evidence conflicts). depth: fewest hops from a root original, NULL when the path back '
-            'passes through an order not yet synced. Wraps catalog.shopwired_linnworks_related_orders_between. See ADR 0025.'
+            'passes through an order not yet synced. Wraps catalog.shopwired_linnworks_related_orders_between.'
             SQL);
     }
 
