@@ -26,7 +26,6 @@ use App\Infrastructure\Shopwired\Models\OrderProductModel;
 use App\Infrastructure\Shopwired\Models\OrderRefundModel;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 use Override;
 
 /**
@@ -39,6 +38,8 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
 
     /** @var list<string> */
     private const array EAGER_LOAD_RELATIONS = ['products', 'discounts', 'refunds', 'adminComments'];
+
+    private const string DEDUPLICATED_VIEW = 'shopwired.orders_deduplicated';
 
     /**
      * {@inheritDoc}
@@ -120,17 +121,15 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     public function getByReference(int $reference): Order
     {
         return $this->eloquentGateway->query(function () use ($reference): Order {
-            /** @var Collection<int, OrderModel> $orders */
-            $orders = self::MODEL_CLASS::query()
+            $selected = self::MODEL_CLASS::query()
+                ->from(self::DEDUPLICATED_VIEW)
                 ->where('reference', $reference)
                 ->with(self::EAGER_LOAD_RELATIONS)
-                ->get();
+                ->first();
 
-            if ($orders->isEmpty()) {
+            if ($selected === null) {
                 throw new RecordNotFoundException($this->getEntityTypeName(), $reference);
             }
-
-            $selected = self::selectPreferredOrder($orders);
 
             return OrderModelMapper::fromModelWithRelations($selected);
         });
@@ -317,7 +316,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      */
     private static function applyBusinessFilters(Builder $query): Builder
     {
-        $query->from('shopwired.orders_deduplicated');
+        $query->from(self::DEDUPLICATED_VIEW);
 
         /** @var list<string> $excludedEmails */
         $excludedEmails = \config('shopwired.excluded_customer_emails', []);
@@ -327,21 +326,6 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
         }
 
         return $query;
-    }
-
-    /**
-     * @param Collection<int, OrderModel> $orders
-     */
-    private static function selectPreferredOrder(Collection $orders): OrderModel
-    {
-        $nonCancelled = $orders->filter(
-            static fn(OrderModel $o): bool => $o->status_type !== 'cancelled',
-        );
-
-        /** @var OrderModel */
-        return $nonCancelled->isNotEmpty()
-            ? $nonCancelled->sortByDesc('external_id')->first()
-            : $orders->sortByDesc('external_id')->first();
     }
 
     /**
