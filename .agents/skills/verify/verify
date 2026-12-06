@@ -5,7 +5,7 @@ set -euo pipefail
 umask 077
 
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate personas test shopwired-fake linnworks-fake'
+SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate personas test shopwired-fake linnworks-fake clickup-fake'
 TRUNK=develop
 
 BASE_LIMIT=900
@@ -16,7 +16,7 @@ REDIS_HOST REDIS_PORT REDIS_PASSWORD REDIS_URL REDIS_USERNAME APP_URL SUPABASE_U
 APP_KEY API_KEY_ENCRYPTION_SECRET SUPABASE_LOCAL_BYPASS_SECRET SUPABASE_LOCAL_TEST_EMAIL SHOPWIRED_SALE_CATEGORY_ID
 SKIP_DB_CHECK SHOPWIRED_BASE_URL SHOPWIRED_API_KEY SHOPWIRED_API_SECRET
 LINNWORKS_AUTH_URL LINNWORKS_APPLICATION_ID LINNWORKS_APPLICATION_SECRET LINNWORKS_INSTALLATION_TOKEN
-SLACK_BOT_USER_OAUTH_TOKEN LOG_SLACK_WEBHOOK_URL'
+CLICKUP_BASE_URL CLICKUP_LIST_ID_ALZ_PRODUCTS_TEAM_TASKS SLACK_BOT_USER_OAUTH_TOKEN LOG_SLACK_WEBHOOK_URL'
 
 CREDENTIAL_NAMES='APP_KEY APP_PREVIOUS_KEYS AWS_ACCESS_KEY_ID MAIL_URL HORIZON_USER'
 CREDENTIAL_PATTERN='(SECRET|TOKEN|PASSWORD|_KEY$|_KEY_|DSN|SALT|PRIVATE|CREDENTIAL|WEBHOOK_URL|_USERNAME$)'
@@ -397,7 +397,7 @@ probe_supabase() {
 make_run_dirs() {
     local svc
     mkdir -p "$STATE" "$EVIDENCE/build"
-    for svc in app worker seed test shopwired-fake linnworks-fake; do
+    for svc in app worker seed test shopwired-fake linnworks-fake clickup-fake; do
         mkdir -p "$EVIDENCE/logs/$svc"
         # intentional: www-data (uid 33) writes storage/logs through this bind mount.
         chmod 0777 "$EVIDENCE/logs/$svc"
@@ -434,6 +434,7 @@ write_compose_env() {
         echo "VERIFY_TEST_IMAGE=$PROJECT-test:run"
         echo "VERIFY_SHOPWIRED_FAKE_IMAGE=$PROJECT-shopwired-fake:run"
         echo "VERIFY_LINNWORKS_FAKE_IMAGE=$PROJECT-linnworks-fake:run"
+        echo "VERIFY_CLICKUP_FAKE_IMAGE=$PROJECT-clickup-fake:run"
         if [ "$MODE" = own-postgres ]; then
             echo "VERIFY_DB_PASSWORD=$(openssl rand -hex 24)"
         else
@@ -548,7 +549,7 @@ cmd_up() {
 
     make_run_dirs
     cp "$SKILL_DIR/compose.yaml" "$SKILL_DIR/compose.caller-supabase.yaml" "$STATE/"
-    cp -R "$SKILL_DIR/shopwired-fake" "$SKILL_DIR/linnworks-fake" "$STATE/"
+    cp -R "$SKILL_DIR/shopwired-fake" "$SKILL_DIR/linnworks-fake" "$SKILL_DIR/clickup-fake" "$STATE/"
     {
         echo "mode=$MODE"
         [ "$MODE" = own-postgres ] || echo "db_hostport=$SB_DB_HOSTPORT"
@@ -579,9 +580,9 @@ cmd_up() {
     extract_source HEAD || die 1 "$SOURCE_ERROR"
     write_compose_env "$env_file"
 
-    local t0 pair pairs='app:runtime seed:test shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake' front=app
+    local t0 pair pairs='app:runtime seed:test shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake clickup-fake:clickup-fake' front=app
     if [ "$MODE" != own-postgres ]; then
-        pairs='app:runtime seed:test relay:relay shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake'
+        pairs='app:runtime seed:test relay:relay shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake clickup-fake:clickup-fake'
         front=relay
     fi
     for pair in $pairs; do
@@ -860,7 +861,7 @@ cmd_logs() {
     {
         echo "=== container stdout: ${svc:-all services}"
         dc logs --no-color ${svc:+"$svc"} 2>&1 || true
-        if [ -n "$svc" ]; then dirs="$svc"; else dirs='app worker seed test shopwired-fake linnworks-fake'; fi
+        if [ -n "$svc" ]; then dirs="$svc"; else dirs='app worker seed test shopwired-fake linnworks-fake clickup-fake'; fi
         for d in $dirs; do
             [ -d "$EVIDENCE/logs/$d" ] || continue
             for f in "$EVIDENCE/logs/$d"/*; do
@@ -999,7 +1000,7 @@ boot_base() {
     base_stage archive "$EVIDENCE/build/archive.log"
     extract_source "$sha" >"$EVIDENCE/build/archive.log" 2>&1 || { echo "$SOURCE_ERROR" >>"$EVIDENCE/build/archive.log"; return 1; }
     write_compose_env "$env_file"
-    for pair in app:runtime seed:test shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake; do
+    for pair in app:runtime seed:test shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake clickup-fake:clickup-fake; do
         base_stage build "$EVIDENCE/build/${pair#*:}.log"
         build_image "$pair" || return 1
     done
@@ -1058,7 +1059,7 @@ prepare_base() {
     rm -rf "$STATE"
     make_run_dirs
     cp "$2/compose.yaml" "$2/compose.caller-supabase.yaml" "$2/run.env" "$STATE/"
-    cp -R "$2/shopwired-fake" "$2/linnworks-fake" "$STATE/"
+    cp -R "$2/shopwired-fake" "$2/linnworks-fake" "$2/clickup-fake" "$STATE/"
     {
         echo "mode=own-postgres"
         echo "project=$PROJECT"

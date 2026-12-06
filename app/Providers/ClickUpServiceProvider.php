@@ -147,7 +147,7 @@ final class ClickUpServiceProvider extends ServiceProvider implements Deferrable
     {
         $value = \config($key, $default);
 
-        return \is_string($value) ? $value : $default;
+        return \is_string($value) && $value !== '' ? $value : $default;
     }
 
     private static function configInt(string $key, int $default): int

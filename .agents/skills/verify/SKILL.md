@@ -16,7 +16,7 @@ Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every ve
 - The stack sets its own DB, Redis and app keys, so the env file can never point the run at other services; `--env-override` refuses the keys the script's `STACK_KEYS` lists.
 - The network allows outbound calls, so any integration key the env file sets is live. Blank it with `--env-override KEY=` when a journey must not reach the vendor.
 - The stack always blanks `SLACK_BOT_USER_OAUTH_TOKEN` and `LOG_SLACK_WEBHOOK_URL`, so Slack calls go to its stand-in.
-- ShopWired and Linnworks calls always go to the run's vendor fake with placeholder keys, base runs included.
+- ShopWired, Linnworks and ClickUp calls always go to the run's vendor fake with placeholder keys, base runs included. The stack also owns ClickUp's task list id.
 - Single-quote an env-file value that holds `$`, or `up` refuses it. Only a human edits that file.
 
 ## Workflow
@@ -76,7 +76,7 @@ The evidence dir survives `down`.
 - `run-notes.md`: one line per verb call; add your own with `note`.
 - `http/`, `exec/`, `db/`, `test/`, `doctor/`, `parity/`: one capture per call. `baseline/` holds the base run's evidence, laid out like this one.
 - `logs/<service>/`: each PHP service's `storage/logs`; `logs/compose-up.log` and `logs/compose-down.log`.
-- `logs/shopwired-fake/requests.log` and `logs/linnworks-fake/requests.log`: one JSON line per vendor-fake call, the proof of a vendor write (never headers; the Linnworks auth body is not logged).
+- `logs/shopwired-fake/requests.log`, `logs/linnworks-fake/requests.log` and `logs/clickup-fake/requests.log`: one JSON line per vendor-fake call, the proof of a vendor write (never headers; the Linnworks auth body is not logged).
 - `build/` holds the image build logs; `.verify/` the run bookkeeping, where `compose.env` and `run.env` hold run secrets, so quote nothing from them.
 
 Proof standard: drive the real route a client calls, capture request and response, and back side effects with a `db` read.
