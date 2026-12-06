@@ -88,6 +88,16 @@ final class OrderProductWithoutVatRateTest extends TestCase
         self::assertFalse($row->vat_rate_derived);
     }
 
+    #[Test]
+    public function a_line_whose_ratio_cannot_be_a_rate_reads_back_null_instead_of_failing_the_read(): void
+    {
+        $this->save([ShopwiredOrderPayload::product(1, ['vat_rate' => null, 'price' => 0.01, 'price_vat' => 1.00])]);
+
+        $row = $this->stored('order_products_resolved', 1);
+        self::assertNull($row->vat_rate);
+        self::assertFalse($row->vat_rate_derived);
+    }
+
     /**
      * @param list<array<string, mixed>> $lines
      */

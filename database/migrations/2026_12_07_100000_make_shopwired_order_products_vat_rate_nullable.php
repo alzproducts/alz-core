@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 return new class extends Migration {
     public function up(): void
@@ -30,7 +31,7 @@ return new class extends Migration {
                 op.quantity,
                 COALESCE(
                     op.vat_rate,
-                    CASE WHEN op.price > 0 THEN ROUND(op.price_vat / op.price * 100) END
+                    CASE WHEN op.price > 0 AND op.price_vat / op.price * 100 < 1000 THEN ROUND(op.price_vat / op.price * 100) END
                 )::numeric(5,1) AS vat_rate,
                 op.comments,
                 op.variation,
@@ -40,7 +41,7 @@ return new class extends Migration {
                 op.variation_hash,
                 op.created_at,
                 op.updated_at,
-                (op.vat_rate IS NULL AND op.price > 0) AS vat_rate_derived
+                (op.vat_rate IS NULL AND op.price > 0 AND op.price_vat / op.price * 100 < 1000) AS vat_rate_derived
             FROM shopwired.order_products op
             LEFT JOIN shopwired.order_product_extra_data ed
                 ON ed.order_external_id = op.order_external_id
@@ -53,5 +54,8 @@ return new class extends Migration {
      * intentional: irreversible. Stored NULL vat_rate rows block restoring NOT NULL, and Postgres cannot
      * drop the view's vat_rate_derived column without dropping its dependent views.
      */
-    public function down(): void {}
+    public function down(): void
+    {
+        throw new RuntimeException('Irreversible: stored NULL vat_rate rows and the view\'s vat_rate_derived column cannot be rolled back.');
+    }
 };
