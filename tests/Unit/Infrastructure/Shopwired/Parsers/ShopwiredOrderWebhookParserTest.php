@@ -60,7 +60,7 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
             self::fail('Expected InvalidApiResponseException');
         } catch (InvalidApiResponseException $e) {
             self::assertSame('Unknown payment method: Klarna', $e->detail);
-            self::assertSame('API response validation failed: Unknown payment method: Klarna', $e->getMessage());
+            self::assertSame('Unknown payment method: Klarna', $e->context()['detail']);
         }
     }
 
