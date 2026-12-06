@@ -12,7 +12,6 @@ use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Inventory\ValueObjects\Weight;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -51,7 +50,7 @@ final class ProductTest extends TestCase
             'isActive' => true,
             'vatExclusive' => false,
             'vatRelief' => false,
-            'weight' => Weight::kilogram(0.5),
+            'weight' => 0.5,
             'metaTitle' => 'Test Product | Shop',
             'metaDescription' => 'Buy Test Product online',
             'categoryIds' => [1, 2, 3],
@@ -114,7 +113,7 @@ final class ProductTest extends TestCase
             costPrice: 15.00,
             salePrice: $salePrice,
             stock: $stock,
-            weight: Weight::kilogram(0.5),
+            weight: 0.5,
             gtin: null,
             mpn: null,
             imageIndex: null,

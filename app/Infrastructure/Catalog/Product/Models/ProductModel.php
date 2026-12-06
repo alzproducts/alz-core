@@ -116,7 +116,7 @@ final class ProductModel extends Model
             'stock' => $product->stock,
             'is_active' => $product->isActive,
             'vat_exclusive' => $product->vatExclusive,
-            'weight' => $product->weight?->inKilograms(),
+            'weight' => $product->weight,
             'meta_title' => $product->metaTitle,
             'meta_description' => $product->metaDescription,
             'sort_order' => $product->sortOrder,

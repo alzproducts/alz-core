@@ -6,7 +6,6 @@ namespace App\Domain\Catalog\Product\ValueObjects;
 
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Filters\ValueObjects\ProductFilter;
-use App\Domain\Inventory\ValueObjects\Weight;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
@@ -36,7 +35,7 @@ final readonly class Product
         public bool $isActive,
         public bool $vatExclusive,
         public bool $vatRelief,
-        public ?Weight $weight,
+        public ?float $weight,
         public ?string $metaTitle,
         public ?string $metaDescription,
         public array $categoryIds,

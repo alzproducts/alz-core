@@ -7,7 +7,6 @@ namespace Tests\Unit\Infrastructure\Shopwired\Mappers;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
-use App\Domain\Inventory\ValueObjects\Weight;
 use App\Infrastructure\Catalog\Product\Mappers\ProductModelMapper;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -139,7 +138,7 @@ final class ProductModelMapperWebhookTest extends TestCase
             isActive: true,
             vatExclusive: false,
             vatRelief: $vatRelief,
-            weight: Weight::kilogram(0.5),
+            weight: 0.5,
             metaTitle: null,
             metaDescription: null,
             categoryIds: $categoryIds,

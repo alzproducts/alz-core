@@ -8,7 +8,6 @@ use App\Domain\Catalog\Product\ValueObjects\Gtin;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariationOption;
 use App\Domain\Exceptions\Data\InvalidGtinException;
-use App\Domain\Inventory\ValueObjects\Weight;
 use App\Infrastructure\Contracts\DomainConvertibleChildInterface;
 use Illuminate\Support\Facades\Log;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -51,7 +50,7 @@ final class ProductVariationResponse extends Data implements DomainConvertibleCh
             costPrice: $this->costPrice,
             salePrice: $this->salePrice,
             stock: $this->stock,
-            weight: $this->weight === null ? null : Weight::kilogram($this->weight),
+            weight: $this->weight,
             gtin: $this->parseGtin(),
             mpn: $this->mpn,
             imageIndex: $this->imageIndex,
