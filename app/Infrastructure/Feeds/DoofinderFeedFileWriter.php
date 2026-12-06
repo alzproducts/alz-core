@@ -89,7 +89,13 @@ final readonly class DoofinderFeedFileWriter
      */
     private function openTempFile(string $tempPath, XMLReader $reader): mixed
     {
-        $handle = \fopen($tempPath, 'wb');
+        try {
+            $handle = \fopen($tempPath, 'wb');
+        } catch (Throwable $e) {
+            $reader->close();
+
+            throw self::tempFileCreationFailed($tempPath, $e);
+        }
 
         if ($handle === false) {
             $reader->close();
