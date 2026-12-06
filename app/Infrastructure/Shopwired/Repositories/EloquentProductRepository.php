@@ -181,7 +181,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     {
         try {
             $replaced = $this->eloquentGateway->transact(function () use ($product, $attributes, $shouldSyncVariations): ?ProductModel {
-                $replaced = ProductUpsertDiagnostic::lockStored($product->id);
+                $replaced = ProductUpsertDiagnostic::lockStored($this->dbGateway->connection(), $product->id);
                 $this->eloquentGateway->upsertOne(
                     modelClass: self::MODEL_CLASS,
                     attributes: $attributes,

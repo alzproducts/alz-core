@@ -7,6 +7,7 @@ namespace App\Infrastructure\Shopwired\Repositories;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Infrastructure\Catalog\Product\Models\ProductModel;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Log;
 use LogicException;
 
@@ -17,16 +18,14 @@ final readonly class ProductUpsertDiagnostic
 {
     private const string TIME_FORMAT = 'Y-m-d\TH:i:s.uP';
 
-    public static function lockStored(int $externalId): ?ProductModel
+    public static function lockStored(ConnectionInterface $connection, int $externalId): ?ProductModel
     {
-        $query = ProductModel::query();
-
-        if ($query->getConnection()->transactionLevel() === 0) {
+        if ($connection->transactionLevel() === 0) {
             throw new LogicException('lockStored must run inside the upsert transaction.');
         }
 
         // intentional: row lock so a concurrent writer cannot commit between this read and the upsert
-        return $query
+        return ProductModel::query()
             ->where('external_id', $externalId)
             ->lockForUpdate()
             ->first(['price', 'sale_price', 'shopwired_updated_at']);

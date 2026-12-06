@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure\Shopwired;
 
+use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Shopwired\Repositories\ProductUpsertDiagnostic;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -18,6 +19,6 @@ final class ProductUpsertDiagnosticTest extends TestCase
     {
         $this->expectException(LogicException::class);
 
-        ProductUpsertDiagnostic::lockStored(2147470001);
+        ProductUpsertDiagnostic::lockStored($this->app->make(DatabaseGateway::class)->connection(), 2147470001);
     }
 }
