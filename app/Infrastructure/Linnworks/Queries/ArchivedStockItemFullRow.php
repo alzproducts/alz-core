@@ -27,5 +27,7 @@ final class ArchivedStockItemFullRow extends Data
         public readonly string $CategoryId,
         public readonly ?string $CategoryName,
         public readonly ?string $CreationDate,
+        public readonly string $IsArchived,
+        public readonly string $bLogicalDelete,
     ) {}
 }
