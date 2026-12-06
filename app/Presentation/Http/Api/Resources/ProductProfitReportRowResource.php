@@ -31,6 +31,7 @@ final class ProductProfitReportRowResource extends JsonResource
             'net_sales' => $row->netSales,
             'cost' => $row->cost,
             'absorbed_delivery_estimate' => $row->absorbedDeliveryEstimate,
+            'refunds' => $row->refunds,
             'profit' => $row->profit,
             'margin_pct' => $row->marginPct,
             'lines_without_cost' => $row->linesWithoutCost,

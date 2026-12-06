@@ -46,6 +46,7 @@ final readonly class ProductProfitReportController
                 'net_sales' => $totals->netSales,
                 'cost' => $totals->cost,
                 'absorbed_delivery_estimate' => $totals->absorbedDeliveryEstimate,
+                'refunds' => $totals->refunds,
                 'profit' => $totals->profit,
                 'margin_pct' => $totals->marginPct,
                 'lines_without_cost' => $totals->linesWithoutCost,

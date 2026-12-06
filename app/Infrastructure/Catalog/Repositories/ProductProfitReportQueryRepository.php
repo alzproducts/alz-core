@@ -19,11 +19,12 @@ use DateTimeInterface;
 use Override;
 
 /**
- * One statement reads catalog.product_profit_sale_lines and catalog.order_line_costs_between over the same placed
- * bounds, each once: each reference to either recomputes its whole cost side.
+ * One statement reads catalog.product_profit_sale_lines, catalog.order_line_costs_between and
+ * catalog.product_profit_line_adjustments_between over the same placed bounds, each once: each reference to a function
+ * recomputes it whole. A returned unit leaves its line's units, net sales and cost in proportion to its quantity.
  *
- * @phpstan-type PageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, sku: string, title: string, orders: int, units: int, net_sales: string, cost: string, absorbed_delivery_estimate: string, profit: string, margin_pct: string|null, lines_without_cost: int}
- * @phpstan-type EmptyPageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, sku: null}
+ * @phpstan-type PageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_refunds: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, sku: string, title: string, orders: int, units: int, net_sales: string, cost: string, absorbed_delivery_estimate: string, refunds: string, profit: string, margin_pct: string|null, lines_without_cost: int}
+ * @phpstan-type EmptyPageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_refunds: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, sku: null}
  */
 final class ProductProfitReportQueryRepository implements ProductProfitReportQueryRepositoryInterface
 {
@@ -33,6 +34,10 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
             SELECT shopwired_order_line_id, unit_cost, cost_source
             FROM catalog.order_line_costs_between(?::timestamptz, ?::timestamptz)
         ),
+        adjustment AS MATERIALIZED (
+            SELECT shopwired_order_line_id, returned_units, refunds
+            FROM catalog.product_profit_line_adjustments_between(?::timestamptz, ?::timestamptz)
+        ),
         matched AS MATERIALIZED (
             SELECT
                 l.shopwired_order_line_id,
@@ -40,12 +45,16 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
                 l.placed_at,
                 l.sku,
                 l.title,
-                l.quantity,
-                l.net_sales,
-                c.unit_cost * l.quantity AS cost,
-                CASE WHEN ?::boolean THEN l.absorbed_delivery_estimate ELSE 0 END AS absorbed_delivery_estimate
+                k.quantity,
+                CASE WHEN r.returned = 0 THEN l.net_sales ELSE l.net_sales * k.quantity / l.quantity END AS net_sales,
+                c.unit_cost * k.quantity AS cost,
+                CASE WHEN ?::boolean THEN l.absorbed_delivery_estimate ELSE 0 END AS absorbed_delivery_estimate,
+                coalesce(a.refunds, 0) AS refunds
             FROM catalog.product_profit_sale_lines l
             LEFT JOIN line_cost c ON c.shopwired_order_line_id = l.shopwired_order_line_id
+            LEFT JOIN adjustment a ON a.shopwired_order_line_id = l.shopwired_order_line_id
+            CROSS JOIN LATERAL (SELECT coalesce(a.returned_units, 0) AS returned) r
+            CROSS JOIN LATERAL (SELECT l.quantity - r.returned AS quantity) k
             WHERE l.placed_at >= ?::timestamptz AND l.placed_at < ?::timestamptz {filters}
         ),
         per_sku AS (
@@ -57,6 +66,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
                 round(sum(net_sales), 2) AS net_sales,
                 round(coalesce(sum(cost), 0), 2) AS cost,
                 round(coalesce(sum(absorbed_delivery_estimate), 0), 2) AS absorbed_delivery_estimate,
+                round(coalesce(sum(refunds), 0), 2) AS refunds,
                 count(*) FILTER (WHERE cost IS NULL) AS lines_without_cost
             FROM matched
             GROUP BY sku
@@ -64,7 +74,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
         sku_row AS (
             SELECT s.*, p.profit, round(p.profit * 100 / nullif(s.net_sales, 0), 2) AS margin_pct
             FROM per_sku s
-            CROSS JOIN LATERAL (SELECT s.net_sales - s.cost - s.absorbed_delivery_estimate AS profit) p
+            CROSS JOIN LATERAL (SELECT s.net_sales - s.cost - s.absorbed_delivery_estimate - s.refunds AS profit) p
         ),
         page AS (
             SELECT *, row_number() OVER (ORDER BY {order}) AS position
@@ -79,13 +89,14 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
                 round(coalesce(sum(net_sales), 0), 2) AS net_sales,
                 round(coalesce(sum(cost), 0), 2) AS cost,
                 round(coalesce(sum(absorbed_delivery_estimate), 0), 2) AS absorbed_delivery_estimate,
+                round(coalesce(sum(refunds), 0), 2) AS refunds,
                 count(*) FILTER (WHERE cost IS NULL) AS lines_without_cost
             FROM matched
         ),
         totals AS (
             SELECT t.*, p.profit, round(p.profit * 100 / nullif(t.net_sales, 0), 2) AS margin_pct
             FROM summed t
-            CROSS JOIN LATERAL (SELECT t.net_sales - t.cost - t.absorbed_delivery_estimate AS profit) p
+            CROSS JOIN LATERAL (SELECT t.net_sales - t.cost - t.absorbed_delivery_estimate - t.refunds AS profit) p
         )
         SELECT
             (SELECT count(*) FROM sku_row) AS sku_count,
@@ -94,6 +105,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
             t.net_sales::text AS total_net_sales,
             t.cost::text AS total_cost,
             t.absorbed_delivery_estimate::text AS total_absorbed_delivery_estimate,
+            t.refunds::text AS total_refunds,
             t.profit::text AS total_profit,
             t.margin_pct::text AS total_margin_pct,
             t.lines_without_cost AS total_lines_without_cost,
@@ -104,6 +116,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
             p.net_sales::text AS net_sales,
             p.cost::text AS cost,
             p.absorbed_delivery_estimate::text AS absorbed_delivery_estimate,
+            p.refunds::text AS refunds,
             p.profit::text AS profit,
             p.margin_pct::text AS margin_pct,
             p.lines_without_cost
@@ -191,6 +204,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
             netSales: $row->net_sales,
             cost: $row->cost,
             absorbedDeliveryEstimate: $row->absorbed_delivery_estimate,
+            refunds: $row->refunds,
             profit: $row->profit,
             marginPct: $row->margin_pct,
             linesWithoutCost: $row->lines_without_cost,
@@ -208,6 +222,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
             netSales: $row->total_net_sales,
             cost: $row->total_cost,
             absorbedDeliveryEstimate: $row->total_absorbed_delivery_estimate,
+            refunds: $row->total_refunds,
             profit: $row->total_profit,
             marginPct: $row->total_margin_pct,
             linesWithoutCost: $row->total_lines_without_cost,
@@ -232,6 +247,8 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
         $placedBefore = $before->format(DateTimeInterface::ATOM);
 
         return [\str_replace(['{filters}', '{order}'], [$filters, $order], self::REPORT_SQL), [
+            $placedFrom,
+            $placedBefore,
             $placedFrom,
             $placedBefore,
             $params->includeAbsorbedDeliveryEstimate,

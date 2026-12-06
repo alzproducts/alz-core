@@ -14,6 +14,7 @@ final readonly class ProductProfitReportRowDTO
         public string $netSales,
         public string $cost,
         public string $absorbedDeliveryEstimate,
+        public string $refunds,
         public string $profit,
         public ?string $marginPct,
         public int $linesWithoutCost,
