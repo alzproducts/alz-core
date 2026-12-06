@@ -1,7 +1,3 @@
-# One verify run per worktree, driven by ./verify (ADR-0020). Every value comes from the run's compose.env.
-# intentional: no worktree bind mount, no fixed host port; the only host mounts are <evidence>/logs/<service>/ (COR-320).
-# intentional: environment: holds only stack-owned keys (COR-320 D3, D9, D11); every other key comes from env_file.
-
 x-stack-env: &stack-env
     DB_CONNECTION: pgsql
     DB_HOST: pgsql
@@ -22,33 +18,38 @@ x-app-env: &app-env
     APP_ENV: local
     APP_URL: 'http://127.0.0.1:8000'
     PORT: '8000'
-    # intentional: no Supabase in a verify run; X-Local-Bypass authenticates, so this URL only has to refuse.
     SUPABASE_URL: 'http://127.0.0.1:9'
     SHOPWIRED_SALE_CATEGORY_ID: '2000000001'
-    # intentional: the main .env may skip the entrypoint's DB check; a run always exercises it.
+    SHOPWIRED_BASE_URL: 'http://shopwired-fake:8080/v1'
+    SHOPWIRED_API_KEY: verify-placeholder
+    SHOPWIRED_API_SECRET: verify-placeholder
+    LINNWORKS_AUTH_URL: 'http://linnworks-fake:8080/api/Auth/AuthorizeByApplication'
+    LINNWORKS_APPLICATION_ID: verify-placeholder
+    LINNWORKS_APPLICATION_SECRET: verify-placeholder
+    LINNWORKS_INSTALLATION_TOKEN: verify-placeholder
+    CLICKUP_BASE_URL: 'http://clickup-fake:8080/api/v2'
+    CLICKUP_LIST_ID_ALZ_PRODUCTS_TEAM_TASKS: '9000000001'
+    SLACK_BOT_USER_OAUTH_TOKEN: ''
+    LOG_SLACK_WEBHOOK_URL: ''
     SKIP_DB_CHECK: 'false'
 
 x-env-files: &env-files
     - path: '${VERIFY_ENV_FILE:?}'
       required: false
-    # Fill-if-blank keys and --env-override lines; listed last, so they win over the main .env.
     - path: '${VERIFY_RUN_ENV:?}'
       required: true
 
 services:
+    # intentional: upstream images plus the run's own copy of the baseline files, which the verify script stages in
+    # .verify/baseline, not images baked per run: a run builds nothing for Postgres or Realtime.
     pgsql:
-        image: '${VERIFY_PGSQL_IMAGE:?}'
-        # intentional: roles.sql is baked in, not bind-mounted, so no worktree path reaches a container (COR-320 AC16).
-        build:
-            context: ./src/database/baseline
-            dockerfile_inline: |
-                FROM supabase/postgres:${SUPABASE_POSTGRES_VERSION:?}
-                COPY roles.sql /docker-entrypoint-initdb.d/init-scripts/99-roles.sql
+        image: 'supabase/postgres:${SUPABASE_POSTGRES_VERSION:?}'
         profiles:
             - own-postgres
         environment:
             POSTGRES_PASSWORD: '${VERIFY_DB_PASSWORD:?}'
-        # intentional: overrides the image's ~20 s healthcheck, which marks a slow first boot unhealthy.
+        volumes:
+            - './baseline/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro'
         healthcheck:
             test:
                 - CMD
@@ -82,14 +83,12 @@ services:
             GOTRUE_SITE_URL: 'http://localhost:3000'
 
     realtime-migrate:
-        image: '${VERIFY_REALTIME_IMAGE:?}'
-        # intentional: the script is baked in, not bind-mounted, as pgsql bakes roles.sql.
-        build:
-            context: ./src/database/baseline
-            dockerfile_inline: |
-                FROM supabase/realtime:${SUPABASE_REALTIME_VERSION:?}
-                COPY realtime-migrate.sh /usr/local/bin/realtime-migrate
-                ENTRYPOINT ["bash", "/usr/local/bin/realtime-migrate"]
+        image: 'supabase/realtime:${SUPABASE_REALTIME_VERSION:?}'
+        entrypoint:
+            - bash
+            - /baseline/realtime-migrate.sh
+        volumes:
+            - './baseline/realtime-migrate.sh:/baseline/realtime-migrate.sh:ro'
         profiles:
             - own-postgres
         restart: 'no'
@@ -99,6 +98,32 @@ services:
         environment:
             DB_HOST: pgsql
             DB_PASSWORD: '${VERIFY_DB_PASSWORD:?}'
+
+    personas:
+        image: 'supabase/postgres:${SUPABASE_POSTGRES_VERSION:?}'
+        profiles:
+            - own-postgres
+        entrypoint:
+            - psql
+            - '-v'
+            - ON_ERROR_STOP=1
+            - '-c'
+        command:
+            - |
+                insert into auth.users (id, email, raw_user_meta_data) values
+                    ('00000000-0000-0000-0000-000000000001', 'dev@alzadmin.test', '{"first_name": "Dev", "last_name": "Persona"}'),
+                    ('00000000-0000-0000-0000-000000000002', 'default-guest@alzadmin.test', '{"first_name": "Guest", "last_name": "Persona"}')
+                on conflict (id) do nothing;
+        restart: 'no'
+        depends_on:
+            auth-migrate:
+                condition: service_completed_successfully
+        environment:
+            PGHOST: pgsql
+            PGPORT: '5432'
+            PGUSER: supabase_auth_admin
+            PGPASSWORD: '${VERIFY_DB_PASSWORD:?}'
+            PGDATABASE: postgres
 
     redis:
         image: 'redis:alpine'
@@ -116,8 +141,72 @@ services:
             timeout: 5s
             retries: 30
 
-    # Migrates once (dev:seed-fake runs migrate) and seeds; app and worker start only after it exits 0.
-    # intentional: Postgres's network namespace, so the seed's loopback-only host guard holds (COR-320 D2).
+    shopwired-fake:
+        image: '${VERIFY_SHOPWIRED_FAKE_IMAGE:?}'
+        build:
+            context: ./shopwired-fake
+            args:
+                RUNTIME_IMAGE: '${VERIFY_RUNTIME_IMAGE:?}'
+        environment:
+            FAKE_LOG: /logs/requests.log
+            DB_HOST: pgsql
+            DB_PORT: '5432'
+            DB_PASSWORD: '${VERIFY_DB_PASSWORD:?}'
+        healthcheck:
+            test:
+                - CMD
+                - php
+                - '-r'
+                - 'exit(@file_get_contents("http://127.0.0.1:8080/health") === "ok" ? 0 : 1);'
+            interval: 2s
+            timeout: 5s
+            retries: 30
+        volumes:
+            - '${VERIFY_LOGS:?}/shopwired-fake:/logs'
+
+    linnworks-fake:
+        image: '${VERIFY_LINNWORKS_FAKE_IMAGE:?}'
+        build:
+            context: ./linnworks-fake
+            args:
+                RUNTIME_IMAGE: '${VERIFY_RUNTIME_IMAGE:?}'
+        environment:
+            FAKE_LOG: /logs/requests.log
+            DB_HOST: pgsql
+            DB_PORT: '5432'
+            DB_PASSWORD: '${VERIFY_DB_PASSWORD:?}'
+        healthcheck:
+            test:
+                - CMD
+                - php
+                - '-r'
+                - 'exit(@file_get_contents("http://127.0.0.1:8080/health") === "ok" ? 0 : 1);'
+            interval: 2s
+            timeout: 5s
+            retries: 30
+        volumes:
+            - '${VERIFY_LOGS:?}/linnworks-fake:/logs'
+
+    clickup-fake:
+        image: '${VERIFY_CLICKUP_FAKE_IMAGE:?}'
+        build:
+            context: ./clickup-fake
+            args:
+                RUNTIME_IMAGE: '${VERIFY_RUNTIME_IMAGE:?}'
+        environment:
+            FAKE_LOG: /logs/requests.log
+        healthcheck:
+            test:
+                - CMD
+                - php
+                - '-r'
+                - 'exit(@file_get_contents("http://127.0.0.1:8080/health") === "ok" ? 0 : 1);'
+            interval: 2s
+            timeout: 5s
+            retries: 30
+        volumes:
+            - '${VERIFY_LOGS:?}/clickup-fake:/logs'
+
     seed:
         image: '${VERIFY_TEST_IMAGE:?}'
         build:
@@ -137,6 +226,8 @@ services:
                 condition: service_completed_successfully
             realtime-migrate:
                 condition: service_completed_successfully
+            personas:
+                condition: service_completed_successfully
             redis:
                 condition: service_healthy
         env_file: *env-files
@@ -148,7 +239,6 @@ services:
 
     app:
         image: '${VERIFY_RUNTIME_IMAGE:?}'
-        # Built from the git archive of HEAD that verify up extracts to ./src (COR-317 D2); worker shares the image.
         build:
             context: ./src
         depends_on:
@@ -156,11 +246,16 @@ services:
                 condition: service_completed_successfully
             redis:
                 condition: service_healthy
+            shopwired-fake:
+                condition: service_healthy
+            linnworks-fake:
+                condition: service_healthy
+            clickup-fake:
+                condition: service_healthy
         ports:
             - '127.0.0.1::8000'
         env_file: *env-files
         environment: *app-env
-        # Keeps the image's own /up check; only the timing is shortened so up --wait returns promptly.
         healthcheck:
             interval: 3s
             start_period: 180s
@@ -181,6 +276,12 @@ services:
                 condition: service_completed_successfully
             redis:
                 condition: service_healthy
+            shopwired-fake:
+                condition: service_healthy
+            linnworks-fake:
+                condition: service_healthy
+            clickup-fake:
+                condition: service_healthy
         env_file: *env-files
         environment: *app-env
         healthcheck:
@@ -196,7 +297,6 @@ services:
         volumes:
             - '${VERIFY_LOGS:?}/worker:/var/www/html/storage/logs'
 
-    # Run per call by `verify test`; no env_file, so phpunit.xml's defaults apply (COR-320 D3).
     test:
         image: '${VERIFY_TEST_IMAGE:?}'
         profiles:
@@ -209,7 +309,6 @@ services:
             <<: *stack-env
             APP_KEY: '${VERIFY_TEST_APP_KEY:-}'
             API_KEY_ENCRYPTION_SECRET: '${VERIFY_TEST_API_KEY_ENCRYPTION_SECRET:-}'
-            # intentional: the sidecar runs the whole suite in one process, past the image's 256M default.
             PHP_MEMORY_LIMIT: 1G
         volumes:
             - '${VERIFY_LOGS:?}/test:/var/www/html/storage/logs'

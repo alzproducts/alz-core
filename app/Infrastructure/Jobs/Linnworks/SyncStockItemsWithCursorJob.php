@@ -14,42 +14,18 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Scheduled orchestrator for cursor-based stock item sync.
- *
- * Runs every 5 minutes, detects recently-modified stock items via SQL,
- * and dispatches individual SyncStockItemJob per modified item.
- */
 final class SyncStockItemsWithCursorJob extends AbstractJob implements ShouldBeUnique
 {
-    /**
-     * Maximum number of attempts before giving up.
-     *
-     * Low retry count since job runs every 5 min — next scheduled run is implicit retry.
-     */
     public int $tries = 4;
 
-    /**
-     * Maximum number of unhandled exceptions to allow before failing.
-     */
     public int $maxExceptions = 2;
     /**
-     * Seconds to wait before retrying.
-     *
      * @var array<int>
      */
     public array $backoff = [30];
 
-    /**
-     * Job timeout in seconds.
-     *
-     * The job only queries for modified IDs and dispatches jobs — no heavy work.
-     */
     public int $timeout = 60;
 
-    /**
-     * Seconds this job should remain unique.
-     */
     public int $uniqueFor = 600;
 
     public function __construct()
@@ -57,17 +33,12 @@ final class SyncStockItemsWithCursorJob extends AbstractJob implements ShouldBeU
         $this->onQueue(QueueName::Default->value);
     }
 
-    /**
-     * Get the unique ID for the job.
-     */
     public function uniqueId(): string
     {
         return 'sync-stock-items-with-cursor';
     }
 
     /**
-     * Get the middleware the job should pass through.
-     *
      * @return list<object>
      */
     public function middleware(): array
@@ -79,17 +50,12 @@ final class SyncStockItemsWithCursorJob extends AbstractJob implements ShouldBeU
         ];
     }
 
-    /**
-     * Determine the time at which the job should timeout.
-     */
     public function retryUntil(): DateTimeImmutable
     {
         return \now()->addHours(4)->toDateTimeImmutable();
     }
 
     /**
-     * Execute the job.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */

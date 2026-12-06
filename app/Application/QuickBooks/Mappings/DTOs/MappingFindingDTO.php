@@ -10,7 +10,7 @@ use App\Application\QuickBooks\OrderSync\Enums\MappingKey;
 final readonly class MappingFindingDTO
 {
     /**
-     * @param string|null $currentName null when QBO did not return the entity
+     * @param string|null $currentName
      */
     public function __construct(
         public MappingKey $key,

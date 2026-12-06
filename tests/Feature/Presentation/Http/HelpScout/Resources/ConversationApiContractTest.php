@@ -21,14 +21,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\CoversClass;
 
-/**
- * Tests API contract compliance for HelpScout Resources.
- *
- * These tests validate that the API output matches the Zod schemas in ${FRONTEND_APP},
- * which are based on the original HelpScout API response format.
- *
- * @see docs/helpscout-api-serialization-fix.md
- */
+/** @see docs/helpscout-api-serialization-fix.md */
 #[CoversClass(ConversationResource::class)]
 #[CoversClass(TagResource::class)]
 #[CoversClass(SnoozeResource::class)]
@@ -36,10 +29,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(CustomerResource::class)]
 final class ConversationApiContractTest
 {
-    // ─────────────────────────────────────────────────────────────────────────
-    // Static Factory Methods (for creating Domain objects)
-    // ─────────────────────────────────────────────────────────────────────────
-
     public static function createConversation(array $overrides = []): Conversation
     {
         $defaults = [
@@ -156,17 +145,9 @@ final class ConversationApiContractTest
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Bind request to $this to prevent linter from adding 'static' to closures
-// ─────────────────────────────────────────────────────────────────────────────
-
 \beforeEach(function (): void {
     $this->request = Request::create('/helpscout/conversations/assigned');
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// ConversationResource Tests
-// ─────────────────────────────────────────────────────────────────────────────
 
 \describe('ConversationResource', function (): void {
     \it('formats all dates as ISO 8601 strings', function (): void {
@@ -248,7 +229,6 @@ final class ConversationApiContractTest
 
         $result = $resource->toArray($this->request);
 
-        // These keys should NOT exist (not be null values)
         \expect($result)->not->toHaveKey('assignee');
         \expect($result)->not->toHaveKey('snooze');
         \expect($result)->not->toHaveKey('primaryCustomer');
@@ -257,13 +237,22 @@ final class ConversationApiContractTest
         \expect($result)->not->toHaveKey('mailboxName');
         \expect($result)->not->toHaveKey('customerWaitingSince');
 
-        // Required fields should still exist
         \expect($result)->toHaveKey('id');
         \expect($result)->toHaveKey('number');
         \expect($result)->toHaveKey('subject');
         \expect($result)->toHaveKey('status');
         \expect($result)->toHaveKey('createdAt');
         \expect($result)->toHaveKey('tags');
+    });
+
+    \it('omits subject when the conversation has none', function (): void {
+        $conversation = ConversationApiContractTest::createConversation(['subject' => null]);
+        $resource = new ConversationResource($conversation);
+
+        $result = $resource->toArray($this->request);
+
+        \expect($result)->not->toHaveKey('subject');
+        \expect($result)->toHaveKey('id');
     });
 
     \it('transforms tags using TagResource', function (): void {
@@ -285,8 +274,6 @@ final class ConversationApiContractTest
 
         $result = $resource->toArray($this->request);
 
-        // Tags should be present (not omitted) and empty
-        // Note: TagResource::collection() returns an AnonymousResourceCollection
         \expect($result)->toHaveKey('tags');
         \expect($result['tags']->resource)->toBeInstanceOf(Collection::class);
         \expect($result['tags']->resource)->toBeEmpty();
@@ -327,7 +314,6 @@ final class ConversationApiContractTest
 
         $result = $resource->toArray($this->request);
 
-        // Verify structure matches API contract
         \expect($result['id'])->toBe(12345);
         \expect($result['number'])->toBe(6789);
         \expect($result['subject'])->toBe('Order inquiry');
@@ -337,21 +323,15 @@ final class ConversationApiContractTest
         \expect($result['userUpdatedAt'])->toBe('2024-01-15T10:45:00+00:00');
         \expect($result['mailboxName'])->toBe('Support');
 
-        // Nested structures are Resources (will be serialized to arrays in JSON response)
         \expect($result['primaryCustomer'])->toBeInstanceOf(CustomerResource::class);
         \expect($result['assignee'])->toBeInstanceOf(AssigneeResource::class);
         \expect($result['snooze'])->toBeInstanceOf(SnoozeResource::class);
 
-        // customerWaitingSince is an array (built inline, not a Resource)
         \expect($result['customerWaitingSince'])->toBeArray();
         \expect($result['customerWaitingSince']['time'])->toBe('2024-01-15T09:00:00+00:00');
         \expect($result['customerWaitingSince']['friendly'])->toBe('2 hours ago');
     });
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// TagResource Tests
-// ─────────────────────────────────────────────────────────────────────────────
 
 \describe('TagResource', function (): void {
     \it('maps name property to tag key', function (): void {
@@ -386,15 +366,10 @@ final class ConversationApiContractTest
 
         $result = $resource->toArray($this->request);
 
-        // Tags always include all fields (id, tag, color)
         \expect($result)->toHaveKey('color');
         \expect($result['color'])->toBeNull();
     });
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SnoozeResource Tests
-// ─────────────────────────────────────────────────────────────────────────────
 
 \describe('SnoozeResource', function (): void {
     \it('maps snoozedByUserId to snoozedBy key', function (): void {
@@ -440,14 +415,9 @@ final class ConversationApiContractTest
 
         \expect($result)->not->toHaveKey('snoozedBy');
         \expect($result)->not->toHaveKey('unsnoozeOnCustomerReply');
-        // snoozedUntil is always required
         \expect($result)->toHaveKey('snoozedUntil');
     });
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// AssigneeResource Tests
-// ─────────────────────────────────────────────────────────────────────────────
 
 \describe('AssigneeResource', function (): void {
     \it('includes email when present', function (): void {
@@ -480,15 +450,10 @@ final class ConversationApiContractTest
         $result = $resource->toArray($this->request);
 
         \expect($result)->not->toHaveKey('email');
-        // firstName and lastName are always present (required by Domain)
         \expect($result)->toHaveKey('firstName');
         \expect($result)->toHaveKey('lastName');
     });
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// CustomerResource Tests
-// ─────────────────────────────────────────────────────────────────────────────
 
 \describe('CustomerResource', function (): void {
     \it('maps firstName to first and lastName to last', function (): void {

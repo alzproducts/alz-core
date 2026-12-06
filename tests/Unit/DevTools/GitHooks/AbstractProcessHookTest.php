@@ -42,7 +42,6 @@ final class AbstractProcessHookTest extends TestCase
 
     public function test_a_timeout_kills_a_grandchild_that_ignores_termination(): void
     {
-        // Three levels, like make -> pest -> worker. The deepest one ignores SIGTERM.
         $worker = "trap '' TERM; echo \$\$ > {$this->pidFile}; exec sleep 30";
         // intentional: single quotes pass $worker down unexpanded, so $$ is expanded only by the shell that runs it.
         $hook = $this->hook(['sh', '-c', 'sh -c \'sh -c "$0" & wait\' "$0" & wait', $worker], timeout: 3, command: $this->command());

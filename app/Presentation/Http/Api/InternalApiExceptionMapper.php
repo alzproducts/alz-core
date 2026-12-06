@@ -7,21 +7,19 @@ namespace App\Presentation\Http\Api;
 use App\Domain\Catalog\CustomFields\Exceptions\ProductSettingsNotApplicableException;
 use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\ContactSubmission\Exceptions\OperationNotSupportedForSourceException;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\MissingApiKeyException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
-use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Api\TransientApiFailure;
+use App\Domain\Exceptions\Contracts\NotFoundExceptionInterface;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\DomainException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\Inventory\InvalidTemplateException;
 use App\Domain\Exceptions\ValidationFailedException;
-use App\Presentation\Http\Api\Middleware\ForceJsonResponseMiddleware;
 use App\Presentation\Http\Api\Responses\ApiErrorResponseDTO;
 use App\Presentation\Http\Api\Responses\ApiErrorTypeEnum;
 use Illuminate\Http\JsonResponse;
@@ -34,27 +32,8 @@ use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
-/**
- * Universal JSON error envelope for the internal staff API.
- *
- * Maps any exception to a consistent {@see ApiErrorResponseDTO} shape.
- * Messages are safe for end users — no internal details are leaked.
- * Status codes are specific enough for ops triage from access logs alone.
- *
- * Registered in bootstrap/app.php via $exceptions->render().
- * Only activates for consumer API routes (/api/*) that expect JSON.
- * {@see ForceJsonResponseMiddleware} guarantees `expectsJson()` is true for
- * all /api/* requests — the guard below is retained as defence-in-depth for
- * non-API routes (e.g. /horizon/api/*) where the middleware is a no-op,
- * preserving headers like WWW-Authenticate needed for Basic Auth negotiation.
- */
 final class InternalApiExceptionMapper
 {
-    /**
-     * Render any exception as a JSON error envelope.
-     *
-     * Returns null for non-JSON requests or non-API routes to fall through to Laravel's default handler.
-     */
     public static function render(Throwable $e, Request $request): ?JsonResponse
     {
         if (! $request->expectsJson() || ! $request->is('api/*')) {
@@ -71,10 +50,6 @@ final class InternalApiExceptionMapper
         ))->toJsonResponse();
     }
 
-    /**
-     * Note: RecordNotFoundException must precede TransientApiFailure in the match arms
-     * below — it extends TransientApiFailure but needs 404, not 503.
-     */
     private static function statusCode(Throwable $e): int
     {
         return self::domainStatusCode($e)
@@ -84,13 +59,21 @@ final class InternalApiExceptionMapper
 
     private static function domainStatusCode(Throwable $e): ?int
     {
-        if (self::isValidationException($e)) {
-            return Response::HTTP_UNPROCESSABLE_ENTITY;
-        }
+        return self::requestOutcomeStatusCode($e) ?? self::failureStatusCode($e);
+    }
 
+    private static function requestOutcomeStatusCode(Throwable $e): ?int
+    {
         return match (true) {
-            $e instanceof ResourceNotFoundException,
-            $e instanceof RecordNotFoundException => Response::HTTP_NOT_FOUND,
+            self::isValidationException($e) => Response::HTTP_UNPROCESSABLE_ENTITY,
+            $e instanceof NotFoundExceptionInterface => Response::HTTP_NOT_FOUND,
+            default => null,
+        };
+    }
+
+    private static function failureStatusCode(Throwable $e): ?int
+    {
+        return match (true) {
             $e instanceof InvalidActionStageException,
             $e instanceof OperationNotSupportedForSourceException,
             $e instanceof DuplicateRecordException => Response::HTTP_CONFLICT,
@@ -99,7 +82,7 @@ final class InternalApiExceptionMapper
             $e instanceof MissingApiKeyException,
             $e instanceof CorruptApiKeyException => Response::HTTP_PRECONDITION_FAILED,
             $e instanceof PermanentApiFailure => Response::HTTP_BAD_GATEWAY,
-            $e instanceof DomainException => Response::HTTP_INTERNAL_SERVER_ERROR,
+            $e instanceof AbstractDomainException => Response::HTTP_INTERNAL_SERVER_ERROR,
             default => null,
         };
     }
@@ -121,14 +104,14 @@ final class InternalApiExceptionMapper
         return self::errorTypeFromException($e) ?? self::errorTypeFromStatus($status);
     }
 
-    /**
-     * Note: RecordNotFoundException must precede TransientApiFailure in the match arms
-     * below — it extends TransientApiFailure but needs NotFound, not ServiceUnavailable.
-     */
     private static function errorTypeFromException(Throwable $e): ?ApiErrorTypeEnum
     {
         if (self::isValidationException($e)) {
             return ApiErrorTypeEnum::ValidationError;
+        }
+
+        if ($e instanceof NotFoundExceptionInterface || $e instanceof NotFoundHttpException) {
+            return ApiErrorTypeEnum::NotFound;
         }
 
         return self::errorTypeFromExceptionInstance($e);
@@ -137,9 +120,6 @@ final class InternalApiExceptionMapper
     private static function errorTypeFromExceptionInstance(Throwable $e): ?ApiErrorTypeEnum
     {
         return match (true) {
-            $e instanceof ResourceNotFoundException,
-            $e instanceof RecordNotFoundException,
-            $e instanceof NotFoundHttpException => ApiErrorTypeEnum::NotFound,
             $e instanceof InvalidActionStageException,
             $e instanceof OperationNotSupportedForSourceException,
             $e instanceof DuplicateRecordException => ApiErrorTypeEnum::Conflict,
@@ -175,13 +155,6 @@ final class InternalApiExceptionMapper
         };
     }
 
-    /**
-     * User-facing message. Safe for end users — never leaks internals.
-     *
-     * Domain/HTTP/validation exceptions expose their own message (already safe).
-     * Infrastructure and upstream failures use fixed generic messages.
-     * Server errors (500+) always use a generic fallback.
-     */
     private static function message(Throwable $e, int $status): string
     {
         $fixedMessage = self::fixedSafeMessage($e);
@@ -189,7 +162,7 @@ final class InternalApiExceptionMapper
             return $fixedMessage;
         }
 
-        if ($e instanceof DomainException || $e instanceof HttpException || $e instanceof ValidationException) {
+        if ($e instanceof AbstractDomainException || $e instanceof HttpException || $e instanceof ValidationException) {
             return $e->getMessage();
         }
 
@@ -198,17 +171,18 @@ final class InternalApiExceptionMapper
             : $e->getMessage();
     }
 
-    /**
-     * Fixed safe messages for infrastructure failures — never leaks internals.
-     */
     private static function fixedSafeMessage(Throwable $e): ?string
     {
+        if ($e instanceof NotFoundExceptionInterface) {
+            return null;
+        }
+
         return match (true) {
-            $e instanceof TransientApiFailure && ! $e instanceof RecordNotFoundException,
+            $e instanceof TransientApiFailure,
             $e instanceof LockAcquisitionException => 'The service is temporarily unavailable. Please try again shortly.',
             $e instanceof MissingApiKeyException => null,
             $e instanceof CorruptApiKeyException => 'Your stored API key cannot be read. Please re-paste it in Settings.',
-            $e instanceof PermanentApiFailure && ! $e instanceof ResourceNotFoundException => 'An upstream service encountered an error.',
+            $e instanceof PermanentApiFailure => 'An upstream service encountered an error.',
             $e instanceof DuplicateRecordException => 'A conflicting record already exists.',
             $e instanceof CannotCreateData => 'The request data could not be processed.',
             default => null,
@@ -216,8 +190,6 @@ final class InternalApiExceptionMapper
     }
 
     /**
-     * Extract field-level validation errors when available.
-     *
      * @return array<string, mixed>|null
      */
     private static function validationErrors(Throwable $e): ?array

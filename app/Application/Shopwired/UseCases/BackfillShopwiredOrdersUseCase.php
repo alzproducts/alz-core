@@ -7,12 +7,6 @@ namespace App\Application\Shopwired\UseCases;
 use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
 use DateTimeImmutable;
 
-/**
- * Backfill historical orders from ShopWired for given date ranges.
- *
- * Each range is queued as a separate job, processed by Horizon workers
- * with rate limiting handled by the transport layer.
- */
 final readonly class BackfillShopwiredOrdersUseCase
 {
     public function __construct(
@@ -21,8 +15,6 @@ final readonly class BackfillShopwiredOrdersUseCase
 
     /**
      * @param list<array{from: DateTimeImmutable, to: DateTimeImmutable}> $ranges
-     *
-     * @return int Number of jobs dispatched
      */
     public function execute(array $ranges): int
     {

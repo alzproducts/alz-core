@@ -6,15 +6,9 @@ namespace App\Domain\ContactSubmission\Exceptions;
 
 use App\Domain\ContactSubmission\Enums\ActionStatus;
 use App\Domain\ContactSubmission\Enums\ActionType;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 
-/**
- * The potential conversion is not in the workflow stage required for the requested action.
- *
- * Example: attempting to dismiss a row that already has a completed `lead_received`
- * action, or marking no-quote-expected when the lead hasn't completed yet.
- */
-final class InvalidActionStageException extends DomainException
+final class InvalidActionStageException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $sourceId,

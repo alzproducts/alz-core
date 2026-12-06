@@ -46,10 +46,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Happy Path Tests
-    // ========================================================================
-
     #[Test]
     public function it_successfully_syncs_single_campaign(): void
     {
@@ -160,10 +156,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
         $this->useCase->execute(DateRange::singleDay($date));
     }
 
-    // ========================================================================
-    // Empty Results Handling
-    // ========================================================================
-
     #[Test]
     public function it_handles_empty_results_from_ad_client(): void
     {
@@ -209,10 +201,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
 
         $this->useCase->execute(DateRange::singleDay($date));
     }
-
-    // ========================================================================
-    // Ad Client Error Handling
-    // ========================================================================
 
     #[Test]
     public function it_propagates_external_service_unavailable_from_ad_client(): void
@@ -276,7 +264,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
         try {
             $this->useCase->execute(DateRange::singleDay($date));
         } catch (ExternalServiceUnavailableException) {
-            // Expected
         }
     }
 
@@ -297,16 +284,10 @@ final class SyncAdSpendUseCaseTest extends TestCase
         try {
             $this->useCase->execute(DateRange::singleDay($date));
         } catch (ExternalServiceUnavailableException) {
-            // Expected - exception should propagate
         }
 
-        // Mockery will verify shouldNotReceive at teardown
         self::assertTrue(true);
     }
-
-    // ========================================================================
-    // Mixpanel Error Handling
-    // ========================================================================
 
     #[Test]
     public function it_propagates_external_service_unavailable_from_mixpanel(): void
@@ -380,13 +361,8 @@ final class SyncAdSpendUseCaseTest extends TestCase
         try {
             $this->useCase->execute(DateRange::singleDay($date));
         } catch (ExternalServiceUnavailableException) {
-            // Expected
         }
     }
-
-    // ========================================================================
-    // Data Transformation Validation
-    // ========================================================================
 
     #[Test]
     public function it_transforms_campaign_metrics_to_events_correctly(): void
@@ -415,7 +391,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
 
                 $actual = $events[0];
 
-                // Verify raw CampaignMetrics are passed unchanged to Infrastructure layer
                 self::assertSame($campaign->campaignId, $actual->campaignId);
                 self::assertSame($campaign->campaignName, $actual->campaignName);
                 self::assertSame($campaign->date, $actual->date);
@@ -450,7 +425,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
             ->shouldReceive('importCampaigns')
             ->once()
             ->withArgs(static function (array $events) use ($campaign): bool {
-                // Verify raw CampaignMetrics are passed - transformation happens in Infrastructure
                 self::assertSame($campaign->campaignName, $events[0]->campaignName);
 
                 return true;
@@ -474,8 +448,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
             ->shouldReceive('importCampaigns')
             ->once()
             ->withArgs(static function (array $events) use ($campaign): bool {
-                // Verify raw CampaignMetrics are passed to Infrastructure layer
-                // Infrastructure layer handles transformation to include insertId
                 self::assertSame($campaign->campaignId, $events[0]->campaignId);
                 self::assertSame($campaign->date, $events[0]->date);
 
@@ -501,8 +473,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
             ->shouldReceive('importCampaigns')
             ->once()
             ->withArgs(static function (array $events) use ($campaign): bool {
-                // Verify raw CampaignMetrics are passed
-                // Infrastructure layer transforms date to Unix timestamp
                 self::assertSame($campaign->date, $events[0]->date);
 
                 return true;
@@ -579,10 +549,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
         $this->useCase->execute(DateRange::singleDay($date));
     }
 
-    // ========================================================================
-    // Logging Verification
-    // ========================================================================
-
     #[Test]
     public function it_logs_start_with_correct_date_range(): void
     {
@@ -648,10 +614,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
         $this->useCase->execute(DateRange::singleDay($date));
     }
 
-    // ========================================================================
-    // Event Array Order Preservation
-    // ========================================================================
-
     #[Test]
     public function it_preserves_campaign_order_in_transformed_events(): void
     {
@@ -671,7 +633,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
             ->shouldReceive('importCampaigns')
             ->once()
             ->withArgs(static function (array $events): bool {
-                // Order should match input, not be sorted
                 self::assertSame(999, $events[0]->campaignId);
                 self::assertSame(111, $events[1]->campaignId);
                 self::assertSame(555, $events[2]->campaignId);
@@ -681,10 +642,6 @@ final class SyncAdSpendUseCaseTest extends TestCase
 
         $this->useCase->execute(DateRange::singleDay($date));
     }
-
-    // ========================================================================
-    // Helper Methods
-    // ========================================================================
 
     private function createCampaignMetrics(
         int $campaignId = 123456,

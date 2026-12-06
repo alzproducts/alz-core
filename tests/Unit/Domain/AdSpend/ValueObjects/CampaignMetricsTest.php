@@ -17,7 +17,6 @@ final class CampaignMetricsTest extends TestCase
     #[Test]
     public function it_creates_a_valid_instance_on_happy_path(): void
     {
-        // Arrange
         $data = [
             'campaignId' => 123,
             'campaignName' => 'Test Campaign',
@@ -28,10 +27,8 @@ final class CampaignMetricsTest extends TestCase
             'conversions' => 5.5,
         ];
 
-        // Act
         $metrics = new CampaignMetrics(...$data);
 
-        // Assert
         self::assertSame($data['campaignId'], $metrics->campaignId);
         self::assertSame($data['campaignName'], $metrics->campaignName);
         self::assertSame($data['date'], $metrics->date);
@@ -44,7 +41,6 @@ final class CampaignMetricsTest extends TestCase
     #[Test]
     public function it_allows_zero_values_for_metrics(): void
     {
-        // Arrange & Act
         $metrics = new CampaignMetrics(
             campaignId: 1,
             campaignName: 'Zero Value Campaign',
@@ -55,7 +51,6 @@ final class CampaignMetricsTest extends TestCase
             conversions: 0.0,
         );
 
-        // Assert
         self::assertSame(0.0, $metrics->costInPounds);
         self::assertSame(0, $metrics->clicks);
         self::assertSame(0, $metrics->impressions);
@@ -69,11 +64,9 @@ final class CampaignMetricsTest extends TestCase
     #[DataProvider('invalidConstructorArgumentsProvider')]
     public function it_throws_exception_for_invalid_constructor_arguments(array $invalidData, string $expectedExceptionMessage): void
     {
-        // Assert
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage($expectedExceptionMessage);
 
-        // Arrange: merge invalid data with valid defaults
         $data = \array_merge([
             'campaignId' => 123,
             'campaignName' => 'Valid Campaign',
@@ -84,7 +77,6 @@ final class CampaignMetricsTest extends TestCase
             'conversions' => 5.0,
         ], $invalidData);
 
-        // Act
         new CampaignMetrics(...$data);
     }
 

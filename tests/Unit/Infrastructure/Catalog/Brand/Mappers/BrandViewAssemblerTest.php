@@ -39,10 +39,6 @@ final class BrandViewAssemblerTest extends TestCase
         parent::tearDown();
     }
 
-    // ========================================================================
-    // description2 — populated from custom_fields when Description is included
-    // ========================================================================
-
     #[Test]
     public function it_populates_description2_from_custom_fields_when_description_include_is_present(): void
     {
@@ -72,10 +68,6 @@ final class BrandViewAssemblerTest extends TestCase
 
         self::assertNull($result->description2);
     }
-
-    // ========================================================================
-    // description2 — excluded from custom_fields collection
-    // ========================================================================
 
     #[Test]
     public function it_filters_description2_from_custom_fields_when_custom_fields_include_is_present(): void
@@ -115,10 +107,6 @@ final class BrandViewAssemblerTest extends TestCase
 
         self::assertSame([], $result->customFields?->toList());
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     /**
      * @param array<string, mixed> $customFields

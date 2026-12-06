@@ -7,14 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Creates the marketing.contact_submission_annotations table.
- *
- * A 1:1 annotation layer on top of the immutable public_ingest.contact_submissions table.
- * Stores lead qualification and quoting state for marketing/conversion tracking.
- *
- * @depends 2026_05_17_200000_create_marketing_schema
- */
 return new class extends Migration {
     public function up(): void
     {

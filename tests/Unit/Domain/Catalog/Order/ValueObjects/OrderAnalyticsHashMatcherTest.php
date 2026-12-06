@@ -11,14 +11,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderAnalyticsHashMatcher Value Object Tests.
- *
- * Tests multi-algorithm hash matching for Mixpanel order deduplication.
- * Critical for detecting orders tracked with different hash variations:
- * - SHA-256 vs Legacy Base64 algorithm (browser capability)
- * - Configured salt vs fallback salt (frontend bug)
- */
 #[CoversClass(OrderAnalyticsHashMatcher::class)]
 final class OrderAnalyticsHashMatcherTest extends TestCase
 {
@@ -26,18 +18,11 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
 
     private const int TEST_REFERENCE = 111392;
 
-    /*
-    |--------------------------------------------------------------------------
-    | existsInHashes: SHA-256 Algorithm Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_matches_sha256_with_configured_salt(): void
     {
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
 
-        // Generate expected hash: SHA-256(reference + configured_salt)
         $expectedHash = \hash('sha256', self::TEST_REFERENCE . self::TEST_SALT);
 
         $hashSet = \array_flip([$expectedHash]);
@@ -58,7 +43,6 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
         $timestamp = $orderPlacedAt->getTimestamp();
 
-        // Generate expected hash: SHA-256(reference + fallback_salt)
         $fallbackSalt = 'alz-' . $timestamp;
         $expectedHash = \hash('sha256', self::TEST_REFERENCE . $fallbackSalt);
 
@@ -74,18 +58,11 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
         $this->assertTrue($exists, 'Should match SHA-256 hash with fallback salt (frontend bug)');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | existsInHashes: Legacy Base64 Algorithm Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_matches_legacy_base64_with_configured_salt(): void
     {
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
 
-        // Generate expected hash: Base64(reference + configured_salt), stripped, first 32 chars
         $input = self::TEST_REFERENCE . self::TEST_SALT;
         $base64 = \base64_encode($input);
         $stripped = \preg_replace('/[^a-zA-Z0-9]/', '', $base64);
@@ -109,7 +86,6 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
         $timestamp = $orderPlacedAt->getTimestamp();
 
-        // Generate expected hash: Base64(reference + fallback_salt), stripped, first 32 chars
         $fallbackSalt = 'alz-' . $timestamp;
         $input = self::TEST_REFERENCE . $fallbackSalt;
         $base64 = \base64_encode($input);
@@ -128,18 +104,11 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
         $this->assertTrue($exists, 'Should match Legacy Base64 hash with fallback salt (old browser + bug)');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | existsInHashes: No Match Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_false_when_no_match(): void
     {
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
 
-        // Hash set with unrelated hashes
         $hashSet = \array_flip([
             'completely_different_hash_that_will_not_match',
             'another_unrelated_hash_value_here_for_testing',
@@ -175,11 +144,9 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
     {
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
 
-        // Hash for reference 111392
         $expectedHash = \hash('sha256', '111392' . self::TEST_SALT);
         $hashSet = \array_flip([$expectedHash]);
 
-        // Check for different reference 111393
         $exists = OrderAnalyticsHashMatcher::existsInHashes(
             $hashSet,
             111393,
@@ -189,12 +156,6 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
 
         $this->assertFalse($exists, 'Should not match hash for different order reference');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | generateCandidateHashes Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_generates_exactly_four_candidate_hashes(): void
@@ -257,11 +218,10 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
             self::TEST_SALT,
         );
 
-        // First two candidates are SHA-256 (64-char lowercase hex)
-        $this->assertSame(64, \mb_strlen($candidates[0]), 'SHA-256 with configured salt should be 64 chars');
-        $this->assertSame(64, \mb_strlen($candidates[1]), 'SHA-256 with fallback salt should be 64 chars');
-        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $candidates[0]);
-        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $candidates[1]);
+        $this->assertSame(64, \mb_strlen($candidates['sha256ConfiguredSalt']), 'SHA-256 with configured salt should be 64 chars');
+        $this->assertSame(64, \mb_strlen($candidates['sha256TimestampFallbackSalt']), 'SHA-256 with fallback salt should be 64 chars');
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $candidates['sha256ConfiguredSalt']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $candidates['sha256TimestampFallbackSalt']);
     }
 
     #[Test]
@@ -275,30 +235,20 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
             self::TEST_SALT,
         );
 
-        // Last two candidates are Legacy Base64 (up to 32 alphanumeric chars)
-        $this->assertLessThanOrEqual(32, \mb_strlen($candidates[2]), 'Legacy Base64 with configured salt should be ≤32 chars');
-        $this->assertLessThanOrEqual(32, \mb_strlen($candidates[3]), 'Legacy Base64 with fallback salt should be ≤32 chars');
-        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $candidates[2]);
-        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $candidates[3]);
+        $this->assertLessThanOrEqual(32, \mb_strlen($candidates['legacyBase64ConfiguredSalt']), 'Legacy Base64 with configured salt should be ≤32 chars');
+        $this->assertLessThanOrEqual(32, \mb_strlen($candidates['legacyBase64TimestampFallbackSalt']), 'Legacy Base64 with fallback salt should be ≤32 chars');
+        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $candidates['legacyBase64ConfiguredSalt']);
+        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $candidates['legacyBase64TimestampFallbackSalt']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Fallback Salt Tests (Critical: Seconds vs Milliseconds)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_seconds_not_milliseconds_for_fallback_salt(): void
     {
-        // Specific timestamp: 2026-01-21 09:28:18 UTC
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:28:18 UTC');
         $expectedTimestamp = $orderPlacedAt->getTimestamp();
 
-        // Verify timestamp is reasonable (10 digits = seconds, 13 digits = milliseconds)
         $this->assertSame(10, \mb_strlen((string) $expectedTimestamp), 'Unix timestamp should be 10 digits (seconds)');
 
-        // Generate hash with fallback salt using SECONDS
         $fallbackSalt = 'alz-' . $expectedTimestamp;
         $expectedHash = \hash('sha256', self::TEST_REFERENCE . $fallbackSalt);
 
@@ -313,7 +263,6 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
 
         $this->assertTrue($exists, 'Fallback salt should use seconds (10-digit Unix timestamp)');
 
-        // Verify milliseconds would NOT match
         $millisecondsSalt = 'alz-' . ($expectedTimestamp * 1000);
         $wrongHash = \hash('sha256', self::TEST_REFERENCE . $millisecondsSalt);
 
@@ -341,17 +290,10 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
             self::TEST_SALT,
         );
 
-        // SHA-256 with fallback salt (second candidate)
         $expectedFallbackHash = \hash('sha256', self::TEST_REFERENCE . 'alz-' . $timestamp);
 
-        $this->assertSame($expectedFallbackHash, $candidates[1], 'Fallback salt format should be "alz-{timestamp}"');
+        $this->assertSame($expectedFallbackHash, $candidates['sha256TimestampFallbackSalt'], 'Fallback salt format should be "alz-{timestamp}"');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_rejects_zero_reference(): void
@@ -386,12 +328,6 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
         OrderAnalyticsHashMatcher::generateCandidateHashes(self::TEST_REFERENCE, $orderPlacedAt, '');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Edge Cases
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_accepts_reference_of_one(): void
     {
@@ -413,16 +349,13 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
     #[Test]
     public function it_handles_different_order_dates_correctly(): void
     {
-        // Two orders with same reference but different dates
         $orderPlacedAt1 = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
         $orderPlacedAt2 = new DateTimeImmutable('2026-01-22 10:00:00 UTC');
 
-        // Generate hash using first order's fallback salt
         $fallbackSalt1 = 'alz-' . $orderPlacedAt1->getTimestamp();
         $hash1 = \hash('sha256', self::TEST_REFERENCE . $fallbackSalt1);
         $hashSet = \array_flip([$hash1]);
 
-        // First order should match
         $exists1 = OrderAnalyticsHashMatcher::existsInHashes(
             $hashSet,
             self::TEST_REFERENCE,
@@ -431,8 +364,6 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
         );
         $this->assertTrue($exists1, 'Order with matching date should match');
 
-        // Second order (different date) should NOT match (only via fallback salt)
-        // because the fallback salt uses a different timestamp
         $exists2 = OrderAnalyticsHashMatcher::existsInHashes(
             $hashSet,
             self::TEST_REFERENCE,
@@ -443,9 +374,20 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
     }
 
     #[Test]
+    public function it_matches_the_shopwired_theme_checkout_page_data_js_legacy_base64_golden_vector(): void
+    {
+        $candidates = OrderAnalyticsHashMatcher::generateCandidateHashes(
+            12345,
+            new DateTimeImmutable('2026-01-21 09:00:00 UTC'),
+            'test-salt',
+        );
+
+        $this->assertSame('MTIzNDV0ZXN0LXNhbHQ', $candidates['legacyBase64ConfiguredSalt']);
+    }
+
+    #[Test]
     public function it_handles_legacy_base64_with_short_input(): void
     {
-        // Short input produces Base64 shorter than 32 chars after stripping
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
         $shortReference = 1;
         $shortSalt = 'ab';
@@ -456,8 +398,7 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
             $shortSalt,
         );
 
-        // Legacy Base64 candidates should be valid even if short
-        $this->assertGreaterThan(0, \mb_strlen($candidates[2]), 'Legacy Base64 should handle short input');
-        $this->assertLessThanOrEqual(32, \mb_strlen($candidates[2]), 'Legacy Base64 should be ≤32 chars');
+        $this->assertGreaterThan(0, \mb_strlen($candidates['legacyBase64ConfiguredSalt']), 'Legacy Base64 should handle short input');
+        $this->assertLessThanOrEqual(32, \mb_strlen($candidates['legacyBase64ConfiguredSalt']), 'Legacy Base64 should be ≤32 chars');
     }
 }

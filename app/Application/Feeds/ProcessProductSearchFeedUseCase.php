@@ -10,13 +10,6 @@ use App\Domain\Exceptions\Data\MalformedFeedDataException;
 use App\Domain\Exceptions\Infrastructure\StorageOperationFailedException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate product search feed processing.
- *
- * Coordinates the workflow: fetch source feed, transform XML (substitute
- * title elements with display titles), and upload to cloud storage for
- * site search consumption.
- */
 final readonly class ProcessProductSearchFeedUseCase
 {
     public function __construct(
@@ -27,11 +20,9 @@ final readonly class ProcessProductSearchFeedUseCase
     ) {}
 
     /**
-     * Execute the feed processing workflow.
-     *
-     * @throws ExternalServiceUnavailableException When source feed is unreachable
-     * @throws MalformedFeedDataException When source feed XML is malformed
-     * @throws StorageOperationFailedException When upload to storage fails
+     * @throws ExternalServiceUnavailableException
+     * @throws MalformedFeedDataException
+     * @throws StorageOperationFailedException
      */
     public function execute(): void
     {

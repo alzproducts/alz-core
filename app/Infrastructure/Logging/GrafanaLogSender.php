@@ -17,9 +17,6 @@ use Override;
 use RuntimeException;
 use Throwable;
 
-/**
- * Pushes redacted batches to Grafana Cloud's Loki API; a failure drops its batch and pauses sending.
- */
 final class GrafanaLogSender extends AbstractHandler
 {
     private const int SEND_TIMEOUT_SECONDS = 1;
@@ -64,7 +61,7 @@ final class GrafanaLogSender extends AbstractHandler
 
         try {
             $response = $this->push($records);
-        } catch (Throwable $e) { // @ignoreException - reported by class alone; its message can hold the URL or a record
+        } catch (Throwable $e) {
             $this->recordFailure(['exception' => $e::class, 'dropped' => \count($records)]);
 
             return;

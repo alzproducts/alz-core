@@ -6,10 +6,12 @@ namespace Tests\Unit\Domain\Exceptions\Api;
 
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\TransientApiFailure;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
+#[CoversNothing]
 final class RecordNotFoundExceptionTest extends TestCase
 {
     #[Test]

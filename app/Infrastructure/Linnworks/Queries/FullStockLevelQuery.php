@@ -12,9 +12,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for FullStockLevelQuery results.
- *
- * @internal Implementation detail of FullStockLevelQuery
+ * @internal
  */
 final class FullStockLevelRow extends Data
 {
@@ -35,14 +33,7 @@ final class FullStockLevelRow extends Data
 }
 
 /**
- * Query all stock levels from Linnworks View_FullStockLevels.
- *
- * Returns available stock (Level_LessOrderBook, floored at 0) for the
- * default stock location.
- *
  * @extends AbstractLinnworksQuery<list<ItemStockLevel>>
- *
- * @template-pattern Query Object
  */
 final readonly class FullStockLevelQuery extends AbstractLinnworksQuery
 {

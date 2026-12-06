@@ -4,18 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * AC7 for `database/reports/vat-replay.sql`: one read-only SELECT whose output lists name no PII, order identifier,
- * price, cost or margin. Output lists are the final SELECT and every CTE not named in REVIEWED_CTES. Comments are
- * ignored; string literals never count as identifiers.
- */
 final class VatReplaySqlCheck
 {
     public const string PATH = 'database/reports/vat-replay.sql';
 
-    /**
-     * Computation CTEs whose select lists may carry order data; the final SELECT reads only aggregates of them.
-     */
     public const array REVIEWED_CTES = [
         'src_orders', 'src_lines', 'src_line_facts', 'src_cohort',
         'm1_items', 'm1_orders', 'm1_results',
@@ -119,8 +111,6 @@ final class VatReplaySqlCheck
     }
 
     /**
-     * Top-level CTEs as name => [first body index, closing index].
-     *
      * @param list<string> $words
      * @param array<int, int> $closers
      *
@@ -237,8 +227,6 @@ final class VatReplaySqlCheck
     }
 
     /**
-     * Indexes of every token in a SELECT list, at any depth, including aliases and function arguments.
-     *
      * @param list<string> $words
      *
      * @return list<int>
@@ -266,8 +254,6 @@ final class VatReplaySqlCheck
     }
 
     /**
-     * Each output key must be a `'key',` pair in the final SELECT, after the last CTE.
-     *
      * @param list<string> $tokens
      * @param list<string> $words
      * @param array<string, array{int, int}> $ctes

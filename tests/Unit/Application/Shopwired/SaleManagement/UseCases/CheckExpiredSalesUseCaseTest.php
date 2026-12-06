@@ -22,6 +22,8 @@ use App\Domain\Catalog\Product\ValueObjects\Stock;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
+use DateTimeImmutable;
+use DateTimeZone;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -57,10 +59,6 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // No Products
-    // ========================================================================
-
     #[Test]
     public function returns_zero_counts_when_no_products_on_sale(): void
     {
@@ -70,10 +68,6 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
 
         self::assertSame(['checked' => 0, 'removed' => 0, 'failed' => 0], $result);
     }
-
-    // ========================================================================
-    // Condition 1: Product Inactive
-    // ========================================================================
 
     #[Test]
     public function removes_inactive_product(): void
@@ -94,10 +88,6 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         self::assertSame(1, $result['removed']);
         self::assertSame(0, $result['failed']);
     }
-
-    // ========================================================================
-    // Condition 2: Sale End Date Reached
-    // ========================================================================
 
     #[Test]
     public function removes_product_with_past_end_date(): void
@@ -135,6 +125,20 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
     }
 
     #[Test]
+    public function keeps_the_sale_through_its_end_date(): void
+    {
+        $view = self::createView(id: 3, sku: 'SKU-003', customFields: [
+            'sale_date_end' => new DateTimeImmutable('today', new DateTimeZone('Europe/London'))->format('Y-m-d'),
+        ]);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+
+        $result = $this->useCase->execute();
+
+        self::assertSame(0, $result['removed']);
+    }
+
+    #[Test]
     public function skips_product_with_malformed_end_date(): void
     {
         $view = self::createView(id: 4, sku: 'SKU-004', customFields: [
@@ -159,10 +163,6 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
 
         self::assertSame(0, $result['removed']);
     }
-
-    // ========================================================================
-    // Condition 3: Out of Stock + Discontinued
-    // ========================================================================
 
     #[Test]
     public function removes_out_of_stock_discontinued_product(): void
@@ -209,10 +209,6 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
 
         self::assertSame(0, $result['removed']);
     }
-
-    // ========================================================================
-    // Condition 4: Sale Units Sold (Stock <= Threshold)
-    // ========================================================================
 
     #[Test]
     public function removes_product_when_stock_at_threshold(): void
@@ -291,10 +287,6 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         self::assertSame(0, $result['removed']);
     }
 
-    // ========================================================================
-    // Error Handling
-    // ========================================================================
-
     #[Test]
     public function increments_failed_count_when_product_has_no_sku(): void
     {
@@ -351,10 +343,6 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         self::assertSame(1, $result['failed']);
     }
 
-    // ========================================================================
-    // Condition Priority (first match wins)
-    // ========================================================================
-
     #[Test]
     public function inactive_takes_priority_over_end_date(): void
     {
@@ -375,12 +363,8 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         self::assertSame(1, $result['removed']);
     }
 
-    // ========================================================================
-    // Helpers
-    // ========================================================================
-
     /**
-     * @param array<string, string> $customFields Raw name => value pairs, converted to typed StringCustomFieldValue
+     * @param array<string, string> $customFields
      */
     private static function createView(
         int $id,
@@ -430,7 +414,7 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
                 definition: new ConfiguredFieldDefinition(
                     new Uuid('11111111-2222-3333-4444-555555555555'),
                     new CustomFieldDefinition(
-                        id: ++$id,
+                        shopwiredId: ++$id,
                         name: $name,
                         type: CustomFieldType::Text,
                         label: $name,

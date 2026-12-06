@@ -9,11 +9,6 @@ use App\Domain\Inventory\Commands\UpdateSkuCommand;
 use App\Infrastructure\Jobs\Inventory\UpdateSkuJob;
 use Override;
 
-/**
- * Queue-backed dispatcher for inventory update tasks.
- *
- * Translates Application-layer dispatch intents into concrete Laravel job dispatches.
- */
 final readonly class QueuedInventoryDispatcher implements InventoryDispatcherInterface
 {
     #[Override]

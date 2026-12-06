@@ -13,13 +13,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * BasketSnapshotCommand Unit Tests.
- *
- * Tests the pre-checkout basket snapshot command. IP address and user agent
- * are mandatory (captured server-side); all other fields are optional.
- * Money handles its own non-negative assertion — not tested here.
- */
 #[CoversClass(BasketSnapshotCommand::class)]
 final class BasketSnapshotCommandTest extends TestCase
 {

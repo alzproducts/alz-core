@@ -7,17 +7,11 @@ namespace App\DevTools\PHPStan\Rules\Jobs;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
-use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * All jobs must implement ShouldQueue.
- *
- * Synchronous jobs (without ShouldQueue) block the request and bypass
- * retry/backoff/timeout infrastructure. All jobs in this project run async.
- *
  * @implements Rule<InClassNode>
  */
 final class JobMustImplementShouldQueueRule implements Rule
@@ -34,7 +28,7 @@ final class JobMustImplementShouldQueueRule implements Rule
     {
         $classReflection = $node->getClassReflection();
 
-        if (! self::isConcreteJobClass($classReflection)) {
+        if (! ConcreteJobClass::matches($classReflection)) {
             return [];
         }
 
@@ -49,12 +43,5 @@ final class JobMustImplementShouldQueueRule implements Rule
                 ->identifier('alz.jobMustImplementShouldQueue')
                 ->build(),
         ];
-    }
-
-    private static function isConcreteJobClass(ClassReflection $classReflection): bool
-    {
-        return \str_contains($classReflection->getName(), 'App\\Infrastructure\\Jobs\\')
-            && ! $classReflection->isAbstract()
-            && ! $classReflection->isEnum();
     }
 }

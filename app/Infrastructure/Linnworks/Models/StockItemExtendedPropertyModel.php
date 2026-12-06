@@ -14,14 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for linnworks.stock_item_extended_properties table.
- *
- * Stores Extended Properties (EPs) for stock items. Sync strategy:
- * delete all EPs for item → re-insert fresh from API.
- *
- * @property string $id Internal UUID
- * @property string $stock_item_id FK to stock_items.stock_item_id
- * @property string $pk_row_id Linnworks EP GUID
+ * @property string $id
+ * @property string $stock_item_id
+ * @property string $pk_row_id
  * @property string $property_name
  * @property string $property_value
  * @property string $property_type
@@ -36,7 +31,6 @@ final class StockItemExtendedPropertyModel extends Model implements EloquentDoma
 
     protected $table = 'linnworks.stock_item_extended_properties';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**

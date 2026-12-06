@@ -10,21 +10,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * WeightUnit Enum Unit Tests.
- *
- * Tests conversion methods that perform math operations
- * which PHPStan cannot verify for correctness.
- */
 #[CoversClass(WeightUnit::class)]
 final class WeightUnitTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | toGrams() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function kilogram_to_grams_multiplies_by_1000(): void
     {
@@ -41,12 +29,6 @@ final class WeightUnitTest extends TestCase
         $this->assertSame(0.0, WeightUnit::Gram->toGrams(0.0));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | toKilograms() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function kilogram_to_kilograms_returns_same_value(): void
     {
@@ -62,12 +44,6 @@ final class WeightUnitTest extends TestCase
         $this->assertSame(2.5, WeightUnit::Gram->toKilograms(2500.0));
         $this->assertSame(0.0, WeightUnit::Gram->toKilograms(0.0));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Edge Cases
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('precisionDataProvider')]

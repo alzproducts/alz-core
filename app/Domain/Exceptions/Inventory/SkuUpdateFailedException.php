@@ -8,12 +8,6 @@ use App\Domain\Exceptions\Infrastructure\AbstractInfrastructureException;
 use Override;
 use Throwable;
 
-/**
- * SKU update failed after partial completion.
- *
- * Thrown when SKU update succeeds in one system but fails in another.
- * Contains context needed for manual investigation and recovery.
- */
 final class SkuUpdateFailedException extends AbstractInfrastructureException
 {
     public function __construct(

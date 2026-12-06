@@ -11,15 +11,10 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Daily orchestrator: query active products whose custom_label_1 margin-tier
- * label diverges from the band computed against catalog.margin_tier_thresholds,
- * and dispatch per-product label updates.
- */
 final class SyncMarginTierLabelJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
@@ -43,7 +38,7 @@ final class SyncMarginTierLabelJob extends AbstractJob implements ShouldBeUnique
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
         ];
     }
 

@@ -11,9 +11,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * List all custom field definitions enriched with their local settings blocks.
- */
 final readonly class ListConfiguredFieldDefinitionsUseCase
 {
     public function __construct(

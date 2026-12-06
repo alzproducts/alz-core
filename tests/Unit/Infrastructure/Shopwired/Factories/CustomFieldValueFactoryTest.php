@@ -37,10 +37,6 @@ final class CustomFieldValueFactoryTest extends TestCase
         $this->factory = new CustomFieldValueFactory($this->repository, CustomFieldItemType::Product);
     }
 
-    // ========================================================================
-    // Write-path choice validation
-    // ========================================================================
-
     #[Test]
     public function from_raw_fields_accepts_valid_choice_value(): void
     {
@@ -97,10 +93,6 @@ final class CustomFieldValueFactoryTest extends TestCase
         $this->factory->fromRawFields(['color' => 123]);
     }
 
-    // ========================================================================
-    // Date field string acceptance
-    // ========================================================================
-
     #[Test]
     public function from_raw_fields_accepts_date_string_for_date_field(): void
     {
@@ -140,10 +132,6 @@ final class CustomFieldValueFactoryTest extends TestCase
         $this->factory->fromRawFields(['preorder_date' => true]);
     }
 
-    // ========================================================================
-    // Null values — "clear this field"
-    // ========================================================================
-
     #[Test]
     public function from_raw_fields_accepts_null_value_to_clear_field(): void
     {
@@ -170,10 +158,6 @@ final class CustomFieldValueFactoryTest extends TestCase
         self::assertSame('Red', $result->toList()[0]->rawValue());
     }
 
-    // ========================================================================
-    // Helpers
-    // ========================================================================
-
     /**
      * @param list<ConfiguredFieldDefinition> $definitions
      */
@@ -191,7 +175,7 @@ final class CustomFieldValueFactoryTest extends TestCase
     private function createChoiceDefinition(string $name, array $allowedValues): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: $name,
             type: CustomFieldType::Choice,
             label: \ucfirst($name),
@@ -207,7 +191,7 @@ final class CustomFieldValueFactoryTest extends TestCase
     private function createListDefinition(string $name, array $allowedValues): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 2,
+            shopwiredId: 2,
             name: $name,
             type: CustomFieldType::List,
             label: \ucfirst($name),
@@ -220,10 +204,45 @@ final class CustomFieldValueFactoryTest extends TestCase
     private function createDateDefinition(string $name): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 3,
+            shopwiredId: 3,
             name: $name,
             type: CustomFieldType::Date,
             label: \ucfirst($name),
+            itemType: CustomFieldItemType::Product,
+            sortOrder: 0,
+            allowedValues: null,
+        ));
+    }
+
+    #[Test]
+    public function typed_value_rejects_a_value_list_with_a_non_string_element(): void
+    {
+        $this->expectException(InvalidCustomFieldValueException::class);
+
+        CustomFieldValueFactory::createTypedValueFromDefinition(
+            self::wrapType('related_tags', CustomFieldType::ValueList),
+            ['valid', 123],
+        );
+    }
+
+    #[Test]
+    public function typed_value_rejects_a_product_list_with_a_non_integer_element(): void
+    {
+        $this->expectException(InvalidCustomFieldValueException::class);
+
+        CustomFieldValueFactory::createTypedValueFromDefinition(
+            self::wrapType('related_pins', CustomFieldType::ProductList),
+            [1, 'two'],
+        );
+    }
+
+    private static function wrapType(string $name, CustomFieldType $type): ConfiguredFieldDefinition
+    {
+        return self::wrap(new CustomFieldDefinition(
+            shopwiredId: 4,
+            name: $name,
+            type: $type,
+            label: null,
             itemType: CustomFieldItemType::Product,
             sortOrder: 0,
             allowedValues: null,

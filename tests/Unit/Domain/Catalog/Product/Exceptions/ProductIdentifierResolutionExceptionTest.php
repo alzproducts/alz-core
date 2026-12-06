@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Catalog\Product\Exceptions;
 
 use App\Domain\Catalog\Product\Exceptions\ProductIdentifierResolutionException;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Tests named constructor formatting logic.
- * No #[CoversClass] - exception classes excluded from coverage.
- */
+#[CoversNothing]
 final class ProductIdentifierResolutionExceptionTest extends TestCase
 {
     #[Test]

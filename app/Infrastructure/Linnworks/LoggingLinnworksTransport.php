@@ -15,17 +15,6 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
 use JsonException;
 
-/**
- * Logging decorator for Linnworks HTTP transport.
- *
- * Wraps the base transport to add configurable request/response logging.
- * Useful for debugging API issues without modifying production code.
- *
- * Security: Auth headers are never logged - they're added in the base
- * transport's createBaseRequest() method after this decorator runs.
- *
- * @template-pattern Decorator
- */
 final readonly class LoggingLinnworksTransport implements LinnworksTransportInterface
 {
     private const string SERVICE_NAME = 'Linnworks';
@@ -37,11 +26,11 @@ final readonly class LoggingLinnworksTransport implements LinnworksTransportInte
     ) {}
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws InvalidApiResponseException When session data is malformed (API contract violation)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotFoundException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function get(string $endpoint, array $query = []): Response
     {
@@ -56,11 +45,11 @@ final readonly class LoggingLinnworksTransport implements LinnworksTransportInte
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400) or data not serializable
-     * @throws InvalidApiResponseException When session data is malformed (API contract violation)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotFoundException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function post(string $endpoint, array $data = []): Response
     {
@@ -75,11 +64,11 @@ final readonly class LoggingLinnworksTransport implements LinnworksTransportInte
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws InvalidApiResponseException When session data is malformed (API contract violation)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotFoundException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function postJson(string $endpoint, array $data = []): Response
     {
@@ -94,11 +83,11 @@ final readonly class LoggingLinnworksTransport implements LinnworksTransportInte
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws InvalidApiResponseException When session data is malformed (API contract violation)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotFoundException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function postFormParams(string $endpoint, array $params = []): Response
     {
@@ -113,8 +102,6 @@ final readonly class LoggingLinnworksTransport implements LinnworksTransportInte
     }
 
     /**
-     * Log outgoing request details.
-     *
      * @param array<string, mixed> $data
      */
     private function logRequest(string $method, string $endpoint, array $data): void
@@ -128,9 +115,6 @@ final readonly class LoggingLinnworksTransport implements LinnworksTransportInte
         Log::debug(self::SERVICE_NAME . ' API request', $context);
     }
 
-    /**
-     * Log incoming response details.
-     */
     private function logResponse(string $endpoint, Response $response, float $duration): void
     {
         $context = [
@@ -146,9 +130,6 @@ final readonly class LoggingLinnworksTransport implements LinnworksTransportInte
         Log::debug(self::SERVICE_NAME . ' API response', $context);
     }
 
-    /**
-     * Truncate body to prevent log bloat.
-     */
     private function truncate(string $body): string
     {
         return \mb_strlen($body) <= self::MAX_BODY_LENGTH
@@ -157,8 +138,6 @@ final readonly class LoggingLinnworksTransport implements LinnworksTransportInte
     }
 
     /**
-     * Safely encode data to JSON, returning fallback on failure.
-     *
      * @param array<string, mixed> $data
      */
     private static function safeJsonEncode(array $data): string

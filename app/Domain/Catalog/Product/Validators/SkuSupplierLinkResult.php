@@ -8,17 +8,12 @@ use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Shared\Validation\Concerns\ThrowsOnValidationFailureTrait;
 use App\Domain\Shared\Validation\Contracts\DescribableValidationResultInterface;
 
-/**
- * Result of SKU-supplier link validation.
- *
- * Carries the list of SKUs that do not have the specified supplier linked.
- */
 final readonly class SkuSupplierLinkResult implements DescribableValidationResultInterface
 {
     use ThrowsOnValidationFailureTrait;
 
     /**
-     * @param list<Sku> $unlinkedSkus SKUs missing the specified supplier
+     * @param list<Sku> $unlinkedSkus
      */
     public function __construct(
         private array $unlinkedSkus,

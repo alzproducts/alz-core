@@ -6,9 +6,6 @@ namespace App\Domain\CustomerService\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * A support agent in the customer service system.
- */
 final readonly class SupportAgent
 {
     public function __construct(

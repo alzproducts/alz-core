@@ -14,16 +14,6 @@ use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use RuntimeException;
 
-/**
- * Asynchronously synchronize ShopWired categories to local database.
- *
- * Categories are a small, stable dataset (~50 items).
- *
- * Usage:
- * - SyncShopwiredCategoriesJob::dispatch()
- *
- * Recommended scheduling: Daily (categories rarely change)
- */
 final class SyncShopwiredCategoriesJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 6;

@@ -15,28 +15,8 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use Sentry\SentrySdk;
 
-/**
- * Application Service Provider
- *
- * Three-layer validation pattern to prevent CI failures:
- *
- * 1. Constructor Validation - Service classes validate their own configuration
- *    (type safety, range checks, business rules). Keeps validation logic close
- *    to the service.
- *
- * 2. Lazy Resolution - register() uses lazy binding without eager validation.
- *    Only type-cast config values; validation happens when service is resolved.
- *    CRITICAL: register() runs during composer install/package:discover where
- *    secrets aren't available.
- *
- * 3. Production Boot - validateProductionEnvironment() checks critical credentials
- *    exist before app starts. Safety net for deployment failures.
- */
 final class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register application services.
-     */
     #[Override]
     public function register(): void
     {
@@ -55,15 +35,11 @@ final class AppServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         // intentional: before the CI skip and in every environment — staging and CI must refuse too.
         $this->refuseMfaSwitchOutsideLocal();
 
-        // Skip validation in CI environments (GitHub Actions, etc.)
         $isCi = (\getenv('CI') !== false) || (\getenv('GITHUB_ACTIONS') !== false);
 
         if ($this->app->environment('production') && ! $isCi) {
@@ -71,12 +47,7 @@ final class AppServiceProvider extends ServiceProvider
         }
     }
 
-    /**
-     * Validate that all required environment variables are configured in production.
-     *
-     * Prevents catastrophic deployment failures due to missing secrets.
-     */
-    /** @var array<string, string> Config keys → human-readable descriptions */
+    /** @var array<string, string> */
     private const array REQUIRED_PRODUCTION_CONFIGS = [
         'app.key' => 'Application encryption key (APP_KEY)',
         'call-tracking.default_business_phone_number' => 'Default business phone number (DEFAULT_BUSINESS_PHONE_NUMBER)',
@@ -93,7 +64,7 @@ final class AppServiceProvider extends ServiceProvider
 
     private function refuseMfaSwitchOutsideLocal(): void
     {
-        if ((\config('services.supabase.require_mfa') !== false) || $this->app->environment('local', 'testing')) {
+        if (\config()->boolean('services.supabase.require_mfa') || $this->app->environment('local', 'testing')) {
             return;
         }
 

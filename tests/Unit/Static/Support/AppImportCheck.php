@@ -4,13 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * AC14: nothing under `app/` references Faker (a require-dev package) or the `database/` factories and seeders,
- * whether by `use` statement, grouped `use`, or a fully-qualified name.
- */
 final class AppImportCheck
 {
-    /** Well below the tracked `app/` PHP file count, so a broken file listing cannot pass as "no imports". */
     public const int MIN_APP_FILES = 1000;
 
     public const string KNOWN_FILE = 'app/Models/User.php';

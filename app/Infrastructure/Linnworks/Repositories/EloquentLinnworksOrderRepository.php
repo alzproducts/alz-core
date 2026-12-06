@@ -17,28 +17,11 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent implementation of Linnworks order repository.
- *
- * Sync strategy:
- * - Orders: upsert by linnworks_order_id (Linnworks GUID)
- * - Items: upsert by row_id + delete orphans (stable Linnworks RowIds)
- * - Extended properties: upsert by row_id + delete orphans
- * - Notes: JSONB column on orders table (small collection, no independent queryability)
- *
- * Each save is wrapped in a transaction for atomicity.
- *
  * @extends AbstractEloquentRepository<LinnworksOrder>
  */
 final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository implements LinnworksOrderRepositoryInterface
 {
     /**
-     * Persist an order with its child entities atomically.
-     *
-     * Strategy:
-     * 1. Upsert order (including notes as JSONB)
-     * 2. Upsert items by row_id + delete orphans
-     * 3. Upsert extended properties by row_id + delete orphans
-     *
      * @param LinnworksOrder $entity
      *
      * @throws DatabaseOperationFailedException
@@ -49,17 +32,14 @@ final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository 
     public function save(object $entity): void
     {
         $this->eloquentGateway->transact(function () use ($entity): void {
-            // 1. Upsert order (including notes as JSONB)
             $this->eloquentGateway->upsertOne(
                 modelClass: LinnworksOrderModel::class,
                 attributes: $this->entityToAttributes($entity),
                 uniqueBy: $this->getUpsertKeys(),
             );
 
-            // 2. Sync items: upsert by row_id + delete orphans
             $this->syncItems($entity);
 
-            // 3. Sync extended properties: upsert by row_id + delete orphans
             $this->syncExtendedProperties($entity);
         }, attempts: 3);
     }
@@ -91,8 +71,6 @@ final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository 
     }
 
     /**
-     * Sync order items: upsert by row_id, then delete orphans.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -123,8 +101,6 @@ final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository 
     }
 
     /**
-     * Sync order extended properties: upsert by row_id, then delete orphans.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

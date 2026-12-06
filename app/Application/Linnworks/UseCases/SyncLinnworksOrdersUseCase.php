@@ -17,27 +17,10 @@ use App\Domain\Linnworks\ValueObjects\LinnworksOrder;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Core order sync logic shared by all 5 tiers.
- *
- * Iterates batches from the OrderClient Generator, buffers pages,
- * and flushes via per-order transactional save. Tracks the max
- * LastUpdated across all orders for cursor advancement.
- *
- * Pattern: follows SyncAllStockItemsUseCase — iterate Generator,
- * buffer pages, flush batches, continue-on-failure.
- */
 final readonly class SyncLinnworksOrdersUseCase
 {
-    /**
-     * Number of pages to buffer before writing to database.
-     * 5 pages × ~200 orders/page = ~1000 orders per batch.
-     */
     private const int PAGES_PER_BATCH = 5;
 
-    /**
-     * Log progress every N batches at info level.
-     */
     private const int PROGRESS_LOG_INTERVAL = 5;
 
     public function __construct(
@@ -47,15 +30,13 @@ final readonly class SyncLinnworksOrdersUseCase
     ) {}
 
     /**
-     * Synchronize orders updated since fromDate to local database.
+     * @return SyncResult
      *
-     * @return SyncResult Results with fetched/saved/failed counts and latestLastUpdated
-     *
-     * @throws AuthenticationExpiredException When Linnworks credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ResourceNotFoundException When requested resource not found (404)
-     * @throws ExternalServiceUnavailableException When Linnworks API unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(DateTimeImmutable $fromDate): SyncResult
     {
@@ -81,7 +62,6 @@ final readonly class SyncLinnworksOrdersUseCase
             \array_push($buffer, ...$orders);
             $pagesBuffered++;
 
-            // Track max LastUpdated across all orders
             $latestLastUpdated = self::maxLastUpdated($latestLastUpdated, $orders);
 
             $this->logger->debug('Fetched order page from API', [
@@ -113,7 +93,6 @@ final readonly class SyncLinnworksOrdersUseCase
             }
         }
 
-        // Flush remaining items in buffer
         if ($buffer !== []) {
             $result = $this->flushBuffer($buffer, 'final');
             $totalSaved += $result->succeeded;
@@ -147,9 +126,6 @@ final readonly class SyncLinnworksOrdersUseCase
         );
     }
 
-    /**
-     * Reclaim memory between batches: collect cyclic refs, then return freed slab pages to OS.
-     */
     private static function releaseMemory(): void
     {
         \gc_collect_cycles();
@@ -157,11 +133,9 @@ final readonly class SyncLinnworksOrdersUseCase
     }
 
     /**
-     * Flush buffered orders to database via per-order transactional save.
-     *
      * @param list<LinnworksOrder> $orders
      *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ExternalServiceUnavailableException
      */
     private function flushBuffer(array $orders, int|string $batchIdentifier): SaveManyResult
     {
@@ -184,8 +158,6 @@ final readonly class SyncLinnworksOrdersUseCase
     }
 
     /**
-     * Track the maximum LastUpdated across a batch of orders.
-     *
      * @param list<LinnworksOrder> $orders
      */
     private static function maxLastUpdated(?DateTimeImmutable $current, array $orders): ?DateTimeImmutable

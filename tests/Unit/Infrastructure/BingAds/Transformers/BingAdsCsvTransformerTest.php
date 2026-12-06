@@ -11,22 +11,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * BingAdsCsvTransformer Unit Tests.
- *
- * Tests CSV parsing and transformation to domain value objects.
- * Covers header discovery, metadata/footer skipping, data validation,
- * and type conversions.
- */
 #[CoversClass(BingAdsCsvTransformer::class)]
 final class BingAdsCsvTransformerTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Empty/No Data Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_empty_array_for_empty_csv(): void
     {
@@ -44,12 +31,6 @@ final class BingAdsCsvTransformerTest extends TestCase
 
         $this->assertSame([], $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Valid Data Transformation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_parses_single_row_csv(): void
@@ -127,12 +108,6 @@ CSV;
         $this->assertSame(50000.5, $result[0]->conversions);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Metadata Header Skipping Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_skips_metadata_rows_before_header(): void
     {
@@ -167,12 +142,6 @@ CSV;
         $this->assertCount(1, $result);
         $this->assertSame(123, $result[0]->campaignId);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Footer Skipping Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_skips_footer_rows_after_data(): void
@@ -225,12 +194,6 @@ CSV;
         $this->assertSame(111, $result[0]->campaignId);
         $this->assertSame(222, $result[1]->campaignId);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Type Conversion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_converts_spend_string_to_float(): void
@@ -287,12 +250,6 @@ CSV;
         $this->assertSame(99.99, $result[0]->conversions);
         $this->assertIsFloat($result[0]->conversions);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Error Handling Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_when_header_row_not_found(): void
@@ -353,7 +310,6 @@ CSV;
     #[Test]
     public function it_throws_when_data_row_has_missing_values(): void
     {
-        // Row has CampaignId but is missing later columns
         $csv = <<<'CSV'
 CampaignId,CampaignName,TimePeriod,Spend,Clicks,Impressions,Conversions
 123,Test Campaign
@@ -368,7 +324,6 @@ CSV;
     #[Test]
     public function it_throws_when_row_has_truncated_columns(): void
     {
-        // Has numeric CampaignId but missing conversions column
         $csv = <<<'CSV'
 CampaignId,CampaignName,TimePeriod,Spend,Clicks,Impressions,Conversions
 456,Truncated,2024-05-10,10.00,10,100
@@ -379,12 +334,6 @@ CSV;
 
         BingAdsCsvTransformer::toCampaignMetrics($csv);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Special Character Handling Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_preserves_campaign_names_with_special_characters(): void
@@ -411,12 +360,6 @@ CSV;
 
         $this->assertSame('Campaign £€¥ Test', $result[0]->campaignName);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Column Order Independence Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_handles_columns_in_different_order(): void

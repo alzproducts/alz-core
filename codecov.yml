@@ -1,15 +1,7 @@
-# Codecov configuration
-# https://docs.codecov.com/docs/codecov-yaml
-#
-# Strategy aligned with tests/TestingStrategy.md:
-# - Domain: 90%+ coverage, strict mutation testing
-# - Application: 70%+ coverage, mutation testing for services
-# - Infrastructure/Presentation: No coverage targets (integration/smoke tests only)
-
 coverage:
   status:
     project:
-      default: false  # Disable overall project check - we use layer-specific checks
+      default: false
       domain:
         target: 90%
         paths:
@@ -18,26 +10,19 @@ coverage:
         target: 70%
         paths:
           - app/Application/**
-    patch: off  # Disable patch coverage - too volatile for small changes
+    patch: off
 
-# Ignore paths that should never trigger coverage failures
-# Aligned with tests/TestingStrategy.md exclusions
 ignore:
   - "app/DevTools/**"
   - "app/Providers/**"
   - "**/*Exception.php"
   - "**/*Factory.php"
-  - "**/Contracts/**"  # Interfaces have no implementation to test
-  # Domain Events are data carriers with no logic (TestingStrategy.md)
+  - "**/Contracts/**"
   - "**/*Event.php"
-  # Pure delegation UseCases (no branching logic worth testing)
   - "app/Application/Shopwired/UseCases/SyncAllCustomersUseCase.php"
   - "app/Application/ContactSubmission/UseCases/SubmitContactFormUseCase.php"
-  # Simple result value objects - minimal logic
   - "app/Application/ContactSubmission/Results/SubmitContactFormResult.php"
 
-# Components show coverage by code area in Codecov dashboard
-# See: https://docs.codecov.com/docs/components
 component_management:
   individual_components:
     - component_id: domain

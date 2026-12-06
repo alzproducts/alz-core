@@ -28,11 +28,6 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * ClickUp API and user API key service provider.
- *
- * Deferred — only loads when a bound class is first resolved.
- */
 final class ClickUpServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]
@@ -152,7 +147,7 @@ final class ClickUpServiceProvider extends ServiceProvider implements Deferrable
     {
         $value = \config($key, $default);
 
-        return \is_string($value) ? $value : $default;
+        return \is_string($value) && $value !== '' ? $value : $default;
     }
 
     private static function configInt(string $key, int $default): int
@@ -163,8 +158,6 @@ final class ClickUpServiceProvider extends ServiceProvider implements Deferrable
     }
 
     /**
-     * Resolve a required string config value or fail fast.
-     *
      * @throws InvalidConfigurationException
      */
     private static function requireConfigString(string $key, string $message): string

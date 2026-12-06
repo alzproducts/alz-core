@@ -10,21 +10,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * AdSource Enum Unit Tests.
- *
- * Tests the prefix() and utmSource() methods for all ad source cases.
- * These methods are used for Mixpanel $insert_id generation and UTM tracking.
- */
 #[CoversClass(AdSource::class)]
 final class AdSourceTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | prefix() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('prefixProvider')]
     public function it_returns_correct_prefix_for_each_source(AdSource $source, string $expectedPrefix): void
@@ -45,23 +33,12 @@ final class AdSourceTest extends TestCase
     }
 
     #[Test]
-    public function prefix_returns_first_character_of_value(): void
+    public function prefixes_are_unique_across_sources(): void
     {
-        // Verify the implementation pattern: prefix is always the first character
-        foreach (AdSource::cases() as $source) {
-            self::assertSame(
-                $source->value[0],
-                $source->prefix(),
-                "Prefix for {$source->name} should be first character of '{$source->value}'",
-            );
-        }
-    }
+        $prefixes = \array_map(static fn(AdSource $source): string => $source->prefix(), AdSource::cases());
 
-    /*
-    |--------------------------------------------------------------------------
-    | utmSource() Tests
-    |--------------------------------------------------------------------------
-    */
+        self::assertSame($prefixes, \array_values(\array_unique($prefixes)));
+    }
 
     #[Test]
     #[DataProvider('utmSourceProvider')]
@@ -85,7 +62,6 @@ final class AdSourceTest extends TestCase
     #[Test]
     public function utm_source_returns_lowercase_value(): void
     {
-        // Verify the implementation pattern: utmSource is always lowercase value
         foreach (AdSource::cases() as $source) {
             self::assertSame(
                 \mb_strtolower($source->value),
@@ -94,12 +70,6 @@ final class AdSourceTest extends TestCase
             );
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Enum Value Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function enum_has_exactly_three_cases(): void

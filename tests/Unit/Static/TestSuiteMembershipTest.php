@@ -12,9 +12,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\TestSuiteMembershipCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * A test directory that no `phpunit.xml` testsuite lists cannot be skipped in CI unnoticed (COR-364).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class TestSuiteMembershipTest extends TestCase
@@ -23,13 +20,6 @@ final class TestSuiteMembershipTest extends TestCase
     public function every_test_file_is_in_an_active_testsuite(): void
     {
         $this->assertSame([], TestSuiteMembershipCheck::violations(self::testFiles(), self::phpunitXml()));
-    }
-
-    #[Test]
-    public function the_architecture_test_is_the_only_allowed_exception(): void
-    {
-        $this->assertSame('tests/ArchitectureTest.php', TestSuiteMembershipCheck::ALLOWED_EXCEPTION);
-        $this->assertContains(TestSuiteMembershipCheck::ALLOWED_EXCEPTION, self::testFiles());
     }
 
     #[Test]

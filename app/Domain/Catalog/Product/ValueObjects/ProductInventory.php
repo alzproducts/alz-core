@@ -8,15 +8,6 @@ use App\Domain\Inventory\Enums\WeightUnit;
 use App\Domain\Inventory\ValueObjects\Dimensions;
 use App\Domain\Inventory\ValueObjects\Weight;
 
-/**
- * Inventory enrichment data for a product, sourced from Linnworks.
- *
- * Self-constructing VO — receives raw primitives from StockItemModel and builds
- * domain types internally. The assembler stays thin: it passes raw scalar fields,
- * and this class handles all domain type construction.
- *
- * Available via ?include=inventory on both list and detail product endpoints.
- */
 final readonly class ProductInventory
 {
     public ?Gtin $barcode;
@@ -25,17 +16,6 @@ final readonly class ProductInventory
 
     public ?Dimensions $dimensions;
 
-    /**
-     * @param string|null $barcode Raw barcode string; parsed as GTIN (null on invalid/empty)
-     * @param int|null $minimumLevel Minimum stock level (null = no data, 0 = minimum is zero)
-     * @param float|null $weight Weight value (null = not set)
-     * @param string|null $weightUnit Weight unit backing value (e.g. 'Kilogram', 'Gram')
-     * @param float|null $height Height in configured unit (null = not measured)
-     * @param float|null $width Width in configured unit (null = not measured)
-     * @param float|null $depth Depth in configured unit (null = not measured)
-     * @param bool $isComposite Whether this is a composite/bundle item
-     * @param string $categoryName Linnworks category name
-     */
     public function __construct(
         ?string $barcode,
         public ?int $minimumLevel,

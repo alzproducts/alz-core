@@ -15,17 +15,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use JsonException;
 
-/**
- * Manages Linnworks session lifecycle: authentication, caching, and refresh.
- *
- * Key responsibilities:
- * - Cache lookup and storage via LockableCache (graceful degradation)
- * - Atomic locks for concurrent authentication prevention (thundering herd)
- * - Auth endpoint calls
- * - TTL management with configurable buffer
- *
- * @template-pattern Session Manager
- */
 final class LinnworksSessionManager
 {
     private const string SERVICE_NAME = 'Linnworks';
@@ -38,15 +27,9 @@ final class LinnworksSessionManager
     ) {}
 
     /**
-     * Get a valid session (cache-first, authenticates if needed).
-     * Uses LockableCache for:
-     * - Thundering herd prevention (atomic locks)
-     * - Graceful degradation on cache failures
-     * - Double-check pattern after lock acquisition
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When auth endpoint unavailable
-     * @throws DateMalformedStringException When date parsing fails
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DateMalformedStringException
      * @noinspection PhpDocRedundantThrowsInspection*/
     public function getSession(): LinnworksSession
     {
@@ -59,20 +42,15 @@ final class LinnworksSessionManager
         );
     }
 
-    /**
-     * Invalidate the cached session (called by transport on 401).
-     */
     public function invalidate(): void
     {
         $this->cache->forget(self::CACHE_KEY);
     }
 
     /**
-     * Call Linnworks auth endpoint.
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When auth endpoint unavailable
-     * @throws DateMalformedStringException When date parsing fails
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DateMalformedStringException
      */
     private function authenticate(): LinnworksSession
     {
@@ -84,8 +62,8 @@ final class LinnworksSessionManager
     /**
      * @return array<string, mixed>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When auth endpoint unavailable
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function performAuthRequest(): array
     {
@@ -105,14 +83,14 @@ final class LinnworksSessionManager
     /**
      * @return array<string, mixed>
      *
-     * @throws RequestException When the Linnworks API returns a non-2xx response
-     * @throws ConnectionException When the HTTP connection fails
-     * @throws JsonException When the auth response body is not valid JSON
+     * @throws RequestException
+     * @throws ConnectionException
+     * @throws JsonException
      */
     private function sendAuthHttpRequest(): array
     {
         $response = Http::timeout($this->config->timeout)
-            ->send('POST', LinnworksConfig::AUTH_URL, [
+            ->send('POST', $this->config->authUrl, [
                 'form_params' => [
                     'applicationId' => $this->config->applicationId,
                     'applicationSecret' => $this->config->applicationSecret,
@@ -138,10 +116,8 @@ final class LinnworksSessionManager
     }
 
     /**
-     * Handle authentication request failures.
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid (401/403)
-     * @throws ExternalServiceUnavailableException When auth endpoint unavailable (other errors)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function handleAuthRequestException(RequestException $e): never
     {

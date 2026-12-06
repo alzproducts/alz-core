@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\ProductSlice;
 
+use App\DevTools\Catalog\LocalSeedTarget;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
@@ -30,17 +31,11 @@ use JsonException;
 use LogicException;
 use RuntimeException;
 
-/**
- * Writes the generated slice. Configured through `local-development.seed`, which only `dev:seed-fake` sets;
- * a direct `db:seed` therefore never truncates.
- */
 final class ProductSliceSeeder extends Seeder
 {
     private const int CHUNK_SIZE = 500;
 
     /**
-     * Tables written through their Eloquent write model; the popularity snapshot tables have none.
-     *
      * @var array<string, class-string<Model>>
      */
     private const array WRITE_MODELS = [
@@ -68,14 +63,14 @@ final class ProductSliceSeeder extends Seeder
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws JsonException
-     * @throws RuntimeException When the guard refuses or the slice tables already hold rows without `fresh`
+     * @throws RuntimeException
      */
     public function run(): void
     {
-        $failure = SeedFakeDataCommand::guardFailure();
+        $refusal = LocalSeedTarget::refusal();
 
-        if ($failure !== null) {
-            throw new RuntimeException($failure);
+        if ($refusal !== null) {
+            throw new RuntimeException($refusal);
         }
 
         $settings = \config()->array('local-development.seed');

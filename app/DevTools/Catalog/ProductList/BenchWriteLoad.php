@@ -6,10 +6,6 @@ namespace App\DevTools\Catalog\ProductList;
 
 use RuntimeException;
 
-/**
- * The background write load at its stated rates. Every writer touches only the local database through repository
- * write methods, never a ShopWired or Linnworks client, and restore() puts the seed back as it was.
- */
 final readonly class BenchWriteLoad
 {
     public function __construct(
@@ -22,7 +18,7 @@ final readonly class BenchWriteLoad
     ) {}
 
     /**
-     * @return list<string> Notes on writers that will not run
+     * @return list<string>
      *
      * @throws RuntimeException
      */
@@ -40,20 +36,18 @@ final readonly class BenchWriteLoad
     }
 
     /**
-     * @param float $onceDelaySeconds When the once-per-run writers fire, counted from the start of the load
-     *
      * @return list<BenchWriter>
      */
     public static function writers(float $onceDelaySeconds): array
     {
         return [
-            new BenchWriter(BenchWriteKind::ProductWebhookUpsert, 2.0, 1.0),
-            new BenchWriter(BenchWriteKind::StockMirror, 30.0, 5.0),
-            new BenchWriter(BenchWriteKind::CostPriceUpdate, 60.0, 10.0),
-            new BenchWriter(BenchWriteKind::SupplierSync, 60.0, 40.0),
-            new BenchWriter(BenchWriteKind::CategoryWebhook, 300.0, 15.0),
-            new BenchWriter(BenchWriteKind::DailySyncVariationReplace, null, $onceDelaySeconds),
-            new BenchWriter(BenchWriteKind::PopularitySnapshot, null, $onceDelaySeconds + 30.0),
+            BenchWriter::every(BenchWriteKind::ProductWebhookUpsert, 2.0, 1.0),
+            BenchWriter::every(BenchWriteKind::StockMirror, 30.0, 5.0),
+            BenchWriter::every(BenchWriteKind::CostPriceUpdate, 60.0, 10.0),
+            BenchWriter::every(BenchWriteKind::SupplierSync, 60.0, 40.0),
+            BenchWriter::every(BenchWriteKind::CategoryWebhook, 300.0, 15.0),
+            BenchWriter::once(BenchWriteKind::DailySyncVariationReplace, $onceDelaySeconds),
+            BenchWriter::once(BenchWriteKind::PopularitySnapshot, $onceDelaySeconds + 30.0),
         ];
     }
 

@@ -9,13 +9,11 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\VerifyStubRun;
 
-/**
- * `verify up` refuses an env file or a commit it cannot boot faithfully before any image build, and leaves no build source behind.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class VerifyUpTest extends TestCase
@@ -156,6 +154,19 @@ final class VerifyUpTest extends TestCase
 
         $this->assertSame(64, $up->getExitCode());
         $this->assertStringContainsString('stack-owned key SKIP_DB_CHECK', $up->getErrorOutput());
+    }
+
+    #[Test]
+    #[TestWith(['SLACK_BOT_USER_OAUTH_TOKEN'])]
+    #[TestWith(['LOG_SLACK_WEBHOOK_URL'])]
+    public function the_slack_credentials_are_stack_owned(string $key): void
+    {
+        $this->run->commit();
+
+        $up = $this->run->verify('up', '--env-override', "{$key}=");
+
+        $this->assertSame(64, $up->getExitCode());
+        $this->assertStringContainsString("stack-owned key {$key}", $up->getErrorOutput());
     }
 
     #[Test]

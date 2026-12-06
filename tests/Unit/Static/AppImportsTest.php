@@ -12,9 +12,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\AppImportCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * No class under `app/` references Faker or the `database/` factories and seeders (AC14).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class AppImportsTest extends TestCase

@@ -13,36 +13,18 @@ use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Process product search feed asynchronously.
- *
- * Fetches the source product feed, transforms XML (substitutes title with
- * display title), and uploads to cloud storage for site search consumption.
- * Scheduled daily at 1:00 AM UK time.
- */
 final class ProcessProductSearchFeedJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 6;
 
     public int $maxExceptions = 3;
     /**
-     * Seconds to wait before retrying.
-     *
-     * 1min, 5min, 1hr: quick retries catch transient issues, hour delay catches maintenance windows.
-     *
      * @var list<int>
      */
     public array $backoff = [60, 300, 3600];
 
-    /**
-     * Job timeout in seconds (10 minutes).
-     * Large feeds may take several minutes to process.
-     */
     public int $timeout = 600;
 
-    /**
-     * Seconds the job can be uniquely locked.
-     */
     public int $uniqueFor = 900;
 
     public function uniqueId(): string

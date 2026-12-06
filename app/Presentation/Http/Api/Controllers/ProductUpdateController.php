@@ -34,26 +34,15 @@ use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use ValueError;
 
-/**
- * Consumer API endpoints for product field, custom field, free delivery, and SKU updates.
- *
- * All endpoints require Supabase JWT authentication + approval gate.
- *
- * @see ProductPricingUpdateController for pricing endpoints
- * @see ProductRefreshController for refresh endpoints
- */
 final readonly class ProductUpdateController
 {
     public function __construct(
         private DispatchProductFreeDeliveryJobsUseCase $dispatchUseCase,
         private UpdateProductCustomFieldsUseCase $customFieldsUseCase,
         private UpdateProductFieldsUseCase $fieldsUseCase,
-        private GenerateVariantSkusUseCase $generateVariantSkusUseCase,
     ) {}
 
     /**
-     * Update scalar fields on a product.
-     *
      * @throws ResourceNotAvailableException When product not found (404)
      * @throws InvalidApiRequestException When request parameters invalid (400)
      * @throws AuthenticationExpiredException When credentials invalid (401/403)
@@ -70,8 +59,6 @@ final readonly class ProductUpdateController
     }
 
     /**
-     * Update custom fields on a product.
-     *
      * @throws ValidationFailedException When fields fail validation
      * @throws ResourceNotAvailableException When product not found (404)
      * @throws InvalidApiRequestException When request parameters are invalid (400)
@@ -92,11 +79,6 @@ final readonly class ProductUpdateController
     }
 
     /**
-     * Update free delivery type on multiple products.
-     *
-     * Dispatches jobs to update the free_delivery custom field.
-     * Returns 202 Accepted with job dispatch summary.
-     *
      * @throws ValueError When free delivery type is invalid (should not happen after validation)
      */
     public function updateFreeDelivery(UpdateFreeDeliveryRequestDTO $data): JsonResponse
@@ -115,7 +97,7 @@ final readonly class ProductUpdateController
     }
 
     /**
-     * Generate Linnworks inventory items for SKU-less product variations.
+     * intentional: method-injected so a blank Linnworks config fails only this route.
      *
      * @throws InvalidSkuException When template SKU format is invalid (422)
      * @throws InvalidTemplateException When template has no default supplier (422)
@@ -131,9 +113,12 @@ final readonly class ProductUpdateController
      * @throws DatabaseOperationFailedException When local refresh fails
      * @throws DuplicateRecordException When local refresh encounters duplicate
      */
-    public function generateVariantSkus(int $productId, GenerateVariantSkusRequestDTO $data): GenerateVariantSkusResponseDTO
-    {
-        $result = $this->generateVariantSkusUseCase->execute($data->toCommand(IntId::from($productId)));
+    public function generateVariantSkus(
+        int $productId,
+        GenerateVariantSkusRequestDTO $data,
+        GenerateVariantSkusUseCase $useCase,
+    ): GenerateVariantSkusResponseDTO {
+        $result = $useCase->execute($data->toCommand(IntId::from($productId)));
 
         return GenerateVariantSkusResponseDTO::fromResult($result);
     }

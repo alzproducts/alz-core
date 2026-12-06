@@ -5,14 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * View that flags products whose `vat_relief` boolean has drifted from the
- * ShopWired "Eligible for VAT Relief?" filter (optionNo 2).
- *
- * `vat_relief = TRUE`  → desired filter value `['Yes']`
- * `vat_relief = FALSE` → desired filter value `[]` (filter absent)
- * `vat_relief = NULL`  → skipped — unknown / not yet synced from product embed
- */
 return new class extends Migration {
     public function up(): void
     {
@@ -33,7 +25,6 @@ return new class extends Migration {
                 product_id,
                 desired_filter_values
             FROM with_desired
-            -- 2 = FilterGroupOptionNo::VatRelief (keep in sync with FilterGroupOptionNo.php)
             WHERE COALESCE(filters->'2', '[]'::jsonb)
                   IS DISTINCT FROM to_jsonb(desired_filter_values)
             SQL);

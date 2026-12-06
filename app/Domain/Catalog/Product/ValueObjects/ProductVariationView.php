@@ -10,15 +10,6 @@ use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\TaxType;
 use DateTimeImmutable;
 
-/**
- * Read-only API projection of a product variation.
- *
- * Self-constructs domain types from primitives matching the SQL view's flat row shape.
- * The $vatExclusive param is a construction-only value from the parent product
- * used for TaxType derivation — not stored as a property.
- *
- * Constructed by ProductVariationViewModelMapper::toViewDomain() after price resolution.
- */
 final readonly class ProductVariationView
 {
     public IntId $id;
@@ -46,30 +37,8 @@ final readonly class ProductVariationView
     public ?Money $stockValue;
 
     /**
-     * @param int $externalId ShopWired variation ID
-     * @param string|null $sku Variation SKU (nullable for legacy data)
-     * @param string|null $gtin Global Trade Item Number
-     * @param float $price Selling price (always resolved — never null)
-     * @param float|null $costPrice Cost price from Linnworks (null = unknown)
-     * @param float|null $salePrice Discounted price (null = no sale)
-     * @param float|null $rrp RRP / "Was" price from per-SKU extra data
-     * @param float $effectivePrice Selling price after sale logic
-     * @param bool $isOnSale Whether this variation is currently on sale (from view)
-     * @param float|null $profitMargin Retail profit margin % (from view, null when cost unknown)
-     * @param int $availableStock Sellable stock (post order-book allocation)
-     * @param int $physicalStock On-hand stock (pre order-book allocation)
-     * @param float|null $weight Weight in kg
-     * @param bool $vatExclusive Whether prices exclude VAT (from parent product, not stored)
-     * @param string|null $mpn Manufacturer Part Number
-     * @param int|null $imageIndex Index into parent product's images array
-     * @param list<ProductVariationOption> $options Option attributes (e.g., Size, Color)
-     * @param ProductSupplier|null $defaultSupplier Default supplier (null when no Linnworks stock item)
-     * @param list<ProductSupplier>|null $suppliers All suppliers (null when not requested via include)
-     * @param bool $isComposite Whether this variation's stock item is a composite parent
-     * @param ProductInventory|null $inventory Linnworks inventory data (null when not requested via include)
-     * @param Popularity|null $popularity SKU-level popularity from snapshot pipeline
-     * @param DateTimeImmutable $createdAt Variation creation timestamp
-     * @param DateTimeImmutable $updatedAt Variation last-update timestamp
+     * @param list<ProductVariationOption> $options
+     * @param list<ProductSupplier>|null $suppliers
      */
     public function __construct(
         int $externalId,
@@ -81,7 +50,7 @@ final readonly class ProductVariationView
         ?float $rrp,
         float $effectivePrice,
         public bool $isOnSale,
-        public ?float $profitMargin,
+        public ?float $profitMarginPercent,
         int $availableStock,
         int $physicalStock,
         ?float $weight,
@@ -114,15 +83,7 @@ final readonly class ProductVariationView
     }
 
     /**
-     * Return the common default supplier if all non-composite variations share the same one.
-     *
-     * Composite variations are excluded — they don't carry their own cost prices,
-     * so including them would poison the supplier consistency check.
-     *
-     * Returns null when any non-composite variation lacks a default supplier,
-     * when suppliers differ, or when all variations are composite.
-     *
-     * @param list<self> $variations Non-empty list
+     * @param list<self> $variations
      */
     public static function commonDefaultSupplier(array $variations): ?ProductSupplier
     {
@@ -144,8 +105,6 @@ final readonly class ProductVariationView
     }
 
     /**
-     * Return the common cost price when every variation shares the same non-null cost.
-     *
      * @param list<self> $variations
      */
     public static function commonCostPrice(array $variations): ?Money
@@ -154,8 +113,6 @@ final readonly class ProductVariationView
     }
 
     /**
-     * Return the common selling price when every variation shares the same price.
-     *
      * @param list<self> $variations
      */
     public static function commonPrice(array $variations): ?Money
@@ -164,8 +121,6 @@ final readonly class ProductVariationView
     }
 
     /**
-     * Return the common effective price when every variation shares the same effective price.
-     *
      * @param list<self> $variations
      */
     public static function commonEffectivePrice(array $variations): ?Money
@@ -174,9 +129,6 @@ final readonly class ProductVariationView
     }
 
     /**
-     * Return the lowest price across variations, compared by gross value for
-     * a stable ordering regardless of tax type.
-     *
      * @param list<self> $variations
      */
     public static function minPrice(array $variations): ?Money
@@ -185,9 +137,6 @@ final readonly class ProductVariationView
     }
 
     /**
-     * Return the lowest effective price across variations, compared by gross value
-     * for a stable ordering regardless of tax type.
-     *
      * @param list<self> $variations
      */
     public static function minEffectivePrice(array $variations): ?Money
@@ -196,9 +145,6 @@ final readonly class ProductVariationView
     }
 
     /**
-     * Returns null when variations are empty, the extracted value on the first variation
-     * is null, or any extracted value differs from the first.
-     *
      * @param list<self> $variations
      * @param callable(self): ?Money $extractor
      */

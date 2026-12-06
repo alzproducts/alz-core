@@ -14,18 +14,13 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Brand
- *
- * Infrastructure DTO for parsing brand API responses.
- * Handles snake_case → camelCase mapping automatically.
- *
  * @see https://shopwired.readme.io/docs/brands
  */
 #[MapInputName(SnakeCaseMapper::class)]
 final class BrandResponse extends Data implements DomainConvertibleInterface
 {
     /**
-     * @param array<string, mixed> $customFields Custom field key-value pairs (requires custom_fields embed)
+     * @param array<string, mixed> $customFields
      */
     public function __construct(
         public readonly int $id,
@@ -40,19 +35,12 @@ final class BrandResponse extends Data implements DomainConvertibleInterface
         public readonly ?string $metaTitle,
         public readonly ?string $metaKeywords,
         public readonly ?string $metaDescription,
-
-        // Standard nullable field (not an embed)
         public readonly ?BrandImageResponse $image = null,
-
-        // Embed: customFields requires embed=custom_fields
-        // API omits key entirely when entity has no custom fields defined
         public readonly array $customFields = [],
     ) {}
 
     /**
-     * Convert to Domain Value Object.
-     *
-     * @throws InvalidApiResponseException When date format is invalid
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): DomainBrand
     {

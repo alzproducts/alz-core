@@ -17,27 +17,10 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Cursor management wrapper for Linnworks order sync.
- *
- * Reads the stored cursor, delegates to SyncLinnworksOrdersUseCase,
- * and advances the cursor to result.latestLastUpdated on success.
- *
- * Pattern: follows SyncDeltaStockToShopwiredUseCase for cursor logic.
- */
 final readonly class SyncLinnworksCursorUseCase
 {
-    /**
-     * Fallback window when no cursor exists (first run).
-     */
     private const int DEFAULT_LOOKBACK_HOURS = 24;
 
-    /**
-     * Maximum lookback when cursor is stale.
-     *
-     * Caps the query window to keep the cursor sync lightweight.
-     * Wider tiers (hourly/daily/weekly) handle older orders.
-     */
     private const int MAX_LOOKBACK_HOURS = 2;
 
     public function __construct(
@@ -47,15 +30,13 @@ final readonly class SyncLinnworksCursorUseCase
     ) {}
 
     /**
-     * Execute cursor-based order sync.
-     *
-     * @throws AuthenticationExpiredException When Linnworks credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ResourceNotFoundException When requested resource not found (404)
-     * @throws ExternalServiceUnavailableException When Linnworks API or database unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws DatabaseOperationFailedException When cursor persistence fails
-     * @throws DuplicateRecordException On cursor constraint violation
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(): SyncResult
     {
@@ -96,13 +77,6 @@ final readonly class SyncLinnworksCursorUseCase
         ]);
     }
 
-    /**
-     * Resolve the effective fromDate from the stored cursor.
-     *
-     * - No cursor (first run): look back DEFAULT_LOOKBACK_HOURS
-     * - Cursor older than MAX_LOOKBACK_HOURS: cap to MAX_LOOKBACK_HOURS
-     * - Cursor within MAX_LOOKBACK_HOURS: use as-is
-     */
     private function resolveFromDate(?DateTimeImmutable $cursor): DateTimeImmutable
     {
         if ($cursor === null) {

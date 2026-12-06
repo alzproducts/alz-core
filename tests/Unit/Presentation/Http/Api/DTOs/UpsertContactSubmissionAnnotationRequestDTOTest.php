@@ -32,7 +32,7 @@ final class UpsertContactSubmissionAnnotationRequestDTOTest extends TestCase
     {
         $dto = new UpsertContactSubmissionAnnotationRequestDTO();
 
-        $command = $dto->toCommand(Guid::fromTrusted(self::SUBMISSION_ID));
+        $command = $dto->toCommand(new Guid(self::SUBMISSION_ID));
 
         self::assertSame(self::SUBMISSION_ID, $command->sourceId);
     }
@@ -42,7 +42,7 @@ final class UpsertContactSubmissionAnnotationRequestDTOTest extends TestCase
     {
         $dto = new UpsertContactSubmissionAnnotationRequestDTO();
 
-        $command = $dto->toCommand(Guid::fromTrusted(self::SUBMISSION_ID));
+        $command = $dto->toCommand(new Guid(self::SUBMISSION_ID));
 
         self::assertSame([], $command->valuesToSet);
         self::assertSame([], $command->columnsToClear);
@@ -56,7 +56,7 @@ final class UpsertContactSubmissionAnnotationRequestDTOTest extends TestCase
             notes: 'follow up next week',
         );
 
-        $command = $dto->toCommand(Guid::fromTrusted(self::SUBMISSION_ID));
+        $command = $dto->toCommand(new Guid(self::SUBMISSION_ID));
 
         self::assertSame(
             ['is_potential_quote' => true, 'notes' => 'follow up next week'],
@@ -74,7 +74,7 @@ final class UpsertContactSubmissionAnnotationRequestDTOTest extends TestCase
             quoted_at: null,
         );
 
-        $command = $dto->toCommand(Guid::fromTrusted(self::SUBMISSION_ID));
+        $command = $dto->toCommand(new Guid(self::SUBMISSION_ID));
 
         self::assertSame([], $command->valuesToSet);
         self::assertSame(
@@ -94,7 +94,7 @@ final class UpsertContactSubmissionAnnotationRequestDTOTest extends TestCase
             quoted_at: '2026-05-18T10:00:00+00:00',
         );
 
-        $command = $dto->toCommand(Guid::fromTrusted(self::SUBMISSION_ID));
+        $command = $dto->toCommand(new Guid(self::SUBMISSION_ID));
 
         self::assertArrayHasKey('quoted_at', $command->valuesToSet);
         self::assertSame('2026-05-18T10:00:00+00:00', $command->valuesToSet['quoted_at']);
@@ -109,7 +109,7 @@ final class UpsertContactSubmissionAnnotationRequestDTOTest extends TestCase
             notes: null,
         );
 
-        $command = $dto->toCommand(Guid::fromTrusted(self::SUBMISSION_ID));
+        $command = $dto->toCommand(new Guid(self::SUBMISSION_ID));
 
         self::assertSame(['is_potential_quote' => true], $command->valuesToSet);
         self::assertSame([ContactSubmissionAnnotationField::Notes], $command->columnsToClear);

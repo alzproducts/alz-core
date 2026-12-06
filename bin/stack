@@ -1,16 +1,10 @@
 #!/usr/bin/env bash
-# The worktree's local dev stack: app, Horizon worker, Redis and its own seeded Postgres, from the prod runtime image.
-# Usage: bin/stack <up|down|status|port|logs|curl|db-up|db-env|db-reset|recreate> [args]   (cwd = anywhere in the script's own worktree)
-# A paired checkout (bin/supabase-pair checkout succeeds) runs app and worker against the paired alz-admin stack through
-# a relay instead of the stack's own Postgres.
 # Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
-# intentional: SC2016 — single-quoted strings are shell run inside the container; SC2086 — id lists split on purpose.
-# shellcheck disable=SC2016,SC2086
+# shellcheck disable=SC2016
 set -euo pipefail
 
-SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate relay'
-# DB_ONESHOTS: the baseline migrations a DB-only start runs on pgsql, in order (ADR-0016).
-DB_ONESHOTS='auth-migrate realtime-migrate'
+SERVICES='app worker seed pgsql redis pgsql-init relay'
+DB_ONESHOTS='pgsql-init'
 
 die() {
     local code="$1"
@@ -22,19 +16,31 @@ die() {
 usage() {
     cat >&2 <<'EOF'
 Usage: bin/stack <command>
-  up                     build the images, bring the stack up and print the app's host port; a paired checkout runs
-                         against the paired stack through a relay and migrates it forward from the host
-  down                   remove the stack's containers, volumes, network, images and generated env
-  status                 exit 0 when the stack has app, worker or relay containers, 1 when it has none
+  up [--admin] [--env KEY=VALUE]... [--admin-env KEY=VALUE]...
+                         build the images when an input changed, bring the stack up and print the app's host port; a
+                         paired checkout runs against the paired stack through a relay and migrates it forward from the
+                         host. --admin (paired worktree only) also starts a stopped paired stack, then the alz-admin dev
+                         server on the paired worktree's app port, and prints admin_url=. --env sets a run-only key in
+                         the app and worker; --admin-env one in the admin dev server (needs --admin)
+  down [--images]        stop the admin dev server and remove the stack's containers, volumes, network and generated
+                         env, keeping the built images; stops the paired stack only when the up started it.
+                         down --images also removes the images, which every worktree with the same Dockerfile,
+                         Dockerfile.local and chokidar (dev images) or database/baseline (baked Postgres) shares,
+                         keeping one another worktree's stack still runs
+  status                 exit 0 when the stack has app, worker or relay containers or its admin dev server runs, 1 when
+                         it has none
   port                   print the app's host port (exit 1 when the stack is not up)
-  logs [<service>]       follow a service's container log (default app)
+  logs [<service>|admin] follow a service's container log (default app), or the admin dev server's log
   curl <METHOD> <path>   one request inside the app container as the X-Local-Bypass user; body on stdin
-  db-up                  start only the stack's Postgres (no images, app or seed) and migrate it from the host;
-                         refused in a paired checkout
+  db-up                  start only the stack's Postgres (no app image, app or seed) and migrate it from the host;
+                         refused in a paired checkout. up and db-up bake the shared Postgres image (the Supabase
+                         baseline, migrated) when database/baseline changed
   db-env                 print the stack's Postgres as host connection keys (DB_HOST, DB_PORT, ...) for bin/worktree-db
   db-reset               recreate the stack's Postgres empty under the same password; recreates a running app and worker
   recreate               recreate the app and worker when the stack has them (after a paired make db-reset-full)
-Env: ALZ_STACK_PORT=<n> pins the app to 127.0.0.1:<n> on the host (default: a free port)
+Env: ALZ_STACK_PORT=<n> pins the app to 127.0.0.1:<n> on the host (default: a free port); a QuickBooks connect needs
+     8000, its fixed OAuth callback (QUICKBOOKS_REDIRECT_URI)
+     ALZ_STACK_ADMIN_WAIT=<seconds> how long up --admin waits for the admin dev server to listen (default 120)
 EOF
     exit 64
 }
@@ -46,18 +52,36 @@ PROJECT="alz-dev-$(basename "$REPO" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9
 STATE="$REPO/tmp/stack"
 COMPOSE_ENV="$STATE/compose.env"
 FILL_ENV="$STATE/fill.env"
+RUN_ENV="$STATE/run.env"
+ADMIN_PID="$STATE/admin.pid"
+ADMIN_LOG="$STATE/admin.log"
+ADMIN_MARKER="$STATE/admin-started-paired-stack"
 ENV_FILE="$REPO/.env"
 PAIR="$REPO/bin/supabase-pair"
 PAIR_FILE="$REPO/tmp/alz-admin-pair"
-# default: the stack's own seeded Postgres; paired: the paired alz-admin stack through the relay.
 MODE=default
-# PAIRED_LINES: bin/supabase-pair env --stack's KEY=VALUE lines, read once per paired up.
 PAIRED_LINES=''
+ADMIN=no
+ENV_LINES=''
+ADMIN_ENV_LINES=''
+ADMIN_CHECKOUT=''
+ADMIN_PORT=''
+RUNNING=''
+CHOKIDAR=''
+INPUTS=''
+DEV_IMAGE=''
+RUNTIME_IMAGE=''
+PGSQL_IMAGE=''
+OWNED_KEYS='DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_SSLMODE DB_URL REDIS_HOST REDIS_PORT
+    REDIS_PASSWORD REDIS_URL REDIS_USERNAME APP_ENV APP_URL PORT QUEUE_CONNECTION CACHE_STORE LOG_CHANNEL LOG_STACK
+    OCTANE_STATE_FILE SUPABASE_URL SHOPWIRED_SALE_CATEGORY_ID APP_CONFIG_CACHE APP_ROUTES_CACHE APP_EVENTS_CACHE
+    APP_SERVICES_CACHE APP_PACKAGES_CACHE'
 
-# compose: docker compose with every STACK_* variable unset, so only compose.env sets them (a shell value would win).
 compose() {
     local name
     local unset=()
+    backfill_pins
+    backfill_run_env
     for name in $(compgen -e); do
         case "$name" in STACK_*) unset+=(-u "$name") ;; esac
     done
@@ -65,7 +89,6 @@ compose() {
 }
 
 dc() {
-    backfill_pins
     if [ "$MODE" = paired ]; then
         compose -p "$PROJECT" --project-directory "$REPO" -f "$REPO/compose.local.yaml" \
             -f "$REPO/compose.local.paired.yaml" --env-file "$COMPOSE_ENV" "$@"
@@ -75,7 +98,6 @@ dc() {
     fi
 }
 
-# db_dc: the stack's own Postgres alone, whatever mode a running app is in; the paired overlay never touches pgsql.
 db_dc() {
     compose -p "$PROJECT" --project-directory "$REPO" -f "$REPO/compose.local.yaml" --profile own-postgres \
         --env-file "$COMPOSE_ENV" "$@"
@@ -83,8 +105,6 @@ db_dc() {
 
 project_containers() { docker ps -aq --filter "label=com.docker.compose.project=$PROJECT"; }
 
-# app_containers: the containers that make the stack up; a DB-only start leaves only pgsql and its one-shots.
-# Returns non-zero when docker cannot be read.
 app_containers() {
     local svc
     for svc in app worker relay; do
@@ -93,7 +113,6 @@ app_containers() {
     done
 }
 
-# running_mode: paired when the project has a relay container, else default; read from Docker, never a state file.
 running_mode() {
     if [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=relay" 2>/dev/null)" ]; then
         echo paired
@@ -104,16 +123,12 @@ running_mode() {
 
 mode_label() { if [ "$1" = paired ]; then echo 'paired-Supabase'; else echo 'own-Postgres'; fi; }
 
-# unpaired: 0 when this checkout has nothing to pair with, a worktree without a pair file or the main checkout without
-# ALZ_ADMIN; a pair that exists but fails its checks is not unpaired.
 unpaired() {
     local worktree
     worktree="$("$REPO/bin/worktree-db" --is-worktree)" || exit $?
     if [ "$worktree" = 1 ]; then [ ! -e "$PAIR_FILE" ]; else [ -z "${ALZ_ADMIN:-}" ]; fi
 }
 
-# pick_mode: paired when bin/supabase-pair checkout succeeds; an unpaired checkout stays default; any other refusal
-# passes through with its own message and code.
 pick_mode() {
     local out code=0
     out="$("$PAIR" checkout 2>&1 >/dev/null)" || code=$?
@@ -129,7 +144,6 @@ pick_mode() {
     exit "$code"
 }
 
-# service_state <service> <go template>: one field of a stack container, running or not; blank when there is none.
 service_state() {
     local id
     id="$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=$1" | head -1)"
@@ -141,11 +155,8 @@ require_up() {
         die 1 "the stack is not up (project $PROJECT); run bin/stack up"
 }
 
-# env_file_sets <file> <key>: 0 when the file's last assignment of key is non-blank. Never prints the value.
 env_file_sets() { env_file_value "$1" "$2" >/dev/null; }
 
-# env_file_value <file> <key>: prints the last assignment's value, unquoted; 1 when it is blank or absent.
-# Only for non-secret keys: callers that only need to know a key is set use env_file_sets.
 env_file_value() {
     [ -f "$1" ] || return 1
     awk -v k="$2" '
@@ -171,8 +182,6 @@ env_file_value() {
         }' "$1"
 }
 
-# bare_dollar_keys <file>: each key whose value Compose's env_file interpolation would change, one per line; never a value.
-# That is an unquoted or double-quoted value with a $ that starts no ${NAME} reference to a key set on an earlier line.
 bare_dollar_keys() {
     LC_ALL=C awk '
         function scan(text, at, name) {
@@ -188,7 +197,6 @@ bare_dollar_keys() {
             if (!(key in bad)) print key
             bad[key] = 1
         }
-        # The quoted value up to its closing quote, which may sit on a later line; the rest of that line is ignored.
         function quoted(text, i, c, escaped) {
             escaped = 0
             for (i = 1; i <= length(text); i++) {
@@ -223,7 +231,6 @@ bare_dollar_keys() {
         }' "$1"
 }
 
-# check_fixed_port: ALZ_STACK_PORT, when set, is a port number nothing on host loopback holds.
 check_fixed_port() {
     [ -n "${ALZ_STACK_PORT:-}" ] || return 0
     [[ "$ALZ_STACK_PORT" =~ ^[1-9][0-9]{0,4}$ ]] && [ "$ALZ_STACK_PORT" -le 65535 ] ||
@@ -233,13 +240,198 @@ check_fixed_port() {
     fi
 }
 
+port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+valid_port() { [[ "$1" =~ ^[1-9][0-9]{0,4}$ ]] && [ "$1" -le 65535 ]; }
+
+take_pair() {
+    local flag="$1" pair="$2" key value owned
+    case "$pair" in *=*) ;; *) die 64 "$flag wants KEY=VALUE, got: $pair" ;; esac
+    key="${pair%%=*}"
+    value="${pair#*=}"
+    [[ "$key" =~ ^[A-Z][A-Z0-9_]*$ ]] || die 64 "$flag: the key '$key' is not KEY=VALUE with KEY matching ^[A-Z][A-Z0-9_]*\$"
+    # intentional: in a single-quoted env-file value a backslash escapes the closing quote.
+    case "$value" in *"'"* | *\\* | *$'\n'*) die 64 "$flag $key: the value may not hold a single quote, a backslash or a newline" ;; esac
+    if [ "$flag" = --env ]; then
+        owned=no
+        case " PATH HOME $(printf '%s' "$OWNED_KEYS" | tr -s ' \n' '  ') " in *" $key "*) owned=yes ;; esac
+        [ "$owned" = no ] || die 64 "--env $key: the stack owns that key (compose environment:), so it cannot be set"
+        ENV_LINES="$ENV_LINES$key=$value"$'\n'
+    else
+        case "$key" in
+            PORT | CORE_API_URL | PATH | HOME | AUTH_HOOK_SECRET | *SUPABASE*)
+                die 64 "--admin-env $key: the admin up owns that key (the stack identity and ports), so it cannot be set" ;;
+        esac
+        ADMIN_ENV_LINES="$ADMIN_ENV_LINES$key=$value"$'\n'
+    fi
+}
+
+parse_up() {
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --admin) ADMIN=yes ;;
+            --env | --admin-env)
+                [ "$#" -ge 2 ] || die 64 "$1 wants KEY=VALUE"
+                take_pair "$1" "$2"
+                shift
+                ;;
+            *) die 64 "up: unknown argument: $1" ;;
+        esac
+        shift
+    done
+    [ "$ADMIN" = yes ] || [ -z "$ADMIN_ENV_LINES" ] || die 64 "--admin-env needs --admin"
+    [[ "${ALZ_STACK_ADMIN_WAIT:-120}" =~ ^[1-9][0-9]*$ ]] ||
+        die 64 "ALZ_STACK_ADMIN_WAIT is not a positive integer of seconds: $ALZ_STACK_ADMIN_WAIT"
+}
+
+admin_group_alive() {
+    ps -A -o pgid= -o stat= 2>/dev/null | awk -v g="$1" '$1 == g && $2 !~ /^Z/ { found = 1 } END { exit !found }'
+}
+
+admin_running() {
+    local pid started now
+    [ -f "$ADMIN_PID" ] || return 1
+    pid="$(sed -n 1p "$ADMIN_PID")"
+    started="$(sed -n 2p "$ADMIN_PID")"
+    [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+    if kill -0 "$pid" 2>/dev/null; then
+        now="$(LC_ALL=C ps -o lstart= -p "$pid" 2>/dev/null)" || return 1
+        [ "$now" = "$started" ]
+        return
+    fi
+    admin_group_alive "$pid"
+}
+
+stop_admin() {
+    local pid tries=0
+    [ -f "$ADMIN_PID" ] || return 0
+    if admin_running; then
+        pid="$(sed -n 1p "$ADMIN_PID")"
+        echo "bin/stack: stopping the admin server (process group $pid)" >&2
+        kill -TERM -- "-$pid" 2>/dev/null || true
+        while admin_group_alive "$pid" && [ "$tries" -lt 20 ]; do
+            sleep 0.5
+            tries=$((tries + 1))
+        done
+        if admin_group_alive "$pid"; then
+            kill -KILL -- "-$pid" 2>/dev/null || true
+            sleep 0.5
+        fi
+        wait "$pid" 2>/dev/null || true
+        if admin_group_alive "$pid"; then
+            echo "bin/stack: the admin server's process group $pid survived SIGKILL; kept tmp/stack/admin.pid" >&2
+            return 1
+        fi
+    fi
+    rm -f "$ADMIN_PID"
+}
+
+admin_preflight() {
+    local out code=0
+    [ "$("$REPO/bin/worktree-db" --is-worktree)" = 1 ] ||
+        die 75 "up --admin runs only in an alz-core worktree, never the main checkout, whose pair is alz-admin main's shared stack"
+    out="$("$PAIR" checkout 2>&1)" || code=$?
+    if [ "$code" -ne 0 ]; then
+        [ -e "$PAIR_FILE" ] || die 75 "up --admin needs a paired worktree; run make pair WITH=<alz-admin worktree>"
+        printf '%s\n' "$out" >&2
+        exit "$code"
+    fi
+    ADMIN_CHECKOUT="$(cd "$out" && pwd -P)" || die 78 "the paired checkout is not a directory: $out"
+    ADMIN_PORT="$(env_file_value "$ADMIN_CHECKOUT/supabase/.env" ALZ_WORKTREE_APP_PORT || true)"
+    valid_port "$ADMIN_PORT" ||
+        die 78 "$ADMIN_CHECKOUT/supabase/.env holds no valid ALZ_WORKTREE_APP_PORT ('$ADMIN_PORT'); run pnpm worktree:setup there"
+    [ "${ALZ_STACK_PORT:-}" != "$ADMIN_PORT" ] ||
+        die 64 "ALZ_STACK_PORT ($ALZ_STACK_PORT) is the admin port, ALZ_WORKTREE_APP_PORT of $ADMIN_CHECKOUT; pick another"
+}
+
+require_admin_port_free() {
+    ! port_open "$ADMIN_PORT" ||
+        die 75 "the admin port $ADMIN_PORT (ALZ_WORKTREE_APP_PORT of $ADMIN_CHECKOUT) is held by another process; free it"
+}
+
+ensure_paired_stack() {
+    local code=0
+    "$PAIR" status >/dev/null || code=$?
+    [ "$code" -ne 0 ] || return 0
+    [ "$code" -eq 69 ] || exit "$code"
+    mkdir -p "$STATE"
+    (
+        umask 077
+        printf '%s\n' "$ADMIN_CHECKOUT" >"$ADMIN_MARKER"
+    )
+    echo "bin/stack: the paired stack is stopped; starting it (make supabase-start resets and seeds it)" >&2
+    code=0
+    make -C "$REPO" supabase-start >&2 || code=$?
+    if [ "$code" -ne 0 ]; then
+        stop_paired_stack || true
+        die "$code" "make supabase-start failed for the paired stack at $ADMIN_CHECKOUT"
+    fi
+}
+
+stop_paired_stack() {
+    local recorded current
+    [ -f "$ADMIN_MARKER" ] || return 0
+    recorded="$(head -1 "$ADMIN_MARKER")"
+    current="$("$PAIR" checkout 2>/dev/null)" && current="$(cd "$current" && pwd -P)" || current=''
+    if [ -z "$recorded" ] || [ "$current" != "$recorded" ]; then
+        echo "bin/stack: this stack started the paired stack at ${recorded:-?}, which is no longer this worktree's pair; stop it there with pnpm exec supabase stop --no-backup, then rm tmp/stack/admin-started-paired-stack" >&2
+        return 1
+    fi
+    echo "bin/stack: stopping the paired stack this stack started ($recorded), removing its volumes" >&2
+    "$PAIR" run -- pnpm exec supabase stop --no-backup >&2 || {
+        echo "bin/stack: supabase stop failed for the paired stack at $recorded; kept tmp/stack/admin-started-paired-stack" >&2
+        return 1
+    }
+    rm -f "$ADMIN_MARKER"
+}
+
+start_admin() {
+    local pid started line
+    local envs=("PATH=$PATH" "HOME=$HOME")
+    [ -z "${LANG:-}" ] || envs+=("LANG=$LANG")
+    [ -z "${TMPDIR:-}" ] || envs+=("TMPDIR=$TMPDIR")
+    envs+=("PORT=$ADMIN_PORT" "CORE_API_URL=http://127.0.0.1:$1/api")
+    while IFS= read -r line; do
+        [ -z "$line" ] || envs+=("$line")
+    done <<<"$ADMIN_ENV_LINES"
+    (
+        umask 077
+        : >>"$ADMIN_LOG"
+    )
+    echo "bin/stack: starting the admin server on 127.0.0.1:$ADMIN_PORT (log: tmp/stack/admin.log)" >&2
+    # intentional: macOS has no setsid binary; perl and env each exec, so the recorded PID is pnpm's.
+    perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' env -i "${envs[@]}" \
+        pnpm --dir "$ADMIN_CHECKOUT" dev --hostname 127.0.0.1 </dev/null >>"$ADMIN_LOG" 2>&1 &
+    pid=$!
+    started="$(LC_ALL=C ps -o lstart= -p "$pid")" || die 1 "the admin server exited at once; see $ADMIN_LOG, then run bin/stack down"
+    (
+        umask 077
+        printf '%s\n%s\n%s\n' "$pid" "$started" "$ADMIN_PORT" >"$ADMIN_PID"
+    )
+}
+
+wait_admin() {
+    local limit="${ALZ_STACK_ADMIN_WAIT:-120}" start="$SECONDS"
+    while :; do
+        if ! admin_running; then
+            stop_admin || true
+            die 1 "the admin server exited before it listened on 127.0.0.1:$ADMIN_PORT; see $ADMIN_LOG, then run bin/stack down"
+        fi
+        ! port_open "$ADMIN_PORT" || return 0
+        if [ $((SECONDS - start)) -ge "$limit" ]; then
+            stop_admin || true
+            die 1 "the admin server did not listen on 127.0.0.1:$ADMIN_PORT within ${limit}s; see $ADMIN_LOG, then run bin/stack down"
+        fi
+        sleep 1
+    done
+}
+
 host_port() {
     local svc=app
     [ "$MODE" = default ] || svc=relay
     dc port "$svc" 8000 2>/dev/null | tail -1 | sed 's/.*://'
 }
 
-# read_pins: sets the caller's pg, auth and realtime locals from the pin file.
 read_pins() {
     pg="$(sed -n 's/^SUPABASE_POSTGRES_VERSION=//p' "$REPO/database/baseline/versions.env")"
     auth="$(sed -n 's/^SUPABASE_AUTH_VERSION=//p' "$REPO/database/baseline/versions.env")"
@@ -247,9 +439,12 @@ read_pins() {
     [ -n "$pg" ] && [ -n "$auth" ] && [ -n "$realtime" ] || die 1 "database/baseline/versions.env lacks the Supabase pins"
 }
 
-# backfill_pins: adds the pins a compose env minted before them lacks; Compose interpolates every service, inactive profiles included.
 backfill_pins() {
     [ -f "$COMPOSE_ENV" ] || return 0
+    if ! grep -q '^STACK_PGSQL_IMAGE=' "$COMPOSE_ENV"; then
+        pgsql_image
+        echo "STACK_PGSQL_IMAGE=$PGSQL_IMAGE" >>"$COMPOSE_ENV"
+    fi
     grep -q '^SUPABASE_POSTGRES_VERSION=' "$COMPOSE_ENV" && grep -q '^SUPABASE_AUTH_VERSION=' "$COMPOSE_ENV" &&
         grep -q '^SUPABASE_REALTIME_VERSION=' "$COMPOSE_ENV" && return 0
     local pg auth realtime
@@ -259,23 +454,44 @@ backfill_pins() {
     grep -q '^SUPABASE_REALTIME_VERSION=' "$COMPOSE_ENV" || echo "SUPABASE_REALTIME_VERSION=$realtime" >>"$COMPOSE_ENV"
 }
 
-# write_env: the generated compose env and the fill-if-blank keys; minted once per stack.
-# Keeps an existing STACK_DB_PASSWORD, so a pgsql from a DB-only start keeps its credentials.
+backfill_run_env() {
+    [ -f "$COMPOSE_ENV" ] || return 0
+    (
+        umask 077
+        grep -q '^STACK_RUN_ENV=' "$COMPOSE_ENV" || echo "STACK_RUN_ENV=$RUN_ENV" >>"$COMPOSE_ENV"
+        [ -f "$RUN_ENV" ] || : >"$RUN_ENV"
+    )
+}
+
+write_run_env() {
+    local line
+    (
+        umask 077
+        while IFS= read -r line; do
+            [ -z "$line" ] || printf "%s='%s'\n" "${line%%=*}" "${line#*=}"
+        done <<<"$ENV_LINES" >"$RUN_ENV"
+    )
+}
+
 write_env() {
     local pg auth realtime db_password
     read_pins
     mkdir -p "$STATE"
+    pgsql_image
     db_password="$(sed -n 's/^STACK_DB_PASSWORD=\([0-9a-f]\{48\}\)$/\1/p' "$COMPOSE_ENV" 2>/dev/null | tail -1)" || db_password=''
     [ -n "$db_password" ] || db_password="$(openssl rand -hex 24)"
     (
         umask 077
         {
             echo "STACK_PROJECT=$PROJECT"
-            echo "STACK_IMAGE=alz-dev-local:$PROJECT"
-            echo "STACK_RELAY_IMAGE=alz-dev-relay:$PROJECT"
+            # intentional: db-up resolves no image; compose only needs the key set, and an up rewrites it.
+            echo "STACK_IMAGE=${DEV_IMAGE:-alz-dev-local:unresolved}"
+            echo "STACK_RELAY_IMAGE=$(relay_image)"
+            echo "STACK_PGSQL_IMAGE=$PGSQL_IMAGE"
             echo "STACK_WORKTREE=$REPO"
             echo "STACK_ENV_FILE=$ENV_FILE"
             echo "STACK_FILL_ENV=$FILL_ENV"
+            echo "STACK_RUN_ENV=$RUN_ENV"
             echo "STACK_DB_PASSWORD=$db_password"
             echo "STACK_REDIS_PASSWORD=$(openssl rand -hex 24)"
             echo "STACK_PORT=${ALZ_STACK_PORT:-}"
@@ -285,26 +501,23 @@ write_env() {
             paired_keys
         } >"$COMPOSE_ENV"
         : >"$FILL_ENV"
+        [ -f "$RUN_ENV" ] || : >"$RUN_ENV"
         env_file_sets "$ENV_FILE" APP_KEY || echo "APP_KEY='base64:$(openssl rand -base64 32)'" >>"$FILL_ENV"
         env_file_sets "$ENV_FILE" API_KEY_ENCRYPTION_SECRET || echo "API_KEY_ENCRYPTION_SECRET='$(openssl rand -hex 32)'" >>"$FILL_ENV"
         env_file_sets "$ENV_FILE" SUPABASE_LOCAL_BYPASS_SECRET || echo "SUPABASE_LOCAL_BYPASS_SECRET='$(openssl rand -hex 24)'" >>"$FILL_ENV"
         env_file_sets "$ENV_FILE" SUPABASE_LOCAL_TEST_EMAIL || echo "SUPABASE_LOCAL_TEST_EMAIL='dev@alzadmin.test'" >>"$FILL_ENV"
-        # intentional: the bypass persona's email; TestUserPersonaResolver throws on a blank one.
         env_file_sets "$ENV_FILE" EMAIL_PRIMARY || echo "EMAIL_PRIMARY='stack@example.invalid'" >>"$FILL_ENV"
     )
     fill_mfa_default
 }
 
-# paired_value <key>: one value of PAIRED_LINES.
 paired_value() { printf '%s\n' "$PAIRED_LINES" | sed -n "s/^$1=//p" | tail -1; }
 
-# paired_keys: compose.env's STACK_PAIRED_* lines in paired mode, from the resolver and the worktree's .env.
 paired_keys() {
     [ "$MODE" = paired ] || return 0
     local url category
     url="$(paired_value SUPABASE_URL)"
     [[ "$url" =~ ^http://[^:/]+:([1-9][0-9]{0,4})/?$ ]] || die 78 "the paired SUPABASE_URL is not http://<loopback>:<port>: $url"
-    # intentional: the value the host seed reads; a blank .env falls back to config/shopwired.php's local default.
     category="$(env_file_value "$ENV_FILE" SHOPWIRED_SALE_CATEGORY_ID || true)"
     [ -n "$category" ] || category=2000000001
     printf '%s\n' "STACK_PAIRED_SUPABASE_URL=$url" "STACK_PAIRED_API_PORT=${BASH_REMATCH[1]}" \
@@ -313,8 +526,16 @@ paired_keys() {
         "STACK_PAIRED_SHOPWIRED_SALE_CATEGORY_ID=$category"
 }
 
-# rewrite_paired_keys: replaces compose.env's STACK_PAIRED_* lines in place, keeping every other line (the Redis
-# password, the pins) and fill.env; 0 when they changed, 1 when they were current.
+set_compose_key() {
+    local kept
+    ! grep -qx "$1=$2" "$COMPOSE_ENV" || return 0
+    kept="$(grep -v "^$1=" "$COMPOSE_ENV" || true)"
+    (
+        umask 077
+        printf '%s\n' "$kept" "$1=$2" >"$COMPOSE_ENV"
+    )
+}
+
 rewrite_paired_keys() {
     local old new kept
     old="$(grep '^STACK_PAIRED_' "$COMPOSE_ENV" || true)"
@@ -327,7 +548,6 @@ rewrite_paired_keys() {
     )
 }
 
-# with_paired_db <cmd...>: the command in the worktree root with only PAIRED_LINES' DB keys exported (P14).
 with_paired_db() {
     (
         while IFS= read -r line; do
@@ -341,18 +561,13 @@ with_paired_db() {
     )
 }
 
-# MIGRATIONS_PHP: prints each row of the connection's migrations table; nothing when the table does not exist.
 MIGRATIONS_PHP='$d = new PDO(sprintf("pgsql:host=%s;port=%s;dbname=%s;sslmode=disable", getenv("DB_HOST"), getenv("DB_PORT"), getenv("DB_DATABASE")), getenv("DB_USERNAME"), getenv("DB_PASSWORD"), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 if ($d->query("select to_regclass(\x27public.migrations\x27)")->fetchColumn() !== null) {
     foreach ($d->query("select migration from public.migrations order by id") as $row) { echo $row[0], "\n"; }
 }'
 
-# prepare_paired: refuses beside the worktree's own Postgres or a migration the worktree lacks, then migrates the paired
-# database forward from the host; never resets or seeds it (COR-375/D7, D15).
 prepare_paired() {
     local ran name stray='' count=0
-    [ -z "$(service_state pgsql '{{.State.Status}}')" ] ||
-        die 75 "project $PROJECT has its own Postgres (pgsql), which a paired stack never uses; run make stack-down first"
     command -v php >/dev/null 2>&1 || die 75 "a paired up migrates from the host and needs php"
     ran="$(with_paired_db php -r "$MIGRATIONS_PHP")" || die 1 "cannot read the paired database's migrations table"
     while IFS= read -r name; do
@@ -361,7 +576,6 @@ prepare_paired() {
         [ "$count" -gt 3 ] || stray="$stray $name"
     done <<<"$ran"
     if [ "$count" -gt 0 ]; then
-        # intentional: in the main checkout the paired stack is alz-admin main's shared one, which a reset would wipe.
         [ "$("$REPO/bin/worktree-db" --is-worktree)" != 1 ] ||
             die 75 "the paired database ran $count migration(s) with no file in this worktree's database/migrations ($stray ); run make db-reset-full"
         die 75 "the paired database ran $count migration(s) with no file in this checkout's database/migrations ($stray ); pull or merge develop so this checkout has them, then retry"
@@ -370,7 +584,6 @@ prepare_paired() {
     with_paired_db php artisan migrate --force --no-interaction >&2 || die 1 "php artisan migrate failed against the paired database"
 }
 
-# fill_mfa_default: MFA off for a .env that does not set the flag; re-run on every up so a later .env value wins.
 fill_mfa_default() {
     local kept
     kept="$(grep -v '^SUPABASE_REQUIRE_MFA=' "$FILL_ENV" 2>/dev/null || true)"
@@ -381,19 +594,94 @@ fill_mfa_default() {
     )
 }
 
-# build_images: the runtime target, then Dockerfile.local FROM it; both labelled so down removes them.
-build_images() {
-    local chokidar label="com.docker.compose.project=$PROJECT"
+image_inputs() {
+    {
+        shasum -a 256 "$REPO/Dockerfile" "$REPO/Dockerfile.local" | cut -c1-64
+        printf 'chokidar=%s\n' "$1"
+    } | shasum -a 256 | cut -c1-64
+}
+
+# The dev images hold no worktree content (the stack bind-mounts it), so every worktree with the same inputs shares
+# them: a tag named by the inputs' hash is built once and reused until an input changes.
+resolve_images() {
     command -v jq >/dev/null 2>&1 || die 75 "up needs jq"
-    chokidar="$(jq -r '.packages["node_modules/chokidar"].version // empty' "$REPO/package-lock.json" 2>/dev/null)" || chokidar=''
-    [ -n "$chokidar" ] || die 1 "package-lock.json locks no chokidar version"
-    echo "bin/stack: building alz-dev-runtime:$PROJECT (log: tmp/stack/build-runtime.log)" >&2
-    docker build --progress plain --target runtime --label "$label" -t "alz-dev-runtime:$PROJECT" "$REPO" \
-        >"$STATE/build-runtime.log" 2>&1 || build_failed runtime
-    echo "bin/stack: building alz-dev-local:$PROJECT (log: tmp/stack/build-local.log)" >&2
-    docker build --progress plain -f "$REPO/Dockerfile.local" --build-arg "RUNTIME_IMAGE=alz-dev-runtime:$PROJECT" \
-        --build-arg "CHOKIDAR_VERSION=$chokidar" --label "$label" -t "alz-dev-local:$PROJECT" "$REPO" \
-        >"$STATE/build-local.log" 2>&1 || build_failed local
+    CHOKIDAR="$(jq -r '.packages["node_modules/chokidar"].version // empty' "$REPO/package-lock.json" 2>/dev/null)" || CHOKIDAR=''
+    [ -n "$CHOKIDAR" ] || die 1 "package-lock.json locks no chokidar version"
+    INPUTS="$(image_inputs "$CHOKIDAR")" || die 1 "cannot read the image inputs (Dockerfile, Dockerfile.local)"
+    DEV_IMAGE="alz-dev-local:$(printf '%s' "$INPUTS" | cut -c1-16)"
+    RUNTIME_IMAGE="alz-dev-runtime:$(printf '%s' "$INPUTS" | cut -c1-16)"
+}
+
+relay_image() {
+    local hash
+    hash="$(shasum -a 256 "$REPO/compose.local.paired.yaml" | cut -c1-16)" || die 1 "cannot read compose.local.paired.yaml"
+    echo "alz-dev-relay:$hash"
+}
+
+# The baked Postgres holds no stack secret (pgsql-init sets each stack's password), so every worktree with the same
+# database/baseline inputs shares it, like the dev images.
+pgsql_image() {
+    local hash
+    hash="$(cat "$REPO/database/baseline/versions.env" "$REPO/database/baseline/compose.yaml" \
+        "$REPO/database/baseline/roles.sql" "$REPO/database/baseline/realtime-migrate.sh" | shasum -a 256 | cut -c1-16)" ||
+        die 1 "cannot read the Postgres baseline inputs (database/baseline)"
+    PGSQL_IMAGE="alz-dev-pgsql:$hash"
+}
+
+bake_dc() {
+    compose -p "$PROJECT-bake" -f "$REPO/database/baseline/compose.yaml" \
+        --env-file "$REPO/database/baseline/versions.env" "$@"
+}
+
+bake_pgsql() {
+    pgsql_image
+    ! docker image inspect "$PGSQL_IMAGE" >/dev/null 2>&1 || return 0
+    mkdir -p "$STATE"
+    echo "bin/stack: baking $PGSQL_IMAGE, the migrated Supabase baseline every worktree shares (log: tmp/stack/bake-pgsql.log)" >&2
+    bake_steps >"$STATE/bake-pgsql.log" 2>&1 || {
+        bake_dc down -v --timeout 5 >/dev/null 2>&1 || true
+        tail -n 30 "$STATE/bake-pgsql.log" >&2 || true
+        die 1 "baking $PGSQL_IMAGE failed: tmp/stack/bake-pgsql.log"
+    }
+}
+
+# intentional: a subshell, so the BASELINE_* exports stay in it; errexit does not apply under the caller's ||, hence
+# the explicit exits.
+bake_steps() (
+    export BASELINE_DIR="$REPO/database/baseline" BASELINE_DB_PASSWORD
+    BASELINE_DB_PASSWORD="$(openssl rand -hex 24)" || exit 1
+    bake_dc down -v --timeout 5 || exit 1
+    bake_dc up -d --wait --wait-timeout 300 pgsql || exit 1
+    for svc in auth-migrate realtime-migrate; do
+        bake_dc up -d --no-deps "$svc" || exit 1
+        id="$(bake_dc ps -aq "$svc")" && [ -n "$id" ] || exit 1
+        code="$(docker wait "$id")" || exit 1
+        [ "$code" = 0 ] || { bake_dc logs --no-color "$svc"; exit 1; }
+    done
+    id="$(bake_dc ps -aq pgsql)" && [ -n "$id" ] || exit 1
+    docker stop --timeout 60 "$id" || exit 1
+    # intentional: commit copies the bake container's compose and Docker Desktop labels, which a stack's label filters
+    # would match; blank them.
+    changes=(--change 'ENV POSTGRES_PASSWORD=' --change 'LABEL alz.dev.shared=1')
+    for key in $(docker inspect -f '{{range $k, $v := .Config.Labels}}{{$k}} {{end}}' "$id"); do
+        case "$key" in com.docker.compose.* | desktop.docker.io/*) changes+=(--change "LABEL $key=") ;; esac
+    done
+    docker commit "${changes[@]}" "$id" "$PGSQL_IMAGE" || exit 1
+    bake_dc down -v --timeout 5
+)
+
+build_images() {
+    if docker image inspect "$DEV_IMAGE" >/dev/null 2>&1; then
+        echo "bin/stack: $DEV_IMAGE is current; skipping the image builds (shared by every worktree with the same Dockerfile, Dockerfile.local and chokidar)" >&2
+        return
+    fi
+    echo "bin/stack: building $RUNTIME_IMAGE (log: tmp/stack/build-runtime.log)" >&2
+    docker build --progress plain --target php-runtime --label alz.dev.shared=1 --label "alz.dev.inputs=$INPUTS" \
+        -t "$RUNTIME_IMAGE" "$REPO" >"$STATE/build-runtime.log" 2>&1 || build_failed runtime
+    echo "bin/stack: building $DEV_IMAGE (log: tmp/stack/build-local.log)" >&2
+    docker build --progress plain -f "$REPO/Dockerfile.local" --build-arg "RUNTIME_IMAGE=$RUNTIME_IMAGE" \
+        --build-arg "CHOKIDAR_VERSION=$CHOKIDAR" --label alz.dev.shared=1 --label "alz.dev.inputs=$INPUTS" \
+        -t "$DEV_IMAGE" "$REPO" >"$STATE/build-local.log" 2>&1 || build_failed local
 }
 
 build_failed() {
@@ -401,7 +689,6 @@ build_failed() {
     die 1 "the $1 image build failed: tmp/stack/build-$1.log (run bin/stack down to clean up)"
 }
 
-# report_failed_start: the first service that failed or never became healthy, with its last log lines.
 report_failed_start() {
     local svc state failed=''
     for svc in $SERVICES; do
@@ -426,14 +713,17 @@ print_port() {
     echo "port=$port"
 }
 
-# print_summary <started|recreated>: what the up booted and the next useful commands, on stderr; stdout stays key=value.
 print_summary() {
-    local db scope='all services'
+    local db admin='' up='up        ' scope='all services'
     [ "$1" = started ] || scope='app and worker only, database kept'
     if [ "$MODE" = paired ]; then
         db="relay to the paired stack at $(paired_value SUPABASE_URL), migrated forward from the host, never seeded"
     else
         db='pgsql, its own Postgres seeded by dev:seed-fake'
+    fi
+    if [ "$ADMIN" = yes ]; then
+        admin="  admin   http://127.0.0.1:$ADMIN_PORT   alz-admin dev server from $ADMIN_CHECKOUT (bin/stack logs admin)"$'\n'
+        up='up --admin'
     fi
     cat >&2 <<EOF
 bin/stack: $PROJECT up in $(mode_label "$MODE") mode, $1 $scope
@@ -441,11 +731,11 @@ bin/stack: $PROJECT up in $(mode_label "$MODE") mode, $1 $scope
   worker  Horizon, runs the queued jobs
   redis   the stack's own
   db      $db
-Next:
+${admin}Next:
   bin/stack curl GET /api/...   consumer API as the X-Local-Bypass user, body on stdin; host curl fails the loopback gate
-  bin/stack logs [<service>]    follow a log (default app; worker for jobs)
-  bin/stack up                  apply .env edits (recreates app and worker)
-  bin/stack down                remove the stack; run it before switching modes
+  bin/stack logs [<service>]    follow a log (default app; worker for jobs; admin for the admin server)
+  bin/stack $up          apply .env edits (recreates app and worker)
+  bin/stack down                remove the stack, keeping its images; run it before switching modes
 EOF
 }
 
@@ -458,15 +748,13 @@ prepare_mount() {
     done
 }
 
-# ping_paired_db: the app reaches the paired database through the relay.
 ping_paired_db() {
     [ "$MODE" = paired ] || return 0
     dc exec -T app php artisan db:ping >&2 ||
         die 1 "the app cannot reach the paired database through the relay (run bin/stack down to clean up)"
 }
 
-cmd_up() {
-    [ "$#" -eq 0 ] || die 64 "up: unknown argument: $1"
+up_preflight() {
     command -v docker >/dev/null 2>&1 || die 75 "docker not found"
     docker info >/dev/null 2>&1 || die 75 "docker daemon not reachable"
     [ -f "$REPO/vendor/autoload.php" ] || die 75 "no vendor/autoload.php in this worktree; run make install first"
@@ -478,60 +766,106 @@ cmd_up() {
     fi
 
     pick_mode
-    # intentional: on every up, fresh or re-up, so a paired stack whose ports moved is followed (P11).
-    if [ "$MODE" = paired ]; then
-        PAIRED_LINES="$("$PAIR" env --stack)" || exit $?
-        paired_keys >/dev/null
-    fi
-
+    RUNNING=''
     if [ -n "$(app_containers)" ]; then
-        local running
-        running="$(running_mode)"
-        [ "$running" = "$MODE" ] ||
-            die 75 "project $PROJECT is up in $(mode_label "$running") mode; run make stack-down before an up in $(mode_label "$MODE") mode"
+        RUNNING="$(running_mode)"
+        [ "$RUNNING" = "$MODE" ] ||
+            die 75 "project $PROJECT is up in $(mode_label "$RUNNING") mode; run make stack-down before an up in $(mode_label "$MODE") mode"
         [ -f "$COMPOSE_ENV" ] || die 75 "project $PROJECT has containers but no tmp/stack/compose.env; run bin/stack down first"
+        if [ -n "${ALZ_STACK_PORT:-}" ]; then
+            local published
+            # intentional: || true, so an unreadable port (a crashed app) refuses below instead of aborting under set -e.
+            published="$(host_port || true)"
+            [ "$ALZ_STACK_PORT" = "$published" ] ||
+                die 75 "project $PROJECT runs on port ${published:-unknown}, not ALZ_STACK_PORT=$ALZ_STACK_PORT, and a re-up keeps its port; run bin/stack down first"
+        fi
         if [ "$MODE" = default ]; then
             case "$(service_state seed '{{.State.Status}} {{.State.ExitCode}}')" in
                 'exited 0') ;;
                 *) die 75 "the seed of project $PROJECT did not complete; run bin/stack down, then bin/stack up" ;;
             esac
-        else
-            prepare_paired
         fi
-        fill_mfa_default
-        if [ "$MODE" = paired ] && rewrite_paired_keys; then
-            # intentional: app and worker share the relay's network, so a moved relay takes them with it (P16).
-            echo "bin/stack: the paired stack's ports or credentials changed; recreating relay, app and worker" >&2
-            dc up -d --wait --wait-timeout 900 --force-recreate --no-deps relay app worker || report_failed_start
-        else
-            # Recreates only app and worker: keeps the database, Redis and generated env, and re-reads the .env.
-            dc up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker || report_failed_start
-        fi
-        ping_paired_db
-        print_port
-        print_summary recreated
-        return
+    else
+        check_fixed_port
     fi
+    [ "$MODE" = default ] || [ -z "$(service_state pgsql '{{.State.Status}}')" ] ||
+        die 75 "project $PROJECT has its own Postgres (pgsql), which a paired stack never uses; run make stack-down first"
+}
 
-    check_fixed_port
+reup_stack() {
     [ "$MODE" = default ] || prepare_paired
+    fill_mfa_default
+    write_run_env
+    if [ "$MODE" = paired ] && rewrite_paired_keys; then
+        echo "bin/stack: the paired stack's ports or credentials changed; recreating relay, app and worker" >&2
+        dc up -d --wait --wait-timeout 900 --force-recreate --no-deps relay app worker || report_failed_start
+    else
+        dc up -d --wait --wait-timeout 900 --force-recreate --no-deps app worker || report_failed_start
+    fi
+}
 
+fresh_stack() {
+    [ "$MODE" = default ] || prepare_paired
+    resolve_images
     write_env
+    write_run_env
     prepare_mount
     build_images
     if [ "$MODE" = default ] && [ -n "$(service_state pgsql '{{.State.Status}}')" ]; then
-        # intentional: a boot starts from an empty database; the stack seed refuses a slice that already holds rows.
         echo "bin/stack: recreating $PROJECT's Postgres empty before the boot" >&2
         start_db --force-recreate
     fi
+    [ "$MODE" = paired ] || bake_pgsql
     echo "bin/stack: starting $PROJECT ($(mode_label "$MODE") mode)" >&2
+    [ "$MODE" = paired ] || dc up -d seed >&2 || report_failed_start
     dc up -d --wait --wait-timeout 900 app worker || report_failed_start
-    ping_paired_db
-    print_port
-    print_summary started
+    [ "$MODE" = paired ] || wait_seed
 }
 
-# db_ready: 0 when pgsql runs and every one of DB_ONESHOTS has applied; the reason on stdout otherwise.
+# intentional: docker wait, not up --wait, which fails once a waited container exits, even with 0.
+wait_seed() {
+    local id code
+    id="$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=seed" | head -1)"
+    code="$([ -z "$id" ] || docker wait "$id" 2>/dev/null)" || true
+    [ "$code" = 0 ] || report_failed_start
+}
+
+cmd_up() {
+    parse_up "$@"
+    [ "$ADMIN" = yes ] || ! admin_running ||
+        die 75 "this stack's admin server runs (tmp/stack/admin.pid); re-up with bin/stack up --admin, or run bin/stack down first"
+    [ "$ADMIN" = no ] || admin_preflight
+    up_preflight
+    if [ "$ADMIN" = yes ]; then
+        stop_admin || die 1 "cannot stop the previous admin server; run bin/stack down"
+        require_admin_port_free
+        ensure_paired_stack
+    fi
+
+    if [ "$MODE" = paired ]; then
+        PAIRED_LINES="$("$PAIR" env --stack)" || exit $?
+        paired_keys >/dev/null
+    fi
+
+    if [ -n "$RUNNING" ]; then
+        reup_stack
+    else
+        fresh_stack
+    fi
+    ping_paired_db
+    if [ "$ADMIN" = yes ]; then
+        local port
+        port="$(host_port)"
+        [ -n "$port" ] || die 1 "the app publishes no host port"
+        require_admin_port_free
+        start_admin "$port"
+        wait_admin
+    fi
+    print_port
+    [ "$ADMIN" = no ] || echo "admin_url=http://127.0.0.1:$ADMIN_PORT"
+    if [ -n "$RUNNING" ]; then print_summary recreated; else print_summary started; fi
+}
+
 db_ready() {
     local svc
     [ -f "$COMPOSE_ENV" ] || { echo "no tmp/stack/compose.env"; return 1; }
@@ -542,7 +876,6 @@ db_ready() {
     done
 }
 
-# db_port: pgsql's published loopback port, validated; never the developer's Supabase ports.
 db_port() {
     local published port
     published="$(db_dc port pgsql 5432 2>/dev/null | tail -1)" || published=''
@@ -568,9 +901,13 @@ cmd_db_env() {
 
 db_logs_tail() { db_dc logs --no-color --tail 40 "$1" >&2 || true; }
 
-# start_db [--force-recreate]: pgsql until healthy, then each of DB_ONESHOTS in turn, which must exit 0.
 start_db() {
-    local svc id code
+    local svc id code image
+    bake_pgsql
+    image="$(service_state pgsql '{{.Config.Image}}')"
+    [ "${1:-}" = --force-recreate ] || [ -z "$image" ] || [ "$image" = "$PGSQL_IMAGE" ] ||
+        die 75 "$PROJECT's Postgres runs $image, not the current $PGSQL_IMAGE; run bin/stack db-reset to recreate it (drops its data)"
+    set_compose_key STACK_PGSQL_IMAGE "$PGSQL_IMAGE"
     db_dc up -d --wait --wait-timeout 300 "$@" pgsql >&2 || {
         db_logs_tail pgsql
         die 75 "pgsql did not start; see bin/stack logs pgsql (run bin/stack down to clean up)"
@@ -590,7 +927,6 @@ start_db() {
     done
 }
 
-# host_migrate: the host's php artisan migrate against the stack's Postgres only, never .env's or the caller's database.
 host_migrate() {
     local lines line
     lines="$(cmd_db_env)"
@@ -636,8 +972,6 @@ cmd_db_reset() {
     echo "db-reset ok project=$PROJECT"
 }
 
-# recreate_app: recreates app and worker when the stack has them, so no Octane or Horizon process keeps a connection to
-# a database that was just reset.
 recreate_app() {
     [ -n "$(app_containers)" ] || return 0
     MODE="$(running_mode)"
@@ -650,7 +984,6 @@ cmd_recreate() {
     echo "recreate ok project=$PROJECT"
 }
 
-# sweep_project: removes everything labelled with this project, never another's.
 sweep_project() {
     local ids label="label=com.docker.compose.project=$PROJECT"
     ids="$(project_containers)"
@@ -659,37 +992,110 @@ sweep_project() {
     [ -z "$ids" ] || docker network rm $ids >/dev/null 2>&1 || true
     ids="$(docker volume ls -q --filter "$label")"
     [ -z "$ids" ] || docker volume rm -f $ids >/dev/null 2>&1 || true
+    [ "$1" = yes ] || return 0
     ids="$(docker image ls -q --filter "$label" | sort -u)"
     [ -z "$ids" ] || docker image rm -f $ids >/dev/null 2>&1 || true
 }
 
+shared_images() {
+    local local_image relay pgsql
+    local_image="$(sed -n 's/^STACK_IMAGE=//p' "$COMPOSE_ENV" | tail -1)"
+    relay="$(sed -n 's/^STACK_RELAY_IMAGE=//p' "$COMPOSE_ENV" | tail -1)"
+    pgsql="$(sed -n 's/^STACK_PGSQL_IMAGE=//p' "$COMPOSE_ENV" | tail -1)"
+    case "$local_image" in
+        alz-dev-local:[0-9a-f]*) printf '%s\n' "$local_image" "alz-dev-runtime:${local_image#alz-dev-local:}" ;;
+    esac
+    case "$relay" in alz-dev-relay:[0-9a-f]*) printf '%s\n' "$relay" ;; esac
+    case "$pgsql" in alz-dev-pgsql:[0-9a-f]*) printf '%s\n' "$pgsql" ;; esac
+}
+
+# intentional: no -f, so docker keeps an image another worktree's stack still has a container on.
+remove_shared_images() {
+    local image kept=''
+    for image in $1; do
+        case "$image" in alz-dev-runtime:*) [ "$kept" != "alz-dev-local:${image#alz-dev-runtime:}" ] || continue ;; esac
+        docker image rm "$image" >/dev/null 2>&1 && continue
+        docker image inspect "$image" >/dev/null 2>&1 || continue
+        kept="$image"
+        echo "bin/stack: kept the shared image $image, which another worktree's stack still uses" >&2
+    done
+}
+
 cmd_down() {
-    [ "$#" -eq 0 ] || die 64 "down takes no arguments"
-    local kind ids fail=0
+    local images=no kind ids fail=0
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --images) images=yes ;;
+            *) die 64 "down: unknown argument: $1" ;;
+        esac
+        shift
+    done
+    local record admin_port keep='' file
+    if [ -f "$ADMIN_PID" ]; then
+        record="$(cat "$ADMIN_PID")"
+        admin_port="$(sed -n 3p "$ADMIN_PID")"
+        if ! stop_admin; then
+            fail=1
+            keep="$keep admin.pid"
+        elif valid_port "$admin_port" && port_open "$admin_port"; then
+            (
+                umask 077
+                printf '%s\n' "$record" >"$ADMIN_PID"
+            )
+            echo "bin/stack: the admin port $admin_port still accepts connections after the admin server stopped; kept tmp/stack/admin.pid" >&2
+            fail=1
+            keep="$keep admin.pid"
+        fi
+    fi
+    local shared=''
     if [ -f "$COMPOSE_ENV" ]; then
+        shared="$(shared_images)"
         dc down -v --remove-orphans --timeout 20 >&2 || echo "bin/stack: compose down failed; removing by label" >&2
     fi
-    sweep_project
+    sweep_project "$images"
+    [ "$images" = no ] || remove_shared_images "$shared"
+    stop_paired_stack || { fail=1; keep="$keep admin-started-paired-stack"; }
     for kind in 'ps -a' 'volume ls' 'network ls' 'image ls'; do
+        [ "$kind" != 'image ls' ] || [ "$images" = yes ] || continue
         ids="$(docker $kind -q --filter "label=com.docker.compose.project=$PROJECT")"
         [ -z "$ids" ] || { echo "bin/stack: down left $kind residue: $(printf '%s' "$ids" | tr '\n' ' ')" >&2; fail=1; }
     done
-    rm -rf "$STATE"
+    if [ -z "$keep" ]; then
+        rm -rf "$STATE"
+    else
+        for file in "$STATE"/* "$STATE"/.[!.]*; do
+            [ -e "$file" ] || continue
+            case " $keep " in *" ${file##*/} "*) ;; *) rm -rf "$file" ;; esac
+        done
+    fi
     [ "$fail" -eq 0 ] || exit 1
     echo "down ok project=$PROJECT"
 }
 
-# cmd_status: exit 0 when the project has app, worker or relay containers, running or stopped; 1 when it has none.
 cmd_status() {
     [ "$#" -eq 0 ] || die 64 "status takes no arguments"
     local ids
     ids="$(app_containers 2>/dev/null)" || die 69 "cannot read docker's containers (project $PROJECT)"
-    if [ -n "$ids" ]; then
+    if [ -n "$ids" ] || admin_running || [ -f "$ADMIN_MARKER" ]; then
         echo "up project=$PROJECT"
         exit 0
     fi
     echo "down project=$PROJECT"
     exit 1
+}
+
+logs_admin() {
+    [ -f "$ADMIN_LOG" ] || die 1 "no admin server log (tmp/stack/admin.log); run bin/stack up --admin"
+    if ! admin_running; then
+        cat "$ADMIN_LOG"
+        return
+    fi
+    # intentional: macOS tail has no --pid, so a poll on the recorded server ends the follow.
+    tail -n +1 -f "$ADMIN_LOG" &
+    TAIL_PID=$!
+    trap 'kill "$TAIL_PID" 2>/dev/null || true' EXIT
+    while admin_running; do sleep 1; done
+    sleep 1
 }
 
 cmd_port() {
@@ -704,6 +1110,10 @@ cmd_port() {
 cmd_logs() {
     [ "$#" -le 1 ] || die 64 "logs takes at most one service"
     local svc="${1:-app}"
+    if [ "$svc" = admin ]; then
+        logs_admin
+        return
+    fi
     case " $SERVICES " in *" $svc "*) ;; *) die 64 "unknown service: $svc (one of: $SERVICES)" ;; esac
     [ -f "$COMPOSE_ENV" ] || die 1 "the stack is not up (project $PROJECT); run bin/stack up"
     dc logs -f "$svc"
@@ -717,7 +1127,6 @@ cmd_curl() {
     require_up
     [ -t 0 ] || body="$(cat)"
     [ -z "$body" ] || has_data=1
-    # The bypass secret stays inside the container: curl reads it from the app's own env.
     printf '%s' "$body" | dc exec -T app sh -c '
         has_data="$3"
         set -- -sS --globoff -X "$1" -H "Accept: application/json" -H "X-Local-Bypass: $SUPABASE_LOCAL_BYPASS_SECRET" \

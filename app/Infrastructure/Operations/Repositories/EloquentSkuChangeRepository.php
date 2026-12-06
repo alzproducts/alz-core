@@ -14,16 +14,6 @@ use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Operations\Models\SkuChangeModel;
 use Carbon\CarbonImmutable;
 
-/**
- * Eloquent implementation of SKU change audit repository.
- *
- * Manages audit records for cross-platform SKU updates. Each record tracks:
- * - The old and new SKU values
- * - Business reason for the change
- * - Success (completed_at set) or failure (error_message set)
- *
- * Uses query builder via DatabaseGateway for optimized operations.
- */
 final readonly class EloquentSkuChangeRepository implements SkuChangeRepositoryInterface
 {
     public function __construct(

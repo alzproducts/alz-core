@@ -15,7 +15,6 @@ use App\Infrastructure\BingAds\BingAdsConversionAdapter;
 use App\Infrastructure\Conversion\StandIns\StandInAdPlatformConversionAdapter;
 use App\Infrastructure\GoogleAds\GoogleAdsConversionAdapter;
 use App\Infrastructure\HelpScout\Clients\ConversationWriteClient;
-use App\Infrastructure\HelpScout\HelpScoutClientFactory;
 use App\Infrastructure\HelpScout\StandIns\StandInContactConversationLookup;
 use App\Infrastructure\HelpScout\StandIns\StandInConversationWriteClient;
 use App\Infrastructure\Integrations\IntegrationCredentials;
@@ -28,17 +27,11 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Credential presence alone switches HelpScout, Slack, Google Ads and Bing between their real
- * clients and stand-ins; production never binds a stand-in (ADR-0015).
- *
  * intentional: never resolves BingAdsClientInterface — building it sends a live SOAP GetAccount.
  */
 #[CoversClass(IntegrationCredentials::class)]
 final class IntegrationCredentialSwitchTest extends TestCase
 {
-    /**
-     * Identifiers the real clients need besides the secrets; never part of the switch.
-     */
     private const array DUMMY_IDENTIFIERS = [
         'helpscout.auth.type' => 'client_credentials',
         'helpscout.auth.appId' => 'dummy-app-id',
@@ -63,16 +56,7 @@ final class IntegrationCredentialSwitchTest extends TestCase
     {
         parent::setUp();
 
-        HelpScoutClientFactory::reset();
         \config(self::DUMMY_IDENTIFIERS);
-    }
-
-    #[Override]
-    protected function tearDown(): void
-    {
-        HelpScoutClientFactory::reset();
-
-        parent::tearDown();
     }
 
     /**

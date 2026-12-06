@@ -23,10 +23,6 @@ use QuickBooksOnline\API\Data\IPPCustomer;
 use QuickBooksOnline\API\Data\IPPItem;
 use Tests\TestCase;
 
-/**
- * Real calls to the QuickBooks sandbox realm in `.env`; run only through `make test-quickbooks-sandbox`.
- * No database transaction: a token refresh rotates the stored refresh token, and a rollback would discard it.
- */
 #[CoversClass(QuickBooksTransport::class)]
 #[CoversClass(QuickBooksQueryEscaper::class)]
 #[Group('integration')]
@@ -157,9 +153,6 @@ final class QuickBooksSandboxTest extends TestCase
         return $names;
     }
 
-    /**
-     * Carries a quote and a backslash, so every probe also sends escaped literals.
-     */
     private static function missingName(): string
     {
         return "zz-no-such-name O'Brien\\" . Str::random(8);

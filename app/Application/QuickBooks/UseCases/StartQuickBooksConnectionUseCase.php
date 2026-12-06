@@ -18,7 +18,7 @@ final readonly class StartQuickBooksConnectionUseCase
     ) {}
 
     /**
-     * @return string the Intuit consent URL to open
+     * @return string
      *
      * @throws ExternalServiceUnavailableException
      */

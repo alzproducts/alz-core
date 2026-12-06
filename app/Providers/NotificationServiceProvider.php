@@ -13,12 +13,6 @@ use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
 
-/**
- * Notification Service Provider.
- *
- * Deferred provider for notification delivery bindings.
- * Services are only loaded when a listener or UseCase requests them.
- */
 final class NotificationServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]

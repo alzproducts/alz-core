@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Exceptions;
 
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * Tests message formatting logic only.
- *
- * Note: No #[CoversClass] attribute because exception classes are excluded from coverage in phpunit.xml.
- */
+#[CoversNothing]
 final class LockAcquisitionExceptionTest extends TestCase
 {
     #[Test]

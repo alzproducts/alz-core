@@ -34,9 +34,6 @@ use Tests\Fixtures\QuickBooks\FakeQuickBooksOrderPosting;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncDispatcher;
 use Tests\TestCase;
 
-/**
- * Requests arrive in 2031, where no seeded order is placed.
- */
 #[CoversNothing]
 final class SyncQuickBooksOrderRangeRouteTest extends TestCase
 {

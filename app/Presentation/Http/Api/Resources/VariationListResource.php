@@ -15,10 +15,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for VariationListItem domain value object.
- *
- * Serializes a variation as a first-class catalog row with denormalized parent context.
- *
  * @mixin VariationListItem
  */
 final class VariationListResource extends JsonResource
@@ -73,7 +69,7 @@ final class VariationListResource extends JsonResource
             'sale_price' => $variation->salePrice?->toGross(),
             'rrp' => $variation->rrp?->toGross(),
             'effective_price' => $variation->effectivePrice->toGross(),
-            'profit_margin' => $variation->profitMargin,
+            'profit_margin' => $variation->profitMarginPercent,
             'is_on_sale' => $variation->isOnSale,
         ];
     }

@@ -6,9 +6,6 @@ namespace App\Application\QuickBooks\OrderSync\Results;
 
 use App\Application\QuickBooks\OrderSync\DTOs\CustomerResolutionDTO;
 
-/**
- * One resolution per distinct display name, matched ignoring case and edge spaces.
- */
 final readonly class CustomerResolutionResult
 {
     /**
@@ -19,7 +16,7 @@ final readonly class CustomerResolutionResult
     ) {}
 
     /**
-     * @param list<CustomerResolutionDTO> $resolutions the first per folded display name wins
+     * @param list<CustomerResolutionDTO> $resolutions
      */
     public static function of(array $resolutions): self
     {

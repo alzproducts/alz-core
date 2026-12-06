@@ -7,12 +7,6 @@ namespace App\Infrastructure\Linnworks\Requests;
 use App\Domain\Inventory\Commands\AddInventoryItemCommand;
 use App\Domain\ValueObjects\Guid;
 
-/**
- * Structural mapping for the Linnworks AddInventoryItem API endpoint.
- *
- * Tax rate mapping: Linnworks uses -1.0 to indicate "use default tax rate"
- * (standard rate). This is a Linnworks-specific wire convention, not business logic.
- */
 final readonly class AddInventoryItemRequest
 {
     private function __construct(
@@ -28,7 +22,6 @@ final readonly class AddInventoryItemRequest
 
     public static function fromCommand(Guid $stockItemId, Guid $categoryId, AddInventoryItemCommand $command): self
     {
-        // Linnworks uses -1.0 to indicate "use default tax rate" (must be double, not int)
         $taxRate = $command->taxRate->isStandard() ? -1.0 : $command->taxRate->percentage;
 
         return new self(

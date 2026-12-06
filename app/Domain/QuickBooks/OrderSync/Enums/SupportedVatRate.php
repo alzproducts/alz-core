@@ -9,9 +9,6 @@ use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 use App\Domain\Shared\Money\ValueObjects\VatMultiplier;
 use App\Domain\ValueObjects\TaxRate;
 
-/**
- * The only VAT rates the Zap's tax-code lookup knows; any other rate has no tax code to post.
- */
 enum SupportedVatRate: int
 {
     case Standard = 20;
@@ -29,9 +26,6 @@ enum SupportedVatRate: int
         };
     }
 
-    /**
-     * The VAT on a net amount, rounded half up to whole pence.
-     */
     public function vatOn(DecimalMoney $net): DecimalMoney
     {
         return $net->times($this->value)->dividedBy('100')->round(2);

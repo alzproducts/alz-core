@@ -10,29 +10,14 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use Illuminate\Http\Client\Response;
 
 /**
- * HTTP transport contract for Mixpanel API.
- *
- * Defines the HTTP operations used by Mixpanel API clients.
- * Implementations handle authentication, retries, and error translation.
- *
- * @internal Infrastructure-only interface for decorator pattern
+ * @internal
  */
 interface MixpanelTransportInterface
 {
     /**
-     * Perform HTTP request to Mixpanel API.
-     *
-     * @param string $method HTTP method (GET, POST, PUT, etc.)
-     * @param string $url Full URL to request
-     * @param string|null $body Request body content
-     * @param string|null $contentType Content-Type header value
-     * @param bool $retry Whether to apply retry logic for transient failures
-     *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function request(
         string $method,

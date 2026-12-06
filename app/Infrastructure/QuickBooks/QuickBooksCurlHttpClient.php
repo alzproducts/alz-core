@@ -92,14 +92,11 @@ final class QuickBooksCurlHttpClient extends CurlHttpClient
     {
         try {
             return $this->curl->errno();
-        } catch (SdkException) { // @ignoreException - a closed handle holds no curl error
+        } catch (SdkException) {
             return 0;
         }
     }
 
-    /**
-     * The last response's Intuit transaction ID, null without a response or the header.
-     */
     public function intuitTid(): ?string
     {
         $response = $this->getLastResponse();

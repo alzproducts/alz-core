@@ -5,11 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * A composite whose costed child lines all have zero quantity sums to zero; it costs null, never zero.
- *
- * @see CONTEXT.md Despatch cost
- */
 return new class extends Migration {
     public function up(): void
     {

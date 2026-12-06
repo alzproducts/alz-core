@@ -4,24 +4,14 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Support;
 
+use Carbon\CarbonImmutable;
+
 /**
- * RFC 7231 compliant Retry-After header parser.
- *
- * The Retry-After header can be either:
- * - delta-seconds: Non-negative integer (e.g., "120")
- * - HTTP-date: RFC 7231 date format (e.g., "Wed, 21 Oct 2015 07:28:00 GMT")
- *
- * This utility safely parses both formats and returns the delay in seconds,
- * or null if the header is invalid/missing.
- *
  * @see https://datatracker.ietf.org/doc/html/rfc7231#section-7.1.3
- * @template-pattern API Client Support Utility
  */
 final class RetryAfterParser
 {
     /**
-     * Parse Retry-After header value to seconds.
-     *
      * @param int|string|null $headerValue Raw header value (string from HTTP, int from SDK metadata)
      * @param int|null $maxSeconds Maximum allowed seconds (prevents unreasonable waits)
      *
@@ -40,15 +30,13 @@ final class RetryAfterParser
             return self::capSeconds((int) $stringValue, $maxSeconds);
         }
 
-        // HTTP-date format (RFC 7231)
-        $timestamp = \strtotime($stringValue);
+        $now = CarbonImmutable::now()->getTimestamp();
+        $timestamp = \strtotime($stringValue, $now);
 
-        return $timestamp !== false ? self::capSeconds($timestamp - \time(), $maxSeconds) : null;
+        return $timestamp !== false ? self::capSeconds($timestamp - $now, $maxSeconds) : null;
     }
 
     /**
-     * Validate and cap seconds to the maximum allowed value.
-     *
      * @return int|null Capped seconds, or null if non-positive
      */
     private static function capSeconds(int $seconds, ?int $maxSeconds): ?int

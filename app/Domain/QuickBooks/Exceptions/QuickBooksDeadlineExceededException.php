@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\QuickBooks\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 use Throwable;
 
-/**
- * A QuickBooks call could not start in time, so nothing was sent.
- * `secondsLeft` is the time that remained before the latest moment the call could start; negative once past it.
- */
-final class QuickBooksDeadlineExceededException extends DomainException
+final class QuickBooksDeadlineExceededException extends AbstractDomainException
 {
     public function __construct(
         public readonly float $secondsLeft,

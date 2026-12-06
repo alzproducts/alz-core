@@ -7,9 +7,11 @@ namespace Tests\Unit\Domain\Exceptions\Api;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\PartialBatchFailureException;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+#[CoversNothing]
 final class PartialBatchFailureExceptionTest extends TestCase
 {
     #[Test]

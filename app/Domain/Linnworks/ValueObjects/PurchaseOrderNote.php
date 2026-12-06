@@ -7,11 +7,6 @@ namespace App\Domain\Linnworks\ValueObjects;
 use App\Domain\ValueObjects\Guid;
 use DateTimeImmutable;
 
-/**
- * Linnworks purchase order note value object.
- *
- * @template-pattern Domain Value Object
- */
 final readonly class PurchaseOrderNote
 {
     public function __construct(

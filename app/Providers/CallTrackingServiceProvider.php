@@ -26,11 +26,6 @@ use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
 
-/**
- * Deferred provider — only loaded when one of the call-tracking repository
- * bindings is resolved (i.e. when the tracking-number endpoint is hit).
- * Keeps Octane worker boot lean.
- */
 final class CallTrackingServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]
@@ -120,6 +115,7 @@ final class CallTrackingServiceProvider extends ServiceProvider implements Defer
 
         $this->bindAttributionWindowHours(AssignTrackingNumberUseCase::class);
         $this->bindAttributionWindowHours(EloquentCallTrackingVisitRepository::class);
+        $this->bindAttributionWindowHours(EloquentCallTrackingQueryRepository::class);
     }
 
     /**
@@ -136,8 +132,8 @@ final class CallTrackingServiceProvider extends ServiceProvider implements Defer
     }
 
     /**
-     * @throws InvalidConfigurationException If the config key is missing
-     * @throws InvalidFormatException If the configured value is not E.164
+     * @throws InvalidConfigurationException
+     * @throws InvalidFormatException
      */
     private static function resolveDefaultBusinessPhoneNumber(): PhoneNumberE164
     {

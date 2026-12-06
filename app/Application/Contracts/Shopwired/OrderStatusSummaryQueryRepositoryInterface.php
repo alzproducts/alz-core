@@ -12,8 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface OrderStatusSummaryQueryRepositoryInterface
 {
     /**
-     * Summary of unarchived orders, one per reference. Test customers' orders are included.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

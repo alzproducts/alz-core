@@ -11,10 +11,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for CategoryView domain value object.
- *
- * List view: omits description, description2, parentIds, customFields.
- *
  * @mixin CategoryView
  */
 final class CategoryResource extends JsonResource
@@ -32,8 +28,6 @@ final class CategoryResource extends JsonResource
     }
 
     /**
-     * Base scalar fields shared by list and detail resources.
-     *
      * @return array<string, mixed>
      */
     public static function baseFields(CategoryView $category): array

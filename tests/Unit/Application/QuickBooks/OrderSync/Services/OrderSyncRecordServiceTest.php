@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\QuickBooks\OrderSync\Services;
 
 use App\Application\Contracts\QuickBooks\OrderSyncRepositoryInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\DTOs\ClaimedOrderDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\ExistingDocumentDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncChunkDTO;
@@ -50,9 +51,9 @@ final class OrderSyncRecordServiceTest extends TestCase
     #[Test]
     public function posted_documents_are_recorded_first_and_results_keep_their_order(): void
     {
-        $this->orderSyncs->shouldReceive('recordSynced')->once()->globally()->ordered()->with('sync-3', 'token-3', Mockery::any())->andReturn(true);
-        $this->orderSyncs->shouldReceive('release')->once()->globally()->ordered()->with('sync-1', 'token-1')->andReturn(true);
-        $this->orderSyncs->shouldReceive('recordFailed')->once()->globally()->ordered()->with('sync-2', 'token-2', Mockery::any())->andReturn(true);
+        $this->orderSyncs->shouldReceive('recordSynced')->once()->globally()->ordered()->with('sync-3', 'token-3', Mockery::any())->andReturn(ClaimedWrite::Written);
+        $this->orderSyncs->shouldReceive('release')->once()->globally()->ordered()->with('sync-1', 'token-1')->andReturn(ClaimedWrite::Written);
+        $this->orderSyncs->shouldReceive('recordFailed')->once()->globally()->ordered()->with('sync-2', 'token-2', Mockery::any())->andReturn(ClaimedWrite::Written);
 
         $results = $this->record([self::released(1), self::failed(2), self::posted(3)]);
 
@@ -65,7 +66,7 @@ final class OrderSyncRecordServiceTest extends TestCase
         $first = new RuntimeException('customer data');
         $this->orderSyncs->shouldReceive('recordSynced')->once()->with('sync-1', 'token-1', Mockery::any())->andThrow($first);
         $this->orderSyncs->shouldReceive('recordFailed')->once()->with('sync-2', 'token-2', Mockery::any())->andThrow(new RuntimeException('second'));
-        $this->orderSyncs->shouldReceive('release')->once()->with('sync-3', 'token-3')->andReturn(true);
+        $this->orderSyncs->shouldReceive('release')->once()->with('sync-3', 'token-3')->andReturn(ClaimedWrite::Written);
         $this->expectRecordErrorLogged(1, 'already_synced', 'qbo-1');
         $this->expectRecordErrorLogged(2, 'failed', null);
 
@@ -80,7 +81,7 @@ final class OrderSyncRecordServiceTest extends TestCase
     #[Test]
     public function a_lost_lease_is_logged_and_its_result_returned(): void
     {
-        $this->orderSyncs->shouldReceive('recordFailed')->once()->andReturn(false);
+        $this->orderSyncs->shouldReceive('recordFailed')->once()->andReturn(ClaimedWrite::ClaimLost);
         $this->logger->shouldReceive('error')->once()->with('QuickBooks order sync lease lost before its outcome was recorded', [
             'reference' => 1,
             'outcome' => 'failed',

@@ -6,6 +6,7 @@ namespace App\Application\Linnworks\UseCases;
 
 use App\Application\Contracts\Linnworks\PurchaseDashboardsClientInterface;
 use App\Application\Contracts\Linnworks\PurchaseOrderSyncRepositoryInterface;
+use App\Application\Linnworks\Results\PurchaseOrderSyncTotalsResult;
 use App\Application\Results\SyncResult;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -20,15 +21,6 @@ use App\Domain\Linnworks\ValueObjects\PurchaseOrderItem;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Sync purchase orders using batch SQL queries via the Dashboards API.
- *
- * Fetches all headers and items in 2 SQL queries (regardless of PO count),
- * assembles PurchaseOrderCore objects in PHP, and persists via saveCoresBatch().
- *
- * Use for fast sync (OPEN/PENDING/PARTIAL polling) where notes, extended
- * properties, additional costs, and delivered records are not required.
- */
 final readonly class SyncPurchaseOrderCoreUseCase
 {
     public function __construct(
@@ -38,17 +30,15 @@ final readonly class SyncPurchaseOrderCoreUseCase
     ) {}
 
     /**
-     * Sync purchase orders for the given IDs.
+     * @param list<Guid> $purchaseOrderIds
      *
-     * @param list<Guid> $purchaseOrderIds Pre-fetched purchase order IDs to sync
-     *
-     * @throws AuthenticationExpiredException When Linnworks credentials invalid/expired
-     * @throws DatabaseOperationFailedException When database write fails
-     * @throws DuplicateRecordException When a duplicate record is encountered
-     * @throws ExternalServiceUnavailableException When Linnworks API or database unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ResourceNotFoundException When a requested resource is not found
+     * @throws AuthenticationExpiredException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function execute(array $purchaseOrderIds): SyncResult
     {
@@ -66,8 +56,6 @@ final readonly class SyncPurchaseOrderCoreUseCase
     }
 
     /**
-     * Fetch all data in 2 batch SQL queries, assemble Core VOs, and persist.
-     *
      * @param list<Guid> $purchaseOrderIds
      *
      * @throws AuthenticationExpiredException
@@ -109,8 +97,6 @@ final readonly class SyncPurchaseOrderCoreUseCase
     }
 
     /**
-     * Assemble PurchaseOrderCore VOs from batch SQL data.
-     *
      * @param array<string, array{header: PurchaseOrderHeader, noteCount: int}> $headerData
      * @param array<string, list<PurchaseOrderItem>>                            $itemsByPo
      *
@@ -132,8 +118,6 @@ final readonly class SyncPurchaseOrderCoreUseCase
     }
 
     /**
-     * Fetch headers and items in 2 batch SQL queries.
-     *
      * @param list<Guid> $purchaseOrderIds
      *
      * @return array{0: array<string, array{header: PurchaseOrderHeader, noteCount: int}>, 1: array<string, list<PurchaseOrderItem>>}

@@ -1,5 +1,5 @@
 # One local dev stack per worktree, driven by bin/stack. Every ${...} comes from the stack's tmp/stack/compose.env.
-# intentional: the worktree is bind-mounted and its .env loaded, unlike the verify stack (ADR-0020 rejects both for verify only).
+# intentional: the worktree is bind-mounted and its .env loaded, unlike the verify stack (the verify stack rejects both, for verify only).
 # intentional: environment: holds every stack-owned key, so the stack's own Postgres, Redis and port win over the .env.
 
 x-stack-env: &stack-env
@@ -40,6 +40,9 @@ x-env-files: &env-files
     # Fill-if-blank keys bin/stack minted; listed last, so they win over a blank .env value.
     - path: '${STACK_FILL_ENV:?}'
       required: true
+    # Run-specific values from bin/stack up --env; last, so they beat .env and the fill keys (environment: beats all three).
+    - path: '${STACK_RUN_ENV:?}'
+      required: true
 
 x-php: &php
     image: '${STACK_IMAGE:?}'
@@ -53,17 +56,14 @@ x-php: &php
         - '${STACK_WORKTREE:?}:/var/www/html'
 
 services:
+    # bin/stack bakes STACK_PGSQL_IMAGE once per database/baseline input: the Supabase baseline with Auth and Realtime migrated.
     pgsql:
-        image: 'supabase/postgres:${SUPABASE_POSTGRES_VERSION:?}'
+        image: '${STACK_PGSQL_IMAGE:?}'
         profiles:
             - own-postgres
-        environment:
-            POSTGRES_PASSWORD: '${STACK_DB_PASSWORD:?}'
         # An ephemeral loopback port for host DB routes (bin/stack db-env); the app reaches pgsql on the network.
         ports:
             - '127.0.0.1::5432'
-        volumes:
-            - '${STACK_WORKTREE:?}/database/baseline/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro'
         # intentional: overrides the image's ~20 s healthcheck, which marks a slow first boot unhealthy.
         healthcheck:
             test:
@@ -74,45 +74,40 @@ services:
                 - '-h'
                 - localhost
             start_period: 120s
+            start_interval: 1s
             interval: 2s
             timeout: 5s
             retries: 30
 
-    auth-migrate:
-        image: 'supabase/auth:${SUPABASE_AUTH_VERSION:?}'
+    # intentional: Postgres's network namespace, where the image trusts loopback, so it logs in before it knows a password.
+    pgsql-init:
+        image: '${STACK_PGSQL_IMAGE:?}'
         profiles:
             - own-postgres
-        command:
-            - auth
-            - migrate
-        restart: 'no'
-        depends_on:
-            pgsql:
-                condition: service_healthy
-        environment:
-            GOTRUE_DB_DRIVER: postgres
-            GOTRUE_DB_DATABASE_URL: 'postgres://supabase_auth_admin:${STACK_DB_PASSWORD:?}@pgsql:5432/postgres'
-            # intentional: migrate signs nothing; Auth refuses to start without a secret.
-            GOTRUE_JWT_SECRET: local-migrate-placeholder-secret-not-used
-            API_EXTERNAL_URL: 'http://localhost:9999'
-            GOTRUE_SITE_URL: 'http://localhost:3000'
-
-    realtime-migrate:
-        image: 'supabase/realtime:${SUPABASE_REALTIME_VERSION:?}'
-        profiles:
-            - own-postgres
+        network_mode: 'service:pgsql'
         entrypoint:
-            - bash
-            - /baseline/realtime-migrate.sh
+            - psql
+            - '-h'
+            - 127.0.0.1
+            - '-U'
+            - supabase_admin
+            - '-d'
+            - postgres
+            - '-v'
+            - ON_ERROR_STOP=1
+            - '-q'
+            - '-f'
+            - /baseline/baked-init.sql
         restart: 'no'
+        healthcheck:
+            disable: true
         depends_on:
             pgsql:
                 condition: service_healthy
         environment:
-            DB_HOST: pgsql
-            DB_PASSWORD: '${STACK_DB_PASSWORD:?}'
+            POSTGRES_PASSWORD: '${STACK_DB_PASSWORD:?}'
         volumes:
-            - '${STACK_WORKTREE:?}/database/baseline/realtime-migrate.sh:/baseline/realtime-migrate.sh:ro'
+            - '${STACK_WORKTREE:?}/database/baseline/baked-init.sql:/baseline/baked-init.sql:ro'
 
     redis:
         image: 'redis:alpine'
@@ -130,7 +125,6 @@ services:
             timeout: 5s
             retries: 30
 
-    # Migrates (dev:seed-fake runs migrate) and seeds once; app and worker start only after it exits 0.
     # intentional: Postgres's network namespace, so the seed's loopback-only host guard holds.
     seed:
         <<: *php
@@ -146,9 +140,7 @@ services:
         healthcheck:
             disable: true
         depends_on:
-            auth-migrate:
-                condition: service_completed_successfully
-            realtime-migrate:
+            pgsql-init:
                 condition: service_completed_successfully
             redis:
                 condition: service_healthy
@@ -156,6 +148,7 @@ services:
             <<: *stack-env
             DB_HOST: 127.0.0.1
 
+    # intentional: no seed dependency, so app and worker boot while the seed runs; bin/stack up waits for the seed.
     app:
         <<: *php
         command:
@@ -163,8 +156,6 @@ services:
             - '-c'
             - 'exec php artisan octane:start --server=swoole --watch --host=0.0.0.0 --port=8000 > >(tee -a storage/logs/octane.log) 2>&1'
         depends_on:
-            seed:
-                condition: service_completed_successfully
             redis:
                 condition: service_healthy
         ports:
@@ -173,7 +164,7 @@ services:
         healthcheck:
             interval: 3s
             start_period: 180s
-            start_interval: 2s
+            start_interval: 1s
             retries: 60
 
     worker:
@@ -184,8 +175,6 @@ services:
             - 'horizon:listen'
             - '--environment=local'
         depends_on:
-            seed:
-                condition: service_completed_successfully
             redis:
                 condition: service_healthy
         healthcheck:
@@ -196,5 +185,5 @@ services:
                 - 'horizon:status'
             interval: 3s
             start_period: 180s
-            start_interval: 2s
+            start_interval: 1s
             retries: 60

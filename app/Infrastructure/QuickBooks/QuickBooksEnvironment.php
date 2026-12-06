@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\QuickBooks;
 
-/**
- * The QBO environment a deployment connects to (CONTEXT.md "QBO environment").
- */
 enum QuickBooksEnvironment: string
 {
     case Sandbox = 'sandbox';

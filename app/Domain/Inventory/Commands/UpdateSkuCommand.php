@@ -10,21 +10,8 @@ use App\Domain\Inventory\Enums\SkuUpdateReason;
 use App\Domain\Inventory\Enums\SkuUpdateType;
 use Webmozart\Assert\Assert;
 
-/**
- * Command to update a SKU across platforms.
- *
- * Uses business identifiers (SKUs) only - no external system IDs.
- * When type=Provided, newSku must be supplied.
- * When type=Generated, system will auto-generate the new SKU.
- */
 final readonly class UpdateSkuCommand
 {
-    /**
-     * @param string $oldSku Current SKU to find and update
-     * @param Sku|null $newSku New SKU value (required when type=Provided)
-     * @param SkuUpdateType $type How the new SKU is determined
-     * @param SkuUpdateReason $reason Business reason for the change
-     */
     public function __construct(
         public string $oldSku,
         public ?Sku $newSku,
@@ -38,9 +25,6 @@ final readonly class UpdateSkuCommand
         }
     }
 
-    /**
-     * Create command for a user-provided SKU value.
-     */
     public static function provided(
         string $oldSku,
         Sku $newSku,
@@ -49,9 +33,6 @@ final readonly class UpdateSkuCommand
         return new self($oldSku, $newSku, SkuUpdateType::Provided, $reason);
     }
 
-    /**
-     * Create command for auto-generated SKU.
-     */
     public static function generated(
         string $oldSku,
         SkuUpdateReason $reason,
@@ -60,9 +41,7 @@ final readonly class UpdateSkuCommand
     }
 
     /**
-     * Get the provided SKU value, validating the command state.
-     *
-     * @throws InvalidSkuException When newSku is null (invalid for Provided type)
+     * @throws InvalidSkuException
      */
     public function getProvidedSku(): Sku
     {

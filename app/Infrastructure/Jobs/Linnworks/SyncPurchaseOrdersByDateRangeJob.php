@@ -13,14 +13,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Normal purchase order sync for a specific date range.
- *
- * Queries all POs (any status) where DateOfDelivery or DateOfPurchase falls
- * within the range. Fetches Full data (3 API calls/PO). Dispatched daily
- * for the last 7 days by LinnworksScheduleServiceProvider, or manually
- * via BackfillPurchaseOrdersCommand with --from/--to.
- */
 final class SyncPurchaseOrdersByDateRangeJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
@@ -29,14 +21,8 @@ final class SyncPurchaseOrdersByDateRangeJob extends AbstractJob implements Shou
     /** @var array<int> */
     public array $backoff = [60, 300];
 
-    /**
-     * 1 hour — full sync for a 7-day window with 3 API calls/PO.
-     */
     public int $timeout = 3600;
 
-    /**
-     * 2 hours — prevents a duplicate range job enqueuing while the first is still running.
-     */
     public int $uniqueFor = 7200;
 
     public function __construct(

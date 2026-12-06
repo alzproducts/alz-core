@@ -17,14 +17,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for linnworks.stock_item_suppliers table.
- *
- * Stores supplier relationships for stock items. Sync strategy:
- * delete all suppliers for item → re-insert fresh from API.
- *
- * @property string $id Internal UUID
- * @property string $stock_item_id FK to stock_items.stock_item_id
- * @property string $supplier_id Linnworks supplier GUID
+ * @property string $id
+ * @property string $stock_item_id
+ * @property string $supplier_id
  * @property string $supplier_name
  * @property string|null $code
  * @property string|null $supplier_barcode
@@ -47,7 +42,6 @@ final class StockItemSupplierModel extends Model
 
     protected $table = 'linnworks.stock_item_suppliers';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -83,12 +77,6 @@ final class StockItemSupplierModel extends Model
         );
     }
 
-    /**
-     * Convert to catalog-domain ProductSupplier projection.
-     *
-     * Excludes internal IDs (stockItemId, supplierId) — this is a
-     * product-centric view for API responses.
-     */
     public function toProductSupplier(): ProductSupplier
     {
         return new ProductSupplier(
@@ -107,9 +95,6 @@ final class StockItemSupplierModel extends Model
         );
     }
 
-    /**
-     * Convert Eloquent model to domain StockItemSupplier.
-     */
     public function toDomain(): StockItemSupplier
     {
         return new StockItemSupplier(
@@ -131,11 +116,6 @@ final class StockItemSupplierModel extends Model
     }
 
     /**
-     * Convert domain StockItemSupplier to model attributes for bulk insert.
-     *
-     * Note: Does NOT include 'stock_item_id' - that's set by the repository.
-     * Includes timestamps because bulk insert() bypasses Eloquent's automatic handling.
-     *
      * @return array<string, mixed>
      */
     public static function attributesFromDomain(StockItemSupplier $supplier): array

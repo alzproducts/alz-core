@@ -32,25 +32,17 @@ use Tests\Feature\Concerns\AuthenticatesAsApprovedUser;
 use Tests\TestCase;
 use UnitEnum;
 
-/**
- * The readers of catalog.products_view and catalog.product_variations_view other than the products
- * list return, on this class's fixtures, exactly what they returned at the commit COR-258 started
- * from (Fixtures/README.md). Everything runs in one rolled-back transaction, so neither the shared
- * database's rows nor parallel tests can reach the fixtures or the readers' output.
- */
 #[CoversNothing]
 final class ProductViewReadersParityTest extends TestCase
 {
     use AuthenticatesAsApprovedUser;
 
-    /** Set to 1 to rewrite the golden files instead of comparing against them. */
     public const string CAPTURE_ENV = 'PRODUCT_VIEW_READERS_CAPTURE';
 
     private const int BASE = 2147481500;
 
     private const string SKU_PREFIX = 'PVR-';
 
-    /** Later than any real snapshot, so the fixtures' rows are the only "latest" popularity and credit tiers. */
     private const string SNAPSHOT_DATE = '2099-12-31';
 
     private const string FIXED_TIME = '2026-10-01 09:30:00+00';
@@ -100,17 +92,12 @@ final class ProductViewReadersParityTest extends TestCase
                 \file_put_contents($path, $json);
             }
 
-            self::assertFileExists($path, "No golden file for {$name}: see Fixtures/README.md");
+            self::assertFileExists($path, "No golden file for {$name}: run make capture-product-view-readers");
             self::assertSame(\file_get_contents($path), $json, "{$name} differs from the starting commit");
         }
     }
 
-    /**
-     * Variations are sorted by id: the detail query loads them unordered, so their order follows the
-     * query plan, which differs between an empty database and a populated one at either commit.
-     *
-     * @return array<int, mixed>
-     */
+    /** @return array<int, mixed> */
     private function detailViews(): array
     {
         $repository = $this->app->make(EloquentProductRepository::class);
@@ -150,13 +137,7 @@ final class ProductViewReadersParityTest extends TestCase
         return \array_map(static fn(object $row): array => \get_object_vars($row), $rows);
     }
 
-    /**
-     * Fixture products and their fixture related products, in rank order. The shared database's
-     * products are dropped: the fixtures share categories and a title word no real product has, and
-     * {@see self::relatedParams()} leaves slots to spare, so no real product displaces a fixture.
-     *
-     * @return array<int, list<int>>
-     */
+    /** @return array<int, list<int>> */
     private function relatedProducts(): array
     {
         $map = $this->app->make(RelatedProductsQueryRepository::class)->computeRelatedProducts(self::relatedParams());
@@ -223,9 +204,6 @@ final class ProductViewReadersParityTest extends TestCase
         );
     }
 
-    /**
-     * The definitions registry and filter groups come from the shared database, so they are pinned here.
-     */
     private function bindDefinitions(): void
     {
         $definitions = [];
@@ -243,7 +221,7 @@ final class ProductViewReadersParityTest extends TestCase
             $definitions[] = new ConfiguredFieldDefinition(
                 internalId: new Uuid(self::uuid(700 + $i)),
                 base: new CustomFieldDefinition(
-                    id: self::BASE + $i,
+                    shopwiredId: self::BASE + $i,
                     name: $name,
                     type: $fields[$name],
                     label: null,
@@ -399,9 +377,6 @@ final class ProductViewReadersParityTest extends TestCase
         }
     }
 
-    /**
-     * Stock items for P0, V0 and V1 (V1 without a supplier); the other SKUs have none.
-     */
     private function insertStock(): void
     {
         $items = [
@@ -499,9 +474,6 @@ final class ProductViewReadersParityTest extends TestCase
         }
     }
 
-    /**
-     * JSON-encodable data keeping every stored property, private ones included, so any changed field shows.
-     */
     private static function normalize(mixed $value): mixed
     {
         return match (true) {

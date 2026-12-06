@@ -1,5 +1,5 @@
 #!/bin/bash
-# Realtime's tenant migrations on the Supabase baseline (ADR-0016), run as `bash <this file>` in the supabase/realtime image.
+# Realtime's tenant migrations on the Supabase baseline, run as `bash <this file>` in the supabase/realtime image.
 # Inputs: DB_HOST and DB_PASSWORD (supabase_admin's) required; DB_PORT (5432) and SELF_HOST_TENANT_DB_PORT (DB_PORT) optional.
 set -euo pipefail
 
@@ -26,7 +26,7 @@ Postgrex.query!(c, \"create schema if not exists _realtime authorization supabas
 
 /app/bin/migrate
 
-# intentional: seeds.exs only logs a failed tenant set-up and exits 0 (COR-381 P1).
+# intentional: seeds.exs only logs a failed tenant set-up and exits 0.
 seed_out="$(/app/bin/realtime eval 'Realtime.Release.seeds(Realtime.Repo)' 2>&1)"
 printf '%s\n' "$seed_out"
 if [[ "$seed_out" == *'Failed to set-up tenant'* ]]; then

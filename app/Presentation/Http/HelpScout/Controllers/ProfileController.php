@@ -11,11 +11,6 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Presentation\Http\HelpScout\Resources\AgentProfileResource;
 
-/**
- * HelpScout user profile endpoint.
- *
- * Returns agent details for connection status display on settings page.
- */
 final readonly class ProfileController
 {
     public function __construct(
@@ -23,10 +18,6 @@ final readonly class ProfileController
     ) {}
 
     /**
-     * Get authenticated user's HelpScout profile.
-     *
-     * Returns agent details (name, email, role) for connection status display.
-     *
      * @throws CustomerServiceAgentNotFoundException When agent email not found in HelpScout
      * @throws ExternalServiceUnavailableException When HelpScout API unavailable
      * @throws InvalidApiResponseException When API response structure is invalid

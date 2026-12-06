@@ -14,18 +14,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Webmozart\Assert\InvalidArgumentException;
 
-/**
- * Tests for AddInventoryItemCommand.
- */
 #[CoversClass(AddInventoryItemCommand::class)]
 final class AddInventoryItemCommandTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_with_required_fields(): void
     {
@@ -105,12 +96,6 @@ final class AddInventoryItemCommandTest extends TestCase
         self::assertNull($command->mpn);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_rejects_empty_title(): void
     {
@@ -144,7 +129,6 @@ final class AddInventoryItemCommandTest extends TestCase
     #[Test]
     public function it_accepts_title_with_leading_trailing_whitespace(): void
     {
-        // Title with whitespace is valid (whitespace trimmed in validation check only)
         $command = new AddInventoryItemCommand(
             sku: Sku::fromTrusted('PADDED-TITLE'),
             title: '  Valid Title  ',
@@ -153,7 +137,6 @@ final class AddInventoryItemCommandTest extends TestCase
             taxRate: TaxRate::standard(),
         );
 
-        // Note: title is NOT trimmed, only validated after trim
         self::assertSame('  Valid Title  ', $command->title);
     }
 }

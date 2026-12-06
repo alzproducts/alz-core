@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Http;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 #[CoversClass(EloquentQuickBooksMappingRepository::class)]
@@ -111,9 +112,9 @@ final class EloquentQuickBooksMappingRepositoryTest extends TestCase
         );
 
         $this->assertCount(\count(MappingKey::cases()), $rows);
-        $this->assertEquals(new MappingDTO(MappingKey::TaxZero, null, null, null), $rows['tax.zero']);
+        SameValue::assert(new MappingDTO(MappingKey::TaxZero, null, null, null), $rows['tax.zero']);
         $this->assertSame('2026-11-01T09:30:00+00:00', $rows['class']->resolvedAt?->format(\DATE_ATOM));
-        $this->assertEquals(new MappingDTO(MappingKey::SalesClass, '5', 'Web', self::OTHER_REALM, $rows['class']->resolvedAt), $rows['class']);
+        SameValue::assert(new MappingDTO(MappingKey::SalesClass, '5', 'Web', self::OTHER_REALM, $rows['class']->resolvedAt), $rows['class']);
     }
 
     #[Test]
@@ -127,7 +128,7 @@ final class EloquentQuickBooksMappingRepositoryTest extends TestCase
             ->where('key', 'department')
             ->selectRaw('qbo_ref_id, qbo_ref_name, realm_id, resolved_at = now() AS resolved_now, updated_at = now() AS updated_now')
             ->first();
-        $this->assertEquals(
+        SameValue::assert(
             (object) ['qbo_ref_id' => '42', 'qbo_ref_name' => 'Sales', 'realm_id' => self::REALM, 'resolved_now' => true, 'updated_now' => true],
             $row,
         );

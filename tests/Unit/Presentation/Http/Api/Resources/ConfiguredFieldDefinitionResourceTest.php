@@ -101,7 +101,7 @@ final class ConfiguredFieldDefinitionResourceTest extends TestCase
         $definition = new ConfiguredFieldDefinition(
             internalId: new Uuid(self::FIXTURE_UUID),
             base: new CustomFieldDefinition(
-                id: 7,
+                shopwiredId: 7,
                 name: 'for_customer',
                 type: CustomFieldType::Text,
                 label: null,
@@ -156,7 +156,7 @@ final class ConfiguredFieldDefinitionResourceTest extends TestCase
     private static function productBase(): CustomFieldDefinition
     {
         return new CustomFieldDefinition(
-            id: 42,
+            shopwiredId: 42,
             name: 'product_detail',
             type: CustomFieldType::Text,
             label: 'Product Detail',

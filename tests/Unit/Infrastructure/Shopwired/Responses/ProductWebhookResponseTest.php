@@ -10,25 +10,27 @@ use PHPUnit\Framework\Attributes\Test;
 use Spatie\LaravelData\Optional;
 use Tests\TestCase;
 
-/**
- * ProductWebhookResponse Unit Tests.
- *
- * Tests the presentEmbeds() detection logic and getCategoryIds() handling
- * of Optional vs present categories.
- */
 #[CoversClass(ProductWebhookResponse::class)]
 final class ProductWebhookResponseTest extends TestCase
 {
-    // ========================================================================
-    // presentEmbeds()
-    // ========================================================================
-
     #[Test]
     public function it_returns_empty_embeds_when_none_present(): void
     {
         $response = ProductWebhookResponse::from(self::corePayload());
 
         self::assertSame([], $response->presentEmbeds());
+    }
+
+    #[Test]
+    public function it_casts_rfc_2822_and_iso_8601_timestamps(): void
+    {
+        $payload = self::corePayload();
+        $payload['created_at'] = 'Wed, 01 Jan 2025 09:30:00 +0000';
+
+        $response = ProductWebhookResponse::from($payload);
+
+        self::assertSame('2025-01-01T09:30:00+00:00', $response->createdAt->format(\DATE_ATOM));
+        self::assertSame('2025-01-01T00:00:00+00:00', $response->updatedAt->format(\DATE_ATOM));
     }
 
     #[Test]
@@ -82,10 +84,6 @@ final class ProductWebhookResponseTest extends TestCase
         self::assertSame(['images', 'filters'], $response->presentEmbeds());
     }
 
-    // ========================================================================
-    // getCategoryIds()
-    // ========================================================================
-
     #[Test]
     public function it_returns_empty_category_ids_when_categories_optional(): void
     {
@@ -108,10 +106,6 @@ final class ProductWebhookResponseTest extends TestCase
 
         self::assertSame([10, 20], $response->getCategoryIds());
     }
-
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
 
     /**
      * @return array<string, mixed>

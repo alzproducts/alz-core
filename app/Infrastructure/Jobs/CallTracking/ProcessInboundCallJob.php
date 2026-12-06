@@ -14,17 +14,10 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Queue\Middleware\Skip;
 
-/**
- * Process an inbound Twilio call notification.
- *
- * Exception Strategy:
- * - TransientApiFailure: {@see HandleApiExceptions} middleware (release/rethrow)
- * - PermanentApiFailure: {@see HandleApiExceptions} middleware (fail immediately)
- * - Already-complete calls: {@see Skip} middleware (call_sid + conversation_id check)
- */
-final class ProcessInboundCallJob extends AbstractJob
+final class ProcessInboundCallJob extends AbstractJob implements ShouldBeEncrypted
 {
     public int $tries = 6;
 

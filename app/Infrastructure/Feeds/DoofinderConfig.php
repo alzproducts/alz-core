@@ -6,13 +6,6 @@ namespace App\Infrastructure\Feeds;
 
 use App\Domain\Exceptions\InvalidConfigurationException;
 
-/**
- * Immutable configuration for the Doofinder product search feed processor.
- *
- * Validates all required config values at construction time (fail-fast).
- *
- * @template-pattern API Client Config Value Object
- */
 final readonly class DoofinderConfig
 {
     /**

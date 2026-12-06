@@ -16,12 +16,6 @@ use App\Domain\ValueObjects\IntId;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `brand.created` / `brand.updated` webhook events.
- *
- * Applies staleness and idempotency guards, persists the brand from the webhook
- * payload, records the webhook event, then queues a full API sync.
- */
 final readonly class SyncBrandUseCase extends AbstractSyncEntityWebhookUseCase
 {
     public function __construct(
@@ -35,7 +29,7 @@ final readonly class SyncBrandUseCase extends AbstractSyncEntityWebhookUseCase
     }
 
     /**
-     * @param list<string> $presentEmbeds Embed names present in webhook payload
+     * @param list<string> $presentEmbeds
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

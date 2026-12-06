@@ -14,12 +14,6 @@ use Tests\TestCase;
 #[CoversClass(ListProductsRequestDTO::class)]
 final class ListProductsRequestDTOTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | validatedIncludes()
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function validated_includes_returns_empty_array_when_include_is_null(): void
     {
@@ -52,23 +46,11 @@ final class ListProductsRequestDTOTest extends TestCase
         $this->assertSame(['variations'], $dto->validatedIncludes());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | allowedIncludes()
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function allowed_includes_returns_variations_inventory_and_stock(): void
     {
         $this->assertSame(['variations', 'inventory', 'stock'], ListProductsRequestDTO::allowedIncludes());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Default values
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function defaults_are_per_page_500_page_1_include_null(): void
@@ -79,12 +61,6 @@ final class ListProductsRequestDTOTest extends TestCase
         $this->assertSame(1, $dto->page);
         $this->assertNull($dto->include);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | search filter + sort resolution
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function build_filters_includes_trimmed_search_when_non_empty(): void
@@ -116,7 +92,7 @@ final class ListProductsRequestDTOTest extends TestCase
     #[Test]
     public function to_query_uses_explicit_sort_by_when_provided_with_search(): void
     {
-        $dto = new ListProductsRequestDTO(sort_by: 'price', search: 'lamp');
+        $dto = new ListProductsRequestDTO(sort_by: ProductSortField::Price, search: 'lamp');
         $query = $dto->toQuery();
 
         $this->assertSame(ProductSortField::Price, $query->sortField);

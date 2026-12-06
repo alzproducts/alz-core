@@ -37,19 +37,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * Covers the adapter-seam fan-out (COR-207):
- *  - 400 when neither gclid nor msclkid is present
- *  - gclid-only → one Google action, one Google dispatch
- *  - msclkid-only → one Bing action, one Bing dispatch
- *  - both click IDs → two action rows, two dispatches (one per platform)
- *  - is_potential_quote=false flows through to the annotation command
- *  - transaction failure short-circuits the dispatcher
- *
- * The resolver is a REAL {@see AdPlatformAdapterResolverService} wrapping fake
- * in-memory adapters (it is `final readonly` and cannot be mocked); the
- * dispatcher, repositories and gateway remain Mockery mocks.
- */
 #[CoversNothing]
 final class SubmitLeadConversionUseCaseTest extends TestCase
 {
@@ -273,7 +260,7 @@ final class SubmitLeadConversionUseCaseTest extends TestCase
                 return true;
             }
 
-            public function extractClickId(MarketingAttribution $attribution): ?string
+            public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
             {
                 return $attribution->gclid;
             }
@@ -292,7 +279,7 @@ final class SubmitLeadConversionUseCaseTest extends TestCase
                 return $type === ConversionType::LeadReceived;
             }
 
-            public function extractClickId(MarketingAttribution $attribution): ?string
+            public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
             {
                 return $attribution->msclkid;
             }

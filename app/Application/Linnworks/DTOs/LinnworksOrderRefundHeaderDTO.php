@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Linnworks\DTOs;
+
+use DateTimeImmutable;
+
+final readonly class LinnworksOrderRefundHeaderDTO
+{
+    public function __construct(
+        public int $pkRefundHeaderId,
+        public string $fkOrderId,
+        public DateTimeImmutable $createdDate,
+        public ?DateTimeImmutable $lastActionedDate,
+        public int $numOrderId,
+        public string $orderSource,
+        public string $orderSubSource,
+        public int $status,
+        public ?string $subStatus,
+        public ?string $externalReference,
+        public bool $actioned,
+        public ?string $amount,
+        public ?string $currency,
+        public ?bool $channelInitiated,
+    ) {}
+}

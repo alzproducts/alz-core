@@ -8,9 +8,6 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncResultDTO;
 use App\Application\QuickBooks\OrderSync\Enums\SyncOutcome;
 use LogicException;
 
-/**
- * One result per reference, in request order.
- */
 final readonly class OrderSyncResultsResult
 {
     /**
@@ -22,7 +19,7 @@ final readonly class OrderSyncResultsResult
 
     /**
      * @param non-empty-list<int>      $references
-     * @param list<OrderSyncResultDTO> $results    in any order
+     * @param list<OrderSyncResultDTO> $results
      */
     public static function inRequestOrder(array $references, array $results): self
     {
@@ -40,7 +37,7 @@ final readonly class OrderSyncResultsResult
     }
 
     /**
-     * @return array<string, int> every outcome, zeros included
+     * @return array<string, int>
      */
     public function counts(): array
     {

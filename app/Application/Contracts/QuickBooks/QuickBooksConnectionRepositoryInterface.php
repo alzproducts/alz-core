@@ -11,9 +11,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 
-/**
- * The one stored QBO connection, scoped to the configured QBO environment.
- */
 interface QuickBooksConnectionRepositoryInterface
 {
     /**

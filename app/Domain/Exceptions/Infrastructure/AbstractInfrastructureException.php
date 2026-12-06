@@ -4,18 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Infrastructure;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 
-/**
- * Marker base class for infrastructure/system exceptions.
- *
- * Enables type-based catching for all infrastructure exceptions:
- * - ConfigurationNotFoundException
- * - DatabaseOperationFailedException
- * - DuplicateRecordException
- * - StorageOperationFailedException
- *
- * Usage:
- *   catch (AbstractInfrastructureException $e) { ... } // Catches all infrastructure failures
- */
-abstract class AbstractInfrastructureException extends DomainException {}
+abstract class AbstractInfrastructureException extends AbstractDomainException {}

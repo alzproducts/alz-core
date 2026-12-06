@@ -26,8 +26,6 @@ use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
- * Consumer API controller for product brands.
- *
  * @throws DatabaseOperationFailedException
  * @throws DuplicateRecordException
  * @throws ExternalServiceUnavailableException
@@ -47,8 +45,6 @@ final readonly class BrandController
     ) {}
 
     /**
-     * List brands with optional active filtering.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -67,8 +63,6 @@ final readonly class BrandController
     }
 
     /**
-     * Show a single brand by ShopWired external ID with optional embeds.
-     *
      * @throws ResourceNotFoundException When brand not found
      * @throws DatabaseOperationFailedException On query failure
      * @throws DuplicateRecordException On constraint violation
@@ -89,8 +83,6 @@ final readonly class BrandController
     }
 
     /**
-     * Get enriched custom fields for a brand.
-     *
      * @throws ResourceNotFoundException When brand not found
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
      * @throws DatabaseOperationFailedException On query failure

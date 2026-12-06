@@ -3,13 +3,6 @@
 declare(strict_types=1);
 
 /**
- * `verify parity`'s comparison: php -r <this file> -- <label> <expect|-> [<ignored path>...], in the head run's app container.
- *
- * stdin: two base64 lines, the head's and the base's `curl -i` output ending in a VERIFY_STATUS line.
- * Prints one verdict line, or one per differing field; exits 0 on match, 1 otherwise, 2 when it cannot compare.
- */
-
-/**
  * @return array{string, string} status and body; status 000 without a complete response
  */
 function splitResponse(string $raw): array
@@ -25,8 +18,6 @@ function splitResponse(string $raw): array
 }
 
 /**
- * Decodes JSON with every number kept as its lexeme ("n:1.0") and every string tagged ("s:…"), keys included; null when it is not JSON.
- *
  * @return array{mixed}|null
  */
 function decode(string $body): ?array

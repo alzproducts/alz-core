@@ -6,9 +6,6 @@ namespace App\Domain\CustomerService\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * The support agent assigned to a conversation.
- */
 final readonly class ConversationAssignee
 {
     public function __construct(

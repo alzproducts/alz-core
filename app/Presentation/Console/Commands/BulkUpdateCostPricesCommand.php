@@ -11,18 +11,9 @@ use App\Presentation\Console\Parsers\CostPriceCsvParser;
 use Illuminate\Console\Command;
 
 /**
- * Bulk update Linnworks cost prices from a CSV, fanning out one queued job per
- * supplier-chunk (≤100 SKUs). Each chunk mirrors PUT products/cost-prices exactly:
- * same Linnworks bulk write, cost_price_changes audit trail, DB mirror, reconciliation syncs.
- *
  * ⚠️ PRODUCTION ONLY — writes live Linnworks cost prices. Run against the production worker;
  * a local run would use production Linnworks credentials but the local DB, stranding the audit
  * trail in the wrong database (prior incident with inventory:update-skus).
- *
- *   php artisan inventory:bulk-update-cost-prices storage/costs.csv --dry-run
- *   php artisan inventory:bulk-update-cost-prices storage/costs.csv
- *
- * CSV format (header row required): supplier,sku,cost_price   (cost_price is net / ex-VAT).
  */
 final class BulkUpdateCostPricesCommand extends Command
 {

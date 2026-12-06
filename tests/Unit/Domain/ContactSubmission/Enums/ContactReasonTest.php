@@ -12,21 +12,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * ContactReason Enum Unit Tests.
- *
- * Tests the business logic methods that drive conditional field visibility
- * and HelpScout routing. Critical for correct form behavior.
- */
 #[CoversClass(ContactReason::class)]
 final class ContactReasonTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | label() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('labelProvider')]
     public function it_returns_correct_label_for_each_case(ContactReason $reason, string $expectedLabel): void
@@ -52,14 +40,6 @@ final class ContactReasonTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | isOrderRelated() Tests - CRITICAL BUSINESS LOGIC
-    |--------------------------------------------------------------------------
-    | This determines which form fields are shown. MyOrder* cases require
-    | order number and show "recently ordered" instead of "recently viewed".
-    */
-
     #[Test]
     #[DataProvider('orderRelatedProvider')]
     public function it_correctly_identifies_order_related_reasons(ContactReason $reason, bool $expectedOrderRelated): void
@@ -73,12 +53,10 @@ final class ContactReasonTest extends TestCase
     public static function orderRelatedProvider(): array
     {
         return [
-            // Order-related (require order number)
             'MyOrderDelivery is order-related' => [ContactReason::MyOrderDelivery, true],
             'MyOrderReturns is order-related' => [ContactReason::MyOrderReturns, true],
             'MyOrderTechnicalSupport is order-related' => [ContactReason::MyOrderTechnicalSupport, true],
             'MyOrderOtherQuery is order-related' => [ContactReason::MyOrderOtherQuery, true],
-            // Not order-related
             'ProductInformation is NOT order-related' => [ContactReason::ProductInformation, false],
             'CheckoutPayment is NOT order-related' => [ContactReason::CheckoutPayment, false],
             'QuotationRequest is NOT order-related' => [ContactReason::QuotationRequest, false],
@@ -99,12 +77,6 @@ final class ContactReasonTest extends TestCase
 
         self::assertSame(4, $orderRelatedCount, 'Expected exactly 4 order-related reasons (MyOrder* cases)');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromLabel() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('validLabelProvider')]
@@ -144,14 +116,8 @@ final class ContactReasonTest extends TestCase
     {
         $this->expectException(InvalidEnumValueException::class);
 
-        ContactReason::fromLabel('product information'); // lowercase
+        ContactReason::fromLabel('product information');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toTag() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('tagProvider')]
@@ -180,12 +146,6 @@ final class ContactReasonTest extends TestCase
             'Other → general-enquiry' => [ContactReason::Other, 'general-enquiry'],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Enum Structure Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function enum_has_exactly_nine_cases(): void

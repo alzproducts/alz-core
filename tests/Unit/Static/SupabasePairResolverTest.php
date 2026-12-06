@@ -13,10 +13,6 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 use Tests\Unit\Static\Support\WorktreeDbFixture;
 
-/**
- * bin/supabase-pair's status read and env resolution, in a fixture alz-core main checkout and worktree paired with a
- * fixture alz-admin worktree; `pnpm` answers the status JSON and `docker` the project labels on each published port.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class SupabasePairResolverTest extends TestCase
@@ -335,6 +331,49 @@ final class SupabasePairResolverTest extends TestCase
 
         $this->assertSame(75, $run->getExitCode());
         $this->assertStringContainsString('git rev-parse failed', $run->getErrorOutput());
+    }
+
+    #[Test]
+    public function a_first_pairing_refuses_while_the_worktrees_stack_is_up(): void
+    {
+        $this->stubStackStatus(0);
+
+        $run = $this->pairScript($this->fixture->worktree, [], 'pair', $this->fixture->adminWorktree());
+
+        $this->assertSame(78, $run->getExitCode());
+        $this->assertStringContainsString('make stack-down', $run->getErrorOutput());
+        $this->assertFileDoesNotExist("{$this->fixture->worktree}/tmp/alz-admin-pair");
+    }
+
+    #[Test]
+    public function a_first_pairing_proceeds_while_the_worktrees_stack_is_down(): void
+    {
+        $this->stubStackStatus(1);
+
+        $run = $this->pairScript($this->fixture->worktree, [], 'pair', $this->fixture->adminWorktree());
+
+        $this->assertSame(0, $run->getExitCode(), $run->getErrorOutput());
+        $this->assertSame($this->fixture->adminWorktree(), \mb_trim((string) \file_get_contents("{$this->fixture->worktree}/tmp/alz-admin-pair")));
+    }
+
+    #[Test]
+    public function a_first_pairing_refuses_when_the_stack_status_is_unknown(): void
+    {
+        $this->stubStackStatus(69);
+
+        $run = $this->pairScript($this->fixture->worktree, [], 'pair', $this->fixture->adminWorktree());
+
+        $this->assertSame(78, $run->getExitCode());
+        $this->assertStringContainsString('exited 69', $run->getErrorOutput());
+        $this->assertFileDoesNotExist("{$this->fixture->worktree}/tmp/alz-admin-pair");
+    }
+
+    private function stubStackStatus(int $code): void
+    {
+        $stack = "{$this->fixture->worktree}/bin/stack";
+        \unlink($stack);
+        \file_put_contents($stack, "#!/bin/sh\nexit {$code}\n");
+        \chmod($stack, 0o755);
     }
 
     /**

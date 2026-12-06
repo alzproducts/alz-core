@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Selects the tests a branch changed since its merge-base with origin/HEAD, for `make test-changed`.
-#   bin/changed-tests                        print the selection, one path per line
-#   bin/changed-tests --phpunit-config FILE  write a phpunit.xml copy whose one suite is the selection to FILE,
-#                                            or leave FILE empty when Pest must not start
 set -euo pipefail
 
 MAX_FILES=100
@@ -32,7 +28,6 @@ if ! base="$(git merge-base HEAD "$base_ref" 2>/dev/null)"; then
 fi
 
 # intentional: top-level assignments, not inside select_tests, whose command substitution would drop set -e and turn a failed diff into an empty selection.
-# intentional: diffed from the merge-base, never from origin/HEAD itself, which would pull in every unmerged trunk commit.
 changed="$(git diff --name-only -M --diff-filter=AMR "$base" HEAD)"
 all_tests="$(find tests -type f -name '*Test.php')"
 

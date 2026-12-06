@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders\OrderSlice;
 
-/**
- * One order line. `price` and `priceVat` are per unit; `skuOverride` writes an `order_product_extra_data` row.
- */
 final readonly class LineSpec
 {
     public function __construct(
@@ -18,13 +15,18 @@ final readonly class LineSpec
         public ?string $skuOverride = null,
     ) {}
 
+    public static function priced(string $sku, LinePrice $price, int $quantity = 1): self
+    {
+        return new self($sku, $price->price, $price->priceVat, $price->vatRate, $quantity);
+    }
+
     public static function standard(string $sku, float $price, int $quantity = 1): self
     {
-        return new self($sku, $price, \round($price * 0.2, 2), 20, $quantity);
+        return self::priced($sku, LinePrice::standard($price), $quantity);
     }
 
     public static function zeroRated(string $sku, float $price, int $quantity = 1): self
     {
-        return new self($sku, $price, 0.0, 0, $quantity);
+        return self::priced($sku, LinePrice::zeroRated($price), $quantity);
     }
 }

@@ -12,12 +12,6 @@ use DateTimeImmutable;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 
-/**
- * HelpScout conversation from API response.
- *
- * Parsed from HelpScout API JSON. Uses camelCase property names
- * to match the API response directly.
- */
 final class ConversationResponse extends Data implements DomainConvertibleInterface
 {
     /**
@@ -26,7 +20,6 @@ final class ConversationResponse extends Data implements DomainConvertibleInterf
     public function __construct(
         public readonly int $id,
         public readonly int $number,
-        public readonly string $subject,
         public readonly string $status,
         public readonly string $type,
         public readonly ?int $mailboxId,
@@ -43,12 +36,11 @@ final class ConversationResponse extends Data implements DomainConvertibleInterf
         public readonly ?array $tags,
         public readonly ?string $preview,
         public readonly ?int $threads,
+        public readonly ?string $subject = null,
     ) {}
 
     /**
-     * Transform to Domain value object.
-     *
-     * @throws InvalidApiResponseException When date format is invalid
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): DomainConversation
     {
@@ -73,11 +65,9 @@ final class ConversationResponse extends Data implements DomainConvertibleInterf
     }
 
     /**
-     * Parse all date strings into DateTimeImmutable objects.
-     *
      * @return array{DateTimeImmutable, DateTimeImmutable|null, DateTimeImmutable|null, DateTimeImmutable|null}
      *
-     * @throws InvalidApiResponseException When date format is invalid
+     * @throws InvalidApiResponseException
      */
     private function parseDates(): array
     {

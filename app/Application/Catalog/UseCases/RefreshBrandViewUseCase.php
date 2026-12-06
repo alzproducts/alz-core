@@ -16,9 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Force-refresh a single brand's data from ShopWired synchronously.
- */
 final readonly class RefreshBrandViewUseCase
 {
     public function __construct(
@@ -28,13 +25,13 @@ final readonly class RefreshBrandViewUseCase
     ) {}
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When brand not found (404)
-     * @throws ExternalServiceUnavailableException When ShopWired API or database unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws DatabaseOperationFailedException When brand save fails
-     * @throws DuplicateRecordException When unique constraint violated
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(IntId $brandId): void
     {

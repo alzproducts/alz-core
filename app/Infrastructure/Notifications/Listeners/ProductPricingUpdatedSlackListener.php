@@ -19,14 +19,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/**
- * Sends Slack notification when product prices are updated.
- *
- * Enriches the notification with product title and URL from the database.
- * For add-to-sale events, reads SaleSettings from DB for the sale context block.
- * For removal events, uses the SaleSubmissionContext snapshot from the event.
- * Falls back gracefully if the product lookup fails.
- */
 final class ProductPricingUpdatedSlackListener implements ShouldQueue
 {
     public int $tries = 3;
@@ -47,43 +39,33 @@ final class ProductPricingUpdatedSlackListener implements ShouldQueue
      */
     public function handle(ProductPricingUpdatedEvent $event): void
     {
-        [$productTitle, $productUrl] = $this->enrichProductContext($event);
+        $productContext = $this->enrichProductContext($event);
 
         $this->chat->sendPriceUpdateAlert(new PriceUpdateAlertDataDTO(
             productId: $event->productId,
             priceChanges: $event->priceChanges,
-            productTitle: $productTitle,
-            productUrl: $productUrl,
+            productTitle: $productContext->title,
+            productUrl: $productContext->publicUrl,
             saleSettings: $this->resolveSaleSettings($event),
             saleSubmissionContext: $event->saleSubmissionContext,
         ));
     }
 
-    /**
-     * Best-effort enrichment with product title and URL.
-     *
-     * @return array{string|null, string|null} [title, url]
-     */
-    private function enrichProductContext(ProductPricingUpdatedEvent $event): array
+    private function enrichProductContext(ProductPricingUpdatedEvent $event): PricingAlertProductContext
     {
         try {
-            $view = $this->productRepository->findDetailedProductView($event->productId);
-
-            return [$view->title, $view->links->publicUrl];
-        } catch (Exception $e) { // @ignoreException - enrichment is best-effort, notification still sends
+            return PricingAlertProductContext::fromView($this->productRepository->findDetailedProductView($event->productId));
+        } catch (Exception $e) {
             Log::warning('Could not enrich pricing notification with product details', [
                 'product_id' => $event->productId->value,
                 'exception' => $e->getMessage(),
             ]);
 
-            return [null, null];
+            return PricingAlertProductContext::unavailable();
         }
     }
 
     /**
-     * For add-to-sale: read persisted settings from DB.
-     * For removals: SaleSubmissionContext snapshot is in the event (DB row already deleted).
-     *
      * @throws DatabaseOperationFailedException On query failure
      * @throws DuplicateRecordException On constraint violation
      * @throws ExternalServiceUnavailableException When database unavailable

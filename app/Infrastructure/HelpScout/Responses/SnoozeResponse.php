@@ -10,12 +10,6 @@ use DateMalformedStringException;
 use DateTimeImmutable;
 use Spatie\LaravelData\Data;
 
-/**
- * Snooze information for a conversation.
- *
- * This field is critical - it's dropped by the SDK during hydration,
- * which is why we use direct HTTP instead.
- */
 final class SnoozeResponse extends Data
 {
     public function __construct(
@@ -25,11 +19,7 @@ final class SnoozeResponse extends Data
     ) {}
 
     /**
-     * Transform to Domain value object.
-     *
-     * Returns null if snoozedUntil is not set.
-     *
-     * @throws InvalidApiResponseException When snoozedUntil has invalid date format
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): ?ConversationSnooze
     {

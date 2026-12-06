@@ -12,13 +12,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * StatusTypeToLifecycleMapper Unit Tests.
- *
- * Tests the mapping from ShopWired OrderStatusType to domain OrderLifecycleStatus.
- * This is a many-to-one mapping where multiple granular statuses collapse
- * into fewer lifecycle states.
- */
 #[CoversClass(StatusTypeToLifecycleMapper::class)]
 final class StatusTypeToLifecycleMapperTest extends TestCase
 {
@@ -39,7 +32,6 @@ final class StatusTypeToLifecycleMapperTest extends TestCase
     public static function statusMappingProvider(): array
     {
         return [
-            // Pre-fulfillment → Processing
             'NotPaid → Processing' => [OrderStatusType::NotPaid, OrderLifecycleStatus::Processing],
             'PartPaid → Processing' => [OrderStatusType::PartPaid, OrderLifecycleStatus::Processing],
             'Paid → Processing' => [OrderStatusType::Paid, OrderLifecycleStatus::Processing],
@@ -50,11 +42,9 @@ final class StatusTypeToLifecycleMapperTest extends TestCase
             'Processing → Processing' => [OrderStatusType::Processing, OrderLifecycleStatus::Processing],
             'Received → Processing' => [OrderStatusType::Received, OrderLifecycleStatus::Processing],
 
-            // Fulfilled → Dispatched
             'Dispatched → Dispatched' => [OrderStatusType::Dispatched, OrderLifecycleStatus::Dispatched],
             'Completed → Dispatched' => [OrderStatusType::Completed, OrderLifecycleStatus::Dispatched],
 
-            // Terminal states
             'Cancelled → Cancelled' => [OrderStatusType::Cancelled, OrderLifecycleStatus::Cancelled],
             'PartRefunded → PartRefunded' => [OrderStatusType::PartRefunded, OrderLifecycleStatus::PartRefunded],
             'Refunded → Refunded' => [OrderStatusType::Refunded, OrderLifecycleStatus::Refunded],
@@ -64,7 +54,6 @@ final class StatusTypeToLifecycleMapperTest extends TestCase
     #[Test]
     public function it_maps_all_status_type_cases(): void
     {
-        // Ensure every OrderStatusType case has a mapping (exhaustive match)
         foreach (OrderStatusType::cases() as $statusType) {
             $lifecycle = StatusTypeToLifecycleMapper::toLifecycle($statusType);
 
@@ -75,7 +64,6 @@ final class StatusTypeToLifecycleMapperTest extends TestCase
     #[Test]
     public function completed_and_dispatched_both_map_to_dispatched(): void
     {
-        // Business rule: "Completed" is ShopWired's term for fully dispatched
         self::assertSame(
             StatusTypeToLifecycleMapper::toLifecycle(OrderStatusType::Dispatched),
             StatusTypeToLifecycleMapper::toLifecycle(OrderStatusType::Completed),

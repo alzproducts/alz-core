@@ -12,12 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductStock::class)]
 final class ProductStockTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Pass-through primitives
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function quantity_is_passed_through(): void
     {
@@ -91,7 +85,6 @@ final class ProductStockTest extends TestCase
     #[Test]
     public function aggregate_fields_can_differ_from_master(): void
     {
-        // Variant-only product: master fields null, aggregates summed across variations.
         $stock = new ProductStock(
             quantity: null,
             available: null,
@@ -106,12 +99,6 @@ final class ProductStockTest extends TestCase
         self::assertSame(12, $stock->aggregateAvailable);
         self::assertSame(15, $stock->aggregatePhysical);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray serialisation
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_array_returns_expected_structure(): void

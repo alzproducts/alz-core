@@ -7,45 +7,17 @@ namespace App\Infrastructure\BingAds;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use InvalidArgumentException;
 
-/**
- * Immutable configuration for Bing Ads (Microsoft Advertising) API client.
- *
- * This value object encapsulates all configuration needed to communicate
- * with the Bing Ads API. Validation happens at construction time (fail-fast),
- * ensuring the client always receives valid configuration.
- *
- * @template-pattern API Client Config Value Object
- */
 final readonly class BingAdsConfig
 {
-    /**
-     * Microsoft OAuth2 token endpoint for all tenants.
-     */
     public const string TOKEN_URL = 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
 
-    /**
-     * Maximum allowed poll interval in seconds.
-     */
     private const int MAX_POLL_INTERVAL_SECONDS = 120;
 
-    /**
-     * Maximum allowed poll attempts.
-     */
     private const int MAX_POLL_ATTEMPTS = 100;
 
     /**
-     * @param string $clientId Azure AD OAuth2 client ID
-     * @param string $clientSecret Azure AD OAuth2 client secret
-     * @param string $refreshToken OAuth2 refresh token for authentication
-     * @param string $developerToken Bing Ads API developer token
-     * @param string $accountId Bing Ads account ID
-     * @param string $customerId Bing Ads customer ID
-     * @param string $environment API environment: 'Production' or 'Sandbox'
-     * @param int $reportPollIntervalSeconds Seconds between report status polls (1-120)
-     * @param int $reportPollMaxAttempts Maximum report poll attempts before timeout (1-100)
-     *
-     * @throws InvalidConfigurationException When a required string is empty
-     * @throws InvalidArgumentException When environment or range parameters are invalid
+     * @throws InvalidConfigurationException
+     * @throws InvalidArgumentException
      */
     public function __construct(
         public string $clientId,
@@ -93,7 +65,7 @@ final readonly class BingAdsConfig
     }
 
     /**
-     * @param array<string, array{string, string}> $fields keyed by config key; value is [configValue, errorMessage]
+     * @param array<string, array{string, string}> $fields
      *
      * @throws InvalidConfigurationException
      */

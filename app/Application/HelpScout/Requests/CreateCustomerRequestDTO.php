@@ -6,12 +6,6 @@ namespace App\Application\HelpScout\Requests;
 
 use App\Domain\Exceptions\Data\InsufficientDataException;
 
-/**
- * Request DTO for creating a HelpScout customer.
- *
- * At least one contact method (email or phone) must be provided.
- * All fields are optional individually, but email+phone cannot both be empty.
- */
 final readonly class CreateCustomerRequestDTO
 {
     public ?string $email;
@@ -19,7 +13,7 @@ final readonly class CreateCustomerRequestDTO
     public ?string $phone;
 
     /**
-     * @throws InsufficientDataException When both email and phone are empty/null
+     * @throws InsufficientDataException
      */
     public function __construct(
         ?string $email = null,
@@ -30,7 +24,6 @@ final readonly class CreateCustomerRequestDTO
         $this->name = $name !== null ? \mb_trim($name) : null;
         $this->phone = $phone !== null ? \mb_trim($phone) : null;
 
-        // Validate at least one contact method exists
         $hasEmail = $this->email !== null && $this->email !== '';
         $hasPhone = $this->phone !== null && $this->phone !== '';
 

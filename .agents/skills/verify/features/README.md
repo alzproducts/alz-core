@@ -5,12 +5,11 @@ The maintained source for verifying alz-core's HTTP API. Read this index, then u
 ## Baseline preconditions
 
 - A run brought up with `.agents/skills/verify/verify up` from the worktree under test; `doctor` exits 0 on its evidence dir.
-- Data comes only from `dev:seed-fake` (see `SeedFakeDataCommand`).
+- Data comes only from `dev:seed-fake` (see `SeedFakeDataCommand`), plus, in an own-Postgres run, the stack's `auth.users` row for each bypass persona ([`SKILL.md`](../SKILL.md) §Workflow, step 3).
 
 ## Driving conventions
 
-- Drive every journey with the `verify` verbs (`http`, `db`, `exec`, `logs`, `test`) against that run; never against a host Octane or the developer's Supabase.
-- The run loads the main checkout's `.env` and allows outbound calls, so a journey that writes to an external API reaches it with the env file's keys. Drive such a journey only where its `up` blanks those keys and a stand-in answers (contact and lead, ADR-0015); each other feature's `Gotchas` names the journeys it does not drive.
+- A journey that writes to an external API reaches it with the env file's live keys ([`SKILL.md`](../SKILL.md) §Env). Drive one only where a vendor fake answers, or where its `up` blanks those keys and a stand-in answers (contact and lead); each feature's `Gotchas` names the journeys it does not drive.
 
 ## Feature entry contract
 
@@ -23,4 +22,5 @@ Each feature file has an H1 title, one paragraph on the user-visible behaviour, 
 - [Categories](./categories.md): category list and category detail reads.
 - [Contact and lead](./contact-lead.md): contact submission and lead conversion against the integration stand-ins.
 - [Products performance](./products-perf.md): product-list p99 under write load, and writer timings against a baseline commit.
+- [ClickUp tasks](./clickup.md): saving a ClickUp key, listing the team's tasks and completing one, against the ClickUp vendor fake.
 - [Response parity](./parity.md): a change's responses match those of the commit it was built on.

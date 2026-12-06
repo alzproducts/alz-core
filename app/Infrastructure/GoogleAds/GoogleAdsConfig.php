@@ -6,30 +6,8 @@ namespace App\Infrastructure\GoogleAds;
 
 use App\Domain\Exceptions\InvalidConfigurationException;
 
-/**
- * Immutable configuration for Google Ads API client.
- *
- * This value object encapsulates all configuration needed to communicate
- * with the Google Ads API. Validation happens at construction time (fail-fast),
- * ensuring the client always receives valid configuration.
- *
- * Note: The Google Ads SDK handles timeout, retry, and connection pooling
- * internally. This config only contains authentication credentials.
- *
- * @template-pattern API Client Config Value Object
- */
 final readonly class GoogleAdsConfig
 {
-    /**
-     * @param string $clientId OAuth2 client ID
-     * @param string $clientSecret OAuth2 client secret
-     * @param string $refreshToken OAuth2 refresh token for authentication
-     * @param string $developerToken Google Ads API developer token
-     * @param string $customerId Google Ads customer ID (without hyphens)
-     * @param string|null $loginCustomerId Manager account ID for delegated access (MCC)
-     * @param string|null $leadConversionActionId Google Ads conversion action ID for Lead Received uploads (required for ConversionUploadService; null for read-only clients)
-     * @param string|null $quoteConversionActionId Google Ads conversion action ID for Quote Issued uploads (required for ConversionUploadService; null for read-only clients)
-     */
     public function __construct(
         public string $clientId,
         public string $clientSecret,
@@ -48,6 +26,8 @@ final readonly class GoogleAdsConfig
         self::rejectEmpty($loginCustomerId, 'google-ads.login_customer_id', 'Google Ads login customer ID cannot be empty when provided');
         self::rejectEmpty($leadConversionActionId, 'google-ads.lead_conversion_action_id', 'Google Ads lead conversion action ID cannot be empty when provided');
         self::rejectEmpty($quoteConversionActionId, 'google-ads.quote_conversion_action_id', 'Google Ads quote conversion action ID cannot be empty when provided');
+        self::requireDigitsOnly($customerId, 'google-ads.customer_id');
+        self::requireDigitsOnly($loginCustomerId, 'google-ads.login_customer_id');
     }
 
     public function withConversionActionIds(string $leadActionId, string $quoteActionId): self
@@ -68,6 +48,13 @@ final readonly class GoogleAdsConfig
     {
         if ($value === '') {
             throw new InvalidConfigurationException($configKey, $message);
+        }
+    }
+
+    private static function requireDigitsOnly(?string $customerId, string $configKey): void
+    {
+        if ($customerId !== null && \preg_match('/^\d+$/', $customerId) !== 1) {
+            throw new InvalidConfigurationException($configKey, 'Google Ads customer IDs must be digits only, without hyphens');
         }
     }
 }

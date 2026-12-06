@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders\ProductSlice\Builders;
 
-/**
- * A live catalog SKU (trimmed) and the product, or variation, that carries it.
- */
 final readonly class CatalogSku
 {
     public function __construct(

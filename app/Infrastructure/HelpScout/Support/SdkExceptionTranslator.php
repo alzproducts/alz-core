@@ -16,33 +16,22 @@ use HelpScout\Api\Exception\RateLimitExceededException;
 use HelpScout\Api\Exception\ValidationErrorException;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Translates HelpScout SDK exceptions to Domain exceptions.
- *
- * Centralizes exception handling for all SDK write operations,
- * ensuring consistent logging and translation patterns.
- *
- * @template-pattern SDK Exception Translator
- */
 final class SdkExceptionTranslator
 {
     private const string SERVICE_NAME = 'HelpScout';
 
     /**
-     * Execute an SDK operation with exception translation.
-     *
      * @template T
      *
      * @param-immediately-invoked-callable $operation
-     * @param callable(): T $operation The SDK operation to execute
-     * @param string $context Operation context for logging (e.g., 'conversation creation', 'thread creation')
-     * @param array<string, mixed> $logContext Additional context for error logging
+     * @param callable(): T $operation
+     * @param array<string, mixed> $logContext
      *
      * @return T
      *
-     * @throws AuthenticationExpiredException When credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When rate limited, API unavailable (5xx) or connection fails
-     * @throws InvalidApiRequestException When the request is rejected (4xx)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
      */
     public static function execute(callable $operation, string $context, array $logContext = []): mixed
     {

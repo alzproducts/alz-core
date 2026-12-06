@@ -15,14 +15,6 @@ use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
-/**
- * Single-product sync service for refreshing local data from ShopWired API.
- *
- * Use this when you need to refresh a specific product after external mutations
- * (e.g., after updating variations via ShopWired API, refresh local cache).
- *
- * For bulk sync operations, use SyncProductsUseCase instead.
- */
 final readonly class ProductSyncService
 {
     public function __construct(
@@ -31,19 +23,13 @@ final readonly class ProductSyncService
     ) {}
 
     /**
-     * Fetch a product from ShopWired API and persist to local database.
-     *
-     * @param int $productId ShopWired external product ID
-     *
-     * @return Product The refreshed product
-     *
-     * @throws ResourceNotAvailableException When product not found in ShopWired
-     * @throws AuthenticationExpiredException When ShopWired credentials invalid
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ExternalServiceUnavailableException When ShopWired API or database unavailable
-     * @throws DatabaseOperationFailedException When database save fails
-     * @throws DuplicateRecordException When unique constraint violated
+     * @throws ResourceNotAvailableException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function refreshById(int $productId): Product
     {

@@ -1,10 +1,4 @@
--- Read allowlist for the Agent database login (agent_readonly): the only place its schema USAGE and column SELECT
--- grants are written. A change here follows the schema and column rules below; PR review is the check.
---
--- Idempotent: revokes every privilege the role holds, then grants the list below. RunAgentReadGrantsListener runs it
--- after every forward migrate, so a dropped and recreated view regains its grants and a hand-made grant is undone.
--- Every grant names its columns (no table-level or schema-wide SELECT), so a table or column added later stays
--- unreadable until it is listed here.
+-- Policy enforced by tests/Feature/Infrastructure/Database/AgentRead/AgentReadGrantsPolicyTest.php.
 
 DO $$
 DECLARE
@@ -38,16 +32,10 @@ BEGIN
 END
 $$;
 
--- Schemas: the nine alz-core business schemas. Every other schema holds staff, auth, framework or token tables.
-
 GRANT USAGE ON SCHEMA catalog, checkout, customer_service, linnworks, marketing, operations, quickbooks, reviews_io, shopwired TO agent_readonly;
 
--- Columns: no person's identifier (names, emails, phones, street, town, postcode, IP addresses, ad click IDs, date
--- of birth, user agent, company names on orders and customers, tracking numbers, staff identifiers), no order
--- reference or number, payment transaction ID, QuickBooks document number, call SID or support-conversation ID, no
--- UTM value beyond source, medium and campaign on call-tracking visits, no refund label, discount name or voucher,
--- no customer-written free text, no secret or token, and no json/jsonb column (those go in the Product JSON block
--- only). Row IDs, external IDs, supplier business names, consent flags and system-written error text stay readable.
+-- Columns: beyond what the policy test name-matches, no refund label, discount name or customer-written free text
+-- (reasons, property values, admin comments). Supplier business names and system-written error text stay readable.
 
 GRANT SELECT (
     id, sku, supplier_id, supplier_name, old_cost_price, new_cost_price, changed_at
@@ -89,6 +77,13 @@ GRANT SELECT (
 GRANT SELECT (
     id, low_max_pct, standard_max_pct, updated_at
 ) ON TABLE catalog.margin_tier_thresholds TO agent_readonly;
+GRANT SELECT (
+    shopwired_order_line_id, unit_cost, cost_source
+) ON TABLE catalog.order_line_costs TO agent_readonly;
+GRANT SELECT (
+    shopwired_order_line_id, order_external_id, placed_at, sku, title, quantity, net_sales, unit_cost, cost_source,
+    absorbed_delivery_estimate, payment_type
+) ON TABLE catalog.product_profit_lines TO agent_readonly;
 GRANT SELECT (
     id, external_id, placed_at, total, status_id, status_name, status_type, status_sort_order, lifecycle_status,
     customer_id, payment_type, absorbed_delivery_estimate
@@ -221,8 +216,26 @@ GRANT SELECT (
     linnworks_order_id, row_id, stock_item_id, sku, channel_sku, item_number, quantity, despatch_unit_cost
 ) ON TABLE linnworks.order_item_costs TO agent_readonly;
 GRANT SELECT (
+    id, pk_refund_header_id, fk_order_id, created_date, last_actioned_date, num_order_id, order_source, order_sub_source,
+    status, sub_status, actioned, amount, currency, channel_initiated, created_at, updated_at
+) ON TABLE linnworks.order_refund_headers TO agent_readonly;
+GRANT SELECT (
+    id, pk_refund_row_id, fk_order_id, amount, fk_bank_id, fk_order_item_id, actioned, accounting_exported, create_date,
+    refund_reference, cancellation_quantity, fk_order_item_return_id, action_date, refund_status, channel_reason_sec,
+    retry_count, is_shipping_refund, is_additional_refund, is_channel_initiated, sub_status_tag, fk_refund_header_id,
+    refunded_unit, internal, ignored_validation, reason_category, insufficient_refund_tag, insufficient_refund_note,
+    header_actioned, created_at, updated_at
+) ON TABLE linnworks.order_refunds TO agent_readonly;
+GRANT SELECT (
     id, linnworks_relation_id, parent_linnworks_order_id, child_linnworks_order_id, link_type, created_at, updated_at
 ) ON TABLE linnworks.order_relations TO agent_readonly;
+GRANT SELECT (
+    id, pk_return_id, row_type, return_reference, fk_order_id, fk_order_item_row_id, channel_reason_sec, category,
+    return_qty, fk_return_location_id, scrapped, scrap_qty, last_date, fk_new_order_id, fk_new_order_item_row_id,
+    fk_new_stock_item_id, new_qty, pending_refund_amount, additional_cost, fk_refund_row_id, return_date, b_logical_delete,
+    fk_order_item_batch_id, rma_header_id, status_header, status_tag, actioned, actioned_date, despatch_location_id,
+    batch_inventory_id, last_state, binrack_override, created_at, updated_at
+) ON TABLE linnworks.order_returns TO agent_readonly;
 GRANT SELECT (
     id, linnworks_order_id, num_order_id, processed, last_updated, processed_on, paid_on, received_date, status,
     is_cancelled, hold_or_cancel, marker, is_parked, source, sub_source, despatch_by_date, fulfilment_location_id,
@@ -378,8 +391,6 @@ GRANT SELECT (
     id, subject_id, topic, webhook_id, event_time, created_at, updated_at
 ) ON TABLE shopwired.webhook_events TO agent_readonly;
 
--- Product JSON block: the only json/jsonb columns granted. Product and catalogue JSON only, never a column of an
--- order, customer, basket, contact or call relation: their JSON holds personal data.
 GRANT SELECT (options, parent_main_category_ids) ON TABLE catalog.product_variations_view TO agent_readonly;
 GRANT SELECT (category_ids, images, custom_fields, filters, main_category_ids) ON TABLE catalog.products_view TO agent_readonly;
 GRANT SELECT (desired_filter_values) ON TABLE catalog.products_with_changed_offers_filters TO agent_readonly;

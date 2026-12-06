@@ -18,14 +18,6 @@ use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
 
-/**
- * Conversion Service Provider.
- *
- * Deferred provider for offline-conversion tracking. Binds the platform-agnostic
- * conversion dispatcher and the ad-platform adapter resolver (with its explicit
- * Google + Bing adapter list); lives in its own bounded context rather than under
- * any single ad-platform provider.
- */
 final class ConversionServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]
@@ -51,10 +43,6 @@ final class ConversionServiceProvider extends ServiceProvider implements Deferra
         ];
     }
 
-    /**
-     * The resolver holds one adapter per ad platform; the list is explicit (not
-     * container-tagged) so the fan-out order and membership are visible here.
-     */
     private function registerAdapterResolver(): void
     {
         $this->app->singleton(

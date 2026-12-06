@@ -3,18 +3,6 @@
 declare(strict_types=1);
 
 return [
-    /*
-    |--------------------------------------------------------------------------
-    | Service Callers
-    |--------------------------------------------------------------------------
-    |
-    | One entry per service caller, read by AuthenticateServiceCallerMiddleware.
-    | A blank value refuses that caller's requests (docs/adr/0023).
-    |
-    | token_sha256: hex SHA-256 of the caller's bearer token, never the token.
-    | allowed_ips: comma-separated client IP addresses or CIDR ranges.
-    |
-    */
 
     'alz_connect' => [
         'token_sha256' => env('ALZ_CONNECT_BEARER_SHA256'),

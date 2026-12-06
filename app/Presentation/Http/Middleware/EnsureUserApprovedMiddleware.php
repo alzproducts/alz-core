@@ -13,29 +13,17 @@ use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * ============================================================
- * CRITICAL SECURITY MIDDLEWARE - DO NOT REMOVE OR BYPASS
- * ============================================================
- *
- * Enforces user approval status. All users must be explicitly
- * approved by an admin before accessing protected API endpoints.
- *
  * MUST run AFTER ValidateSupabaseJwtMiddleware (requires authenticated_user).
- *
- * Usage: Declare on each approval route group in routes/api.php, followed by EnsureRoleTierMiddleware.
- * ============================================================
  */
 final class EnsureUserApprovedMiddleware
 {
     /**
-     * Verify the authenticated user has been approved by an admin.
-     *
      * @param Closure(Request): Response $next
      */
     public function handle(Request $request, Closure $next): Response
     {
         /** @var AuthenticatedUser|null $authenticatedUser */
-        $authenticatedUser = $request->attributes->get('authenticated_user');
+        $authenticatedUser = $request->attributes->get(AuthenticatedUser::REQUEST_ATTRIBUTE);
 
         if ($authenticatedUser === null) {
             return $this->rejectUnauthenticated($request);

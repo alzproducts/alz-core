@@ -7,12 +7,6 @@ namespace App\Domain\Exceptions\Data;
 use Override;
 use Throwable;
 
-/**
- * Enum value validation failed.
- *
- * Thrown when a provided value cannot be mapped to a valid enum case.
- * Used for user input that doesn't match expected enum values.
- */
 final class InvalidEnumValueException extends AbstractDataException
 {
     public readonly string $enumName;
@@ -43,8 +37,6 @@ final class InvalidEnumValueException extends AbstractDataException
     }
 
     /**
-     * Create for unknown enum label/name lookup.
-     *
      * @param class-string $enumClass
      */
     public static function unknownLabel(string $enumClass, string $label): self
@@ -57,8 +49,6 @@ final class InvalidEnumValueException extends AbstractDataException
     }
 
     /**
-     * Create for invalid backing value.
-     *
      * @param class-string $enumClass
      */
     public static function invalidBackingValue(string $enumClass, string $value, ?Throwable $previous = null): self

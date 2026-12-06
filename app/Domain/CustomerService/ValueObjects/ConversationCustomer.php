@@ -6,9 +6,6 @@ namespace App\Domain\CustomerService\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * The customer who initiated a conversation.
- */
 final readonly class ConversationCustomer
 {
     public function __construct(

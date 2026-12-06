@@ -11,11 +11,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for single brand detail with conditional embeds.
- *
- * Wraps GetBrandResult to access both the brand and the includes list.
- * Base fields match BrandResource; embeds are added conditionally.
- *
  * @mixin GetBrandResult
  */
 final class BrandDetailResource extends JsonResource

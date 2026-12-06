@@ -23,20 +23,6 @@ use Illuminate\Support\Facades\Log;
 use JsonException;
 use RuntimeException;
 
-/**
- * HTTP transport layer for Linnworks API.
- *
- * Handles all HTTP concerns: session-based authentication, automatic 401 retry,
- * timeout configuration, and exception translation. This separation allows
- * endpoint clients to focus solely on business logic.
- *
- * Key differences from ShopWired transport:
- * - Session-based auth (not Basic Auth) via SessionManager
- * - Dynamic base URL from session (region-specific)
- * - Automatic 401 retry with transparent re-authentication (once)
- *
- * @template-pattern API Client HTTP Transport
- */
 final readonly class LinnworksHttpTransport implements LinnworksTransportInterface
 {
     private const string SERVICE_NAME = 'Linnworks';
@@ -48,18 +34,16 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
     ) {}
 
     /**
-     * Perform GET request to Linnworks API.
+     * @param string $endpoint
+     * @param array<string, mixed> $query
      *
-     * @param string $endpoint API endpoint path (e.g., '/api/Inventory/GetInventoryItemById')
-     * @param array<string, mixed> $query Query parameters
+     * @return Response
      *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws InvalidApiResponseException When session data is malformed (API contract violation)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotFoundException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function get(string $endpoint, array $query = []): Response
     {
@@ -73,26 +57,22 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
     }
 
     /**
-     * Perform POST request to Linnworks API.
+     * @param string $endpoint
+     * @param array<string, mixed> $data
      *
-     * @param string $endpoint API endpoint path
-     * @param array<string, mixed> $data Request body data (JSON-encoded and sent as form 'request' parameter)
+     * @return Response
      *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400) or data not serializable
-     * @throws InvalidApiResponseException When session data is malformed (API contract violation)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotFoundException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function post(string $endpoint, array $data = []): Response
     {
-        // Linnworks API expects form-encoded POST with 'request' containing JSON
         try {
             $formData = $data === [] ? [] : ['request' => \json_encode($data, \JSON_THROW_ON_ERROR)];
         } catch (JsonException $e) {
-            // Programming error: caller passed unserializable data
             Log::error(self::SERVICE_NAME . ' failed to serialize request data', [
                 'endpoint' => $endpoint,
                 'error' => $e->getMessage(),
@@ -115,22 +95,16 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
     }
 
     /**
-     * Perform POST request with raw JSON body.
+     * @param string $endpoint
+     * @param array<string, mixed> $data
      *
-     * Unlike post(), this sends JSON directly in the request body (not wrapped
-     * in a 'request' form parameter). Used by Linnworks endpoints like
-     * UpdateInventoryItemField that expect application/json content type.
+     * @return Response
      *
-     * @param string $endpoint API endpoint path
-     * @param array<string, mixed> $data Request body data (sent as JSON)
-     *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws InvalidApiResponseException When session data is malformed (API contract violation)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotFoundException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function postJson(string $endpoint, array $data = []): Response
     {
@@ -145,24 +119,16 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
     }
 
     /**
-     * Perform POST request with raw form-encoded parameters.
+     * @param string $endpoint
+     * @param array<string, scalar|array<mixed>|null> $params
      *
-     * Unlike post(), this sends parameters directly as form fields (not wrapped
-     * in a 'request' JSON blob). Used by Linnworks endpoints like GetStockItemsFull
-     * that expect query-string style parameters in the POST body.
+     * @return Response
      *
-     * Array/object values are automatically JSON-encoded as string values.
-     *
-     * @param string $endpoint API endpoint path
-     * @param array<string, scalar|array<mixed>|null> $params Form parameters (arrays will be JSON-encoded)
-     *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws InvalidApiResponseException When session data is malformed (API contract violation)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotFoundException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function postFormParams(string $endpoint, array $params = []): Response
     {
@@ -179,21 +145,14 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
     }
 
     /**
-     * Execute request with automatic 401 retry (once).
-     *
-     * On 401 response:
-     * 1. Invalidate cached session
-     * 2. Get fresh session (re-authenticate)
-     * 3. Retry request once
-     *
      * @param-immediately-invoked-callable $request
      * @param Closure(LinnworksSession): Response $request
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws InvalidApiResponseException When session data is malformed (API contract violation)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403 after retry)
-     * @throws ResourceNotFoundException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     private function executeWithAuthRetry(Closure $request, string $endpoint): Response
     {
@@ -226,11 +185,9 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
     }
 
     /**
-     * Fetch a valid session, translating malformed-date errors into an API-contract violation.
-     *
-     * @throws InvalidApiResponseException When session payload contains a malformed date
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When auth endpoint unavailable
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private function fetchSession(): LinnworksSession
     {
@@ -250,12 +207,7 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
     }
 
     /**
-     * Create configured HTTP request for a session.
-     *
-     * Routes v2 endpoints to the v2 API host (eu-api) while legacy /api/
-     * endpoints continue using the session's default server (eu-ext).
-     *
-     * @throws RuntimeException When HTTP client configuration fails
+     * @throws RuntimeException
      */
     private function createBaseRequest(LinnworksSession $session, string $endpoint): PendingRequest
     {
@@ -265,13 +217,6 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
             ->retry(3, 1000, ApiRetryStrategy::defaultRetry(), throw: false);
     }
 
-    /**
-     * Resolve the correct base URL based on endpoint prefix.
-     *
-     * Linnworks v2 endpoints live on a different host (eu-api.linnworks.net)
-     * than legacy endpoints (eu-ext.linnworks.net). The session always returns
-     * the legacy host, so we derive the v2 host by replacing the subdomain.
-     */
     private static function resolveBaseUrl(string $serverUrl, string $endpoint): string
     {
         if (\str_starts_with($endpoint, '/v2/')) {

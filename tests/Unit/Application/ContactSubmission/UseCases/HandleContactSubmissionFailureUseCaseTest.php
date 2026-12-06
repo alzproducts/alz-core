@@ -8,6 +8,7 @@ use App\Application\ContactSubmission\UseCases\HandleContactSubmissionFailureUse
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
 use App\Application\Contracts\EmailValidationServiceInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ContactReason;
 use App\Domain\ContactSubmission\Events\ContactFormProcessingFailedEvent;
 use App\Domain\ContactSubmission\ValueObjects\ConsentStatus;
@@ -74,9 +75,9 @@ final class HandleContactSubmissionFailureUseCaseTest extends TestCase
     {
         $this->actionRepository->expects('failClaim')
             ->with(self::ACTION_ID, self::TOKEN, self::MESSAGE)
-            ->andReturn(true);
+            ->andReturn(ClaimedWrite::Written);
         $this->submissionRepository->expects('findById')->with(self::SUBMISSION_ID)->andReturn($this->submission());
-        $this->emailValidator->expects('isValid')->with('test@example.com')->andReturn(false);
+        $this->emailValidator->expects('looksDeliverable')->with('test@example.com')->andReturn(false);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, self::MESSAGE);
 
@@ -93,9 +94,9 @@ final class HandleContactSubmissionFailureUseCaseTest extends TestCase
     {
         $this->actionRepository->expects('failClaim')
             ->with(self::ACTION_ID, self::TOKEN, self::MESSAGE)
-            ->andReturn(false);
+            ->andReturn(ClaimedWrite::ClaimLost);
         $this->submissionRepository->shouldNotReceive('findById');
-        $this->emailValidator->shouldNotReceive('isValid');
+        $this->emailValidator->shouldNotReceive('looksDeliverable');
 
         $this->logger->expects('warning')
             ->with(
@@ -111,7 +112,7 @@ final class HandleContactSubmissionFailureUseCaseTest extends TestCase
     #[Test]
     public function it_fires_the_event_with_unknown_email_validity_when_the_lookup_fails(): void
     {
-        $this->actionRepository->expects('failClaim')->andReturn(true);
+        $this->actionRepository->expects('failClaim')->andReturn(ClaimedWrite::Written);
         $this->submissionRepository->expects('findById')
             ->andThrow(new ExternalServiceUnavailableException('Database'));
 

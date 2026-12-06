@@ -13,12 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Allows only the named service caller: its bearer token is the gate, its IP
- * allowlist is defence in depth (docs/adr/0023).
- *
  * MUST be declared AFTER the route's throttle, so a refused request is still rate limited.
- *
- * Usage: AuthenticateServiceCallerMiddleware::using('alz_connect')
  */
 final class AuthenticateServiceCallerMiddleware
 {

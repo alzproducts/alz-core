@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\DevTools\Catalog\ProductList;
 
-/**
- * Fixed request shapes and samples the snapshot and the bench share, chosen to return rows on the COR-252 seed.
- */
 final class ProductListRequestShapes
 {
     /** @var array<string, string> */
@@ -24,8 +21,6 @@ final class ProductListRequestShapes
     public const string VARIATIONS_URI = '/api/products/variations';
 
     /**
-     * One slot per 5% of traffic: 70% dashboard, 10% default page, 5% each of page 2, filtered, sorted and searched.
-     *
      * @var list<string>
      */
     public const array BENCH_MIX = [
@@ -37,8 +32,6 @@ final class ProductListRequestShapes
     ];
 
     /**
-     * Covers each active / on-sale / free-delivery / variation-count combination on the seed; the last has 120 variations.
-     *
      * @var list<int>
      */
     public const array DETAIL_PRODUCT_IDS = [

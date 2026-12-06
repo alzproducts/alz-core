@@ -19,8 +19,6 @@ final class HorizonBasicAuthMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Skip auth in local environment only if credentials aren't configured
-        // This allows local dev without credentials while enforcing auth in tests/production
         if (! (\app()->environment('local') && self::credentialsNotConfigured())) {
             $this->validateCredentials($request);
         }

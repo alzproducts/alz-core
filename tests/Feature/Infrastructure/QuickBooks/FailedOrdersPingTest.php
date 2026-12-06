@@ -16,9 +16,6 @@ use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 use Tests\TestCase;
 
-/**
- * The `quickbooks.order_syncs` ping trigger and the staff-only `realtime.messages` SELECT policy.
- */
 #[CoversNothing]
 final class FailedOrdersPingTest extends TestCase
 {
@@ -309,8 +306,6 @@ final class FailedOrdersPingTest extends TestCase
     }
 
     /**
-     * Reads `realtime.messages` under the staff session settings, with the given overrides.
-     *
      * @param array<string, mixed> $appMetadata
      *
      * @return list<string>

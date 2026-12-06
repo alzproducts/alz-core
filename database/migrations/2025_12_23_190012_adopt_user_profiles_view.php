@@ -5,19 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Adoption Migration: user_profiles view and get_user_profiles function
- *
- * Creates:
- *   - public.user_profiles VIEW - Aggregates profile, auth, role, and department data
- *   - access.get_user_profiles() FUNCTION - Security definer function for safe access
- *
- * Dependencies:
- *   - public.profiles table
- *   - auth.users table (real in Supabase, mock in local dev)
- *   - access.user_roles, access.roles tables
- *   - access.user_departments, access.departments tables
- */
 return new class extends Migration {
     public function up(): void
     {

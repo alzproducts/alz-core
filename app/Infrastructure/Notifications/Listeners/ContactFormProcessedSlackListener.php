@@ -12,9 +12,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/**
- * Sends Slack notification when contact form is successfully processed.
- */
 final class ContactFormProcessedSlackListener implements ShouldQueue
 {
     public int $tries = 3;

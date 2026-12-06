@@ -38,22 +38,6 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 use Webmozart\Assert\Assert;
 
-/**
- * Update selling prices for a single product's SKUs via ShopWired batch API.
- *
- * Handles price, salePrice (NOT RRP/comparePrice — that's UpdateProductRetailPricesUseCase).
- * Accepts a list of SKU price commands and resolves the owning product
- * internally from the first SKU. All submitted SKUs must belong to the
- * same product.
- *
- * Flow:
- * 1. Resolve owning product from the first SKU
- * 2. Pre-flight: validate and filter commands (ownership, unchanged, price relationships)
- * 3. Send validated commands to API
- * 4. Best-effort DB sync (non-blocking)
- * 5. Dispatch events + delayed sale state reconciliation for confirmed updates
- * 6. Return structured result
- */
 final readonly class UpdateProductSellingPricesUseCase
 {
     public function __construct(
@@ -67,17 +51,16 @@ final readonly class UpdateProductSellingPricesUseCase
     ) {}
 
     /**
-     * @param list<UpdatePriceCommand> $skuUpdates Price changes (all SKUs must belong to same product)
-     * @param SaleSettings|null $saleSettings Optional sale metadata threaded to downstream listeners
+     * @param list<UpdatePriceCommand> $skuUpdates
      *
-     * @throws ResourceNotFoundException When the SKU's product is not found locally
-     * @throws InvalidApiResponseException When API response parsing fails (contract violation)
-     * @throws ExternalServiceUnavailableException When API transport initialization fails
-     * @throws DatabaseOperationFailedException When local product lookup fails
-     * @throws DuplicateRecordException On sale settings DB constraint violation
-     * @throws RecordNotFoundException When product row not found in database
-     * @throws InvalidCustomFieldValueException When custom field mapping fails during product lookup
-     * @throws ValidationFailedException When any submitted price fails VAT round-trip check
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiResponseException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws ValidationFailedException
      */
     public function execute(array $skuUpdates, ?SaleSettings $saleSettings = null): PriceUpdateResult
     {
@@ -85,53 +68,45 @@ final readonly class UpdateProductSellingPricesUseCase
 
         $total = \count($skuUpdates);
 
-        // 0. VAT round-trip validation (fail-fast before any DB/API work)
         PriceCommandPreFlightService::validateVatRoundTrip($skuUpdates);
 
-        // 1. Resolve owning product and build current pricing map
         $product = $this->productRepo->getProductByAnySku($skuUpdates[0]->sku);
-        $productId = IntId::fromTrusted($product->id);
+        $productId = IntId::from($product->id);
         $currentPrices = ProductRetailPricingTransformer::fromProduct($product);
 
-        // 2. Pre-flight validation
         $preFlight = PriceCommandPreFlightService::validateCommands($skuUpdates, $product, $currentPrices);
 
         if (! $preFlight->hasValidated()) {
             return PriceUpdateResult::fromPhases($total, $preFlight, null);
         }
 
-        // 2b. Persist or clear sale settings before API call so jobs always read fresh state.
-        $saleSubmissionContext = $this->saleStatePersistence->persistSaleState(
+        $saleSubmissionContext = $this->saleStatePersistence->persistSaleStateBeforePriceWrite(
             $productId,
             $saleSettings,
             $product,
             $skuUpdates,
         );
 
-        // 3. Send to API
         $commands = \array_map(
             static fn(ResolvedPriceUpdate $r): UpdatePriceCommand => $r->command,
             $preFlight->validated,
         );
         $apiResult = $this->sendToApi($commands);
 
-        // 4. Best-effort DB sync — must NOT block events or reconciliation
         try {
             $this->productSyncService->refreshById($productId->value);
-        } catch (Throwable $e) { // @ignoreException — best-effort sync must not block events
+        } catch (Throwable $e) {
             $this->logger->warning('Post-update product sync failed (non-blocking)', [
                 'product_id' => $productId->value,
                 'exception' => $e->getMessage(),
             ]);
         }
 
-        // 5. Dispatch events + reconciliation for confirmed updates
         if ($apiResult->updatedSkus !== []) {
             $this->dispatchEvents($productId, $apiResult->updatedSkus, $preFlight->resolvedBySku(), $saleSubmissionContext);
             $this->saleReconciliationDispatcher->dispatchReconciliation($productId);
         }
 
-        // 6. Build result and log
         $result = PriceUpdateResult::fromPhases($total, $preFlight, $apiResult);
 
         $this->logger->info('Product price update completed', [
@@ -146,17 +121,11 @@ final readonly class UpdateProductSellingPricesUseCase
         return $result;
     }
 
-    // -----------------------------------------------------------------------
-    // API Communication
-    // -----------------------------------------------------------------------
-
     /**
-     * Send validated commands to the API and classify results.
-     *
      * @param list<UpdatePriceCommand> $commands
      *
-     * @throws InvalidApiResponseException When response parsing fails (contract violation)
-     * @throws ExternalServiceUnavailableException When HTTP pool initialization fails
+     * @throws InvalidApiResponseException
+     * @throws ExternalServiceUnavailableException
      */
     private function sendToApi(array $commands): BatchApiResult
     {
@@ -192,7 +161,7 @@ final readonly class UpdateProductSellingPricesUseCase
     /**
      * @param list<AbstractApiException> $failures
      *
-     * @return array{list<FailedPriceUpdateResult>, list<FailedPriceUpdateResult>} [permanent, temporary]
+     * @return array{list<FailedPriceUpdateResult>, list<FailedPriceUpdateResult>}
      */
     private static function classifyTransportFailures(array $failures): array
     {
@@ -217,13 +186,7 @@ final readonly class UpdateProductSellingPricesUseCase
         return [$permanent, $temporary];
     }
 
-    // -----------------------------------------------------------------------
-    // Events
-    // -----------------------------------------------------------------------
-
     /**
-     * Dispatch per-SKU and per-product events for confirmed updates.
-     *
      * @param list<Sku> $updatedSkus
      * @param array<string, ResolvedPriceUpdate> $resolvedBySku
      */

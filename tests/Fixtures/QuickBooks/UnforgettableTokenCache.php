@@ -11,9 +11,6 @@ use DateTimeImmutable;
 use Override;
 use SensitiveParameter;
 
-/**
- * The real cache, except that forgetting the token throws.
- */
 final class UnforgettableTokenCache implements QuickBooksAccessTokenCacheInterface
 {
     public int $forgets = 0;

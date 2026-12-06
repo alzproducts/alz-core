@@ -5,30 +5,16 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Creates catalog.products_view and catalog.product_variations_view.
- *
- * Both views join shopwired product tables with Linnworks cost prices and
- * pre-compute derived columns: effective_price, is_on_sale, profit_margin.
- *
- * CTE pipeline (both views):
- *   tax_config → pricing (→ base_pricing for variations) → main SELECT + Linnworks JOIN
- *
- * This enables DB-level sorting/filtering on derived columns (e.g. profit_margin),
- * replacing the PHP-side ProductCostPriceFactory pattern.
- */
 return new class extends Migration {
     public function up(): void
     {
         DB::statement(<<<'SQL'
             CREATE VIEW catalog.products_view AS
 
-            -- Tax config: single source of truth for VAT rate (matches PHP TaxRate::standard() = 0.20)
             WITH tax_config AS (
                 SELECT 0.20 AS standard_vat_rate
             ),
 
-            -- Pricing CTE: derive sale state, effective price, and net price for margin calculation
             pricing AS (
                 SELECT
                     p.id,
@@ -79,22 +65,17 @@ return new class extends Migration {
                 p.created_at,
                 p.updated_at,
 
-                -- Computed: sale state and effective price from pricing CTE
                 pr.is_on_sale,
                 pr.effective_price,
 
-                -- Computed: Linnworks cost price (from default supplier — always tax-exclusive)
                 s.purchase_price AS cost_price,
 
-                -- Computed: gross profit margin % — matches PHP ProductView::retailMargin()
-                -- Uses net effective price to cancel VAT before comparing with tax-exclusive cost
                 CASE
                     WHEN s.purchase_price IS NOT NULL AND pr.effective_price_net > 0
                         THEN ROUND((pr.effective_price_net - s.purchase_price) / pr.effective_price_net * 100, 2)
                     ELSE NULL
                 END AS profit_margin,
 
-                -- Computed: has free delivery designation (non-empty, non-'none' free_delivery custom field)
                 (p.custom_fields->>'free_delivery' IS NOT NULL
                  AND p.custom_fields->>'free_delivery' != ''
                  AND p.custom_fields->>'free_delivery' != 'none') AS has_free_delivery
@@ -114,12 +95,10 @@ return new class extends Migration {
         DB::statement(<<<'SQL'
             CREATE VIEW catalog.product_variations_view AS
 
-            -- Tax config: single source of truth for VAT rate (matches PHP TaxRate::standard() = 0.20)
             WITH tax_config AS (
                 SELECT 0.20 AS standard_vat_rate
             ),
 
-            -- Pricing CTE 1: resolve price inheritance from parent via COALESCE
             base_pricing AS (
                 SELECT
                     v.id,
@@ -130,7 +109,6 @@ return new class extends Migration {
                 INNER JOIN shopwired.products p ON p.id = v.product_id
             ),
 
-            -- Pricing CTE 2: derive sale state, effective price, net price (same logic as products_view)
             pricing AS (
                 SELECT
                     bp.id,
@@ -166,20 +144,16 @@ return new class extends Migration {
                 v.created_at,
                 v.updated_at,
 
-                -- Raw prices (before parent inheritance — kept for debugging/transparency)
                 v.price AS raw_price,
                 v.sale_price AS raw_sale_price,
 
-                -- Resolved prices (from pricing CTEs after COALESCE inheritance)
                 pr.price,
                 pr.sale_price,
                 pr.is_on_sale,
                 pr.effective_price,
 
-                -- Computed: Linnworks cost price (by variation's own SKU)
                 s.purchase_price AS cost_price,
 
-                -- Computed: gross profit margin % (same formula as products_view)
                 CASE
                     WHEN s.purchase_price IS NOT NULL AND pr.effective_price_net > 0
                         THEN ROUND((pr.effective_price_net - s.purchase_price) / pr.effective_price_net * 100, 2)

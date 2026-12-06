@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\QuickBooks\OrderSync\DTOs;
 
-/**
- * What a chunk's documents are built from.
- */
 final readonly class OrderPreparationDTO
 {
     /**

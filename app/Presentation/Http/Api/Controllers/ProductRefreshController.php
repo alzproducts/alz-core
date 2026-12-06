@@ -21,11 +21,6 @@ use App\Presentation\Http\Api\Responses\AsyncRefreshAcceptedResponseDTO;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Consumer API endpoints for product refresh operations.
- *
- * All endpoints require Supabase JWT authentication + approval gate.
- */
 final readonly class ProductRefreshController
 {
     public function __construct(
@@ -34,8 +29,6 @@ final readonly class ProductRefreshController
     ) {}
 
     /**
-     * Force-refresh a product's data from ShopWired and Linnworks synchronously.
-     *
      * @throws ResourceNotAvailableException When product not found in ShopWired (404)
      * @throws ResourceNotFoundException When Linnworks resource not found
      * @throws AuthenticationExpiredException When credentials invalid (401/403)
@@ -54,13 +47,6 @@ final readonly class ProductRefreshController
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);
     }
 
-    /**
-     * Force-refresh the full product catalogue + Linnworks stock items asynchronously.
-     *
-     * Dispatches SyncShopwiredProductsJob + SyncLinnworksStockItemsJob. Both jobs carry
-     * ShouldBeUnique guards, so concurrent dispatches (scheduled or on-demand) are deduped
-     * silently — a 202 means "dispatch attempted", not "a new job is queued".
-     */
     public function refreshAll(): AsyncRefreshAcceptedResponseDTO
     {
         $this->refreshAllUseCase->execute();

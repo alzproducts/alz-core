@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Access\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 use Throwable;
 
-/**
- * Thrown for every rejected bearer token: structure, signature, registered claims and identity claims.
- */
-final class InvalidAccessTokenException extends DomainException
+final class InvalidAccessTokenException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $reason,

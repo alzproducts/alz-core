@@ -13,9 +13,6 @@ use Spatie\LaravelData\Attributes\Validation\Required;
 use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 
-/**
- * Request validation for POST /api/products/{productId}/generate-variant-skus.
- */
 final class GenerateVariantSkusRequestDTO extends Data
 {
     public function __construct(

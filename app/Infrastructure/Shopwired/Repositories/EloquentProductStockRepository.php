@@ -10,25 +10,12 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Inventory\ValueObjects\ItemStockLevel;
-use App\Infrastructure\Catalog\Product\Models\ProductModel;
-use App\Infrastructure\Persistence\EloquentGateway;
+use App\Infrastructure\Database\DatabaseGateway;
 
-/**
- * Reads and bulk-updates stock levels in the local ShopWired database.
- *
- * Bridges both shopwired.products and shopwired.product_variations via
- * UNION queries. Product vs. variation routing on writes is resolved
- * internally — callers work with ItemStockLevel only.
- *
- * Update strategy (max 3 queries regardless of batch size):
- * 1. UNION type-detection query (SKU → product/variation)
- * 2. Bulk UPDATE shopwired.products  (VALUES join)
- * 3. Bulk UPDATE shopwired.product_variations (VALUES join)
- */
 final readonly class EloquentProductStockRepository implements ProductStockRepositoryInterface
 {
     public function __construct(
-        private EloquentGateway $gateway,
+        private DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -40,9 +27,9 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    public function getAllStockLevels(): array
+    public function getAllStockLevelsFlooredAtZero(): array
     {
-        return $this->gateway->query(static function (): array {
+        return $this->dbGateway->query(function (): array {
             $sql = <<<'SQL'
                 SELECT sku, GREATEST(COALESCE(stock, 0), 0) AS stock
                 FROM shopwired.products
@@ -54,7 +41,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
                 SQL;
 
             /** @var list<object{sku: string, stock: int}> $rows */
-            $rows = ProductModel::query()->getConnection()->select($sql);
+            $rows = $this->dbGateway->connection()->select($sql);
 
             return self::mapToItemStockLevels($rows);
         });
@@ -71,7 +58,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    public function getStockLevelsBySkus(array $skus): array
+    public function getStockLevelsFlooredAtZeroBySkus(array $skus): array
     {
         if ($skus === []) {
             return [];
@@ -80,7 +67,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
         $skuValues = \array_map(static fn(Sku $sku): string => $sku->value, $skus);
         $placeholders = \implode(',', \array_fill(0, \count($skuValues), '?'));
 
-        return $this->gateway->query(static function () use ($skuValues, $placeholders): array {
+        return $this->dbGateway->query(function () use ($skuValues, $placeholders): array {
             $sql = <<<SQL
                 SELECT sku, GREATEST(COALESCE(stock, 0), 0) AS stock
                 FROM shopwired.products
@@ -92,7 +79,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
                 SQL;
 
             /** @var list<object{sku: string, stock: int}> $rows */
-            $rows = ProductModel::query()->getConnection()->select(
+            $rows = $this->dbGateway->connection()->select(
                 $sql,
                 \array_merge($skuValues, $skuValues),
             );
@@ -133,24 +120,18 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
             return;
         }
 
-        $this->gateway->transact(static function () use ($productItems, $variationItems): void {
+        $this->dbGateway->transact(function () use ($productItems, $variationItems): void {
             if ($productItems !== []) {
-                self::bulkUpdateStock('shopwired.products', $productItems);
+                $this->bulkUpdateStock('shopwired.products', $productItems);
             }
 
             if ($variationItems !== []) {
-                self::bulkUpdateStock('shopwired.product_variations', $variationItems);
+                $this->bulkUpdateStock('shopwired.product_variations', $variationItems);
             }
         });
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Private Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Map raw stock DB rows to ItemStockLevel domain objects.
-     *
      * @param list<object{sku: string, stock: int}> $rows
      *
      * @return list<ItemStockLevel>
@@ -167,10 +148,6 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
     }
 
     /**
-     * Determine whether each SKU belongs to products or product_variations.
-     *
-     * Uses a single UNION query to classify all SKUs in one round-trip.
-     *
      * @param list<string> $skuValues
      *
      * @return array<string, 'product'|'variation'>
@@ -183,7 +160,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
     {
         $placeholders = \implode(',', \array_fill(0, \count($skuValues), '?'));
 
-        return $this->gateway->query(static function () use ($skuValues, $placeholders): array {
+        return $this->dbGateway->query(function () use ($skuValues, $placeholders): array {
             $sql = <<<SQL
                 SELECT sku, 'product' AS type
                 FROM shopwired.products
@@ -195,7 +172,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
                 SQL;
 
             /** @var list<object{sku: string, type: string}> $rows */
-            $rows = ProductModel::query()->getConnection()->select(
+            $rows = $this->dbGateway->connection()->select(
                 $sql,
                 \array_merge($skuValues, $skuValues),
             );
@@ -214,11 +191,9 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
     }
 
     /**
-     * Bulk-update the stock column via a single VALUES-join UPDATE.
-     *
      * @param list<ItemStockLevel> $items
      */
-    private static function bulkUpdateStock(string $table, array $items): void
+    private function bulkUpdateStock(string $table, array $items): void
     {
         $valuesPairs = \implode(
             ', ',
@@ -232,7 +207,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
             $bindings[] = $item->quantity;
         }
 
-        ProductModel::query()->getConnection()->statement(
+        $this->dbGateway->connection()->statement(
             "UPDATE {$table} AS t SET stock = c.stock FROM (VALUES {$valuesPairs}) AS c(sku, stock) WHERE t.sku = c.sku",
             $bindings,
         );

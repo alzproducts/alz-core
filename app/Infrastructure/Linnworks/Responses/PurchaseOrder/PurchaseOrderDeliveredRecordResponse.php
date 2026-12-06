@@ -14,13 +14,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks PurchaseOrder delivered record API response DTO.
- *
- * Maps the Get_PurchaseOrder response DeliveredRecords array items.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class PurchaseOrderDeliveredRecordResponse extends Data implements DomainConvertibleInterface
 {
@@ -36,14 +29,14 @@ final class PurchaseOrderDeliveredRecordResponse extends Data implements DomainC
     ) {}
 
     /**
-     * @throws InvalidApiResponseException When date parsing fails
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): PurchaseOrderDeliveredRecord
     {
         return new PurchaseOrderDeliveredRecord(
-            pkDeliveryRecordId: IntId::fromTrusted($this->pkDeliveryRecordId),
-            fkPurchaseItemId: Guid::fromTrusted($this->fkPurchaseItemId),
-            fkStockLocationId: Guid::fromTrusted($this->fkStockLocationId),
+            pkDeliveryRecordId: IntId::from($this->pkDeliveryRecordId),
+            fkPurchaseItemId: new Guid($this->fkPurchaseItemId),
+            fkStockLocationId: new Guid($this->fkStockLocationId),
             unitCost: $this->unitCost,
             deliveredQuantity: $this->deliveredQuantity,
             createdDateTime: LinnworksDateParser::parse($this->createdDateTime),

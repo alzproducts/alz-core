@@ -9,21 +9,6 @@ use App\Domain\Access\ValueObjects\AccessTokenClaims;
 use Illuminate\Support\Str;
 use stdClass;
 
-/**
- * Validates and extracts claims from a verified Supabase JWT payload.
- *
- * Expected shape:
- * {
- *   "sub": "uuid",           // Required: User ID
- *   "email": "user@...",     // Required: User email
- *   "aal": "aal1|aal2",      // Optional: Authentication Assurance Level, defaults to aal1
- *   "app_metadata": {        // Optional: Custom claims from Edge Function
- *     "is_approved": bool,
- *     "role_name": string,
- *     "departments_summary": string | string[]  // Normalized to array
- *   }
- * }
- */
 final class SupabaseJwtClaimsParser
 {
     /**
@@ -33,15 +18,15 @@ final class SupabaseJwtClaimsParser
     {
         $userId = self::extractUserId($decoded);
         $email = self::extractEmail($decoded);
-        [$isApproved, $roleName, $departments] = self::extractAppMetadata($decoded);
+        $appMetadata = self::extractAppMetadata($decoded);
 
         return new AccessTokenClaims(
             userId: $userId,
             email: $email,
             aal: self::extractAal($decoded),
-            isApproved: $isApproved,
-            roleName: $roleName,
-            departments: $departments,
+            isApproved: isset($appMetadata->is_approved) && $appMetadata->is_approved === true,
+            roleName: self::extractOptionalString($appMetadata, 'role_name', 'app_metadata.role_name'),
+            departments: self::extractDepartments($appMetadata),
         );
     }
 
@@ -93,8 +78,6 @@ final class SupabaseJwtClaimsParser
     }
 
     /**
-     * Password-only sessions carry no `aal`; treat them as aal1.
-     *
      * @throws InvalidAccessTokenException
      */
     private static function extractAal(stdClass $decoded): string
@@ -111,14 +94,12 @@ final class SupabaseJwtClaimsParser
     }
 
     /**
-     * @return array{bool, ?string, list<string>|null} [isApproved, roleName, departments]
-     *
      * @throws InvalidAccessTokenException
      */
-    private static function extractAppMetadata(stdClass $decoded): array
+    private static function extractAppMetadata(stdClass $decoded): ?stdClass
     {
         if (!isset($decoded->app_metadata)) {
-            return [false, null, null];
+            return null;
         }
 
         $appMetadata = $decoded->app_metadata;
@@ -126,17 +107,13 @@ final class SupabaseJwtClaimsParser
             throw InvalidAccessTokenException::invalidClaimType('app_metadata', 'object', \gettype($appMetadata));
         }
 
-        return [
-            isset($appMetadata->is_approved) && $appMetadata->is_approved === true,
-            self::extractOptionalString($appMetadata, 'role_name', 'app_metadata.role_name'),
-            self::extractDepartments($appMetadata),
-        ];
+        return $appMetadata;
     }
 
     /**
      * @throws InvalidAccessTokenException
      */
-    private static function extractOptionalString(stdClass $object, string $property, string $claimPath): ?string
+    private static function extractOptionalString(?stdClass $object, string $property, string $claimPath): ?string
     {
         if (!isset($object->{$property})) {
             return null;
@@ -150,13 +127,11 @@ final class SupabaseJwtClaimsParser
     }
 
     /**
-     * Accepts either a comma-separated string or an array of strings.
-     *
      * @return list<string>|null
      *
      * @throws InvalidAccessTokenException
      */
-    private static function extractDepartments(stdClass $appMetadata): ?array
+    private static function extractDepartments(?stdClass $appMetadata): ?array
     {
         if (!isset($appMetadata->departments_summary)) {
             return null;

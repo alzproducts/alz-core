@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Access\ValueObjects;
 
+use JsonSerializable;
+use Override;
+use SensitiveParameter;
 use Webmozart\Assert\Assert;
 
-/**
- * Typed wrapper for a plaintext third-party API key.
- *
- * Always holds the decrypted value — encryption/decryption is an Infrastructure concern.
- * Never log or include in exception messages; context() intentionally omits the value.
- */
-final readonly class ApiKeyToken
+final readonly class ApiKeyToken implements JsonSerializable
 {
     public function __construct(
+        #[SensitiveParameter]
         public string $value,
     ) {
         Assert::notEmpty($value, 'API key token must not be empty');
@@ -27,5 +25,19 @@ final readonly class ApiKeyToken
         }
 
         return \mb_substr($this->value, 0, 4) . '...' . \mb_substr($this->value, -4);
+    }
+
+    #[Override]
+    public function jsonSerialize(): string
+    {
+        return $this->masked();
+    }
+
+    /**
+     * @return array{value: string}
+     */
+    public function __debugInfo(): array
+    {
+        return ['value' => $this->masked()];
     }
 }

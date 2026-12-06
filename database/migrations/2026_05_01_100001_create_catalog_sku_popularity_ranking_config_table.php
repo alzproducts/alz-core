@@ -7,15 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Creates the catalog.sku_popularity_ranking_config table.
- *
- * Stores versioned algorithm parameters for the SKU-level popularity ranking.
- * Mirrors catalog.product_popularity_ranking_config exactly — independent
- * calibration per pipeline.
- *
- * Seeded with v1 using the same defaults as the product pipeline.
- */
 return new class extends Migration {
     public function up(): void
     {

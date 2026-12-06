@@ -15,13 +15,11 @@ use App\Domain\Exceptions\Api\ResourceNotFoundException;
 interface UsersClientInterface
 {
     /**
-     * Validate the token and return the authenticated ClickUp user's identity.
-     *
-     * @throws AuthenticationExpiredException When the API key is invalid or revoked (401/403)
-     * @throws InvalidApiRequestException When the request is malformed (400/422)
-     * @throws InvalidApiResponseException When the response cannot be parsed
-     * @throws ResourceNotFoundException When the user endpoint returns 404
-     * @throws ExternalServiceUnavailableException When ClickUp is rate-limited or unavailable
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getUser(ApiKeyToken $token): ClickUpUserDataDTO;
 }

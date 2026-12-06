@@ -6,9 +6,6 @@ namespace App\Domain\CustomerService\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * A customer service mailbox/inbox.
- */
 final readonly class Mailbox
 {
     public function __construct(

@@ -13,9 +13,7 @@ use App\Domain\ValueObjects\IntId;
 interface RelatedProductsQueryRepositoryInterface
 {
     /**
-     * Run the related products algorithm and return the computed desired state.
-     *
-     * @return array<int, list<IntId>> productExternalId → ordered list of related product IntIds
+     * @return array<int, list<IntId>>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

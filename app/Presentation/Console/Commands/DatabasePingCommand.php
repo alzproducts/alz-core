@@ -10,9 +10,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Illuminate\Console\Command;
 
-/**
- * Exits 0 when the database accepts a connection and 1 with the driver's error otherwise.
- */
 final class DatabasePingCommand extends Command
 {
     protected $signature = 'db:ping

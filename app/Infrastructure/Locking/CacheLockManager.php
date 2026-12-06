@@ -12,23 +12,8 @@ use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Cache\Lock;
 use Psr\Log\LoggerInterface;
 
-/**
- * Redis-backed distributed lock manager.
- *
- * Uses Laravel's cache lock mechanism (atomic Redis SETNX) to provide
- * exclusive access for critical operations like SKU generation.
- *
- * Unlike LockableCache which gracefully degrades, this implementation
- * enforces strict locking - operations fail if locks cannot be acquired,
- * including when the lock store itself is unreachable.
- */
 final readonly class CacheLockManager implements LockManagerInterface
 {
-    /**
-     * Extra time added to hold duration beyond wait timeout.
-     *
-     * Ensures lock doesn't expire while callback is executing.
-     */
     private const int HOLD_BUFFER_SECONDS = 10;
 
     public function __construct(
@@ -75,7 +60,7 @@ final readonly class CacheLockManager implements LockManagerInterface
     {
         try {
             $lock->release();
-        } catch (Exception $e) { // @ignoreException - the lock expires after its hold time; throwing would mask the callback's outcome
+        } catch (Exception $e) {
             $this->logger->warning('Lock release failed', [
                 'lock' => $name,
                 'exception' => $e::class,

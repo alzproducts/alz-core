@@ -10,10 +10,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for FilterGroupDefinition domain value object.
- *
- * Simple entity — all fields returned, no conditional includes.
- *
  * @mixin FilterGroupDefinition
  */
 final class FilterGroupResource extends JsonResource

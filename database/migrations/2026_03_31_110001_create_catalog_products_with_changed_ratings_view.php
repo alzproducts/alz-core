@@ -5,13 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Encapsulates the cross-schema query that finds products whose aggregated
- * Reviews.io ratings differ from the custom fields stored in ShopWired.
- *
- * Moving this to a Postgres view keeps the repository method trivial and
- * makes the query independently testable/optimizable.
- */
 return new class extends Migration {
     public function up(): void
     {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Console\Commands\Dev;
 
+use App\DevTools\Catalog\LocalSeedTarget;
 use App\DevTools\Catalog\ProductList\BenchPhpRuntime;
 use App\DevTools\Catalog\ProductList\BenchStatistics;
 use App\DevTools\Catalog\ProductList\ProductListBenchService;
@@ -12,11 +13,6 @@ use Illuminate\Console\Command;
 use JsonException;
 use RuntimeException;
 
-/**
- * Local only. Measures the products list p99 under background writes, and times the variation replace and the
- * stock mirror. Every measured process runs with xdebug and pcov off; the command relaunches itself to get there.
- * The writers rewrite seed rows and put them back afterwards; they never call ShopWired or Linnworks.
- */
 final class BenchProductsListCommand extends Command
 {
     protected $signature = 'dev:bench-products-list
@@ -38,7 +34,7 @@ final class BenchProductsListCommand extends Command
                 $this->option('writers-only') === true => $this->timeWriters($timings),
                 default => $this->runLoad($bench),
             };
-        } catch (RuntimeException|JsonException $e) { // @ignoreException - delivery boundary: report any bench failure to the operator
+        } catch (RuntimeException|JsonException $e) {
             $this->error($e->getMessage());
             $this->line('  Check: local Postgres and Redis are up, no other Octane runs from this checkout, and the seed is loaded.');
 
@@ -48,14 +44,14 @@ final class BenchProductsListCommand extends Command
 
     private function refusedOutsideLocal(): bool
     {
-        $failure = SeedFakeDataCommand::guardFailure();
+        $refusal = LocalSeedTarget::refusal();
 
-        if ($failure === null) {
+        if ($refusal === null) {
             return false;
         }
 
-        $this->error($failure);
-        $this->line('  Check: APP_ENV=local, a loopback DB host and the COR-252 seed (dev:seed-fake).');
+        $this->error($refusal);
+        $this->line('  Check: APP_ENV=local, a loopback DB host and the dev:seed-fake seed.');
 
         return true;
     }
@@ -98,7 +94,7 @@ final class BenchProductsListCommand extends Command
         $rows = [];
 
         foreach ($durations as $writer => $runs) {
-            $rows[] = [$writer, \implode(', ', $runs), BenchStatistics::median($runs)];
+            $rows[] = [$writer, \implode(', ', $runs), BenchStatistics::nearestRankMedian($runs)];
         }
 
         $this->table(['Writer', 'Runs (ms)', 'Median (ms)'], $rows);

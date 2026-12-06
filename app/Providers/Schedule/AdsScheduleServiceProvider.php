@@ -12,14 +12,6 @@ use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
-/**
- * Advertising Platforms Schedule Definitions
- *
- * Syncs ad spend data from Google Ads and Bing Ads to Mixpanel.
- * Uses 3-tier resilience strategy: daily (operational), weekly (catch-up), monthly (safety net).
- *
- * All schedules use Schedule::call() to calculate dates at execution time (Octane-safe).
- */
 final class AdsScheduleServiceProvider extends ServiceProvider
 {
     /**
@@ -33,8 +25,6 @@ final class AdsScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Campaign lookup table must sync BEFORE ad spend sync.
-     *
      * @throws RuntimeException
      */
     private function registerCampaignLookupSchedule(): void
@@ -47,8 +37,6 @@ final class AdsScheduleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Google Ads: 3-tier resilience strategy.
-     *
      * @throws RuntimeException
      */
     private function registerGoogleAdsSchedules(): void

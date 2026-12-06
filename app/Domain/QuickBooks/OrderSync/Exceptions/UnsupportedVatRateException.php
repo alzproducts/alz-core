@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\QuickBooks\OrderSync\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 
-/**
- * A goods or shipping VAT rate that is neither 0 nor 20, or is missing: the order has no tax code to post.
- */
-final class UnsupportedVatRateException extends DomainException
+final class UnsupportedVatRateException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $orderReference,

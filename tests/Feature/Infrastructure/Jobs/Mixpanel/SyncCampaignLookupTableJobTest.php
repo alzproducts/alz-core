@@ -18,13 +18,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncCampaignLookupTableJob Feature Tests.
- *
- * Tests the job's success path and middleware configuration.
- * Exception handling (transient/permanent/unexpected) is tested in HandleApiExceptionsTest.
- * Failed callback logging is handled by the middleware.
- */
 #[CoversClass(SyncCampaignLookupTableJob::class)]
 final class SyncCampaignLookupTableJobTest extends TestCase
 {
@@ -43,15 +36,10 @@ final class SyncCampaignLookupTableJobTest extends TestCase
         $loggerMock = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
         $this->useCase = new SyncLookupTableUseCase($this->providerMock, $this->mixpanelMock, $loggerMock);
 
-        // Setup default provider metadata
         $this->providerMock->shouldReceive('getTableKey')->andReturn('utm_campaigns')->byDefault();
         $this->providerMock->shouldReceive('getSourceName')->andReturn('Google Ads')->byDefault();
         $this->providerMock->shouldReceive('getHeaders')->andReturn(['utm_campaign', 'campaign_name', 'campaign_status'])->byDefault();
     }
-
-    // ========================================================================
-    // Middleware Tests
-    // ========================================================================
 
     #[Test]
     public function it_returns_correct_middleware(): void
@@ -64,10 +52,6 @@ final class SyncCampaignLookupTableJobTest extends TestCase
         $this->assertInstanceOf(ServiceCircuitBreaker::class, $middleware[1]);
         $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
-
-    // ========================================================================
-    // Happy Path Tests
-    // ========================================================================
 
     #[Test]
     public function it_executes_successfully(): void
@@ -101,10 +85,6 @@ final class SyncCampaignLookupTableJobTest extends TestCase
 
         $job->handle($this->useCase);
     }
-
-    // ========================================================================
-    // Helper Methods
-    // ========================================================================
 
     private function setupSuccessfulSync(): void
     {

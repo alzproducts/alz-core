@@ -26,13 +26,6 @@ use Tests\Feature\Concerns\AuthenticatesAsApprovedUser;
 use Tests\Feature\Concerns\InsertsSourceOrders;
 use Tests\TestCase;
 
-/**
- * Syncs the orders `dev:seed-fake` seeds into the sandbox through the two endpoints, then reads the documents back.
- * A live run posts over 200 documents.
- *
- * Runs in the developer's database with no transaction: the connection, mappings and cached token there are the real
- * sandbox ones, and a rollback would lose a rotated refresh token.
- */
 #[CoversNothing]
 #[Group('integration')]
 #[Group('quickbooks-sandbox')]
@@ -165,11 +158,7 @@ final class QuickBooksSandboxJourneyTest extends TestCase
         return $statuses;
     }
 
-    /**
-     * The range sync posts every order placed in it, so another order's customer would reach the sandbox.
-     *
-     * @param list<int> $references
-     */
+    /** @param list<int> $references */
     private static function assertNoOtherOrderInRange(array $references): void
     {
         $others = DB::table('shopwired.orders_deduplicated')
@@ -256,7 +245,6 @@ final class QuickBooksSandboxJourneyTest extends TestCase
         $ireland = self::FIRST_INSERTED_REFERENCE + \random_int(0, self::RUNS - 1) * 2;
         $penny = $ireland + 1;
         $references = [$ireland, $penny];
-        // intentional: an existing row must never reach the cleanup's references
         $taken = DB::table('shopwired.orders')->whereIn('external_id', $references)->orWhereIn('reference', $references)->exists()
             || DB::table('shopwired.order_products')->whereIn('order_external_id', $references)->exists()
             || DB::table('quickbooks.order_syncs')->whereIn('reference', $references)->exists();
@@ -309,11 +297,7 @@ final class QuickBooksSandboxJourneyTest extends TestCase
         $this->inserted = [];
     }
 
-    /**
-     * Net literals: goods as amount, quantity and tax key; shipping as amount and tax key; then the accepted tax and total pairs.
-     *
-     * @return array<string, array{int, string, string, list<array{string, int, string}>, array{string, string}|null, list<array{string, string}>}>
-     */
+    /** @return array<string, array{int, string, string, list<array{string, int, string}>, array{string, string}|null, list<array{string, string}>}> */
     private static function namedDocuments(int $ireland, int $penny): array
     {
         $reference = static fn(EdgeCase $case): int => self::edgeOrder($case)->order->reference;

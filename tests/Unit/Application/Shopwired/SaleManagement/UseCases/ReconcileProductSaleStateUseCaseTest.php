@@ -16,6 +16,7 @@ use App\Domain\Catalog\CustomFields\ValueObjects\AbstractCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
+use App\Domain\Catalog\CustomFields\ValueObjects\DateTimeCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\StringCustomFieldValue;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\ValueObjects\ProductView;
@@ -69,10 +70,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Fast-path: No drift
-    // ========================================================================
-
     #[Test]
     public function returns_early_when_no_drift_detected(): void
     {
@@ -86,7 +83,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
             )
             ->andReturnFalse();
 
-        // Must NOT load product or dispatch anything
         $this->productRepo->shouldNotReceive('findDetailedProductView');
         $this->dispatcher->shouldNotReceive('dispatchAddToSale');
         $this->dispatcher->shouldNotReceive('dispatchRemoveFromSale');
@@ -94,10 +90,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
 
         $this->useCase->execute($productId);
     }
-
-    // ========================================================================
-    // Drift detected: needs add to sale (settings already in DB)
-    // ========================================================================
 
     #[Test]
     public function dispatches_add_to_sale_when_drift_needs_add_and_settings_in_db(): void
@@ -127,7 +119,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
             ->with($view)
             ->andReturn($result);
 
-        // DB has existing settings — no save needed
         $this->saleSettingsRepo->shouldReceive('findByProduct')
             ->once()
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 10))
@@ -142,10 +133,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
 
         $this->useCase->execute($productId);
     }
-
-    // ========================================================================
-    // Drift detected: needs remove from sale
-    // ========================================================================
 
     #[Test]
     public function dispatches_remove_from_sale_and_sku_updates_when_drift_needs_remove(): void
@@ -184,10 +171,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         $this->useCase->execute($productId);
     }
 
-    // ========================================================================
-    // Drift detected but no correction needed
-    // ========================================================================
-
     #[Test]
     public function does_not_dispatch_when_specification_says_no_correction_needed(): void
     {
@@ -212,10 +195,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         $this->useCase->execute($productId);
     }
 
-    // ========================================================================
-    // Drift detected, needs add, no DB row → reconstruct from custom fields and persist
-    // ========================================================================
-
     #[Test]
     public function reconstructs_and_persists_sale_settings_from_custom_fields_when_no_db_row(): void
     {
@@ -223,7 +202,7 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         $view = self::createView(customFields: [
             self::stringField('sale_reason', 'Clearance'),
             self::stringField('sale_comments', 'End of line'),
-            self::stringField('sale_date_end', '2099-12-31'),
+            self::dateField('sale_date_end', new DateTimeImmutable('2099-12-31')),
             self::stringField('sale_ends_stock', '10'),
         ]);
 
@@ -238,7 +217,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         $this->productRepo->shouldReceive('findDetailedProductView')->once()->andReturn($view);
         $this->specification->shouldReceive('evaluate')->once()->andReturn($result);
 
-        // No DB row — triggers fallback build + persist
         $this->saleSettingsRepo->shouldReceive('findByProduct')
             ->once()
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 40))
@@ -261,10 +239,6 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
 
         $this->useCase->execute($productId);
     }
-
-    // ========================================================================
-    // Drift detected, needs add, no DB row, no custom fields → fallback reason
-    // ========================================================================
 
     #[Test]
     public function uses_fallback_reconciliation_reason_when_no_db_row_and_no_custom_fields(): void
@@ -304,9 +278,32 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         $this->useCase->execute($productId);
     }
 
-    // ========================================================================
-    // Helpers
-    // ========================================================================
+    #[Test]
+    public function fallback_reason_keeps_the_stored_sale_start_date(): void
+    {
+        $productId = IntId::from(51);
+        $view = self::createView(customFields: [self::dateField('sale_date_start', new DateTimeImmutable('2026-03-23'))]);
+
+        $this->productRepo->shouldReceive('hasSaleStateDrift')->once()->andReturnTrue();
+        $this->productRepo->shouldReceive('findDetailedProductView')->once()->andReturn($view);
+        $this->specification->shouldReceive('evaluate')->once()->andReturn(new ProductSaleStateResult(
+            productId: $productId,
+            shouldBeOnSale: true,
+            needsAddToSale: true,
+            needsRemoveFromSale: false,
+        ));
+        $this->saleSettingsRepo->shouldReceive('findByProduct')->once()->andReturnNull();
+        $this->saleSettingsRepo->shouldReceive('save')
+            ->once()
+            ->with(
+                Mockery::any(),
+                Mockery::on(static fn(SaleSettings $s): bool => $s->saleReason === 'Reconciliation'
+                    && $s->saleStartDate?->format('Y-m-d') === '2026-03-23'),
+            );
+        $this->dispatcher->shouldReceive('dispatchAddToSale')->once();
+
+        $this->useCase->execute($productId);
+    }
 
     /**
      * @param list<AbstractCustomFieldValue> $customFields
@@ -325,9 +322,30 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
             new ConfiguredFieldDefinition(
                 new Uuid('11111111-2222-3333-4444-555555555555'),
                 new CustomFieldDefinition(
-                    id: \abs(\crc32($name)) ?: 1,
+                    shopwiredId: \abs(\crc32($name)) ?: 1,
                     name: $name,
                     type: CustomFieldType::Text,
+                    label: null,
+                    itemType: CustomFieldItemType::Product,
+                    sortOrder: null,
+                    allowedValues: null,
+                ),
+                null,
+                null,
+            ),
+            $value,
+        );
+    }
+
+    private static function dateField(string $name, DateTimeImmutable $value): DateTimeCustomFieldValue
+    {
+        return new DateTimeCustomFieldValue(
+            new ConfiguredFieldDefinition(
+                new Uuid('11111111-2222-3333-4444-555555555555'),
+                new CustomFieldDefinition(
+                    shopwiredId: \abs(\crc32($name)) ?: 1,
+                    name: $name,
+                    type: CustomFieldType::Date,
                     label: null,
                     itemType: CustomFieldItemType::Product,
                     sortOrder: null,

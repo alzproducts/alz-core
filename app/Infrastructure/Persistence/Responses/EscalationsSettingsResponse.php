@@ -7,12 +7,6 @@ namespace App\Infrastructure\Persistence\Responses;
 use App\Domain\CustomerService\ValueObjects\EscalationsConfig;
 use JsonException;
 
-/**
- * Typed representation of the `settings` JSON column from `config.dashboard`
- * for the HelpScout escalations configuration row.
- *
- * Replaces untyped array decoding with a proper object that maps to Domain.
- */
 final readonly class EscalationsSettingsResponse
 {
     public function __construct(
@@ -26,7 +20,7 @@ final readonly class EscalationsSettingsResponse
     ) {}
 
     /**
-     * @throws JsonException When settings JSON is invalid
+     * @throws JsonException
      */
     public static function fromJson(string $json): self
     {

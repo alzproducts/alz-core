@@ -42,7 +42,6 @@ final class QuickBooksDryRunTotalsCommandTest extends TestCase
 
     private const int FOURTH = 890000104;
 
-    // The inserted order's 25.00 goods and 4.99 shipping, each plus 20% VAT, total 35.99.
     private const array MATCHING = ['tax_value' => '6.000000'];
 
     /**

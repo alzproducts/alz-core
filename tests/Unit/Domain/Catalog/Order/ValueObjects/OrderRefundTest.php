@@ -11,23 +11,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderRefund Value Object Unit Tests.
- *
- * Tests the OrderRefund domain value object including assertions.
- */
 #[CoversClass(OrderRefund::class)]
 final class OrderRefundTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid order refund with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createOrderRefund(array $overrides = []): OrderRefund
@@ -43,12 +30,6 @@ final class OrderRefundTest extends TestCase
 
         return new OrderRefund(...$data);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_creates_order_refund_with_all_fields(): void
@@ -67,12 +48,6 @@ final class OrderRefundTest extends TestCase
         $this->assertSame(15.99, $refund->value);
         $this->assertSame($createdAt, $refund->createdAt);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Value Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_if_value_is_negative(): void

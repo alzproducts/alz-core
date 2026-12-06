@@ -52,14 +52,11 @@ final class ProductRetailPricingTransformerTest extends TestCase
 
         self::assertCount(3, $map);
 
-        // Master
         self::assertSame(20.0, $map['MASTER-001']->basePrice->toGross());
 
-        // VAR-001: own price, no sale
         self::assertSame(25.0, $map['VAR-001']->basePrice->toGross());
         self::assertNull($map['VAR-001']->salePrice);
 
-        // VAR-002: inherits parent price (null variation price), has sale
         self::assertSame(20.0, $map['VAR-002']->basePrice->toGross());
         self::assertSame(15.0, $map['VAR-002']->salePrice->toGross());
     }
@@ -92,10 +89,6 @@ final class ProductRetailPricingTransformerTest extends TestCase
         self::assertArrayHasKey('MASTER-001', $map);
     }
 
-    // ========================================================================
-    // RRP mapping
-    // ========================================================================
-
     #[Test]
     public function master_product_compare_price_mapped_to_rrp(): void
     {
@@ -117,10 +110,6 @@ final class ProductRetailPricingTransformerTest extends TestCase
 
         self::assertNull($map['VAR-001']->rrp);
     }
-
-    // ========================================================================
-    // Factory Helpers
-    // ========================================================================
 
     /**
      * @param list<ProductVariation> $variations
@@ -174,7 +163,7 @@ final class ProductRetailPricingTransformerTest extends TestCase
             id: $id,
             productExternalId: 1,
             sku: $sku,
-            price: $price,
+            priceOverride: $price,
             costPrice: null,
             salePrice: $salePrice,
             stock: 50,

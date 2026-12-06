@@ -10,9 +10,6 @@ use App\Domain\ValueObjects\TaxRate;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * One sync-source order, the builder's whole input. Absent text fields are empty strings; the shipping rate is null when absent.
- */
 final readonly class SyncOrderDTO
 {
     /**

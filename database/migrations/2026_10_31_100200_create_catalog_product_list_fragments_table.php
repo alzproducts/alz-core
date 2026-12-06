@@ -6,10 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Per-product JSON fragments for GET /api/products, keyed by a content fingerprint of their inputs.
- *
- * `body` is text, not jsonb: jsonb reorders keys and reformats numbers. There is no foreign key;
- * the drift check deletes rows for products that no longer exist.
+ * `body` is text, not jsonb: jsonb reorders keys and reformats numbers.
  */
 return new class extends Migration {
     public function up(): void

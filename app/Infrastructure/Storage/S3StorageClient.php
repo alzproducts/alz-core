@@ -15,13 +15,6 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 use Webmozart\Assert\Assert;
 
-/**
- * S3 storage client using Laravel Flysystem.
- *
- * Wraps Laravel's filesystem with proper exception translation
- * for Clean Architecture compliance. The disk is configured at
- * construction time via the Service Provider.
- */
 final readonly class S3StorageClient implements RemoteStorageInterface
 {
     private const string SERVICE_NAME = 'S3 Storage';
@@ -90,9 +83,6 @@ final readonly class S3StorageClient implements RemoteStorageInterface
         return $filesystem;
     }
 
-    /**
-     * Log and build a storage exception for translation to domain layer.
-     */
     private function buildStorageException(string $operation, string $path, Throwable $e): StorageOperationFailedException
     {
         $this->logger->error('Storage operation failed', [

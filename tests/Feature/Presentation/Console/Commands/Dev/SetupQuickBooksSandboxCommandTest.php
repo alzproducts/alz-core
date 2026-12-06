@@ -581,6 +581,11 @@ final class SetupQuickBooksSandboxCommandTest extends TestCase
         ];
         yield 'no 20% tax line' => [['TxnTaxDetail' => self::tax('0', '14.99')], $vat, $shipping];
         yield '20% on the shipping alone' => [['TxnTaxDetail' => self::tax('20', '4.99')], $vat, $shipping];
+        yield '20% on a shipping line that outweighs the goods' => [
+            ['Line' => [self::line('4.99', 'item-FIXTURE-SKU-001', 'ref'), self::line('10.00', 'SHIPPING_ITEM_ID', 'ref')], 'TxnTaxDetail' => self::tax('20', '10.00')],
+            $vat,
+            $shipping,
+        ];
         yield 'no tax detail' => [['TxnTaxDetail' => null], $vat, $shipping];
     }
 

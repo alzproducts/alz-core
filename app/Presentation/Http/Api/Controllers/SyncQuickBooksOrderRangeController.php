@@ -62,9 +62,6 @@ final readonly class SyncQuickBooksOrderRangeController
         ], JsonResponse::HTTP_ACCEPTED);
     }
 
-    /**
-     * When the server received the request, before any middleware ran.
-     */
     private static function arrivedAt(Request $request): DateTimeImmutable
     {
         $arrivedAt = $request->server('REQUEST_TIME_FLOAT');

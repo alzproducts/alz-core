@@ -6,6 +6,7 @@ namespace Tests\Unit\Infrastructure\Linnworks;
 
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Infrastructure\Linnworks\LinnworksErrorHandler;
 use App\Infrastructure\Support\TransientLogThrottle;
 use GuzzleHttp\Psr7\Response as Psr7Response;
@@ -22,8 +23,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Unit tests for LinnworksErrorHandler status → Domain exception translation.
- *
  * Focuses on the 400 branch, where Linnworks overloads the status: a genuine
  * malformed request (permanent) vs a transient backend failure (SQL connection
  * timeout) that Linnworks wraps in a 400 and which must stay retryable.
@@ -88,6 +87,16 @@ final class LinnworksErrorHandlerTest extends TestCase
 
         $this->assertInstanceOf(InvalidApiRequestException::class, $result);
         $this->assertSame('fkSupplierId is not a valid GUID', $result->detail);
+    }
+
+    #[Test]
+    public function it_reports_a_404_as_an_unknown_resource_at_the_endpoint(): void
+    {
+        $result = $this->handler->handleRequestException(self::requestException(404, []), self::ENDPOINT);
+
+        $this->assertInstanceOf(ResourceNotFoundException::class, $result);
+        $this->assertSame(ResourceNotFoundException::UNKNOWN_RESOURCE_TYPE, $result->resourceType);
+        $this->assertSame(self::ENDPOINT, $result->resourceId);
     }
 
     #[Test]

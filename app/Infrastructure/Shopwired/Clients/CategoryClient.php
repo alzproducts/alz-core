@@ -18,11 +18,6 @@ use App\Infrastructure\Shopwired\ShopwiredQueryParams;
 use App\Infrastructure\Shopwired\ShopwiredResponseParserTrait;
 
 /**
- * ShopWired Categories API Client.
- *
- * Handles category retrieval operations from the ShopWired API.
- * HTTP concerns (auth, retry, timeout) are delegated to ShopwiredHttpTransport.
- *
  * @see https://shopwired.readme.io/docs/categories
  */
 final readonly class CategoryClient implements CategoryClientInterface
@@ -32,18 +27,11 @@ final readonly class CategoryClient implements CategoryClientInterface
     private const string ENDPOINT_CATEGORIES = 'categories';
 
     /**
-     * Default embeds for category requests.
-     *
      * @var list<string>
      */
     private const array DEFAULT_EMBEDS = ['parents', 'custom_fields'];
 
     /**
-     * Default fields for category requests.
-     *
-     * Must include 'customFields' (camelCase) when 'custom_fields' embed is used.
-     * Without explicit fields, customFields data is not returned.
-     *
      * @var list<string>
      */
     private const array DEFAULT_FIELDS = [
@@ -63,8 +51,6 @@ final readonly class CategoryClient implements CategoryClientInterface
         'metaDescription',
         'metaNoIndex',
         'image',
-        'parents',
-        'customFields',
     ];
 
     public function __construct(
@@ -72,15 +58,13 @@ final readonly class CategoryClient implements CategoryClientInterface
     ) {}
 
     /**
-     * List ALL categories with embedded parents and custom fields (paginated fetch).
-     *
      * @return list<DomainCategory>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function listAllCategories(): array
     {
@@ -95,11 +79,11 @@ final readonly class CategoryClient implements CategoryClientInterface
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When category not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getCategoryById(int $id): DomainCategory
     {
@@ -114,11 +98,11 @@ final readonly class CategoryClient implements CategoryClientInterface
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getCategoryCount(): int
     {
@@ -128,15 +112,13 @@ final readonly class CategoryClient implements CategoryClientInterface
     }
 
     /**
-     * Fetch a single page of categories.
-     *
      * @return list<DomainCategory>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function fetchCategoryPage(ShopwiredQueryParams $params): array
     {

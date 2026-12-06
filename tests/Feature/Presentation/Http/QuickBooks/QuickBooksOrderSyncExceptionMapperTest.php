@@ -78,11 +78,7 @@ final class QuickBooksOrderSyncExceptionMapperTest extends TestCase
         self::assertNotSame(412, $this->throwFrom('other.probe', $failure)->getStatusCode());
     }
 
-    /**
-     * An unreadable stored token is left out: InternalApiExceptionMapper answers it 412 on every route.
-     *
-     * @return iterable<string, array{Throwable}>
-     */
+    /** @return iterable<string, array{Throwable}> */
     public static function failuresMappedOnlyHere(): iterable
     {
         yield 'QuickBooks authentication' => [new AuthenticationExpiredException('QuickBooks', 'test')];

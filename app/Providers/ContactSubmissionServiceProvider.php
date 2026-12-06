@@ -29,12 +29,6 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Contact Submission Service Provider.
- *
- * Deferred provider for contact form submission handling.
- * Binds repositories and the HelpScout conversation write client.
- */
 final class ContactSubmissionServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]
@@ -80,6 +74,10 @@ final class ContactSubmissionServiceProvider extends ServiceProvider implements 
             PotentialConversionAnnotationRepositoryInterface::class,
             EloquentPotentialConversionAnnotationRepository::class,
         );
+
+        $this->app->when(EloquentPotentialConversionAnnotationRepository::class)
+            ->needs('$attributionWindowHours')
+            ->give(static fn(): int => Config::integer('call-tracking.attribution_window_hours'));
     }
 
     private function registerServices(): void
@@ -87,7 +85,7 @@ final class ContactSubmissionServiceProvider extends ServiceProvider implements 
         $this->app->singleton(
             ConversationWriteClientInterface::class,
             static fn(Application $app): ConversationWriteClientInterface => IntegrationCredentials::areSet(IntegrationCredentials::HELPSCOUT)
-                ? HelpScoutClientFactory::createConversationWriteClient()
+                ? $app->make(HelpScoutClientFactory::class)->createConversationWriteClient()
                 : $app->make(StandInConversationWriteClient::class),
         );
 

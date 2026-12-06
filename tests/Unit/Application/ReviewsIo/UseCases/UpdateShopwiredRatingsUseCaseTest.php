@@ -17,14 +17,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * UpdateShopwiredRatingsUseCase Unit Tests.
- *
- * Tests the orchestration logic:
- * - Empty changes handling (no products to update)
- * - Successful update flow
- * - Partial failure handling (ResourceNotAvailableException)
- */
 #[CoversClass(UpdateShopwiredRatingsUseCase::class)]
 final class UpdateShopwiredRatingsUseCaseTest extends TestCase
 {
@@ -51,12 +43,6 @@ final class UpdateShopwiredRatingsUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Empty Changes Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_returns_empty_result_when_no_products_with_changed_ratings(): void
     {
@@ -76,12 +62,6 @@ final class UpdateShopwiredRatingsUseCaseTest extends TestCase
         $this->assertSame(0, $result->failed);
         $this->assertFalse($result->hasFailures());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Successful Update Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_updates_all_products_successfully(): void
@@ -119,18 +99,12 @@ final class UpdateShopwiredRatingsUseCaseTest extends TestCase
         $this->assertFalse($result->hasFailures());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Partial Failure Branch (ResourceNotAvailableException)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_handles_resource_not_found_and_continues(): void
     {
         $changes = [
             new ProductRatingChangeCommand(IntId::from(1001), '4.5000', 25),
-            new ProductRatingChangeCommand(IntId::from(9999), '4.8000', 50), // Will fail
+            new ProductRatingChangeCommand(IntId::from(9999), '4.8000', 50),
             new ProductRatingChangeCommand(IntId::from(1003), '4.2000', 10),
         ];
 
@@ -139,20 +113,17 @@ final class UpdateShopwiredRatingsUseCaseTest extends TestCase
             ->once()
             ->andReturn($changes);
 
-        // First product succeeds
         $this->updateClient
             ->shouldReceive('updateCustomFields')
             ->once()
             ->with(1001, ['average_rating' => '4.5000', 'num_ratings' => '25']);
 
-        // Second product not found
         $this->updateClient
             ->shouldReceive('updateCustomFields')
             ->once()
             ->with(9999, ['average_rating' => '4.8000', 'num_ratings' => '50'])
             ->andThrow(new ResourceNotAvailableException('ShopWired', 'Product', '9999'));
 
-        // Third product succeeds
         $this->updateClient
             ->shouldReceive('updateCustomFields')
             ->once()
@@ -173,17 +144,11 @@ final class UpdateShopwiredRatingsUseCaseTest extends TestCase
         $this->assertTrue($result->hasFailures());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Null Rating Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_handles_null_average_rating(): void
     {
         $changes = [
-            new ProductRatingChangeCommand(IntId::from(1001), null, 0), // No reviews
+            new ProductRatingChangeCommand(IntId::from(1001), null, 0),
         ];
 
         $this->ratingRepository

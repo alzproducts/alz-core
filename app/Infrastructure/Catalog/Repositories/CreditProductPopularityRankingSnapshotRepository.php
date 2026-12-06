@@ -5,28 +5,16 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Repositories;
 
 use App\Application\Contracts\Catalog\CreditProductPopularityRankingSnapshotRepositoryInterface;
+use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
-/**
- * Writes weekly credit product popularity snapshots into
- * `catalog.credit_product_popularity_snapshots` via a single INSERT...SELECT
- * from the `catalog.credit_product_popularity_ranking` view.
- *
- * Uses the default `pgsql` connection via DatabaseGateway — the `catalog`
- * schema has ALTER DEFAULT PRIVILEGES granting INSERT to `service_role`,
- * so no special connection routing is needed.
- *
- * Mirrors ProductPopularityRankingSnapshotRepository with the additional
- * `credit_tier` column as the final field in the column list.
- */
 final readonly class CreditProductPopularityRankingSnapshotRepository implements CreditProductPopularityRankingSnapshotRepositoryInterface
 {
     public function __construct(
-        private DatabaseGateway $databaseGateway,
+        private DatabaseGatewayInterface $databaseGateway,
     ) {}
 
     /**

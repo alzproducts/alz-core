@@ -9,9 +9,6 @@ use App\Application\QuickBooks\OrderSync\DTOs\SalesReceiptDraftDTO;
 use App\Application\QuickBooks\OrderSync\Enums\BuildStatus;
 use App\Application\QuickBooks\OrderSync\Enums\FailReason;
 
-/**
- * A built draft, or the reason the order failed without one.
- */
 final readonly class DocumentBuildResult
 {
     private function __construct(

@@ -7,9 +7,6 @@ namespace App\Domain\Shared\Money\ValueObjects;
 use BcMath\Number;
 use Webmozart\Assert\Assert;
 
-/**
- * Gross-to-net divisor for the QuickBooks sync: the VAT rate truncated to a whole percent, as (100 + rate) / 100.
- */
 final readonly class VatMultiplier
 {
     private function __construct(

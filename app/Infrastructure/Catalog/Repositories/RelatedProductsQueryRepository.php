@@ -10,23 +10,13 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
-use App\Infrastructure\Catalog\Product\Models\ProductModel;
-use App\Infrastructure\Persistence\EloquentGateway;
+use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
-/**
- * Runs the related products algorithm SQL and returns the computed desired state.
- *
- * The algorithm SQL is split across RelatedProductsAlgorithmSql fragment methods
- * and assembled here. See that class for the SQL decomposition rationale.
- */
 final class RelatedProductsQueryRepository implements RelatedProductsQueryRepositoryInterface
 {
-    /** @var class-string<ProductModel> */
-    private const string MODEL_CLASS = ProductModel::class;
-
     public function __construct(
-        private readonly EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -40,18 +30,18 @@ final class RelatedProductsQueryRepository implements RelatedProductsQueryReposi
     public function computeRelatedProducts(RelatedProductsAlgorithmParams $params): array
     {
         $bindings = [
-            $params->categoryWeight,
-            $params->titleWeight,
-            $params->popularityWeight,
-            $params->maxResults,
-            $params->minContentScore,
-            $params->defaultPopularity,
-            $params->excludeCompareList,
+            'category_weight' => $params->categoryWeight,
+            'title_weight' => $params->titleWeight,
+            'popularity_weight' => $params->popularityWeight,
+            'max_results' => $params->maxResults,
+            'min_content_score' => $params->minContentScore,
+            'default_popularity' => $params->defaultPopularity,
+            'exclude_compare_list' => $params->excludeCompareList,
         ];
 
         /** @var list<object{product_external_id: int, related_external_id: int, position: int}> $rows */
-        $rows = $this->eloquentGateway->query(static fn(): array => self::MODEL_CLASS::query()
-            ->getConnection()
+        $rows = $this->dbGateway->query(fn(): array => $this->dbGateway
+            ->connection()
             ->select(RelatedProductsAlgorithmSql::buildSql(), $bindings));
 
         return self::groupByProduct($rows);
@@ -66,7 +56,7 @@ final class RelatedProductsQueryRepository implements RelatedProductsQueryReposi
         $result = [];
 
         foreach ($rows as $row) {
-            $result[$row->product_external_id][] = IntId::fromTrusted($row->related_external_id);
+            $result[$row->product_external_id][] = IntId::from($row->related_external_id);
         }
 
         return $result;

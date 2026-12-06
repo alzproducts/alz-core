@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Http\Api\ProductListFreshness;
 
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
+use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\UseCases\SyncArchivedStockItemsUseCase;
 use App\Application\Linnworks\UseCases\SyncCompositeStockItemFlagsUseCase;
 use App\Domain\ValueObjects\Guid;
@@ -15,9 +16,6 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
-/**
- * GET /api/products reflects the bulk Linnworks archive and composite-flag jobs on the next request.
- */
 #[CoversNothing]
 final class LinnworksBulkStockItemWritersFreshnessTest extends ProductListFreshnessTestCase
 {
@@ -38,7 +36,11 @@ final class LinnworksBulkStockItemWritersFreshnessTest extends ProductListFreshn
         self::assertIsArray($before['stock']);
         self::assertSame(3, $before['stock']['quantity']);
         $this->mock(StockDashboardsClientInterface::class, static function (MockInterface $mock): void {
-            $mock->expects('getArchivedStockItemsFull')->andReturn([self::stockItemFull(0, self::sku('P0'), 5)]);
+            $mock->expects('getArchivedStockItemsFull')->andReturn([new ArchivedStockItemDTO(
+                self::stockItemFull(0, self::sku('P0'), 5),
+                isArchived: true,
+                isLogicallyDeleted: true,
+            )]);
         });
 
         $this->app->make(SyncArchivedStockItemsUseCase::class)->execute();

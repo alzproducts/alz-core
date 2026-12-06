@@ -44,6 +44,7 @@ use QuickBooksOnline\API\DataService\DataService;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Concerns\SendsRoleTokens;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 #[CoversNothing]
@@ -213,7 +214,7 @@ final class QuickBooksMappingRoutesTest extends TestCase
         $errors = $response->json('error.errors');
         self::assertIsArray($errors);
         self::assertSame(['ref_id'], \array_keys($errors));
-        self::assertEquals($before, $this->row(MappingKey::TaxStandard));
+        SameValue::assert($before, $this->row(MappingKey::TaxStandard));
     }
 
     #[Test]
@@ -225,7 +226,7 @@ final class QuickBooksMappingRoutesTest extends TestCase
 
         $this->asRole('standard')->putJson(self::URL . '/tax.standard', ['ref_id' => '7'])->assertForbidden();
 
-        self::assertEquals($before, $this->row(MappingKey::TaxStandard));
+        SameValue::assert($before, $this->row(MappingKey::TaxStandard));
     }
 
     #[Test]
@@ -240,7 +241,7 @@ final class QuickBooksMappingRoutesTest extends TestCase
 
         $response = $this->asRole('standard')->getJson(self::URL . '/check')->assertOk();
 
-        self::assertEquals([
+        self::assertSame([
             'tax.standard' => ['key' => 'tax.standard', 'kind' => 'unresolved', 'stored_name' => null, 'current_name' => null],
             'tax.zero' => ['key' => 'tax.zero', 'kind' => 'other_realm', 'stored_name' => 'Name tax.zero', 'current_name' => null],
             'deposit_account.paypal' => ['key' => 'deposit_account.paypal', 'kind' => 'name_drift', 'stored_name' => 'Name deposit_account.paypal', 'current_name' => 'Renamed in QuickBooks'],
@@ -327,11 +328,7 @@ final class QuickBooksMappingRoutesTest extends TestCase
         self::assertLessThanOrEqual(QuickBooksMappingDeadlineFactory::SECONDS - 5, $elapsed);
     }
 
-    /**
-     * Every key resolved to a matching active entity, except the three drifted keys the check must report.
-     *
-     * @return list<MappingCandidateDTO>
-     */
+    /** @return list<MappingCandidateDTO> */
     private static function quickBooksHolding(MappingEntity $entity): array
     {
         $candidates = [];

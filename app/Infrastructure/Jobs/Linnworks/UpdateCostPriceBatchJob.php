@@ -16,19 +16,10 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 
-/**
- * Apply one supplier-chunk (≤100 SKUs) of cost-price updates to Linnworks.
- *
- * A thin delivery wrapper around UpdateCostPriceBySupplierUseCase — one queued job per chunk,
- * fanned out by DispatchBulkCostPriceJobsUseCase. Per-item failures stay inside the use-case
- * result (which dispatches reconciliation syncs). A whole-batch failure (nothing succeeded) is
- * re-thrown as a transient outage so the job retries and — after $tries — lands in failed_jobs,
- * rather than silently dropping the price change.
- */
 final class UpdateCostPriceBatchJob extends AbstractJob
 {
     public int $tries = 4;
@@ -53,38 +44,32 @@ final class UpdateCostPriceBatchJob extends AbstractJob
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
             ServiceCircuitBreaker::linnworks(),
             new HandleApiExceptions(),
         ];
     }
 
     /**
-     * @throws ResourceNotFoundException When supplier not found in Linnworks
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When the whole batch failed to write to Linnworks (drives retry)
-     * @throws DatabaseOperationFailedException On local DB query failure
-     * @throws DuplicateRecordException On local DB constraint violation
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(UpdateCostPriceBySupplierUseCase $useCase): void
     {
         try {
             $result = $useCase->execute($this->supplierName, $this->commands);
         } catch (ValidationFailedException $e) {
-            // A bad SKU↔supplier link is permanent operator-input error — fail straight to
-            // failed_jobs rather than burning all $tries retrying an unfixable batch.
             $this->fail($e);
 
             return;
         }
 
-        // Retry only a genuine whole-batch Linnworks write outage. A permanently-unresolvable batch
-        // or a local-DB-mirror failure are NOT retried — they mirror the synchronous endpoint
-        // (failures logged + reconciliation syncs already dispatched), so retrying would only
-        // re-record the audit trail and re-fire those syncs without recovering anything.
-        if ($result->wholeBatchWriteFailed) {
+        if ($result->isRetryableLinnworksOutage()) {
             throw new ExternalServiceUnavailableException('Linnworks');
         }
     }

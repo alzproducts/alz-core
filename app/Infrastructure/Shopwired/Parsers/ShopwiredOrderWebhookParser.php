@@ -19,15 +19,12 @@ use RuntimeException;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 use TypeError;
 
-/**
- * Parses ShopWired order webhook payloads into domain objects.
- */
 final readonly class ShopwiredOrderWebhookParser implements OrderWebhookParserInterface
 {
     /**
      * @param array<string, mixed> $data
      *
-     * @throws InvalidApiResponseException When the payload structure does not match the expected schema
+     * @throws InvalidApiResponseException
      */
     public function parseOrder(array $data): ?Order
     {
@@ -49,7 +46,7 @@ final readonly class ShopwiredOrderWebhookParser implements OrderWebhookParserIn
     /**
      * @param array<string, mixed> $data
      *
-     * @throws InvalidApiResponseException When the status name is unrecognised or the payload is malformed
+     * @throws InvalidApiResponseException
      */
     public function parseOrderStatus(array $data): OrderStatus
     {
@@ -65,7 +62,7 @@ final readonly class ShopwiredOrderWebhookParser implements OrderWebhookParserIn
     /**
      * @param array<string, mixed> $data
      *
-     * @throws InvalidApiResponseException When the payload structure does not match the expected schema
+     * @throws InvalidApiResponseException
      */
     public function parseOrderRefund(array $data): WebhookOrderRefundResultDTO
     {
@@ -90,7 +87,7 @@ final readonly class ShopwiredOrderWebhookParser implements OrderWebhookParserIn
     /**
      * @param array<string, mixed> $data
      *
-     * @throws InvalidApiResponseException When the payload is missing 'object.id' or 'id' is not an integer
+     * @throws InvalidApiResponseException
      */
     public function parseRefundExternalId(array $data): IntId
     {

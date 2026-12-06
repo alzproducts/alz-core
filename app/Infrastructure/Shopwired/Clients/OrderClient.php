@@ -22,10 +22,6 @@ use DateTimeImmutable;
 use Generator;
 
 /**
- * ShopWired Orders API Client.
- *
- * HTTP concerns (auth, retry, timeout) delegated to ShopwiredHttpTransport.
- *
  * @see https://shopwired.readme.io/reference/listorders
  */
 final readonly class OrderClient implements OrderClientInterface
@@ -35,8 +31,6 @@ final readonly class OrderClient implements OrderClientInterface
     private const string ENDPOINT_ORDERS = 'orders';
 
     /**
-     * Fields included in order requests.
-     *
      * @var list<string>
      */
     private const array FIELDS = [
@@ -63,25 +57,9 @@ final readonly class OrderClient implements OrderClientInterface
         'lineItemVatCalculation',
         'deliveryDate',
         'customerSource',
-        'status',
-        'billingAddress',
-        'shippingAddress',
-        'tax',
-        'customer',
-        'shipping',
-        'discounts',
-        'fees',
-        'refunds',
-        'partialPayments',
-        'adminComments',
-        'fileArchives',
-        'products',
-        'customFields',
     ];
 
     /**
-     * Embeds included in order requests.
-     *
      * @var list<string>
      */
     private const array EMBEDS = [
@@ -108,17 +86,17 @@ final readonly class OrderClient implements OrderClientInterface
     /**
      * @return list<DomainOrder>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function listOrdersInRange(DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $params = OrderQueryParams::forBulkFetch()
-            ->withFrom($from->getTimestamp())
-            ->withTo($to->getTimestamp())
+            ->withFrom($from)
+            ->withTo($to)
             ->withBaseParams(
                 ShopwiredQueryParams::forBulkFetch()
                     ->withEmbeds(self::EMBEDS)
@@ -132,11 +110,11 @@ final readonly class OrderClient implements OrderClientInterface
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When order not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getOrderById(int $id): DomainOrder
     {
@@ -156,15 +134,13 @@ final readonly class OrderClient implements OrderClientInterface
     }
 
     /**
-     * Fetch a single page of orders.
-     *
      * @return list<DomainOrder>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function fetchOrderPage(OrderQueryParams $params): array
     {
@@ -178,25 +154,16 @@ final readonly class OrderClient implements OrderClientInterface
     }
 
     /**
-     * Iterate orders in batches (memory-efficient).
-     *
-     * Orders sorted by date descending (newest first) for resilience:
-     * if sync fails mid-way, recent orders are already captured.
-     *
-     * @param int|null $maxPages Maximum pages to fetch (null = all)
-     *
      * @return Generator<int, list<DomainOrder>, mixed, void>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function iterateOrderBatches(?int $maxPages = null): Generator
     {
-        // IMPORTANT: withSort() must come AFTER withBaseParams() because
-        // withBaseParams() replaces the entire base params object
         $params = OrderQueryParams::forBulkFetch()
             ->withBaseParams(
                 ShopwiredQueryParams::forBulkFetch()

@@ -1,6 +1,3 @@
-# Layered over compose.yaml by a run against a caller-supplied Supabase (ADR-0020). The relay's network namespace is
-# the one app, worker and seed share, so the caller's loopback URLs work in them unchanged.
-
 x-caller-env: &caller-env
     DB_HOST: 127.0.0.1
     DB_PORT: '${VERIFY_DB_PORT:?}'
@@ -38,7 +35,6 @@ services:
             PGDATABASE: postgres
             PGPASSWORD: '${VERIFY_DB_PASSWORD:?}'
             PGSSLMODE: disable
-        # A reply through both forwards: a listener alone accepts while the caller is gone.
         healthcheck:
             test:
                 - CMD-SHELL
@@ -47,6 +43,21 @@ services:
             timeout: 8s
             retries: 5
 
+    shopwired-fake:
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        environment:
+            DB_HOST: host.docker.internal
+            DB_PORT: '${VERIFY_DB_PORT:?}'
+
+    linnworks-fake:
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        environment:
+            DB_HOST: host.docker.internal
+            DB_PORT: '${VERIFY_DB_PORT:?}'
+
+    # intentional: !override drops auth-migrate, realtime-migrate and personas; the caller's Supabase owns its users.
     seed:
         network_mode: 'service:relay'
         depends_on: !override

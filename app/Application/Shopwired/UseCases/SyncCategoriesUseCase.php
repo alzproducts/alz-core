@@ -14,12 +14,6 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * Orchestrate category synchronization from ShopWired API.
- *
- * Categories are a small, stable dataset (~50 items) that changes infrequently.
- * Simple sync pattern: Fetch all → save all → done.
- */
 final readonly class SyncCategoriesUseCase
 {
     public function __construct(
@@ -29,15 +23,11 @@ final readonly class SyncCategoriesUseCase
     ) {}
 
     /**
-     * Synchronize categories from ShopWired API to local database.
-     *
-     * @return SyncResult Results with fetched/saved/failed counts
-     *
-     * @throws AuthenticationExpiredException When ShopWired credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ExternalServiceUnavailableException When ShopWired API unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws RuntimeException When API returns zero categories (unexpected)
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws RuntimeException
      */
     public function execute(): SyncResult
     {

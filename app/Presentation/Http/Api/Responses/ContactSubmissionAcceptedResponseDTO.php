@@ -8,12 +8,6 @@ use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * 200 OK envelope for contact form submission endpoints.
- *
- * Returns the submission ID so the frontend can reference the submission.
- * Implements Responsable so controllers return this directly.
- */
 final readonly class ContactSubmissionAcceptedResponseDTO implements Responsable
 {
     public function __construct(private string $submissionId) {}

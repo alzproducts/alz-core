@@ -17,12 +17,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Unit tests for the read-path hydration branching in CustomFieldDefinitionModel.
- *
- * Uses Eloquent's in-memory setRelation() to simulate eager-load results without
- * touching the database. Covers all four combinations of itemType × settings rows.
- */
 #[CoversClass(CustomFieldDefinitionModel::class)]
 final class CustomFieldDefinitionModelTest extends TestCase
 {
@@ -43,7 +37,7 @@ final class CustomFieldDefinitionModelTest extends TestCase
 
         $configured = $model->toConfiguredDomain();
 
-        self::assertSame(42, $configured->base->id);
+        self::assertSame(42, $configured->base->shopwiredId);
         self::assertNotNull($configured->generalSettings);
         self::assertSame('Shown on hover', $configured->generalSettings->tooltip);
         self::assertSame(CustomFieldValueSelectType::Brand, $configured->generalSettings->selectType);
@@ -74,7 +68,6 @@ final class CustomFieldDefinitionModelTest extends TestCase
     public function fails_fast_when_general_settings_relation_not_eager_loaded(): void
     {
         $model = self::definitionModel(itemType: CustomFieldItemType::Product);
-        // Deliberately omit setRelation() — relationLoaded() returns false
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('generalSettings relation must be eager-loaded');
@@ -86,7 +79,6 @@ final class CustomFieldDefinitionModelTest extends TestCase
     public function fails_fast_when_product_settings_relation_not_eager_loaded(): void
     {
         $model = self::definitionModel(itemType: CustomFieldItemType::Product);
-        // generalSettings loaded, productSettings deliberately omitted
         $model->setRelation('generalSettings', null);
 
         $this->expectException(InvalidArgumentException::class);
@@ -100,7 +92,6 @@ final class CustomFieldDefinitionModelTest extends TestCase
     {
         $model = self::definitionModel(itemType: CustomFieldItemType::Category);
         $model->setRelation('generalSettings', null);
-        // productSettings relation intentionally NOT loaded — must not be asserted for non-product fields
 
         $configured = $model->toConfiguredDomain();
 

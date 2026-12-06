@@ -12,15 +12,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for linnworks.order_items table.
- *
- * Stores line items synced from the v2 GetOrders API. Composite sub-items
- * are flattened with a non-null `parent_item_id` referencing the composite parent.
- *
- * @property string $id Internal UUID
- * @property string $linnworks_order_id FK to orders.linnworks_order_id
- * @property string $row_id Linnworks item GUID (upsert key)
- * @property string|null $parent_item_id Composite parent RowId
+ * @property string $id
+ * @property string $linnworks_order_id
+ * @property string $row_id
+ * @property string|null $parent_item_id
  * @property string $stock_item_id
  * @property int|null $stock_item_int_id
  * @property string $item_number
@@ -60,7 +55,6 @@ final class LinnworksOrderItemModel extends Model
 
     protected $table = 'linnworks.order_items';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -108,11 +102,6 @@ final class LinnworksOrderItemModel extends Model
     }
 
     /**
-     * Convert domain LinnworksOrderItem to model attributes for bulk upsert.
-     *
-     * Note: Does NOT include 'linnworks_order_id' — that's set by the repository.
-     * Includes timestamps because bulk upsert bypasses Eloquent's automatic handling.
-     *
      * @return array<string, mixed>
      */
     public static function attributesFromDomain(LinnworksOrderItem $item): array

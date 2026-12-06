@@ -17,22 +17,10 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * Sync product ratings from Reviews.io API to local database.
- *
- * Queries all product SKUs against Reviews.io and stores ratings in reviews_io.product_ratings.
- * Only SKUs with reviews are stored; SKUs without reviews are not persisted.
- */
 final readonly class SyncProductRatingsUseCase
 {
-    /**
-     * Reviews.io API batch size limit.
-     */
     private const int API_BATCH_SIZE = 100;
 
-    /**
-     * Database upsert batch size.
-     */
     private const int DB_BATCH_SIZE = 1000;
 
     private const int LOGGED_SKIPPED_SKU_LIMIT = 50;
@@ -45,15 +33,13 @@ final readonly class SyncProductRatingsUseCase
     ) {}
 
     /**
-     * Fetch ratings from Reviews.io and store locally.
+     * @return SyncResult
      *
-     * @return SyncResult Counts of SKUs fetched, saved, and failed
-     *
-     * @throws RuntimeException When no SKUs exist (products not synced)
-     * @throws AuthenticationExpiredException When Reviews.io credentials invalid
-     * @throws ExternalServiceUnavailableException When Reviews.io API unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws DatabaseOperationFailedException When database operations fail
+     * @throws RuntimeException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
      */
     public function execute(): SyncResult
     {
@@ -77,13 +63,11 @@ final readonly class SyncProductRatingsUseCase
     }
 
     /**
-     * Drop SKUs the client would reject, so one bad SKU cannot fail a whole batch.
-     *
      * @param list<string> $skus
      *
      * @return list<string>
      *
-     * @throws RuntimeException When the SKU validator cannot be resolved
+     * @throws RuntimeException
      */
     private function filterAcceptedSkus(array $skus): array
     {
@@ -119,13 +103,11 @@ final readonly class SyncProductRatingsUseCase
     }
 
     /**
-     * Fetch ratings in API-sized chunks, buffer, and flush to DB in larger batches.
-     *
      * @param list<string> $allSkus
      *
-     * @throws AuthenticationExpiredException When Reviews.io credentials invalid
-     * @throws ExternalServiceUnavailableException When API or DB unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function processRatingBatches(array $allSkus): SyncResult
     {
@@ -156,8 +138,6 @@ final readonly class SyncProductRatingsUseCase
     }
 
     /**
-     * Flush buffered ratings to database.
-     *
      * @param list<ProductRating> $ratings
      *
      * @throws ExternalServiceUnavailableException

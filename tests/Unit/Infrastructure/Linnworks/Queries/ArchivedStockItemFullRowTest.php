@@ -14,30 +14,24 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Unit tests for ArchivedStockItemsFullQuery and its co-located row DTO.
- *
- * The co-located {@see ArchivedStockItemFullRow}
- * is not PSR-4 autoloadable on its own, so every assertion is driven through
- * {@see ArchivedStockItemsFullQuery::mapResponse()}. That's also the exact path
- * the production code takes, so mutation testing will catch any cast that
- * silently drifts from the wire format Linnworks hands us back.
- */
 #[CoversClass(ArchivedStockItemsFullQuery::class)]
+#[CoversClass(ArchivedStockItemFullRow::class)]
 final class ArchivedStockItemFullRowTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Row DTO: happy path
-    |--------------------------------------------------------------------------
-    */
+    #[Test]
+    public function the_row_hydrates_from_a_wire_row_without_the_query(): void
+    {
+        $row = ArchivedStockItemFullRow::from($this->validRow());
+
+        $this->assertSame('100376', $row->ItemNumber);
+        $this->assertSame('Signs', $row->CategoryName);
+    }
 
     #[Test]
     public function it_casts_a_fully_populated_archived_row_into_a_domain_vo(): void
     {
         $item = $this->mapRow($this->validRow());
 
-        $this->assertInstanceOf(StockItemFull::class, $item);
         $this->assertSame('550e8400-e29b-41d4-a716-446655440000', $item->stockItemId);
         $this->assertSame('100376', $item->sku);
         $this->assertSame('Vintage sign — archived', $item->title);
@@ -62,7 +56,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
     {
         $item = $this->mapRow($this->validRow());
 
-        // Archived items have no live stock — zero is the semantic truth
         $this->assertSame(0, $item->quantity);
         $this->assertSame(0, $item->available);
         $this->assertSame(0, $item->inOrder);
@@ -72,12 +65,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
         $this->assertSame([], $item->extendedProperties);
         $this->assertSame([], $item->suppliers);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Row DTO: edge cases
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_collapses_negative_tax_rate_to_null_matching_linnworks_sentinel(): void
@@ -92,7 +79,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
     {
         $item = $this->mapRow([...$this->validRow(), 'TaxRate' => '0']);
 
-        // Zero is a real tax rate (zero-rated goods), distinct from "-1" sentinel
         $this->assertSame(0.0, $item->taxRate);
     }
 
@@ -109,7 +95,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
     {
         $item = $this->mapRow([...$this->validRow(), 'CategoryName' => null]);
 
-        // Matches the `category_name` column default set in the migration.
         $this->assertSame('Default', $item->categoryName);
     }
 
@@ -149,12 +134,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
         $this->assertSame(0.0, $item->dimensions->depth);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Query: SQL + wiring
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function query_builds_sql_with_read_uncommitted_isolation_level(): void
     {
@@ -182,9 +161,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
     {
         $sql = (new ArchivedStockItemsFullQuery())->buildSql();
 
-        // NOT EXISTS sibling guard: drop archived rows whose ItemNumber collides
-        // with any other row in StockItem. Ambiguous SKUs are left to the daily
-        // active-stock-item sync to handle.
         $this->assertStringContainsString('NOT EXISTS', $sql);
         $this->assertStringContainsString('FROM [StockItem] s2', $sql);
         $this->assertStringContainsString('s2.ItemNumber = s.ItemNumber', $sql);
@@ -213,10 +189,40 @@ final class ArchivedStockItemFullRowTest extends TestCase
         $items = $query->mapResponse($response);
 
         $this->assertCount(2, $items);
-        $this->assertInstanceOf(StockItemFull::class, $items[0]);
-        $this->assertInstanceOf(StockItemFull::class, $items[1]);
-        $this->assertSame('100376', $items[0]->sku);
-        $this->assertSame('100377', $items[1]->sku);
+        $this->assertSame('100376', $items[0]->stockItem->sku);
+        $this->assertSame('100377', $items[1]->stockItem->sku);
+    }
+
+    #[Test]
+    public function map_response_carries_each_rows_archive_and_logical_delete_flags(): void
+    {
+        $items = (new ArchivedStockItemsFullQuery())->mapResponse(new SqlQueryResponse(
+            isError: false,
+            totalResults: 2,
+            columns: [],
+            results: [
+                $this->validRow(),
+                [
+                    ...$this->validRow(),
+                    'pkStockItemID' => '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
+                    'ItemNumber' => '100377',
+                    'bLogicalDelete' => 'False',
+                ],
+            ],
+        ));
+
+        $this->assertTrue($items[0]->isArchived);
+        $this->assertTrue($items[0]->isLogicallyDeleted);
+        $this->assertTrue($items[1]->isArchived);
+        $this->assertFalse($items[1]->isLogicallyDeleted);
+    }
+
+    #[Test]
+    public function query_selects_the_archive_and_logical_delete_flags(): void
+    {
+        $sql = (new ArchivedStockItemsFullQuery())->buildSql();
+
+        $this->assertStringContainsString('s.IsArchived, s.bLogicalDelete', $sql);
     }
 
     #[Test]
@@ -235,14 +241,9 @@ final class ArchivedStockItemFullRowTest extends TestCase
     }
 
     /**
-     * Drive a single row through the real production code path and return the
-     * mapped domain VO. Using the query's own `mapResponse` means the
-     * co-located row class gets autoloaded via the query file, sidestepping
-     * PSR-4's one-class-per-file assumption.
-     *
      * @param  array<string, mixed>  $row
      *
-     * @throws InvalidApiResponseException When the row's CreationDate is malformed
+     * @throws InvalidApiResponseException
      */
     private function mapRow(array $row): StockItemFull
     {
@@ -253,7 +254,7 @@ final class ArchivedStockItemFullRowTest extends TestCase
             results: [$row],
         ));
 
-        return $items[0];
+        return $items[0]->stockItem;
     }
 
     /**
@@ -277,6 +278,8 @@ final class ArchivedStockItemFullRowTest extends TestCase
             'CategoryId' => '11111111-2222-3333-4444-555555555555',
             'CategoryName' => 'Signs',
             'CreationDate' => '2024-01-15T09:30:00',
+            'IsArchived' => 'True',
+            'bLogicalDelete' => 'True',
         ];
     }
 }

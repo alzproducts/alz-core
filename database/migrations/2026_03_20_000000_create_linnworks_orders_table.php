@@ -19,7 +19,6 @@ return new class extends Migration {
             $table->timestampTz('paid_on')->nullable();
             $table->timestampTz('received_date')->nullable();
 
-            // GeneralInfo (flattened)
             $table->string('reference_num', 50);
             $table->string('external_reference_num', 100);
             $table->string('secondary_reference', 100)->nullable();
@@ -35,7 +34,6 @@ return new class extends Migration {
             $table->string('location', 36)->nullable();
             $table->jsonb('folder_names');
 
-            // TotalsInfo (flattened)
             $table->decimal('total_charge', 10, 2);
             $table->decimal('subtotal', 10, 2);
             $table->decimal('tax', 10, 2);
@@ -43,14 +41,12 @@ return new class extends Migration {
             $table->uuid('payment_method_id');
             $table->string('currency', 10);
 
-            // ShippingInfo (flattened)
             $table->string('postal_service_name', 100);
             $table->string('vendor', 100);
             $table->decimal('postage_cost', 10, 2);
             $table->decimal('postage_cost_ex_tax', 10, 2);
             $table->string('tracking_number', 200);
 
-            // CustomerInfo — Shipping Address
             $table->string('channel_buyer_name', 200);
             $table->string('ship_email', 200);
             $table->string('ship_full_name', 200);
@@ -62,7 +58,6 @@ return new class extends Migration {
             $table->string('ship_postcode', 20);
             $table->string('ship_country', 100);
 
-            // CustomerInfo — Billing Address
             $table->string('bill_email', 200)->nullable();
             $table->string('bill_full_name', 200);
             $table->string('bill_company', 200);
@@ -75,7 +70,6 @@ return new class extends Migration {
 
             $table->timestampsTz();
 
-            // Indexes for common query patterns
             $table->index('last_updated');
             $table->index('received_date');
         });

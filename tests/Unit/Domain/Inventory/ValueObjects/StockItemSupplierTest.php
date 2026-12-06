@@ -12,25 +12,12 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * StockItemSupplier Value Object Unit Tests.
- *
- * Tests the Domain value object for supplier information attached to stock items.
- */
 #[CoversClass(StockItemSupplier::class)]
 final class StockItemSupplierTest extends TestCase
 {
     private const string SUPPLIER_ID = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid StockItemSupplier with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createSupplier(array $overrides = []): StockItemSupplier
@@ -53,12 +40,6 @@ final class StockItemSupplierTest extends TestCase
 
         return new StockItemSupplier(...$data);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_creates_a_supplier_with_all_properties(): void
@@ -121,12 +102,6 @@ final class StockItemSupplierTest extends TestCase
         $this->assertNull($supplier->supplierPackSize);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_when_supplier_id_is_invalid_uuid(): void
     {
@@ -156,12 +131,6 @@ final class StockItemSupplierTest extends TestCase
 
         $this->createSupplier(['supplierName' => '']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | withPurchasePrice Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_new_instance_with_updated_purchase_price(): void
@@ -193,12 +162,6 @@ final class StockItemSupplierTest extends TestCase
         $this->assertSame($original->maxPrice?->toNet(), $updated->maxPrice?->toNet());
         $this->assertSame($original->averagePrice?->toNet(), $updated->averagePrice?->toNet());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Edge Case Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_accepts_zero_purchase_price(): void

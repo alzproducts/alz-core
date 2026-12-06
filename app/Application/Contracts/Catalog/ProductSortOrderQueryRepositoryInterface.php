@@ -12,9 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface ProductSortOrderQueryRepositoryInterface
 {
     /**
-     * Find active products whose live sort_order differs from the calculated sort order
-     * in the latest popularity snapshot.
-     *
      * @return list<ProductSortOrderChangeCommand>
      *
      * @throws DatabaseOperationFailedException

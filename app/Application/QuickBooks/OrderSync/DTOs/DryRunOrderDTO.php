@@ -9,9 +9,6 @@ use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
 use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 use DateTimeImmutable;
 
-/**
- * One reported order. An order that cannot be built has a reason code, and no expected total or difference.
- */
 final readonly class DryRunOrderDTO
 {
     private function __construct(

@@ -6,9 +6,6 @@ namespace App\Domain\Access\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * Identity and assurance claims of a verified access token.
- */
 final readonly class AccessTokenClaims
 {
     private const string MFA_ASSURANCE_LEVEL = 'aal2';

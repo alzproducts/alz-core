@@ -1,60 +1,26 @@
 # Domain Layer
 
-## Purpose
-Domain exceptions represent **business concepts**: service unavailable, authentication expired, insufficient stock, invalid state. They express what the business understands, not technical details. Framework-agnostic, zero external dependencies.
+## Exceptions
 
-## What Belongs in Domain
-
-- ✅ **Business rule violations** — e.g. `InsufficientStockException` with `productId`, `requested`, `available`
-- ✅ **External service failures** (as business concept) — e.g. `ExternalServiceUnavailableException` with `serviceName`, `retryAfter`
-- ✅ **API contract violations** (programming errors) — `InvalidApiResponseException` with `serviceName`. Should NOT retry (permanent until code changes). Signals "code needs updating for new API version"
-- ✅ **Authentication/Authorization** — e.g. `AuthenticationExpiredException` with `serviceName`
-- ✅ **Domain state violations** — e.g. `OrderCannotBeCancelledException` with `orderId`, `currentStatus`
-
-## What NOT to Put in Domain
-
-- ❌ **Generic wrappers** (`SyncFailedException`, `ApiErrorException`) — use specific business states instead
-- ❌ **Framework dependencies** — never extend `\Illuminate\*` exceptions, extend `\DomainException`
-- ❌ **Infrastructure details** (`RateLimitException`, `HttpTimeoutException`) — use `ExternalServiceUnavailableException` with `retryAfter`
-
-> Exception design rules → `.claude/rules/domain-exceptions.md` (auto-loads on `app/Domain/**/Exceptions/**/*.php`)
-
-## Domain Rarely Catches
-
-Domain primarily **throws**, not catches. The exception: catching PHP built-in exceptions (e.g., `\InvalidArgumentException`, `\DateMalformedStringException`) to rethrow as domain-specific exceptions. No catching of domain exceptions within the domain layer itself.
+- Name domain exceptions for business concepts (insufficient stock, authentication expired, invalid state), never technical details.
+- Report a failed external service as `ExternalServiceUnavailableException` with `retryAfter`; add no `RateLimitException` or `HttpTimeoutException`.
+- Report an API contract violation as `InvalidApiResponseException`; it is never retried, since it stays broken until the code changes.
+- Add no generic wrappers such as `SyncFailedException` or `ApiErrorException`; name the specific business state.
 
 ## Assertions vs Exceptions
 
-- **Assertions** (`webmozart/assert`): Programming errors, developer mistakes, internal contract violations
-- **Exceptions**: Business rule violations, runtime conditions — always active
-
-> Validator patterns → `.claude/rules/domain-validators.md` (auto-loads on `app/Domain/**/Validators/*.php`)
+- `webmozart/assert` is for programming errors and internal contract violations.
+- Exceptions are for business rule violations and runtime conditions.
 
 ## Native Domain Types
 
-All new domain code MUST use native domain types instead of primitives. Existing VOs are NOT retroactively updated unless explicitly scoped.
+- New domain code uses the domain value objects (`IntId`, `Guid`, `Money`, `Sku`, `Gtin`, `Weight`, `Dimensions`, `TaxType`, `TaxRate`, `DateRange`) instead of primitives.
+- Existing value objects are not retrofitted unless the task scopes it.
+- QuickBooks sync money uses `DecimalMoney`; all other code keeps `Money` until the planned money unification.
+- QuickBooks sync arithmetic uses `SupportedVatRate`'s decimal-string `VatMultiplier`, never the float `TaxRate`.
 
-| Concept | Domain Type | Namespace | NOT |
-|---------|------------|-----------|-----|
-| Entity/external IDs | `IntId` | `App\Domain\ValueObjects` | `int` |
-| UUID identifiers | `Guid` | `App\Domain\ValueObjects` | `string` |
-| Monetary values | `Money`; QuickBooks sync money: `DecimalMoney`, built from decimal strings only (ADR-0022). All other code keeps `Money` until COR-308 | `App\Domain\Shared\Money\ValueObjects` | `float` |
-| Product identifiers | `Sku` | `App\Domain\Catalog\Product\ValueObjects` | `string` |
-| Barcodes | `Gtin` | `App\Domain\Catalog\Product\ValueObjects` | `string` |
-| Weight | `Weight` | `App\Domain\Inventory\ValueObjects` | `float` |
-| Dimensions | `Dimensions` | `App\Domain\Inventory\ValueObjects` | `float` |
-| Tax treatment | `TaxType` | `App\Domain\ValueObjects` | `string`/`bool` |
-| Tax rate | `TaxRate`; QuickBooks sync arithmetic uses `SupportedVatRate`'s decimal-string `VatMultiplier`, never the float, until COR-308 | `App\Domain\ValueObjects` | `float` |
-| Date ranges | `DateRange` | `App\Domain\ValueObjects` | two `DateTimeImmutable` |
+## Money Tax Type
 
-### Money Tax Type Selection
-
-When creating `Money` instances, the tax type must be explicitly chosen:
-
-| Scenario | Constructor | Example |
-|----------|-----------|---------|
-| Customer-facing prices (incl VAT) | `Money::inclusive()` | Order total, sale price, refund value |
-| Trade/cost/net prices (excl VAT) | `Money::exclusive()` | Cost price, subtotal net, shipping net |
-| Tax amounts themselves | `Money::zeroRated()` | VAT value, priceVat, totalVat |
-| Items exempt from VAT | `Money::zeroRated()` | Zero-rated goods (books, children's clothing) |
-| Nullable "not set" amounts | `Money::nonZeroOrNull()` | Optional cost price, sale price |
+- Customer-facing (VAT-inclusive) amounts use `Money::inclusive()`; trade, cost and net amounts use `Money::exclusive()`.
+- Tax amounts themselves and VAT-exempt goods use `Money::zeroRated()`.
+- Optional amounts that may be unset use `Money::nonZeroOrNull()`.

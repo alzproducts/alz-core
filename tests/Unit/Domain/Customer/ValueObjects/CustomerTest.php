@@ -12,24 +12,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Customer Value Object Unit Tests.
- *
- * Tests the Customer domain value object including assertions,
- * computed properties, and business logic methods.
- */
 #[CoversClass(Customer::class)]
 final class CustomerTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid customer with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createCustomer(array $overrides = []): Customer
@@ -57,9 +43,6 @@ final class CustomerTest extends TestCase
         return new Customer(...$data);
     }
 
-    /**
-     * Create a shippable address.
-     */
     private function createShippableAddress(): CustomerAddress
     {
         return new CustomerAddress(
@@ -71,12 +54,6 @@ final class CustomerTest extends TestCase
             postcode: 'SW1A 1AA',
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_creates_customer_with_minimum_required_fields(): void
@@ -118,12 +95,6 @@ final class CustomerTest extends TestCase
         $this->assertSame(['tier' => 'gold'], $customer->customFields);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fullName() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function full_name_combines_first_and_last_name(): void
     {
@@ -138,8 +109,6 @@ final class CustomerTest extends TestCase
     #[Test]
     public function full_name_trims_outer_whitespace(): void
     {
-        // fullName() trims the combined result, but preserves internal whitespace
-        // "  John  " + " " + "  Doe  " = "  John     Doe  " → mb_trim → "John     Doe"
         $customer = $this->createCustomer([
             'firstName' => '  John  ',
             'lastName' => '  Doe  ',
@@ -173,12 +142,6 @@ final class CustomerTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | hasShippableAddress() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_shippable_address_returns_false_when_address_is_null(): void
     {
@@ -194,9 +157,9 @@ final class CustomerTest extends TestCase
             line1: '123 Test St',
             line2: null,
             line3: null,
-            city: null,  // Missing city
+            city: null,
             province: null,
-            postcode: null,  // Missing postcode
+            postcode: null,
         );
 
         $customer = $this->createCustomer(['address' => $incompleteAddress]);

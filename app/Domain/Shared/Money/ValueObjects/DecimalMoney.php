@@ -8,9 +8,6 @@ use BcMath\Number;
 use RoundingMode;
 use Webmozart\Assert\Assert;
 
-/**
- * Exact decimal money for the QuickBooks sync path (ADR-0022): no float ever enters or leaves it.
- */
 final readonly class DecimalMoney
 {
     private function __construct(
@@ -57,8 +54,6 @@ final readonly class DecimalMoney
     }
 
     /**
-     * Largest-remainder split: parts sum exactly to this amount; leftover units go to the largest remainders, ties to the earlier part.
-     *
      * @return non-empty-list<self>
      */
     public function allocate(int $scale, int ...$weights): array
@@ -100,8 +95,6 @@ final readonly class DecimalMoney
     }
 
     /**
-     * Splits a whole number of smallest units by weight.
-     *
      * @param non-empty-list<int> $weights
      *
      * @return non-empty-list<Number>

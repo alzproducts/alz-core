@@ -55,10 +55,6 @@ final class SyncCategoryUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_saves_category_and_queues_sync_with_present_embeds(): void
     {
@@ -75,7 +71,7 @@ final class SyncCategoryUseCaseTest extends TestCase
             ->once()
             ->with($category, $presentEmbeds);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once()
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 42), WebhookTopic::CategoryUpdated, 1, $eventTime);
 
@@ -112,7 +108,7 @@ final class SyncCategoryUseCaseTest extends TestCase
             ->once()
             ->with($category, []);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once();
 
         $this->dispatcher->shouldReceive('dispatchCategorySync')
@@ -132,10 +128,6 @@ final class SyncCategoryUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Staleness Guard
-    // ========================================================================
-
     #[Test]
     public function it_discards_stale_webhook(): void
     {
@@ -144,7 +136,7 @@ final class SyncCategoryUseCaseTest extends TestCase
 
         $this->idempotency->shouldNotReceive('isSuperseded');
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchCategorySync');
 
         $this->logger->shouldReceive('info')
@@ -161,10 +153,6 @@ final class SyncCategoryUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Idempotency Guard
-    // ========================================================================
-
     #[Test]
     public function it_discards_already_processed_webhook(): void
     {
@@ -176,7 +164,7 @@ final class SyncCategoryUseCaseTest extends TestCase
             ->andReturnTrue();
 
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchCategorySync');
 
         $this->logger->shouldReceive('info')
@@ -192,10 +180,6 @@ final class SyncCategoryUseCaseTest extends TestCase
             category: $category,
         );
     }
-
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
 
     private static function buildCategory(): Category
     {

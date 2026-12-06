@@ -25,12 +25,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Tests for UpdateSkuUseCase branching logic.
- *
- * Per TestingStrategy.md: Test orchestration decisions (when X, do Y),
- * business workflow branches, and error handling paths.
- */
 #[CoversClass(UpdateSkuUseCase::class)]
 final class UpdateSkuUseCaseTest extends TestCase
 {
@@ -60,7 +54,6 @@ final class UpdateSkuUseCaseTest extends TestCase
         $this->lockManager = Mockery::mock(LockManagerInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
-        // Lock manager executes callback immediately (pass-through for unit tests)
         $this->lockManager->shouldReceive('withLock')
             ->andReturnUsing(static fn(string $name, int $timeout, callable $callback) => $callback());
 
@@ -73,12 +66,6 @@ final class UpdateSkuUseCaseTest extends TestCase
             $this->logger,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_updates_sku_with_provided_value(): void
@@ -107,7 +94,6 @@ final class UpdateSkuUseCaseTest extends TestCase
 
         $this->useCase->execute($command);
 
-        // No exception = success
         $this->assertTrue(true);
     }
 
@@ -144,12 +130,6 @@ final class UpdateSkuUseCaseTest extends TestCase
         $this->assertTrue(true);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | SKU Generation Failure Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_sku_generation_failed_when_auto_generate_fails(): void
     {
@@ -166,12 +146,6 @@ final class UpdateSkuUseCaseTest extends TestCase
 
         $this->useCase->execute($command);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Linnworks Failure Tests (No Compensation Needed)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_records_error_and_rethrows_when_linnworks_update_fails(): void
@@ -201,12 +175,6 @@ final class UpdateSkuUseCaseTest extends TestCase
         $this->useCase->execute($command);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Compensation Tests (ShopWired Fails, Linnworks Rolled Back)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_sku_update_failed_when_compensation_fails(): void
     {
@@ -218,7 +186,6 @@ final class UpdateSkuUseCaseTest extends TestCase
 
         $this->auditRepository->shouldReceive('create')->andReturn('audit-id');
 
-        // First call succeeds, second call (compensation) fails
         $this->inventoryUpdateClient->shouldReceive('updateSku')
             ->once()
             ->ordered();
@@ -228,7 +195,6 @@ final class UpdateSkuUseCaseTest extends TestCase
             ->ordered()
             ->andThrow(new ExternalServiceUnavailableException('Linnworks'));
 
-        // ShopWired fails, triggering compensation
         $this->shopwiredClient->shouldReceive('update')
             ->once()
             ->andThrow(new InvalidApiRequestException('Shopwired', 'Error'));
@@ -237,7 +203,6 @@ final class UpdateSkuUseCaseTest extends TestCase
             ->once()
             ->with('audit-id', Mockery::pattern('/compensation failed/'));
 
-        // SkuUpdateFailedException indicates systems are out of sync - DO NOT RETRY
         $this->expectException(SkuUpdateFailedException::class);
 
         $this->useCase->execute($command);

@@ -7,22 +7,15 @@ namespace App\Domain\CustomerService\ValueObjects;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * A customer service conversation.
- *
- * Represents a support ticket/thread with its current state.
- * ID included for cross-referencing and frontend linking.
- */
 final readonly class Conversation
 {
     /**
      * @param list<ConversationTag> $tags
-     * @param string|null $customerWaitingFriendly Human-readable wait time from HelpScout (e.g., "2 hours ago", "3 days")
      */
     public function __construct(
         public int $id,
         public int $number,
-        public string $subject,
+        public ?string $subject,
         public string $status,
         public int $mailboxId,
         public DateTimeImmutable $createdAt,
@@ -38,14 +31,9 @@ final readonly class Conversation
     ) {
         Assert::greaterThan($id, 0, 'Conversation ID must be positive');
         Assert::greaterThan($number, 0, 'Conversation number must be positive');
-        Assert::notEmpty($subject, 'Conversation subject cannot be empty');
+        Assert::nullOrNotEmpty($subject, 'Conversation subject cannot be empty');
     }
 
-    /**
-     * Create a copy with the mailbox name set.
-     *
-     * Used by Application layer to enrich conversations with mailbox metadata.
-     */
     public function withMailboxName(?string $name): self
     {
         return new self(

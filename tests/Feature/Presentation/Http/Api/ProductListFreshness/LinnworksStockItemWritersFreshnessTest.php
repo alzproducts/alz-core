@@ -18,9 +18,6 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
-/**
- * GET /api/products reflects each per-item Linnworks stock-item writer's commit on the next request.
- */
 #[CoversNothing]
 final class LinnworksStockItemWritersFreshnessTest extends ProductListFreshnessTestCase
 {

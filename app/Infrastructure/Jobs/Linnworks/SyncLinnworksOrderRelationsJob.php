@@ -14,9 +14,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Mirror Linnworks order relations into linnworks.order_relations; runs hourly, one small unwindowed query.
- */
 final class SyncLinnworksOrderRelationsJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 4;

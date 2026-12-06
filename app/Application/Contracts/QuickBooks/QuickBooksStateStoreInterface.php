@@ -12,15 +12,11 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 interface QuickBooksStateStoreInterface
 {
     /**
-     * Issues a new state: 64 lowercase hex characters.
-     *
      * @throws ExternalServiceUnavailableException
      */
     public function issue(): string;
 
     /**
-     * Claims the state; true for exactly one caller, false when it is unknown, expired or already claimed.
-     *
      * @throws ExternalServiceUnavailableException
      */
     public function consume(string $state): bool;

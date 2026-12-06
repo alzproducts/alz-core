@@ -5,21 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Extends marketing.contact_submission_dashboard_view with `dismissed_at` + `has_ad_id`.
- *
- * - `dismissed_at` is the raw column from the annotations LEFT JOIN (added by the
- *   preceding migration). NULL until Stage 2's `/dismiss` endpoint ships.
- * - `has_ad_id` is a computed boolean: true iff at least one of gclid / msclkid / fbclid
- *   is set. Drives the "only paid-ad-driven leads in any view" filter without three OR
- *   clauses in every query.
- *
- * Up uses CREATE OR REPLACE VIEW (additive — append columns at the end). Down must
- * DROP then CREATE the previous body because Postgres can't shrink view columns via
- * OR REPLACE — same convention as `add_popularity_to_catalog_products_view`.
- *
- * @depends 2026_05_20_072316_add_dismissed_at_to_marketing_contact_submission_annotations
- */
 return new class extends Migration {
     public function up(): void
     {

@@ -11,20 +11,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderAdminComment Value Object Unit Tests.
- *
- * Tests the OrderAdminComment domain value object construction.
- */
 #[CoversClass(OrderAdminComment::class)]
 final class OrderAdminCommentTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_admin_comment_with_all_fields(): void
     {
@@ -88,12 +77,6 @@ final class OrderAdminCommentTest extends TestCase
 
         $this->assertSame('', $comment->content);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_when_external_id_is_zero(): void

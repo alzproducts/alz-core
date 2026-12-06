@@ -16,31 +16,21 @@ use Spatie\LaravelData\Exceptions\CannotCreateData;
 use Throwable;
 
 /**
- * Shared response parsing utilities for Linnworks API clients.
- *
- * Provides consistent parsing and error handling across all endpoint clients.
- * Catches Spatie DTO validation failures and translates to domain exceptions
- * with CRITICAL logging for debugging API contract changes.
- *
- * @internal For use within Linnworks infrastructure only
+ * @internal
  */
 trait LinnworksResponseParserTrait
 {
     private const string SERVICE_NAME = 'Linnworks';
 
     /**
-     * Parse wrapped API response and return array of DTOs.
-     *
-     * Linnworks often returns items wrapped: {Items: [...]}
-     *
      * @template T of Data
      *
-     * @param string $key The key containing the items array (default: 'Items')
+     * @param string $key
      * @param class-string<T> $dtoClass
      *
      * @return list<T>
      *
-     * @throws InvalidApiResponseException When response structure is invalid
+     * @throws InvalidApiResponseException
      */
     private static function parseWrappedArray(mixed $data, string $dtoClass, string $key = 'Items'): array
     {
@@ -59,17 +49,13 @@ trait LinnworksResponseParserTrait
     }
 
     /**
-     * Parse direct array API response and return array of DTOs.
-     *
-     * Some Linnworks endpoints return a direct array [...] instead of wrapped {Items: [...]}.
-     *
      * @template T of Data
      *
      * @param class-string<T> $dtoClass
      *
      * @return list<T>
      *
-     * @throws InvalidApiResponseException When response structure is invalid
+     * @throws InvalidApiResponseException
      */
     private static function parseDirectArray(mixed $data, string $dtoClass): array
     {
@@ -82,19 +68,14 @@ trait LinnworksResponseParserTrait
     }
 
     /**
-     * Parse wrapped API response and return array of Domain objects.
-     *
-     * Combines parseWrappedArray() with toDomain() conversion in a single step.
-     * Callers should use @var annotation to specify the concrete domain type.
-     *
      * @template T of Data&DomainConvertibleInterface
      *
-     * @param string $key The key containing the items array (default: 'Items')
+     * @param string $key
      * @param class-string<T> $dtoClass
      *
      * @return list<object>
      *
-     * @throws InvalidApiResponseException When response structure is invalid
+     * @throws InvalidApiResponseException
      */
     private static function parseWrappedArrayToDomain(mixed $data, string $dtoClass, string $key = 'Items'): array
     {
@@ -108,18 +89,13 @@ trait LinnworksResponseParserTrait
     }
 
     /**
-     * Parse direct array API response and return array of Domain objects.
-     *
-     * Combines parseDirectArray() with toDomain() conversion in a single step.
-     * Callers should use @var annotation to specify the concrete domain type.
-     *
      * @template T of Data&DomainConvertibleInterface
      *
      * @param class-string<T> $dtoClass
      *
      * @return list<object>
      *
-     * @throws InvalidApiResponseException When response structure is invalid
+     * @throws InvalidApiResponseException
      */
     private static function parseDirectArrayToDomain(mixed $data, string $dtoClass): array
     {
@@ -133,13 +109,11 @@ trait LinnworksResponseParserTrait
     }
 
     /**
-     * Parse single response and convert to Domain object.
-     *
      * @template T of Data&DomainConvertibleInterface
      *
      * @param class-string<T> $dtoClass
      *
-     * @throws InvalidApiResponseException When response structure is invalid
+     * @throws InvalidApiResponseException
      */
     private static function parseSingleToDomain(mixed $data, string $dtoClass): object
     {
@@ -158,13 +132,9 @@ trait LinnworksResponseParserTrait
     }
 
     /**
-     * Validate that a response is an array and return it.
-     *
-     * Used for endpoints that return raw arrays without converting to domain objects.
-     *
      * @return array<array-key, mixed>
      *
-     * @throws InvalidApiResponseException When response is not an array
+     * @throws InvalidApiResponseException
      */
     private static function validateArrayResponse(mixed $data, string $context): array
     {
@@ -181,15 +151,10 @@ trait LinnworksResponseParserTrait
     }
 
     /**
-     * Group domain objects by a GUID key extracted via callback.
-     *
-     * Keys are lowercased for case-insensitive matching (Linnworks GUID casing is inconsistent).
-     * Items where the callback returns null are silently skipped.
-     *
      * @template T
      *
      * @param list<T> $items
-     * @param Closure(T): ?string $keyExtractor Returns the GUID string to group by, or null to skip
+     * @param Closure(T): ?string $keyExtractor
      *
      * @return array<string, list<T>>
      */
@@ -209,13 +174,7 @@ trait LinnworksResponseParserTrait
     }
 
     /**
-     * Log and throw an InvalidApiResponseException.
-     *
-     * When $previous is non-null, the failure originated from Spatie DTO validation
-     * (API contract drift); the thrown message is generic and $previous is chained.
-     * Otherwise the failure is a structural guard and the message is used verbatim.
-     *
-     * @throws InvalidApiResponseException Always.
+     * @throws InvalidApiResponseException
      */
     private static function throwParsingFailure(string $message, mixed $data, ?Throwable $previous = null): never
     {
@@ -229,9 +188,6 @@ trait LinnworksResponseParserTrait
     }
 
     /**
-     * Map each item through $dtoClass::from(), translating CannotCreateData into
-     * InvalidApiResponseException. Result is always a list (re-indexed).
-     *
      * @template T of Data
      *
      * @param array<array-key, mixed> $items
@@ -239,7 +195,7 @@ trait LinnworksResponseParserTrait
      *
      * @return list<T>
      *
-     * @throws InvalidApiResponseException When any item fails DTO validation.
+     * @throws InvalidApiResponseException
      */
     private static function mapDtosFromArray(array $items, string $dtoClass, mixed $rawData): array
     {
@@ -254,9 +210,6 @@ trait LinnworksResponseParserTrait
         }
     }
 
-    /**
-     * Log parsing failure for debugging API contract changes.
-     */
     private static function logParsingFailure(string $error, mixed $data): void
     {
         Log::critical(self::SERVICE_NAME . ' API response validation failed', [

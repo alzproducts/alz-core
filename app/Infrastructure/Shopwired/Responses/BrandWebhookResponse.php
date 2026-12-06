@@ -13,15 +13,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 use Spatie\LaravelData\Optional;
 
-/**
- * ShopWired Webhook Response: Brand.
- *
- * Webhook payloads don't include embed data (customFields).
- * Uses Spatie Optional for embed fields so missing data is detected
- * rather than silently defaulting to empty arrays.
- *
- * @see BrandResponse for the strict API client DTO (all embeds required)
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class BrandWebhookResponse extends Data
 {
@@ -29,7 +20,6 @@ final class BrandWebhookResponse extends Data
      * @param array<string, mixed> $customFields
      */
     public function __construct(
-        // Core fields — always present in webhooks
         public readonly int $id,
         public readonly string $createdAt,
         public readonly string $title,
@@ -42,18 +32,12 @@ final class BrandWebhookResponse extends Data
         public readonly ?string $metaTitle,
         public readonly ?string $metaKeywords,
         public readonly ?string $metaDescription,
-
-        // Standard nullable field (not an embed)
         public readonly ?BrandImageResponse $image = null,
-
-        // Embed field — Optional (may be absent from webhooks)
         public readonly array|Optional $customFields = new Optional(),
     ) {}
 
     /**
-     * Returns the list of embed names that were actually present in the payload.
-     *
-     * @return list<string> Embed names (matching ShopWired API embed names)
+     * @return list<string>
      */
     public function presentEmbeds(): array
     {
@@ -67,9 +51,7 @@ final class BrandWebhookResponse extends Data
     }
 
     /**
-     * Convert to Domain Value Object.
-     *
-     * @throws InvalidApiResponseException When date format is invalid
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): DomainBrand
     {

@@ -11,28 +11,18 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
 /**
- * Repository for Reviews.io product ratings persistence.
- *
- * Handles the reviews_io.product_ratings table only.
- * Used by Stage 1 (API→DB) sync use case.
- *
  * @extends RepositoryWriteInterface<ProductRating>
  */
 interface ProductRatingRepositoryInterface extends RepositoryWriteInterface
 {
     /**
-     * Get ratings for specific SKUs.
+     * @param list<string> $skus
      *
-     * Returns ratings for the requested SKUs that exist in the database.
-     * SKUs without ratings are not included in the result.
+     * @return list<ProductRating>
      *
-     * @param list<string> $skus SKUs to look up
-     *
-     * @return list<ProductRating> Ratings found (may be fewer than requested)
-     *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function getBySkus(array $skus): array;
 }

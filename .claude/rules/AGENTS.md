@@ -1,43 +1,23 @@
 # Rule Authoring
 
-Files here are **path-scoped rules**. Each file auto-loads when the agent opens a file matching its `paths:` frontmatter glob — avoiding the cost of always-on `AGENTS.md` content.
+Files here are path-scoped rules: each auto-loads when the agent opens a file matching its `paths:` frontmatter glob (`!` negates).
 
 ## Rules vs AGENTS.md
 
-- **Scoped rules prevent local mistakes** — wrong boilerplate, missing interface, inlining work the gateway already handles. Shape-of-this-file problems that only bite when the agent is editing that file type.
-- **AGENTS.md prevents global misunderstandings** — production access, local-environment safety, cross-cutting decisions (queue everything, Octane timestamps) that must fire regardless of which file is open.
+- A scoped rule prevents a local mistake that only bites when editing that file type: wrong boilerplate, a missing interface, inlining work the gateway already handles.
+- `AGENTS.md` carries what shapes the agent's mental model of the codebase or must fire on every action: production access, local-environment safety, cross-cutting decisions.
+- Guidance actionable only on one file type is a scoped rule.
 
-If the guidance is only actionable when editing a specific file type, it's a scoped rule. If it shapes the agent's mental model of the codebase or must fire on every action, it belongs in `AGENTS.md`.
+## Authoring
 
-## Frontmatter
+- Write every bullet as a directive: DO X, DO NOT Y, EXCEPTION Z. Prefer DO; use DO NOT only where the wrong move is a real temptation.
+- Keep rules self-contained: do not restate what the file in view, autocomplete or the compiler already shows.
+- Name each exception with a canonical class pointer (`Canonical: EloquentSyncCursorRepository`); a rule with none drifts.
+- Keep a one-sentence why only when the rule does not explain itself: a hidden constraint, a real prior bug or a non-obvious compliance reason.
 
-```yaml
----
-paths:
-  - "app/Infrastructure/**/*Repository.php"
-  - "!app/Infrastructure/**/Models/*ViewModel.php"   # ! negates
----
-```
+## Leave out
 
-## Authoring Principles
+- Anything a linter already catches, unless omitting it cascades across layers (Domain to Presentation) and is found late.
+- Inventories of gateway methods, examples for self-explanatory rules, and pairings the directory layout shows.
 
-- **Declarative.** Every bullet is a directive: DO X, DO NOT Y, EXCEPTION Z. Not narrative, not tutorial.
-- **Prefer DO over DO NOT.** Positive form tells the reader what shape to write, not just what to avoid. Use DO NOT only when the temptation to do the wrong thing is real.
-- **Self-contained.** Assume the reader sees the file they're editing, has autocomplete on injected services, and is extending a class whose abstract methods the compiler will enforce. Don't restate that surface.
-- **Name your exceptions.** A rule with a named exception + canonical class pointer stays accurate as the codebase grows. A rule with none drifts.
-
-## Do Not Include
-
-- **Anything the linter catches.** PHPStan, PHPArkitect, Pint, and ShipMonk already flag mechanical issues — missing generics, wrong return types, `@throws` ordering. If the mistake is local to the file, the linter is enough. **EXCEPTION:** patterns whose omission cascades across layers (Domain → Application → Infrastructure → Presentation) earn a rule regardless — discovering it late means reworking the whole feature branch.
-- **Inventories.** Don't list every method on a gateway the agent is calling — "check the gateway first" is enough.
-- **Examples for self-explanatory rules.** If the rule is "spread the mapper output with the upsert key", the agent knows what spread is.
-- **Discoverable pairings.** If a ViewModel sits next to its write Model, the directory already shows the pairing.
-
-## Keep
-
-- **The "why"** when the rule doesn't explain itself — hidden constraint, real prior bug, non-obvious compliance reason. One sentence.
-- **Canonical class pointers.** `Canonical: EloquentSyncCursorRepository` resolves ambiguity more cheaply than an inline example.
-
-## Trimming Test
-
-Remove a bullet. If the agent still writes compliant code without it, the bullet was noise.
+Trimming test: remove a bullet; if the agent still writes compliant code without it, it was noise.

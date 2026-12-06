@@ -8,15 +8,11 @@ use Database\Factories\ProductSlice\CategoryRowFactory;
 use Database\Seeders\ProductSlice\SeedIds;
 use Database\Seeders\ProductSlice\SeedProfile;
 
-/**
- * Builds the category forest level by level from the profile's depth histogram. Parents always come from
- * the level above, so the products view's recursive ancestor walk (UNION ALL, no cycle guard) terminates.
- * Categories with two parents hang off two roots: each yields three ancestor rows, the same as a depth-2
- * category, which keeps the ancestor CTE at the profile's row count.
- */
 final readonly class CategoryTreeBuilder
 {
     public const string SALE_CATEGORY_TITLE = 'Sale';
+
+    private const int DOUBLE_PARENT_COUNT = 2;
 
     public function __construct(
         private SeedRandom $random,
@@ -65,8 +61,6 @@ final readonly class CategoryTreeBuilder
     }
 
     /**
-     * Every non-sale category's parent IDs, keyed by external ID, parents before children.
-     *
      * @return array<int, list<int>>
      */
     private function parentsByCategory(SeedProfile $profile): array
@@ -102,11 +96,21 @@ final readonly class CategoryTreeBuilder
             return [];
         }
 
-        if ($depth === 2 && $doubleParentSlot) {
-            return $this->random->sample($levels[0] ?? [], 2);
+        if ($doubleParentSlot && $depth === self::DOUBLE_PARENT_COUNT) {
+            return $this->rootParentsWithAncestorRowsOfDepth($depth, $levels);
         }
 
         return [$this->random->pick($levels[$depth - 1] ?? [])];
+    }
+
+    /**
+     * @param array<int, list<int>> $levels
+     *
+     * @return list<int>
+     */
+    private function rootParentsWithAncestorRowsOfDepth(int $depth, array $levels): array
+    {
+        return $this->random->sample($levels[0] ?? [], $depth);
     }
 
     /**

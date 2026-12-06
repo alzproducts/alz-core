@@ -12,12 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(PopularityBucket::class)]
 final class PopularityBucketTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | rankRange() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function most_popular_returns_one_to_three_range(): void
     {
@@ -29,12 +23,6 @@ final class PopularityBucketTest extends TestCase
     {
         self::assertSame([10, 12], PopularityBucket::LeastPopular->rankRange());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Enum Structure Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function enum_has_exactly_two_cases(): void

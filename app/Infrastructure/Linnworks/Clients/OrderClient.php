@@ -20,14 +20,6 @@ use DateTimeImmutable;
 use Generator;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 
-/**
- * Linnworks orders API client.
- *
- * Uses the v2 GetOrders endpoint with token-based pagination.
- * Pagination is handled internally — external callers see a Generator of batches.
- *
- * @template-pattern Infrastructure API Client
- */
 final readonly class OrderClient implements OrderClientInterface
 {
     use LinnworksResponseParserTrait;
@@ -45,11 +37,11 @@ final readonly class OrderClient implements OrderClientInterface
      *
      * @return Generator<int, list<LinnworksOrder>, mixed, void>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found (404)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function iterateOrders(DateTimeImmutable $fromDate): Generator
     {
@@ -75,11 +67,11 @@ final readonly class OrderClient implements OrderClientInterface
      *
      * @return Generator<int, list<LinnworksOrder>, mixed, void>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found (404)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function iterateOrdersByIds(array $orderIds): Generator
     {
@@ -103,11 +95,11 @@ final readonly class OrderClient implements OrderClientInterface
     /**
      * {@inheritDoc}
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When order not found
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function getOrderById(Guid $orderId): LinnworksOrder
     {
@@ -123,13 +115,11 @@ final readonly class OrderClient implements OrderClientInterface
     }
 
     /**
-     * Fetch a single page of processed orders from the v2 GetOrders endpoint.
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found (404)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     private function fetchPage(DateTimeImmutable $fromDate, ?string $searchToken): GetOrdersApiResponse
     {
@@ -149,15 +139,11 @@ final readonly class OrderClient implements OrderClientInterface
     }
 
     /**
-     * Fetch a specific order by ID using the v2 GetOrders endpoint.
-     *
-     * The `id` parameter overrides all other filters in the v2 endpoint.
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found (404)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     private function fetchPageWithId(Guid $orderId): GetOrdersApiResponse
     {
@@ -170,8 +156,6 @@ final readonly class OrderClient implements OrderClientInterface
     }
 
     /**
-     * Merge open and processed order arrays from a GetOrders response.
-     *
      * @return list<OrderResponse>
      */
     private static function allOrderResponses(GetOrdersApiResponse $response): array
@@ -180,13 +164,11 @@ final readonly class OrderClient implements OrderClientInterface
     }
 
     /**
-     * Map OrderResponse DTOs to domain objects.
-     *
      * @param list<OrderResponse> $responses
      *
      * @return list<LinnworksOrder>
      *
-     * @throws InvalidApiResponseException When date parsing fails in toDomain()
+     * @throws InvalidApiResponseException
      */
     private static function mapOrderResponses(array $responses): array
     {
@@ -197,17 +179,13 @@ final readonly class OrderClient implements OrderClientInterface
     }
 
     /**
-     * Fetch multiple orders by IDs using the v2 GetOrders endpoint.
-     *
-     * The `id` parameter overrides all other filters in the v2 endpoint.
-     *
      * @param list<Guid> $ids
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found (404)
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     private function fetchPageWithIds(array $ids): GetOrdersApiResponse
     {
@@ -221,9 +199,7 @@ final readonly class OrderClient implements OrderClientInterface
     }
 
     /**
-     * Parse the raw API response into a GetOrdersApiResponse DTO.
-     *
-     * @throws InvalidApiResponseException When response structure is invalid
+     * @throws InvalidApiResponseException
      */
     private function parseGetOrdersResponse(mixed $data): GetOrdersApiResponse
     {

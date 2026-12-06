@@ -6,12 +6,6 @@ namespace App\Infrastructure\Linnworks\Requests;
 
 use App\Domain\Inventory\ValueObjects\StockItemSupplierStat;
 
-/**
- * Structural mapping for the Linnworks UpdateStockSupplierStat API endpoint.
- *
- * Accepts complete domain VOs (UseCase handles all resolution and merging),
- * converts all 15 supplier-stat fields to the PascalCase wire format.
- */
 final readonly class UpdateStockSupplierStatRequest
 {
     private function __construct(
@@ -56,8 +50,6 @@ final readonly class UpdateStockSupplierStatRequest
     }
 
     /**
-     * Build the full itemSuppliers payload for a bulk update.
-     *
      * @param list<StockItemSupplierStat> $supplierStats
      *
      * @return list<array<string, mixed>>
@@ -74,8 +66,6 @@ final readonly class UpdateStockSupplierStatRequest
      * @return array<string, mixed>
      */
     /**
-     * Linnworks rejects null values in the payload — omit them entirely.
-     *
      * @return array<string, scalar>
      */
     public function toArray(): array

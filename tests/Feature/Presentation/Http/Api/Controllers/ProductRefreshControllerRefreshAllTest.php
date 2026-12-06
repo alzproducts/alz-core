@@ -37,10 +37,6 @@ final class ProductRefreshControllerRefreshAllTest extends TestCase
         $this->app->instance(ShopwiredSyncDispatcherInterface::class, $this->shopwiredDispatcher);
         $this->app->instance(LinnworksSyncDispatcherInterface::class, $this->linnworksDispatcher);
 
-        // ProductRefreshController injects RefreshProductViewUseCase alongside
-        // RefreshAllProductsUseCase. Bind an empty mock so the container can
-        // satisfy the type without triggering real config reads for its
-        // Shopwired/Linnworks transport dependencies.
         $this->app->instance(RefreshProductViewUseCase::class, Mockery::mock(RefreshProductViewUseCase::class));
     }
 

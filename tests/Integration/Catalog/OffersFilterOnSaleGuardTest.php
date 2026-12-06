@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Catalog;
 
+use Database\Seeders\ProductSlice\SeedIds;
 use Illuminate\Support\Facades\DB;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -11,21 +12,13 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Guard test: `catalog.products_with_changed_offers_filters` must derive "On Sale"
- * (filter slot 14) from "master SKU or any variation SKU on sale".
- *
- * Runs against the seeded catalog (or opt-in synced prod data) plus an
- * inheritance-only fixture (variation with no sale price of its own, on sale via
- * its product's) inserted in a rolled-back transaction.
- */
 #[CoversNothing]
 #[Group('integration')]
 final class OffersFilterOnSaleGuardTest extends TestCase
 {
-    private const int PRODUCT_EXTERNAL_ID = 2147483011;
+    private const int PRODUCT_EXTERNAL_ID = SeedIds::GUARD_FIXTURE_FIRST_ID + 10;
 
-    private const int VARIATION_EXTERNAL_ID = 2147483012;
+    private const int VARIATION_EXTERNAL_ID = SeedIds::GUARD_FIXTURE_FIRST_ID + 11;
 
     private const string HAS_ANY_SALE = <<<'SQL'
         (
@@ -131,7 +124,6 @@ final class OffersFilterOnSaleGuardTest extends TestCase
             'category_ids' => \json_encode([]),
             'images' => \json_encode([]),
             'custom_fields' => \json_encode((object) []),
-            // A sibling value in slot 14, so the fixture also checks siblings survive the rebuild
             'filters' => \json_encode(['14' => ['Free Delivery']]),
             'shopwired_created_at' => $now,
             'shopwired_updated_at' => $now,

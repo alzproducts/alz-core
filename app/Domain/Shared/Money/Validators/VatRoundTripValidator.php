@@ -8,11 +8,6 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 use App\Domain\ValueObjects\TaxRate;
 
-/**
- * Validates that a gross price survives the VAT round trip without rounding drift.
- *
- * Short-lived validator: constructed with price data, validated once, discarded.
- */
 final readonly class VatRoundTripValidator implements ValidatorInterface
 {
     public function __construct(

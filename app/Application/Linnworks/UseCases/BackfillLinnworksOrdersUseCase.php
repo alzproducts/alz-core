@@ -6,6 +6,7 @@ namespace App\Application\Linnworks\UseCases;
 
 use App\Application\Contracts\Linnworks\LinnworksOrderRepositoryInterface;
 use App\Application\Contracts\Linnworks\OrderClientInterface;
+use App\Application\Linnworks\Results\BackfillTotalsResult;
 use App\Application\Results\SaveManyResult;
 use App\Application\Results\SyncResult;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
@@ -17,27 +18,10 @@ use App\Domain\Linnworks\ValueObjects\LinnworksOrder;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Backfill historical Linnworks orders from pre-fetched order IDs.
- *
- * Accepts order IDs (typically from the Dashboards SQL API), fetches
- * full orders via the v2 REST endpoint's `id` parameter (which bypasses
- * the ~30-day fromDate limit), and persists them via buffer/flush.
- *
- * Pattern: follows SyncLinnworksOrdersUseCase — iterate Generator,
- * buffer chunks, flush batches, continue-on-failure.
- */
 final readonly class BackfillLinnworksOrdersUseCase
 {
-    /**
-     * Number of chunks to buffer before writing to database.
-     * 5 chunks × ~80 orders/chunk = ~400 orders per batch.
-     */
     private const int CHUNKS_PER_BATCH = 5;
 
-    /**
-     * Log progress every N batches at info level.
-     */
     private const int PROGRESS_LOG_INTERVAL = 5;
 
     public function __construct(
@@ -47,15 +31,13 @@ final readonly class BackfillLinnworksOrdersUseCase
     ) {}
 
     /**
-     * Backfill orders for the given IDs.
+     * @param list<Guid> $orderIds
      *
-     * @param list<Guid> $orderIds Pre-fetched order IDs to backfill
-     *
-     * @throws AuthenticationExpiredException When Linnworks credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ResourceNotFoundException When requested resource not found (404)
-     * @throws ExternalServiceUnavailableException When Linnworks API unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(array $orderIds): SyncResult
     {
@@ -73,8 +55,6 @@ final readonly class BackfillLinnworksOrdersUseCase
     }
 
     /**
-     * Iterate order IDs in chunks, buffer fetched orders, and flush to database.
-     *
      * @param list<Guid> $orderIds
      *
      * @throws AuthenticationExpiredException
@@ -106,8 +86,6 @@ final readonly class BackfillLinnworksOrdersUseCase
     }
 
     /**
-     * Flush any remaining buffer and build the final SyncResult.
-     *
      * @param list<LinnworksOrder> $buffer
      *
      * @throws ExternalServiceUnavailableException
@@ -128,9 +106,6 @@ final readonly class BackfillLinnworksOrdersUseCase
         return $totals->toSyncResult();
     }
 
-    /**
-     * Log a debug message for a fetched chunk.
-     */
     private function logChunkFetched(int $chunkIndex, int $count, int $bufferSize): void
     {
         $this->logger->debug('Fetched order chunk by IDs', [
@@ -140,18 +115,12 @@ final readonly class BackfillLinnworksOrdersUseCase
         ]);
     }
 
-    /**
-     * Reclaim memory between batches: collect cyclic refs, then return freed slab pages to OS.
-     */
     private static function releaseMemory(): void
     {
         \gc_collect_cycles();
         \gc_mem_caches();
     }
 
-    /**
-     * Log progress at info level every N batches.
-     */
     private function logProgressIfDue(int $batchesFlushed, BackfillTotalsResult $totals): void
     {
         if ($batchesFlushed % self::PROGRESS_LOG_INTERVAL === 0) {
@@ -164,11 +133,9 @@ final readonly class BackfillLinnworksOrdersUseCase
     }
 
     /**
-     * Flush buffered orders to database via per-order transactional save.
-     *
      * @param list<LinnworksOrder> $orders
      *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ExternalServiceUnavailableException
      */
     private function flushBuffer(array $orders, int|string $batchIdentifier): SaveManyResult
     {

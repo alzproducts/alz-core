@@ -5,15 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Add expression index for efficient order deduplication.
- *
- * This index supports the DISTINCT ON (reference) query pattern used
- * by the orders_deduplicated view. The expression columns match the
- * ORDER BY clause exactly for optimal index-only scans.
- *
- * @see shopwired.orders_deduplicated - View using this index
- */
 return new class extends Migration {
     public function up(): void
     {

@@ -14,14 +14,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Override;
 
 /**
- * Read-only Eloquent model for catalog.products_view.
- *
- * Backed by a PostgreSQL view that joins shopwired.products with Linnworks
- * cost prices and pre-computes derived columns (effective_price, is_on_sale,
- * profit_margin). Used exclusively for the read path (API list/show endpoints).
- *
- * Write operations continue to use ProductModel (shopwired.products).
- *
  * @property string $id Internal UUID
  * @property int $external_id ShopWired product ID
  * @property string|null $sku Master SKU
@@ -39,7 +31,7 @@ use Override;
  * @property bool $is_active Published/visible
  * @property bool $vat_exclusive Price excludes VAT
  * @property bool|null $vat_relief VAT relief eligible
- * @property float|null $weight Weight in configured unit
+ * @property float|null $weight Weight in kilograms
  * @property int|null $sort_order ShopWired sort order
  * @property string|null $meta_title SEO title
  * @property string|null $meta_description SEO description
@@ -157,13 +149,7 @@ final class ProductViewModel extends Model
         ];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Relationships
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Get the product's variations from the read-model view.
-     *
      * @return HasMany<ProductVariationViewModel, $this>
      */
     public function variations(): HasMany
@@ -172,10 +158,6 @@ final class ProductViewModel extends Model
     }
 
     /**
-     * Get the product's extra data (RRP, etc.) matched by SKU.
-     *
-     * Cross-schema relation: catalog.products_view.sku → catalog.product_extra_data.sku.
-     *
      * @return HasOne<ProductExtraDataModel, $this>
      */
     public function extraData(): HasOne
@@ -184,10 +166,6 @@ final class ProductViewModel extends Model
     }
 
     /**
-     * Get the Linnworks stock item matched by SKU.
-     *
-     * Cross-schema relation: catalog.products_view.sku → linnworks.stock_items.item_number.
-     *
      * @return HasOne<StockItemModel, $this>
      */
     public function stockItem(): HasOne

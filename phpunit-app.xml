@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Application Layer Coverage Config | Scope: app/Application (70%+ target) -->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="vendor/autoload.php"
@@ -28,9 +27,7 @@
             <directory suffix="ServiceProvider.php">./app/Application</directory>
             <directory suffix="Exception.php">./app/Application</directory>
             <directory suffix="Factory.php">./app/Application</directory>
-            <!-- Pure delegation UseCases - no branching logic (TestingStrategy.md) -->
             <file>app/Application/ContactSubmission/UseCases/SubmitContactFormUseCase.php</file>
-            <!-- Simple result value objects - minimal logic -->
             <file>app/Application/ContactSubmission/Results/SubmitContactFormResult.php</file>
         </exclude>
     </source>
@@ -45,7 +42,6 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
-        <!-- Blank secrets switch HelpScout, Slack, Google Ads and Bing to stand-ins (ADR-0015) -->
         <env name="HELPSCOUT_APP_SECRET" value="" force="true"/>
         <env name="SLACK_BOT_USER_OAUTH_TOKEN" value="" force="true"/>
         <env name="GOOGLE_ADS_DEVELOPER_TOKEN" value="" force="true"/>

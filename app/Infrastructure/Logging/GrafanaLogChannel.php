@@ -11,9 +11,6 @@ use Monolog\Handler\BufferHandler;
 use Monolog\Handler\WhatFailureGroupHandler;
 use Monolog\Logger;
 
-/**
- * Builds the `grafana` channel, which has no handlers unless its URL, user and key are all set.
- */
 final readonly class GrafanaLogChannel
 {
     private const int MAX_BUFFERED_RECORDS = 500;

@@ -13,12 +13,6 @@ use Tests\TestCase;
 #[CoversClass(EscalationsConfig::class)]
 final class EscalationsConfigTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_valid_escalations_config(): void
     {
@@ -66,12 +60,6 @@ final class EscalationsConfigTest extends TestCase
         $this->assertSame(8, $config->lateThresholdHours);
         $this->assertSame(8, $config->latePriorityThresholdHours);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_rejects_zero_late_threshold(): void
@@ -162,12 +150,6 @@ final class EscalationsConfigTest extends TestCase
             assignedTag: '',
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helper Method Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function is_priority_tag_returns_true_for_priority_tag(): void

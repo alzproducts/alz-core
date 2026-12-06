@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Queue;
 
-/**
- * The inputs of Horizon's wait estimate for one queue (ready jobs × mean runtime ÷ processes).
- */
 final readonly class QueueWaitInputs
 {
     public function __construct(

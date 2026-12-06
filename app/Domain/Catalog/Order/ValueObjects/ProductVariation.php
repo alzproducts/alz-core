@@ -6,12 +6,6 @@ namespace App\Domain\Catalog\Order\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * Product variation value object.
- *
- * Represents a single variation attribute (e.g., "Colour" => "Ivory").
- * Immutable snapshot of the variation at time of purchase.
- */
 final readonly class ProductVariation
 {
     public function __construct(
@@ -22,8 +16,6 @@ final readonly class ProductVariation
     }
 
     /**
-     * Create from array representation.
-     *
      * @param array{name: string, value: string} $data
      */
     public static function fromArray(array $data): self
@@ -35,8 +27,6 @@ final readonly class ProductVariation
     }
 
     /**
-     * Convert to array representation.
-     *
      * @return array{name: string, value: string}
      */
     public function toArray(): array

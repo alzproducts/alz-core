@@ -9,14 +9,9 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
-/**
- * Persistence for rendered product list fragments.
- */
 interface ProductListFragmentStoreInterface
 {
     /**
-     * Never throws: a failed write is reported and dropped, because every read rechecks the fingerprint.
-     *
      * @param list<ProductListFragmentDTO> $fragments
      */
     public function storeMany(array $fragments): void;

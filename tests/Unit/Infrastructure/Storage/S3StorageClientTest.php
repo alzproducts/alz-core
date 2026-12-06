@@ -20,15 +20,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * S3StorageClient Unit Tests.
- *
- * Tests the storage client's:
- * - File upload operations with logging
- * - Temporary URL generation
- * - File existence checks
- * - Exception translation to Domain exceptions
- */
 #[CoversClass(S3StorageClient::class)]
 final class S3StorageClientTest extends TestCase
 {
@@ -59,12 +50,6 @@ final class S3StorageClientTest extends TestCase
             logger: $this->mockLogger,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | put() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uploads_file_successfully(): void
@@ -159,15 +144,8 @@ final class S3StorageClientTest extends TestCase
         try {
             $this->client->put('feeds/output.xml', 'content');
         } catch (StorageOperationFailedException) {
-            // Expected
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | temporaryUrl() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_generates_temporary_url(): void
@@ -237,12 +215,6 @@ final class S3StorageClientTest extends TestCase
             $this->assertSame('temporaryUrl', $e->operation);
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | exists() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_true_when_file_exists(): void
@@ -319,15 +291,8 @@ final class S3StorageClientTest extends TestCase
         try {
             $this->client->exists('feeds/output.xml');
         } catch (StorageOperationFailedException) {
-            // Expected
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Disk Configuration Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_configured_disk(): void

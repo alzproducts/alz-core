@@ -6,9 +6,6 @@ namespace Database\Seeders\OrderSlice;
 
 use UnexpectedValueException;
 
-/**
- * Reads the orders profile's `distributions` and `shares` sections (shape: `orders-profile-output-check.jq`).
- */
 final readonly class ProfileReader
 {
     /**
@@ -19,9 +16,6 @@ final readonly class ProfileReader
     ) {}
 
     /**
-     * Rows the mapper returns null for are dropped. The suppressed mass is kept, so draws fall back to synthetic
-     * values in the profile's own proportion (COR-299/D9).
-     *
      * @template T
      *
      * @param callable(array<mixed>): (T|null) $map
@@ -70,9 +64,6 @@ final readonly class ProfileReader
         return $value === null ? null : [$value, $weight];
     }
 
-    /**
-     * A share the export could not compute (null) counts as 0.
-     */
     public function share(string $key): float
     {
         $share = $this->section('shares')[$key] ?? null;

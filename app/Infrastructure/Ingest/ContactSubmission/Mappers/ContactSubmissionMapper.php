@@ -16,26 +16,14 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Ingest\ContactSubmission\Models\ContactSubmissionModel;
 
-/**
- * Maps between ContactSubmissionModel (Eloquent) and ContactSubmission (Domain).
- *
- * Handles transformations including:
- * - Enum casting (handled by Eloquent, but extracted here for clarity)
- * - JSONB ↔ SelectedProduct value object
- * - Flattened attribution ↔ MarketingAttribution value object
- * - Consent columns ↔ ConsentStatus value object
- */
 final class ContactSubmissionMapper
 {
     /**
-     * Convert Domain ContactSubmission to Eloquent model attributes.
-     *
      * @return array<string, mixed>
      */
     public static function toModelAttributes(ContactSubmission $submission): array
     {
         return [
-            // Core form data
             'name' => $submission->form->name,
             'email' => $submission->form->email,
             'reason' => $submission->form->reason,
@@ -45,20 +33,16 @@ final class ContactSubmissionMapper
             'order_number' => $submission->form->orderNumber,
             'delivery_postcode' => $submission->form->deliveryPostcode,
 
-            // Product context (JSONB)
-            'product' => $submission->product?->toArray(),
+            'product' => self::productAttributes($submission->product),
             'quantity' => $submission->product?->quantity,
 
-            // User identification
             'shopwired_customer_id' => $submission->shopwiredCustomerId,
 
-            // Consent
             'consent_marketing' => $submission->consent->marketing,
             'consent_statistics' => $submission->consent->statistics,
             'consent_preferences' => $submission->consent->preferences,
             'consent_has_responded' => $submission->consent->hasResponded,
 
-            // Attribution (flattened)
             'gclid' => $submission->attribution->gclid,
             'gclsrc' => $submission->attribution->gclsrc,
             'wbraid' => $submission->attribution->wbraid,
@@ -71,7 +55,6 @@ final class ContactSubmissionMapper
             'utm_content' => $submission->attribution->utmContent,
             'utm_term' => $submission->attribution->utmTerm,
 
-            // Context
             'page_url' => $submission->context->pageUrl,
             'referrer_url' => $submission->context->referrerUrl,
             'user_agent' => $submission->context->userAgent,
@@ -81,9 +64,7 @@ final class ContactSubmissionMapper
     }
 
     /**
-     * Convert Eloquent model to Domain ContactSubmission.
-     *
-     * @throws MalformedStoredDataException If product JSONB data is corrupted
+     * @throws MalformedStoredDataException
      */
     public static function fromModel(ContactSubmissionModel $model): ContactSubmission
     {
@@ -131,13 +112,28 @@ final class ContactSubmissionMapper
     }
 
     /**
-     * Build SelectedProduct from JSONB column.
-     *
-     * Validates JSONB structure before constructing value object.
-     * Throws domain exception on corruption rather than letting
-     * TypeError/ValueError propagate.
-     *
-     * @throws MalformedStoredDataException If JSONB data is corrupted
+     * @return array<string, string|int|null>|null
+     */
+    private static function productAttributes(?SelectedProduct $product): ?array
+    {
+        if ($product === null) {
+            return null;
+        }
+
+        return [
+            'product_id' => $product->productId->value,
+            'sku' => $product->sku,
+            'title' => $product->title,
+            'price' => $product->price !== null ? (string) $product->price->toNet(precision: null) : null,
+            'url' => $product->url,
+            'source' => $product->source?->value,
+            'manual_url' => $product->manualUrl,
+            'quantity' => $product->quantity,
+        ];
+    }
+
+    /**
+     * @throws MalformedStoredDataException
      */
     private static function buildProduct(ContactSubmissionModel $model): ?SelectedProduct
     {
@@ -160,11 +156,9 @@ final class ContactSubmissionMapper
     }
 
     /**
-     * Extract and validate required product_id field.
-     *
      * @param array<string, mixed> $data
      *
-     * @throws MalformedStoredDataException If product_id is missing or invalid
+     * @throws MalformedStoredDataException
      */
     private static function extractRequiredProductId(array $data): IntId
     {
@@ -175,15 +169,13 @@ final class ContactSubmissionMapper
             );
         }
 
-        return IntId::fromTrusted($data['product_id']);
+        return IntId::from($data['product_id']);
     }
 
     /**
-     * Extract and validate optional source enum.
-     *
      * @param array<string, mixed> $data
      *
-     * @throws MalformedStoredDataException If source value is invalid
+     * @throws MalformedStoredDataException
      */
     private static function extractOptionalSource(array $data): ?ProductSource
     {
@@ -204,8 +196,6 @@ final class ContactSubmissionMapper
     }
 
     /**
-     * Extract optional price field as Money (exclusive tax type).
-     *
      * @param array<string, mixed> $data
      */
     private static function extractOptionalPrice(array $data): ?Money
@@ -216,8 +206,6 @@ final class ContactSubmissionMapper
     }
 
     /**
-     * Extract optional string field from data array.
-     *
      * @param array<string, mixed> $data
      */
     private static function extractString(array $data, string $key): ?string

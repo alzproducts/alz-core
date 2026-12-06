@@ -30,11 +30,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\InsertsSourceOrders;
 use Tests\Fixtures\QuickBooks\FakeQuickBooksOrderPosting;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncDispatcher;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
-/**
- * The real chunk use case, over rows.
- */
 #[CoversNothing]
 final class OrderChunkRunTest extends TestCase
 {
@@ -128,7 +126,7 @@ final class OrderChunkRunTest extends TestCase
         $this->runChunk(self::chunkRun([self::REFERENCE, self::OTHER_REFERENCE], $forceRetry));
 
         self::assertSame('failed', $this->rowStatus(self::REFERENCE));
-        self::assertEquals([self::chunkRun([self::OTHER_REFERENCE], $forceRetry, attempt: 2)], $this->dispatcher->chunks);
+        SameValue::assert([self::chunkRun([self::OTHER_REFERENCE], $forceRetry, attempt: 2)], $this->dispatcher->chunks);
 
         $this->posting->missingSkus = [];
         $this->posting->throws = [];
@@ -152,7 +150,7 @@ final class OrderChunkRunTest extends TestCase
 
         self::assertSame([], $this->postedDocNumbers());
         self::assertSame([], $this->posting->lookedUp);
-        self::assertEquals($before, DB::table('quickbooks.order_syncs')->where('reference', self::REFERENCE)->sole());
+        SameValue::assert($before, DB::table('quickbooks.order_syncs')->where('reference', self::REFERENCE)->sole());
         self::assertSame([], $this->dispatcher->chunks);
     }
 
@@ -210,7 +208,7 @@ final class OrderChunkRunTest extends TestCase
 
         $this->runChunk(self::chunkRun([self::REFERENCE, self::OTHER_REFERENCE], false));
 
-        self::assertEquals([self::chunkRun([self::REFERENCE, self::OTHER_REFERENCE], false, attempt: 2)], $this->dispatcher->chunks);
+        SameValue::assert([self::chunkRun([self::REFERENCE, self::OTHER_REFERENCE], false, attempt: 2)], $this->dispatcher->chunks);
         self::assertSame([], $this->posting->documents);
     }
 

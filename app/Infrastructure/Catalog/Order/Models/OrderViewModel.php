@@ -9,14 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Read-only Eloquent model for catalog.orders_view.
- *
- * Backed by a PostgreSQL view built on `shopwired.orders_deduplicated` so
- * edited-order duplicates are filtered automatically. Lives in the catalog
- * schema (read-side concern) regardless of which sync source feeds it.
- *
- * Write operations continue to use OrderModel (shopwired.orders).
- *
  * @property string $id Internal UUID
  * @property int $external_id ShopWired order ID
  * @property int $reference Human-readable reference number

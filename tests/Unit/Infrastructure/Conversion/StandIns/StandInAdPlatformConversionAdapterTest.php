@@ -20,10 +20,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * The stand-in answers the eligibility questions exactly as the real adapter does, so a lead stays eligible
- * for the same platforms with credentials blank.
- */
 #[CoversClass(StandInAdPlatformConversionAdapter::class)]
 final class StandInAdPlatformConversionAdapterTest extends TestCase
 {
@@ -60,7 +56,7 @@ final class StandInAdPlatformConversionAdapterTest extends TestCase
 
         $this->assertSame($real->platform(), $standIn->platform());
         $this->assertSame($real->supports($type), $standIn->supports($type));
-        $this->assertSame($real->extractClickId($attribution), $standIn->extractClickId($attribution));
+        $this->assertSame($real->extractUnvalidatedClickId($attribution), $standIn->extractUnvalidatedClickId($attribution));
     }
 
     private function realAdapter(AdPlatform $platform): AdPlatformConversionAdapterInterface

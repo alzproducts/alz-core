@@ -8,9 +8,6 @@ use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\QuickBooks\OrderSync\Enums\TaxKey;
 use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 
-/**
- * A tax-excluded goods line: the item resolves by SKU, and QBO computes the VAT from the tax code.
- */
 final readonly class GoodsLineDraftDTO
 {
     public function __construct(

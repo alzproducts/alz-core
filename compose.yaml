@@ -1,5 +1,4 @@
-# Local development services. PHP runs natively; Supabase provides PostgreSQL (see docs/guides/local-setup.md).
-# intentional: one project name for every checkout, so all git worktrees share one Redis on its host port (COR-269).
+# intentional: one project name for every checkout, so all git worktrees share one Redis on its host port.
 name: alz-core
 
 services:

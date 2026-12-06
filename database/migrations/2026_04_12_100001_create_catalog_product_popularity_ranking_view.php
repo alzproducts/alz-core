@@ -5,26 +5,12 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Creates the catalog.product_popularity_ranking view.
- *
- * Expensive write-path view — only read by SyncProductPopularityRankingSnapshotJob.
- * SQL adapted from tmp/product_ranking.sql:
- *   - params CTE reads from catalog.product_popularity_ranking_config WHERE is_active = true
- *   - algorithm_version propagated as the first output column
- *   - sort_order_difference column removed — pure derived data, consumers compute inline
- *
- * The view is not ordered so the snapshot writer can INSERT without an imposed sort.
- */
 return new class extends Migration {
     public function up(): void
     {
         DB::statement(<<<'SQL'
             CREATE VIEW catalog.product_popularity_ranking AS
             WITH
-            -- ---------------------------------------------------------------
-            -- 1. Read active algorithm parameters from the config table.
-            -- ---------------------------------------------------------------
             params AS (
                 SELECT
                     algorithm_version,
@@ -39,11 +25,6 @@ return new class extends Migration {
                 WHERE is_active = true
             ),
 
-            -- ---------------------------------------------------------------
-            -- 2. Pull every eligible order line.
-            --    order_products.external_id is already the parent product ID —
-            --    variant purchases roll up automatically.
-            -- ---------------------------------------------------------------
             resolved_lines AS (
                 SELECT
                     op.external_id       AS parent_external_id,
@@ -56,13 +37,6 @@ return new class extends Migration {
                 WHERE o.lifecycle_status NOT IN ('cancelled', 'refunded')
             ),
 
-            -- ---------------------------------------------------------------
-            -- 3. Aggregate both periods in a single pass using conditional
-            --    sums. Windows are DISJOINT:
-            --      main   = from main_period ago up to recent_period ago
-            --      recent = from recent_period ago up to now
-            --    This prevents a large recent order inflating both sub-scores.
-            -- ---------------------------------------------------------------
             period_totals AS (
                 SELECT
                     rl.parent_external_id,
@@ -86,10 +60,6 @@ return new class extends Migration {
                 GROUP BY rl.parent_external_id
             ),
 
-            -- ---------------------------------------------------------------
-            -- 4. LEFT JOIN sales onto the full product catalog.
-            --    has_any_sales partitions sellers from non-sellers.
-            -- ---------------------------------------------------------------
             products_with_totals AS (
                 SELECT
                     p.external_id                   AS parent_external_id,
@@ -107,12 +77,6 @@ return new class extends Migration {
                     ON pt.parent_external_id = p.external_id
             ),
 
-            -- ---------------------------------------------------------------
-            -- 5. Percentile-rank each metric — SELLERS ONLY — scaled to
-            --    2.00–max_rank. Non-sellers are pinned to 1.00.
-            --    PARTITION BY has_any_sales keeps sellers and non-sellers in
-            --    separate window pools.
-            -- ---------------------------------------------------------------
             ranked AS (
                 SELECT
                     pwt.*,
@@ -136,9 +100,6 @@ return new class extends Migration {
                 CROSS JOIN params
             ),
 
-            -- ---------------------------------------------------------------
-            -- 6. Blend qty + turnover within each period using metric weights.
-            -- ---------------------------------------------------------------
             period_scores AS (
                 SELECT
                     r.*,
@@ -150,9 +111,6 @@ return new class extends Migration {
                 CROSS JOIN params
             ),
 
-            -- ---------------------------------------------------------------
-            -- 7. Blend main + recent scores using period weights.
-            -- ---------------------------------------------------------------
             final_scores AS (
                 SELECT
                     ps.*,
@@ -162,11 +120,6 @@ return new class extends Migration {
                 CROSS JOIN params
             )
 
-            -- ---------------------------------------------------------------
-            -- 8. Final SELECT — all catalog products.
-            --    algorithm_version is first so snapshot rows carry full audit.
-            --    sort_order_difference omitted — pure derived data.
-            -- ---------------------------------------------------------------
             SELECT
                 params.algorithm_version,
                 fs.parent_external_id,

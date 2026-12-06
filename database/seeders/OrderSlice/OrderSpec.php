@@ -7,9 +7,6 @@ namespace Database\Seeders\OrderSlice;
 use App\Domain\Catalog\Order\ValueObjects\OrderStatusType;
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
 
-/**
- * One seeded order before it becomes rows. `refunds` are refund values; the order's `total` is lowered by their sum.
- */
 final readonly class OrderSpec
 {
     /**

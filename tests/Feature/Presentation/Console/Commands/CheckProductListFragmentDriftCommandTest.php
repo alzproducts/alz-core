@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Console\Commands;
 
 use App\Application\Catalog\Results\ProductListFragmentDTO;
+use App\Application\Catalog\UseCases\CheckProductListFragmentDriftUseCase;
+use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\ErrorReporterInterface;
 use App\Domain\Catalog\Product\Exceptions\ProductListFragmentDriftException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Presentation\Console\Commands\CheckProductListFragmentDriftCommand;
+use App\Presentation\Http\Api\Responses\ProductListFragmentBodyFactory;
 use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
 use Override;
@@ -17,10 +21,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Presentation\Http\Api\ProductListFreshness\ProductListFreshnessTestCase;
 
-/**
- * Runs the drift check against committed fragments: one tampered (fingerprint kept, body changed),
- * one untouched, and one whose product does not exist.
- */
 #[CoversClass(CheckProductListFragmentDriftCommand::class)]
 final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnessTestCase
 {
@@ -58,7 +58,7 @@ final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnes
         $this->mock(ErrorReporterInterface::class, static function (MockInterface $mock) use ($tampered): void {
             $mock->expects('report')->once()->withArgs(
                 static fn(mixed $exception, array $context): bool => $exception instanceof ProductListFragmentDriftException
-                    && $exception->productId === $tampered
+                    && $exception->productId->value === $tampered
                     && $exception->shape === self::SHAPE
                     && $context === ['product_id' => $tampered, 'shape' => self::SHAPE],
             );
@@ -72,6 +72,45 @@ final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnes
         self::assertFalse($this->fragmentExists($tampered), 'The drifted fragment must be deleted');
         self::assertFalse($this->fragmentExists(self::orphanId()), 'The orphaned fragment must be deleted');
         self::assertTrue($this->fragmentExists($untouched), 'A fragment matching its rebuild must be kept');
+    }
+
+    #[Test]
+    public function reports_no_drift_and_keeps_untouched_fragments(): void
+    {
+        $this->warm(0);
+        self::assertNotNull($this->fragmentFingerprint(1), 'Listing must store the second product fragment');
+        $first = $this->productUuid(0);
+        $second = $this->productUuid(1);
+        $this->pinSampleTo([$first, $second]);
+
+        $this->mock(ErrorReporterInterface::class, static function (MockInterface $mock): void {
+            $mock->expects('report')->never();
+        });
+
+        $this->artisan('catalog:check-list-fragment-drift')
+            ->expectsOutputToContain('Checked 2 fragments: 0 drifted,')
+            ->assertSuccessful();
+
+        self::assertTrue($this->fragmentExists($first), 'A fragment matching its rebuild must be kept');
+        self::assertTrue($this->fragmentExists($second), 'A fragment matching its rebuild must be kept');
+    }
+
+    #[Test]
+    public function fails_with_the_error_when_the_check_throws(): void
+    {
+        $this->mock(CheckProductListFragmentDriftUseCase::class, static function (MockInterface $mock): void {
+            $mock->expects('check')->with(50)->andThrow(new DatabaseOperationFailedException('sample', 'connection lost'));
+        });
+
+        $this->artisan('catalog:check-list-fragment-drift')
+            ->expectsOutputToContain('Product list fragment drift check failed: Database operation failed')
+            ->assertFailed();
+    }
+
+    #[Test]
+    public function the_container_resolves_the_renderer_contract_to_the_presentation_implementation(): void
+    {
+        self::assertInstanceOf(ProductListFragmentBodyFactory::class, $this->app->make(ProductListFragmentBodyRendererInterface::class));
     }
 
     #[Override]
@@ -91,10 +130,6 @@ final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnes
         return self::guid(700);
     }
 
-    /**
-     * Keeps the stored fingerprint and changes a field the body is built from: what a builder input
-     * missing from the fingerprint would leave behind.
-     */
     private function tamperTitle(string $productId): void
     {
         $updated = DB::update(
@@ -115,12 +150,7 @@ final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnes
         ]);
     }
 
-    /**
-     * The real sample is random over every stored fragment; this one returns only the fixture's,
-     * read from the table, and delegates everything else to the real store.
-     *
-     * @param list<string> $productIds
-     */
+    /** @param list<string> $productIds */
     private function pinSampleTo(array $productIds): void
     {
         // intentional: resolve first so the deferred CatalogServiceProvider's bindings cannot replace the double below

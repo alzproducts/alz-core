@@ -13,11 +13,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\PaginatedList;
 use Psr\Log\LoggerInterface;
 
-/**
- * List variations as first-class catalog rows with denormalized parent context.
- *
- * @see VariationQueryRepositoryInterface::paginate()
- */
 final readonly class ListVariationsUseCase
 {
     public function __construct(
@@ -28,9 +23,9 @@ final readonly class ListVariationsUseCase
     /**
      * @return PaginatedList<VariationListItem>
      *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(VariationListQueryParams $query): PaginatedList
     {

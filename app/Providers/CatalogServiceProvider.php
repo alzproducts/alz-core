@@ -12,9 +12,11 @@ use App\Application\Contracts\Catalog\CustomFieldGeneralSettingsRepositoryInterf
 use App\Application\Contracts\Catalog\CustomFieldProductSettingsRepositoryInterface;
 use App\Application\Contracts\Catalog\OffersFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductExtraDataRepositoryInterface;
+use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\Catalog\ProductPopularityRankingSnapshotRepositoryInterface;
+use App\Application\Contracts\Catalog\ProductProfitReportQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductSortOrderQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductViewQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\RatingFilterQueryRepositoryInterface;
@@ -38,6 +40,7 @@ use App\Infrastructure\Catalog\Repositories\BestSellersRankingStateQueryReposito
 use App\Infrastructure\Catalog\Repositories\CreditProductPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\OffersFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductPopularityRankingSnapshotRepository;
+use App\Infrastructure\Catalog\Repositories\ProductProfitReportQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductSortOrderQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductViewQueryRepository;
 use App\Infrastructure\Catalog\Repositories\RatingFilterQueryRepository;
@@ -47,6 +50,7 @@ use App\Infrastructure\Catalog\Repositories\ShippingOffersFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ShippingOptionsFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\SkuPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\VatReliefFilterQueryRepository;
+use App\Presentation\Http\Api\Responses\ProductListFragmentBodyFactory;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -61,6 +65,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->registerRelatedProductsRepositories();
         $this->registerCustomFieldSettingsRepositories();
         $this->registerProductListBindings();
+        $this->app->scoped(ProductProfitReportQueryRepositoryInterface::class, ProductProfitReportQueryRepository::class);
 
         $this->app->scoped(
             CatalogSyncDispatcherInterface::class,
@@ -94,6 +99,8 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductVariationViewModelMapper::class,
             ProductListReaderInterface::class,
             ProductListFragmentStoreInterface::class,
+            ProductListFragmentBodyRendererInterface::class,
+            ProductProfitReportQueryRepositoryInterface::class,
         ];
     }
 
@@ -101,6 +108,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
     {
         $this->app->scoped(ProductListReaderInterface::class, ProductListQueryRepository::class);
         $this->app->scoped(ProductListFragmentStoreInterface::class, PostgresProductListFragmentStore::class);
+        $this->app->scoped(ProductListFragmentBodyRendererInterface::class, ProductListFragmentBodyFactory::class);
 
         $this->app->when(ProductListQueryRepository::class)
             ->needs('$release')

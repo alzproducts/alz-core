@@ -1,6 +1,5 @@
-# Supabase baseline: hosted Supabase's Postgres, Auth and Realtime images at the versions in versions.env (ADR-0016).
 # Callers pass versions.env's lines, BASELINE_DB_PASSWORD and BASELINE_DIR; see database/AGENTS.md.
-# intentional: no .env interpolation and no fixed host ports (COR-255 P13).
+# intentional: no .env interpolation and no fixed host ports.
 services:
     pgsql:
         image: 'supabase/postgres:${SUPABASE_POSTGRES_VERSION:?}'

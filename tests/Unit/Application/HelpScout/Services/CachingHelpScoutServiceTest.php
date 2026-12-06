@@ -26,12 +26,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Tests for CachingHelpScoutService.
- *
- * Focus: TTL values, cache invalidation, error paths, and business logic (alias resolution).
- * Not tested: Cache key patterns, delegation verification (covered by integration tests).
- */
 #[CoversClass(CachingHelpScoutService::class)]
 final class CachingHelpScoutServiceTest extends TestCase
 {
@@ -74,12 +68,6 @@ final class CachingHelpScoutServiceTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | getAgentProfile() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function get_agent_profile_caches_for_seven_days(): void
     {
@@ -88,7 +76,7 @@ final class CachingHelpScoutServiceTest extends TestCase
         $this->mockCache->expects('remember')
             ->with(
                 Mockery::pattern('/^helpscout:agent:profile:/'),
-                604800, // 7 days in seconds
+                604800,
                 Mockery::type(Closure::class),
             )
             ->once()
@@ -137,17 +125,10 @@ final class CachingHelpScoutServiceTest extends TestCase
         $this->mockCache->expects('remember')
             ->andReturnUsing(static fn(string $key, int $ttl, Closure $callback): ?SupportAgent => $callback());
 
-        // Call with aliased email, expect canonical email used for lookup
         $result = $service->getAgentProfile('user.alias@example.com');
 
         $this->assertSame('user@example.com', $result->email);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | getConversations() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function get_conversations_caches_for_five_minutes(): void
@@ -155,7 +136,7 @@ final class CachingHelpScoutServiceTest extends TestCase
         $conversations = [$this->createConversation(1)];
 
         $this->mockCache->expects('remember')
-            ->with(Mockery::any(), 300, Mockery::type(Closure::class)) // 5 minutes
+            ->with(Mockery::any(), 300, Mockery::type(Closure::class))
             ->once()
             ->andReturn($conversations);
 
@@ -164,12 +145,6 @@ final class CachingHelpScoutServiceTest extends TestCase
 
         $this->assertCount(1, $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | invalidateConversations() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function invalidate_conversations_clears_cache(): void
@@ -183,12 +158,6 @@ final class CachingHelpScoutServiceTest extends TestCase
         $this->service->invalidateConversations($params);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | getMailboxes() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function get_mailboxes_caches_for_seven_days(): void
     {
@@ -197,7 +166,7 @@ final class CachingHelpScoutServiceTest extends TestCase
         ];
 
         $this->mockCache->expects('remember')
-            ->with('helpscout:mailboxes', 604800, Mockery::type(Closure::class)) // 7 days
+            ->with('helpscout:mailboxes', 604800, Mockery::type(Closure::class))
             ->once()
             ->andReturn($mailboxes);
 
@@ -206,19 +175,13 @@ final class CachingHelpScoutServiceTest extends TestCase
         $this->assertCount(1, $result);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | getEscalationsConfig() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function get_escalations_config_caches_for_five_minutes(): void
     {
         $config = $this->createEscalationsConfig();
 
         $this->mockCache->expects('remember')
-            ->with('helpscout:escalation-config', 300, Mockery::type(Closure::class)) // 5 minutes
+            ->with('helpscout:escalation-config', 300, Mockery::type(Closure::class))
             ->once()
             ->andReturn($config);
 
@@ -226,12 +189,6 @@ final class CachingHelpScoutServiceTest extends TestCase
 
         $this->assertSame(24, $result->lateThresholdHours);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createSupportAgent(int $id, string $email, ?string $role = null): SupportAgent
     {

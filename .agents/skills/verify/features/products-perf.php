@@ -1,32 +1,19 @@
 <?php
 
 declare(strict_types=1);
-
-/*
- * alz-core verify bench helper, driven by products-perf.sh load / writers inside the run's containers. See products-perf.md.
- * Usage: php products-perf.php <sub> [--key value]...   (cwd = /var/www/html, env = the container's)
- *   writers                         Prints the background writer schedule, one `kind interval delay` line per writer
- *   shapes --out F                  Writes the list request mix's URIs, derived from the seed, as JSON
- *   writer --kind K --stop-file F --deadline T [--once-offset S] --result F
- *                                   Runs one background writer on its schedule until F exists or epoch T passes;
- *                                   a once-per-run writer's first write moves S seconds later
- *   load --port P --shapes F --log F --warmup N --requests N --rate R --result F
- *                                   Paced list requests (bypass secret from VERIFY_BENCH_BYPASS); p99 from the log
- *   time-writers --runs N --result F
- *                                   Times the variation replace and the stock mirror, N runs each
- *
- * Writers and timings call repository methods directly and never reach ShopWired or Linnworks. They mutate the
- * run's throwaway database and restore nothing: bring up a fresh run for each bench journey.
- * Classes are resolved by name so this file loads at any commit; a missing method surfaces as a writer failure.
- */
+use App\Application\Catalog\Commands\CostPriceChangeCommand;
+use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Inventory\ValueObjects\ItemStockLevel;
+use App\Domain\Shared\Money\ValueObjects\Money;
+use App\Domain\ValueObjects\Guid;
+use App\Domain\ValueObjects\IntId;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Connection;
 
 const MEASURED_PATH = '/api/products';
 const LOG_FLUSH_SECONDS = 3;
 
-/*
- * Background write load per writer: [interval seconds (null = once per run), first write after seconds].
- * products-perf.sh passes the warm-up length as --once-offset, so "once" writers land inside the measured window.
- */
 const WRITERS = [
     'product_webhook_upsert' => [2.0, 1.0],
     'stock_mirror' => [30.0, 5.0],
@@ -37,7 +24,6 @@ const WRITERS = [
     'popularity_snapshot' => [null, 90.0],
 ];
 
-/* One slot per 5% of traffic: 70% dashboard, 10% default page, 5% each of page 2, filtered, sorted and searched. */
 const MIX = [
     'dashboard', 'default_page', 'dashboard', 'page_2', 'dashboard', 'filtered', 'dashboard', 'dashboard',
     'sorted', 'dashboard', 'default_page', 'dashboard', 'searched', 'dashboard', 'dashboard', 'dashboard',
@@ -58,7 +44,7 @@ function options(array $argv): array
         if (! str_starts_with($argv[$i], '--') || ! isset($argv[$i + 1])) {
             fail("bad argument: {$argv[$i]}", 64);
         }
-        $out[substr($argv[$i], 2)] = $argv[$i + 1];
+        $out[mb_substr($argv[$i], 2)] = $argv[$i + 1];
     }
 
     return $out;
@@ -79,7 +65,6 @@ function nowMs(): float
     return hrtime(true) / 1e6;
 }
 
-/** Nearest-rank percentile. */
 function percentile(array $values, float $percent): ?float
 {
     if ($values === []) {
@@ -98,24 +83,22 @@ function uninstrumented(): bool
     return ! $xdebug && ! filter_var(ini_get('pcov.enabled'), FILTER_VALIDATE_BOOL);
 }
 
-function boot(): Illuminate\Contracts\Foundation\Application
+function boot(): Application
 {
     if (! uninstrumented()) {
         fail('xdebug or pcov is active; timings would measure the instrumentation (the runtime image should ship neither)');
     }
     require getcwd() . '/vendor/autoload.php';
     $app = require getcwd() . '/bootstrap/app.php';
-    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $app->make(Kernel::class)->bootstrap();
 
     return $app;
 }
 
-function db(Illuminate\Contracts\Foundation\Application $app): Illuminate\Database\Connection
+function db(Application $app): Connection
 {
     return $app->make('db')->connection();
 }
-
-// ---- request mix ----
 
 function cmdShapes(array $o): void
 {
@@ -141,10 +124,8 @@ function cmdShapes(array $o): void
     ]);
 }
 
-// ---- background writers ----
-
 /** @return Closure(): void */
-function writerFor(string $kind, Illuminate\Contracts\Foundation\Application $app): Closure
+function writerFor(string $kind, Application $app): Closure
 {
     $products = $app->make('App\Infrastructure\Shopwired\Repositories\EloquentProductRepository');
 
@@ -156,7 +137,7 @@ function writerFor(string $kind, Illuminate\Contracts\Foundation\Application $ap
 
             return static function () use ($products, $ids, &$next): void {
                 $id = $ids[$next++ % count($ids)];
-                $products->saveFromWebhook($products->getProduct(App\Domain\ValueObjects\IntId::from($id)), ['variations']);
+                $products->saveFromWebhook($products->getProduct(IntId::from($id)), ['variations']);
             };
         })(),
         'stock_mirror' => stockMirror($app),
@@ -196,15 +177,14 @@ function writerFor(string $kind, Illuminate\Contracts\Foundation\Application $ap
     };
 }
 
-/** The daily sync's per-product save, which deletes and re-inserts each product's variations; loading is untimed. */
-function variationReplace(Illuminate\Contracts\Foundation\Application $app, bool $preload = false): Closure
+function variationReplace(Application $app, bool $preload = false): Closure
 {
     $products = $app->make('App\Infrastructure\Shopwired\Repositories\EloquentProductRepository');
     $load = static function () use ($products): array {
         $ids = $products->getAllExternalIds();
         sort($ids);
 
-        return array_map(static fn(int $id): object => $products->getProduct(App\Domain\ValueObjects\IntId::from($id)), $ids);
+        return array_map(static fn(int $id): object => $products->getProduct(IntId::from($id)), $ids);
     };
     $catalogue = $preload ? $load() : null;
 
@@ -215,12 +195,11 @@ function variationReplace(Illuminate\Contracts\Foundation\Application $app, bool
     };
 }
 
-/** The stock mirror over every SKU, alternating each quantity between its original value and one more. */
-function stockMirror(Illuminate\Contracts\Foundation\Application $app): Closure
+function stockMirror(Application $app): Closure
 {
     $stock = $app->make('App\Infrastructure\Shopwired\Repositories\EloquentProductStockRepository');
     $original = $stock->getAllStockLevels();
-    $bumped = array_map(static fn(object $l): object => new App\Domain\Inventory\ValueObjects\ItemStockLevel($l->sku, $l->quantity + 1), $original);
+    $bumped = array_map(static fn(object $l): object => new ItemStockLevel($l->sku, $l->quantity + 1), $original);
     $flip = false;
 
     return static function () use ($stock, $original, $bumped, &$flip): void {
@@ -229,8 +208,7 @@ function stockMirror(Illuminate\Contracts\Foundation\Application $app): Closure
     };
 }
 
-/** A cost-price bulk UPDATE and change-log write over 25 SKUs of the most common default supplier. */
-function costPriceUpdate(Illuminate\Contracts\Foundation\Application $app): Closure
+function costPriceUpdate(Application $app): Closure
 {
     $suppliers = $app->make('App\Infrastructure\Linnworks\Repositories\EloquentStockItemSupplierRepository');
     $changeLog = $app->make('App\Infrastructure\Catalog\Repositories\EloquentCostPriceChangeLogRepository');
@@ -255,12 +233,12 @@ function costPriceUpdate(Illuminate\Contracts\Foundation\Application $app): Clos
             $old = $flip ? $row->purchase_price : round($row->purchase_price + 0.01, 4);
             $new = $flip ? round($row->purchase_price + 0.01, 4) : $row->purchase_price;
             $prices[$row->sku] = $new;
-            $changes[] = new App\Application\Catalog\Commands\CostPriceChangeCommand(
-                sku: App\Domain\Catalog\Product\ValueObjects\Sku::fromTrusted($row->sku),
-                supplierId: App\Domain\ValueObjects\Guid::fromTrusted($row->supplier_id),
+            $changes[] = new CostPriceChangeCommand(
+                sku: Sku::fromTrusted($row->sku),
+                supplierId: Guid::fromTrusted($row->supplier_id),
                 supplierName: $row->supplier_name,
-                oldPrice: App\Domain\Shared\Money\ValueObjects\Money::exclusive($old),
-                newPrice: App\Domain\Shared\Money\ValueObjects\Money::exclusive($new),
+                oldPrice: Money::exclusive($old),
+                newPrice: Money::exclusive($new),
             );
         }
         $suppliers->bulkUpdatePurchasePrices($sample[0]->supplier_name, $prices);
@@ -290,13 +268,11 @@ function cmdWriter(array $o): void
             usleep(200_000);
         }
     } catch (Throwable $e) {
-        $result['error'] = get_class($e) . ': ' . $e->getMessage();
+        $result['error'] = $e::class . ': ' . $e->getMessage();
     }
     writeJson(opt($o, 'result'), $result);
     exit($result['error'] === null ? 0 : 1);
 }
-
-// ---- load ----
 
 function logOffset(string $log): int
 {
@@ -305,7 +281,6 @@ function logOffset(string $log): int
     return is_file($log) ? (int) filesize($log) : 0;
 }
 
-/** Octane request lines carry no timestamp or query string, so a window is a byte range of the log. */
 function logDurations(string $log, int $from, int $to): array
 {
     $chunk = (string) file_get_contents($log, false, null, $from, max($to - $from, 0));
@@ -333,7 +308,6 @@ function curlHandle(string $url, string $secret): CurlHandle
     return $h;
 }
 
-/** Sends URIs at a fixed rate without waiting for responses; returns status per request (0 = transport failure). */
 function sendPaced(string $base, array $uris, float $rate, string $secret): array
 {
     $multi = curl_multi_init();
@@ -415,8 +389,6 @@ function cmdLoad(array $o): void
         'shapes' => $shapes,
     ]);
 }
-
-// ---- writer timing ----
 
 function cmdTimeWriters(array $o): void
 {

@@ -6,12 +6,6 @@ namespace App\Domain\Catalog\Brand\Enums;
 
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 
-/**
- * Embeddable relations and enrichments for brand read queries.
- *
- * Defines the canonical set of includes available on brand GET endpoints.
- * Each case maps to a string value used for serialization and HTTP parameter parsing.
- */
 enum BrandInclude: string
 {
     case Description = 'description';
@@ -29,12 +23,7 @@ enum BrandInclude: string
     }
 
     /**
-     * Create from backing value with domain exception.
-     *
-     * Use instead of ::from() when you want domain exceptions
-     * rather than PHP's ValueError.
-     *
-     * @throws InvalidEnumValueException When value doesn't match any case
+     * @throws InvalidEnumValueException
      */
     public static function fromValue(string $value): self
     {

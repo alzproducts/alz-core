@@ -10,20 +10,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * StockItemExtendedProperty Value Object Unit Tests.
- *
- * Tests validation and helper methods for extended properties.
- */
 #[CoversClass(StockItemExtendedProperty::class)]
 final class StockItemExtendedPropertyTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_extended_property_with_all_values(): void
     {
@@ -66,12 +55,6 @@ final class StockItemExtendedPropertyTest extends TestCase
         $this->assertSame('', $ep->type);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_for_empty_row_id(): void
     {
@@ -99,12 +82,6 @@ final class StockItemExtendedPropertyTest extends TestCase
             type: 'Attribute',
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | hasValue Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function hasValue_returns_true_for_non_empty_value(): void
@@ -135,7 +112,6 @@ final class StockItemExtendedPropertyTest extends TestCase
     #[Test]
     public function hasValue_returns_true_for_whitespace_only_value(): void
     {
-        // Whitespace is still a "value" - it's not empty string
         $ep = new StockItemExtendedProperty(
             rowId: 'row-123',
             name: 'Color',

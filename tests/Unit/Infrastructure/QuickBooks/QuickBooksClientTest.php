@@ -45,6 +45,7 @@ use QuickBooksOnline\API\Data\IPPInvoice;
 use QuickBooksOnline\API\Data\IPPItem;
 use QuickBooksOnline\API\Data\IPPSalesReceipt;
 use stdClass;
+use Tests\Support\SameValue;
 use Tests\Unit\Application\QuickBooks\OrderSync\DocumentDraftFixture;
 
 #[CoversClass(QuickBooksClient::class)]
@@ -166,7 +167,7 @@ final class QuickBooksClientTest extends TestCase
 
         $result = self::client($transport)->findDocuments(new ApiKeyToken('access'), ['A1', 'A2', 'A3'], self::deadline());
 
-        $this->assertEquals([
+        SameValue::assert([
             new ExistingDocumentDTO('A1', '7', DocType::Invoice),
             new ExistingDocumentDTO('A1', '8', DocType::Invoice),
             new ExistingDocumentDTO('A1', '9', DocType::SalesReceipt),

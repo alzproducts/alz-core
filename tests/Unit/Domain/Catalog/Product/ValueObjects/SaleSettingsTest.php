@@ -92,12 +92,6 @@ final class SaleSettingsTest extends TestCase
         }
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromTypedCustomFields
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_typed_custom_fields_returns_null_when_reason_missing(): void
     {
@@ -120,13 +114,13 @@ final class SaleSettingsTest extends TestCase
     }
 
     #[Test]
-    public function from_typed_custom_fields_parses_all_string_fields(): void
+    public function from_typed_custom_fields_parses_all_fields(): void
     {
         $fields = [
             $this->stringField(SaleCustomField::Reason->value, 'Spring clearance'),
             $this->stringField(SaleCustomField::Comments->value, 'End of season'),
-            $this->stringField(SaleCustomField::DateStart->value, '2026-03-23'),
-            $this->stringField(SaleCustomField::DateEnd->value, '2026-04-01'),
+            $this->dateField(SaleCustomField::DateStart->value, new DateTimeImmutable('2026-03-23')),
+            $this->dateField(SaleCustomField::DateEnd->value, new DateTimeImmutable('2026-04-01')),
             $this->stringField(SaleCustomField::EndsStock->value, '5'),
         ];
 
@@ -191,11 +185,31 @@ final class SaleSettingsTest extends TestCase
         self::assertNull($settings->saleComments);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromRawCustomFields
-    |--------------------------------------------------------------------------
-    */
+    #[Test]
+    public function from_typed_custom_fields_or_reason_keeps_the_other_fields_when_reason_missing(): void
+    {
+        $start = new DateTimeImmutable('2026-03-23');
+        $fields = [
+            $this->dateField(SaleCustomField::DateStart->value, $start),
+            $this->stringField(SaleCustomField::EndsStock->value, '5'),
+        ];
+
+        $settings = SaleSettings::fromTypedCustomFieldsOrReason(CustomFieldValueList::from($fields), 'Reconciliation');
+
+        self::assertSame('Reconciliation', $settings->saleReason);
+        self::assertSame($start, $settings->saleStartDate);
+        self::assertSame(5, $settings->saleEndsStock);
+    }
+
+    #[Test]
+    public function from_typed_custom_fields_or_reason_prefers_the_stored_reason(): void
+    {
+        $fields = [$this->stringField(SaleCustomField::Reason->value, 'Spring clearance')];
+
+        $settings = SaleSettings::fromTypedCustomFieldsOrReason(CustomFieldValueList::from($fields), 'Reconciliation');
+
+        self::assertSame('Spring clearance', $settings->saleReason);
+    }
 
     #[Test]
     public function from_raw_custom_fields_returns_null_when_reason_missing(): void
@@ -340,40 +354,6 @@ final class SaleSettingsTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromTypedCustomFields — extra branches
-    |--------------------------------------------------------------------------
-    */
-
-    #[Test]
-    public function from_typed_custom_fields_parses_iso_date_string_in_string_field(): void
-    {
-        $fields = [
-            $this->stringField(SaleCustomField::Reason->value, 'Spring clearance'),
-            $this->stringField(SaleCustomField::DateStart->value, '2026-03-23'),
-        ];
-
-        $settings = SaleSettings::fromTypedCustomFields(CustomFieldValueList::from($fields));
-
-        self::assertInstanceOf(SaleSettings::class, $settings);
-        self::assertSame('2026-03-23', $settings->saleStartDate?->format('Y-m-d'));
-    }
-
-    #[Test]
-    public function from_typed_custom_fields_returns_null_date_for_unparseable_string(): void
-    {
-        $fields = [
-            $this->stringField(SaleCustomField::Reason->value, 'Spring clearance'),
-            $this->stringField(SaleCustomField::DateStart->value, 'not-a-date'),
-        ];
-
-        $settings = SaleSettings::fromTypedCustomFields(CustomFieldValueList::from($fields));
-
-        self::assertInstanceOf(SaleSettings::class, $settings);
-        self::assertNull($settings->saleStartDate);
-    }
-
     #[Test]
     public function from_typed_custom_fields_parses_numeric_stock_string(): void
     {
@@ -388,12 +368,6 @@ final class SaleSettingsTest extends TestCase
         self::assertSame(12, $settings->saleEndsStock);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | toCustomFieldsArray
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function to_custom_fields_array_emits_all_settings_fields(): void
     {
@@ -405,7 +379,7 @@ final class SaleSettingsTest extends TestCase
             saleEndsStock: 5,
         );
 
-        $array = SaleSettings::toCustomFieldsArray($settings);
+        $array = SaleSettings::toCustomFieldsArray($settings, new DateTimeImmutable('2026-05-01'));
 
         self::assertSame('2026-03-23', $array[SaleCustomField::DateStart->value]);
         self::assertSame('Spring clearance', $array[SaleCustomField::Reason->value]);
@@ -428,17 +402,15 @@ final class SaleSettingsTest extends TestCase
             SaleCustomField::Comments->value => '',
             SaleCustomField::DateEnd->value => '',
             SaleCustomField::EndsStock->value => '',
-        ], SaleSettings::toCustomFieldsArray($settings));
+        ], SaleSettings::toCustomFieldsArray($settings, new DateTimeImmutable('2026-05-01')));
     }
 
     #[Test]
-    public function to_custom_fields_array_handles_null_settings_with_today_start_date(): void
+    public function to_custom_fields_array_handles_null_settings_with_the_added_to_sale_date(): void
     {
-        $today = (new DateTimeImmutable())->format('Y-m-d');
+        $array = SaleSettings::toCustomFieldsArray(null, new DateTimeImmutable('2026-05-01'));
 
-        $array = SaleSettings::toCustomFieldsArray(null);
-
-        self::assertSame($today, $array[SaleCustomField::DateStart->value]);
+        self::assertSame('2026-05-01', $array[SaleCustomField::DateStart->value]);
         self::assertSame('', $array[SaleCustomField::Reason->value]);
         self::assertSame('', $array[SaleCustomField::Comments->value]);
         self::assertSame('', $array[SaleCustomField::DateEnd->value]);
@@ -454,16 +426,10 @@ final class SaleSettingsTest extends TestCase
             saleEndsStock: 0,
         );
 
-        $array = SaleSettings::toCustomFieldsArray($settings);
+        $array = SaleSettings::toCustomFieldsArray($settings, new DateTimeImmutable('2026-05-01'));
 
         self::assertSame('0', $array[SaleCustomField::EndsStock->value]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_array_emits_full_payload_in_atom_format(): void
@@ -511,7 +477,7 @@ final class SaleSettingsTest extends TestCase
             new ConfiguredFieldDefinition(
                 new Uuid('11111111-2222-3333-4444-555555555555'),
                 new CustomFieldDefinition(
-                    id: 1,
+                    shopwiredId: 1,
                     name: $name,
                     type: CustomFieldType::Text,
                     label: null,
@@ -532,7 +498,7 @@ final class SaleSettingsTest extends TestCase
             new ConfiguredFieldDefinition(
                 new Uuid('11111111-2222-3333-4444-555555555555'),
                 new CustomFieldDefinition(
-                    id: 1,
+                    shopwiredId: 1,
                     name: $name,
                     type: CustomFieldType::Date,
                     label: null,

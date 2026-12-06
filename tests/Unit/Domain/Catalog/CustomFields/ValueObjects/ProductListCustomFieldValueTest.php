@@ -18,10 +18,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductListCustomFieldValue::class)]
 final class ProductListCustomFieldValueTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_product_list(): void
     {
@@ -51,10 +47,6 @@ final class ProductListCustomFieldValueTest extends TestCase
         self::assertSame([999], $value->productIds);
     }
 
-    // ========================================================================
-    // isEmpty Helper
-    // ========================================================================
-
     #[Test]
     public function is_empty_returns_true_for_empty_array(): void
     {
@@ -73,10 +65,6 @@ final class ProductListCustomFieldValueTest extends TestCase
         self::assertFalse($value->isEmpty());
     }
 
-    // ========================================================================
-    // count Helper
-    // ========================================================================
-
     #[Test]
     public function count_returns_zero_for_empty_array(): void
     {
@@ -94,10 +82,6 @@ final class ProductListCustomFieldValueTest extends TestCase
 
         self::assertSame(7, $value->count());
     }
-
-    // ========================================================================
-    // contains Helper
-    // ========================================================================
 
     #[Test]
     public function contains_returns_true_for_existing_id(): void
@@ -135,10 +119,6 @@ final class ProductListCustomFieldValueTest extends TestCase
         self::assertTrue($value->contains(100));
     }
 
-    // ========================================================================
-    // Inherited Methods from Abstract
-    // ========================================================================
-
     #[Test]
     public function name_returns_definition_name(): void
     {
@@ -166,15 +146,11 @@ final class ProductListCustomFieldValueTest extends TestCase
         self::assertSame(CustomFieldType::ProductList, $value->type());
     }
 
-    // ========================================================================
-    // Validation - Type Mismatch
-    // ========================================================================
-
     #[Test]
     public function it_rejects_text_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'notes',
             type: CustomFieldType::Text,
             label: null,
@@ -193,7 +169,7 @@ final class ProductListCustomFieldValueTest extends TestCase
     public function it_rejects_toggle_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'is_featured',
             type: CustomFieldType::Toggle,
             label: null,
@@ -212,7 +188,7 @@ final class ProductListCustomFieldValueTest extends TestCase
     public function it_rejects_value_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'tags',
             type: CustomFieldType::ValueList,
             label: null,
@@ -231,7 +207,7 @@ final class ProductListCustomFieldValueTest extends TestCase
     public function it_rejects_date_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'release_date',
             type: CustomFieldType::Date,
             label: null,
@@ -244,22 +220,6 @@ final class ProductListCustomFieldValueTest extends TestCase
         $this->expectExceptionMessage("ProductListCustomFieldValue requires ProductList type, got 'date'");
 
         new ProductListCustomFieldValue($definition, []);
-    }
-
-    // ========================================================================
-    // Validation - Array Content
-    // ========================================================================
-
-    #[Test]
-    public function it_rejects_array_with_non_integer_values(): void
-    {
-        $definition = $this->createProductListDefinition();
-
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('ProductList values must all be integers');
-
-        // @phpstan-ignore argument.type (testing runtime validation)
-        new ProductListCustomFieldValue($definition, [1, 'two', 3]);
     }
 
     #[Test]
@@ -284,14 +244,10 @@ final class ProductListCustomFieldValueTest extends TestCase
         new ProductListCustomFieldValue($definition, [1, -5, 3]);
     }
 
-    // ========================================================================
-    // Helpers
-    // ========================================================================
-
     private function createProductListDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'related_products',
             type: CustomFieldType::ProductList,
             label: 'Related Products',

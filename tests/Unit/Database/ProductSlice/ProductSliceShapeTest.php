@@ -11,9 +11,6 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * The slice reproduces the committed profile's counts and structural distributions (AC3, plus AC1's counts in memory).
- */
 #[CoversNothing]
 final class ProductSliceShapeTest extends TestCase
 {
@@ -130,8 +127,6 @@ final class ProductSliceShapeTest extends TestCase
     }
 
     /**
-     * The products view's `ancestors` CTE, evaluated as Postgres does: UNION ALL keeps every path's row.
-     *
      * @param list<array<string, mixed>> $categories
      *
      * @return list<array{int, int}>
@@ -171,7 +166,7 @@ final class ProductSliceShapeTest extends TestCase
     /**
      * @param array<int|string, int> $values
      *
-     * @return array<int, int> value => how many times it occurs, sorted by value
+     * @return array<int, int>
      */
     private static function sortedCounts(array $values): array
     {

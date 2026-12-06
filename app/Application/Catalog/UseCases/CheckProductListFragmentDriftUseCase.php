@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Application\Catalog\UseCases;
 
 use App\Application\Catalog\Results\ProductListEntryDTO;
+use App\Application\Catalog\Results\ProductListFragmentDriftCheckResult;
 use App\Application\Catalog\Results\ProductListFragmentDTO;
 use App\Application\Catalog\Results\ProductListFragmentSampleDTO;
+use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\ErrorReporterInterface;
@@ -18,13 +20,9 @@ use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Safety net for the fingerprinted products list: rebuilds a sample of stored fragments from live
- * inputs so the caller can compare bodies, drops the fragments it reports as drifted, and sweeps
- * fragments whose product no longer exists.
- */
 final readonly class CheckProductListFragmentDriftUseCase
 {
     private const string NO_INCLUDES_SHAPE = 'none';
@@ -32,23 +30,39 @@ final readonly class CheckProductListFragmentDriftUseCase
     public function __construct(
         private ProductListFragmentStoreInterface $store,
         private ProductListReaderInterface $reader,
+        private ProductListFragmentBodyRendererInterface $renderer,
         private ErrorReporterInterface $errorReporter,
         private LoggerInterface $logger,
     ) {}
 
     /**
-     * A fragment whose product no longer exists has no rebuilt entry and is left out; the orphan sweep deletes it.
-     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws InvalidEnumValueException
+     * @throws MissingRequiredDataException
+     */
+    public function check(int $limit): ProductListFragmentDriftCheckResult
+    {
+        $samples = $this->sample($limit);
+        $drifted = $this->drifted($samples);
+        $this->recordDrift($drifted);
+
+        return new ProductListFragmentDriftCheckResult(\count($samples), $drifted, $this->deleteOrphans());
+    }
+
+    /**
      * @return list<ProductListFragmentSampleDTO>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidCustomFieldValueException
-     * @throws InvalidEnumValueException When a stored shape names an unknown include
+     * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
-    public function sample(int $limit): array
+    private function sample(int $limit): array
     {
         $this->logger->info('Sampling product list fragments for drift', ['limit' => $limit]);
 
@@ -67,13 +81,35 @@ final readonly class CheckProductListFragmentDriftUseCase
     }
 
     /**
+     * @param list<ProductListFragmentSampleDTO> $samples
+     *
+     * @return list<ProductListFragmentDTO>
+     */
+    private function drifted(array $samples): array
+    {
+        $drifted = [];
+
+        foreach ($samples as $sample) {
+            if ($sample->rebuilt->fingerprint !== $sample->stored->fingerprint) {
+                continue;
+            }
+
+            if ($this->renderer->render($sample->rebuilt) !== $sample->stored->body) {
+                $drifted[] = $sample->stored;
+            }
+        }
+
+        return $drifted;
+    }
+
+    /**
      * @param list<ProductListFragmentDTO> $drifted
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function recordDrift(array $drifted): void
+    private function recordDrift(array $drifted): void
     {
         $this->logger->info('Recording product list fragment drift', ['drifted' => \count($drifted)]);
 
@@ -82,7 +118,7 @@ final readonly class CheckProductListFragmentDriftUseCase
         }
 
         foreach ($drifted as $fragment) {
-            $exception = new ProductListFragmentDriftException($fragment->productId, $fragment->shape);
+            $exception = new ProductListFragmentDriftException(new Uuid($fragment->productId), $fragment->shape);
             $this->errorReporter->report($exception, $exception->context());
         }
 
@@ -99,7 +135,7 @@ final readonly class CheckProductListFragmentDriftUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function deleteOrphans(): int
+    private function deleteOrphans(): int
     {
         $this->logger->info('Deleting orphaned product list fragments');
 
@@ -111,7 +147,7 @@ final readonly class CheckProductListFragmentDriftUseCase
     }
 
     /**
-     * @param list<ProductListFragmentDTO> $fragments all of one shape
+     * @param list<ProductListFragmentDTO> $fragments
      *
      * @return list<ProductListFragmentSampleDTO>
      *
@@ -140,8 +176,6 @@ final readonly class CheckProductListFragmentDriftUseCase
     }
 
     /**
-     * Inverse of the stored shape encoding: sorted include values joined by ',', or 'none'.
-     *
      * @return list<ProductInclude>
      *
      * @throws InvalidEnumValueException

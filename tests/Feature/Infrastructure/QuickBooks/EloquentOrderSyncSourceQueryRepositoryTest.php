@@ -22,6 +22,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 #[CoversClass(EloquentOrderSyncSourceQueryRepository::class)]
@@ -61,17 +62,17 @@ final class EloquentOrderSyncSourceQueryRepositoryTest extends TestCase
 
         self::assertSame(self::REFERENCE, $source->reference);
         self::assertSame(self::EXTERNAL_ID, $source->externalId);
-        self::assertEquals(new DateTimeImmutable('2026-11-01 10:00:00+00'), $source->placedAt);
+        SameValue::assert(new DateTimeImmutable('2026-11-01 10:00:00+00'), $source->placedAt);
         self::assertSame(OrderLifecycleStatus::Processing, $source->status);
         self::assertNull($source->defect);
 
         $order = $source->order;
         self::assertNotNull($order);
         self::assertSame((string) self::REFERENCE, $order->reference);
-        self::assertEquals($source->placedAt, $order->createdAt);
+        self::assertSame($source->placedAt, $order->createdAt);
         self::assertSame(RawPaymentMethod::OpayoHosted, $order->paymentMethod);
-        self::assertEquals(new OrderContactDTO('Bill Buyer', 'Care Ltd', '1 Bill Street', '', '', 'Billville', 'BI1 1LL', 'United Kingdom'), $order->billing);
-        self::assertEquals(new OrderContactDTO('Del Buyer', '', '2 Del Street', 'Flat 2', '', 'Delville', 'DE1 1LL', 'Ireland'), $order->delivery);
+        SameValue::assert(new OrderContactDTO('Bill Buyer', 'Care Ltd', '1 Bill Street', '', '', 'Billville', 'BI1 1LL', 'United Kingdom'), $order->billing);
+        SameValue::assert(new OrderContactDTO('Del Buyer', '', '2 Del Street', 'Flat 2', '', 'Delville', 'DE1 1LL', 'Ireland'), $order->delivery);
         self::assertSame(['bill@example.test', '', 'Next Day', '', 'tx-1'], [$order->billingEmail, $order->billingPhone, $order->shippingMethod, $order->comments, $order->transactionId]);
 
         $view = DB::table('quickbooks.order_sync_source')->where('reference', self::REFERENCE)->sole();

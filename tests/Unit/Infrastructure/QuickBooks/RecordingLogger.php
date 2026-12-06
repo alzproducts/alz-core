@@ -13,7 +13,7 @@ final class RecordingLogger extends AbstractLogger
     /** @var list<array{string, array<mixed>}> */
     public array $records = [];
 
-    /** @var list<string> each record's level, in the same order */
+    /** @var list<string> */
     public array $levels = [];
 
     /**

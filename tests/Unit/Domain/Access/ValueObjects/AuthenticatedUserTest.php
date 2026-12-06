@@ -17,10 +17,6 @@ final class AuthenticatedUserTest extends TestCase
 
     private const string VALID_EMAIL = 'test@example.com';
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Construction Tests
-    // ─────────────────────────────────────────────────────────────────────────
-
     public function testConstructsWithValidUuidAndEmail(): void
     {
         $user = new AuthenticatedUser(
@@ -79,10 +75,6 @@ final class AuthenticatedUserTest extends TestCase
         );
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // hasBasicAuthorization() Tests
-    // ─────────────────────────────────────────────────────────────────────────
-
     public function testHasBasicAuthorizationReturnsTrueWhenApproved(): void
     {
         $user = new AuthenticatedUser(
@@ -104,10 +96,6 @@ final class AuthenticatedUserTest extends TestCase
 
         $this->assertFalse($user->hasBasicAuthorization());
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // hasRole() Tests
-    // ─────────────────────────────────────────────────────────────────────────
 
     public function testHasRoleReturnsTrueWhenRoleMatches(): void
     {
@@ -154,17 +142,11 @@ final class AuthenticatedUserTest extends TestCase
             roleName: 'admin',
         );
 
-        // Exact match works
         $this->assertTrue($user->hasRole('admin'));
 
-        // Case mismatch fails (mutation killer for string comparisons)
         $this->assertFalse($user->hasRole('Admin'));
         $this->assertFalse($user->hasRole('ADMIN'));
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // isAdmin() Tests
-    // ─────────────────────────────────────────────────────────────────────────
 
     public function testIsAdminReturnsTrueWhenRoleIsAdmin(): void
     {
@@ -204,7 +186,6 @@ final class AuthenticatedUserTest extends TestCase
 
     public function testIsAdminIsCaseSensitive(): void
     {
-        // 'Admin' (capital A) should NOT be considered admin
         $user = new AuthenticatedUser(
             id: self::VALID_UUID,
             email: self::VALID_EMAIL,
@@ -214,10 +195,6 @@ final class AuthenticatedUserTest extends TestCase
 
         $this->assertFalse($user->isAdmin());
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Data Providers
-    // ─────────────────────────────────────────────────────────────────────────
 
     /**
      * @return array<string, array{string}>

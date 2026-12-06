@@ -9,19 +9,9 @@ use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * CacheTimesTrait Unit Tests.
- *
- * Tests the cache TTL constants ensuring:
- * - Correct values in seconds
- * - Mathematical consistency between related constants
- */
 #[CoversTrait(CacheTimesTrait::class)]
 final class CacheTimesTraitTest extends TestCase
 {
-    /**
-     * Anonymous class to expose the trait's protected constants.
-     */
     private object $traitUser;
 
     protected function setUp(): void
@@ -37,12 +27,6 @@ final class CacheTimesTraitTest extends TestCase
             }
         };
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Correct Value Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function one_minute_equals_60_seconds(): void
@@ -79,12 +63,6 @@ final class CacheTimesTraitTest extends TestCase
     {
         self::assertSame(2592000, $this->traitUser->getConstant('THIRTY_DAYS'));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Mathematical Consistency Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function five_minutes_is_five_times_one_minute(): void

@@ -10,12 +10,6 @@ use Spatie\LaravelData\Attributes\Validation\Required;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * Consent status from contact form submission.
- *
- * All four consent fields are required booleans.
- * Uses 'boolean' rule via rules() to handle string booleans ("true", "0").
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class ConsentSectionRequestDTO extends Data
 {
@@ -35,7 +29,6 @@ final class ConsentSectionRequestDTO extends Data
      */
     public static function rules(): array
     {
-        // Use Laravel's 'boolean' rule to properly handle string booleans
         return [
             'marketing' => ['required', 'boolean'],
             'statistics' => ['required', 'boolean'],

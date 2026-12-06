@@ -7,15 +7,12 @@ namespace App\Application\QuickBooks\OrderSync\DTOs;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use Webmozart\Assert\Assert;
 
-/**
- * The references one chunk syncs, and why. It holds no access token, so it may be queued.
- */
 final readonly class OrderSyncChunkDTO
 {
     public const int MAX_REFERENCES = 20;
 
     /**
-     * @param non-empty-list<int> $references distinct
+     * @param non-empty-list<int> $references
      */
     public function __construct(
         public string $realmId,

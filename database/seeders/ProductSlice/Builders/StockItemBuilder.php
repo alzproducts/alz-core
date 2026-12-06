@@ -8,10 +8,6 @@ use Database\Factories\ProductSlice\StockItemRowFactory;
 use Database\Seeders\ProductSlice\SeedProfile;
 use UnexpectedValueException;
 
-/**
- * One stock item per stocked catalog SKU (item numbers stay unique: a duplicate would duplicate a products-view row),
- * then SKU-less orphans carrying the archived, deleted, JIT, composite and zero-price flags.
- */
 final readonly class StockItemBuilder
 {
     public function __construct(

@@ -12,12 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `category.deleted` webhook events.
- *
- * Hard-deletes the category by external ID.
- * Idempotent — logs and returns silently if the category no longer exists.
- */
 final readonly class DeleteCategoryUseCase
 {
     public function __construct(

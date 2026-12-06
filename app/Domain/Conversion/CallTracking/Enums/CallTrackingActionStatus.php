@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Conversion\CallTracking\Enums;
 
-/**
- * Backing values match the `status` CHECK constraint on
- * `customer_service.call_tracking_actions`.
- */
 enum CallTrackingActionStatus: string
 {
     case Pending = 'pending';

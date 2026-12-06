@@ -75,7 +75,6 @@ return [
     HorizonServiceProvider::class,
     InventoryServiceProvider::class,
 
-    // Schedule providers (must not be deferred - schedules register at boot)
     AdsScheduleServiceProvider::class,
     CallTrackingScheduleServiceProvider::class,
     CatalogScheduleServiceProvider::class,
@@ -91,6 +90,6 @@ return [
     ShopwiredDefinitionScheduleServiceProvider::class,
     ShopwiredScheduleServiceProvider::class,
 
-    // intentional: the runtime image installs --no-dev, so Telescope's parent class is absent there (ADR-0020).
+    // intentional: the runtime image installs --no-dev, so Telescope's parent class is absent there.
     ...app()->environment('local') && class_exists(TelescopeApplicationServiceProvider::class) ? [TelescopeServiceProvider::class] : [],
 ];

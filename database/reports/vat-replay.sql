@@ -1,9 +1,18 @@
--- COR-295 VAT replay: replays the QuickBooks VAT that M1 and the Zap as built would produce, against ShopWired's tax_value.
+-- VAT replay: replays the QuickBooks VAT that M1 and the Zap as built would produce, against ShopWired's tax_value.
 -- One read-only SELECT returning one jsonb value: counts, signed pence deltas and anonymised shapes only.
 -- It returns no names, emails, addresses, countries, order references, external IDs, prices, costs or margins.
 -- Cohort: winning orders of orders_deduplicated with at least one line, none of whose same-reference orders has a refund.
 -- Each excluded order counts under its first matching reason; null_original_shipping applies to zap_as_built only.
--- Run command and method: docs/reports/money-vat-flow-review.md section 3. psql must pass -v sql_sha256=<sha256 of this file>.
+-- A human runs it against prod with a read-only service (credentials from PGSERVICE or ~/.pgpass), then checks the output:
+--   mkdir -p examples/vat-replay
+--   PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=120s' PGSERVICE=<prod read-only service> \
+--     psql -X -v ON_ERROR_STOP=1 -v sql_sha256="$(shasum -a 256 database/reports/vat-replay.sql | cut -c1-64)" \
+--     -At -f database/reports/vat-replay.sql > examples/vat-replay/vat-replay.json
+--   jq -e -f database/reports/vat-replay-output-check.jq examples/vat-replay/vat-replay.json
+-- Or paste it into the Supabase SQL editor for prod, with :'sql_sha256' replaced by this file's sha256 literal, and save the
+-- single result cell. The editor copies it CSV-escaped; unwrap it before the jq check:
+--   jq -R 'ltrimstr("\"") | rtrimstr("\"") | gsub("\"\""; "\"") | fromjson' examples/vat-replay/vat-replay.json \
+--     > examples/vat-replay/vat-replay.unwrapped.json && mv examples/vat-replay/vat-replay.unwrapped.json examples/vat-replay/vat-replay.json
 WITH src_orders AS (
     SELECT d.external_id AS order_key,
         d.tax_value,
@@ -12,7 +21,7 @@ WITH src_orders AS (
         d.original_shipping_total_net,
         d.shipping_vat_rate,
         d.line_item_vat_calculation,
-        -- intentional: exact, case-sensitive match, as the Zap tests delivery_country (COR-295).
+        -- intentional: exact, case-sensitive match, as the Zap tests delivery_country.
         d.delivery_country = 'Ireland' AS ireland,
         d.shipping_total_net <> 0 OR coalesce(d.original_shipping_total_net, 0) <> 0 AS has_shipping
     FROM shopwired.orders_deduplicated d
@@ -67,7 +76,7 @@ src_cohort AS (
     FROM src_orders o
     JOIN src_line_facts f ON f.order_key = o.order_key
 ),
--- M1 (COR-295/D16, D8, D10) in numeric: round(numeric, n) rounds half away from zero.
+-- M1 in numeric: round(numeric, n) rounds half away from zero.
 m1_items AS (
     SELECT l.order_key,
         l.rate,

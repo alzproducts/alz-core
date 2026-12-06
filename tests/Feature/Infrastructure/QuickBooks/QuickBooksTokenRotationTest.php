@@ -20,9 +20,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Container-wired: the real encrypting repository, the configured token cache and lock, and a faked Intuit.
- */
 #[CoversClass(QuickBooksTokenService::class)]
 final class QuickBooksTokenRotationTest extends TestCase
 {

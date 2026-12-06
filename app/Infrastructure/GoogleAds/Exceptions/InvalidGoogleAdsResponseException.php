@@ -9,15 +9,6 @@ use Override;
 
 final class InvalidGoogleAdsResponseException extends ApiException
 {
-    /**
-     * Thrown when Google Ads API response contains null/missing required fields.
-     * This is a **runtime validation exception** (always active in production),
-     * not an assertion (which compile-out).
-     *
-     * Distinguishes from ExternalServiceUnavailableException:
-     * - ExternalServiceUnavailableException: API error/unavailable (rate limit, network)
-     * - InvalidGoogleAdsResponseException: API returned 200 but data invalid
-     */
     public function __construct(
         public readonly string $field,
         public readonly string $detail,

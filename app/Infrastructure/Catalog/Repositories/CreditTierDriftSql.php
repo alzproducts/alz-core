@@ -4,26 +4,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Catalog\Repositories;
 
-/**
- * Drift query for credit-tier labels (`custom_label_0`).
- *
- * Compares the latest credit-tier snapshot against live state in
- * `catalog.products_view`. INNER JOIN: once the weekly snapshot has run,
- * the snapshot row set contains every product, so every active
- * `products_view` row has a match — products without credit sales appear
- * with `credit_tier = NULL` (target_label = NULL), naturally clearing the
- * label if previously set.
- *
- * Pre-first-snapshot, `credit_product_popularity_ranking_latest` is empty,
- * the INNER JOIN returns 0 rows, and the daily label sync silently no-ops
- * until the first weekly snapshot lands.
- *
- * `NULLIF(..., '')` is critical: MergesCustomFieldsTrait writes null as '',
- * so reading back gets '' not NULL. Without NULLIF, cleared labels would
- * re-dispatch forever (`'' IS DISTINCT FROM NULL = true`).
- *
- * `IS DISTINCT FROM` is NULL-safe — handles set / change / clear / no-op.
- */
 final class CreditTierDriftSql
 {
     public const string SQL = <<<'SQL'

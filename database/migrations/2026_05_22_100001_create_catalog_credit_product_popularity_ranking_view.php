@@ -5,29 +5,12 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Creates the catalog.credit_product_popularity_ranking view.
- *
- * Adapted from tmp/credit-customer-popularity.sql:
- *   - params CTE reads from catalog.credit_product_popularity_ranking_config WHERE is_active = true
- *   - algorithm_version propagated as the first output column (matching existing view contract)
- *   - resolved_lines filtered to is_credit_enabled = true customers only
- *   - OVERLAPPING windows: main = 12mo, recent = 3mo (both extend to NOW())
- *   - credit_tier column (Tier 1/2/3 or NULL) added via PARTITION BY has_any_sales ROW_NUMBER
- *   - NO final WHERE filter — outputs all products (consumers filter as needed)
- *
- * Dropped from prototype: RECURSIVE main_cats/ancestors CTEs, main_categories column,
- * category_ids column — those are for ad-hoc tuning, not the snapshot pipeline.
- */
 return new class extends Migration {
     public function up(): void
     {
         DB::statement(<<<'SQL'
             CREATE VIEW catalog.credit_product_popularity_ranking AS
             WITH
-            -- ---------------------------------------------------------------
-            -- 1. Read active algorithm parameters from the config table.
-            -- ---------------------------------------------------------------
             params AS (
                 SELECT
                     algorithm_version,
@@ -44,9 +27,6 @@ return new class extends Migration {
                 WHERE is_active = true
             ),
 
-            -- ---------------------------------------------------------------
-            -- 2. Pull every eligible order line from credit-enabled customers.
-            -- ---------------------------------------------------------------
             resolved_lines AS (
                 SELECT
                     op.external_id       AS parent_external_id,
@@ -62,11 +42,6 @@ return new class extends Migration {
                   AND o.lifecycle_status NOT IN ('cancelled', 'refunded')
             ),
 
-            -- ---------------------------------------------------------------
-            -- 3. Aggregate both periods in a single pass. Windows are
-            --    OVERLAPPING — recent (3mo) is a subset of main (12mo).
-            --    Recent sales boost both scores; recency weight is a bonus.
-            -- ---------------------------------------------------------------
             period_totals AS (
                 SELECT
                     rl.parent_external_id,
@@ -88,10 +63,6 @@ return new class extends Migration {
                 GROUP BY rl.parent_external_id
             ),
 
-            -- ---------------------------------------------------------------
-            -- 4. LEFT JOIN sales onto the full product catalog.
-            --    has_any_sales partitions credit-sellers from non-credit-sellers.
-            -- ---------------------------------------------------------------
             products_with_totals AS (
                 SELECT
                     p.external_id                   AS parent_external_id,
@@ -109,10 +80,6 @@ return new class extends Migration {
                     ON pt.parent_external_id = p.external_id
             ),
 
-            -- ---------------------------------------------------------------
-            -- 5. Percentile-rank each metric — SELLERS ONLY — scaled to
-            --    2.00–max_rank. Non-sellers are pinned to 1.00.
-            -- ---------------------------------------------------------------
             ranked AS (
                 SELECT
                     pwt.*,
@@ -136,9 +103,6 @@ return new class extends Migration {
                 CROSS JOIN params
             ),
 
-            -- ---------------------------------------------------------------
-            -- 6. Blend qty + turnover within each period using metric weights.
-            -- ---------------------------------------------------------------
             period_scores AS (
                 SELECT
                     r.*,
@@ -150,9 +114,6 @@ return new class extends Migration {
                 CROSS JOIN params
             ),
 
-            -- ---------------------------------------------------------------
-            -- 7. Blend main + recent scores using period weights.
-            -- ---------------------------------------------------------------
             final_scores AS (
                 SELECT
                     ps.*,
@@ -162,11 +123,6 @@ return new class extends Migration {
                 CROSS JOIN params
             ),
 
-            -- ---------------------------------------------------------------
-            -- 8. Rank products by final_score within their sales partition.
-            --    Computed once here so the credit_tier CASE doesn't have to
-            --    re-evaluate ROW_NUMBER per branch.
-            -- ---------------------------------------------------------------
             ranked_products AS (
                 SELECT
                     fs.*,
@@ -174,11 +130,6 @@ return new class extends Migration {
                 FROM final_scores fs
             )
 
-            -- ---------------------------------------------------------------
-            -- 9. Final SELECT — all catalog products.
-            --    credit_tier boundaries count only within the credit-sales
-            --    partition; non-sellers → NULL.
-            -- ---------------------------------------------------------------
             SELECT
                 params.algorithm_version,
                 rp.parent_external_id,

@@ -24,15 +24,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncOrdersUseCase Unit Tests.
- *
- * Tests generator-based order sync orchestration:
- * - Empty orders handling
- * - Buffer management (flush every 10 pages)
- * - Continue-on-failure semantics
- * - Final buffer flush
- */
 #[CoversClass(SyncOrdersUseCase::class)]
 final class SyncOrdersUseCaseTest extends TestCase
 {
@@ -58,12 +49,6 @@ final class SyncOrdersUseCaseTest extends TestCase
             $this->logger,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Empty Orders Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_returns_empty_result_when_no_orders_found(): void
@@ -91,12 +76,6 @@ final class SyncOrdersUseCaseTest extends TestCase
         $this->assertSame(0, $result->saved);
         $this->assertSame(0, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Single Page Branch (No Buffer Flush, Only Final Flush)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_flushes_remaining_buffer_when_less_than_batch_size(): void
@@ -128,16 +107,9 @@ final class SyncOrdersUseCaseTest extends TestCase
         $this->assertTrue($result->allSaved());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Buffer Flush Branch (10+ Pages)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_flushes_buffer_after_10_pages(): void
     {
-        // Create 10 pages with 2 orders each = 20 orders total
         $ordersPerPage = [];
         for ($i = 0; $i < 10; $i++) {
             $ordersPerPage[$i] = [$this->createOrder($i * 2 + 1), $this->createOrder($i * 2 + 2)];
@@ -149,7 +121,6 @@ final class SyncOrdersUseCaseTest extends TestCase
             ->with(10)
             ->andReturn($this->multiPageGenerator($ordersPerPage));
 
-        // Should flush once after 10 pages (20 orders)
         $this->orderRepository
             ->shouldReceive('saveMany')
             ->once()
@@ -167,12 +138,6 @@ final class SyncOrdersUseCaseTest extends TestCase
         $this->assertSame(20, $result->saved);
         $this->assertSame(0, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Partial Failure Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_continues_on_partial_failure_and_logs_error(): void
@@ -210,16 +175,9 @@ final class SyncOrdersUseCaseTest extends TestCase
         $this->assertTrue($result->hasFailures());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Multiple Batches with Final Flush
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_handles_multiple_batches_plus_final_flush(): void
     {
-        // Create 12 pages: first 10 pages flush at batch boundary, last 2 flush at end
         $ordersPerPage = [];
         for ($i = 0; $i < 12; $i++) {
             $ordersPerPage[$i] = [$this->createOrder($i + 1)];
@@ -231,14 +189,12 @@ final class SyncOrdersUseCaseTest extends TestCase
             ->with(null)
             ->andReturn($this->multiPageGenerator($ordersPerPage));
 
-        // First flush after 10 pages (10 orders)
         $this->orderRepository
             ->shouldReceive('saveMany')
             ->once()
             ->with(Mockery::on(static fn(array $orders) => \count($orders) === 10))
             ->andReturn(SaveManyResult::success(10));
 
-        // Final flush with remaining 2 orders
         $this->orderRepository
             ->shouldReceive('saveMany')
             ->once()
@@ -257,12 +213,6 @@ final class SyncOrdersUseCaseTest extends TestCase
         $this->assertSame(0, $result->failed);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | maxPages Parameter
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_passes_max_pages_to_client(): void
     {
@@ -279,12 +229,6 @@ final class SyncOrdersUseCaseTest extends TestCase
 
         $this->assertTrue($result->isEmpty());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures & Helpers
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @return Generator<int, list<Order>, mixed, void>
@@ -305,7 +249,7 @@ final class SyncOrdersUseCaseTest extends TestCase
     }
 
     /**
-     * @param array<int, list<Order>> $ordersPerPage Page number => orders
+     * @param array<int, list<Order>> $ordersPerPage
      *
      * @return Generator<int, list<Order>, mixed, void>
      */
@@ -322,7 +266,7 @@ final class SyncOrdersUseCaseTest extends TestCase
             id: $id,
             reference: 10000 + $id,
             orderPlacedAt: new DateTimeImmutable(),
-            total: 100.0,
+            totalGross: 100.0,
             subTotalNet: 90.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,

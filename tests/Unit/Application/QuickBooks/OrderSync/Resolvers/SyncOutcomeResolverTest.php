@@ -19,6 +19,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\SameValue;
 
 #[CoversClass(SyncOutcomeResolver::class)]
 #[CoversClass(SyncFailureDTO::class)]
@@ -78,7 +79,7 @@ final class SyncOutcomeResolverTest extends TestCase
     {
         $fault = new QuickBooksFault(QuickBooksFaultKind::Validation, '6000', null, 'Said by QBO');
 
-        self::assertEquals(
+        SameValue::assert(
             new SyncFailureDTO(SyncReasonCode::QboValidation, SyncReasonCode::QboValidation, 'Said by QBO', $fault),
             SyncOutcomeResolver::forBatch(BatchItemOutcomeResult::faulted($fault)),
         );

@@ -25,13 +25,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Paging the product and variation lists must return every row exactly once when
- * many rows tie on the sort value.
- *
- * Fixtures live in a sentinel main category (so the category filter isolates them
- * from the synced catalog) and are inserted in a rolled-back transaction.
- */
 #[CoversNothing]
 #[Group('integration')]
 final class CatalogListPaginationTiebreakTest extends TestCase
@@ -215,11 +208,7 @@ final class CatalogListPaginationTiebreakTest extends TestCase
         return $ids;
     }
 
-    /**
-     * One cheaper and one dearer row bracket the tied block, so price stays the primary key.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private static function fixturePrices(): array
     {
         return ['99.99', ...\array_fill(0, self::TIED_COUNT, self::TIED_PRICE), '1.00'];
@@ -311,8 +300,6 @@ final class CatalogListPaginationTiebreakTest extends TestCase
     }
 
     /**
-     * Ranks cycle 2, 1, unranked across the fixtures, giving three tied groups (unranked = NULL rank).
-     *
      * @param list<array{externalId: int, internalId: string, price: string, sku: string}> $fixtures
      *
      * @return list<array{externalId: int, internalId: string, rank: int|null}>

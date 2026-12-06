@@ -14,9 +14,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\ApplicationSuiteDatabaseCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * The `Application` testsuite runs without a database (`make mutate-app` in CI, #1089).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class ApplicationSuiteDatabaseTest extends TestCase

@@ -13,12 +13,6 @@ use App\Infrastructure\Database\Models\SyncCursorModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use DateTimeImmutable;
 
-/**
- * Eloquent implementation of sync cursor persistence.
- *
- * Stores and retrieves the last-successful-sync timestamp per sync type.
- * Uses upsertOne keyed by sync_type for idempotent upserts.
- */
 final readonly class EloquentSyncCursorRepository implements SyncCursorRepositoryInterface
 {
     public function __construct(

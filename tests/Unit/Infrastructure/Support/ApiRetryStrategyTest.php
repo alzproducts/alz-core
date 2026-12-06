@@ -19,17 +19,11 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 use Throwable;
 
-/**
- * Test suite for the ApiRetryStrategy class.
- *
- * Verifies the behavior of the defaultRetry() closure for different exception types.
- */
 final class ApiRetryStrategyTest extends TestCase
 {
     protected function setUp(): void
     {
         parent::setUp();
-        // Disable RequestException message body truncation to avoid PSR-7 mock complexity
         RequestException::$truncateAt = null;
     }
 
@@ -50,14 +44,11 @@ final class ApiRetryStrategyTest extends TestCase
     #[Test]
     public function it_retries_on_connection_exception(): void
     {
-        // Arrange
         $retryClosure = ApiRetryStrategy::defaultRetry();
         $exception = new ConnectionException('Could not connect to host.');
 
-        // Act
         $shouldRetry = $retryClosure($exception);
 
-        // Assert
         $this->assertTrue($shouldRetry);
     }
 
@@ -65,30 +56,24 @@ final class ApiRetryStrategyTest extends TestCase
     #[DataProvider('serverErrorStatusCodesProvider')]
     public function it_retries_on_request_exception_with_5xx_status_codes(int $statusCode): void
     {
-        // Arrange
         $mockResponse = $this->createMockResponse($statusCode, serverError: true);
         $exception = $this->createRequestException($mockResponse);
         $retryClosure = ApiRetryStrategy::defaultRetry();
 
-        // Act
         $shouldRetry = $retryClosure($exception);
 
-        // Assert
         $this->assertTrue($shouldRetry, "Expected retry for status code {$statusCode}");
     }
 
     #[Test]
     public function it_retries_on_request_exception_with_429_status(): void
     {
-        // Arrange
         $mockResponse = $this->createMockResponse(429, serverError: false);
         $exception = $this->createRequestException($mockResponse);
         $retryClosure = ApiRetryStrategy::defaultRetry();
 
-        // Act
         $shouldRetry = $retryClosure($exception);
 
-        // Assert
         $this->assertTrue($shouldRetry);
     }
 
@@ -96,15 +81,12 @@ final class ApiRetryStrategyTest extends TestCase
     #[DataProvider('clientErrorStatusCodesProvider')]
     public function it_does_not_retry_on_request_exception_with_other_4xx_status_codes(int $statusCode): void
     {
-        // Arrange
         $mockResponse = $this->createMockResponse($statusCode, serverError: false);
         $exception = $this->createRequestException($mockResponse);
         $retryClosure = ApiRetryStrategy::defaultRetry();
 
-        // Act
         $shouldRetry = $retryClosure($exception);
 
-        // Assert
         $this->assertFalse($shouldRetry, "Expected NO retry for status code {$statusCode}");
     }
 
@@ -120,10 +102,8 @@ final class ApiRetryStrategyTest extends TestCase
     private function createRequestException(Response $response): RequestException
     {
         try {
-            // Suppress exception message generation by setting truncateAt to null
             return new RequestException($response);
         } catch (Throwable $e) {
-            // If RequestException construction fails, create a minimal instance
             $exception = new class ($response) extends RequestException {
                 public function __construct(Response $response)
                 {
@@ -139,13 +119,10 @@ final class ApiRetryStrategyTest extends TestCase
     #[DataProvider('nonHttpExceptionsProvider')]
     public function it_does_not_retry_on_non_http_related_exceptions(Throwable $exception): void
     {
-        // Arrange
         $retryClosure = ApiRetryStrategy::defaultRetry();
 
-        // Act
         $shouldRetry = $retryClosure($exception);
 
-        // Assert
         $this->assertFalse($shouldRetry);
     }
 

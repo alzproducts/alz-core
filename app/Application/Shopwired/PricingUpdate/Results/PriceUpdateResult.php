@@ -4,22 +4,12 @@ declare(strict_types=1);
 
 namespace App\Application\Shopwired\PricingUpdate\Results;
 
-/**
- * Outcome of a product-scoped price update operation.
- *
- * Tracks per-SKU outcomes across all three categories:
- * - Skipped: pre-flight determined no change needed
- * - Succeeded: API confirmed the update
- * - Failed: validation rejected or API failed (permanent or temporary)
- */
 final readonly class PriceUpdateResult
 {
     /**
-     * @param int $total Total SKUs submitted
-     * @param int $succeeded API confirmed updated: true
-     * @param list<SkippedPriceUpdateResult> $skipped Pre-flight: prices unchanged
-     * @param list<FailedPriceUpdateResult> $permanentFailures Validation rejected or API updated: false
-     * @param list<FailedPriceUpdateResult> $temporaryFailures TransientApiFailure from API
+     * @param list<SkippedPriceUpdateResult> $skipped
+     * @param list<FailedPriceUpdateResult> $permanentFailures
+     * @param list<FailedPriceUpdateResult> $temporaryFailures
      */
     public function __construct(
         public int $total,
@@ -32,11 +22,6 @@ final readonly class PriceUpdateResult
         public array $temporaryFailures = [],
     ) {}
 
-    /**
-     * Build result from pre-flight and optional API phases.
-     *
-     * When nothing passes pre-flight, $apiResult is null (no API call made).
-     */
     public static function fromPhases(
         int $total,
         PreFlightValidationResult $preFlight,
@@ -78,19 +63,11 @@ final readonly class PriceUpdateResult
         return $this->succeeded > 0 && $this->hasFailures();
     }
 
-    /**
-     * Return a copy with the total overridden (e.g. to reflect unique SKU count).
-     */
     public function withTotal(int $total): self
     {
         return new self($total, $this->succeeded, $this->skipped, $this->permanentFailures, $this->temporaryFailures);
     }
 
-    /**
-     * Merge results from selling and retail price paths.
-     *
-     * Either or both may be null (path was skipped).
-     */
     public static function merge(?self $a, ?self $b): self
     {
         if ($a === null) {

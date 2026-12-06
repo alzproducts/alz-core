@@ -12,15 +12,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks PurchaseOrder item API response DTO.
- *
- * Maps the Get_PurchaseOrder response PurchaseOrderItem array items.
- * Only captures PO-native fields — product enrichment data is ignored
- * (available via StockItem sync).
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class PurchaseOrderItemResponse extends Data implements DomainConvertibleInterface
 {
@@ -42,15 +33,15 @@ final class PurchaseOrderItemResponse extends Data implements DomainConvertibleI
     public function toDomain(): PurchaseOrderItem
     {
         return new PurchaseOrderItem(
-            pkPurchaseItemId: Guid::fromTrusted($this->pkPurchaseItemId),
-            fkStockItemId: Guid::fromTrusted($this->fkStockItemId),
+            pkPurchaseItemId: new Guid($this->pkPurchaseItemId),
+            fkStockItemId: new Guid($this->fkStockItemId),
             quantity: $this->quantity,
             delivered: $this->delivered,
             packQuantity: $this->packQuantity,
             packSize: $this->packSize,
             cost: $this->cost,
             tax: $this->tax,
-            taxRate: $this->taxRate < 0 ? null : TaxRate::fromPercentage($this->taxRate), // -1 means "not set"
+            taxRate: $this->taxRate < 0 ? null : TaxRate::fromPercentage($this->taxRate),
             sortOrder: $this->sortOrder,
         );
     }

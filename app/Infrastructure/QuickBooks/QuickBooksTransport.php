@@ -51,8 +51,6 @@ final readonly class QuickBooksTransport
     ) {}
 
     /**
-     * A plain call: it waits the limiter's fixed bound at most, and a 429 is not retried.
-     *
      * @throws AuthenticationExpiredException      on a 401 or 403, or an Authentication or Authorization Fault
      * @throws ExternalServiceUnavailableException on a 5xx, a transport error, a limiter outage or a full limiter, or a 429
      * @throws QuickBooksFaultException            on any other Fault
@@ -83,7 +81,7 @@ final readonly class QuickBooksTransport
     }
 
     /**
-     * Runs one query. The text is never logged: its literals are customer names and SKUs.
+     * The text is never logged: its literals are customer names and SKUs.
      *
      * @return list<object> the matching entities; empty only when QBO answered with zero rows
      *
@@ -124,8 +122,6 @@ final readonly class QuickBooksTransport
     }
 
     /**
-     * Creates one entity, outside any batch.
-     *
      * @template T of IPPIntuitEntity
      *
      * @param class-string<T> $expected
@@ -145,7 +141,7 @@ final readonly class QuickBooksTransport
         $created = $this->send($accessToken, $spec, false, static function (DataService $dataService, QuickBooksCurlHttpClient $httpClient) use ($entity, $call, &$failure): mixed {
             try {
                 $result = $dataService->Add($entity);
-            } catch (IdsException $e) { // @ignoreException - classified below
+            } catch (IdsException $e) {
                 $result = $e;
             }
 
@@ -183,9 +179,6 @@ final readonly class QuickBooksTransport
     }
 
     /**
-     * Creates the entities in one batch call, item `i` under bId `i + 1`. Once the call may have reached QBO, a failure is
-     * reported per item rather than thrown, so the caller can record what is unknown.
-     *
      * @param non-empty-list<IPPIntuitEntity> $entities
      *
      * @throws AuthenticationExpiredException      on a 401 or 403, or an Authentication or Authorization Fault
@@ -241,7 +234,7 @@ final readonly class QuickBooksTransport
             }
 
             $batch->Execute();
-        } catch (Throwable $e) { // @ignoreException - the SDK throws Exceptions and, on odd Fault codes, TypeErrors; translated below
+        } catch (Throwable $e) {
             $thrown = $e::class;
         }
 
@@ -270,8 +263,6 @@ final readonly class QuickBooksTransport
     }
 
     /**
-     * Sends one call, retrying a 429 with back-off while the deadline allows.
-     *
      * @param-immediately-invoked-callable $call
      * @param Closure(DataService, QuickBooksCurlHttpClient): mixed $call
      *
@@ -330,7 +321,7 @@ final readonly class QuickBooksTransport
 
         try {
             $result = $call($session->dataService, $session->httpClient);
-        } catch (Throwable $e) { // @ignoreException - curl and SDK errors, PHP Errors included, are transport failures; translated below
+        } catch (Throwable $e) {
             $thrown = $e::class;
         }
 
@@ -357,10 +348,6 @@ final readonly class QuickBooksTransport
         $this->limiter->acquireBy($batchCall, $latestStart);
     }
 
-    /**
-     * False when the retry cannot start in time or the limiter refuses it: the caller reports rate limiting, keeping the
-     * Retry-After hint, rather than a deadline error.
-     */
     private function awaitRetry(QuickBooksCallSpec $spec, bool $batchCall, float $waitSeconds): bool
     {
         $latestStart = self::latestStart($spec);
@@ -372,31 +359,25 @@ final readonly class QuickBooksTransport
 
         try {
             $this->limiter->acquireBy($batchCall, $latestStart);
-        } catch (ExternalServiceUnavailableException|QuickBooksDeadlineExceededException) { // @ignoreException - a refused retry is reported as rate limiting
+        } catch (ExternalServiceUnavailableException|QuickBooksDeadlineExceededException) {
             return false;
         }
 
         return true;
     }
 
-    /**
-     * A call must be able to run its full curl timeout before the deadline.
-     */
     private static function latestStart(QuickBooksCallSpec $spec): Deadline
     {
         return Deadline::at(CarbonImmutable::instance($spec->deadline->at)->subSeconds($spec->call->timeoutSeconds()));
     }
 
-    /**
-     * Exponential with equal jitter: half the step plus up to half again, the step capped at 60 s.
-     */
     private static function backoffSeconds(int $retry): float
     {
         $step = (float) \min(self::BACKOFF_CAP_SECONDS, self::BACKOFF_BASE_SECONDS * (2 ** \min($retry, 6)));
 
         try {
             return $step / 2 + $step / 2 * \random_int(0, 1000) / 1000;
-        } catch (RandomException) { // @ignoreException - without a CSPRNG the full step is still a valid back-off
+        } catch (RandomException) {
             return $step;
         }
     }

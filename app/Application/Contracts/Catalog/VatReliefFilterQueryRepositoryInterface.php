@@ -13,8 +13,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface VatReliefFilterQueryRepositoryInterface
 {
     /**
-     * Find products whose current VAT-relief filter value differs from the desired value.
-     *
      * @return list<ProductFilterChangeCommand>
      *
      * @throws DatabaseOperationFailedException

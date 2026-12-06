@@ -8,9 +8,6 @@ use App\Domain\CustomerService\ValueObjects\Mailbox as DomainMailbox;
 use App\Infrastructure\Contracts\DomainConvertibleInterface;
 use Spatie\LaravelData\Data;
 
-/**
- * HelpScout mailbox information.
- */
 final class MailboxResponse extends Data implements DomainConvertibleInterface
 {
     public function __construct(
@@ -22,9 +19,6 @@ final class MailboxResponse extends Data implements DomainConvertibleInterface
         public readonly ?string $updatedAt,
     ) {}
 
-    /**
-     * Transform to Domain value object.
-     */
     public function toDomain(): DomainMailbox
     {
         return new DomainMailbox(

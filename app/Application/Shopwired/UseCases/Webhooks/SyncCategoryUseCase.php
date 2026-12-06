@@ -16,12 +16,6 @@ use App\Domain\ValueObjects\IntId;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `category.created` / `category.updated` webhook events.
- *
- * Applies staleness and idempotency guards, persists the category from the webhook
- * payload, records the webhook event, then queues a full API sync.
- */
 final readonly class SyncCategoryUseCase extends AbstractSyncEntityWebhookUseCase
 {
     public function __construct(
@@ -35,7 +29,7 @@ final readonly class SyncCategoryUseCase extends AbstractSyncEntityWebhookUseCas
     }
 
     /**
-     * @param list<string> $presentEmbeds Embed names present in webhook payload
+     * @param list<string> $presentEmbeds
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

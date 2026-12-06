@@ -9,13 +9,9 @@ use Illuminate\Filesystem\Filesystem;
 use RuntimeException;
 use Throwable;
 
-/**
- * Runs each background writer in its own forked process until stop() is called.
- * Children are told to stop through a file, since signalling them by pid is not available here.
- */
 final class BenchWriterPool
 {
-    /** @var array<int, string> Child pid => writer name */
+    /** @var array<int, string> */
     private array $children = [];
 
     private string $stopFile = '';
@@ -29,9 +25,8 @@ final class BenchWriterPool
 
     /**
      * @param list<BenchWriter> $writers
-     * @param float $maxRunSeconds Children stop on their own after this long, should the parent die first
      *
-     * @throws RuntimeException When a writer cannot be forked
+     * @throws RuntimeException
      */
     public function start(array $writers, BenchWriteLoad $load, float $maxRunSeconds): void
     {
@@ -48,7 +43,7 @@ final class BenchWriterPool
     }
 
     /**
-     * @return array<string, int> Writer name => exit status, 0 when every write succeeded
+     * @return array<string, int>
      */
     public function stop(): array
     {
@@ -65,9 +60,6 @@ final class BenchWriterPool
         return $exits;
     }
 
-    /**
-     * @return int The child's exit code, or 1 when it did not exit normally
-     */
     private static function waitForExit(int $pid): int
     {
         $status = 0;
@@ -108,7 +100,7 @@ final class BenchWriterPool
             $writes = $this->loop($writer, $load);
             \fwrite(\STDOUT, "  writer {$writer->kind->value}: {$writes} writes\n");
             $exitCode = 0;
-        } catch (Throwable $e) { // @ignoreException - process boundary: a forked writer must never unwind into the parent's code path
+        } catch (Throwable $e) {
             \fwrite(\STDERR, "  writer {$writer->kind->value} failed: {$e->getMessage()}\n");
             $exitCode = 1;
         }

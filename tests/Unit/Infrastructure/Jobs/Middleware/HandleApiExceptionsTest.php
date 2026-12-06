@@ -7,6 +7,7 @@ namespace Tests\Unit\Infrastructure\Jobs\Middleware;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use Illuminate\Support\Facades\Log;
 use Mockery;
@@ -28,7 +29,7 @@ final class HandleApiExceptionsTest extends TestCase
         parent::setUp();
 
         $this->middleware = new HandleApiExceptions();
-        $this->mockJob = Mockery::mock('JobWithInteractsWithQueue');
+        $this->mockJob = Mockery::mock(AbstractJob::class);
     }
 
     #[Test]

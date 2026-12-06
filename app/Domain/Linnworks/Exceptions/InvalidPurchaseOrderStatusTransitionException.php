@@ -4,17 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Linnworks\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Linnworks\Enums\PurchaseOrderStatus;
 use Override;
 
-/**
- * Thrown when attempting an invalid PO status transition.
- *
- * Business rule: PO status transitions are forward-only:
- * PENDING → OPEN → PARTIAL → DELIVERED.
- */
-final class InvalidPurchaseOrderStatusTransitionException extends DomainException
+final class InvalidPurchaseOrderStatusTransitionException extends AbstractDomainException
 {
     public function __construct(
         public readonly PurchaseOrderStatus $from,

@@ -6,9 +6,6 @@ namespace App\Domain\CustomerService\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * A tag applied to a conversation.
- */
 final readonly class ConversationTag
 {
     public function __construct(

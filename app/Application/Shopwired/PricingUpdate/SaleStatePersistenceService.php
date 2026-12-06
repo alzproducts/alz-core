@@ -17,12 +17,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Manages sale settings persistence around price updates.
- *
- * Handles the decision logic for when to save, preserve, or delete
- * product_sale_settings based on the type of price update being performed.
- */
 final readonly class SaleStatePersistenceService
 {
     public function __construct(
@@ -31,15 +25,13 @@ final readonly class SaleStatePersistenceService
     ) {}
 
     /**
-     * Persist or clear sale settings before the API call.
-     *
-     * @param list<UpdatePriceCommand> $skuUpdates Commands being processed
+     * @param list<UpdatePriceCommand> $skuUpdates
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function persistSaleState(
+    public function persistSaleStateBeforePriceWrite(
         IntId $productId,
         ?SaleSettings $saleSettings,
         Product $product,
@@ -104,7 +96,7 @@ final readonly class SaleStatePersistenceService
 
         $removals = [];
         foreach ($skuUpdates as $cmd) {
-            if ($cmd->salePrice !== null && $cmd->salePrice->isZero()) {
+            if ($cmd->clearsSalePrice()) {
                 $removals[$cmd->sku->value] = true;
             }
         }

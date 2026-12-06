@@ -7,14 +7,6 @@ namespace App\Infrastructure\Linnworks\Requests;
 use App\Domain\Inventory\ValueObjects\ExtendedPropertyWrite;
 use App\Domain\ValueObjects\Guid;
 
-/**
- * Structural mapping for Linnworks extended property write endpoints.
- *
- * Used for both CreateInventoryItemExtendedProperties and
- * UpdateInventoryItemExtendedProperties — same payload shape, different endpoint.
- *
- * Note: "ProperyName" typo is intentional — the Linnworks API expects this misspelling.
- */
 final readonly class ExtendedPropertyRequest
 {
     private function __construct(

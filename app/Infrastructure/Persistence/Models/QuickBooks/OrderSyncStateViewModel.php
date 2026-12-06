@@ -14,7 +14,7 @@ use Override;
 /**
  * @property int $reference
  * @property OrderSyncRowStatus $status
- * @property bool $lease_live computed by the query, on the database clock
+ * @property bool $lease_live
  * @property DocType|null $doc_type
  * @property string|null $qbo_doc_number
  * @property string|null $qbo_txn_id

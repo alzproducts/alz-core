@@ -8,11 +8,6 @@ use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use DateTimeImmutable;
 
 /**
- * One row of the list statement's `list_inputs` CTE: every input a product's list fragment is built from.
- *
- * A response field read from anywhere else would escape the fingerprint; the column-set unit test
- * keeps these properties equal to {@see ProductListSql::LIST_INPUT_COLUMNS}.
- *
  * @internal
  */
 final readonly class ProductListInputRow

@@ -15,12 +15,6 @@ use Tests\TestCase;
 #[CoversClass(CreateStockSupplierStatRequest::class)]
 final class CreateStockSupplierStatRequestTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | fromResolved — full field mapping
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_maps_guid_and_supplier_link_params_to_array_output(): void
     {
@@ -41,12 +35,6 @@ final class CreateStockSupplierStatRequestTest extends TestCase
         $this->assertSame('SUP-001', $result['Code']);
         $this->assertTrue($result['IsDefault']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromResolved — null field defaults
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_defaults_null_purchase_price_to_zero(): void
@@ -79,12 +67,6 @@ final class CreateStockSupplierStatRequestTest extends TestCase
 
         $this->assertSame('', $result['Code']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray — API key names
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_correct_api_keys(): void

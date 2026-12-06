@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Pairs this alz-core checkout with one alz-admin checkout's own Supabase stack and resolves that stack's coordinates.
-# Usage: bin/supabase-pair pair <alz-admin worktree> [--dry-run] | unpair [--dry-run] | checkout | run -- <cmd...>
-#        | status | env [--stack]
-# A worktree pairs through its pair file (tmp/alz-admin-pair) and never reads $ALZ_ADMIN; the main checkout pairs
-# main-to-main through $ALZ_ADMIN. Exit codes (sysexits): 0 done, 64 usage, 69 paired stack stopped,
-# 75 worktree test failed (git), 78 refusal.
 # Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
 set -euo pipefail
 
@@ -25,7 +19,6 @@ usage() {
     die 64 'usage: bin/supabase-pair pair <alz-admin worktree> [--dry-run] | unpair [--dry-run] | checkout | run -- <cmd...> | status | env [--stack]'
 }
 
-# in_worktree: 0 in a linked worktree, 1 in the main checkout; bin/worktree-db's 75 (git cannot tell) passes through.
 in_worktree() {
     local answer code=0
     answer="$(cd "$REPO" && "$BIN/worktree-db" --is-worktree)" || code=$?
@@ -35,7 +28,6 @@ in_worktree() {
 
 canonical() { (cd "$1" 2>/dev/null && pwd -P); }
 
-# committed_project_id <checkout>: the top-level project_id of its supabase/config.toml; 1 when there is none.
 committed_project_id() {
     [ -f "$1/supabase/config.toml" ] || return 1
     awk '
@@ -51,12 +43,10 @@ committed_project_id() {
         END { exit !found }' "$1/supabase/config.toml"
 }
 
-# identity_project_id <checkout>: SUPABASE_PROJECT_ID in its supabase/.env, the stack identity ADM-96 writes.
 identity_project_id() {
     env_project_id "$1/supabase/.env"
 }
 
-# env_project_id <file>: the last SUPABASE_PROJECT_ID the dotenv file sets; fails when it sets none.
 env_project_id() {
     [ -f "$1" ] || return 1
     awk '
@@ -80,7 +70,6 @@ is_git_main() {
     [ "$(canonical "$git_dir")" = "$(canonical "$common_dir")" ]
 }
 
-# check_admin <canonical path> <hint>: refuses (78) unless the path is an alz-admin checkout this worktree may pair with.
 check_admin() {
     local dir="$1" hint="$2" code=0 other theirs
     [ -f "$dir/scripts/worktree-stack.ts" ] && committed_project_id "$dir" >/dev/null ||
@@ -99,7 +88,6 @@ $(cd "$REPO" && git worktree list --porcelain 2>/dev/null | sed -n 's/^worktree 
 EOF
 }
 
-# checkout_dir: the paired alz-admin checkout, re-checked on every call; never $ALZ_ADMIN in a worktree.
 checkout_dir() {
     local dir own other file committed
     if in_worktree; then
@@ -109,7 +97,6 @@ checkout_dir() {
         dir="$(canonical "$dir")" ||
             die 78 "the paired path in tmp/alz-admin-pair ($(head -1 "$PAIR_FILE")) is not a directory; run make unpair"
         check_admin "$dir" '; run make unpair'
-        # intentional: on every verb, run and status included, so no CLI call resolves the committed (main) identity.
         own="$(identity_project_id "$dir")" ||
             die 78 "$dir/supabase/.env sets no SUPABASE_PROJECT_ID; set the worktree up with its own stack (ADM-96)"
         committed="$(committed_project_id "$dir")" || die 78 "$dir/supabase/config.toml has no project_id"
@@ -130,7 +117,6 @@ checkout_dir() {
     printf '%s\n' "$dir"
 }
 
-# run_in <dir> <cmd...>: the command in the paired checkout, with every SUPABASE_* and AUTH_HOOK_SECRET unset.
 run_in() {
     local dir="$1" name
     shift
@@ -145,7 +131,7 @@ EOF
 }
 
 cmd_pair() {
-    local target='' dry=no dir common lock
+    local target='' dry=no dir common lock code=0
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --dry-run) dry=yes ;;
@@ -159,13 +145,18 @@ cmd_pair() {
     [ ! -e "$PAIR_FILE" ] ||
         die 78 "this worktree is already paired with $(head -1 "$PAIR_FILE"); run make unpair first"
     dir="$(canonical "$target")" || die 78 "$target is not a directory"
+    (cd "$REPO" && "$BIN/stack" status >/dev/null 2>&1) || code=$?
+    case "$code" in
+        0) die 78 "this worktree's stack is up on its own Postgres; run make stack-down before make pair" ;;
+        1) ;;
+        *) die 78 "cannot tell whether this worktree's stack is up (bin/stack status exited $code); nothing was paired" ;;
+    esac
     if [ "$dry" = no ]; then
         common="$(cd "$REPO" && git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
             die 75 'cannot read the git common dir for the pair lock'
         lock="$common/alz-admin-pair.lock"
         mkdir "$lock" 2>/dev/null ||
             die 78 "another make pair holds $lock; retry, or remove that directory if no pair is running"
-        # shellcheck disable=SC2064 # intentional: the lock path is fixed now.
         trap "rmdir '$lock' 2>/dev/null || true" EXIT
     fi
     check_admin "$dir" ''
@@ -207,7 +198,6 @@ cmd_status() {
     dir="$(checkout_dir)" || exit $?
     mkdir -p "$REPO/tmp"
     err="$(mktemp "$REPO/tmp/supabase-pair-status.XXXXXX")"
-    # shellcheck disable=SC2064 # intentional: the file name is fixed now.
     trap "rm -f '$err'" EXIT
     out="$( (run_in "$dir" pnpm exec supabase status -o json) 2>"$err")" || code=$?
     if [ "$code" -eq 0 ]; then
@@ -220,7 +210,6 @@ cmd_status() {
     die 78 "the paired stack at $dir is unresolved: supabase status exited $code: $(grep -v '^[[:space:]]*$' "$err" | head -1)"
 }
 
-# labels_on <port>: label=<com.supabase.cli.project> for each container publishing that host port; a bare label= has none.
 labels_on() {
     docker ps --filter "publish=$1" --format 'label={{.Label "com.supabase.cli.project"}}' 2>/dev/null ||
         die 78 "the paired stack is unresolved: docker ps failed reading port $1"

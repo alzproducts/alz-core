@@ -9,6 +9,7 @@ use Database\Factories\ProductSlice\CategoryRowFactory;
 use Database\Factories\ProductSlice\CustomFieldDefinitionRowFactory;
 use Database\Factories\ProductSlice\ProductRowFactory;
 use Database\Seeders\ProductSlice\Contracts\SliceGeneratorInterface;
+use Database\Seeders\ProductSlice\SeedIds;
 use Database\Seeders\ProductSlice\SeedProfile;
 use Database\Seeders\ProductSlice\SliceRows;
 use Database\Seeders\ProductSlice\SliceTables;
@@ -22,25 +23,17 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * `dev:seed-fake` against the local database with a stubbed small generator, inside a rolled-back transaction
- * (AC2, AC6). Serial and outside the default suite: `--fresh` TRUNCATEs the shared slice tables.
- */
 #[CoversClass(SeedFakeDataCommand::class)]
 #[Group('seed-command')]
 final class SeedFakeDataCommandTest extends TestCase
 {
-    private const int SALE_CATEGORY_ID = 2_000_000_001;
+    private const int SALE_CATEGORY_ID = SeedIds::SALE_CATEGORY_ID;
 
     private const int DEFINITION_EXTERNAL_ID = 2_030_999_999;
 
     private const string DEFINITION_ID = '6f1c1c52-6a4f-4a8e-9b1e-252000000001';
 
-    /**
-     * Custom-field definitions are upserted, never truncated, so their settings rows must survive `--fresh`.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     private const array UNTOUCHED_TABLES = [
         'auth.users',
         'catalog.custom_field_general_settings',

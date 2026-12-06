@@ -20,9 +20,6 @@ use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use App\Domain\Shared\ValueObjects\Deadline;
 use SensitiveParameter;
 
-/**
- * Settles each built order QuickBooks already holds a document for.
- */
 final readonly class OrderSyncExistingDocumentService
 {
     public function __construct(

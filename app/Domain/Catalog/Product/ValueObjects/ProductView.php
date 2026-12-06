@@ -15,15 +15,6 @@ use App\Domain\ValueObjects\TaxType;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * Read-only API projection of a product.
- *
- * Self-constructs domain types from primitives matching the SQL view's flat row shape.
- * Complex typed collections (variations, customFields, filters, images, saleSettings)
- * are passed in already-typed by the assembler.
- *
- * Constructed by ProductViewAssembler::toViewDomain().
- */
 final readonly class ProductView
 {
     public IntId $id;
@@ -44,14 +35,8 @@ final readonly class ProductView
 
     public Money $effectivePrice;
 
-    public ?float $profitMargin;
+    public ?float $profitMarginPercent;
 
-    /**
-     * True when all sellable SKUs share the same selling price.
-     *
-     * Pre-computed from the fully-loaded variation list so it serialises on the
-     * list API without requiring `?include=variations`.
-     */
     public bool $hasSingleSellingPrice;
 
     /** @var list<IntId> */
@@ -70,27 +55,15 @@ final readonly class ProductView
 
     public string $updatedAtFormatted;
 
-    /**
-     * Aggregate stock level — sums across variations when present, otherwise
-     * uses the parent's own values. See Stock::fromParentAndVariants().
-     */
     public Stock $stockLevel;
 
-    /**
-     * Stock status flags promoted from ShopWired custom fields.
-     *
-     * Always present; individual properties are nullable when the underlying
-     * custom field is unset on the product.
-     */
     public StockStatus $stockStatus;
 
     /**
      * @param list<int> $categoryIds
      * @param list<int> $mainCategoryIds
      * @param list<ProductVariationView>|null $variations
-     * @param list<ProductVariationView>|null $allVariations Fully-loaded variations for internal
-     *        derivations (stock, price fallbacks). Independent of the public $variations gate.
-     *        Not stored — derivation-only. Defaults to $variations when omitted.
+     * @param list<ProductVariationView>|null $derivationVariations
      * @param list<ProductImage> $images
      * @param list<ProductFilter> $filters
      */
@@ -108,7 +81,7 @@ final readonly class ProductView
         ?float $rrp,
         float $effectivePrice,
         public bool $isOnSale,
-        ?float $profitMargin,
+        ?float $profitMarginPercent,
         public bool $isActive,
         public bool $vatExclusive,
         public bool $vatRelief,
@@ -126,7 +99,7 @@ final readonly class ProductView
         bool $hasAnySale,
         int $parentAvailableStock,
         int $parentPhysicalStock,
-        ?array $allVariations = null,
+        ?array $derivationVariations = null,
         public ?SaleSettings $saleSettings = null,
         public ?FreeDeliveryType $freeDelivery = null,
         /** @var list<ProductSupplier>|null */
@@ -145,7 +118,7 @@ final readonly class ProductView
         ?string $otherStockStatus = null,
     ) {
         $taxType = $vatExclusive ? TaxType::ZeroRated : TaxType::Inclusive;
-        $derivationVariations = $allVariations ?? $variations;
+        $derivationVariations ??= $variations;
 
         $this->id = IntId::from($externalId);
         $this->sku = $sku !== null && \mb_trim($sku) !== '' ? Sku::fromTrusted(\mb_trim($sku)) : null;
@@ -166,26 +139,18 @@ final readonly class ProductView
             Money::fromTaxType($price, $taxType),
             Money::fromTaxType($effectivePrice, $taxType),
             Money::nonZeroOrNull($costPrice, TaxType::Exclusive),
-            $profitMargin,
+            $profitMarginPercent,
         );
         $pricing = ProductViewPricing::aggregate($master, $derivationVariations);
         $this->price = $pricing->price;
         $this->effectivePrice = $pricing->effectivePrice;
         $this->costPrice = $pricing->costPrice;
-        $this->profitMargin = $pricing->profitMargin;
+        $this->profitMarginPercent = $pricing->profitMarginPercent;
         $this->hasSingleSellingPrice = ProductViewPricing::hasSingleSellingPrice($pricing->price, $derivationVariations);
         $this->stockLevel = Stock::fromParentAndVariants($parentAvailableStock, $parentPhysicalStock, $derivationVariations);
         $this->stockStatus = new StockStatus($discontinued, $preorderDate, $otherStockStatus);
     }
 
-    /**
-     * Resolve the single RRP that applies uniformly across every sellable SKU,
-     * or null when SKUs carry differing or missing RRPs.
-     *
-     * Shopwired stores one comparePrice per product — meaningful output
-     * requires every sellable SKU (parent, where it has its own SKU, plus
-     * each variation with a SKU) to share the same non-null RRP.
-     */
     public function uniformRrp(): ?Money
     {
         Assert::notNull($this->variations, 'variations must be loaded');

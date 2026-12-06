@@ -33,11 +33,9 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\RunsQueuedJobs;
 use Tests\Feature\Concerns\SendsRoleTokens;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
-/**
- * Real Redis, at the default number of slots, under keys of its own.
- */
 #[CoversClass(QuickBooksOrderChunkSlot::class)]
 #[Group('redis')]
 final class QuickBooksOrderChunkSlotRedisTest extends TestCase
@@ -110,7 +108,7 @@ final class QuickBooksOrderChunkSlotRedisTest extends TestCase
         self::assertSame([], $this->synced);
         $copies = Queue::pushed(SyncQuickBooksOrderChunkJob::class)->values();
         self::assertCount(1, $copies);
-        self::assertEquals(self::job($runId)->run, $copies[0]->run ?? null);
+        SameValue::assert(self::job($runId)->run, $copies[0]->run ?? null);
         self::assertContains($copies[0]->delay ?? null, \range(20, 40));
 
         $this->work(self::job($runId));
@@ -135,7 +133,7 @@ final class QuickBooksOrderChunkSlotRedisTest extends TestCase
         self::assertSame([OrderSyncTrigger::Range], \array_column($this->synced, 'trigger'));
         $copies = Queue::pushed(SyncQuickBooksOrderChunkJob::class)->values()->slice(1)->values();
         self::assertCount(1, $copies);
-        self::assertEquals($requested->run, $copies[0]->run ?? null);
+        SameValue::assert($requested->run, $copies[0]->run ?? null);
         self::assertContains($copies[0]->delay ?? null, \range(20, 40));
     }
 

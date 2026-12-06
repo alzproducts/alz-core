@@ -13,12 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(PageRequest::class)]
 final class PageRequestTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | from() named constructor
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_creates_with_correct_page_and_per_page_values(): void
     {
@@ -27,12 +21,6 @@ final class PageRequestTest extends TestCase
         self::assertSame(3, $request->page);
         self::assertSame(50, $request->perPage);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | firstPage() named constructor
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function first_page_defaults_to_page_one_and_per_page_500(): void
@@ -51,12 +39,6 @@ final class PageRequestTest extends TestCase
         self::assertSame(1, $request->page);
         self::assertSame(100, $request->perPage);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Boundary: valid edges
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function per_page_of_1000_succeeds_at_max_boundary(): void
@@ -81,12 +63,6 @@ final class PageRequestTest extends TestCase
 
         self::assertSame(1, $request->page);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Edge: invalid inputs throw InvalidArgumentException
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function page_zero_throws_invalid_argument_exception(): void

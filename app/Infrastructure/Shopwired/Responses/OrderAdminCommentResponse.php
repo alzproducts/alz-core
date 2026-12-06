@@ -12,12 +12,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Order Admin Comment.
- *
- * Infrastructure DTO for parsing admin comment data from order responses.
- *
- * Note: `status_id` uses snake_case in the API (unlike other fields).
- *
  * @see https://shopwired.readme.io/reference/listorders
  */
 #[MapInputName(SnakeCaseMapper::class)]
@@ -47,7 +41,6 @@ final class OrderAdminCommentResponse extends Data
             return null;
         }
 
-        // Carbon returns null on parse failure (unlike DateTimeImmutable which throws)
         return CarbonImmutable::parse($this->created);
     }
 }

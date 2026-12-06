@@ -7,14 +7,6 @@ namespace App\Domain\Exceptions\Infrastructure;
 use Override;
 use Throwable;
 
-/**
- * Thrown when a storage operation (upload, download, delete) fails.
- *
- * Use cases:
- * - S3 upload failure (permissions, network)
- * - File write failure (disk full, permissions)
- * - Storage service unavailable
- */
 final class StorageOperationFailedException extends AbstractInfrastructureException
 {
     public function __construct(

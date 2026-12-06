@@ -19,21 +19,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * ContactSubmission Aggregate Root Unit Tests.
- *
- * Tests the aggregate that combines all value objects.
- * helpScoutSubject() formats the ticket subject line.
- */
 #[CoversClass(ContactSubmission::class)]
 final class ContactSubmissionTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_with_required_value_objects(): void
     {
@@ -82,12 +70,6 @@ final class ContactSubmissionTest extends TestCase
         self::assertSame($product, $submission->product);
         self::assertSame('SW-CUST-123', $submission->shopwiredCustomerId);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | helpScoutSubject() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('subjectProvider')]
@@ -156,7 +138,7 @@ final class ContactSubmissionTest extends TestCase
     }
 
     #[Test]
-    public function helpScoutSubject_does_not_include_order_number(): void
+    public function helpScoutSubject_leaves_out_the_unvalidated_customer_order_number(): void
     {
         $form = new ContactFormData(
             name: 'Test User',
@@ -175,16 +157,9 @@ final class ContactSubmissionTest extends TestCase
 
         $subject = $submission->helpScoutSubject();
 
-        // Order number should NOT be in the subject (security: unvalidated customer input)
         self::assertStringNotContainsString('ORD-12345', $subject);
         self::assertSame('[My Order - Delivery] Contact Us Form', $subject);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helper Methods
-    |--------------------------------------------------------------------------
-    */
 
     private function createFormData(): ContactFormData
     {

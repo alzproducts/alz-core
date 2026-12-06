@@ -15,12 +15,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Weekly retention cleanup for the shopwired.webhook_events table.
- *
- * Delegates to CleanupWebhookEventsUseCase for business logic.
- * Handles queue-specific concerns: retry, backoff, and failure logging.
- */
 final class CleanupWebhookEventsJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 6;

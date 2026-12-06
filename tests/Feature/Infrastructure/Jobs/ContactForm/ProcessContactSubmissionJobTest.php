@@ -22,13 +22,10 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 use Throwable;
 
-/**
- * Runs against the shared Postgres database inside a rolled-back transaction, asserting
- * only on rows this test seeds.
- */
 #[CoversClass(ProcessContactSubmissionJob::class)]
 final class ProcessContactSubmissionJobTest extends TestCase
 {
@@ -61,7 +58,7 @@ final class ProcessContactSubmissionJobTest extends TestCase
         ProcessContactSubmissionJob::dispatch($submissionId, $actionId)->onConnection('sync');
 
         self::assertSame([$exception], $this->jobFailures);
-        self::assertEquals($before, $this->row($actionId));
+        SameValue::assert($before, $this->row($actionId));
         Event::assertNotDispatched(ContactFormProcessingFailedEvent::class);
     }
 

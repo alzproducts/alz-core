@@ -10,18 +10,6 @@ use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Console\Command;
 
-/**
- * Backfill historical orders from ShopWired API.
- *
- * Dispatches multiple monthly sync jobs to import historical order data.
- * Jobs are queued and processed by Horizon workers, with rate limiting
- * handled automatically by the transport layer.
- *
- * Examples:
- *   php artisan shopwired:backfill-orders --months=12
- *   php artisan shopwired:backfill-orders --months=10 --offset=2
- *   php artisan shopwired:backfill-orders --months=6 --dry-run
- */
 final class BackfillShopwiredOrdersCommand extends Command
 {
     protected $signature = 'shopwired:backfill-orders

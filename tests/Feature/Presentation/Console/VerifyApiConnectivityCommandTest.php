@@ -31,12 +31,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * VerifyApiConnectivityCommand Feature Tests
- *
- * Smoke tests for the verify:api console command. Tests command orchestration,
- * not individual client verification (that's Infrastructure layer concern).
- */
 #[CoversClass(VerifyApiConnectivityCommand::class)]
 final class VerifyApiConnectivityCommandTest extends TestCase
 {

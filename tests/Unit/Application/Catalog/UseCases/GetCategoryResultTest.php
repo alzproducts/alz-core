@@ -20,14 +20,11 @@ final class GetCategoryResultTest extends TestCase
     #[Test]
     public function constructor_holds_category_and_includes_correctly(): void
     {
-        // Arrange
         $category = self::buildCategoryView();
         $includes = [CategoryInclude::CustomFields, CategoryInclude::Description];
 
-        // Act
         $result = new GetCategoryResult(category: $category, includes: $includes);
 
-        // Assert
         self::assertSame($category, $result->category);
         self::assertSame($includes, $result->includes);
     }
@@ -35,13 +32,11 @@ final class GetCategoryResultTest extends TestCase
     #[Test]
     public function has_include_returns_true_when_include_is_present(): void
     {
-        // Arrange
         $result = new GetCategoryResult(
             category: self::buildCategoryView(),
             includes: [CategoryInclude::CustomFields, CategoryInclude::Description],
         );
 
-        // Act & Assert
         self::assertTrue($result->hasInclude(CategoryInclude::CustomFields));
         self::assertTrue($result->hasInclude(CategoryInclude::Description));
     }
@@ -49,26 +44,22 @@ final class GetCategoryResultTest extends TestCase
     #[Test]
     public function has_include_returns_false_when_include_is_absent(): void
     {
-        // Arrange
         $result = new GetCategoryResult(
             category: self::buildCategoryView(),
             includes: [CategoryInclude::CustomFields],
         );
 
-        // Act & Assert
         self::assertFalse($result->hasInclude(CategoryInclude::Description));
     }
 
     #[Test]
     public function has_include_returns_false_when_includes_list_is_empty(): void
     {
-        // Arrange
         $result = new GetCategoryResult(
             category: self::buildCategoryView(),
             includes: [],
         );
 
-        // Act & Assert
         self::assertFalse($result->hasInclude(CategoryInclude::CustomFields));
     }
 

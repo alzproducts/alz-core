@@ -6,9 +6,6 @@ namespace App\Infrastructure\Sentry;
 
 use Throwable;
 
-/**
- * Cuts the query and fragment from every absolute HTTP URL in a value bound for Sentry.
- */
 final class SentryUrlQueryStripper
 {
     /** The SDK records these beside a URL it has already cut. */
@@ -56,7 +53,7 @@ final class SentryUrlQueryStripper
             $json = \json_encode($value, \JSON_THROW_ON_ERROR);
 
             return self::value(\json_decode($json, true, flags: \JSON_THROW_ON_ERROR));
-        } catch (Throwable) { // @ignoreException - a value that cannot be inspected is withheld, never sent as is
+        } catch (Throwable) {
             return self::FILTERED;
         }
     }

@@ -7,23 +7,11 @@ namespace App\DevTools\PHPStan\Rules\Jobs;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
-use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Job class names must start with Sync, Process, Reconcile, Set, Update, Cleanup, or Record.
- *
- * Consistent naming makes it immediately clear what a job does:
- * - Sync*: Data synchronization (e.g., SyncShopwiredProductsJob)
- * - Process*: Transform or process data (e.g., ProcessContactSubmissionJob)
- * - Reconcile*: Compare and fix discrepancies (e.g., ReconcileShopwiredProductsJob)
- * - Set*: Apply a specific state change (e.g., SetProductFreeDeliveryJob)
- * - Update*: Modify existing records (e.g., UpdateSkuJob)
- * - Cleanup*: Remove stale/expired data (e.g., CleanupStaleContactActionsJob)
- * - Record*: Persist historical/audit records (e.g., RecordPricePeriodJob)
- *
  * @implements Rule<InClassNode>
  */
 final class JobNamingPrefixRule implements Rule
@@ -50,7 +38,7 @@ final class JobNamingPrefixRule implements Rule
     {
         $classReflection = $node->getClassReflection();
 
-        if (! self::isConcreteJobClass($classReflection)) {
+        if (! ConcreteJobClass::matches($classReflection)) {
             return [];
         }
 
@@ -59,12 +47,6 @@ final class JobNamingPrefixRule implements Rule
         return self::hasValidPrefix($shortName) ? [] : [self::buildError($shortName)];
     }
 
-    private static function isConcreteJobClass(ClassReflection $classReflection): bool
-    {
-        return \str_contains($classReflection->getName(), 'App\\Infrastructure\\Jobs\\')
-            && ! $classReflection->isAbstract()
-            && ! $classReflection->isEnum();
-    }
 
     private static function hasValidPrefix(string $shortName): bool
     {

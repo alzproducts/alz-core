@@ -5,12 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Adds a GIN expression index for full-text search on product titles.
- *
- * Future DROP/CREATE MATERIALIZED VIEW catalog.products_view migrations must recreate
- * both idx_catalog_products_view_id and this index.
- */
 return new class extends Migration {
     public function up(): void
     {

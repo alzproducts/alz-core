@@ -13,13 +13,11 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for linnworks.order_relations, the mirror of Linnworks' [order_relation] table.
- *
- * @property string $id Internal UUID
- * @property string $linnworks_relation_id Linnworks pkRowId
+ * @property string $id
+ * @property string $linnworks_relation_id
  * @property string $parent_linnworks_order_id
  * @property string $child_linnworks_order_id
- * @property string $link_type Linnworks LinkType, as given
+ * @property string $link_type
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  *

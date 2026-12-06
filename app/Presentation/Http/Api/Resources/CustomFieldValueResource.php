@@ -12,12 +12,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for custom field values.
- *
- * Single source of truth for the custom-field-value JSON shape.
- * Owns all wire-format decisions (snake_case keys, ATOM date formatting, enum stringification)
- * so the Domain layer stays framework-agnostic.
- *
  * @mixin AbstractCustomFieldValue
  */
 final class CustomFieldValueResource extends JsonResource

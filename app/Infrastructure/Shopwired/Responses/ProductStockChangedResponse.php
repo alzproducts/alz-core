@@ -9,11 +9,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * Custom webhook payload for `product.stock_changed` events.
- *
- * This is NOT a full product — just the stock change details.
- * Parsed from `event.data` in the webhook payload.
- *
  * @see https://shopwired.readme.io/reference/webhooks
  */
 #[MapInputName(SnakeCaseMapper::class)]

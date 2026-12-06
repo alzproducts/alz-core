@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Database\OrderSlice;
 
-/**
- * A synthetic orders profile in the export's shape. Tests never read the real profile (COR-299 pitfall P1).
- */
 final class OrderProfileFixture
 {
     /**

@@ -7,9 +7,6 @@ namespace App\Domain\Catalog\Product\Validators;
 use App\Domain\Shared\Validation\Concerns\ThrowsOnValidationFailureTrait;
 use App\Domain\Shared\Validation\Contracts\DescribableValidationResultInterface;
 
-/**
- * Result of retail pricing validation.
- */
 final readonly class HasValidRetailPricingResult implements DescribableValidationResultInterface
 {
     use ThrowsOnValidationFailureTrait;

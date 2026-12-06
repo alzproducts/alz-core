@@ -7,7 +7,7 @@ namespace App\Application\QuickBooks\OrderSync\Results;
 final readonly class OrderRangeSyncAcceptedResult
 {
     /**
-     * @param string|null $runId null only when there is nothing to sync
+     * @param string|null $runId
      */
     private function __construct(
         public ?string $runId,

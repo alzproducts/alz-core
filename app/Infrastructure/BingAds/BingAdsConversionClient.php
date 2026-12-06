@@ -12,9 +12,6 @@ use Microsoft\MsAds\Rest\Model\CampaignManagementService\ApplyOfflineConversions
 use Microsoft\MsAds\Rest\Model\CampaignManagementService\OfflineConversion;
 
 /**
- * Thin client that wraps an {@see OfflineConversion} in an upload request
- * and delegates to {@see BingAdsConversionTransport}.
- *
  * AccountId/CustomerId travel as CustomerAccountId/CustomerId HTTP headers
  * via {@see BingAdsConversionTransport::createCampaignManagementApi()} — the
  * SDK's request schema only contains `OfflineConversions`.

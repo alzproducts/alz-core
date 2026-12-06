@@ -11,21 +11,9 @@ use App\Domain\Catalog\Product\ValueObjects\ProductVariationView;
 use App\Infrastructure\Catalog\Product\Models\ProductVariationViewModel;
 use App\Infrastructure\Linnworks\Models\StockItemSupplierModel;
 
-/**
- * Maps ProductVariationViewModel (read-only view model) to domain ProductVariationView.
- *
- * Handles API projection from the SQL view with resolved prices and Linnworks cost.
- * Supplier resolution (navigating Eloquent relations to extract domain VOs) also lives here.
- */
 final class ProductVariationViewModelMapper
 {
     /**
-     * API projection: returns a domain-typed ProductVariationView from a view model.
-     *
-     * Passes primitives directly — the VO self-constructs domain types.
-     * Prices are already resolved (parent inheritance applied in SQL via COALESCE).
-     * Supplier data is pre-resolved by the assembler and passed through.
-     *
      * @param bool $vatExclusive Whether prices exclude VAT (from parent product)
      * @param ProductSupplier|null $defaultSupplier Pre-resolved default supplier
      * @param list<ProductSupplier>|null $suppliers Pre-resolved suppliers (null = not requested)
@@ -48,7 +36,7 @@ final class ProductVariationViewModelMapper
             rrp: $model->extraData?->rrp,
             effectivePrice: $model->effective_price,
             isOnSale: $model->is_on_sale,
-            profitMargin: $model->profit_margin,
+            profitMarginPercent: $model->profit_margin,
             availableStock: $model->available_stock,
             physicalStock: $model->physical_stock,
             weight: $model->weight,

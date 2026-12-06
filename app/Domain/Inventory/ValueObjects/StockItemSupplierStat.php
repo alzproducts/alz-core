@@ -9,15 +9,6 @@ use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\IntId;
 use Webmozart\Assert\Assert;
 
-/**
- * Complete supplier stat record from the Linnworks bulk stats API.
- *
- * Represents the full 15-field payload that UpdateStockSupplierStat expects.
- * Unlike {@see StockItemSupplier} (catalog context), this VO guarantees
- * non-null stockItemId and purchasePrice — required for API writes.
- *
- * @template-pattern Domain Value Object
- */
 final readonly class StockItemSupplierStat
 {
     public function __construct(
@@ -41,11 +32,6 @@ final readonly class StockItemSupplierStat
         Assert::notEmpty($supplierName, 'Supplier name cannot be empty');
     }
 
-    /**
-     * Return a new instance with the purchase price replaced.
-     *
-     * All other fields are copied as-is (immutable copy-on-write).
-     */
     public function withPurchasePrice(Money $price): self
     {
         return new self(

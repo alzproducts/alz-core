@@ -11,8 +11,5 @@ interface OrderSyncDispatcherInterface
 {
     public function dispatchRange(OrderRangeRunDTO $run): void;
 
-    /**
-     * A re-attempt is delayed.
-     */
     public function dispatchChunk(OrderChunkRunDTO $run): void;
 }
