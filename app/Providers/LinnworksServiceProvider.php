@@ -160,20 +160,8 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
 
     private function registerStockRepositories(): void
     {
-        $this->app->singleton(
-            StockItemRepositoryInterface::class,
-            static fn(Container $app): StockItemRepositoryInterface => new EloquentStockItemRepository(
-                $app->make(DatabaseGatewayInterface::class),
-                $app->make(EloquentGateway::class),
-            ),
-        );
-
-        $this->app->singleton(
-            StockItemSupplierRepositoryInterface::class,
-            static fn(Container $app): StockItemSupplierRepositoryInterface => new EloquentStockItemSupplierRepository(
-                $app->make(EloquentGateway::class),
-            ),
-        );
+        $this->app->singleton(StockItemRepositoryInterface::class, EloquentStockItemRepository::class);
+        $this->app->singleton(StockItemSupplierRepositoryInterface::class, EloquentStockItemSupplierRepository::class);
     }
 
     private function registerCostPriceChangeLogRepository(): void

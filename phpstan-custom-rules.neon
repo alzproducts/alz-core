@@ -50,6 +50,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Architecture\NoEchoRule
     - App\DevTools\PHPStan\Rules\Architecture\DomainPurityRule
     - App\DevTools\PHPStan\Rules\Architecture\NoDecimalMoneyIdentityComparisonRule
+    - App\DevTools\PHPStan\Rules\Architecture\NoBorrowedModelConnectionRule
     # Batch 3: Job rules
     - App\DevTools\PHPStan\Rules\Jobs\JobMustImplementShouldQueueRule
     - App\DevTools\PHPStan\Rules\Jobs\JobRequiredPropertiesRule

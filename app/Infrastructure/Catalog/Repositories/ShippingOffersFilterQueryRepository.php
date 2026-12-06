@@ -12,8 +12,7 @@ use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
-use App\Infrastructure\Catalog\Product\Models\ProductModel;
-use App\Infrastructure\Persistence\EloquentGateway;
+use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Shopwired\Enums\FilterGroupOptionNo;
 use Override;
 
@@ -26,11 +25,8 @@ use Override;
  */
 final class ShippingOffersFilterQueryRepository implements ShippingOffersFilterQueryRepositoryInterface
 {
-    /** @var class-string<ProductModel> */
-    private const string MODEL_CLASS = ProductModel::class;
-
     public function __construct(
-        private readonly EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -47,8 +43,8 @@ final class ShippingOffersFilterQueryRepository implements ShippingOffersFilterQ
     public function getProductsWithChangedShippingOffersFilters(): array
     {
         /** @var list<object{product_id: int, desired_filter_values: string}> $rows */
-        $rows = $this->eloquentGateway->query(static fn(): array => self::MODEL_CLASS::query()
-            ->getConnection()
+        $rows = $this->dbGateway->query(fn(): array => $this->dbGateway
+            ->connection()
             ->select('SELECT product_id, desired_filter_values FROM catalog.products_with_changed_shipping_offers_filters'));
 
         return self::mapRowsToCommands($rows, FilterGroupOptionNo::ShippingOffers->value);
