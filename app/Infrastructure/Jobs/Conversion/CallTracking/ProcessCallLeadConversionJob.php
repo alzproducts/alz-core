@@ -17,11 +17,10 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
-use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Throwable;
 
-final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBeEncrypted, ShouldBeUnique
+final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 5;
 
