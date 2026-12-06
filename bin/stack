@@ -24,7 +24,8 @@ Usage: bin/stack <command>
                          the app and worker; --admin-env one in the admin dev server (needs --admin)
   down [--images]        stop the admin dev server and remove the stack's containers, volumes, network and generated
                          env, keeping the built images; stops the paired stack only when the up started it.
-                         down --images also removes the images
+                         down --images also removes the images, which every worktree with the same Dockerfile,
+                         Dockerfile.local and chokidar shares, keeping one another worktree's stack still runs
   status                 exit 0 when the stack has app, worker or relay containers or its admin dev server runs, 1 when
                          it has none
   port                   print the app's host port (exit 1 when the stack is not up)
@@ -64,6 +65,10 @@ ADMIN_ENV_LINES=''
 ADMIN_CHECKOUT=''
 ADMIN_PORT=''
 RUNNING=''
+CHOKIDAR=''
+INPUTS=''
+DEV_IMAGE=''
+RUNTIME_IMAGE=''
 OWNED_KEYS='DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_SSLMODE DB_URL REDIS_HOST REDIS_PORT
     REDIS_PASSWORD REDIS_URL REDIS_USERNAME APP_ENV APP_URL PORT QUEUE_CONNECTION CACHE_STORE LOG_CHANNEL LOG_STACK
     OCTANE_STATE_FILE SUPABASE_URL SHOPWIRED_SALE_CATEGORY_ID APP_CONFIG_CACHE APP_ROUTES_CACHE APP_EVENTS_CACHE
@@ -471,8 +476,9 @@ write_env() {
         umask 077
         {
             echo "STACK_PROJECT=$PROJECT"
-            echo "STACK_IMAGE=alz-dev-local:$PROJECT"
-            echo "STACK_RELAY_IMAGE=alz-dev-relay:$PROJECT"
+            # intentional: db-up resolves no image; compose only needs the key set, and an up rewrites it.
+            echo "STACK_IMAGE=${DEV_IMAGE:-alz-dev-local:unresolved}"
+            echo "STACK_RELAY_IMAGE=$(relay_image)"
             echo "STACK_WORKTREE=$REPO"
             echo "STACK_ENV_FILE=$ENV_FILE"
             echo "STACK_FILL_ENV=$FILL_ENV"
@@ -571,31 +577,40 @@ fill_mfa_default() {
 
 image_inputs() {
     {
-        shasum -a 256 "$REPO/Dockerfile" "$REPO/Dockerfile.local" "$REPO/compose.local.paired.yaml" | cut -c1-64
+        shasum -a 256 "$REPO/Dockerfile" "$REPO/Dockerfile.local" | cut -c1-64
         printf 'chokidar=%s\n' "$1"
     } | shasum -a 256 | cut -c1-64
 }
 
-build_images() {
-    local chokidar inputs built label="com.docker.compose.project=$PROJECT"
+# The dev images hold no worktree content (the stack bind-mounts it), so every worktree with the same inputs shares
+# them: a tag named by the inputs' hash is built once and reused until an input changes.
+resolve_images() {
     command -v jq >/dev/null 2>&1 || die 75 "up needs jq"
-    chokidar="$(jq -r '.packages["node_modules/chokidar"].version // empty' "$REPO/package-lock.json" 2>/dev/null)" || chokidar=''
-    [ -n "$chokidar" ] || die 1 "package-lock.json locks no chokidar version"
-    inputs="$(image_inputs "$chokidar")" || die 1 "cannot read the image inputs (Dockerfile, Dockerfile.local, compose.local.paired.yaml)"
-    built="$(docker image inspect -f '{{index .Config.Labels "alz.dev.inputs"}}' "alz-dev-local:$PROJECT" 2>/dev/null)" || built=''
-    if [ "$built" = "$inputs" ]; then
-        echo "bin/stack: alz-dev-local:$PROJECT is current; skipping the image builds (bin/stack down --images forces them)" >&2
+    CHOKIDAR="$(jq -r '.packages["node_modules/chokidar"].version // empty' "$REPO/package-lock.json" 2>/dev/null)" || CHOKIDAR=''
+    [ -n "$CHOKIDAR" ] || die 1 "package-lock.json locks no chokidar version"
+    INPUTS="$(image_inputs "$CHOKIDAR")" || die 1 "cannot read the image inputs (Dockerfile, Dockerfile.local)"
+    DEV_IMAGE="alz-dev-local:$(printf '%s' "$INPUTS" | cut -c1-16)"
+    RUNTIME_IMAGE="alz-dev-runtime:$(printf '%s' "$INPUTS" | cut -c1-16)"
+}
+
+relay_image() {
+    local hash
+    hash="$(shasum -a 256 "$REPO/compose.local.paired.yaml" | cut -c1-16)" || die 1 "cannot read compose.local.paired.yaml"
+    echo "alz-dev-relay:$hash"
+}
+
+build_images() {
+    if docker image inspect "$DEV_IMAGE" >/dev/null 2>&1; then
+        echo "bin/stack: $DEV_IMAGE is current; skipping the image builds (shared by every worktree with the same Dockerfile, Dockerfile.local and chokidar)" >&2
         return
     fi
-    echo "bin/stack: building alz-dev-runtime:$PROJECT (log: tmp/stack/build-runtime.log)" >&2
-    docker build --progress plain --target runtime --label "$label" --label "alz.dev.inputs=$inputs" \
-        -t "alz-dev-runtime:$PROJECT" "$REPO" >"$STATE/build-runtime.log" 2>&1 || build_failed runtime
-    echo "bin/stack: building alz-dev-local:$PROJECT (log: tmp/stack/build-local.log)" >&2
-    docker build --progress plain -f "$REPO/Dockerfile.local" --build-arg "RUNTIME_IMAGE=alz-dev-runtime:$PROJECT" \
-        --build-arg "CHOKIDAR_VERSION=$chokidar" --label "$label" --label "alz.dev.inputs=$inputs" \
-        -t "alz-dev-local:$PROJECT" "$REPO" >"$STATE/build-local.log" 2>&1 || build_failed local
-    # intentional: compose builds the relay only when its tag is missing, so a changed overlay needs it gone.
-    docker image rm -f "alz-dev-relay:$PROJECT" >/dev/null 2>&1 || true
+    echo "bin/stack: building $RUNTIME_IMAGE (log: tmp/stack/build-runtime.log)" >&2
+    docker build --progress plain --target php-runtime --label alz.dev.shared=1 --label "alz.dev.inputs=$INPUTS" \
+        -t "$RUNTIME_IMAGE" "$REPO" >"$STATE/build-runtime.log" 2>&1 || build_failed runtime
+    echo "bin/stack: building $DEV_IMAGE (log: tmp/stack/build-local.log)" >&2
+    docker build --progress plain -f "$REPO/Dockerfile.local" --build-arg "RUNTIME_IMAGE=$RUNTIME_IMAGE" \
+        --build-arg "CHOKIDAR_VERSION=$CHOKIDAR" --label alz.dev.shared=1 --label "alz.dev.inputs=$INPUTS" \
+        -t "$DEV_IMAGE" "$REPO" >"$STATE/build-local.log" 2>&1 || build_failed local
 }
 
 build_failed() {
@@ -720,6 +735,7 @@ reup_stack() {
 
 fresh_stack() {
     [ "$MODE" = default ] || prepare_paired
+    resolve_images
     write_env
     write_run_env
     prepare_mount
@@ -729,7 +745,17 @@ fresh_stack() {
         start_db --force-recreate
     fi
     echo "bin/stack: starting $PROJECT ($(mode_label "$MODE") mode)" >&2
+    [ "$MODE" = paired ] || dc up -d seed >&2 || report_failed_start
     dc up -d --wait --wait-timeout 900 app worker || report_failed_start
+    [ "$MODE" = paired ] || wait_seed
+}
+
+# intentional: docker wait, not up --wait, which fails once a waited container exits, even with 0.
+wait_seed() {
+    local id code
+    id="$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=seed" | head -1)"
+    code="$([ -z "$id" ] || docker wait "$id" 2>/dev/null)" || true
+    [ "$code" = 0 ] || report_failed_start
 }
 
 cmd_up() {
@@ -894,6 +920,28 @@ sweep_project() {
     [ -z "$ids" ] || docker image rm -f $ids >/dev/null 2>&1 || true
 }
 
+shared_images() {
+    local local_image relay
+    local_image="$(sed -n 's/^STACK_IMAGE=//p' "$COMPOSE_ENV" | tail -1)"
+    relay="$(sed -n 's/^STACK_RELAY_IMAGE=//p' "$COMPOSE_ENV" | tail -1)"
+    case "$local_image" in
+        alz-dev-local:[0-9a-f]*) printf '%s\n' "$local_image" "alz-dev-runtime:${local_image#alz-dev-local:}" ;;
+    esac
+    case "$relay" in alz-dev-relay:[0-9a-f]*) printf '%s\n' "$relay" ;; esac
+}
+
+# intentional: no -f, so docker keeps an image another worktree's stack still has a container on.
+remove_shared_images() {
+    local image kept=''
+    for image in $1; do
+        case "$image" in alz-dev-runtime:*) [ "$kept" != "alz-dev-local:${image#alz-dev-runtime:}" ] || continue ;; esac
+        docker image rm "$image" >/dev/null 2>&1 && continue
+        docker image inspect "$image" >/dev/null 2>&1 || continue
+        kept="$image"
+        echo "bin/stack: kept the shared image $image, which another worktree's stack still uses" >&2
+    done
+}
+
 cmd_down() {
     local images=no kind ids fail=0
     while [ "$#" -gt 0 ]; do
@@ -920,10 +968,13 @@ cmd_down() {
             keep="$keep admin.pid"
         fi
     fi
+    local shared=''
     if [ -f "$COMPOSE_ENV" ]; then
+        shared="$(shared_images)"
         dc down -v --remove-orphans --timeout 20 >&2 || echo "bin/stack: compose down failed; removing by label" >&2
     fi
     sweep_project "$images"
+    [ "$images" = no ] || remove_shared_images "$shared"
     stop_paired_stack || { fail=1; keep="$keep admin-started-paired-stack"; }
     for kind in 'ps -a' 'volume ls' 'network ls' 'image ls'; do
         [ "$kind" != 'image ls' ] || [ "$images" = yes ] || continue

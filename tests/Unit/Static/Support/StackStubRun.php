@@ -20,7 +20,8 @@ final readonly class StackStubRun
 
     private const string DOCKER = <<<'SH'
         #!/bin/sh
-        # resources/<kind>/<project>__<name> is one labelled resource; knobs/<name> scripts an answer.
+        # resources/<kind>/<project>__<name> is one labelled resource, resources/image/shared__<tag> one shared image;
+        # knobs/<name> scripts an answer.
         S="$(cd "$(dirname "$0")/.." && pwd -P)"
         echo "$@" >>"$S/docker-calls"
         knob() { cat "$S/knobs/$1" 2>/dev/null; }
@@ -37,7 +38,19 @@ final readonly class StackStubRun
             done
             exit 0
         }
-        remove() { kind="$1"; shift; [ "$(knob sticky)" = "$kind" ] && exit 0; for a in "$@"; do case "$a" in -*) ;; *) rm -f "$S/resources/$kind/$a" ;; esac; done; exit 0; }
+        remove() {
+            kind="$1"; shift; [ "$(knob sticky)" = "$kind" ] && exit 0
+            for a in "$@"; do
+                case "$a" in
+                    -*) ;;
+                    alz-dev-*:*)
+                        [ "$(knob image-in-use)" = "$a" ] && echo "Error: image is being used by a running container" >&2 && exit 1
+                        rm -f "$S/resources/$kind/shared__$a" ;;
+                    *) rm -f "$S/resources/$kind/$a" ;;
+                esac
+            done
+            exit 0
+        }
         case "$1 $2" in
             "info "*) [ "$(knob fail)" = info ] && exit 1; exit 0 ;;
             "wait "*) knob "wait-${2##*__}" || echo 0; exit 0 ;;
@@ -46,8 +59,8 @@ final readonly class StackStubRun
             "network ls" | "volume ls" | "image ls") list "$@" ;;
             "network rm" | "volume rm" | "image rm") k="$1"; shift 2; remove "$k" "$@" ;;
             "image inspect")
-                # The alz.dev.inputs label the build stored for alz-dev-local:<project>; no image exits 1, as docker does.
-                for a in "$@"; do case "$a" in alz-dev-local:*) f="$S/resources/image/${a#alz-dev-local:}__local" ;; esac; done
+                # The alz.dev.inputs label the build stored for that tag; no image exits 1, as docker does.
+                for a in "$@"; do case "$a" in alz-dev-*:*) f="$S/resources/image/shared__$a" ;; esac; done
                 [ -e "${f:-/nonexistent}" ] || { echo 'Error: No such image' >&2; exit 1; }
                 cat "$f"
                 exit 0
@@ -60,15 +73,16 @@ final readonly class StackStubRun
                 exit 0
                 ;;
             "build "*)
-                project=''; kind=runtime; inputs=''
+                tag=''; kind=runtime; inputs=''; prev=''
                 for a in "$@"; do
                     case "$a" in
-                        com.docker.compose.project=*) project="${a#com.docker.compose.project=}" ;;
                         alz.dev.inputs=*) inputs="${a#alz.dev.inputs=}" ;;
                         */Dockerfile.local) kind=local ;;
                     esac
+                    [ "$prev" = -t ] && tag="$a"
+                    prev="$a"
                 done
-                echo "$inputs" >"$S/resources/image/${project}__$kind"
+                echo "$inputs" >"$S/resources/image/shared__$tag"
                 [ "$(knob fail)" = "build-$kind" ] && echo "stub $kind build error" && exit 1
                 exit 0
                 ;;
@@ -79,7 +93,8 @@ final readonly class StackStubRun
         while :; do
             case "$1" in
                 -f) case "$2" in *paired*) paired=yes ;; esac; shift 2 ;;
-                --project-directory | --profile | --env-file) shift 2 ;;
+                --env-file) envfile="$2"; shift 2 ;;
+                --project-directory | --profile) shift 2 ;;
                 *) break ;;
             esac
         done
@@ -89,9 +104,10 @@ final readonly class StackStubRun
                 case " $* " in
                     *' app '* | *' worker '*)
                         for s in app worker redis; do : >"$S/resources/container/${project}__$s"; done
-                        if [ "$paired" = yes ]; then : >"$S/resources/container/${project}__relay"
+                        if [ "$paired" = yes ]; then : >"$S/resources/container/${project}__relay"; : >"$S/resources/image/shared__$(sed -n "s/^STACK_RELAY_IMAGE=//p" "$envfile")"
                         else for s in seed pgsql auth-migrate realtime-migrate; do : >"$S/resources/container/${project}__$s"; done; fi
                         ;;
+                    *' seed '*) for s in seed pgsql auth-migrate realtime-migrate redis; do : >"$S/resources/container/${project}__$s"; done ;;
                     *) for s in pgsql auth-migrate realtime-migrate; do case " $* " in *" $s "*) : >"$S/resources/container/${project}__$s" ;; esac; done ;;
                 esac
                 : >"$S/resources/network/${project}__default"
@@ -212,11 +228,8 @@ final readonly class StackStubRun
         $root = \sys_get_temp_dir() . '/stack-stub-' . \bin2hex(\random_bytes(6));
         \mkdir($root, 0o700, true);
         $this->root = (string) \realpath($root);
-        $this->repo = "{$this->root}/repo";
-        $this->script = "{$this->repo}/bin/stack";
-        $this->project = 'alz-dev-repo-' . \mb_substr(\hash('sha256', $this->repo), 0, 8);
 
-        foreach (['bin', 'repo', 'knobs', ...\array_map(static fn(string $kind): string => "resources/{$kind}", self::KINDS)] as $dir) {
+        foreach (['bin', 'knobs', ...\array_map(static fn(string $kind): string => "resources/{$kind}", self::KINDS)] as $dir) {
             \mkdir("{$this->root}/{$dir}", 0o700, true);
         }
 
@@ -224,24 +237,37 @@ final readonly class StackStubRun
             WarmExecutables::link($script, "{$this->root}/bin/{$name}");
         }
 
+        $this->useCheckout('repo');
+        $this->knob('pair-env', self::PAIRED_ENV);
+        \mkdir("{$this->root}/alz-admin/supabase", 0o700, true);
+        $this->adminPort(self::freePort());
+    }
+
+    /**
+     * Switches to a fresh checkout named $name beside the others, sharing their docker stub, so its images too.
+     */
+    public function useCheckout(string $name): void
+    {
+        $this->repo = "{$this->root}/{$name}";
+        $this->script = "{$this->repo}/bin/stack";
+        $this->project = "alz-dev-{$name}-" . \mb_substr(\hash('sha256', $this->repo), 0, 8);
+        \mkdir($this->repo, 0o700, true);
+
         (new Process(['git', 'init', '-q'], $this->repo, GitHooksInstalledCheck::cleanGitEnv()))->mustRun();
         \mkdir("{$this->repo}/bin", 0o700, true);
         $stack = \dirname(__DIR__, 4) . '/bin/stack';
         WarmExecutables::link((string) \file_get_contents($stack), $this->script, (int) \fileperms($stack) & 0o777);
 
-        foreach (['supabase-pair' => self::PAIR, 'worktree-db' => self::WORKTREE_DB] as $name => $script) {
-            WarmExecutables::link($script, "{$this->repo}/bin/{$name}");
+        foreach (['supabase-pair' => self::PAIR, 'worktree-db' => self::WORKTREE_DB] as $tool => $script) {
+            WarmExecutables::link($script, "{$this->repo}/bin/{$tool}");
         }
 
-        $this->knob('pair-env', self::PAIRED_ENV);
         $this->write('vendor/autoload.php', "<?php\n");
         $this->write('database/baseline/versions.env', "SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\nSUPABASE_REALTIME_VERSION=v1.0.0\n");
         $this->write('package-lock.json', '{"packages": {"node_modules/chokidar": {"version": "' . self::CHOKIDAR . '"}}}');
         $this->write('Dockerfile', "FROM stub AS runtime\n");
         $this->write('Dockerfile.local', "FROM \${RUNTIME_IMAGE}\n");
         $this->write('compose.local.paired.yaml', "services: {}\n");
-        \mkdir("{$this->root}/alz-admin/supabase", 0o700, true);
-        $this->adminPort(self::freePort());
     }
 
     public static function freePort(): int
@@ -408,6 +434,17 @@ final readonly class StackStubRun
         }
 
         return $found;
+    }
+
+    /**
+     * @return list<string> the shared image tags present, sorted
+     */
+    public function sharedImages(): array
+    {
+        $tags = \array_map(static fn(string $file): string => \mb_substr(\basename($file), \mb_strlen('shared__')), \glob("{$this->root}/resources/image/shared__*") ?: []);
+        \sort($tags);
+
+        return $tags;
     }
 
     public function addResource(string $kind, string $project, string $name): void

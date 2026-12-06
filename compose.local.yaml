@@ -158,6 +158,7 @@ services:
             <<: *stack-env
             DB_HOST: 127.0.0.1
 
+    # intentional: no seed dependency, so app and worker boot while the seed runs; bin/stack up waits for the seed.
     app:
         <<: *php
         command:
@@ -165,8 +166,6 @@ services:
             - '-c'
             - 'exec php artisan octane:start --server=swoole --watch --host=0.0.0.0 --port=8000 > >(tee -a storage/logs/octane.log) 2>&1'
         depends_on:
-            seed:
-                condition: service_completed_successfully
             redis:
                 condition: service_healthy
         ports:
@@ -175,7 +174,7 @@ services:
         healthcheck:
             interval: 3s
             start_period: 180s
-            start_interval: 2s
+            start_interval: 1s
             retries: 60
 
     worker:
@@ -186,8 +185,6 @@ services:
             - 'horizon:listen'
             - '--environment=local'
         depends_on:
-            seed:
-                condition: service_completed_successfully
             redis:
                 condition: service_healthy
         healthcheck:
@@ -198,5 +195,5 @@ services:
                 - 'horizon:status'
             interval: 3s
             start_period: 180s
-            start_interval: 2s
+            start_interval: 1s
             retries: 60

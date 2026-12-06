@@ -25,7 +25,7 @@ services:
                 FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
                 RUN apk add --no-cache socat postgresql17-client
             labels:
-                com.docker.compose.project: '${STACK_PROJECT:?}'
+                alz.dev.shared: '1'
         # intentional: an init as PID 1, so the shell takes SIGTERM and each forward is an ordinary process.
         init: true
         command:
