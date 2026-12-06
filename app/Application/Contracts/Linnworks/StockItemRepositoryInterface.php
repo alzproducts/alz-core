@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\Contracts\Linnworks;
 
 use App\Application\Contracts\RepositoryWriteInterface;
-use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Results\SaveManyResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -31,7 +30,7 @@ interface StockItemRepositoryInterface extends RepositoryWriteInterface
     public function syncArchivedFlags(array $archivedIds, array $deletedIds): void;
 
     /**
-     * @param list<ArchivedStockItemDTO> $items
+     * @param list<StockItemFull> $items
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

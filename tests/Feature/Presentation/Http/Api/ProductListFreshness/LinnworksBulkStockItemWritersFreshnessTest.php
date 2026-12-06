@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Http\Api\ProductListFreshness;
 
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
-use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\UseCases\SyncArchivedStockItemsUseCase;
 use App\Application\Linnworks\UseCases\SyncCompositeStockItemFlagsUseCase;
 use App\Domain\ValueObjects\Guid;
@@ -36,11 +35,7 @@ final class LinnworksBulkStockItemWritersFreshnessTest extends ProductListFreshn
         self::assertIsArray($before['stock']);
         self::assertSame(3, $before['stock']['quantity']);
         $this->mock(StockDashboardsClientInterface::class, static function (MockInterface $mock): void {
-            $mock->expects('getArchivedStockItemsFull')->andReturn([new ArchivedStockItemDTO(
-                self::stockItemFull(0, self::sku('P0'), 5),
-                isArchived: true,
-                isLogicallyDeleted: true,
-            )]);
+            $mock->expects('getArchivedStockItemsFull')->andReturn([self::stockItemFull(0, self::sku('P0'), 5)]);
         });
 
         $this->app->make(SyncArchivedStockItemsUseCase::class)->execute();

@@ -32,6 +32,7 @@ final class ArchivedStockItemFullRowTest extends TestCase
     {
         $item = $this->mapRow($this->validRow());
 
+        $this->assertInstanceOf(StockItemFull::class, $item);
         $this->assertSame('550e8400-e29b-41d4-a716-446655440000', $item->stockItemId);
         $this->assertSame('100376', $item->sku);
         $this->assertSame('Vintage sign — archived', $item->title);
@@ -189,40 +190,10 @@ final class ArchivedStockItemFullRowTest extends TestCase
         $items = $query->mapResponse($response);
 
         $this->assertCount(2, $items);
-        $this->assertSame('100376', $items[0]->stockItem->sku);
-        $this->assertSame('100377', $items[1]->stockItem->sku);
-    }
-
-    #[Test]
-    public function map_response_carries_each_rows_archive_and_logical_delete_flags(): void
-    {
-        $items = (new ArchivedStockItemsFullQuery())->mapResponse(new SqlQueryResponse(
-            isError: false,
-            totalResults: 2,
-            columns: [],
-            results: [
-                $this->validRow(),
-                [
-                    ...$this->validRow(),
-                    'pkStockItemID' => '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
-                    'ItemNumber' => '100377',
-                    'bLogicalDelete' => 'False',
-                ],
-            ],
-        ));
-
-        $this->assertTrue($items[0]->isArchived);
-        $this->assertTrue($items[0]->isLogicallyDeleted);
-        $this->assertTrue($items[1]->isArchived);
-        $this->assertFalse($items[1]->isLogicallyDeleted);
-    }
-
-    #[Test]
-    public function query_selects_the_archive_and_logical_delete_flags(): void
-    {
-        $sql = (new ArchivedStockItemsFullQuery())->buildSql();
-
-        $this->assertStringContainsString('s.IsArchived, s.bLogicalDelete', $sql);
+        $this->assertInstanceOf(StockItemFull::class, $items[0]);
+        $this->assertInstanceOf(StockItemFull::class, $items[1]);
+        $this->assertSame('100376', $items[0]->sku);
+        $this->assertSame('100377', $items[1]->sku);
     }
 
     #[Test]
@@ -254,7 +225,7 @@ final class ArchivedStockItemFullRowTest extends TestCase
             results: [$row],
         ));
 
-        return $items[0]->stockItem;
+        return $items[0];
     }
 
     /**
@@ -278,8 +249,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
             'CategoryId' => '11111111-2222-3333-4444-555555555555',
             'CategoryName' => 'Signs',
             'CreationDate' => '2024-01-15T09:30:00',
-            'IsArchived' => 'True',
-            'bLogicalDelete' => 'True',
         ];
     }
 }

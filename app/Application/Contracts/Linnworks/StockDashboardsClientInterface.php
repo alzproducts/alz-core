@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\Contracts\Linnworks;
 
 use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
-use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemFlagsDTO;
 use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
@@ -14,6 +13,7 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Inventory\ValueObjects\ItemStockLevel;
+use App\Domain\Inventory\ValueObjects\StockItemFull;
 use App\Domain\ValueObjects\Guid;
 use DateTimeImmutable;
 
@@ -58,7 +58,7 @@ interface StockDashboardsClientInterface
     public function getArchivedStockItemIds(): ArchivedStockItemFlagsDTO;
 
     /**
-     * @return list<ArchivedStockItemDTO>
+     * @return list<StockItemFull>
      *
      * @throws InvalidApiResponseException
      * @throws InvalidApiRequestException
