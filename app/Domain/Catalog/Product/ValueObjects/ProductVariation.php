@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Product\ValueObjects;
 
+use App\Domain\Inventory\ValueObjects\Weight;
 use Webmozart\Assert\Assert;
 
 final readonly class ProductVariation
@@ -21,7 +22,7 @@ final readonly class ProductVariation
         public ?float $costPrice,
         public ?float $salePrice,
         public int $stock,
-        public ?float $weight,
+        public ?Weight $weight,
         public ?Gtin $gtin,
         public ?string $mpn,
         public ?int $imageIndex,
@@ -54,7 +55,7 @@ final readonly class ProductVariation
         return $this->salePrice;
     }
 
-    public function weight(): ?float
+    public function weight(): ?Weight
     {
         return $this->weight;
     }
