@@ -24,6 +24,7 @@ final class RoleTierTest extends TestCase
         $this->assertSame('admin', Role::Admin->value);
         $this->assertSame('staff', RoleTier::Staff->value);
         $this->assertSame('admin_area', RoleTier::AdminArea->value);
+        $this->assertSame('admin_only', RoleTier::AdminOnly->value);
     }
 
     #[Test]
@@ -70,6 +71,11 @@ final class RoleTierTest extends TestCase
             'admin_area: empty' => [RoleTier::AdminArea, '', false],
             'admin_area: tier name staff' => [RoleTier::AdminArea, 'staff', false],
             'admin_area: tier name admin_area' => [RoleTier::AdminArea, 'admin_area', false],
+            'admin_only: guest' => [RoleTier::AdminOnly, 'guest', false],
+            'admin_only: standard' => [RoleTier::AdminOnly, 'standard', false],
+            'admin_only: manager' => [RoleTier::AdminOnly, 'manager', false],
+            'admin_only: admin' => [RoleTier::AdminOnly, 'admin', true],
+            'admin_only: null' => [RoleTier::AdminOnly, null, false],
         ];
     }
 }

@@ -22,6 +22,10 @@ enum Role: string
                 self::Manager, self::Admin => true,
                 self::Standard, self::Guest => false,
             },
+            RoleTier::AdminOnly => match ($this) {
+                self::Admin => true,
+                self::Manager, self::Standard, self::Guest => false,
+            },
         };
     }
 }
