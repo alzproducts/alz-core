@@ -133,7 +133,7 @@ final readonly class SyncStockItemWithCursorUseCase
         $maxLookback = new DateTimeImmutable(\sprintf('-%d hours', self::MAX_LOOKBACK_HOURS));
 
         if ($cursor < $maxLookback) {
-            $this->logger->warning('Stock item cursor sync: cursor is stale, capping lookback window', [
+            $this->logger->info('Stock item cursor sync: cursor is stale, capping lookback window', [
                 'cursor' => $cursor->format('Y-m-d H:i:s'),
                 'capped_to' => $maxLookback->format('Y-m-d H:i:s'),
             ]);

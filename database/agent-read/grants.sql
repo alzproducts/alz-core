@@ -1,4 +1,5 @@
--- Policy enforced by tests/Feature/Infrastructure/Database/AgentRead/AgentReadGrantsPolicyTest.php.
+-- Policy enforced by tests/Feature/Infrastructure/Database/AgentRead/AgentReadGrantsPolicyTest.php and, for routines,
+-- tests/Feature/Infrastructure/Database/AgentRead/CatalogBetweenFunctionsAccessTest.php.
 
 DO $$
 DECLARE
@@ -390,6 +391,10 @@ GRANT SELECT (
 GRANT SELECT (
     id, subject_id, topic, webhook_id, event_time, created_at, updated_at
 ) ON TABLE shopwired.webhook_events TO agent_readonly;
+
+GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_related_orders_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_lines_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.order_line_costs_between(timestamptz, timestamptz) TO agent_readonly;
 
 GRANT SELECT (options, parent_main_category_ids) ON TABLE catalog.product_variations_view TO agent_readonly;
 GRANT SELECT (category_ids, images, custom_fields, filters, main_category_ids) ON TABLE catalog.products_view TO agent_readonly;

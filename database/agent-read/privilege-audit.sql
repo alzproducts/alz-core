@@ -1,6 +1,7 @@
 -- Each row is a privilege the current role can use beyond its direct Read allowlist grants and the accepted
 -- PUBLIC set (CONNECT and TEMPORARY on the database, USAGE on schema public, catalog reads, USAGE on a schema that
--- holds no objects). No rows = clean.
+-- holds no objects). A SECURITY DEFINER function counts as a direct grant only when the role holds EXECUTE on it by
+-- its own ACL entry, in a schema it holds USAGE on directly, and PUBLIC holds none. No rows = clean.
 WITH me AS (
     SELECT oid, rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls
     FROM pg_roles
@@ -101,6 +102,17 @@ FROM (
     FROM pg_proc p
     JOIN any_schema s ON s.oid = p.pronamespace AND s.usable
     WHERE p.prosecdef AND has_function_privilege(p.oid, 'EXECUTE')
+      AND NOT (
+          EXISTS (SELECT 1 FROM user_schema us WHERE us.oid = p.pronamespace AND us.direct)
+          AND EXISTS (
+              SELECT 1 FROM aclexplode(p.proacl) x, me
+              WHERE x.grantee = me.oid AND x.privilege_type = 'EXECUTE'
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
+              WHERE x.grantee = 0 AND x.privilege_type = 'EXECUTE'
+          )
+      )
 
     UNION ALL
     SELECT 'default privilege', coalesce(n.nspname::text, '(all schemas)') || ' by ' || d.defaclrole::regrole::text, a.privilege_type

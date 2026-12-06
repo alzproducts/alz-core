@@ -90,7 +90,7 @@ _Avoid_: "payment method", which is the grouped **Payment method**; "credit", wh
 A ShopWired order edit that creates a new order with a new `external_id` and the same **reference**, cancelling the original.
 
 **Linnworks order relation**:
-A Linnworks record pairing a parent order with a child order under a link type (merge, split, resend or exchange).
+A Linnworks record pairing a parent order with a child order under a link type (merge, split, resend, exchange or any other type).
 _Avoid_: "linked order", which is a **ShopWired order link**, not a relation between two Linnworks orders.
 
 **Resend or exchange row**:
@@ -102,7 +102,7 @@ The pairing of a surviving ShopWired order with a **related Linnworks order**, l
 _Avoid_: "source order", which suggests the original order a **major edit** cancelled.
 
 **Related Linnworks order**:
-A Linnworks order reached from a ShopWired order by reference, **Linnworks order relations** or **resend or exchange rows**, not proven to hold any of that order's lines.
+A Linnworks order reached from a ShopWired order by reference, **Linnworks order relations**, **resend or exchange rows** or non-deleted return records of an unknown type, not proven to hold any of that order's lines.
 _Avoid_: "the order's Linnworks orders" or "orders holding its items", which claim line ownership the link does not prove.
 
 **Candidate Linnworks order**:

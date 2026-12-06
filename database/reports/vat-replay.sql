@@ -42,7 +42,7 @@ src_line_facts AS (
         count(1) AS line_count,
         bool_or(qty > 1) AS multi_qty,
         bool_or(rate = 0) AS has_zero,
-        bool_or(rate NOT IN (0, 20)) AS unmapped,
+        bool_or(rate IS NULL OR rate NOT IN (0, 20)) AS unmapped,
         array_to_string(array_agg(DISTINCT rate ORDER BY rate), ',') AS rates
     FROM src_lines
     GROUP BY order_key

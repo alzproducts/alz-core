@@ -76,6 +76,24 @@ function text(array $row, string $key): string
     return optText($row, $key) ?? '';
 }
 
+/**
+ * Real ShopWired sends RFC 2822 dates; Postgres timestamptz text fails the app's DTO casts.
+ *
+ * @param array<array-key, mixed> $row
+ */
+function dateText(array $row, string $key): string
+{
+    $value = optText($row, $key);
+
+    if ($value === null || $value === '') {
+        return '';
+    }
+
+    $timestamp = \strtotime($value);
+
+    return $timestamp === false ? $value : \gmdate(\DATE_RFC2822, $timestamp);
+}
+
 /** @param array<array-key, mixed> $row */
 function optText(array $row, string $key): ?string
 {
@@ -157,7 +175,7 @@ function category(array $row, bool $withParents): array
     $imageUrl = optText($row, 'image_url');
     $out = [
         'id' => whole($row, 'external_id'),
-        'createdAt' => text($row, 'shopwired_created_at'),
+        'createdAt' => dateText($row, 'shopwired_created_at'),
         'title' => text($row, 'title'),
         'description' => optText($row, 'description'),
         'description2' => optText($row, 'description2'),
@@ -286,8 +304,8 @@ function product(array $row): array
         'weight' => optDecimal($row, 'weight'),
         'metaTitle' => optText($row, 'meta_title'),
         'metaDescription' => optText($row, 'meta_description'),
-        'createdAt' => text($row, 'shopwired_created_at'),
-        'updatedAt' => text($row, 'shopwired_updated_at'),
+        'createdAt' => dateText($row, 'shopwired_created_at'),
+        'updatedAt' => dateText($row, 'shopwired_updated_at'),
         'variations' => \array_map(variation(...), $variations),
         'images' => \array_map(image(...), jsonRows($row, 'images')),
         'categories' => \array_map(static fn(float|int|string $id): array => ['id' => (int) $id], \array_values(\array_filter(jsonColumn($row, 'category_ids'), is_numeric(...)))),

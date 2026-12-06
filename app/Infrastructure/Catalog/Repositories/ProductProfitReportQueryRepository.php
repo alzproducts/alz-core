@@ -19,7 +19,8 @@ use DateTimeInterface;
 use Override;
 
 /**
- * One statement reads catalog.product_profit_lines once: each reference to the view recomputes its whole cost side.
+ * One statement reads catalog.product_profit_sale_lines and catalog.order_line_costs_between over the same placed
+ * bounds, each once: each reference to either recomputes its whole cost side.
  *
  * @phpstan-type PageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, sku: string, title: string, orders: int, units: int, net_sales: string, cost: string, absorbed_delivery_estimate: string, profit: string, margin_pct: string|null, lines_without_cost: int}
  * @phpstan-type EmptyPageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, sku: null}
@@ -28,19 +29,24 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
 {
     private const string REPORT_SQL = <<<'SQL'
         WITH
+        line_cost AS MATERIALIZED (
+            SELECT shopwired_order_line_id, unit_cost, cost_source
+            FROM catalog.order_line_costs_between(?::timestamptz, ?::timestamptz)
+        ),
         matched AS MATERIALIZED (
             SELECT
-                shopwired_order_line_id,
-                order_external_id,
-                placed_at,
-                sku,
-                title,
-                quantity,
-                net_sales,
-                unit_cost * quantity AS cost,
-                CASE WHEN ?::boolean THEN absorbed_delivery_estimate ELSE 0 END AS absorbed_delivery_estimate
-            FROM catalog.product_profit_lines
-            WHERE placed_at >= ?::timestamptz AND placed_at < ?::timestamptz {filters}
+                l.shopwired_order_line_id,
+                l.order_external_id,
+                l.placed_at,
+                l.sku,
+                l.title,
+                l.quantity,
+                l.net_sales,
+                c.unit_cost * l.quantity AS cost,
+                CASE WHEN ?::boolean THEN l.absorbed_delivery_estimate ELSE 0 END AS absorbed_delivery_estimate
+            FROM catalog.product_profit_sale_lines l
+            LEFT JOIN line_cost c ON c.shopwired_order_line_id = l.shopwired_order_line_id
+            WHERE l.placed_at >= ?::timestamptz AND l.placed_at < ?::timestamptz {filters}
         ),
         per_sku AS (
             SELECT
@@ -222,10 +228,15 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
         );
         $perPage = $params->pagination->perPage;
 
+        $placedFrom = $from->format(DateTimeInterface::ATOM);
+        $placedBefore = $before->format(DateTimeInterface::ATOM);
+
         return [\str_replace(['{filters}', '{order}'], [$filters, $order], self::REPORT_SQL), [
+            $placedFrom,
+            $placedBefore,
             $params->includeAbsorbedDeliveryEstimate,
-            $from->format(DateTimeInterface::ATOM),
-            $before->format(DateTimeInterface::ATOM),
+            $placedFrom,
+            $placedBefore,
             ...$filterBindings,
             $perPage,
             ($params->pagination->page - 1) * $perPage,
@@ -242,12 +253,12 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
 
         $paymentType = $params->paymentType->orderPaymentType();
         if ($paymentType !== null) {
-            $sql .= ' AND payment_type = ?';
+            $sql .= ' AND l.payment_type = ?';
             $bindings[] = $paymentType;
         }
 
         if ($params->skus !== []) {
-            $sql .= ' AND sku IN (' . \implode(', ', \array_fill(0, \count($params->skus), '?')) . ')';
+            $sql .= ' AND l.sku IN (' . \implode(', ', \array_fill(0, \count($params->skus), '?')) . ')';
             \array_push($bindings, ...$params->skus);
         }
 
