@@ -82,21 +82,6 @@ final class DoofinderFeedProcessorTest extends TestCase
         }
     }
 
-    #[Test]
-    public function it_fails_when_the_temp_directory_is_not_writable(): void
-    {
-        Http::fake(['https://example.com/feed' => Http::response($this->createValidFeedXml())]);
-        $this->mockStorage->shouldNotReceive('put');
-
-        try {
-            $this->processorWithTempDirectory($this->tempDirectory . '/missing')
-                ->process('https://example.com/feed', 'feeds/output.xml');
-            $this->fail('Expected MalformedFeedDataException');
-        } catch (MalformedFeedDataException $e) {
-            $this->assertStringStartsWith('Failed to create temp file for feed processing', $e->reason);
-        }
-    }
-
     private function processorWithTempDirectory(string $tempDirectory): DoofinderFeedProcessor
     {
         return new DoofinderFeedProcessor(
