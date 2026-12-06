@@ -32,7 +32,7 @@ final class OrderProductResponse extends Data
         public readonly float $totalVat,
         public readonly float $originalPrice,
         public readonly int $quantity,
-        public readonly float $vatRate,
+        public readonly ?float $vatRate = null,
         public readonly ?string $comments = null,
         public readonly ?float $costPrice = null,
         public readonly array $variation = [],

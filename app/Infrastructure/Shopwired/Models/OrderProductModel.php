@@ -29,7 +29,7 @@ use Override;
  * @property float $original_price
  * @property float|null $cost_price
  * @property int $quantity
- * @property float $vat_rate
+ * @property float|null $vat_rate
  * @property string|null $comments
  * @property array<int, array{name: string, value: string}>|null $variation
  * @property array<string, mixed>|null $custom_fields
