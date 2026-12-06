@@ -13,7 +13,7 @@ use App\Application\Contracts\Catalog\ProductProfitReportQueryRepositoryInterfac
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Domain\Shared\Money\ValueObjects\SignedMoney;
+use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 use App\Domain\ValueObjects\PaginatedList;
 use App\Infrastructure\Database\DatabaseGateway;
 use DateTimeInterface;
@@ -202,12 +202,12 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
             title: $row->title,
             orders: $row->orders,
             units: $row->units,
-            netSales: SignedMoney::fromString($row->net_sales),
-            cost: SignedMoney::fromString($row->cost),
-            absorbedDeliveryEstimate: SignedMoney::fromString($row->absorbed_delivery_estimate),
-            refunds: SignedMoney::fromString($row->refunds),
-            profit: SignedMoney::fromString($row->profit),
-            marginPct: $row->margin_pct,
+            netSales: DecimalMoney::fromString($row->net_sales),
+            cost: DecimalMoney::fromString($row->cost),
+            absorbedDeliveryEstimate: DecimalMoney::fromString($row->absorbed_delivery_estimate),
+            refunds: DecimalMoney::fromString($row->refunds),
+            profit: DecimalMoney::fromString($row->profit),
+            marginPct: $row->margin_pct === null ? null : (float) $row->margin_pct,
             linesWithoutCost: $row->lines_without_cost,
         );
     }
@@ -220,12 +220,12 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
         return new ProductProfitReportTotalsDTO(
             orders: $row->total_orders,
             units: $row->total_units,
-            netSales: SignedMoney::fromString($row->total_net_sales),
-            cost: SignedMoney::fromString($row->total_cost),
-            absorbedDeliveryEstimate: SignedMoney::fromString($row->total_absorbed_delivery_estimate),
-            refunds: SignedMoney::fromString($row->total_refunds),
-            profit: SignedMoney::fromString($row->total_profit),
-            marginPct: $row->total_margin_pct,
+            netSales: DecimalMoney::fromString($row->total_net_sales),
+            cost: DecimalMoney::fromString($row->total_cost),
+            absorbedDeliveryEstimate: DecimalMoney::fromString($row->total_absorbed_delivery_estimate),
+            refunds: DecimalMoney::fromString($row->total_refunds),
+            profit: DecimalMoney::fromString($row->total_profit),
+            marginPct: $row->total_margin_pct === null ? null : (float) $row->total_margin_pct,
             linesWithoutCost: $row->total_lines_without_cost,
         );
     }

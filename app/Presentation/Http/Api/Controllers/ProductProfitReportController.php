@@ -43,12 +43,12 @@ final readonly class ProductProfitReportController
             'totals' => [
                 'orders' => $totals->orders,
                 'units' => $totals->units,
-                'net_sales' => $totals->netSales->format(),
-                'cost' => $totals->cost->format(),
-                'absorbed_delivery_estimate' => $totals->absorbedDeliveryEstimate->format(),
-                'refunds' => $totals->refunds->format(),
-                'profit' => $totals->profit->format(),
-                'margin_pct' => $totals->marginPct,
+                'net_sales' => $totals->netSales->round(2)->toString(),
+                'cost' => $totals->cost->round(2)->toString(),
+                'absorbed_delivery_estimate' => $totals->absorbedDeliveryEstimate->round(2)->toString(),
+                'refunds' => $totals->refunds->round(2)->toString(),
+                'profit' => $totals->profit->round(2)->toString(),
+                'margin_pct' => $totals->marginPct === null ? null : \number_format($totals->marginPct, 2, '.', ''),
                 'lines_without_cost' => $totals->linesWithoutCost,
             ],
         ]);

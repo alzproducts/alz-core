@@ -28,12 +28,12 @@ final class ProductProfitReportRowResource extends JsonResource
             'title' => $row->title,
             'orders' => $row->orders,
             'units' => $row->units,
-            'net_sales' => $row->netSales->format(),
-            'cost' => $row->cost->format(),
-            'absorbed_delivery_estimate' => $row->absorbedDeliveryEstimate->format(),
-            'refunds' => $row->refunds->format(),
-            'profit' => $row->profit->format(),
-            'margin_pct' => $row->marginPct,
+            'net_sales' => $row->netSales->round(2)->toString(),
+            'cost' => $row->cost->round(2)->toString(),
+            'absorbed_delivery_estimate' => $row->absorbedDeliveryEstimate->round(2)->toString(),
+            'refunds' => $row->refunds->round(2)->toString(),
+            'profit' => $row->profit->round(2)->toString(),
+            'margin_pct' => $row->marginPct === null ? null : \number_format($row->marginPct, 2, '.', ''),
             'lines_without_cost' => $row->linesWithoutCost,
         ];
     }

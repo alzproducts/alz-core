@@ -16,7 +16,7 @@
 
 - New domain code uses the domain value objects (`IntId`, `Guid`, `Money`, `Sku`, `Gtin`, `Weight`, `Dimensions`, `TaxType`, `TaxRate`, `DateRange`) instead of primitives.
 - Existing value objects are not retrofitted unless the task scopes it.
-- QuickBooks sync money uses `DecimalMoney`; all other code keeps `Money` until the planned money unification.
+- QuickBooks sync money and computed report figures (canonical: `ProductProfitReportRowDTO`) use `DecimalMoney`; all other code keeps `Money` until the planned money unification.
 - QuickBooks sync arithmetic uses `SupportedVatRate`'s decimal-string `VatMultiplier`, never the float `TaxRate`.
 
 ## Money Tax Type

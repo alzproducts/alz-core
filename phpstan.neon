@@ -240,7 +240,6 @@ parameters:
             identifier: missingType.checkedException
             paths:
                 - app/Domain/Shared/Money/ValueObjects/DecimalMoney.php
-                - app/Domain/Shared/Money/ValueObjects/SignedMoney.php
                 - app/Domain/Shared/Money/ValueObjects/VatMultiplier.php
         -
             identifier: symplify.explicitAbstractPrefixName
