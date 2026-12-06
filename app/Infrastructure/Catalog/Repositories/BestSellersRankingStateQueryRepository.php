@@ -8,17 +8,13 @@ use App\Application\Contracts\Catalog\BestSellersRankingStateQueryRepositoryInte
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Infrastructure\Catalog\Product\Models\ProductModel;
-use App\Infrastructure\Persistence\EloquentGateway;
+use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
 final class BestSellersRankingStateQueryRepository implements BestSellersRankingStateQueryRepositoryInterface
 {
-    /** @var class-string<ProductModel> */
-    private const string MODEL_CLASS = ProductModel::class;
-
     public function __construct(
-        private readonly EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -30,8 +26,8 @@ final class BestSellersRankingStateQueryRepository implements BestSellersRanking
     public function findTopRankedProductIds(int $limit): array
     {
         /** @var list<object{parent_external_id: int}> $rows */
-        $rows = $this->eloquentGateway->query(static fn(): array => self::MODEL_CLASS::query()
-            ->getConnection()
+        $rows = $this->dbGateway->query(fn(): array => $this->dbGateway
+            ->connection()
             ->select(
                 <<<'SQL'
                 SELECT parent_external_id

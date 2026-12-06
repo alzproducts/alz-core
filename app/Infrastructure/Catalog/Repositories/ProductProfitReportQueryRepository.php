@@ -14,8 +14,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\PaginatedList;
-use App\Infrastructure\Catalog\Order\Models\OrderViewModel;
-use App\Infrastructure\Persistence\EloquentGateway;
+use App\Infrastructure\Database\DatabaseGateway;
 use DateTimeInterface;
 use Override;
 
@@ -27,9 +26,6 @@ use Override;
  */
 final class ProductProfitReportQueryRepository implements ProductProfitReportQueryRepositoryInterface
 {
-    /** @var class-string<OrderViewModel> */
-    private const string MODEL_CLASS = OrderViewModel::class;
-
     private const string REPORT_SQL = <<<'SQL'
         WITH
         matched AS MATERIALIZED (
@@ -120,7 +116,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     ];
 
     public function __construct(
-        private readonly EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -134,8 +130,8 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
         [$sql, $bindings] = self::statement($params);
 
         /** @var non-empty-list<PageRow>|array{EmptyPageRow} $rows */
-        $rows = $this->eloquentGateway->query(static fn(): array => self::MODEL_CLASS::query()
-            ->getConnection()
+        $rows = $this->dbGateway->query(fn(): array => $this->dbGateway
+            ->connection()
             ->select($sql, $bindings));
 
         return new ProductProfitReportResult(
