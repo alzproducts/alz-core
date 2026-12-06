@@ -6,11 +6,14 @@ namespace App\Infrastructure\GoogleAds;
 
 use App\Application\Contracts\Conversion\GoogleAdsConversionProbeInterface;
 use App\Application\Contracts\GoogleAdsClientInterface;
+use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\InvalidConfigurationException;
+use App\Infrastructure\AdSpend\AdApiRateLimiter;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Google\Ads\GoogleAds\Lib\OAuth2TokenBuilder;
 use Google\Ads\GoogleAds\Lib\V25\GoogleAdsClient as SdkGoogleAdsClient;
 use Google\Ads\GoogleAds\Lib\V25\GoogleAdsClientBuilder;
+use Illuminate\Contracts\Redis\Factory as RedisFactory;
 
 final class GoogleAdsClientFactory
 {
@@ -19,6 +22,14 @@ final class GoogleAdsClientFactory
         $config = self::createConfig();
 
         return new GoogleAdsClient(self::buildTransport($config, $logThrottle));
+    }
+
+    public static function createProductSpendClient(TransientLogThrottle $logThrottle, RedisFactory $redis): GoogleAdsProductSpendClient
+    {
+        return new GoogleAdsProductSpendClient(
+            self::buildTransport(self::createConfig(), $logThrottle),
+            new AdApiRateLimiter($redis, AdPlatform::Google, 'Google Ads'),
+        );
     }
 
     public static function createConversionClient(TransientLogThrottle $logThrottle): GoogleAdsConversionClient

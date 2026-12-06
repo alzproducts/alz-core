@@ -756,6 +756,39 @@ final readonly class EloquentGateway
 
     /**
      * @param class-string<Model> $modelClass
+     * @param array<string, bool|int|string> $criteria
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function deleteWhereAllBetween(string $modelClass, array $criteria, string $column, string $from, string $to): int
+    {
+        $deleted = $this->dbGateway->transact(
+            static function () use ($modelClass, $criteria, $column, $from, $to): int {
+                $query = $modelClass::query();
+
+                foreach ($criteria as $criterion => $value) {
+                    $query->where($criterion, $value);
+                }
+
+                /** @var int */
+                return $query->whereBetween($column, [$from, $to])->delete();
+            },
+        );
+
+        Log::debug('Range delete completed', [
+            'model' => \class_basename($modelClass),
+            'criteria' => $criteria,
+            'column' => $column,
+            'deleted' => $deleted,
+        ]);
+
+        return $deleted;
+    }
+
+    /**
+     * @param class-string<Model> $modelClass
      * @param list<int|string> $values
      *
      * @return int
