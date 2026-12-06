@@ -25,7 +25,7 @@ final readonly class OrderProduct
         public float $originalPrice,
         public ?float $costPrice,
         public int $quantity,
-        public float $vatRate,
+        public ?float $vatRate,
         public string $comments,
         public bool $isPreorder,
         public ?DateTimeImmutable $preorderDate = null,
@@ -35,6 +35,6 @@ final readonly class OrderProduct
         Assert::greaterThan($productId, 0, 'Product ID must be positive');
         Assert::greaterThan($orderExternalId, 0, 'Order external ID must be positive');
         Assert::greaterThan($quantity, 0, 'Quantity must be positive');
-        Assert::greaterThanEq($vatRate, 0, 'VAT rate cannot be negative');
+        Assert::nullOrGreaterThanEq($vatRate, 0, 'VAT rate cannot be negative');
     }
 }
