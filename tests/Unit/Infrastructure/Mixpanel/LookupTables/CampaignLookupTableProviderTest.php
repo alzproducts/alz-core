@@ -60,7 +60,7 @@ final class CampaignLookupTableProviderTest extends TestCase
         );
 
         $this->googleAdsClient
-            ->shouldReceive('getCampaignsIncludingRemoved')
+            ->shouldReceive('getCampaigns')
             ->once()
             ->andReturn([$campaign]);
 
@@ -80,7 +80,7 @@ final class CampaignLookupTableProviderTest extends TestCase
         ];
 
         $this->googleAdsClient
-            ->shouldReceive('getCampaignsIncludingRemoved')
+            ->shouldReceive('getCampaigns')
             ->once()
             ->andReturn($campaigns);
 
@@ -102,7 +102,7 @@ final class CampaignLookupTableProviderTest extends TestCase
         ];
 
         $this->googleAdsClient
-            ->shouldReceive('getCampaignsIncludingRemoved')
+            ->shouldReceive('getCampaigns')
             ->once()
             ->andReturn($campaigns);
 
@@ -123,7 +123,7 @@ final class CampaignLookupTableProviderTest extends TestCase
         );
 
         $this->googleAdsClient
-            ->shouldReceive('getCampaignsIncludingRemoved')
+            ->shouldReceive('getCampaigns')
             ->once()
             ->andReturn([$campaign]);
 
@@ -137,7 +137,7 @@ final class CampaignLookupTableProviderTest extends TestCase
     public function it_returns_empty_array_when_no_campaigns(): void
     {
         $this->googleAdsClient
-            ->shouldReceive('getCampaignsIncludingRemoved')
+            ->shouldReceive('getCampaigns')
             ->once()
             ->andReturn([]);
 
@@ -158,7 +158,7 @@ final class CampaignLookupTableProviderTest extends TestCase
         ];
 
         $this->googleAdsClient
-            ->shouldReceive('getCampaignsIncludingRemoved')
+            ->shouldReceive('getCampaigns')
             ->once()
             ->andReturn($campaigns);
 
@@ -182,7 +182,7 @@ final class CampaignLookupTableProviderTest extends TestCase
         );
 
         $this->googleAdsClient
-            ->shouldReceive('getCampaignsIncludingRemoved')
+            ->shouldReceive('getCampaigns')
             ->once()
             ->andReturn([$campaign]);
 
@@ -197,7 +197,7 @@ final class CampaignLookupTableProviderTest extends TestCase
         $exception = new ExternalServiceUnavailableException('Google Ads');
 
         $this->googleAdsClient
-            ->shouldReceive('getCampaignsIncludingRemoved')
+            ->shouldReceive('getCampaigns')
             ->once()
             ->andThrow($exception);
 

@@ -36,12 +36,17 @@ final readonly class GoogleAdsConversionService
 
     private function buildClickConversion(ConversionType $type, ConversionUploadDTO $data): ClickConversion
     {
-        $conversion = GoogleAdsClickConversionBuilder::build(
-            GoogleAdsClickConversionBuilder::conversionAction($this->config->customerId, $this->resolveActionId($type)),
-            $data->clickId,
-            $data->convertedAt,
-            $this->buildUserIdentifiers($data),
+        $actionResourceName = \sprintf(
+            'customers/%s/conversionActions/%s',
+            $this->config->customerId,
+            $this->resolveActionId($type),
         );
+
+        $conversion = new ClickConversion();
+        $conversion->setConversionAction($actionResourceName);
+        $conversion->setGclid($data->clickId);
+        $conversion->setConversionDateTime($data->convertedAt->format('Y-m-d H:i:sP'));
+        $conversion->setUserIdentifiers($this->buildUserIdentifiers($data));
 
         if ($data->value !== null) {
             $conversion->setConversionValue($data->value->toNet());
@@ -75,7 +80,10 @@ final readonly class GoogleAdsConversionService
             return [];
         }
 
-        return [GoogleAdsClickConversionBuilder::hashedEmailIdentifier($data->email)];
+        $identifier = new UserIdentifier();
+        $identifier->setHashedEmail(self::hashEmail($data->email));
+
+        return [$identifier];
     }
 
     /**
@@ -112,6 +120,11 @@ final readonly class GoogleAdsConversionService
         );
 
         return $actionId;
+    }
+
+    private static function hashEmail(string $email): string
+    {
+        return \hash('sha256', \mb_strtolower(\mb_trim($email)));
     }
 
     private static function hashPhone(string $e164): string

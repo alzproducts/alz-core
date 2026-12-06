@@ -22,5 +22,5 @@ interface GoogleAdsClientInterface extends AdSpendClientInterface
      * @throws ExternalServiceUnavailableException
      * @throws AuthenticationExpiredException
      */
-    public function getCampaignsIncludingRemoved(): array;
+    public function getCampaigns(): array;
 }
