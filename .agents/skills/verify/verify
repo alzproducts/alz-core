@@ -422,14 +422,16 @@ extract_source() {
         SOURCE_ERROR='database/baseline/versions.env lacks the Supabase pins'
         return 1
     fi
+    if ! (umask 022 && mkdir -p "$STATE/baseline" && cp "$src/database/baseline/roles.sql" "$src/database/baseline/realtime-migrate.sh" "$STATE/baseline/"); then
+        SOURCE_ERROR='cannot stage database/baseline/roles.sql and realtime-migrate.sh'
+        return 1
+    fi
 }
 
 write_compose_env() {
     {
         echo "VERIFY_RUNTIME_IMAGE=$PROJECT-runtime:run"
         echo "VERIFY_TEST_IMAGE=$PROJECT-test:run"
-        echo "VERIFY_PGSQL_IMAGE=$PROJECT-pgsql:run"
-        echo "VERIFY_REALTIME_IMAGE=$PROJECT-realtime:run"
         echo "VERIFY_SHOPWIRED_FAKE_IMAGE=$PROJECT-shopwired-fake:run"
         echo "VERIFY_LINNWORKS_FAKE_IMAGE=$PROJECT-linnworks-fake:run"
         if [ "$MODE" = own-postgres ]; then
@@ -577,7 +579,7 @@ cmd_up() {
     extract_source HEAD || die 1 "$SOURCE_ERROR"
     write_compose_env "$env_file"
 
-    local t0 pair pairs='app:runtime seed:test pgsql:pgsql realtime-migrate:realtime shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake' front=app
+    local t0 pair pairs='app:runtime seed:test shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake' front=app
     if [ "$MODE" != own-postgres ]; then
         pairs='app:runtime seed:test relay:relay shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake'
         front=relay
@@ -997,7 +999,7 @@ boot_base() {
     base_stage archive "$EVIDENCE/build/archive.log"
     extract_source "$sha" >"$EVIDENCE/build/archive.log" 2>&1 || { echo "$SOURCE_ERROR" >>"$EVIDENCE/build/archive.log"; return 1; }
     write_compose_env "$env_file"
-    for pair in app:runtime seed:test pgsql:pgsql realtime-migrate:realtime shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake; do
+    for pair in app:runtime seed:test shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake; do
         base_stage build "$EVIDENCE/build/${pair#*:}.log"
         build_image "$pair" || return 1
     done
