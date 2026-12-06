@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure\Linnworks;
 
+use App\Application\Contracts\Linnworks\OrderClientInterface;
 use App\Application\Contracts\Linnworks\OrderDashboardsClientInterface;
 use App\Application\Linnworks\UseCases\SyncOrderRelationsUseCase;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Linnworks\ValueObjects\LinnworksOrder;
+use App\Domain\ValueObjects\Guid;
+use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrderRelationsJob;
 use App\Infrastructure\Linnworks\Clients\DashboardsClient;
 use App\Infrastructure\Linnworks\Clients\OrderDashboardsClient;
 use App\Infrastructure\Linnworks\Contracts\LinnworksTransportInterface;
 use App\Infrastructure\Linnworks\Queries\OrderRelationsQuery;
 use App\Infrastructure\Linnworks\Repositories\EloquentOrderRelationRepository;
+use DateTimeImmutable;
+use Generator;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Response;
@@ -25,6 +31,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
+use Tests\Feature\Concerns\SeedsRelatedLinnworksOrders;
 use Tests\TestCase;
 use Throwable;
 
@@ -34,10 +41,15 @@ use Throwable;
 final class SyncLinnworksOrderRelationsTest extends TestCase
 {
     use DatabaseTransactions;
+    use SeedsRelatedLinnworksOrders;
 
     private const string TABLE = 'linnworks.order_relations';
 
     private LinnworksTransportInterface&MockInterface $transport;
+
+    private OrderClientInterface&MockInterface $orderClient;
+
+    private int $nextNumOrderId = 1_900_000_000;
 
     #[Override]
     protected function setUp(): void
@@ -49,6 +61,8 @@ final class SyncLinnworksOrderRelationsTest extends TestCase
             OrderDashboardsClientInterface::class,
             new OrderDashboardsClient(new DashboardsClient($this->transport)),
         );
+        $this->orderClient = Mockery::mock(OrderClientInterface::class);
+        $this->app->instance(OrderClientInterface::class, $this->orderClient);
         DB::table(self::TABLE)->delete();
     }
 
@@ -181,6 +195,97 @@ final class SyncLinnworksOrderRelationsTest extends TestCase
         $this->assertSame(self::expected($stored), $this->storedRelations());
     }
 
+    #[Test]
+    public function it_refetches_and_stores_a_merged_away_order_stored_as_open(): void
+    {
+        $child = $this->linnworksOrder(null, 'MERGED-AWAY');
+        $this->respondWith([self::row(linkType: self::MERGE, childId: $child)]);
+        $this->orderClient->expects('iterateOrdersByIds')
+            ->with(Mockery::on(static fn(array $ids): bool => \array_column($ids, 'value') === [$child]))
+            ->andReturnUsing(static fn(): Generator => yield [self::cancelledOrder($child)]);
+
+        $this->runSync();
+
+        $stored = DB::table('linnworks.orders')->where('linnworks_order_id', $child)->sole(['is_cancelled', 'processed']);
+        $this->assertTrue($stored->is_cancelled);
+        $this->assertTrue($stored->processed);
+    }
+
+    #[Test]
+    public function it_requests_no_orders_when_every_merged_away_order_is_stored_as_cancelled(): void
+    {
+        $children = [$this->linnworksOrder(null, 'MERGED-ONE'), $this->linnworksOrder(null, 'MERGED-TWO')];
+        DB::table('linnworks.orders')->whereIn('linnworks_order_id', $children)->update(['is_cancelled' => true]);
+        $this->respondWith(\array_map(static fn(string $child): array => self::row(linkType: self::MERGE, childId: $child), $children));
+        $this->orderClient->shouldNotReceive('iterateOrdersByIds');
+
+        $this->runSync();
+    }
+
+    #[Test]
+    public function it_requests_no_order_for_a_merged_away_order_that_is_not_stored(): void
+    {
+        $this->respondWith([self::row(linkType: self::MERGE)]);
+        $this->orderClient->shouldNotReceive('iterateOrdersByIds');
+
+        $this->runSync();
+    }
+
+    #[Test]
+    public function it_requests_no_order_for_an_open_split_child(): void
+    {
+        $this->respondWith([self::row(linkType: self::SPLIT, childId: $this->linnworksOrder(null, 'SPLIT-CHILD'))]);
+        $this->orderClient->shouldNotReceive('iterateOrdersByIds');
+
+        $this->runSync();
+    }
+
+    private static function cancelledOrder(string $orderId): LinnworksOrder
+    {
+        return new LinnworksOrder(
+            orderId: new Guid($orderId),
+            numOrderId: IntId::from(1_900_000_000),
+            processed: true,
+            lastUpdated: new DateTimeImmutable('2026-11-02T10:00:00+00:00'),
+            referenceNum: 'MERGED-AWAY',
+            externalReferenceNum: '',
+            status: 1,
+            isCancelled: true,
+            fulfilmentLocationId: '00000000-0000-0000-0000-000000000000',
+            source: 'SHOPWIRED',
+            subSource: '',
+            totalCharge: 10.0,
+            subtotal: 10.0,
+            tax: 0.0,
+            paymentMethod: 'card',
+            paymentMethodId: new Guid('00000000-0000-0000-0000-000000000099'),
+            currency: 'GBP',
+            postalServiceName: '',
+            vendor: '',
+            trackingNumber: '',
+            postageCost: 0.0,
+            postageCostExTax: 0.0,
+            channelBuyerName: '',
+            shipEmail: '',
+            shipFullName: '',
+            shipCompany: '',
+            shipAddress1: '',
+            shipAddress2: '',
+            shipAddress3: '',
+            shipTown: '',
+            shipPostcode: '',
+            shipCountry: '',
+            billFullName: '',
+            billCompany: '',
+            billAddress1: '',
+            billAddress2: '',
+            billAddress3: '',
+            billTown: '',
+            billPostcode: '',
+            billCountry: '',
+        );
+    }
+
     private function runSync(): void
     {
         $this->app->call([new SyncLinnworksOrderRelationsJob(), 'handle']);
@@ -223,12 +328,12 @@ final class SyncLinnworksOrderRelationsTest extends TestCase
     /**
      * @return array{pkRowId: string, ParentOrderId: string, ChildOrderId: string, LinkType: string}
      */
-    private static function row(string $linkType, ?string $relationId = null): array
+    private static function row(string $linkType, ?string $relationId = null, ?string $childId = null): array
     {
         return [
             'pkRowId' => $relationId ?? (string) Str::uuid(),
             'ParentOrderId' => (string) Str::uuid(),
-            'ChildOrderId' => (string) Str::uuid(),
+            'ChildOrderId' => $childId ?? (string) Str::uuid(),
             'LinkType' => $linkType,
         ];
     }

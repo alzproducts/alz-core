@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Linnworks\UseCases;
 
+use App\Application\Contracts\Linnworks\LinnworksOrderRepositoryInterface;
+use App\Application\Contracts\Linnworks\OrderClientInterface;
 use App\Application\Contracts\Linnworks\OrderDashboardsClientInterface;
 use App\Application\Contracts\Linnworks\OrderRelationRepositoryInterface;
 use App\Application\Linnworks\DTOs\LinnworksOrderRelationDTO;
+use App\Application\Linnworks\UseCases\BackfillLinnworksOrdersUseCase;
 use App\Application\Linnworks\UseCases\SyncOrderRelationsUseCase;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\ValueObjects\Guid;
@@ -37,7 +40,12 @@ final class SyncOrderRelationsUseCaseTest extends TestCase
         $this->client = Mockery::mock(OrderDashboardsClientInterface::class);
         $this->repository = Mockery::mock(OrderRelationRepositoryInterface::class);
         $this->logger = Mockery::spy(LoggerInterface::class);
-        $this->useCase = new SyncOrderRelationsUseCase($this->client, $this->repository, $this->logger);
+        $refetchOrders = new BackfillLinnworksOrdersUseCase(
+            Mockery::mock(OrderClientInterface::class),
+            Mockery::mock(LinnworksOrderRepositoryInterface::class),
+            $this->logger,
+        );
+        $this->useCase = new SyncOrderRelationsUseCase($this->client, $this->repository, $refetchOrders, $this->logger);
     }
 
     #[Test]
@@ -53,10 +61,13 @@ final class SyncOrderRelationsUseCaseTest extends TestCase
         ];
         $this->client->expects('getOrderRelations')->andReturn($relations);
         $this->repository->expects('mirror')->with($relations)->andReturn(3);
+        $this->repository->expects('uncancelledMergeChildOrderIds')->andReturn([]);
 
         $this->useCase->execute();
 
-        $this->logger->shouldHaveReceived('info')->with('Linnworks order relation sync completed', ['fetched' => 1, 'deleted' => 3])->once();
+        $this->logger->shouldHaveReceived('info')->with('Linnworks order relation sync completed', [
+            'fetched' => 1, 'deleted' => 3, 'merge_children_saved' => 0, 'merge_children_failed' => 0,
+        ])->once();
         $this->logger->shouldNotHaveReceived('warning');
     }
 
