@@ -21,13 +21,6 @@ final readonly class LinnworksErrorHandler
 
     private const string SERVICE_KEY = 'linnworks';
 
-    /**
-     * Substrings identifying a transient backend failure that Linnworks wraps in an HTTP 400.
-     *
-     * The Dashboards/ExecuteCustomScriptQuery endpoint runs SQL against Linnworks' own
-     * database; when that backend is overloaded it returns a 400 whose body is a SQL Server
-     * connection-timeout message rather than a real validation error. Matched case-insensitively.
-     */
     private const array TRANSIENT_BAD_REQUEST_SIGNATURES = [
         'Connection Timeout Expired',
         'pre-login handshake',
@@ -38,9 +31,6 @@ final readonly class LinnworksErrorHandler
         private TransientLogThrottle $logThrottle,
     ) {}
 
-    /**
-     * Route HTTP failures to specific handlers by status code.
-     */
     public function handleRequestException(
         RequestException $e,
         string $endpoint,
@@ -54,14 +44,6 @@ final readonly class LinnworksErrorHandler
         };
     }
 
-    /**
-     * Handle 400/414/422 Bad Request.
-     *
-     * Normally a malformed request (permanent — no retry). EXCEPTION: Linnworks reports some
-     * transient backend failures (SQL connection timeouts) with a 400 status; those are detected
-     * by response-body signature and translated to a transient outage so the job retries instead
-     * of failing permanently.
-     */
     private function handleBadRequest(RequestException $e): InvalidApiRequestException|ExternalServiceUnavailableException
     {
         $rawMessage = $e->response->json('Message');
@@ -99,9 +81,6 @@ final readonly class LinnworksErrorHandler
         );
     }
 
-    /**
-     * Detect a Linnworks transient-failure message delivered with a 400 status.
-     */
     private static function isTransientFailureMessage(string $message): bool
     {
         return \array_any(
@@ -110,9 +89,6 @@ final readonly class LinnworksErrorHandler
         );
     }
 
-    /**
-     * Handle 401/403 authentication/authorization failures.
-     */
     private static function handleAuthenticationFailure(RequestException $e): AuthenticationExpiredException
     {
         $status = $e->response->status();
@@ -129,9 +105,6 @@ final readonly class LinnworksErrorHandler
         );
     }
 
-    /**
-     * Handle 404 Not Found (resource doesn't exist - permanent).
-     */
     private static function handleNotFound(RequestException $e, string $endpoint): ResourceNotFoundException
     {
         Log::warning(self::SERVICE_NAME . ' API resource not found', [
@@ -142,9 +115,6 @@ final readonly class LinnworksErrorHandler
         return new ResourceNotFoundException(self::SERVICE_NAME, $endpoint, 'unknown');
     }
 
-    /**
-     * Handle 429 Rate Limit (transient - respect Retry-After).
-     */
     private static function handleRateLimit(RequestException $e): ExternalServiceUnavailableException
     {
         $retryAfter = RetryAfterParser::parse($e->response->header('Retry-After'));
@@ -157,9 +127,6 @@ final readonly class LinnworksErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, $retryAfter, $e);
     }
 
-    /**
-     * Handle 5xx and other server errors (transient).
-     */
     public function handleServerError(RequestException $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API request failed', [
@@ -170,9 +137,6 @@ final readonly class LinnworksErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    /**
-     * Handle connection failures (network errors, timeouts).
-     */
     public function handleConnectionException(ConnectionException $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API connection failed', [
@@ -182,9 +146,6 @@ final readonly class LinnworksErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    /**
-     * Handle unexpected exceptions from Guzzle/Laravel internals.
-     */
     public function handleUnexpectedException(Exception $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API unexpected error', [

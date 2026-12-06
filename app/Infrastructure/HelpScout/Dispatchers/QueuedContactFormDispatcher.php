@@ -8,11 +8,6 @@ use App\Application\Contracts\ContactSubmission\ContactFormDispatcherInterface;
 use App\Infrastructure\Jobs\ContactForm\ProcessContactSubmissionJob;
 use Override;
 
-/**
- * Queue-backed dispatcher for contact form processing.
- *
- * Translates Application-layer dispatch intents into concrete Laravel job dispatches.
- */
 final readonly class QueuedContactFormDispatcher implements ContactFormDispatcherInterface
 {
     #[Override]

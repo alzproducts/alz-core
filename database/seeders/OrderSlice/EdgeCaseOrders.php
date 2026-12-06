@@ -9,9 +9,6 @@ use App\Domain\Catalog\Order\ValueObjects\OrderStatusType;
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
 use Database\Seeders\ProductSlice\SeedIds;
 
-/**
- * The fixed edge-case orders: literal values, independent of the seed and of any profile.
- */
 final class EdgeCaseOrders
 {
     public const string MISSING_SKU = 'NOT-IN-POOL-404';
@@ -114,9 +111,6 @@ final class EdgeCaseOrders
         ));
     }
 
-    /**
-     * The live row carries the higher external ID; its cancelled original sorts last in `orders_deduplicated`.
-     */
     private static function edited(int $slot): EdgeCaseOrder
     {
         $live = self::edge(EdgeCase::Edited, ExpectedOutcome::Synced, $slot)->order;
@@ -133,9 +127,6 @@ final class EdgeCaseOrders
         return new EdgeCaseOrder(EdgeCase::Edited, ExpectedOutcome::Synced, $live, $original);
     }
 
-    /**
-     * Two refund rows that together repay the whole order, so its total falls to 0.
-     */
     private static function refunded(int $slot): EdgeCaseOrder
     {
         $lines = [LineSpec::standard(FixtureSku::Sku008->value, 24.00)];

@@ -19,25 +19,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Spatie\LaravelData\Optional;
 
-/**
- * Factory for creating Product domain objects from API responses (write path).
- *
- * Handles:
- * - GTIN validation with graceful degradation (invalid GTINs logged, treated as null)
- * - Variation error handling (missing SKUs logged, variation skipped)
- *
- * **Read path**: Use ProductModelMapper for converting DB models to domain objects.
- *
- * @see Product
- */
 final class ProductDomainFactory
 {
-    /**
-     * Create a Product domain object from an API response.
-     *
-     * Stores raw custom fields for persistence, skips typed interpretation.
-     * Custom field typing happens on the read path via ProductModelMapper.
-     */
     public function fromResponse(ProductResponse $response): Product
     {
         return new Product(
@@ -72,13 +55,6 @@ final class ProductDomainFactory
         );
     }
 
-    /**
-     * Create a Product domain object from a webhook response.
-     *
-     * Handles Optional embed fields by substituting safe defaults.
-     * The defaults are only used to satisfy the Product constructor — embed-dependent
-     * columns are excluded from the DB upsert by the mapper when not present.
-     */
     public function fromWebhookResponse(ProductWebhookResponse $response): Product
     {
         return new Product(
@@ -118,8 +94,6 @@ final class ProductDomainFactory
     }
 
     /**
-     * Build variations, logging any with missing SKUs.
-     *
      * @param list<ProductVariationResponse> $variations
      *
      * @return list<ProductVariation>
@@ -131,7 +105,6 @@ final class ProductDomainFactory
         foreach ($variations as $variation) {
             $domainVariation = $variation->toDomain($productExternalId);
 
-            // Log missing SKUs as notice (data quality issue, not blocking)
             if ($domainVariation->sku === null) {
                 Log::notice('Product variation has missing SKU - consider fixing in ShopWired admin', [
                     'variation_id' => $domainVariation->id,
@@ -146,9 +119,6 @@ final class ProductDomainFactory
         return $result;
     }
 
-    /**
-     * Build a display string from variation options (e.g., "Size: Large, Color: Red").
-     */
     private function buildOptionsDisplayString(ProductVariationResponse $variation): string
     {
         if ($variation->values === []) {
@@ -174,14 +144,8 @@ final class ProductDomainFactory
         );
     }
 
-    /**
-     * Build a GTIN value object from a raw string, logging invalid values.
-     *
-     * Invalid GTINs are logged and treated as null (product continues sync).
-     */
     private function buildGtin(?string $gtin, int $productExternalId): ?Gtin
     {
-        // 'Does not apply' is a common placeholder in ShopWired for products without GTINs
         if ($gtin === null || $gtin === '' || $gtin === 'Does not apply') {
             return null;
         }

@@ -15,9 +15,6 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 
-/**
- * Names the external state a call reads (clock, randomness, environment, filesystem, network), or null.
- */
 final class ExternalStateRead
 {
     private const array CLOCK_FUNCTIONS = ['now', 'today', 'time', 'microtime', 'hrtime'];
@@ -59,7 +56,7 @@ final class ExternalStateRead
         };
     }
 
-    /** @return non-empty-string|null what the call reads */
+    /** @return non-empty-string|null */
     public static function any(Node $node, Scope $scope): ?string
     {
         if (self::clock($node, $scope)) {
@@ -127,7 +124,7 @@ final class ExternalStateRead
     }
 
     /**
-     * @param list<string> $classes lower-case FQCNs
+     * @param list<string> $classes
      * @param list<string> $methods
      */
     private static function isStaticCallOn(StaticCall $node, Scope $scope, array $classes, array $methods): bool

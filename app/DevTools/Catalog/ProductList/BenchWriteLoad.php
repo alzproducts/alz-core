@@ -6,10 +6,6 @@ namespace App\DevTools\Catalog\ProductList;
 
 use RuntimeException;
 
-/**
- * The background write load at its stated rates. Every writer touches only the local database through repository
- * write methods, never a ShopWired or Linnworks client, and restore() puts the seed back as it was.
- */
 final readonly class BenchWriteLoad
 {
     public function __construct(
@@ -22,7 +18,7 @@ final readonly class BenchWriteLoad
     ) {}
 
     /**
-     * @return list<string> Notes on writers that will not run
+     * @return list<string>
      *
      * @throws RuntimeException
      */
@@ -40,8 +36,6 @@ final readonly class BenchWriteLoad
     }
 
     /**
-     * @param float $onceDelaySeconds When the once-per-run writers fire, counted from the start of the load
-     *
      * @return list<BenchWriter>
      */
     public static function writers(float $onceDelaySeconds): array

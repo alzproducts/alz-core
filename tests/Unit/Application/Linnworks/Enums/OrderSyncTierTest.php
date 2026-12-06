@@ -11,21 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderSyncTier Unit Tests.
- *
- * Tests the lookback window calculations for each tier.
- * The fromDate() method contains real date logic that PHPStan cannot validate.
- */
 #[CoversClass(OrderSyncTier::class)]
 final class OrderSyncTierTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Enum Cases
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_has_exactly_four_cases(): void
     {
@@ -51,12 +39,6 @@ final class OrderSyncTierTest extends TestCase
             'monthly' => [OrderSyncTier::Monthly, 'monthly'],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromDate() Lookback Windows
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('fromDateProvider')]

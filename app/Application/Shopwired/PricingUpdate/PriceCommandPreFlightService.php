@@ -20,22 +20,12 @@ use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\TaxRate;
 use Webmozart\Assert\Assert;
 
-/**
- * Pre-flight validation for price update commands.
- *
- * Validates VAT round-trips, SKU ownership, unchanged prices, and price relationships.
- * Stateless — all methods are static.
- */
 final class PriceCommandPreFlightService
 {
     /**
-     * Validate all submitted prices survive the VAT gross→net→gross round trip.
-     *
-     * Runs before any DB/API work so invalid prices are rejected immediately.
-     *
      * @param list<UpdatePriceCommand> $commands
      *
-     * @throws ValidationFailedException When any price fails the round-trip check
+     * @throws ValidationFailedException
      */
     public static function validateVatRoundTrip(array $commands): void
     {
@@ -46,8 +36,6 @@ final class PriceCommandPreFlightService
     }
 
     /**
-     * Validate commands: ownership, unchanged, price relationships.
-     *
      * @param list<UpdatePriceCommand> $skuUpdates
      * @param array<string, ProductRetailPricing> $currentPrices
      */
@@ -63,7 +51,6 @@ final class PriceCommandPreFlightService
         /** @var list<ResolvedPriceUpdate> $validated */
         $validated = [];
 
-        // 1. SKU ownership check (batch-level, gates everything)
         $submittedSkus = \array_map(
             static fn(UpdatePriceCommand $cmd): Sku => $cmd->sku,
             $skuUpdates,
@@ -109,17 +96,12 @@ final class PriceCommandPreFlightService
         );
     }
 
-    /**
-     * Validate a single command: resolve carry-forward, check unchanged, check price relationships.
-     */
     private static function validateSingleCommand(
         UpdatePriceCommand $command,
         ProductRetailPricing $currentPricing,
     ): ResolvedPriceUpdate|SkippedPriceUpdateResult|FailedPriceUpdateResult {
-        // Resolve effective pricing via carry-forward (single source of truth)
         $resolved = ResolvedPriceUpdate::fromCommand($command, $currentPricing);
 
-        // Skip unchanged prices (soft: failed = skip)
         $changeResult = (new PriceChangedValidator(
             proposed: $resolved->effectivePricing,
             current: $currentPricing,
@@ -132,7 +114,6 @@ final class PriceCommandPreFlightService
             );
         }
 
-        // Validate price relationships (soft: failed = permanent failure)
         $pricingResult = (new HasValidRetailPricingValidator(
             pricing: $resolved->effectivePricing,
         ))->validate();

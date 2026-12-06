@@ -17,12 +17,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Push aggregated product ratings to ShopWired custom fields.
- *
- * Uses a single SQL query to find products where ratings have changed,
- * then updates only those products via the ShopWired API.
- */
 final readonly class UpdateShopwiredRatingsUseCase
 {
     private const string FIELD_AVERAGE_RATING = 'average_rating';
@@ -35,15 +29,13 @@ final readonly class UpdateShopwiredRatingsUseCase
     ) {}
 
     /**
-     * Update ShopWired custom fields for products with changed ratings.
-     *
-     * @throws DatabaseOperationFailedException When database query fails
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When ShopWired API unavailable
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws InvalidApiRequestException When request invalid
-     * @throws InvalidApiResponseException When response parsing fails
-     * @throws ResourceNotAvailableException When ShopWired resource not available
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotAvailableException
      */
     public function execute(): RatingsUpdateResult
     {
@@ -62,14 +54,12 @@ final readonly class UpdateShopwiredRatingsUseCase
     }
 
     /**
-     * Apply updates to each changed product and build the result.
-     *
      * @param list<ProductRatingChangeCommand> $changedProducts
      *
-     * @throws ExternalServiceUnavailableException When ShopWired API unavailable
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws InvalidApiRequestException When request invalid
-     * @throws InvalidApiResponseException When response parsing fails
+     * @throws ExternalServiceUnavailableException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     private function updateProductsAndReport(array $changedProducts): RatingsUpdateResult
     {
@@ -94,12 +84,12 @@ final readonly class UpdateShopwiredRatingsUseCase
     /**
      * @param list<ProductRatingChangeCommand> $changedProducts
      *
-     * @return array{int<0, max>, int<0, max>, list<int>} [updated, failed, failedProductIds]
+     * @return array{int<0, max>, int<0, max>, list<int>}
      *
-     * @throws ExternalServiceUnavailableException When ShopWired API unavailable
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws InvalidApiRequestException When request invalid
-     * @throws InvalidApiResponseException When response parsing fails
+     * @throws ExternalServiceUnavailableException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     private function applyUpdates(array $changedProducts): array
     {

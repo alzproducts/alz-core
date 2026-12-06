@@ -10,16 +10,11 @@ use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Linnworks\Models\StockItemModel;
 use RuntimeException;
 
-/**
- * One page of the Linnworks stock-item and supplier sync, saved back from the stock items the database already holds:
- * the stock item upsert plus its extended-property and supplier delete and re-insert. Pages rotate through the items.
- */
 final class SupplierSyncWriter
 {
-    /** The sync's page size */
     private const int PAGE_SIZE = 200;
 
-    /** @var list<list<string>> Pages of stock item row ids, in stock_item_id order */
+    /** @var list<list<string>> */
     private array $pages = [];
 
     private int $nextPage = 0;

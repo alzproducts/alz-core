@@ -25,7 +25,7 @@ final class DispatchBulkCostPriceJobsUseCaseTest extends TestCase
 
     private DispatchBulkCostPriceJobsUseCase $useCase;
 
-    /** @var list<array{string, int}> Supplier + chunk size for each dispatch, in order */
+    /** @var list<array{string, int}> */
     private array $dispatched = [];
 
     #[Override]

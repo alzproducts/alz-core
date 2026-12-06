@@ -12,17 +12,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Domain exceptions must extend the project's DomainException base class
- * or LogicException (for programming/deployment errors).
- *
- * This prevents creating exceptions in any App\Domain\...\Exceptions namespace that extend
- * random base classes like \Exception or \RuntimeException directly,
- * which would bypass the structured exception hierarchy.
- *
- * Allowed bases:
- * - App\Domain\Exceptions\DomainException (business rule violations)
- * - LogicException (programming/deployment errors, e.g. InvalidConfigurationException)
- *
  * @implements Rule<InClassNode>
  */
 final class DomainExceptionMustExtendBaseRule implements Rule

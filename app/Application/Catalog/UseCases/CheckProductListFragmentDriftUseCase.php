@@ -22,11 +22,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Safety net for the fingerprinted products list: rebuilds a sample of stored fragments from live
- * inputs, reports and drops those whose body differs under a matching fingerprint, and sweeps
- * fragments whose product no longer exists.
- */
 final readonly class CheckProductListFragmentDriftUseCase
 {
     private const string NO_INCLUDES_SHAPE = 'none';
@@ -44,7 +39,7 @@ final readonly class CheckProductListFragmentDriftUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidCustomFieldValueException
-     * @throws InvalidEnumValueException When a stored shape names an unknown include
+     * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
     public function check(int $limit): ProductListFragmentDriftCheckResult
@@ -57,15 +52,13 @@ final readonly class CheckProductListFragmentDriftUseCase
     }
 
     /**
-     * A fragment whose product no longer exists has no rebuilt entry and is left out; the orphan sweep deletes it.
-     *
      * @return list<ProductListFragmentSampleDTO>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidCustomFieldValueException
-     * @throws InvalidEnumValueException When a stored shape names an unknown include
+     * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
     private function sample(int $limit): array
@@ -87,9 +80,6 @@ final readonly class CheckProductListFragmentDriftUseCase
     }
 
     /**
-     * A matching fingerprint with a different body: some input reached the body but not the fingerprint.
-     * A differing fingerprint is an ordinary stale fragment the next read replaces.
-     *
      * @param list<ProductListFragmentSampleDTO> $samples
      *
      * @return list<ProductListFragmentDTO>
@@ -156,7 +146,7 @@ final readonly class CheckProductListFragmentDriftUseCase
     }
 
     /**
-     * @param list<ProductListFragmentDTO> $fragments all of one shape
+     * @param list<ProductListFragmentDTO> $fragments
      *
      * @return list<ProductListFragmentSampleDTO>
      *
@@ -185,8 +175,6 @@ final readonly class CheckProductListFragmentDriftUseCase
     }
 
     /**
-     * Inverse of the stored shape encoding: sorted include values joined by ',', or 'none'.
-     *
      * @return list<ProductInclude>
      *
      * @throws InvalidEnumValueException

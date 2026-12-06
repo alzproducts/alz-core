@@ -15,9 +15,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Mirror every Linnworks order relation into the local store: upsert all, delete the ones Linnworks dropped.
- */
 final readonly class SyncOrderRelationsUseCase
 {
     public function __construct(

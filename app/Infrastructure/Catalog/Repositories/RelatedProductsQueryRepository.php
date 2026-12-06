@@ -13,12 +13,6 @@ use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
-/**
- * Runs the related products algorithm SQL and returns the computed desired state.
- *
- * The algorithm SQL is split across RelatedProductsAlgorithmSql fragment methods
- * and assembled here. See that class for the SQL decomposition rationale.
- */
 final class RelatedProductsQueryRepository implements RelatedProductsQueryRepositoryInterface
 {
     public function __construct(

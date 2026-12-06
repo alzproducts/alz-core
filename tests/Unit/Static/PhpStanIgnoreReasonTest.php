@@ -11,10 +11,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\PhpStanIgnoreReasonCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * Inline PHPStan suppressions carry a parenthesised reason; the `-line` and `-next-line` variants take none from PHPStan itself,
- * so the reason there is the parenthesised text after the identifier.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class PhpStanIgnoreReasonTest extends TestCase

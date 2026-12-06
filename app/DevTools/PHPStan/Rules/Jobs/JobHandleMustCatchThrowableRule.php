@@ -13,17 +13,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Job handle() methods must have error handling for API exceptions.
- *
- * Accepted patterns:
- * 1. Inline catch(\Throwable) in handle()
- * 2. Abstract parent class providing error handling via shared method
- * 3. HandleApiExceptions middleware (declared via middleware() method)
- *
- * Jobs using middleware delegate TransientApiFailure release logic and
- * PermanentApiFailure fail-fast to the middleware. Unexpected exceptions
- * bubble to the Worker naturally and are logged/captured via Queue::failing.
- *
  * @implements Rule<ClassMethod>
  */
 final class JobHandleMustCatchThrowableRule implements Rule

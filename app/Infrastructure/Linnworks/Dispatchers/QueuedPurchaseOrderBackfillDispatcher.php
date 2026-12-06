@@ -10,9 +10,6 @@ use App\Infrastructure\Jobs\Linnworks\SyncPurchaseOrdersByDateRangeJob;
 use DateTimeImmutable;
 use Override;
 
-/**
- * Queue-backed dispatcher for Linnworks purchase order backfill jobs.
- */
 final readonly class QueuedPurchaseOrderBackfillDispatcher implements PurchaseOrderBackfillDispatcherInterface
 {
     #[Override]

@@ -19,13 +19,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Adds and/or removes ShopWired categories on a product in a single PUT.
- *
- * Idempotency lives here — the use case re-fetches the live product and
- * diffs against its current category_ids, so callers can safely pass
- * already-applied adds/removes without triggering spurious API writes.
- */
 final readonly class UpdateProductCategoryMembershipUseCase
 {
     public function __construct(
@@ -35,18 +28,18 @@ final readonly class UpdateProductCategoryMembershipUseCase
     ) {}
 
     /**
-     * @param  list<IntId>  $addCategoryIds     Categories to add (ignored if product is already a member)
-     * @param  list<IntId>  $removeCategoryIds  Categories to remove (ignored if product is not a member)
+     * @param  list<IntId>  $addCategoryIds
+     * @param  list<IntId>  $removeCategoryIds
      *
-     * @throws ResourceNotFoundException When product not found in DB
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws ResourceNotAvailableException When product not found on API
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API or DB unavailable
-     * @throws DatabaseOperationFailedException On DB query failure
-     * @throws DuplicateRecordException On DB constraint violation
-     * @throws RecordNotFoundException When product row not found in database
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws RecordNotFoundException
      */
     public function execute(IntId $productId, array $addCategoryIds, array $removeCategoryIds): void
     {
@@ -108,12 +101,10 @@ final readonly class UpdateProductCategoryMembershipUseCase
     }
 
     /**
-     * Assumes $adds are not already in $current and $removes are actually in
-     * $current — both guaranteed by the execute() diff step.
-     *
      * @param  list<int>  $current
      * @param  list<int>  $adds
      * @param  list<int>  $removes
+     *
      * @return list<int>
      */
     private static function buildNewCategoryIds(array $current, array $adds, array $removes): array

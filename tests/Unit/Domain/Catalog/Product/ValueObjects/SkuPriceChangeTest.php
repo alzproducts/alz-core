@@ -15,10 +15,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(SkuPriceChange::class)]
 final class SkuPriceChangeTest extends TestCase
 {
-    // ========================================================================
-    // addedToSale()
-    // ========================================================================
-
     #[Test]
     public function added_to_sale_when_was_not_on_sale_now_is(): void
     {
@@ -54,10 +50,6 @@ final class SkuPriceChangeTest extends TestCase
         self::assertFalse($change->addedToSale());
     }
 
-    // ========================================================================
-    // removedFromSale()
-    // ========================================================================
-
     #[Test]
     public function removed_from_sale_when_was_on_sale_now_is_not(): void
     {
@@ -81,10 +73,6 @@ final class SkuPriceChangeTest extends TestCase
 
         self::assertFalse($change->removedFromSale());
     }
-
-    // ========================================================================
-    // saleChanged()
-    // ========================================================================
 
     #[Test]
     public function sale_changed_when_both_have_active_sales_with_different_amounts(): void
@@ -131,10 +119,6 @@ final class SkuPriceChangeTest extends TestCase
 
         self::assertFalse($change->saleChanged());
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     private static function makeChange(?float $previousSale, ?float $newSale): SkuPriceChange
     {

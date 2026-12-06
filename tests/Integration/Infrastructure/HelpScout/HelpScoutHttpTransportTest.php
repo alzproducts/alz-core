@@ -23,13 +23,6 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * Integration tests for HelpScoutHttpTransport OAuth refresh-then-retry behaviour.
- *
- * Drives the HTTP boundary with Http::fake() sequential responses, and mocks the
- * SDK Authenticator to assert the token re-mint (fetchAccessAndRefreshToken) fires
- * exactly when expected — without hitting the real OAuth endpoint.
- */
 #[CoversClass(HelpScoutHttpTransport::class)]
 #[Group('integration')]
 final class HelpScoutHttpTransportTest extends TestCase
@@ -62,12 +55,6 @@ final class HelpScoutHttpTransportTest extends TestCase
 
         $this->transport = new HelpScoutHttpTransport($config, $sdkClient, $factory, new HelpScoutErrorHandler(\app(TransientLogThrottle::class)));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | get() — single request
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_refreshes_token_and_retries_once_on_401_then_succeeds(): void
@@ -153,12 +140,6 @@ final class HelpScoutHttpTransportTest extends TestCase
             Http::assertSentCount(1);
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | poolGet() — concurrent requests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_refreshes_token_and_retries_pool_once_on_401_then_succeeds(): void

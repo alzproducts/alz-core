@@ -11,17 +11,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Handles HelpScout-specific exceptions for API responses.
- *
- * Converts domain exceptions to appropriate HTTP responses, keeping
- * controllers clean and centralizing HelpScout error handling.
- */
 final class HandleHelpScoutExceptionsMiddleware
 {
     /**
-     * Handle an incoming request.
-     *
      * @param  Closure(Request): Response  $next
      */
     public function handle(Request $request, Closure $next): Response

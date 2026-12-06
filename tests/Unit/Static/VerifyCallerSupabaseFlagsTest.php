@@ -15,9 +15,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\GitHooksInstalledCheck;
 use Tests\Unit\Static\Support\VerifyStubRun;
 
-/**
- * `verify up --supabase-url … --supabase-db-url …` refuses a bad caller before any Docker call and prints no credential.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class VerifyCallerSupabaseFlagsTest extends TestCase

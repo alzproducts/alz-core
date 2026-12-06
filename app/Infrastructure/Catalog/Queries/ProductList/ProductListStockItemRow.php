@@ -8,8 +8,6 @@ use App\Domain\Catalog\Product\ValueObjects\ProductInventory;
 use App\Domain\Catalog\Product\ValueObjects\ProductStock;
 
 /**
- * The Linnworks stock item matched to a SKU, as aggregated by {@see ProductListSql::STOCK_ITEM_FIELDS}.
- *
  * @internal
  */
 final readonly class ProductListStockItemRow
@@ -72,7 +70,7 @@ final readonly class ProductListStockItemRow
     {
         return new ProductInventory(
             barcode: $this->barcode,
-            minimumLevel: $this->minimumLevel === null || $this->minimumLevel < 0 ? null : $this->minimumLevel, // -1 means "not set"
+            minimumLevel: $this->minimumLevel === null || $this->minimumLevel < 0 ? null : $this->minimumLevel,
             weight: $this->weight,
             weightUnit: $this->weightUnit,
             height: $this->height,

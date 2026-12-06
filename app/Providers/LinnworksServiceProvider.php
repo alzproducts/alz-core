@@ -54,29 +54,8 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use Override;
 
-/**
- * Linnworks API Client Service Provider.
- *
- * Deferred provider for Linnworks endpoint clients - only loads when requested.
- * Configuration validation is handled by the Factory (fail-fast pattern).
- *
- * Architecture: All endpoint clients share a single LinnworksHttpTransport
- * instance managed by the factory (lazy singleton pattern). The transport
- * handles session-based authentication with automatic 401 retry.
- *
- * @template-pattern API Client Service Provider
- */
 final class LinnworksServiceProvider extends ServiceProvider implements DeferrableProvider
 {
-    /**
-     * Register Linnworks API clients.
-     *
-     * Delegates to LinnworksClientFactory which handles:
-     * - Configuration validation (fail-fast with RuntimeException)
-     * - Session management (auth, caching, refresh)
-     * - Dependency wiring (Config → SessionManager → Transport → Client)
-     * - Transport singleton management (shared across all clients)
-     */
     #[Override]
     public function register(): void
     {
@@ -253,8 +232,6 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
     }
 
     /**
-     * Get the services provided by the provider.
-     *
      * @return list<class-string>
      */
     #[Override]
@@ -288,11 +265,6 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
         ];
     }
 
-    /**
-     * Create LinnworksConfig from Laravel configuration.
-     *
-     * LinnworksConfig constructor handles validation (fail-fast for invalid config).
-     */
     private static function createConfig(): LinnworksConfig
     {
         return new LinnworksConfig(

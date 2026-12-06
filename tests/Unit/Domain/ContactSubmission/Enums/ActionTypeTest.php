@@ -10,21 +10,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * ActionType Enum Unit Tests.
- *
- * Tests the action type enum used for contact submission processing.
- * Currently only HelpScout, but extensible for future integrations.
- */
 #[CoversClass(ActionType::class)]
 final class ActionTypeTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | label() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('labelProvider')]
     public function it_returns_correct_label_for_each_case(ActionType $type, string $expectedLabel): void
@@ -43,12 +31,6 @@ final class ActionTypeTest extends TestCase
             'QuoteIssued returns Quote Issued' => [ActionType::QuoteIssued, 'Quote Issued'],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Enum Structure Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function enum_has_expected_case_count(): void

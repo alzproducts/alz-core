@@ -5,15 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Pairs each surviving ShopWired order with every related Linnworks order.
- *
- * A listed order may hold none of the sale's lines (a merged order can hold other orders' lines), so
- * consumers attribute a line only by SKU matching; `link_type` and `depth` only narrow candidates. No
- * line-proven link is possible: no synced Linnworks data carries line lineage (`parent_item_id` is the
- * composite parent in the same order, and line dates restart per order). Revisit if Linnworks keeps
- * an order line's RowId across a merge or split, or exposes line-level relation data.
- */
 return new class extends Migration {
     public function up(): void
     {

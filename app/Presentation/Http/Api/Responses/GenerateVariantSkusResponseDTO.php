@@ -9,14 +9,6 @@ use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * JSON response envelope for variant SKU generation.
- *
- * Returns 200 when all variants succeeded (or all were skipped),
- * 207 Multi-Status when there are partial failures.
- *
- * Implements Responsable so controllers return this directly.
- */
 final readonly class GenerateVariantSkusResponseDTO implements Responsable
 {
     /**

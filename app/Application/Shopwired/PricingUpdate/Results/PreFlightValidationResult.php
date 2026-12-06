@@ -6,18 +6,12 @@ namespace App\Application\Shopwired\PricingUpdate\Results;
 
 use App\Domain\Catalog\Product\ValueObjects\ResolvedPriceUpdate;
 
-/**
- * Outcome of pre-flight validation for a batch of price update commands.
- *
- * Separates validated commands (ready for API) from skipped (unchanged)
- * and permanently failed (invalid) commands.
- */
 final readonly class PreFlightValidationResult
 {
     /**
-     * @param list<ResolvedPriceUpdate> $validated Commands that passed all checks, resolved with carry-forward
-     * @param list<SkippedPriceUpdateResult> $skipped Pre-flight: prices unchanged
-     * @param list<FailedPriceUpdateResult> $permanentFailures Validation rejected (ownership, price relationships)
+     * @param list<ResolvedPriceUpdate> $validated
+     * @param list<SkippedPriceUpdateResult> $skipped
+     * @param list<FailedPriceUpdateResult> $permanentFailures
      */
     public function __construct(
         public array $validated,
@@ -31,8 +25,6 @@ final readonly class PreFlightValidationResult
     }
 
     /**
-     * Build a lookup map of resolved updates keyed by SKU value.
-     *
      * @return array<string, ResolvedPriceUpdate>
      */
     public function resolvedBySku(): array

@@ -8,12 +8,6 @@ use App\Domain\Exceptions\DomainException;
 use App\Domain\Linnworks\Enums\PurchaseOrderStatus;
 use Override;
 
-/**
- * Thrown when attempting an invalid PO status transition.
- *
- * Business rule: PO status transitions are forward-only:
- * PENDING → OPEN → PARTIAL → DELIVERED.
- */
 final class InvalidPurchaseOrderStatusTransitionException extends DomainException
 {
     public function __construct(

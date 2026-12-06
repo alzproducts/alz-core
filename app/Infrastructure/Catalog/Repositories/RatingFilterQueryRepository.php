@@ -16,12 +16,6 @@ use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Shopwired\Enums\FilterGroupOptionNo;
 use Override;
 
-/**
- * Queries the catalog.products_with_changed_rating_filters Postgres view.
- *
- * All filtering and diff logic lives in the SQL view — this repository
- * is a trivial SELECT that maps rows to DTOs.
- */
 final class RatingFilterQueryRepository implements RatingFilterQueryRepositoryInterface
 {
     public function __construct(

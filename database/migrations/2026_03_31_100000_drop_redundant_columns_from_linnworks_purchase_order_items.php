@@ -7,12 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Drop columns from purchase_order_items that duplicate data already
- * available in linnworks.stock_items and linnworks.stock_item_suppliers.
- *
- * Read queries can JOIN on fk_stock_item_id to get SKU, title, dimensions, etc.
- */
 return new class extends Migration {
     public function up(): void
     {

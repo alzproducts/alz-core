@@ -14,12 +14,6 @@ use ValueError;
 #[CoversClass(FreeDeliveryType::class)]
 final class FreeDeliveryTypeTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | fromString() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('validStringProvider')]
     public function it_creates_from_valid_string(string $input, FreeDeliveryType $expected): void
@@ -56,12 +50,6 @@ final class FreeDeliveryTypeTest extends TestCase
         FreeDeliveryType::fromString('invalid');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | toStringOrEmpty() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('toStringOrEmptyProvider')]
     public function it_returns_correct_string_or_empty(FreeDeliveryType $type, string $expected): void
@@ -81,12 +69,6 @@ final class FreeDeliveryTypeTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | isNone() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function is_none_returns_true_only_for_none(): void
     {
@@ -94,12 +76,6 @@ final class FreeDeliveryTypeTest extends TestCase
         self::assertFalse(FreeDeliveryType::Standard->isNone());
         self::assertFalse(FreeDeliveryType::Express->isNone());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | selectableValues() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function selectable_values_excludes_none(): void
@@ -109,12 +85,6 @@ final class FreeDeliveryTypeTest extends TestCase
         self::assertSame(['Standard', 'Express'], $values);
         self::assertNotContains('none', $values);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Enum Structure Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function enum_has_exactly_three_cases(): void

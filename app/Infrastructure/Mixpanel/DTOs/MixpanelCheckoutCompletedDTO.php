@@ -11,15 +11,6 @@ use App\Domain\Catalog\Order\ValueObjects\OrderProduct;
 use App\Infrastructure\Mixpanel\Normalizers\PaymentMethodNormaliser;
 use Webmozart\Assert\Assert;
 
-/**
- * DTO for Mixpanel "Checkout Completed" event.
- *
- * Transforms Domain Order into Mixpanel event format for backend order sync.
- * Each order produces exactly one Checkout Completed event.
- *
- * Deduplication: Uses order_id_hashed for pre-export dedup check (frontend compatibility)
- * and deterministic $insert_id for Mixpanel-native idempotency.
- */
 final readonly class MixpanelCheckoutCompletedDTO
 {
     private const string EVENT_NAME = 'Checkout Completed';
@@ -28,9 +19,6 @@ final readonly class MixpanelCheckoutCompletedDTO
     private const string CURRENCY = 'GBP';
 
     /**
-     * Countries considered as UK for shipping analytics.
-     * Includes Crown Dependencies to match frontend isUKAddress() behavior.
-     *
      * @var list<string>
      */
     private const array UK_COUNTRIES = [
@@ -42,24 +30,7 @@ final readonly class MixpanelCheckoutCompletedDTO
     ];
 
     /**
-     * @param string $insertId Deduplication ID (max 36 chars)
-     * @param string $userId ShopWired customer ID (distinct_id)
-     * @param int $timestamp Order placed timestamp (Unix epoch)
-     * @param string $orderIdHashed SHA-256 hash matching frontend algorithm
-     * @param float $totalIncVat Final order total including VAT
-     * @param float $subTotalExclShipping Subtotal before shipping/tax
-     * @param float|null $vat Total VAT amount (null for VAT-exempt)
-     * @param float $shippingTotal Shipping cost after discounts
-     * @param float $totalExclVat Total excluding VAT
-     * @param string $paymentMethod Payment method identifier
-     * @param bool $isPreOrder Whether order status is Preorder
-     * @param bool $isBusinessUser Whether customer is a trade account
-     * @param string $shippingCountry Shipping address country
-     * @param string $billingCountry Billing address country
-     * @param bool $hasUkShipping Whether shipping to UK
-     * @param int $itemCount Number of unique products
-     * @param int $totalQuantity Sum of all product quantities
-     * @param array<int, array{sku: string, name: string, price: float, quantity: int, total: float, position: int}> $cart Product details
+     * @param array<int, array{sku: string, name: string, price: float, quantity: int, total: float, position: int}> $cart
      */
     public function __construct(
         public string $insertId,
@@ -89,13 +60,6 @@ final readonly class MixpanelCheckoutCompletedDTO
         Assert::length($orderIdHashed, 64, 'Order ID hash must be 64 characters (SHA-256)');
     }
 
-    /**
-     * Transform Domain Order into Mixpanel checkout event DTO.
-     *
-     * @param Order $order Domain order with products populated
-     * @param string $analyticsSalt Salt for order_id_hashed (must match frontend)
-     * @param bool $isBusinessUser Whether customer is a trade account
-     */
     public static function fromOrder(Order $order, string $analyticsSalt, bool $isBusinessUser): self
     {
         Assert::notNull($order->products, 'Order must have products loaded (detail mode)');
@@ -126,8 +90,6 @@ final readonly class MixpanelCheckoutCompletedDTO
     }
 
     /**
-     * Transform to Mixpanel's expected JSON structure.
-     *
      * @return array{event: string, properties: array<string, mixed>}
      */
     public function toMixpanelFormat(): array
@@ -160,39 +122,22 @@ final readonly class MixpanelCheckoutCompletedDTO
         ];
     }
 
-    /**
-     * Get the order_id_hashed for deduplication checks.
-     */
     public function getOrderHash(): string
     {
         return $this->orderIdHashed;
     }
 
-    /**
-     * Generate deterministic hash matching frontend algorithm.
-     *
-     * Algorithm: SHA-256(reference + salt)
-     * MUST match frontend: hash('sha256', order_reference + analytics_salt)
-     */
     public static function hashOrderId(int $reference, string $analyticsSalt): string
     {
         return \hash('sha256', $reference . $analyticsSalt);
     }
 
-    /**
-     * Generate deduplication ID for Mixpanel.
-     *
-     * Format: "CC-{hash32}" (35 chars total, under 36 char limit)
-     */
     private static function generateInsertId(string $orderIdHashed): string
     {
-        // Take first 32 chars of 64-char SHA-256 hash (substr is sufficient for ASCII hex)
         return self::INSERT_ID_PREFIX . '-' . \mb_substr($orderIdHashed, 0, 32);
     }
 
     /**
-     * Sum quantities across all products.
-     *
      * @param array<int, OrderProduct> $products
      */
     private static function sumQuantities(array $products): int
@@ -205,8 +150,6 @@ final readonly class MixpanelCheckoutCompletedDTO
     }
 
     /**
-     * Build cart array matching frontend schema.
-     *
      * @param array<int, OrderProduct> $products
      * @return list<array{sku: string, name: string, price: float, quantity: int, total: float, position: int}>
      */

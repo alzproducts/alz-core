@@ -38,9 +38,6 @@ final class ValidClass
     }
 
     /**
-     * Exempt by name — structural mapper method whose length grows linearly
-     * with field count. Matches the real codebase usage in Mapper / Assembler classes.
-     *
      * @return array<string, int>
      */
     public function toViewDomain(): array

@@ -6,15 +6,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Tags lead/quote action rows with the ad platform so a single submission can hold
- * one row per platform; the dashboard aggregates them into one status.
- *
- * Uniqueness uses two partial indexes — Postgres treats NULL as DISTINCT in a
- * regular UNIQUE index, which would let duplicate HelpScout (NULL) rows slip through.
- *
- * @depends 2026_02_01_200002_create_customer_service_contact_submission_actions_table
- */
 return new class extends Migration {
     public function up(): void
     {
@@ -22,7 +13,6 @@ return new class extends Migration {
             $table->string('ad_platform', 20)->nullable();
         });
 
-        // Backfill: pre-multi-platform rows were Google-only.
         DB::statement(<<<'SQL'
             UPDATE customer_service.contact_submission_actions
             SET ad_platform = 'google'
@@ -43,9 +33,6 @@ return new class extends Migration {
                 WHERE ad_platform IS NULL
         SQL);
 
-        // Preserves the `(contact_submission_id, action_type)` access path that the
-        // partial indexes above can't serve — their WHERE predicates aren't inferable
-        // from the dashboard view / `findActionStatus` queries.
         DB::statement(<<<'SQL'
             CREATE INDEX idx_csa_submission_action
                 ON customer_service.contact_submission_actions(contact_submission_id, action_type)
@@ -60,7 +47,6 @@ return new class extends Migration {
 
     public function down(): void
     {
-        // Refuse rollback if Bing rows exist — silent loss would lose conversion-tracking history.
         $hasBingRows = DB::selectOne(<<<'SQL'
             SELECT EXISTS (
                 SELECT 1 FROM customer_service.contact_submission_actions WHERE ad_platform = 'bing'

@@ -9,12 +9,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
-/**
- * Convert PaginatedList to a Laravel ResourceCollection.
- *
- * Reconstructs a LengthAwarePaginator from the framework-free DTO,
- * preserving query string parameters in pagination links.
- */
 trait BuildsPaginatedResponseTrait
 {
     /**

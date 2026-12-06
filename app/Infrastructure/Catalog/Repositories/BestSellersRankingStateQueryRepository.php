@@ -13,10 +13,6 @@ use Override;
 
 final class BestSellersRankingStateQueryRepository implements BestSellersRankingStateQueryRepositoryInterface
 {
-    /**
-     * Minimum final_score of a genuine seller. Non-sellers are pinned to
-     * exactly 1.00 in the snapshot, so this threshold excludes dead stock.
-     */
     private const float MIN_SELLER_SCORE = 2.00;
 
     public function __construct(

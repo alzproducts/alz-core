@@ -23,11 +23,6 @@ use Illuminate\Http\JsonResponse;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Consumer API endpoints for category updates.
- *
- * All endpoints require Supabase JWT authentication + approval gate.
- */
 final readonly class CategoryUpdateController
 {
     public function __construct(
@@ -38,8 +33,6 @@ final readonly class CategoryUpdateController
     ) {}
 
     /**
-     * Update scalar fields on a category.
-     *
      * @throws ResourceNotAvailableException When category not found (404)
      * @throws InvalidApiRequestException When request parameters invalid (400)
      * @throws AuthenticationExpiredException When credentials invalid (401/403)
@@ -56,8 +49,6 @@ final readonly class CategoryUpdateController
     }
 
     /**
-     * Update custom fields on a category.
-     *
      * @throws ValidationFailedException When fields fail validation
      * @throws ResourceNotAvailableException When category not found (404)
      * @throws InvalidApiRequestException When request parameters are invalid (400)
@@ -78,8 +69,6 @@ final readonly class CategoryUpdateController
     }
 
     /**
-     * Force-refresh a single category's data from ShopWired synchronously.
-     *
      * @throws ResourceNotAvailableException When category not found in ShopWired (404)
      * @throws AuthenticationExpiredException When credentials invalid (401/403)
      * @throws InvalidApiRequestException When request parameters invalid (400)
@@ -96,8 +85,6 @@ final readonly class CategoryUpdateController
     }
 
     /**
-     * Force-refresh the full category list from ShopWired synchronously.
-     *
      * @throws AuthenticationExpiredException When ShopWired credentials invalid/expired
      * @throws InvalidApiRequestException When request parameters invalid
      * @throws ExternalServiceUnavailableException When ShopWired API unavailable

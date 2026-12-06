@@ -23,14 +23,6 @@ use App\Infrastructure\Linnworks\Queries\OrderReturnsQuery;
 use App\Infrastructure\Linnworks\Queries\ProcessedOrderIdsQuery;
 use DateTimeImmutable;
 
-/**
- * Order-related queries via Linnworks Dashboards SQL API.
- *
- * Facade providing typed methods for Application layer, internally using
- * query objects for self-contained SQL construction and response mapping.
- *
- * @template-pattern Infrastructure API Client Facade
- */
 final readonly class OrderDashboardsClient implements OrderDashboardsClientInterface
 {
     public function __construct(
@@ -42,11 +34,11 @@ final readonly class OrderDashboardsClient implements OrderDashboardsClientInter
      *
      * @return list<Guid>
      *
-     * @throws InvalidApiResponseException When query fails
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getProcessedOrderIdsByOrderDate(
         ?DateTimeImmutable $from = null,
@@ -61,11 +53,11 @@ final readonly class OrderDashboardsClient implements OrderDashboardsClientInter
      *
      * @return list<Guid>
      *
-     * @throws InvalidApiResponseException When query fails
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getOpenOrderIds(): array
     {
@@ -78,11 +70,11 @@ final readonly class OrderDashboardsClient implements OrderDashboardsClientInter
      *
      * @return list<LinnworksOrderRelationDTO>
      *
-     * @throws InvalidApiResponseException When query fails or any row is malformed
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getOrderRelations(): array
     {
@@ -95,11 +87,11 @@ final readonly class OrderDashboardsClient implements OrderDashboardsClientInter
      *
      * @return list<LinnworksOrderRefundHeaderDTO>
      *
-     * @throws InvalidApiResponseException When query fails, any row is malformed or the result is truncated
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getRefundHeaders(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array
     {
@@ -112,11 +104,11 @@ final readonly class OrderDashboardsClient implements OrderDashboardsClientInter
      *
      * @return list<LinnworksOrderRefundDTO>
      *
-     * @throws InvalidApiResponseException When query fails or any row is malformed
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getRefunds(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array
     {
@@ -129,11 +121,11 @@ final readonly class OrderDashboardsClient implements OrderDashboardsClientInter
      *
      * @return list<LinnworksOrderReturnDTO>
      *
-     * @throws InvalidApiResponseException When query fails or any row is malformed
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ResourceNotFoundException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
      */
     public function getReturns(?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null): array
     {

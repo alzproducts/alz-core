@@ -8,25 +8,10 @@ use App\Infrastructure\Shopwired\Contracts\PaginatableQueryParamsInterface;
 use App\Infrastructure\Shopwired\Enums\OrderSort;
 
 /**
- * Immutable value object for ShopWired Order API query parameters.
- *
- * Wraps ShopwiredQueryParams for pagination and adds order-specific filters:
- * - from: Unix timestamp for start date filter
- * - to: Unix timestamp for end date filter
- * - status: Order status ID filter
- * - archived: Filter by archived status
- *
- * @internal For use within ShopWired infrastructure only
+ * @internal
  */
 final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
 {
-    /**
-     * @param ShopwiredQueryParams $baseParams Core pagination/sorting params
-     * @param int|null $from Unix timestamp - filter orders created on or after
-     * @param int|null $to Unix timestamp - filter orders created on or before
-     * @param int|null $status Order status ID filter
-     * @param bool|null $archived Filter by archived status (null = all)
-     */
     public function __construct(
         private ShopwiredQueryParams $baseParams = new ShopwiredQueryParams(),
         public ?int $from = null,
@@ -35,25 +20,17 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         public ?bool $archived = null,
     ) {}
 
-    /**
-     * Create with maximum page size for bulk fetching.
-     */
     public static function forBulkFetch(): self
     {
         return new self(baseParams: ShopwiredQueryParams::forBulkFetch());
     }
 
-    /**
-     * Get the page size (items per page).
-     */
     public function getCount(): int
     {
         return $this->baseParams->getCount();
     }
 
     /**
-     * Create new params advanced to the next page.
-     *
      * @noinspection PhpUnnecessaryStaticReferenceInspection
      */
     public function nextPage(): static
@@ -67,9 +44,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         );
     }
 
-    /**
-     * Set items per page.
-     */
     public function withCount(int $count): self
     {
         return new self(
@@ -81,9 +55,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         );
     }
 
-    /**
-     * Set starting offset.
-     */
     public function withOffset(int $offset): self
     {
         return new self(
@@ -95,9 +66,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         );
     }
 
-    /**
-     * Filter by start date (Unix timestamp).
-     */
     public function withFrom(?int $from): self
     {
         return new self(
@@ -109,9 +77,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         );
     }
 
-    /**
-     * Filter by end date (Unix timestamp).
-     */
     public function withTo(?int $to): self
     {
         return new self(
@@ -123,9 +88,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         );
     }
 
-    /**
-     * Filter by order status ID.
-     */
     public function withStatus(?int $status): self
     {
         return new self(
@@ -137,11 +99,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         );
     }
 
-    /**
-     * Filter by archived status.
-     *
-     * @param bool|null $archived true=archived only, false=non-archived only, null=all
-     */
     public function withArchived(?bool $archived): self
     {
         return new self(
@@ -153,9 +110,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         );
     }
 
-    /**
-     * Replace the base query params (for embeds, fields, etc.).
-     */
     public function withBaseParams(ShopwiredQueryParams $baseParams): self
     {
         return new self(
@@ -167,11 +121,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         );
     }
 
-    /**
-     * Set sort order.
-     *
-     * For bulk sync, use OrderSort::DateDesc to prioritize recent orders.
-     */
     public function withSort(OrderSort $sort): self
     {
         return new self(
@@ -184,8 +133,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
     }
 
     /**
-     * Convert to HTTP query array for transport.
-     *
      * @return array<string, int|string>
      */
     public function toArray(): array
@@ -211,9 +158,6 @@ final readonly class OrderQueryParams implements PaginatableQueryParamsInterface
         return $query;
     }
 
-    /**
-     * Check if this represents the first page.
-     */
     public function isFirstPage(): bool
     {
         return $this->baseParams->isFirstPage();

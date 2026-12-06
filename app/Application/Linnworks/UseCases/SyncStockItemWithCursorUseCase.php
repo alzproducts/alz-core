@@ -19,47 +19,12 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Cursor-based incremental sync for Linnworks stock items.
- *
- * Queries Linnworks for stock items modified since the last cursor, then
- * dispatches individual SyncStockItemJob per item for async processing.
- *
- * Overflow strategy: if the SQL query hits its TOP limit (500 rows), there
- * are likely more modified items than can be efficiently fetched one-by-one.
- * Instead of dispatching 500+ individual API calls, we trigger the existing
- * bulk sync job which fetches ~200 items per page — far more efficient.
- *
- * Design tradeoff: the cursor advances after dispatching jobs, not after
- * they complete. If individual jobs fail all retries, those items are missed
- * until the daily full sync. This is an acceptable tradeoff for fire-and-forget
- * dispatch architecture — the alternative (inline processing) would block the
- * orchestrator for the duration of every API call.
- *
- * Intended frequency: every 5 minutes via SyncStockItemsWithCursorJob.
- */
 final readonly class SyncStockItemWithCursorUseCase
 {
-    /**
-     * Fallback window when no cursor exists (first run).
-     */
     private const int DEFAULT_LOOKBACK_HOURS = 24;
 
-    /**
-     * Maximum lookback window when cursor is stale.
-     *
-     * Capped to 48 hours — the daily full sync covers anything older,
-     * so a wider window just wastes query time. The extra day of leeway
-     * accounts for delayed full syncs or scheduling edge cases.
-     */
     private const int MAX_LOOKBACK_HOURS = 48;
 
-    /**
-     * Maximum items before triggering bulk sync instead of per-item jobs.
-     *
-     * Matches the SQL TOP limit in ModifiedStockItemQuery. If this many
-     * rows are returned, there are likely more — bulk sync is more efficient.
-     */
     private const int OVERFLOW_THRESHOLD = 500;
 
     public function __construct(
@@ -70,15 +35,13 @@ final readonly class SyncStockItemWithCursorUseCase
     ) {}
 
     /**
-     * Execute the incremental stock item sync.
-     *
-     * @throws AuthenticationExpiredException When Linnworks credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When Linnworks API or database unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ResourceNotFoundException When resource not found
-     * @throws DatabaseOperationFailedException When cursor persistence fails
-     * @throws DuplicateRecordException On cursor constraint violation
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(): void
     {
@@ -127,8 +90,6 @@ final readonly class SyncStockItemWithCursorUseCase
     }
 
     /**
-     * SQL hit the TOP limit — trigger bulk sync instead of 500+ individual calls.
-     *
      * @param non-empty-list<ModifiedStockItemDTO> $modifiedItems
      *
      * @throws DatabaseOperationFailedException
@@ -151,11 +112,6 @@ final readonly class SyncStockItemWithCursorUseCase
     }
 
     /**
-     * Dispatch per-item sync jobs, then advance cursor to the newest ModifiedDate.
-     *
-     * Rows ordered ASC — last element holds the newest ModifiedDate.
-     * Strict > in the SQL means next run fetches only strictly newer rows.
-     *
      * @param non-empty-list<ModifiedStockItemDTO> $modifiedItems
      *
      * @throws DatabaseOperationFailedException
@@ -177,17 +133,6 @@ final readonly class SyncStockItemWithCursorUseCase
         ]);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Private Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Resolve the effective lookback start time.
-     *
-     * - No cursor (first run): look back DEFAULT_LOOKBACK_HOURS
-     * - Cursor older than MAX_LOOKBACK_HOURS: cap and warn
-     * - Cursor within window: use as-is
-     */
     private function resolveSince(?DateTimeImmutable $cursor): DateTimeImmutable
     {
         if ($cursor === null) {

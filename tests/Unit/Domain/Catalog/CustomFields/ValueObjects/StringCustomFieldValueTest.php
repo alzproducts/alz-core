@@ -18,10 +18,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(StringCustomFieldValue::class)]
 final class StringCustomFieldValueTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path - Text Type
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_text_value(): void
     {
@@ -40,10 +36,6 @@ final class StringCustomFieldValueTest extends TestCase
 
         self::assertSame('', $value->value);
     }
-
-    // ========================================================================
-    // Happy Path - Choice Type
-    // ========================================================================
 
     #[Test]
     public function it_creates_valid_choice_value(): void
@@ -69,10 +61,6 @@ final class StringCustomFieldValueTest extends TestCase
         self::assertSame('Option C', $valueC->value);
     }
 
-    // ========================================================================
-    // Happy Path - List Type
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_list_value(): void
     {
@@ -82,10 +70,6 @@ final class StringCustomFieldValueTest extends TestCase
         self::assertSame('Medium', $value->value);
         self::assertSame('Medium', $value->rawValue());
     }
-
-    // ========================================================================
-    // Inherited Methods from Abstract
-    // ========================================================================
 
     #[Test]
     public function name_returns_definition_name(): void
@@ -113,10 +97,6 @@ final class StringCustomFieldValueTest extends TestCase
 
         self::assertSame(CustomFieldType::Text, $value->type());
     }
-
-    // ========================================================================
-    // Validation - Type Mismatch
-    // ========================================================================
 
     #[Test]
     public function it_rejects_toggle_type(): void
@@ -194,17 +174,11 @@ final class StringCustomFieldValueTest extends TestCase
         new StringCustomFieldValue($definition, 'test');
     }
 
-    // ========================================================================
-    // Stale Choice Values (read-path tolerance)
-    // ========================================================================
-
     #[Test]
     public function it_accepts_value_not_in_allowed_list(): void
     {
         $definition = $this->createChoiceDefinition(['Red', 'Green', 'Blue']);
 
-        // 'Yellow' was valid when saved but later removed from allowedValues.
-        // The VO must tolerate stale data so the read path never 500s.
         $value = new StringCustomFieldValue($definition, 'Yellow');
 
         self::assertSame('Yellow', $value->value);
@@ -220,10 +194,6 @@ final class StringCustomFieldValueTest extends TestCase
 
         self::assertSame('Extra Large', $value->value);
     }
-
-    // ========================================================================
-    // Typed accessors
-    // ========================================================================
 
     #[Test]
     public function it_exposes_typed_metadata_accessors(): void
@@ -265,10 +235,6 @@ final class StringCustomFieldValueTest extends TestCase
         self::assertNull($value->definition->base->sortOrder);
         self::assertSame('some note', $value->rawValue());
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     private function createTextDefinition(): ConfiguredFieldDefinition
     {

@@ -11,9 +11,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for ArchivedStockItemsQuery results.
- *
- * @internal Implementation detail of ArchivedStockItemsQuery
+ * @internal
  */
 final class ArchivedStockItemRow extends Data
 {
@@ -28,15 +26,7 @@ final class ArchivedStockItemRow extends Data
 }
 
 /**
- * Query archived and logically-deleted stock items from Linnworks.
- *
- * Returns only flagged items (IsArchived = 1 OR bLogicalDelete = 1) for
- * targeted bulk updates — avoids fetching the full ~10k item catalogue.
- * Results are partitioned into separate ID lists for each flag.
- *
  * @extends AbstractLinnworksQuery<ArchivedStockItemFlagsDTO>
- *
- * @template-pattern Query Object
  */
 final readonly class ArchivedStockItemsQuery extends AbstractLinnworksQuery
 {
@@ -55,8 +45,6 @@ final readonly class ArchivedStockItemsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * Partition raw result rows into separate archived / deleted ID lists.
-     *
      * @param list<array<string, mixed>> $results
      */
     private static function partitionRows(array $results): ArchivedStockItemFlagsDTO

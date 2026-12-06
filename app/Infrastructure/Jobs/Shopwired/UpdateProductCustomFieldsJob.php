@@ -21,13 +21,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 
-/**
- * Generic per-product custom field update job.
- *
- * Reusable delivery mechanism for any custom field update dispatched from the
- * sync layer. Type safety is enforced at the dispatcher interface level — this
- * job accepts raw fields for reusability across different custom field syncs.
- */
 final class UpdateProductCustomFieldsJob extends AbstractJob
 {
     public int $tries = 6;
@@ -65,14 +58,14 @@ final class UpdateProductCustomFieldsJob extends AbstractJob
     }
 
     /**
-     * @throws ValidationFailedException When fields fail validation
-     * @throws ResourceNotAvailableException When product not found on API
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API or DB unavailable
-     * @throws InvalidApiResponseException When response parsing fails
-     * @throws DatabaseOperationFailedException On DB query failure
-     * @throws DuplicateRecordException On constraint violation
+     * @throws ValidationFailedException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(UpdateProductCustomFieldsUseCase $useCase): void
     {

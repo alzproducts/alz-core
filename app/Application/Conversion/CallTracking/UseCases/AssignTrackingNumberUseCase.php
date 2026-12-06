@@ -37,11 +37,11 @@ final readonly class AssignTrackingNumberUseCase
 
     /**
      * @throws DatabaseOperationFailedException
-     * @throws DateMalformedStringException If the configured window-hours value produces a bad interval string
+     * @throws DateMalformedStringException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws InvalidFormatException If a stored phone number or click-ID dedup row bypasses VO guards
-     * @throws RuntimeException If the visit-repository gateway returns an unexpected insert result
+     * @throws InvalidFormatException
+     * @throws RuntimeException
      */
     public function execute(AssignTrackingNumberCommand $command): AssignTrackingNumberResult
     {

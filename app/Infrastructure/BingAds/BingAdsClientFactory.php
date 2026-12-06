@@ -12,21 +12,12 @@ use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Microsoft\BingAds\V13\CustomerManagement\CurrencyCode;
 
-/**
- * Factory for creating BingAdsClient with all dependencies.
- *
- * Follows the template pattern: Config → SessionManager → Transport → Client.
- * Validates configuration and currency at boot time (fail-fast).
- *
- * Currency validation ensures the account uses GBP, matching our domain model
- * expectation that CampaignMetrics::$costInPounds represents British pounds.
- */
 final class BingAdsClientFactory
 {
     /**
-     * @throws UnexpectedApiResultException When account currency is not GBP
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws UnexpectedApiResultException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public static function create(
         BingAdsSessionManager $sessionManager,
@@ -59,12 +50,6 @@ final class BingAdsClientFactory
         return self::createConfig()->withOfflineLeadConversionGoalName($goalName);
     }
 
-    /**
-     * Create config from Laravel configuration.
-     *
-     * Validates that environment variables are set before constructing.
-     * BingAdsConfig handles domain validation (non-empty strings, valid ranges).
-     */
     private static function createConfig(): BingAdsConfig
     {
         $clientId = \config('bing-ads.client_id');
@@ -119,22 +104,16 @@ final class BingAdsClientFactory
     }
 
     /**
-     * Validate that the Bing Ads account uses GBP currency.
-     *
-     * Our domain model assumes costs are in GBP. This fail-fast check
-     * prevents runtime surprises from accounts using other currencies.
-     *
      * Note: SDK PHPDoc says CurrencyCode is a class, but at runtime it's a string.
      *
-     * @throws UnexpectedApiResultException When account currency is not GBP
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws UnexpectedApiResultException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     private static function validateCurrency(BingAdsTransport $transport): void
     {
         $account = $transport->getAccount();
 
-        // Account is stdClass with CurrencyCode as string (e.g., 'GBP')
         if ($account->CurrencyCode !== CurrencyCode::GBP) {
             throw new UnexpectedApiResultException(
                 'Bing Ads',

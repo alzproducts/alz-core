@@ -8,12 +8,6 @@ use App\Application\Contracts\EmailValidationServiceInterface;
 use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
-/**
- * Email validation service using Laravel's RFC + DNS validation.
- *
- * Used to detect potentially invalid email addresses before attempting
- * to send to them via HelpScout.
- */
 final readonly class EmailValidationService implements EmailValidationServiceInterface
 {
     /**

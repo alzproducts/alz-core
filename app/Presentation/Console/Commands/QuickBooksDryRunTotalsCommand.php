@@ -11,9 +11,6 @@ use App\Domain\Exceptions\DomainException;
 use App\Presentation\Console\Traits\ParsesDateOptionTrait;
 use Illuminate\Console\Command;
 
-/**
- * Stdout carries only the CSV; everything else goes to stderr.
- */
 final class QuickBooksDryRunTotalsCommand extends Command
 {
     use ParsesDateOptionTrait;

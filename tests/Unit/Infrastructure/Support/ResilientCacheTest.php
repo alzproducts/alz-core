@@ -47,12 +47,6 @@ final class ResilientCacheTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | remember() - Cache Hit
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function remember_returns_cached_value_on_hit(): void
     {
@@ -67,12 +61,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->assertSame('cached-data', $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | remember() - Cache Miss
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function remember_executes_callback_and_caches_on_miss(): void
@@ -90,12 +78,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->assertSame(['data' => 'fresh'], $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | remember() - Graceful Degradation
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function remember_executes_callback_when_cache_read_fails(): void
@@ -146,12 +128,6 @@ final class ResilientCacheTest extends TestCase
         $this->assertSame('fresh', $result);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | get() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function get_returns_cached_value(): void
     {
@@ -188,12 +164,6 @@ final class ResilientCacheTest extends TestCase
         $this->assertNull($this->resilientCache->get('fail-key'));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | put() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function put_stores_value(): void
     {
@@ -216,12 +186,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->resilientCache->put('put-key', 'value', 300);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | forget() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function forget_deletes_from_cache(): void
@@ -248,12 +212,6 @@ final class ResilientCacheTest extends TestCase
         $this->resilientCache->forget('del-key');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Tag Support — Untagged (null tag)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function untagged_operations_use_default_store(): void
     {
@@ -270,12 +228,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->assertSame('val', $this->resilientCache->get('key'));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Tag Support — Tagged
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function tagged_get_routes_through_tags(): void
@@ -383,12 +335,6 @@ final class ResilientCacheTest extends TestCase
         $this->assertNull($this->resilientCache->get('no-tag-key'));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Tag Support — Graceful degradation on non-taggable backends
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function tagged_operation_degrades_gracefully_on_non_taggable_backend(): void
     {
@@ -402,12 +348,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->assertNull($this->resilientCache->get('key', 'products'));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | flushTag() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function flush_tag_flushes_tagged_store(): void
@@ -439,12 +379,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->resilientCache->flushTag('bad-tag');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | rememberInt() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function remember_int_returns_cached_integer(): void
@@ -501,12 +435,6 @@ final class ResilientCacheTest extends TestCase
 
         $this->assertSame(777, $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Data Type Handling
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @return array<string, array{0: mixed}>

@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# alz-core verify entry point (~/.agents/references/verify-contract.md). See SKILL.md.
-# Usage: .agents/skills/verify/verify <verb> [args] --evidence <dir>   (cwd = the repo checkout)
 # Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
-# intentional: SC2016 — the single-quoted strings are PHP and Dockerfile source; SC2086 — id lists split on purpose.
-# shellcheck disable=SC2016,SC2086
+# shellcheck disable=SC2016
 set -euo pipefail
 umask 077
 
@@ -11,12 +8,9 @@ SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate personas test shopwired-fake linnworks-fake'
 TRUNK=develop
 
-# The base run's boot limit in seconds, also the most `baseline --time-limit` accepts.
 BASE_LIMIT=900
-# What must be equal at both commits for two runs to seed the same data; the locked Faker version is checked too.
 SEED_PATHS='database/seeders database/factories database/seed-profile app/Presentation/Console/Commands/Dev/SeedFakeDataCommand.php'
 
-# Keys the stack owns: set in compose environment: or filled per run, never overridable.
 STACK_KEYS='DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_SSLMODE DB_URL
 REDIS_HOST REDIS_PORT REDIS_PASSWORD REDIS_URL REDIS_USERNAME APP_URL SUPABASE_URL APP_ENV PORT
 APP_KEY API_KEY_ENCRYPTION_SECRET SUPABASE_LOCAL_BYPASS_SECRET SUPABASE_LOCAL_TEST_EMAIL SHOPWIRED_SALE_CATEGORY_ID
@@ -24,10 +18,8 @@ SKIP_DB_CHECK SHOPWIRED_BASE_URL SHOPWIRED_API_KEY SHOPWIRED_API_SECRET
 LINNWORKS_AUTH_URL LINNWORKS_APPLICATION_ID LINNWORKS_APPLICATION_SECRET LINNWORKS_INSTALLATION_TOKEN
 SLACK_BOT_USER_OAUTH_TOKEN LOG_SLACK_WEBHOOK_URL'
 
-# Credential keys without a credential-shaped name; the name pattern below covers the rest.
 CREDENTIAL_NAMES='APP_KEY APP_PREVIOUS_KEYS AWS_ACCESS_KEY_ID MAIL_URL HORIZON_USER'
 CREDENTIAL_PATTERN='(SECRET|TOKEN|PASSWORD|_KEY$|_KEY_|DSN|SALT|PRIVATE|CREDENTIAL|WEBHOOK_URL|_USERNAME$)'
-# Keys the pattern matches that are not credentials.
 NOT_CREDENTIALS='AUTH_PASSWORD_BROKER AUTH_PASSWORD_RESET_TOKEN_TABLE AUTH_PASSWORD_TIMEOUT LOG_SLACK_USERNAME'
 
 GUARD_PHP='$p = new \Illuminate\Support\ConfigurationUrlParser();
@@ -42,7 +34,6 @@ $out["info app.env"] = (string) app()->environment();
 $out["info telescope"] = app()->providerIsLoaded("App\\Providers\\TelescopeServiceProvider") ? "registered" : "absent";
 foreach ($out as $k => $v) { echo "VERIFY:" . $k . " " . $v . PHP_EOL; }'
 
-# Names of non-blank credential keys in the process env; values never leave the container.
 KEYS_PHP='$re = "/" . getenv("VERIFY_CRED_RE") . "/";
 $names = array_filter(explode(" ", (string) getenv("VERIFY_CRED_NAMES")));
 $skip = array_filter(explode(" ", (string) getenv("VERIFY_NOT_CREDS")));
@@ -51,7 +42,6 @@ foreach (getenv() as $k => $v) {
     if (in_array($k, $names, true) || preg_match($re, $k) === 1) { echo "VERIFY:" . $k . PHP_EOL; }
 }'
 
-# Credential env() calls under the image config/ with a non-empty string default.
 DEFAULTS_PHP='$re = "/" . getenv("VERIFY_CRED_RE") . "/";
 $names = array_filter(explode(" ", (string) getenv("VERIFY_CRED_NAMES")));
 $skip = array_filter(explode(" ", (string) getenv("VERIFY_NOT_CREDS") . " " . (string) getenv("VERIFY_STACK_KEYS")));
@@ -114,7 +104,6 @@ is_credential_key() {
     printf '%s' "$1" | grep -Eq "$CREDENTIAL_PATTERN"
 }
 
-# unique_file <dir> <suffix>: a fresh <dir>/<stamp>[-n]-<suffix> path.
 unique_file() {
     local s n=0 out
     s="$(stamp)"
@@ -124,7 +113,6 @@ unique_file() {
     printf '%s' "$out"
 }
 
-# capture <kind> <suffix> <header> <label> <argv>...: runs argv into a fresh <kind>/ capture ending in an exit= line; returns argv's exit code.
 capture() {
     local kind="$1" suffix="$2" header="$3" label="$4" out rc=0
     shift 4
@@ -147,7 +135,6 @@ resolve_repo() {
     BASE_PROJECT="$PROJECT-base"
 }
 
-# set_evidence <dir> <create|existing>
 set_evidence() {
     case "$1" in
         /*) ;;
@@ -162,8 +149,6 @@ set_evidence() {
     fi
     EVIDENCE="$(cd "$1" && pwd -P)"
     STATE="$EVIDENCE/.verify"
-    # A base run's evidence dir selects its project, so the ordinary verbs drive it from the head checkout.
-    # intentional: a removed base run has no state left, and its dir must still never select the head run.
     if [ -f "$STATE/state.env" ]; then
         [ "$(state_get project)" != "$BASE_PROJECT" ] || PROJECT="$BASE_PROJECT"
     elif [ "${EVIDENCE##*/}" = baseline ] && grep -qx "project=$HEAD_PROJECT" "${EVIDENCE%/*}/.verify/state.env" 2>/dev/null; then
@@ -173,14 +158,12 @@ set_evidence() {
 
 state_get() { sed -n "s/^$1=//p" "$STATE/state.env" | tail -1; }
 
-# run_mode: the run's recorded mode; a state file from before modes existed is own-postgres.
 run_mode() {
     local mode
     mode="$(state_get mode 2>/dev/null || true)"
     printf '%s' "${mode:-own-postgres}"
 }
 
-# dc: the run's Compose files and profiles, from its recorded mode.
 dc() {
     local model=(-f "$STATE/compose.yaml")
     if [ "$(run_mode)" = caller-supabase ]; then
@@ -191,17 +174,14 @@ dc() {
     docker compose -p "$PROJECT" --project-directory "$STATE" "${model[@]}" --env-file "$STATE/compose.env" "$@"
 }
 
-# service_state <service> <go template>: one field of a run container, running or not; blank when there is none.
 service_state() {
     local id
     id="$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=$1" | head -1)"
     [ -z "$id" ] || docker inspect -f "$2" "$id" 2>/dev/null || true
 }
 
-# project_containers [<project>]
 project_containers() { docker ps -aq --filter "label=com.docker.compose.project=${1:-$PROJECT}"; }
 
-# sweep_project <project>: removes everything labelled with that project, never another's.
 sweep_project() {
     local ids label="label=com.docker.compose.project=$1"
     ids="$(project_containers "$1")"
@@ -214,7 +194,6 @@ sweep_project() {
     [ -z "$ids" ] || docker image rm -f $ids >/dev/null 2>&1 || true
 }
 
-# project_residue <project>: one line per kind of resource still labelled with that project.
 project_residue() {
     local kind ids
     for kind in 'ps -a' 'volume ls' 'network ls' 'image ls'; do
@@ -223,7 +202,6 @@ project_residue() {
     done
 }
 
-# require_run: the evidence dir holds an up run of this worktree's project, and it is running.
 require_run() {
     [ -f "$STATE/state.env" ] && [ -f "$STATE/compose.env" ] || die 75 "no run in this evidence dir (run up first): $EVIDENCE"
     [ "$(state_get project)" = "$PROJECT" ] || die 64 "evidence dir belongs to project $(state_get project), not this worktree's $PROJECT"
@@ -233,12 +211,10 @@ require_run() {
         die 75 "the run's relay container is not running: $PROJECT"
 }
 
-# refuse_in_mode <what>: 69 when the run uses a caller-supplied Supabase.
 refuse_in_mode() {
     [ "$(run_mode)" = own-postgres ] || die 69 "$1 is not supported in caller-supabase mode"
 }
 
-# ---- argument split: --evidence anywhere before `--`; the rest stays in order ----
 
 EVIDENCE_ARG=''
 ARGS=()
@@ -258,7 +234,6 @@ split_args() {
     [ -n "$EVIDENCE_ARG" ] || die 64 "--evidence <dir> is required"
 }
 
-# ---- main env file ----
 
 main_env_file() {
     local common
@@ -266,7 +241,6 @@ main_env_file() {
     printf '%s/.env' "$(dirname "$common")"
 }
 
-# env_file_sets <file> <key>: 0 when the file's last assignment of key is non-blank. Never prints the value.
 env_file_sets() {
     [ -f "$1" ] || return 1
     awk -v k="$2" '
@@ -291,8 +265,6 @@ env_file_sets() {
         }' "$1"
 }
 
-# bare_dollar_keys <file>: each key whose value Compose's env_file interpolation would change, one per line; never a value.
-# That is an unquoted or double-quoted value with a $ that starts no ${NAME} reference to a key set on an earlier line.
 bare_dollar_keys() {
     LC_ALL=C awk '
         function scan(text, at, name) {
@@ -308,7 +280,6 @@ bare_dollar_keys() {
             if (!(key in bad)) print key
             bad[key] = 1
         }
-        # The quoted value up to its closing quote, which may sit on a later line; the rest of that line is ignored.
         function quoted(text, i, c, escaped) {
             escaped = 0
             for (i = 1; i <= length(text); i++) {
@@ -343,7 +314,6 @@ bare_dollar_keys() {
         }' "$1"
 }
 
-# ---- caller-supplied Supabase ----
 
 MODE=own-postgres
 SB_URL=''
@@ -353,7 +323,6 @@ SB_DB_HOSTPORT=''
 SB_DB_PORT=''
 SB_DB_PASSWORD=''
 
-# printable_hostport <flag> <value>: the value's host:port, or nothing when printing it could leak part of a credential.
 printable_hostport() {
     local LC_ALL=C rest hostport='^([A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\]):[0-9]+$'
     case "$2" in
@@ -373,14 +342,12 @@ printable_hostport() {
     fi
 }
 
-# refuse_flag <exit> <flag> <value> <reason>
 refuse_flag() {
     local hostport
     hostport="$(printable_hostport "$2" "$3")"
     die "$1" "up: $2 refused${hostport:+ ($hostport)}: $4"
 }
 
-# check_caller_port <flag> <value> <port>
 check_caller_port() {
     [ "$3" -le 65535 ] || refuse_flag 64 "$1" "$2" 'the port is above 65535'
     case "$3" in
@@ -389,7 +356,6 @@ check_caller_port() {
     esac
 }
 
-# check_supabase_flags <url given> <db url given>: exact spellings only, nothing resolved or percent-decoded.
 check_supabase_flags() {
     local LC_ALL=C host='(127\.0\.0\.1|localhost)' port='([1-9][0-9]{0,4})' url_re db_re
     url_re="^http://$host:$port\$"
@@ -412,7 +378,6 @@ check_supabase_flags() {
     MODE=caller-supabase
 }
 
-# probe_supabase: the caller's Supabase answers, and signs tokens as <supabase-url>/auth/v1. Connects where the relay forwards, 127.0.0.1.
 probe_supabase() {
     local issuer tool
     for tool in curl jq; do
@@ -428,7 +393,6 @@ probe_supabase() {
         die 64 "up: --supabase-url issuer mismatch: want $SB_URL/auth/v1, Supabase reports $(printf '%s' "$issuer" | LC_ALL=C tr -cd 'A-Za-z0-9:/._~[]-' | cut -c1-200)"
 }
 
-# ---- boot steps shared by `up` and `baseline` ----
 
 make_run_dirs() {
     local svc
@@ -444,7 +408,6 @@ SOURCE_ERROR=''
 PG_VERSION=''
 AUTH_VERSION=''
 REALTIME_VERSION=''
-# extract_source <commit>: that commit's files in $STATE/src, and its Supabase pins; 1 with SOURCE_ERROR set.
 extract_source() {
     local src="$STATE/src"
     mkdir -p "$src"
@@ -461,7 +424,6 @@ extract_source() {
     fi
 }
 
-# write_compose_env <env file>: the values compose.yaml interpolates, from the run's globals.
 write_compose_env() {
     {
         echo "VERIFY_RUNTIME_IMAGE=$PROJECT-runtime:run"
@@ -489,24 +451,20 @@ write_compose_env() {
     } >"$STATE/compose.env"
 }
 
-# build_image <service>:<log name>
 build_image() { dc --progress plain build "${1%%:*}" >"$EVIDENCE/build/${1#*:}.log" 2>&1; }
 
 start_stack() { dc up -d --wait --wait-timeout 900 app worker >"$EVIDENCE/logs/compose-up.log" 2>&1; }
 
-# log_failed_start <service>...: container states and those services' output, into compose-up.log.
 log_failed_start() {
     local svc
     {
         echo '--- ps'
         dc ps -a
         echo '--- seed'
-        # intentional: one call per service; a base run reuses the head run's compose.yaml, which may predate a service.
         for svc in "$@"; do dc logs --no-color "$svc" || true; done
     } >>"$EVIDENCE/logs/compose-up.log" 2>&1 || true
 }
 
-# boot_gap <commit>: what that commit lacks for a verify boot, or nothing.
 boot_gap() {
     if ! git -C "$REPO" cat-file -e "$1:Dockerfile.verify" 2>/dev/null; then
         echo 'no Dockerfile.verify'
@@ -517,7 +475,6 @@ boot_gap() {
     fi
 }
 
-# ---- verbs ----
 
 cmd_up() {
     local overrides=() kv key value url_given=no db_url_given=no
@@ -555,7 +512,6 @@ cmd_up() {
                 ;;
             --with) die 64 "--with: this repo declares no dependencies" ;;
             *)
-                # intentional: only the --name; the rest, or a bare positional, may hold a credential.
                 key="${1%%=*}"
                 [[ "$key" =~ ^--[a-z][a-z-]*$ ]] || key=''
                 die 64 "up: unknown argument${key:+: $key}"
@@ -581,7 +537,6 @@ cmd_up() {
     gap="$(boot_gap "$sha")"
     [ -z "$gap" ] || die 75 "up: HEAD cannot boot: $gap ($sha)"
     env_file="$(main_env_file)"
-    # intentional: a path nothing creates; the caller's Supabase never gets the main .env's integration keys.
     [ "$MODE" = own-postgres ] || env_file="$STATE/no-main.env"
     [ -f "$env_file" ] || env_missing=yes
     if [ "$env_missing" = no ]; then
@@ -603,16 +558,13 @@ cmd_up() {
     } >"$STATE/state.env"
     note "up mode=$MODE project=$PROJECT sha=$sha env_file=$env_file missing=$env_missing"
 
-    # Fill-if-blank keys (D9), then the overrides; compose reads this env_file after the main .env.
     local run_env="$STATE/run.env"
     : >"$run_env"
     env_file_sets "$env_file" APP_KEY || echo "APP_KEY='base64:$(openssl rand -base64 32)'" >>"$run_env"
     env_file_sets "$env_file" API_KEY_ENCRYPTION_SECRET || echo "API_KEY_ENCRYPTION_SECRET='$(openssl rand -hex 32)'" >>"$run_env"
     env_file_sets "$env_file" SUPABASE_LOCAL_BYPASS_SECRET || echo "SUPABASE_LOCAL_BYPASS_SECRET='$(openssl rand -hex 24)'" >>"$run_env"
     env_file_sets "$env_file" SUPABASE_LOCAL_TEST_EMAIL || echo "SUPABASE_LOCAL_TEST_EMAIL='dev@alzadmin.test'" >>"$run_env"
-    # intentional: the bypass persona's email; TestUserPersonaResolver throws on a blank one, so a blank run's http would fail.
     env_file_sets "$env_file" EMAIL_PRIMARY || echo "EMAIL_PRIMARY='verify@example.invalid'" >>"$run_env"
-    # intentional: config/queue.php and config/cache.php default to database, which Horizon never reads; a set value is kept so doctor can FAIL it (D5).
     env_file_sets "$env_file" QUEUE_CONNECTION || echo "QUEUE_CONNECTION='redis'" >>"$run_env"
     env_file_sets "$env_file" CACHE_STORE || echo "CACHE_STORE='redis'" >>"$run_env"
     note "filled if blank: $(sed 's/=.*//' "$run_env" | tr '\n' ' ')"
@@ -621,12 +573,10 @@ cmd_up() {
         note "env-override ${kv%%=*}"
     done
 
-    # Build context: committed HEAD only; no bind mount of the worktree.
     trap 'rm -rf "$STATE/src"' EXIT
     extract_source HEAD || die 1 "$SOURCE_ERROR"
     write_compose_env "$env_file"
 
-    # compose.yaml's build: sections; seed's test image builds FROM the runtime image, so the order matters.
     local t0 pair pairs='app:runtime seed:test pgsql:pgsql realtime-migrate:realtime shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake' front=app
     if [ "$MODE" != own-postgres ]; then
         pairs='app:runtime seed:test relay:relay shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake'
@@ -684,12 +634,10 @@ cmd_down() {
         dc --profile '*' down -v --remove-orphans --timeout 20 >>"$EVIDENCE/logs/compose-down.log" 2>&1 ||
             note "down: compose down failed (logs/compose-down.log); removing by label"
     fi
-    # An `up` killed outright leaves its build source; another worktree's run may still be building from its own.
     if [ -e "$STATE/src" ] && [ "$(state_get project)" = "$PROJECT" ] && ! rm -rf "$STATE/src"; then
         echo "down FAIL $PROJECT build source residue: $STATE/src"
         fail=1
     fi
-    # Label sweep: catches a run whose evidence dir is gone or whose up failed part-way. Never touches another project.
     local project line projects="$PROJECT"
     [ "$PROJECT" != "$HEAD_PROJECT" ] || projects="$BASE_PROJECT $HEAD_PROJECT"
     for project in $projects; do
@@ -711,13 +659,11 @@ EOF
     return "$fail"
 }
 
-# doctor_line <ok|FAIL|info> <text>
 doctor_line() {
     echo "$1 $2" | tee -a "$DOCTOR_OUT"
     [ "$1" != FAIL ] || DOCTOR_FAIL=1
 }
 
-# container_php <service> <php code>: VERIFY: lines from php in that container.
 container_php() {
     dc exec -T -e "VERIFY_CRED_RE=$CREDENTIAL_PATTERN" -e "VERIFY_CRED_NAMES=$CREDENTIAL_NAMES" \
         -e "VERIFY_NOT_CREDS=$NOT_CREDENTIALS" -e "VERIFY_STACK_KEYS=$(printf '%s' "$STACK_KEYS" | tr '\n' ' ')" \
@@ -812,10 +758,7 @@ EOF
     return "$DOCTOR_FAIL"
 }
 
-# http_request <METHOD> <path> <has data 0|1>: one request in the run's app container, the data on stdin;
-# prints the response head, body and a VERIFY_STATUS line.
 http_request() {
-    # The bypass secret stays inside the container: curl reads it from the app's own env.
     # shellcheck disable=SC2016
     dc exec -T app sh -c '
         has_data="$3"
@@ -825,7 +768,6 @@ http_request() {
         exec curl "$@" </dev/null' sh "$1" "$2" "$3"
 }
 
-# write_http_capture <raw> <out> <METHOD> <path> <has data 0|1> <data>: the redacted capture; prints the status, 000 with none.
 write_http_capture() {
     local status
     status="$(sed -n 's/^VERIFY_STATUS=//p' "$1" | tail -1)"
@@ -876,7 +818,6 @@ cmd_http() {
     rm -f "$raw"
     note "http $method $path -> $status (http/$(basename "$out"))"
     echo "status=$status"
-    # Body: everything after the first blank line of the response.
     awk 'started { print; next } /^< status/ { s = 1; next } s && /^$/ { started = 1 }' "$out"
     if [ -n "$expect" ]; then
         [ "$status" = "$expect" ]
@@ -935,7 +876,6 @@ cmd_db() {
     require_run
     note "db ${ARGS[0]}"
     if [ "$(run_mode)" != own-postgres ]; then
-        # The relay's environment holds the connection (PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE).
         capture db query.txt "${ARGS[0]}" db dc exec -T -e 'PGOPTIONS=-c default_transaction_read_only=on' relay \
             psql -v ON_ERROR_STOP=1 -c "${ARGS[0]}" </dev/null || return 1
         return 0
@@ -946,7 +886,6 @@ cmd_db() {
         sh "${ARGS[0]}" </dev/null || return 1
 }
 
-# CI's test-step exclusions (.github/workflows/ci.yml); tests/Unit/Static/VerifyTestExclusionsTest.php keeps them equal.
 TEST_DEFAULT_EXCLUDE_GROUPS='integration seed-command list-parity docker'
 
 cmd_test() {
@@ -973,7 +912,6 @@ cmd_test() {
     local out rc=0
     out="$(unique_file "$EVIDENCE/test" pest.log)"
     note "test vendor/bin/pest --exclude-group=repo-static --no-coverage ${flags[*]-} ${paths[*]}"
-    # Fresh keys per call; compose reads them from this process env.
     VERIFY_TEST_APP_KEY="base64:$(openssl rand -base64 32)" \
         VERIFY_TEST_API_KEY_ENCRYPTION_SECRET="$(openssl rand -hex 32)" \
         dc --profile test run --rm -T --no-deps test ${flags[@]+"${flags[@]}"} "${paths[@]}" </dev/null 2>&1 | tee "$out" || rc="${PIPESTATUS[0]}"
@@ -981,14 +919,12 @@ cmd_test() {
     return "$rc"
 }
 
-# require_head <verb>: own-postgres head run, up; the base run's evidence dir is refused.
 require_head() {
     [ "$PROJECT" = "$HEAD_PROJECT" ] || die 64 "$1 wants the head run's evidence dir, not the base run's: $EVIDENCE"
     refuse_in_mode "$1"
     require_run
 }
 
-# with_base <function> [args]: runs it in a subshell with the globals of this run's base run.
 with_base() (
     PROJECT="$BASE_PROJECT"
     EVIDENCE="$EVIDENCE/baseline"
@@ -996,7 +932,6 @@ with_base() (
     "$@"
 )
 
-# base_sha: the SHA of the base run that is up, or nothing. base_url is written only once a boot has finished.
 base_sha() {
     [ -f "$STATE/state.env" ] && [ -f "$STATE/compose.env" ] || return 0
     [ "$(state_get project)" = "$PROJECT" ] && [ -n "$(state_get base_url)" ] || return 0
@@ -1004,8 +939,6 @@ base_sha() {
     state_get sha
 }
 
-# remove_base: the base run's resources and bookkeeping; its logs and captures stay. Repeats, because a cancelled
-# Docker call can still finish creating a resource. Prints any residue.
 remove_base() {
     local try residue=''
     for try in 1 2 3; do
@@ -1018,13 +951,11 @@ remove_base() {
     printf '%s' "$residue"
 }
 
-# faker_version <commit>
 faker_version() {
     git -C "$REPO" show "$1:composer.lock" 2>/dev/null |
         jq -r '(.packages + ."packages-dev")[] | select(.name == "fakerphp/faker") | .version'
 }
 
-# seed_difference <base> <head>: the first seed input that differs between the commits, or nothing.
 seed_difference() {
     local path rc base_faker head_faker
     for path in $SEED_PATHS; do
@@ -1041,7 +972,6 @@ seed_difference() {
         echo "the fakerphp/faker version in composer.lock (${base_faker:-none} at the base, ${head_faker:-none} at HEAD)"
 }
 
-# resolve_base <head sha> <ref>: the base commit's SHA; dies 64 on a ref that cannot be a base.
 resolve_base() {
     local head="$1" ref="$2" sha
     if [ -z "$ref" ]; then
@@ -1059,10 +989,8 @@ resolve_base() {
     printf '%s' "$sha"
 }
 
-# base_stage <stage> <log>: what a failure from here on is reported as.
 base_stage() { printf '%s\n%s\n' "$1" "$2" >"$STATE/stage"; }
 
-# boot_base <sha> <head state dir>: runs under with_base, in its own process group; non-zero leaves $STATE/stage naming the failure.
 boot_base() {
     local sha="$1" head_state="$2" env_file pair seed_log="$EVIDENCE/logs/seed/seed.log" compose_log="$EVIDENCE/logs/compose-up.log"
     env_file="$(sed -n 's/^env_file=//p' "$head_state/state.env" | tail -1)"
@@ -1088,7 +1016,6 @@ boot_base() {
     case "$(service_state seed '{{.State.Status}} {{.State.ExitCode}}')" in
         'exited 0' | 'created '* | 'running '* | '') return 1 ;;
     esac
-    # dev:seed-fake migrates, then seeds: these lines appear only outside its migrate step.
     if grep -Eq 'Seeding database|Seeding failed|Refusing to seed|faker seed must' "$seed_log"; then
         base_stage seed "$seed_log"
     else
@@ -1098,7 +1025,6 @@ boot_base() {
 }
 
 BOOT_PID=''
-# stop_boot: ends the boot's process group. TERM first, so the docker CLI cancels its compose plugin.
 stop_boot() {
     local n
     [ -n "$BOOT_PID" ] || return 0
@@ -1112,7 +1038,6 @@ stop_boot() {
     BOOT_PID=''
 }
 
-# fail_base <reason>: removes the base run and exits 75; the criterion is blocked, never failed.
 fail_base() {
     local residue
     residue="$(with_base remove_base)"
@@ -1127,7 +1052,6 @@ print_base() {
     echo "baseline.cwd=$REPO"
 }
 
-# prepare_base <sha> <head state dir>: runs under with_base. The head's recorded env file and filled or overridden keys.
 prepare_base() {
     rm -rf "$STATE"
     make_run_dirs
@@ -1143,7 +1067,6 @@ prepare_base() {
     note "baseline boot project=$PROJECT sha=$1"
 }
 
-# finish_base: runs under with_base. base_url marks the base run as up.
 finish_base() {
     local hostport
     hostport="$(dc port app 8000 | tail -1)" || return 1
@@ -1176,7 +1099,6 @@ cmd_baseline() {
     require_head baseline
     command -v jq >/dev/null 2>&1 || die 75 "baseline needs jq"
 
-    # intentional: HEAD is the commit `up` built, not the checkout's current one.
     head="$(state_get sha)"
     sha="$(resolve_base "$head" "$ref")"
     gap="$(boot_gap "$sha")"
@@ -1224,7 +1146,6 @@ cmd_baseline() {
 
 cat_stage() { cat "$STATE/stage" 2>/dev/null || printf 'archive\n%s\n' "$EVIDENCE/build/boot.log"; }
 
-# parity_fetch <path> <raw out>: one GET in this run, with its redacted http/ capture; a cut-off response leaves an empty raw.
 parity_fetch() {
     local out status rc=0
     out="$(unique_file "$EVIDENCE/http" get.txt)"

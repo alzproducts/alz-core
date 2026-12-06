@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders\OrderSlice;
 
-/**
- * A seeded order's customer; used for both the billing and the delivery address.
- */
 final readonly class Customer
 {
     public function __construct(

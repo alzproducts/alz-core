@@ -11,11 +11,7 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface BestSellersRankingStateQueryRepositoryInterface
 {
     /**
-     * Top $limit sellers from the latest popularity snapshot, ordered by
-     * final_score DESC. Excludes the non-seller floor (products pinned to
-     * final_score = 1.00 in the snapshot).
-     *
-     * @return list<int> ShopWired product external IDs
+     * @return list<int>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

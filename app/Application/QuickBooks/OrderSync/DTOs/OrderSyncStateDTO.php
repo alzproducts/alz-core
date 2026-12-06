@@ -8,9 +8,6 @@ use App\Application\QuickBooks\OrderSync\Enums\OrderSyncRowStatus;
 use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 
-/**
- * A stored row as the row-state rules read it; `leaseLive` is by the database clock.
- */
 final readonly class OrderSyncStateDTO
 {
     public function __construct(

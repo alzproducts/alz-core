@@ -13,10 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductVariationOption::class)]
 final class ProductVariationOptionTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_option(): void
     {
@@ -36,7 +32,6 @@ final class ProductVariationOptionTest extends TestCase
     #[Test]
     public function it_allows_zero_ids_for_shopwired_edge_cases(): void
     {
-        // ShopWired can return 0 for option/value IDs in some edge cases
         $option = new ProductVariationOption(
             optionId: 0,
             optionName: 'Size',
@@ -47,10 +42,6 @@ final class ProductVariationOptionTest extends TestCase
         self::assertSame(0, $option->optionId);
         self::assertSame(0, $option->valueId);
     }
-
-    // ========================================================================
-    // Display String
-    // ========================================================================
 
     #[Test]
     public function to_display_string_formats_correctly(): void
@@ -77,10 +68,6 @@ final class ProductVariationOptionTest extends TestCase
 
         self::assertSame('Size: Extra Large', $option->toDisplayString());
     }
-
-    // ========================================================================
-    // Validation
-    // ========================================================================
 
     #[Test]
     public function it_rejects_negative_option_id(): void
@@ -137,10 +124,6 @@ final class ProductVariationOptionTest extends TestCase
             valueName: '',
         );
     }
-
-    // ========================================================================
-    // Serialization
-    // ========================================================================
 
     #[Test]
     public function to_array_returns_correct_structure(): void

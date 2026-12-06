@@ -10,23 +10,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Supplier Value Object Unit Tests.
- *
- * Tests the Domain value object for the Linnworks supplier directory.
- */
 #[CoversClass(Supplier::class)]
 final class SupplierTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid Supplier with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createSupplier(array $overrides = []): Supplier
@@ -53,12 +40,6 @@ final class SupplierTest extends TestCase
 
         return new Supplier(...$data);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_creates_a_supplier_with_all_properties(): void
@@ -115,12 +96,6 @@ final class SupplierTest extends TestCase
         $this->assertNull($supplier->webPage);
         $this->assertNull($supplier->currency);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_when_supplier_id_is_empty(): void

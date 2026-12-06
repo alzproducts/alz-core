@@ -10,15 +10,6 @@ use App\Domain\Catalog\Order\ValueObjects\OrderProduct;
 use App\Infrastructure\Mixpanel\Normalizers\PaymentMethodNormaliser;
 use Webmozart\Assert\Assert;
 
-/**
- * DTO for Mixpanel "Product Purchased" event.
- *
- * Transforms a single OrderProduct into Mixpanel event format for backend order sync.
- * Each product in an order produces one Product Purchased event.
- *
- * Deduplication: Uses order_id_hashed for pre-export dedup check (frontend compatibility)
- * and deterministic $insert_id combining order hash + product ID hash for Mixpanel-native idempotency.
- */
 final readonly class MixpanelProductPurchasedDTO
 {
     private const string EVENT_NAME = 'Product Purchased';
@@ -26,20 +17,6 @@ final readonly class MixpanelProductPurchasedDTO
     private const string SOURCE = 'backend-sync';
     private const string CURRENCY = 'GBP';
 
-    /**
-     * @param string $insertId Deduplication ID (max 36 chars)
-     * @param string $userId ShopWired customer ID (distinct_id)
-     * @param int $timestamp Order placed timestamp (Unix epoch)
-     * @param string $orderIdHashed SHA-256 hash matching frontend algorithm
-     * @param string $sku Product SKU
-     * @param string $name Product name/title
-     * @param float $price Unit price
-     * @param int $quantity Quantity purchased
-     * @param float $total Line total (price × quantity)
-     * @param string $paymentMethod Payment method identifier
-     * @param string $shippingCountry Shipping address country
-     * @param bool $isBusinessUser Whether customer is a trade account
-     */
     public function __construct(
         public string $insertId,
         public string $userId,
@@ -63,14 +40,6 @@ final readonly class MixpanelProductPurchasedDTO
         Assert::notEmpty($sku, 'Product SKU cannot be empty');
     }
 
-    /**
-     * Transform Domain Order + OrderProduct into Mixpanel product event DTO.
-     *
-     * @param Order $order Domain order for context (timestamp, customer, payment)
-     * @param OrderProduct $product Single product from the order
-     * @param string $analyticsSalt Salt for order_id_hashed (must match frontend)
-     * @param bool $isBusinessUser Whether customer is a trade account
-     */
     public static function fromOrderProduct(
         Order $order,
         OrderProduct $product,
@@ -98,8 +67,6 @@ final readonly class MixpanelProductPurchasedDTO
     }
 
     /**
-     * Transform to Mixpanel's expected JSON structure.
-     *
      * @return array{event: string, properties: array<string, mixed>}
      */
     public function toMixpanelFormat(): array
@@ -126,25 +93,13 @@ final readonly class MixpanelProductPurchasedDTO
         ];
     }
 
-    /**
-     * Get the order_id_hashed for deduplication checks.
-     */
     public function getOrderHash(): string
     {
         return $this->orderIdHashed;
     }
 
-    /**
-     * Generate deduplication ID for Mixpanel.
-     *
-     * Format: "PP-{orderHash16}-{productIdHash8}" (28 chars total, under 36 char limit)
-     *
-     * Using order hash + product ID (unique line item ID) ensures uniqueness per product
-     * within an order, while remaining deterministic for idempotent imports.
-     */
     private static function generateInsertId(string $orderIdHashed, int $productId): string
     {
-        // Take first 16 chars of order hash + first 8 chars of product ID hash
         $orderPart = \mb_substr($orderIdHashed, 0, 16);
         $productIdHash = \hash('sha256', (string) $productId);
         $productPart = \mb_substr($productIdHash, 0, 8);

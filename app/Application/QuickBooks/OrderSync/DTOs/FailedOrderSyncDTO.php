@@ -12,7 +12,7 @@ use DateTimeImmutable;
 final readonly class FailedOrderSyncDTO
 {
     /**
-     * @param DateTimeImmutable|null $placedAt null once the order no longer exists
+     * @param DateTimeImmutable|null $placedAt
      */
     public function __construct(
         public int $reference,

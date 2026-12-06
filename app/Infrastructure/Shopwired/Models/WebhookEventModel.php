@@ -10,15 +10,11 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for shopwired.webhook_events table.
- *
- * Tracks processed webhook events for centralised idempotency.
- *
- * @property string $id Internal UUID
- * @property int $subject_id ShopWired entity external ID
- * @property string $topic WebhookTopic value
- * @property int $webhook_id ShopWired's globally unique monotonic event ID
- * @property CarbonImmutable $event_time ShopWired event timestamp (observability)
+ * @property string $id
+ * @property int $subject_id
+ * @property string $topic
+ * @property int $webhook_id
+ * @property CarbonImmutable $event_time
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

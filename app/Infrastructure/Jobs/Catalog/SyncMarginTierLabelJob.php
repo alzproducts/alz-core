@@ -15,11 +15,6 @@ use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Daily orchestrator: query active products whose custom_label_1 margin-tier
- * label diverges from the band computed against catalog.margin_tier_thresholds,
- * and dispatch per-product label updates.
- */
 final class SyncMarginTierLabelJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;

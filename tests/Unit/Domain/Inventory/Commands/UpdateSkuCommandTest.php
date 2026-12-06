@@ -17,12 +17,6 @@ use Webmozart\Assert\InvalidArgumentException;
 #[CoversClass(UpdateSkuCommand::class)]
 final class UpdateSkuCommandTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_constructs_with_provided_type_and_new_sku(): void
     {
@@ -99,12 +93,6 @@ final class UpdateSkuCommandTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Factory Method Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function provided_factory_creates_correct_command(): void
     {
@@ -135,12 +123,6 @@ final class UpdateSkuCommandTest extends TestCase
         self::assertSame(SkuUpdateType::Generated, $command->type);
         self::assertSame(SkuUpdateReason::ShortenLongSku, $command->reason);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | getProvidedSku() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function get_provided_sku_returns_sku_when_present(): void

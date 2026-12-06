@@ -34,10 +34,6 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use LogicException;
 use SensitiveParameter;
 
-/**
- * Resolves built orders to the QuickBooks ids their documents need: items, then mapping refs, then customers. Items
- * come first so that an order with a missing item creates no customer.
- */
 final readonly class OrderSyncResolutionService
 {
     public function __construct(
@@ -74,7 +70,7 @@ final readonly class OrderSyncResolutionService
      * @throws AuthenticationExpiredException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException from the mapping repository only
+     * @throws ExternalServiceUnavailableException
      * @throws QuickBooksFaultException
      * @throws UnexpectedApiResultException
      */
@@ -149,7 +145,7 @@ final readonly class OrderSyncResolutionService
     /**
      * @param list<BuiltOrderDTO> $built
      *
-     * @return list<Sku> distinct
+     * @return list<Sku>
      */
     private static function skus(array $built): array
     {

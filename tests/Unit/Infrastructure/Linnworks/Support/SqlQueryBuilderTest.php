@@ -12,20 +12,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Unit tests for SqlQueryBuilder utility.
- *
- * Tests SQL escaping and query construction helpers.
- */
 #[CoversClass(SqlQueryBuilder::class)]
 final class SqlQueryBuilderTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | withIsolationLevel
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_prepends_isolation_level_to_sql(): void
     {
@@ -38,12 +27,6 @@ final class SqlQueryBuilderTest extends TestCase
             $result,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | escapeString
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('escapeStringProvider')]
@@ -90,12 +73,6 @@ final class SqlQueryBuilderTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | buildInClause
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_builds_in_clause_from_string_array(): void
     {
@@ -134,12 +111,6 @@ final class SqlQueryBuilderTest extends TestCase
 
         SqlQueryBuilder::buildInClause([]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | buildGuidInClause
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_builds_in_clause_from_guids(): void

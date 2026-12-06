@@ -19,13 +19,6 @@ use App\Infrastructure\Shopwired\Factories\CustomFieldFactory;
 use App\Infrastructure\Shopwired\Models\CategoryModel;
 use App\Infrastructure\Shopwired\ShopwiredAdminUrlResolver;
 
-/**
- * Assembles CategoryModel (Eloquent) into CategoryView (Domain) for API responses.
- *
- * Conditional includes drive which nullable fields are populated — unloaded
- * fields stay null. Typed custom fields resolved via the factory only when
- * CategoryInclude::CustomFields is requested.
- */
 final readonly class CategoryViewAssembler
 {
     public function __construct(
@@ -33,8 +26,6 @@ final readonly class CategoryViewAssembler
     ) {}
 
     /**
-     * Convert Eloquent model to CategoryView for API responses.
-     *
      * @param list<CategoryInclude> $includes Requested embeds
      *
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition

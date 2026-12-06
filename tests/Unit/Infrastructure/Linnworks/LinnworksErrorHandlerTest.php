@@ -22,8 +22,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Unit tests for LinnworksErrorHandler status → Domain exception translation.
- *
  * Focuses on the 400 branch, where Linnworks overloads the status: a genuine
  * malformed request (permanent) vs a transient backend failure (SQL connection
  * timeout) that Linnworks wraps in a 400 and which must stay retryable.

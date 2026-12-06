@@ -24,13 +24,6 @@ use PHPUnit\Framework\Attributes\Test;
 use ReflectionProperty;
 use Tests\TestCase;
 
-/**
- * SDK writes built by HelpScoutClientFactory send one request with the configured
- * timeout and surface a connection failure as a transient Domain exception.
- *
- * The Guzzle handler is swapped via Reflection: the SDK builder owns the handler
- * stack and exposes no seam for it.
- */
 #[CoversClass(NoRetryRestClientBuilder::class)]
 #[Group('unit')]
 final class NoRetryRestClientBuilderTest extends TestCase
@@ -80,9 +73,6 @@ final class NoRetryRestClientBuilderTest extends TestCase
         $this->assertSame('POST', $mockHandler->getLastRequest()?->getMethod());
     }
 
-    /**
-     * Replace the SDK's network handler with a MockHandler queued with connection failures.
-     */
     private static function installMockHandler(ConversationWriteClient $writeClient, int $failures): MockHandler
     {
         $apiClient = (new ReflectionProperty(ConversationWriteClient::class, 'sdkClient'))->getValue($writeClient);

@@ -29,10 +29,6 @@ final class CampaignLookupTableProviderTest extends TestCase
         $this->provider = new CampaignLookupTableProvider($this->googleAdsClient);
     }
 
-    // ========================================================================
-    // Metadata Tests
-    // ========================================================================
-
     #[Test]
     public function it_returns_correct_table_key(): void
     {
@@ -53,10 +49,6 @@ final class CampaignLookupTableProviderTest extends TestCase
             $this->provider->getHeaders(),
         );
     }
-
-    // ========================================================================
-    // Fetch Rows Tests
-    // ========================================================================
 
     #[Test]
     public function it_transforms_single_campaign_to_row(): void
@@ -198,10 +190,6 @@ final class CampaignLookupTableProviderTest extends TestCase
 
         self::assertSame($specialName, $rows[0][1]);
     }
-
-    // ========================================================================
-    // Exception Propagation Tests
-    // ========================================================================
 
     #[Test]
     public function it_propagates_external_service_exception(): void

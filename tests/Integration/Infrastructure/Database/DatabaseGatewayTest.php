@@ -24,11 +24,6 @@ use Psr\Log\LoggerInterface;
 use ReflectionProperty;
 use Tests\TestCase;
 
-/**
- * Integration tests for DatabaseGateway exception translation.
- *
- * Tests the boundary behavior: database exceptions → domain exceptions.
- */
 #[CoversClass(DatabaseGateway::class)]
 #[Group('integration')]
 final class DatabaseGatewayTest extends TestCase

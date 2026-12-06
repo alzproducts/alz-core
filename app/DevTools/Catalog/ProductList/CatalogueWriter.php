@@ -11,11 +11,6 @@ use App\Infrastructure\Shopwired\Repositories\EloquentCategoryRepository;
 use App\Infrastructure\Shopwired\Repositories\EloquentProductRepository;
 use RuntimeException;
 
-/**
- * Product and category writes that save back what the database already holds: a webhook upsert, a category webhook
- * and the daily sync's variation replace. Each rewrites real rows, so variations get new UUIDs and timestamps;
- * CatalogueRowsSnapshot puts the rows back afterwards.
- */
 final class CatalogueWriter
 {
     /** @var list<int> */
@@ -39,8 +34,6 @@ final class CatalogueWriter
     }
 
     /**
-     * Upserts the next product in id order with its variations embed, as a product webhook does.
-     *
      * @throws RuntimeException
      */
     public function webhookUpsert(): void
@@ -67,8 +60,6 @@ final class CatalogueWriter
     }
 
     /**
-     * Every product with its variations, loaded up front so a timed replace measures only the writes.
-     *
      * @return list<Product>
      *
      * @throws RuntimeException
@@ -79,8 +70,6 @@ final class CatalogueWriter
     }
 
     /**
-     * The daily sync's per-product save, which deletes and re-inserts each product's variations.
-     *
      * @param list<Product> $catalogue
      *
      * @throws RuntimeException

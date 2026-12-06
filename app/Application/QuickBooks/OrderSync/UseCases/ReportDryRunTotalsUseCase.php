@@ -22,10 +22,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Compares each order's expected document total with its ShopWired total. intentional: no QuickBooks settings, realm,
- * token or posting dependency, each of which throws on blank credentials.
- */
 final readonly class ReportDryRunTotalsUseCase
 {
     private const int CHUNK_SIZE = 500;
@@ -38,8 +34,8 @@ final readonly class ReportDryRunTotalsUseCase
     ) {}
 
     /**
-     * @param DateTimeImmutable $from the first Europe/London day
-     * @param DateTimeImmutable $to   the last Europe/London day
+     * @param DateTimeImmutable $from
+     * @param DateTimeImmutable $to
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

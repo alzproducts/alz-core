@@ -12,13 +12,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Override;
 
 /**
- * Eloquent model for shopwired.product_variations table.
- *
- * Stores product variations synced from ShopWired API.
- * Uses composite unique key (product_external_id, external_id) for stable sync.
- *
- * **Domain Conversion**: Use ProductVariationModelMapper for all model ↔ domain conversion.
- *
  * @property string $id Internal UUID
  * @property string $product_id Parent product UUID (FK relationship)
  * @property int $product_external_id Parent product's ShopWired ID (stable sync key)
@@ -55,26 +48,17 @@ final class ProductVariationModel extends Model
     protected function casts(): array
     {
         return [
-            // Money fields - cast to float to match Domain types
             'price' => 'float',
             'cost_price' => 'float',
             'sale_price' => 'float',
             'weight' => 'float',
-            // JSON
             'options' => 'array',
-            // Timestamps
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Relationships
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Get the parent product.
-     *
      * @return BelongsTo<ProductModel, $this>
      */
     public function product(): BelongsTo
@@ -83,8 +67,6 @@ final class ProductVariationModel extends Model
     }
 
     /**
-     * Get the variation's extra data (RRP, etc.) matched by SKU.
-     *
      * @return HasOne<ProductExtraDataModel, $this>
      */
     public function extraData(): HasOne

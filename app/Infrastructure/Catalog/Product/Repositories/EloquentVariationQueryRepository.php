@@ -21,12 +21,6 @@ use App\Infrastructure\Persistence\EloquentGateway;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 
-/**
- * Read-only Eloquent repository for standalone variation listing.
- *
- * Queries catalog.product_variations_view with denormalized parent context.
- * Uses EloquentGateway directly (no AbstractEloquentRepository — pure query path).
- */
 final readonly class EloquentVariationQueryRepository implements VariationQueryRepositoryInterface
 {
     /** @var class-string<ProductVariationViewModel> */

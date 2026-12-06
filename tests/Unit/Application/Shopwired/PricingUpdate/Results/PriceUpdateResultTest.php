@@ -17,10 +17,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(PriceUpdateResult::class)]
 final class PriceUpdateResultTest extends TestCase
 {
-    // ========================================================================
-    // fromPhases() — without API result
-    // ========================================================================
-
     #[Test]
     public function from_phases_without_api_result_returns_zero_succeeded(): void
     {
@@ -38,10 +34,6 @@ final class PriceUpdateResultTest extends TestCase
         self::assertCount(1, $result->permanentFailures);
         self::assertSame([], $result->temporaryFailures);
     }
-
-    // ========================================================================
-    // fromPhases() — with API result
-    // ========================================================================
 
     #[Test]
     public function from_phases_with_api_result_merges_failures(): void
@@ -65,10 +57,6 @@ final class PriceUpdateResultTest extends TestCase
         self::assertCount(2, $result->permanentFailures);
         self::assertCount(1, $result->temporaryFailures);
     }
-
-    // ========================================================================
-    // hasFailures()
-    // ========================================================================
 
     #[Test]
     public function has_failures_with_permanent_only(): void
@@ -102,10 +90,6 @@ final class PriceUpdateResultTest extends TestCase
         self::assertFalse($result->hasFailures());
     }
 
-    // ========================================================================
-    // allSucceeded()
-    // ========================================================================
-
     #[Test]
     public function all_succeeded_when_no_failures_and_count_matches(): void
     {
@@ -129,7 +113,6 @@ final class PriceUpdateResultTest extends TestCase
     #[Test]
     public function all_succeeded_false_when_count_mismatch(): void
     {
-        // e.g., some skipped — succeeded doesn't match total
         $result = new PriceUpdateResult(
             total: 3,
             succeeded: 2,
@@ -138,10 +121,6 @@ final class PriceUpdateResultTest extends TestCase
 
         self::assertFalse($result->allSucceeded());
     }
-
-    // ========================================================================
-    // isPartialSuccess()
-    // ========================================================================
 
     #[Test]
     public function is_partial_success_when_some_succeeded_and_has_failures(): void

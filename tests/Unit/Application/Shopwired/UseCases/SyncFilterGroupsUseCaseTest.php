@@ -18,14 +18,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * SyncFilterGroupsUseCase Unit Tests.
- *
- * Key branches tested:
- * - Throw RuntimeException when API returns 0 filter groups
- * - Log error when save has failures
- * - Return correct SyncResult
- */
 #[CoversClass(SyncFilterGroupsUseCase::class)]
 final class SyncFilterGroupsUseCaseTest extends TestCase
 {
@@ -53,10 +45,6 @@ final class SyncFilterGroupsUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Zero Filter Groups Branch
-    // ========================================================================
-
     #[Test]
     public function it_throws_runtime_exception_when_api_returns_zero_groups(): void
     {
@@ -64,7 +52,6 @@ final class SyncFilterGroupsUseCaseTest extends TestCase
             ->once()
             ->andReturn([]);
 
-        // Repository should NOT be called
         $this->repository->shouldNotReceive('saveMany');
 
         $this->expectException(RuntimeException::class);
@@ -72,10 +59,6 @@ final class SyncFilterGroupsUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
 
     #[Test]
     public function it_syncs_filter_groups_successfully(): void
@@ -102,10 +85,6 @@ final class SyncFilterGroupsUseCaseTest extends TestCase
         self::assertSame([], $result->failedReferences);
     }
 
-    // ========================================================================
-    // Partial Failure Branch
-    // ========================================================================
-
     #[Test]
     public function it_logs_error_when_save_has_failures(): void
     {
@@ -118,12 +97,10 @@ final class SyncFilterGroupsUseCaseTest extends TestCase
             ->once()
             ->andReturn($definitions);
 
-        // One save fails
         $this->repository->shouldReceive('saveMany')
             ->once()
             ->andReturn(new SaveManyResult(succeeded: 1, failed: 1, failedReferences: [2]));
 
-        // Should log error for partial failure
         $this->logger->shouldReceive('error')
             ->once()
             ->with('Failed to save some filter group definitions to database', Mockery::hasKey('failed_count'));
@@ -151,7 +128,6 @@ final class SyncFilterGroupsUseCaseTest extends TestCase
             ->once()
             ->andReturn(SaveManyResult::success(1));
 
-        // Error should NOT be logged
         $this->logger->shouldNotReceive('error');
 
         $this->useCase->execute();

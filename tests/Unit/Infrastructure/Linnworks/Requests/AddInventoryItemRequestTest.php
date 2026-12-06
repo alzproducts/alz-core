@@ -18,12 +18,6 @@ use Tests\TestCase;
 #[CoversClass(AddInventoryItemRequest::class)]
 final class AddInventoryItemRequestTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | fromCommand — full field mapping
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_maps_all_fields_to_array_output(): void
     {
@@ -46,12 +40,6 @@ final class AddInventoryItemRequestTest extends TestCase
         $this->assertSame('6ba7b810-9dad-11d1-80b4-00c04fd430c8', $result['CategoryId']);
         $this->assertSame('5060000000007', $result['BarcodeNumber']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromCommand — tax rate mapping
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_maps_standard_tax_rate_to_negative_one(): void
@@ -92,12 +80,6 @@ final class AddInventoryItemRequestTest extends TestCase
 
         $this->assertSame(5.0, $result['TaxRate']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromCommand — null field defaults
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_defaults_null_purchase_price_to_zero(): void
@@ -140,12 +122,6 @@ final class AddInventoryItemRequestTest extends TestCase
         $this->assertSame('', $result['BarcodeNumber']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromCommand — price extraction
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_extracts_retail_price_as_gross(): void
     {
@@ -185,12 +161,6 @@ final class AddInventoryItemRequestTest extends TestCase
 
         $this->assertSame(10.00, $result['PurchasePrice']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray — API key names
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_pascal_case_api_keys(): void

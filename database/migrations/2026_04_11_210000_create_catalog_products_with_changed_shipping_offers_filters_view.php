@@ -5,27 +5,9 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * View that flags products whose ShopWired "Shipping Offers" filter
- * (optionNo 20) has drifted from the canonical `free_delivery` custom-field rule.
- *
- * Mapping:
- *   free_delivery = 'Standard' → ["Free Standard Delivery"]
- *   free_delivery = 'Express'  → ["Free Express Delivery"]
- *   otherwise                  → []  (slot cleared)
- *
- * Slot 20 is a dedicated group — no admin-maintained siblings. No
- * merge-preserving strip/re-append logic is needed.
- *
- * Diff is order-insensitive on the current-slot side: `jsonb_agg(... ORDER BY value)`
- * sorts the existing `filters->'20'` values before comparison, so a storefront-reordered
- * slot doesn't produce a spurious drift row. The desired values are always a fresh
- * single-element literal (or `[]`), so no sort is required on that side.
- */
 return new class extends Migration {
     public function up(): void
     {
-        // 20 = FilterGroupOptionNo::ShippingOffers (keep in sync with FilterGroupOptionNo.php)
         DB::statement(<<<'SQL'
             CREATE OR REPLACE VIEW catalog.products_with_changed_shipping_offers_filters AS
             WITH desired AS (

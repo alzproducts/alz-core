@@ -8,13 +8,6 @@ use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 
-/**
- * Validates that all required SKUs belong to a given product.
- *
- * Checks the product's master SKU and all variation SKUs (via Product::allSkus())
- * against the list of required SKUs. Any SKU not found on the product is reported
- * as missing in the result.
- */
 final readonly class SkuBelongsToProductValidator implements ValidatorInterface
 {
     /**

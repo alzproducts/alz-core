@@ -6,114 +6,84 @@ includes:
     - vendor/phpstan/phpstan-mockery/extension.neon
     - vendor/shipmonk/phpstan-rules/rules.neon
     - vendor/phpstan/phpstan/conf/bleedingEdge.neon
-    # Stage 3: Disallowed dangerous/execution/insecure/loose calls
     - vendor/spaze/phpstan-disallowed-calls/extension.neon
     - vendor/spaze/phpstan-disallowed-calls/disallowed-dangerous-calls.neon
     - vendor/spaze/phpstan-disallowed-calls/disallowed-execution-calls.neon
     - vendor/spaze/phpstan-disallowed-calls/disallowed-insecure-calls.neon
     - vendor/spaze/phpstan-disallowed-calls/disallowed-loose-calls.neon
-    # Stage 3: Cognitive complexity analysis
     - vendor/tomasvotruba/cognitive-complexity/config/extension.neon
-    # Stage 3: Type declaration coverage enforcement
     - vendor/tomasvotruba/type-coverage/config/extension.neon
-    # Stage 3: Enforce expiration dates on TO-DO comments
     - vendor/staabm/phpstan-todo-by/extension.neon
-    # Stage 4: Strict exception and superglobal rules (kcs fork of thecodingmachine for PHPStan 2.x)
     - vendor/kcs/phpstan-strict-rules/phpstan-strict-rules.neon
-    # Stage 4: Symplify clean architecture and naming rules
     # Services must be included before rules (PHPStan auto-discovery loads after manual includes)
     - vendor/symplify/phpstan-rules/config/services/services.neon
     - vendor/symplify/phpstan-rules/config/static-rules.neon
     - vendor/symplify/phpstan-rules/config/naming-rules.neon
-    # Note: Skip code-complexity-rules.neon (overlaps with tomasvotruba/cognitive-complexity)
-    # Project-specific custom rules and disallowed calls
     - phpstan-custom-rules.neon
-    # Complexity baseline — pre-existing violations (issue #393)
     - phpstan-complexity-baseline.neon
 
 parameters:
     level: max
-    phpVersion: 80400  # Target PHP 8.4.0
+    phpVersion: 80400
 
-    # ShipMonk strict rules configuration
     shipmonkRules:
-        # Enforce native type hints on closure parameters (strict mode)
         enforceClosureParamNativeTypehint:
-            allowMissingTypeWhenInferred: false  # Strict: require explicit types on ALL closures
+            allowMissingTypeWhenInferred: false
 
-        # Require return type hints when possible
         enforceNativeReturnTypehint:
             enabled: true
 
-        # Require readonly modifier on public properties that aren't modified after construction
         enforceReadonlyPublicProperty:
             enabled: true
 
-        # Block accessing properties on mixed types
         forbidFetchOnMixed:
             enabled: true
 
-        # Block calling methods on mixed types
         forbidMethodCallOnMixed:
             enabled: true
 
-        # Report nullable return types when null is never returned
         forbidUselessNullableReturn:
             enabled: true
 
-        # Only allow comparison operators on comparable types (int/float/string/DateTime)
         allowComparingOnlyComparableTypes:
             enabled: true
 
-        # Warn when comparing objects with === or !== (usually want ->equals())
         forbidIdenticalClassComparison:
             enabled: true
 
-        # Enforce list<T> return type when function always returns sequential arrays
         enforceListReturn:
             enabled: true
 
-        # Report unused trailing closure/arrow function parameters (cleaner code)
         forbidUnusedClosureParameters:
             enabled: true
 
-        # Encourage using match() construct for enum comparisons
         enforceEnumMatch:
             enabled: true
 
-        # Prevent default arm in match() for native enums (exhaustiveness checking)
         forbidMatchDefaultArmForEnums:
             enabled: true
 
-        # Block arithmetic operations on non-numeric types
         forbidArithmeticOperationOnNonNumber:
             enabled: true
 
         # Laravel Concurrency serializes closures to child processes but propagates exceptions via IPC.
         # From exception-handling perspective, it behaves like immediate invocation.
-        # Collection::map() invokes callback immediately during iteration - exceptions propagate normally.
         forbidCheckedExceptionInCallable:
             allowedCheckedExceptionCallables:
                 'Illuminate\Contracts\Concurrency\Driver::run': 0
                 'Illuminate\Support\Collection::map': 0
                 'Illuminate\Database\Eloquent\Collection::map': 0
 
-    # Checked exception enforcement - require @throws documentation
-    # See: https://phpstan.org/blog/bring-your-exceptions-under-control
     exceptions:
         check:
             missingCheckedExceptionInThrows: true
             tooWideThrowType: true
         uncheckedExceptionClasses:
-            # LogicException family - programming errors, fix the code not catch it
-            # Note: Our DomainException extends RuntimeException (intentionally - domain
-            # exceptions ARE runtime conditions). We do NOT mark RuntimeException unchecked
-            # because that would make all Domain exceptions unchecked.
             - LogicException
             - InvalidArgumentException
             - BadMethodCallException
             - BadFunctionCallException
-            - DomainException  # PHP's built-in \DomainException, NOT our App\Domain\Exceptions\DomainException
+            - DomainException
             - LengthException
             - OutOfBoundsException
             - OutOfRangeException
@@ -121,40 +91,32 @@ parameters:
             - RangeException
             - UnderflowException
             - UnexpectedValueException
-            # PHPUnit - test-only exceptions
             - PHPUnit\Framework\AssertionFailedError
             - PHPUnit\Framework\Exception
 
-    # Additional strict checks (Stage 2 - Issue #73)
     checkUninitializedProperties: true
     checkBenevolentUnionTypes: true
     reportPossiblyNonexistentGeneralArrayOffset: true
     reportPossiblyNonexistentConstantArrayOffset: true
 
-    # Stage 3: Cognitive complexity limits (stricter than SonarQube's default of 15)
     cognitive_complexity:
         class: 50
         function: 10
         dependency_tree: 10
 
-    # Stage 3: Type declaration coverage enforcement
-    # Ensures minimum type coverage across the codebase (set high, will reveal current stats if below)
     type_coverage:
         return: 99
         param: 99
         property: 99
 
-    # Ignore overly strict ShipMonk rules not suitable for Laravel
     ignoreErrors:
-        # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request. Matched only when the
-        # pre-commit hook passes them explicitly; the full run never analyses .agents.
+        # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.
         -
             identifier: alz.noEcho
             reportUnmatched: false
             paths:
                 - .agents/skills/verify/linnworks-fake/fake.php
                 - .agents/skills/verify/shopwired-fake/fake.php
-        # Domain-purity baseline: these predate alz.domainPurity. New Domain code passes the clock and randomness in.
         -
             identifier: alz.domainPurity
             path: app/Domain/Catalog/Product/ValueObjects/SaleSettings.php
@@ -180,7 +142,6 @@ parameters:
             count: 2
         # Laravel often requires unused closure parameters (Gate::define signatures, factory states, etc.)
         - identifier: shipmonk.unusedParameter
-        # Laravel config files use nullable string concatenation
         - identifier: shipmonk.binaryOperationWithNull
         # Dropping a span data key needs a rebuilt span, and Sentry marks the only exact constructor @internal.
         # startChild() would overwrite the parent and trace IDs and register the copy with the span recorder.
@@ -189,25 +150,17 @@ parameters:
             path: app/Infrastructure/Sentry/SentrySpanScrubber.php
             count: 1
         # Laravel ShouldQueue contract requires public mutable properties (tries, backoff, etc.)
-        # These are intentionally public and mutable per Laravel's queue job/listener specification
         -
             identifier: shipmonk.publicPropertyNotReadonly
             paths:
                 - app/Infrastructure/Jobs/*
                 - app/Infrastructure/*/Listeners/*
-        # Mixpanel, Ads, and Feed classes: too large to decompose safely (#398).
-        # MixpanelClient (392 lines) no longer listed — now cleared by the 500-line
-        # Infrastructure cluster threshold for *Client/*Repository/*Transport classes.
         -
             identifier: alz.excessiveClassLength
             paths:
                 - app/Application/Mixpanel/UseCases/SyncOrdersToMixpanelUseCase.php
                 - app/Infrastructure/BingAds/BingAdsTransport.php
                 - app/Infrastructure/Feeds/DoofinderFeedProcessor.php
-        # EloquentGateway: genuinely cohesive DB gateway (900 lines). All methods are
-        # self-contained database operations whose length comes from error handling +
-        # structured logging, not mixed concerns. Extraction would scatter readable
-        # top-to-bottom flows into fragments across the class (#399).
         -
             identifier: alz.excessiveClassLength
             path: app/Infrastructure/Persistence/EloquentGateway.php
@@ -217,35 +170,21 @@ parameters:
         -
             identifier: alz.excessiveParameterCount
             path: app/Infrastructure/Persistence/EloquentGateway.php
-        # LinnworksOrder: flattened readonly Domain VO with 42 promoted properties.
-        # The class docblock explicitly documents the flat shape as intentional —
-        # "flattened into a single object" pending future enum/VO refinement. Sub-VO
-        # decomposition is a Domain-modelling decision, not a complexity-rule one,
-        # and would ripple through every Linnworks mapper, repository, and test.
-        # The constructor is pure property promotion with no extractable logic (#397).
         -
             identifier: alz.excessiveMethodLength
             path: app/Domain/Linnworks/ValueObjects/LinnworksOrder.php
-        # Application classes using config() — flagged as tech debt (#211).
-        # TODO: Refactor to constructor injection.
         -
             identifier: alz.noConfigHelper
             path: app/Application/Auth/TestUserPersonaResolver.php
-        # ClientFactory classes use static memoization — flagged as tech debt (#211).
-        # TODO: Refactor to constructor injection via service provider singletons.
         -
             identifier: alz.noStaticProperties
             paths:
                 - app/Infrastructure/HelpScout/HelpScoutClientFactory.php
                 - app/Infrastructure/Linnworks/LinnworksClientFactory.php
                 - app/Infrastructure/Shopwired/ShopwiredClientFactory.php
-        # PHPStan rules run in CLI (not Octane) — static cache is safe and avoids
-        # duplicate file reads when multiple methods in the same file have @throws (#219).
         -
             identifier: alz.noStaticProperties
             path: app/DevTools/PHPStan/Rules/Infrastructure/NoSdkExceptionsInThrowsRule.php
-        # Graceful cache degradation: return null on infrastructure failure is the design intent (#211).
-        # ResilientCache and LockableCache are explicitly designed to degrade gracefully.
         -
             identifier: alz.noCatchReturnEmpty
             paths:
@@ -256,9 +195,6 @@ parameters:
         -
             identifier: cast.useless
             path: app/Infrastructure/Support/ResilientCache.php
-        # Batch processing / data parsing: return null for individual item failures (#211).
-        # The batch orchestrator collects results and reports failures separately.
-        # Data parsing returns null for invalid external data (GTIN, dates, ratings).
         -
             identifier: alz.noCatchReturnEmpty
             paths:
@@ -267,20 +203,14 @@ parameters:
                 - app/Infrastructure/Shopwired/Responses/OrderResponse.php
                 - app/Infrastructure/Shopwired/Factories/ProductDomainFactory.php
                 - app/Infrastructure/ReviewsIo/ReviewsIoClient.php
-        # Retry search before create: a permanent search failure is logged and falls through to create.
         -
             identifier: alz.noCatchReturnEmpty
             path: app/Application/ContactSubmission/Resolvers/ExistingConversationResolver.php
-        # Console commands: return null after showing user-friendly error message (#211).
-        # Standard CLI pattern — error is communicated via $this->error() before returning.
         -
             identifier: alz.noCatchReturnEmpty
             paths:
                 - app/Presentation/Console/Commands/GenerateVariantSkusCommand.php
                 - app/Presentation/Console/Commands/UpdateSkusCommand.php
-        # ProductModel uses dedicated ProductModelMapper instead of implementing
-        # EloquentDomainMappableInterface — custom field/cost price typing requires factories (#211, #363).
-        # WebhookEventModel is an infrastructure-only model with no Domain counterpart (#272).
         -
             identifier: alz.shopwiredModelMustImplementMappable
             paths:
@@ -296,7 +226,6 @@ parameters:
         # Eloquent query builder returns dynamic proxies - static analysis can't track fluent chains.
         # Methods like exists(), whereNotIn() on Builder are instance methods called on static chain.
         # DatabaseManager also proxies to Connection (transaction() call in DatabaseGateway).
-        # EloquentGateway uses dynamic class-string<Model> calls throughout by design.
         -
             identifier: staticMethod.dynamicCall
             paths:
@@ -317,16 +246,10 @@ parameters:
             path: app/Providers/*
         # Job handle() methods delegate API exception handling to HandleApiExceptions middleware.
         # PHPStan can't model middleware wrapping, so it reports these as uncaught.
-        # Only suppress API exceptions (TransientApiFailure/PermanentApiFailure hierarchy) —
-        # non-API checked exceptions (Data/, Infrastructure/, etc.) are still enforced.
         -
             identifier: missingType.checkedException
             message: '#throws checked exception App\\Domain\\Exceptions\\Api\\#'
             path: app/Infrastructure/Jobs/*
-        # HandleApiExceptions is queue middleware, not a job — exclude from all job-specific rules.
-        # It lives under Jobs/Middleware/ for co-location but doesn't implement ShouldQueue.
-        # The object $job parameter uses InteractsWithQueue trait methods (release, fail) which
-        # PHPStan can't resolve on the native `object` type — same pattern as Laravel's ThrottlesExceptions.
         -
             identifier: alz.jobNamingPrefix
             path: app/Infrastructure/Jobs/Middleware/*
@@ -350,9 +273,6 @@ parameters:
         -
             identifier: shipmonk.checkedExceptionInCallable
             path: routes/*
-        # Domain exceptions extend RuntimeException, so documenting both creates "non-normalized type".
-        # This is intentional: domain exceptions for business logic, RuntimeException for infrastructure.
-        # Rule disabled globally - consistently produces false positives for valid exception hierarchies.
         - identifier: shipmonk.nonNormalizedType
         # DateTimeZone constructor throws ValueError for invalid timezone, but we use hardcoded constant.
         # DateTimeImmutable::createFromFormat throws ValueError for invalid format, but 'U' is always valid.
@@ -375,9 +295,6 @@ parameters:
             paths:
                 - app/Domain/Shared/Money/ValueObjects/DecimalMoney.php
                 - app/Domain/Shared/Money/ValueObjects/VatMultiplier.php
-        # Stage 4: Symplify rule exceptions for Laravel/PHP conventions
-        # Layer base exceptions follow PHP convention: named after layer, not "Abstract*" prefix
-        # Examples: Symfony's HttpException, Laravel's ModelNotFoundException
         -
             identifier: symplify.explicitAbstractPrefixName
             paths:
@@ -387,7 +304,6 @@ parameters:
                 - app/Domain/Exceptions/Api/TransientApiFailure.php
                 - app/Infrastructure/Exceptions/InfrastructureException.php
                 - app/Infrastructure/Exceptions/ApiException.php
-        # Symplify expects singular "Exception" namespace but PHP/Laravel convention uses "Exceptions" (plural)
         - identifier: symplify.requireExceptionNamespace
         # Symplify requires explicit parameter names on all attributes, but Spatie Data
         # and other libraries use positional arguments: #[MapInputName(SnakeCaseMapper::class)]
@@ -401,8 +317,6 @@ parameters:
                 - app/Infrastructure/Shopwired/Clients/CustomerClient.php
                 - app/Infrastructure/Shopwired/Clients/OrderClient.php
                 - app/Infrastructure/Shopwired/Clients/ProductClient.php
-        # Linnworks Query Objects co-locate Row DTOs in same file for cohesion.
-        # Each Query contains its internal Row DTO - intentional pattern for self-contained queries.
         -
             identifier: symplify.multipleClassLikeInFile
             path: app/Infrastructure/Linnworks/Queries/*
@@ -419,17 +333,12 @@ parameters:
             identifier: staticMethod.dynamicCall
             message: '#Dynamic call to static method Illuminate\\Http\\Client\\PendingRequest<false>::(pool|withHeaders)\(\)#'
             path: app/Infrastructure/HelpScout/HelpScoutHttpTransport.php
-        # List*RequestDTO::toQuery() calls enum::from() on values pre-validated by DTO rules
-        # (sort_by uses 'in:...' validation, sort_direction uses In['asc','desc']).
-        # PageRequest::from() uses Assert which throws InvalidArgumentException (unchecked).
         -
             identifier: missingType.checkedException
             path: app/Presentation/Http/Api/DTOs/ListProductsRequestDTO.php
         -
             identifier: missingType.checkedException
             path: app/Presentation/Http/Api/DTOs/ListVariationsRequestDTO.php
-        # buildScope resolves filter enum keys via ::from() outside the closure.
-        # Keys are typed array<value-of<FilterField>, mixed> — ::from() can never actually throw.
         -
             identifier: missingType.checkedException
             message: '#buildScope#'
@@ -441,11 +350,8 @@ parameters:
         - database/
         - routes/
 
-    # Fix Docker/Sail cache permission issues - use storage directory
     tmpDir: storage/framework/phpstan
 
-    # Exclude generated/vendor code and tests
-    # Paths marked with (?) are optional - may not exist in all environments (e.g., CI)
     excludePaths:
         - bootstrap/cache/
         - storage/

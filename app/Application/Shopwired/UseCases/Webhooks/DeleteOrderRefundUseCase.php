@@ -15,14 +15,6 @@ use App\Domain\ValueObjects\IntId;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `order.refund.deleted` webhook events.
- *
- * Deletes the refund by external ID. Idempotent — logs and returns
- * silently if the refund no longer exists. No staleness check — delete
- * events are one-time. Queues a full order sync for reconciliation
- * and dispatches a manager alert (refund deletion is unusual).
- */
 final readonly class DeleteOrderRefundUseCase
 {
     public function __construct(

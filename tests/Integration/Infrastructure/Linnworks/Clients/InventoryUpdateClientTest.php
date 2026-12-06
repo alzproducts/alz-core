@@ -27,11 +27,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Integration tests for InventoryUpdateClient.
- *
- * Tests the HTTP boundary behavior for Linnworks inventory updates.
- */
 #[CoversClass(InventoryUpdateClient::class)]
 #[Group('integration')]
 final class InventoryUpdateClientTest extends TestCase
@@ -77,12 +72,6 @@ final class InventoryUpdateClientTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_updates_sku_using_guid_identifier(): void
     {
@@ -102,18 +91,14 @@ final class InventoryUpdateClientTest extends TestCase
         $this->client->updateSku($guid, $newSku);
 
         Http::assertSent(function (Request $request) {
-            // Verify endpoint
             $this->assertStringEndsWith('/api/Inventory/UpdateInventoryItemField', $request->url());
 
-            // Verify it's a POST request with form params
             $this->assertSame('POST', $request->method());
 
-            // Verify form parameters
             $this->assertSame(self::TEST_STOCK_ITEM_ID, $request->data()['inventoryItemId']);
             $this->assertSame(LinnworksInventoryField::SKU->value, $request->data()['fieldName']);
             $this->assertSame('NEW-SKU-123', $request->data()['fieldValue']);
 
-            // Verify auth header
             $this->assertSame([self::TEST_TOKEN], $request->header('Authorization'));
 
             return true;
@@ -140,19 +125,12 @@ final class InventoryUpdateClientTest extends TestCase
         $this->client->updateSku($currentSku, $newSku);
 
         Http::assertSent(function (Request $request) {
-            // Should use resolved stockItemId from resolveStockItemId()
             $this->assertSame(self::TEST_STOCK_ITEM_ID, $request->data()['inventoryItemId']);
             $this->assertSame('RESOLVED-NEW-SKU', $request->data()['fieldValue']);
 
             return true;
         });
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Error Path Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_invalid_api_request_on_400_response(): void

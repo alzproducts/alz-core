@@ -15,13 +15,6 @@ use App\Domain\Notifications\Events\ManagerAlertEvent;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 
-/**
- * Check ShopWired webhook registrations for health issues.
- *
- * Fetches all registered webhooks and fires a ManagerAlertEvent if any
- * are disabled or unverified — conditions that cause silent data sync gaps
- * without triggering any application-level error.
- */
 final readonly class CheckShopwiredWebhookHealthUseCase
 {
     private const string WEBHOOKS_ADMIN_URL = 'https://admin.myshopwired.uk/business/api-webhooks';
@@ -33,11 +26,11 @@ final readonly class CheckShopwiredWebhookHealthUseCase
     ) {}
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws AuthenticationExpiredException When credentials invalid/expired
-     * @throws ResourceNotAvailableException When resource not found
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiResponseException When response parsing fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(): void
     {

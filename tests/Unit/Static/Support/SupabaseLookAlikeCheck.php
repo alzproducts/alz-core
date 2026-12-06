@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * No migration creates a Supabase-owned object: the `auth` schema or anything in it, or a Supabase role (AC6).
- * Every environment alz-core migrates runs the Supabase baseline, which owns them.
- */
 final class SupabaseLookAlikeCheck
 {
     public const string MIGRATIONS_DIR = 'database/migrations/';

@@ -13,9 +13,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/**
- * Sends Slack notification when variant SKUs are generated.
- */
 final class VariantSkusGeneratedSlackListener implements ShouldQueue
 {
     public int $tries = 3;

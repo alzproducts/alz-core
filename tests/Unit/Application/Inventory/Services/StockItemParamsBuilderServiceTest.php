@@ -28,11 +28,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Tests for StockItemParamsBuilderService.
- *
- * Tests pricing priority, flag handling, and title building — not framework glue.
- */
 #[CoversClass(StockItemParamsBuilderService::class)]
 final class StockItemParamsBuilderServiceTest extends TestCase
 {
@@ -48,12 +43,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
             new VariationOptionMatcher(),
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Title Building Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_builds_title_with_option_values(): void
@@ -83,12 +72,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
 
         self::assertSame('Test Product', $result->title);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Tax Treatment Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_inclusive_pricing_for_vat_inclusive_products(): void
@@ -144,12 +127,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
         self::assertSame(20.0, $result->taxRate->percentage);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Purchase Price Priority Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_uses_variation_cost_price_when_no_standard_sign(): void
     {
@@ -168,7 +145,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
     #[Test]
     public function it_returns_null_purchase_price_when_cost_price_unknown(): void
     {
-        // costPrice = 0.0 is treated as null by the price resolver
         $variation = self::createVariation(costPrice: 0.0);
         $product = self::createProduct(costPrice: null);
 
@@ -188,7 +164,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
             options: [self::option('Size', '300mm'), self::option('Color', 'Blue')],
         );
 
-        // Standard sign reference with matching options but different cost
         $referenceVariation = self::createVariation(
             id: 99,
             costPrice: 8.75,
@@ -215,7 +190,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
             options: [self::option('Size', '300mm'), self::option('Color', 'Purple')],
         );
 
-        // Standard sign reference with different options — no match
         $referenceVariation = self::createVariation(
             id: 99,
             costPrice: 8.75,
@@ -242,7 +216,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
             options: [self::option('Color', 'Blue')],
         );
 
-        // Matching options but null cost on the reference
         $referenceVariation = self::createVariation(
             id: 99,
             costPrice: null,
@@ -260,12 +233,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
         self::assertNotNull($result->purchasePrice);
         self::assertSame(12.50, $result->purchasePrice->toNet());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | --copy-mpn Flag Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_variation_mpn_by_default(): void
@@ -306,12 +273,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
         self::assertNull($result->mpn);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | --no-supplier Flag Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_includes_supplier_fields_by_default(): void
     {
@@ -338,12 +299,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
         self::assertNull($result->supplierCode);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Extended Properties Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_sets_shop_id_extended_property(): void
     {
@@ -357,12 +312,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
         self::assertSame(['ShopID' => '42'], $result->extendedProperties);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Category Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_uses_template_category_id(): void
     {
@@ -373,12 +322,6 @@ final class StockItemParamsBuilderServiceTest extends TestCase
 
         self::assertSame('550e8400-e29b-41d4-a716-446655440001', $result->categoryId->value);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Fixtures & Helpers
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @param list<ProductVariation>|null $standardSignVariations

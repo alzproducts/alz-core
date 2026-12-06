@@ -12,11 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for linnworks.purchase_order_extended_properties table.
- *
- * @property string $id Internal UUID
- * @property string $linnworks_purchase_id FK to purchase_orders.linnworks_purchase_id
- * @property int|null $row_id Linnworks row ID (upsert key)
+ * @property string $id
+ * @property string $linnworks_purchase_id
+ * @property int|null $row_id
  * @property string $property_name
  * @property string $property_value
  * @property string|null $added_date_time
@@ -30,7 +28,6 @@ final class PurchaseOrderExtendedPropertyModel extends Model
 
     protected $table = 'linnworks.purchase_order_extended_properties';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -59,11 +56,6 @@ final class PurchaseOrderExtendedPropertyModel extends Model
     }
 
     /**
-     * Convert domain PurchaseOrderExtendedProperty to model attributes for bulk upsert.
-     *
-     * Note: Does NOT include 'linnworks_purchase_id' — that's set by the repository.
-     * Includes timestamps because bulk upsert bypasses Eloquent's automatic handling.
-     *
      * @return array<string, mixed>
      */
     public static function attributesFromDomain(PurchaseOrderExtendedProperty $ep): array

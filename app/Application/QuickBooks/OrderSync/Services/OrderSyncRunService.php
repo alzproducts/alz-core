@@ -14,9 +14,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Throwable;
 
-/**
- * Opens a run for any entry point: records it, then queues its first job.
- */
 final readonly class OrderSyncRunService
 {
     public function __construct(
@@ -28,7 +25,7 @@ final readonly class OrderSyncRunService
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws Throwable what queueing the first job threw, once the run is ended failed
+     * @throws Throwable
      */
     public function open(RequestedOrderSyncRunDTO $run, OrderRangeRunDTO|OrderChunkRunDTO $firstJob): void
     {

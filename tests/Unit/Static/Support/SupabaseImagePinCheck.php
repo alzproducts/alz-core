@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * `database/baseline/versions.env` is the one place that names the Supabase image versions, and every consumer reads it (AC7, AC9).
- */
 final class SupabaseImagePinCheck
 {
     public const string PIN_FILE = 'database/baseline/versions.env';
@@ -41,9 +38,6 @@ final class SupabaseImagePinCheck
         ],
     ];
 
-    /**
-     * Paths never scanned: local AI workspaces, other worktrees, IDE state and this check's own planted fixtures.
-     */
     public const array EXEMPT_PREFIXES = ['.ai/', '.claude/worktrees/', '.idea/', 'tests/Unit/Static/SupabaseImagePinTest.php'];
 
     private const string LITERAL_VERSION = '/(?:supabase\/(?:postgres|auth|realtime)|gotrue)(?:\s*[:@=]\s*|\s+)v?\d+\.\d+/i';

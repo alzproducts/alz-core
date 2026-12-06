@@ -1,13 +1,5 @@
-# ==============================================================================
-# Verify test sidecar: the run's runtime image plus Pest, Faker and tests/
-# ==============================================================================
-# Built by .agents/skills/verify/verify FROM the image it builds from the
-# Dockerfile's runtime stage, so the app under test stays what Railway deploys.
-# Runs `test` and the migrate-and-seed one-shot (dev:seed-fake needs Faker).
-# Context is filtered by Dockerfile.verify.dockerignore.
 # intentional: a separate file, not a dev stage in Dockerfile (Railway deploys its last stage) and not
 # Faker in the runtime image; either would change what production deploys or the app under test.
-# ==============================================================================
 
 ARG RUNTIME_IMAGE
 FROM ${RUNTIME_IMAGE}

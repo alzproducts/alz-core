@@ -17,13 +17,6 @@ use App\Presentation\Http\Shopwired\Webhooks\DTOs\WebhookEnvelopeDTO;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/**
- * Receives all ShopWired order-related webhook events and routes them
- * to the appropriate use case based on event topic.
- *
- * Authentication is handled upstream by VerifyShopwiredWebhookSignature middleware.
- * No try-catch — exceptions bubble to the global handler.
- */
 final readonly class ShopwiredWebhookOrderController
 {
     public function __construct(private HandleOrderWebhookService $service) {}

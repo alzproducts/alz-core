@@ -6,12 +6,6 @@ namespace App\Domain\Catalog\Product\ValueObjects;
 
 use App\Domain\Catalog\Product\Enums\ProductUpdatableField;
 
-/**
- * Represents a single field update for a ShopWired product.
- *
- * Use static factory methods for type-safe construction.
- * The API field name mapping lives in Infrastructure.
- */
 final readonly class ProductFieldUpdate
 {
     /**

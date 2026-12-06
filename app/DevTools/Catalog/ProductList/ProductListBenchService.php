@@ -10,10 +10,6 @@ use Illuminate\Filesystem\Filesystem;
 use JsonException;
 use RuntimeException;
 
-/**
- * The p99 load run: background writers, then local Octane, then the paced request mix, with the server-side
- * durations read from octane.log over the measured requests only.
- */
 final readonly class ProductListBenchService
 {
     private const string MEASURED_PATH = '/api/products';
@@ -32,7 +28,7 @@ final readonly class ProductListBenchService
     /**
      * @param Closure(string): void $report
      *
-     * @return array<string, mixed> The run's summary, also written to tmp/cor-258/bench/
+     * @return array<string, mixed>
      *
      * @throws RuntimeException
      * @throws JsonException

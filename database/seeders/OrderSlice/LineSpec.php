@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders\OrderSlice;
 
-/**
- * One order line. `price` and `priceVat` are per unit; `skuOverride` writes an `order_product_extra_data` row.
- */
 final readonly class LineSpec
 {
     public function __construct(

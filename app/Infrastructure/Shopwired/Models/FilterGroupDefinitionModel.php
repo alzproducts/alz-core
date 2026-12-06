@@ -12,18 +12,13 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for shopwired.filter_groups table.
- *
- * Stores ShopWired filter group definitions synced from the API.
- * The `external_id` is ShopWired's filter group ID, while `id` is our internal UUID.
- *
- * @property string $id Internal UUID
- * @property int $external_id ShopWired filter group ID
- * @property string $title Human-readable group name
- * @property int $option_no Unique option number used as key in product filters
- * @property int $sort_order Display ordering
- * @property CarbonImmutable $created_at When first synced locally
- * @property CarbonImmutable $updated_at When last updated locally
+ * @property string $id
+ * @property int $external_id
+ * @property string $title
+ * @property int $option_no
+ * @property int $sort_order
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
  *
  * @implements EloquentDomainMappableInterface<FilterGroupDefinition>
  */
@@ -33,7 +28,6 @@ final class FilterGroupDefinitionModel extends Model implements EloquentDomainMa
 
     protected $table = 'shopwired.filter_groups';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -51,9 +45,6 @@ final class FilterGroupDefinitionModel extends Model implements EloquentDomainMa
         ];
     }
 
-    /**
-     * Convert this Eloquent model to its corresponding Domain object.
-     */
     public function toDomain(): FilterGroupDefinition
     {
         return new FilterGroupDefinition(
@@ -65,14 +56,9 @@ final class FilterGroupDefinitionModel extends Model implements EloquentDomainMa
     }
 
     /**
-     * Convert a Domain FilterGroupDefinition to Eloquent model attributes.
+     * @param FilterGroupDefinition $entity
      *
-     * Note: Does NOT include 'external_id' - that's used as the upsert key
-     * and should be handled separately by the repository.
-     *
-     * @param FilterGroupDefinition $entity The domain entity to convert
-     *
-     * @return array<string, mixed> Attributes for Eloquent create/update
+     * @return array<string, mixed>
      */
     public static function fromDomainAttributes(object $entity): array
     {

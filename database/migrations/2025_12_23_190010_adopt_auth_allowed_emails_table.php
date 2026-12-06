@@ -5,19 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Adoption Migration: public.auth_allowed_emails table
- *
- * Whitelist of specific email addresses allowed to sign up.
- * Used by auth hooks to validate new user registrations.
- *
- * Example: email = "john@example.com" allows only that specific email.
- *
- * RLS: Enabled but NO policies - only service_role (BYPASSRLS) can access.
- * This is intentional for admin-only tables.
- *
- * Note: FK to profiles(id) for added_by column is included since profiles table exists.
- */
 return new class extends Migration {
     public function up(): void
     {
@@ -38,7 +25,6 @@ return new class extends Migration {
 
     private function createTable(): void
     {
-        // Matches source exactly: column order preserved
         DB::statement(<<<'SQL'
             CREATE TABLE public.auth_allowed_emails (
                 id uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -53,20 +39,16 @@ return new class extends Migration {
 
     private function createIndexes(): void
     {
-        // Index on added_by for FK lookups
         DB::statement('CREATE INDEX auth_allowed_emails_added_by_idx ON public.auth_allowed_emails USING btree (added_by)');
 
-        // Unique constraint on email
         DB::statement('CREATE UNIQUE INDEX auth_allowed_emails_email_key ON public.auth_allowed_emails USING btree (email)');
 
-        // Primary key
         DB::statement('CREATE UNIQUE INDEX auth_allowed_emails_pkey ON public.auth_allowed_emails USING btree (id)');
         DB::statement('ALTER TABLE public.auth_allowed_emails ADD CONSTRAINT auth_allowed_emails_pkey PRIMARY KEY USING INDEX auth_allowed_emails_pkey');
     }
 
     private function createConstraints(): void
     {
-        // FK to profiles for added_by
         DB::statement(<<<'SQL'
             ALTER TABLE public.auth_allowed_emails
             ADD CONSTRAINT auth_allowed_emails_added_by_fkey
@@ -74,10 +56,8 @@ return new class extends Migration {
         SQL);
         DB::statement('ALTER TABLE public.auth_allowed_emails VALIDATE CONSTRAINT auth_allowed_emails_added_by_fkey');
 
-        // Unique constraint using the index
         DB::statement('ALTER TABLE public.auth_allowed_emails ADD CONSTRAINT auth_allowed_emails_email_key UNIQUE USING INDEX auth_allowed_emails_email_key');
 
-        // CHECK constraint: email must not be null (double parens match source exactly)
         DB::statement(<<<'SQL'
             ALTER TABLE public.auth_allowed_emails
             ADD CONSTRAINT email_or_domain_required CHECK ((email IS NOT NULL)) NOT VALID

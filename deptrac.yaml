@@ -2,11 +2,9 @@ deptrac:
   paths:
     - app/
 
-  # PHP built-ins (DateTime, Throwable) don't require explicit layers
   ignore_uncovered_internal_classes: true
 
   layers:
-    # === Application Layers (Clean Architecture) ===
     - name: Domain
       collectors:
         - type: classLike
@@ -22,13 +20,11 @@ deptrac:
         - type: classLike
           value: ^App\\Infrastructure\\.*
 
-    # Dev utilities can access Infrastructure for testing/debugging
     - name: PresentationDev
       collectors:
         - type: classLike
           value: ^App\\Presentation\\Console\\Commands\\Dev\\.*
 
-    # Local-only catalog dev tooling behind the Dev commands (snapshot, bench)
     - name: DevToolsCatalog
       collectors:
         - type: classLike
@@ -44,27 +40,21 @@ deptrac:
             - type: classLike
               value: ^App\\Presentation\\Console\\Commands\\Dev\\.*
 
-    # === External Package Layers (Whitelist) ===
-
-    # Assertion library - pure validation
     - name: AssertionLibrary
       collectors:
         - type: classLike
           value: ^Webmozart\\Assert\\.*
 
-    # PSR interfaces - framework-agnostic contracts
     - name: PsrInterfaces
       collectors:
         - type: classLike
           value: ^Psr\\.*
 
-    # Illuminate\Contracts\Events - stable event dispatcher contract (same allowance as PHPArkitect)
     - name: IlluminateContractsEvents
       collectors:
         - type: classLike
           value: ^Illuminate\\Contracts\\Events\\.*
 
-    # Laravel framework (excludes Illuminate\Contracts\Events\* — allowed in Application layer)
     - name: LaravelFramework
       collectors:
         - type: bool
@@ -75,121 +65,101 @@ deptrac:
             - type: classLike
               value: ^Illuminate\\Contracts\\Events\\.*
 
-    # Spatie LaravelData - DTOs
     - name: SpatieData
       collectors:
         - type: classLike
           value: ^Spatie\\LaravelData\\.*
 
-    # Google Ads SDK
     - name: GoogleAdsSdk
       collectors:
         - type: classLike
           value: ^Google\\.*
 
-    # Bing Ads (Microsoft Advertising) SOAP SDK
     - name: BingAdsSdk
       collectors:
         - type: classLike
           value: ^Microsoft\\BingAds\\.*
 
-    # Bing Ads (Microsoft Advertising) REST SDK
     - name: BingAdsRestSdk
       collectors:
         - type: classLike
           value: ^Microsoft\\MsAds\\.*
 
-    # QuickBooks Online Accounting API SDK
     - name: QuickBooksSdk
       collectors:
         - type: classLike
           value: ^QuickBooksOnline\\API\\.*
 
-    # HelpScout API SDK
     - name: HelpScoutSdk
       collectors:
         - type: classLike
           value: ^HelpScout\\.*
 
-    # Guzzle HTTP (used by Laravel HTTP client for pool/promise types)
     - name: GuzzleHttp
       collectors:
         - type: classLike
           value: ^GuzzleHttp\\.*
 
-    # Symfony HTTP Foundation
     - name: SymfonyHttp
       collectors:
         - type: classLike
           value: ^Symfony\\Component\\HttpFoundation\\.*
 
-    # Symfony HTTP Kernel (exceptions, etc.)
     - name: SymfonyHttpKernel
       collectors:
         - type: classLike
           value: ^Symfony\\Component\\HttpKernel\\.*
 
-    # Firebase JWT
     - name: FirebaseJwt
       collectors:
         - type: classLike
           value: ^Firebase\\JWT\\.*
 
-    # League Flysystem (filesystem abstraction)
     - name: LeagueFlysystem
       collectors:
         - type: classLike
           value: ^League\\Flysystem\\.*
 
-    # Sentry SDK (error monitoring)
     - name: SentrySdk
       collectors:
         - type: classLike
           value: ^Sentry\\.*
 
-    # Carbon date/time library (Laravel dependency)
     - name: CarbonDateTime
       collectors:
         - type: classLike
           value: ^Carbon\\.*
 
-    # Laravel Horizon (queue monitoring)
     - name: LaravelHorizon
       collectors:
         - type: classLike
           value: ^Laravel\\Horizon\\.*
 
-    # Monolog logging library (Laravel dependency)
     - name: MonologLogging
       collectors:
         - type: classLike
           value: ^Monolog\\.*
 
-    # TheIconic name parser library
     - name: TheIconicNameParser
       collectors:
         - type: classLike
           value: ^TheIconic\\NameParser\\.*
 
-    # libphonenumber phone parsing library
     - name: LibPhoneNumber
       collectors:
         - type: classLike
           value: ^libphonenumber\\.*
 
   ruleset:
-    # Domain: Pure business logic + assertions only
     Domain:
       - AssertionLibrary
 
-    # Application: Domain + PSR interfaces + assertions
     Application:
       - Domain
       - PsrInterfaces
       - IlluminateContractsEvents
       - AssertionLibrary
 
-    # Infrastructure: All internal + Laravel, Spatie, Google, Bing, QuickBooks, Guzzle, PSR, Flysystem, Assertions, Sentry, Symfony, Carbon, Monolog, Horizon, TheIconic, libphonenumber, Firebase JWT
     Infrastructure:
       - Application
       - Domain
@@ -213,7 +183,6 @@ deptrac:
       - LibPhoneNumber
       - FirebaseJwt
 
-    # Presentation: Internal + Laravel, Symfony, Sentry, Carbon, Spatie (for request DTOs)
     Presentation:
       - Application
       - Domain
@@ -224,7 +193,6 @@ deptrac:
       - SentrySdk
       - CarbonDateTime
 
-    # Dev utilities: Same as Presentation + Infrastructure (for testing/debugging commands), plus the QuickBooks SDK for sandbox payloads
     PresentationDev:
       - Application
       - Domain
@@ -238,7 +206,6 @@ deptrac:
       - SentrySdk
       - CarbonDateTime
 
-    # Catalog dev tooling: drives the app in-process and over HTTP, and writes the local DB through repositories
     DevToolsCatalog:
       - Application
       - Domain
@@ -249,7 +216,6 @@ deptrac:
       - SymfonyHttp
       - CarbonDateTime
 
-    # External layers have no outbound dependencies
     AssertionLibrary: ~
     PsrInterfaces: ~
     IlluminateContractsEvents: ~

@@ -127,10 +127,6 @@ final class ProductPricingUpdatedSlackListenerTest extends TestCase
         self::assertSame(60, $this->listener->backoff);
     }
 
-    // ========================================================================
-    // Helpers
-    // ========================================================================
-
     private static function createEvent(): ProductPricingUpdatedEvent
     {
         return new ProductPricingUpdatedEvent(

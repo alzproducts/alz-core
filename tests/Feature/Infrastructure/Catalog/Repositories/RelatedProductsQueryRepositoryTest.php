@@ -13,14 +13,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Candidate pruning at its bound. Every fixture product has a category of its own, so no pair shares
- * one and only title similarity can carry a pair past min_content_score. With the default weights the
- * bound is 0.1 / 0.35 = 0.2857: "Zyqvorth Blenmax" ~ "Zyqvorth Kwipdalosunte" scores 0.2903 and
- * "Fryzmuth Okvalde" ~ "Fryzmuth Gastrenivoplac" scores 0.2813. "Pucklejig" shares no trigram with
- * "Zyqvorth Blenmax". Fixture popularity outranks every real product, whose snapshots predate the
- * fixtures' and so fall back to default_popularity.
- */
 #[CoversClass(RelatedProductsQueryRepository::class)]
 final class RelatedProductsQueryRepositoryTest extends TestCase
 {
@@ -44,7 +36,6 @@ final class RelatedProductsQueryRepositoryTest extends TestCase
         self::NO_TRIGRAM => 'Pucklejig',
     ];
 
-    /** Later than any real snapshot, so the fixtures' rows are the only "latest" popularity. */
     private const string SNAPSHOT_DATE = '2099-12-31';
 
     private const string FIXED_TIME = '2026-10-01 09:30:00+00';

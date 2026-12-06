@@ -11,9 +11,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * AppServiceProviderTest hands the CI variables back as it found them.
- */
 #[CoversNothing]
 final class AppServiceProviderCiEnvironmentTest extends TestCase
 {

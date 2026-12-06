@@ -11,11 +11,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
-/**
- * Request validation for GET /api/products/{productId}.
- *
- * Validates the optional `include` query parameter against an allowlist.
- */
 final class ShowProductRequestDTO extends Data
 {
     use ValidatesIncludesTrait;
@@ -36,8 +31,6 @@ final class ShowProductRequestDTO extends Data
     }
 
     /**
-     * Variations are always included on the detail endpoint and no longer an opt-in include.
-     *
      * @return list<string>
      */
     public static function allowedIncludes(): array

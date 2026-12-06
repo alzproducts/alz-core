@@ -14,15 +14,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 use Spatie\LaravelData\Optional;
 
-/**
- * ShopWired Webhook Response: Category.
- *
- * Webhook payloads don't include embed data (parents, customFields).
- * Uses Spatie Optional for embed fields so missing data is detected
- * rather than silently defaulting to empty arrays.
- *
- * @see CategoryResponse for the strict API client DTO (all embeds required)
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class CategoryWebhookResponse extends Data
 {
@@ -31,7 +22,6 @@ final class CategoryWebhookResponse extends Data
      * @param array<string, mixed> $customFields
      */
     public function __construct(
-        // Core fields — always present in webhooks
         public readonly int $id,
         public readonly string $createdAt,
         public readonly string $title,
@@ -47,20 +37,14 @@ final class CategoryWebhookResponse extends Data
         public readonly ?string $metaDescription,
         public readonly ?string $metaKeywords,
         public readonly bool $metaNoIndex,
-
-        // Standard nullable field (not an embed)
         public readonly ?CategoryImageResponse $image = null,
-
-        // Embed fields — Optional (may be absent from webhooks)
         #[DataCollectionOf(CategoryResponse::class)]
         public readonly array|Optional $parents = new Optional(),
         public readonly array|Optional $customFields = new Optional(),
     ) {}
 
     /**
-     * Returns the list of embed names that were actually present in the payload.
-     *
-     * @return list<string> Embed names (matching ShopWired API embed names)
+     * @return list<string>
      */
     public function presentEmbeds(): array
     {
@@ -78,13 +62,7 @@ final class CategoryWebhookResponse extends Data
     }
 
     /**
-     * Convert to Domain Value Object.
-     *
-     * Optional embed fields are coalesced to empty arrays for the domain layer,
-     * which always expects concrete values. Use presentEmbeds() to determine
-     * which fields should be persisted.
-     *
-     * @throws InvalidApiResponseException When date format is invalid
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): DomainCategory
     {

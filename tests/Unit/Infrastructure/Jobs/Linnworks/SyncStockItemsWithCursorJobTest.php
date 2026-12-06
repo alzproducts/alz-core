@@ -16,15 +16,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * SyncStockItemsWithCursorJob Unit Tests.
- *
- * Tests:
- * - Middleware configuration
- * - Success path (delegates to cursor use case)
- * Exception handling (transient/permanent/unexpected) is tested in HandleApiExceptionsTest.
- * Failed callback logging is handled by the middleware.
- */
 #[CoversClass(SyncStockItemsWithCursorJob::class)]
 final class SyncStockItemsWithCursorJobTest extends TestCase
 {
@@ -38,12 +29,6 @@ final class SyncStockItemsWithCursorJobTest extends TestCase
         $this->mockUseCase = Mockery::mock(SyncStockItemWithCursorUseCase::class);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Middleware
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_correct_middleware(): void
     {
@@ -56,12 +41,6 @@ final class SyncStockItemsWithCursorJobTest extends TestCase
         $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Success Path
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_delegates_to_use_case(): void
     {
@@ -72,12 +51,6 @@ final class SyncStockItemsWithCursorJobTest extends TestCase
         $job = $this->createJob();
         $job->handle($this->mockUseCase);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createJob(): SyncStockItemsWithCursorJob
     {

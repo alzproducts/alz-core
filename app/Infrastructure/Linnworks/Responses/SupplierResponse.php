@@ -10,16 +10,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks supplier directory API response DTO.
- *
- * Maps fields from the GetSuppliers endpoint (master supplier directory).
- * Distinct from StockItemSupplierResponse which maps supplier-to-stock-item junction data.
- *
- * @see https://apps.linnworks.net/Api/Method/Inventory-GetSuppliers
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class SupplierResponse extends Data implements DomainConvertibleInterface
 {

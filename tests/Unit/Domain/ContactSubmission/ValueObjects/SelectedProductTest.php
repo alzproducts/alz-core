@@ -14,21 +14,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * SelectedProduct Value Object Unit Tests.
- *
- * Tests the product context attached to contact form submissions.
- * ProductId is required; SKU and other fields are optional.
- */
 #[CoversClass(SelectedProduct::class)]
 final class SelectedProductTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_with_required_productId_only(): void
     {
@@ -81,12 +69,6 @@ final class SelectedProductTest extends TestCase
         self::assertSame(2, $product->quantity);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | SKU Tests (Now Optional)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_accepts_null_sku(): void
     {
@@ -101,7 +83,6 @@ final class SelectedProductTest extends TestCase
     #[Test]
     public function it_accepts_whitespace_sku(): void
     {
-        // Frontend validation handles whitespace; domain accepts for resilience
         $product = new SelectedProduct(
             productId: IntId::from(12345),
             sku: '   ',
@@ -109,12 +90,6 @@ final class SelectedProductTest extends TestCase
 
         self::assertSame('   ', $product->sku);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Quantity Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_accepts_null_quantity(): void
@@ -185,12 +160,6 @@ final class SelectedProductTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | toArray() Serialization Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function toArray_serializes_all_fields(): void
     {
@@ -247,12 +216,6 @@ final class SelectedProductTest extends TestCase
         self::assertSame('recently_viewed', $array['source']);
         self::assertIsString($array['source']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromArray() Deserialization Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function fromArray_reconstructs_with_all_fields(): void

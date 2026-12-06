@@ -79,12 +79,6 @@ final class ProductControllerTest extends TestCase
         parent::tearDown();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Authentication
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function unauthenticated_request_returns_401_json(): void
     {
@@ -93,12 +87,6 @@ final class ProductControllerTest extends TestCase
         $response->assertStatus(401);
         $response->assertJson(['error' => ['type' => 'unauthorized', 'message' => 'Missing authorization token.']]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Happy path
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function authenticated_request_returns_paginated_products_with_data_meta_links(): void
@@ -138,12 +126,6 @@ final class ProductControllerTest extends TestCase
 
         $response->assertStatus(200);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Filter pass-through
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function category_id_filter_passes_through_to_query(): void
@@ -225,12 +207,6 @@ final class ProductControllerTest extends TestCase
         $response->assertStatus(200);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validation
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function invalid_include_parameter_returns_422(): void
     {
@@ -283,12 +259,6 @@ final class ProductControllerTest extends TestCase
         $this->assertSame('validation_error', $body['error']['type']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Pagination defaults and meta
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function default_per_page_is_500_and_page_is_1(): void
     {
@@ -323,15 +293,8 @@ final class ProductControllerTest extends TestCase
 
         $response->assertStatus(200);
         $body = $response->json();
-        // Next page link should include per_page in query string
         $this->assertStringContainsString('per_page=50', $body['links']['next'] ?? '');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Sort field pass-through
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function sort_by_title_passes_sort_field_to_query(): void
@@ -494,12 +457,6 @@ final class ProductControllerTest extends TestCase
         $response->assertStatus(200);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Sort validation
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function invalid_sort_by_value_returns_422(): void
     {
@@ -519,12 +476,6 @@ final class ProductControllerTest extends TestCase
         $body = $response->json();
         $this->assertSame('validation_error', $body['error']['type']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Combination pass-through
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function multiple_filters_combine_correctly(): void
@@ -609,12 +560,6 @@ final class ProductControllerTest extends TestCase
 
         $response->assertStatus(200);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Filter edge cases
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function is_on_sale_false_passes_false_to_query(): void
@@ -788,12 +733,6 @@ final class ProductControllerTest extends TestCase
         $this->assertSame('validation_error', $body['error']['type']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Pagination edge cases
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function per_page_minimum_boundary_accepted(): void
     {
@@ -852,12 +791,6 @@ final class ProductControllerTest extends TestCase
         $this->assertSame('validation_error', $body['error']['type']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Response structure
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function response_contains_all_product_resource_fields(): void
     {
@@ -889,7 +822,6 @@ final class ProductControllerTest extends TestCase
             $this->assertArrayHasKey($key, $productData, "Missing key: {$key}");
         }
 
-        // Spot-check values
         $this->assertSame(42, $productData['id']);
         $this->assertSame('Full Field Product', $productData['title']);
         $this->assertSame(9.99, $productData['price']);
@@ -955,7 +887,6 @@ final class ProductControllerTest extends TestCase
             $this->assertArrayHasKey($key, $variation, "Missing variation key: {$key}");
         }
 
-        // Spot-check values
         $this->assertSame(101, $variation['id']);
         $this->assertSame('VAR-1', $variation['sku']);
         $this->assertSame(5.99, $variation['price']);
@@ -1060,7 +991,6 @@ final class ProductControllerTest extends TestCase
         $body = $response->json();
         $productData = $body['data'][0];
 
-        // Regression: master-level stock/price were zero; variation-level must fill the gap.
         $this->assertSame(6, $productData['stock']['aggregate_available']);
         $this->assertSame(6, $productData['stock']['aggregate_physical']);
         $this->assertSame(12.99, $productData['price']);
@@ -1085,18 +1015,11 @@ final class ProductControllerTest extends TestCase
         $body = $response->json();
         $productData = $body['data'][0];
 
-        // Non-uniform variation prices: aggregate to the minimum, flag as not single-priced.
         $this->assertSame(6, $productData['stock']['aggregate_available']);
         $this->assertSame(14.99, $productData['price']);
         $this->assertSame(14.99, $productData['effective_price']);
         $this->assertFalse($productData['has_single_selling_price']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | stock_status (promoted ShopWired custom fields)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function stock_status_is_present_on_every_product_with_null_defaults(): void
@@ -1166,12 +1089,6 @@ final class ProductControllerTest extends TestCase
         $this->assertSame(1, $body['meta']['current_page']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Stored fragments
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function stored_fragment_body_is_returned_verbatim_and_not_stored_again(): void
     {
@@ -1215,12 +1132,6 @@ final class ProductControllerTest extends TestCase
         $this->assertStringStartsWith('{"data":[' . $stored[0]->body . '],', (string) $response->getContent());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Show endpoint (GET /api/products/{id})
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function show_returns_variations_without_explicit_include(): void
     {
@@ -1262,12 +1173,6 @@ final class ProductControllerTest extends TestCase
         $this->assertNotEmpty($body['data']['variations']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Regression: missing Accept header must still return JSON
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function show_non_existent_product_without_accept_header_returns_json_404(): void
     {
@@ -1283,18 +1188,9 @@ final class ProductControllerTest extends TestCase
         $response->assertJsonPath('error.type', 'not_found');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Regression: custom-fields endpoint serialises the wrapper
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function custom_fields_endpoint_serialises_a_populated_custom_field_value_list(): void
     {
-        // A non-empty CustomFieldValueList must reach CustomFieldValueResource::collection()
-        // via ->toList(). Handing the wrapper itself makes Laravel's CollectsResources call
-        // ->first() on the non-array object, which 500s — the bug this guards against.
         $product = $this->createProduct(
             id: 42,
             title: 'Product With Custom Fields',
@@ -1317,12 +1213,6 @@ final class ProductControllerTest extends TestCase
         $response->assertJsonPath('data.0.name', 'material');
         $response->assertJsonPath('data.0.value', 'oak');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @param list<ProductView> $items

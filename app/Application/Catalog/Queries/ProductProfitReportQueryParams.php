@@ -15,8 +15,7 @@ use DateTimeImmutable;
 final readonly class ProductProfitReportQueryParams
 {
     /**
-     * @param DateRange $placedOn inclusive Europe/London calendar days of the order's placed_at
-     * @param list<string> $skus empty means every SKU
+     * @param list<string> $skus
      */
     public function __construct(
         public DateRange $placedOn,
@@ -29,7 +28,7 @@ final readonly class ProductProfitReportQueryParams
     ) {}
 
     /**
-     * @return array{DateTimeImmutable, DateTimeImmutable} the half-open placed_at bounds
+     * @return array{DateTimeImmutable, DateTimeImmutable}
      */
     public function placedBounds(): array
     {

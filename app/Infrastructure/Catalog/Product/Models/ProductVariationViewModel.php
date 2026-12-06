@@ -12,14 +12,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Override;
 
 /**
- * Read-only Eloquent model for catalog.product_variations_view.
- *
- * Backed by a PostgreSQL view that resolves price inheritance from the parent
- * product via COALESCE, joins Linnworks cost prices, and pre-computes derived
- * columns. Used exclusively for the read path.
- *
- * Write operations continue to use ProductVariationModel (shopwired.product_variations).
- *
  * @property string $id Internal UUID
  * @property string $product_id Parent product UUID (FK)
  * @property int $product_external_id Parent product's ShopWired ID
@@ -96,16 +88,7 @@ final class ProductVariationViewModel extends Model
         ];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Relationships
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Get the parent product for this variation.
-     *
-     * Provides parent context (title, url, images, custom_fields, vat_exclusive, vat_relief)
-     * via eager-loading instead of denormalized SQL view columns.
-     *
      * @return BelongsTo<ProductModel, $this>
      */
     public function product(): BelongsTo
@@ -114,8 +97,6 @@ final class ProductVariationViewModel extends Model
     }
 
     /**
-     * Get the variation's extra data (RRP, etc.) matched by SKU.
-     *
      * @return HasOne<ProductExtraDataModel, $this>
      */
     public function extraData(): HasOne
@@ -124,10 +105,6 @@ final class ProductVariationViewModel extends Model
     }
 
     /**
-     * Get the Linnworks stock item for this variation's SKU.
-     *
-     * Cross-schema relation: catalog.product_variations_view.sku → linnworks.stock_items.item_number.
-     *
      * @return HasOne<StockItemModel, $this>
      */
     public function stockItem(): HasOne

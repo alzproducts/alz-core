@@ -69,11 +69,7 @@ final class PrivilegeAuditSchemaUsageTest extends TestCase
         $this->db()->statement('GRANT USAGE ON SCHEMA ' . self::SCHEMA . ' TO PUBLIC');
     }
 
-    /**
-     * Runs the audit file as the Agent database login, the way CI does; the test transaction undoes the role grant.
-     *
-     * @return list<string> "kind | object | privilege" rows whose object is the probe schema or sits inside it
-     */
+    /** @return list<string> "kind | object | privilege" rows whose object is the probe schema or sits inside it */
     private function auditRowsForTheProbeSchema(): array
     {
         $audit = \file_get_contents(\base_path('database/agent-read/privilege-audit.sql'));

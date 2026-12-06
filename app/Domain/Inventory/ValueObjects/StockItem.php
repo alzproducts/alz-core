@@ -7,15 +7,6 @@ namespace App\Domain\Inventory\ValueObjects;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * Vendor-agnostic stock item value object.
- *
- * Represents inventory data from any source (Linnworks, ShopWired, etc.)
- * in a normalized, business-focused structure. Contains only fields
- * relevant to business logic, not vendor-specific internals.
- *
- * @template-pattern Domain Value Object
- */
 final readonly class StockItem
 {
     /**
@@ -43,17 +34,11 @@ final readonly class StockItem
         Assert::notEmpty($stockItemId, 'Stock item ID cannot be empty');
     }
 
-    /**
-     * Check if this stock item has any extended properties.
-     */
     public function hasExtendedProperties(): bool
     {
         return $this->extendedProperties !== [];
     }
 
-    /**
-     * Get an extended property by name, or null if not found.
-     */
     public function getExtendedProperty(string $name): ?StockItemExtendedProperty
     {
         return \array_find(
@@ -62,9 +47,6 @@ final readonly class StockItem
         );
     }
 
-    /**
-     * Get the value of an extended property by name, or null if not found.
-     */
     public function getExtendedPropertyValue(string $name): ?string
     {
         return $this->getExtendedProperty($name)?->value;

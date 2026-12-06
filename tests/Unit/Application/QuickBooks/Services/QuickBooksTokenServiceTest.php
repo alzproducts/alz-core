@@ -27,10 +27,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Drives the service over stateful contract doubles: the cache, the stored connection and Intuit's
- * rotation are modelled so each test asserts which refresh tokens were actually sent.
- */
 #[CoversClass(QuickBooksTokenService::class)]
 final class QuickBooksTokenServiceTest extends TestCase
 {

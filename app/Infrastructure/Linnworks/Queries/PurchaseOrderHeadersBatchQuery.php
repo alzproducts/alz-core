@@ -18,9 +18,7 @@ use InvalidArgumentException;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for PurchaseOrderHeadersBatchQuery results.
- *
- * @internal Implementation detail of PurchaseOrderHeadersBatchQuery
+ * @internal
  */
 final class PurchaseOrderHeadersBatchRow extends Data
 {
@@ -54,21 +52,14 @@ final class PurchaseOrderHeadersBatchRow extends Data
 }
 
 /**
- * Batch-fetch purchase order headers with computed counts via SQL subqueries.
- *
- * Returns complete PurchaseOrderHeader domain VOs with lineCount,
- * deliveredLinesCount, and noteCount calculated server-side by MS SQL.
- *
  * @extends AbstractLinnworksQuery<array<string, array{header: PurchaseOrderHeader, noteCount: int}>>
- *
- * @template-pattern Query Object
  */
 final readonly class PurchaseOrderHeadersBatchQuery extends AbstractLinnworksQuery
 {
     /**
      * @param list<Guid> $purchaseIds
      *
-     * @throws InvalidArgumentException When purchase IDs are empty
+     * @throws InvalidArgumentException
      */
     public function __construct(
         private array $purchaseIds,
@@ -100,11 +91,9 @@ final readonly class PurchaseOrderHeadersBatchQuery extends AbstractLinnworksQue
     }
 
     /**
-     * Map query results to headers keyed by purchase ID with note counts.
-     *
      * @return array<string, array{header: PurchaseOrderHeader, noteCount: int}>
      *
-     * @throws InvalidApiResponseException When status or date parsing fails
+     * @throws InvalidApiResponseException
      */
     public function mapResponse(SqlQueryResponse $response): array
     {
@@ -123,7 +112,7 @@ final readonly class PurchaseOrderHeadersBatchQuery extends AbstractLinnworksQue
     }
 
     /**
-     * @throws InvalidApiResponseException When status or date parsing fails
+     * @throws InvalidApiResponseException
      */
     private function toDomain(PurchaseOrderHeadersBatchRow $row): PurchaseOrderHeader
     {
@@ -156,7 +145,7 @@ final readonly class PurchaseOrderHeadersBatchQuery extends AbstractLinnworksQue
             postagePaid: Money::exclusive((float) $row->PostagePaid),
             totalCost: (float) $row->TotalCost,
             taxPaid: (float) $row->taxPaid,
-            shippingTaxRate: (float) $row->ShippingTaxRate < 0 ? null : TaxRate::fromPercentage((float) $row->ShippingTaxRate), // -1 means "not set"
+            shippingTaxRate: (float) $row->ShippingTaxRate < 0 ? null : TaxRate::fromPercentage((float) $row->ShippingTaxRate),
             conversionRate: (float) $row->ConversionRate,
             convertedShippingCost: (float) $row->ConvertedShippingCost,
             convertedShippingTax: (float) $row->ConvertedShippingTax,

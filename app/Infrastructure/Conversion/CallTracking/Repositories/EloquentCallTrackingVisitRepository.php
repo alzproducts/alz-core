@@ -23,10 +23,6 @@ use RuntimeException;
 
 final readonly class EloquentCallTrackingVisitRepository implements CallTrackingVisitRepositoryInterface
 {
-    /**
-     * Columns scanned when reusing a visit for a returning click-ID visitor.
-     * Extend here when adding a new ad-platform click ID (e.g. fbclid).
-     */
     private const array CLICK_ID_COLUMNS = ['gclid', 'msclkid'];
 
     public function __construct(
@@ -130,18 +126,12 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
                     static fn(JoinClause $join) => self::applyTemporalTrackingNumberJoin($join, $windowHours),
                 )
                 ->where('customer_service.call_tracking_calls.id', $callId->value)
-                ->limit(2) // only need 2 to detect ambiguity
+                ->limit(2)
                 ->get()
                 ->all(),
         );
     }
 
-    /**
-     * Must match the predicate shape in `marketing.potential_conversions_view` so a
-     * dashboard row's attribution and this repository's resolution agree. The view
-     * uses a literal `INTERVAL '6 hours'`; if `call-tracking.attribution_window_hours`
-     * is overridden away from 6, the two resolve different visits.
-     */
     private static function applyTemporalTrackingNumberJoin(JoinClause $join, int $windowHours): JoinClause
     {
         return $join

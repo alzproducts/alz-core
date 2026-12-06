@@ -6,9 +6,6 @@ namespace Tests\Unit\Static\Support;
 
 use Symfony\Component\Yaml\Yaml;
 
-/**
- * The groups CI's test step excludes equal the `verify test` verb's default exclusions, `repo-static` aside.
- */
 final class VerifyTestExclusionsCheck
 {
     public const string WORKFLOW = '.github/workflows/ci.yml';

@@ -13,21 +13,13 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Ban DB:: facade — use DatabaseGateway instead.
- *
- * DB:: bypasses exception translation and connection management.
- * Allowed in: Providers (RLS setup), Middleware (RLS context).
- *
- * Replaces spaze/disallowed-calls config which doesn't work with Larastan
- * facade resolution.
- *
  * @implements Rule<StaticCall>
  */
 final class NoDbFacadeRule implements Rule
 {
     private const string FACADE_FQCN = 'Illuminate\\Support\\Facades\\DB';
 
-    /** @var array<string, true> Namespaces where DB:: is allowed */
+    /** @var array<string, true> */
     private const array ALLOWED_NAMESPACES = [
         'App\\Providers' => true,
         'App\\Presentation\\Http\\Middleware' => true,
@@ -91,12 +83,10 @@ final class NoDbFacadeRule implements Rule
 
     private static function isDbFacade(Name $name, string $filePath): bool
     {
-        // Fully qualified: \Illuminate\Support\Facades\DB::method()
         if ($name->isFullyQualified()) {
             return $name->toString() === self::FACADE_FQCN;
         }
 
-        // Short name: check if the file imports the facade
         $content = \file_get_contents($filePath);
 
         return $content !== false && \str_contains($content, self::FACADE_FQCN);

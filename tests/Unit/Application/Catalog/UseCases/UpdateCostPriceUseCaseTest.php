@@ -75,9 +75,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
         );
     }
 
-    /**
-     * Create a minimal StockItemSupplierStat for a given stockItemId and supplierGuid.
-     */
     private function makeSupplierStat(string $stockItemId, Guid $supplierGuid): StockItemSupplierStat
     {
         return new StockItemSupplierStat(
@@ -200,7 +197,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
             ->once()
             ->andReturn(['SKU-001' => [$supplier], 'SKU-002' => [$supplier]]);
 
-        // Only SKU-001 resolves; SKU-002 is missing
         $this->inventoryClient
             ->shouldReceive('resolveStockItemIds')
             ->once()
@@ -223,7 +219,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
             ->shouldReceive('updateStockSupplierStats')
             ->once();
 
-        // Bulk update should only include SKU-001's price
         $this->supplierRepository
             ->shouldReceive('bulkUpdatePurchasePrices')
             ->with('AcmeCo', Mockery::on(static fn(array $prices): bool => \count($prices) === 1 && isset($prices['SKU-001'])))
@@ -301,7 +296,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
         self::assertSame('SKU-001', $result->failures[0]->sku->value);
         self::assertStringContainsString('Local DB update failed', $result->failures[0]->error);
         self::assertNotNull($result->failures[0]->stockItemId);
-        // The Linnworks write succeeded; only the local mirror failed — not a whole-batch write outage.
         self::assertFalse($result->wholeBatchWriteFailed);
     }
 
@@ -356,7 +350,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
             ->once()
             ->withArgs(static fn(string $msg): bool => \str_contains($msg, 'Bulk supplier price update API call failed'));
 
-        // Local DB should NOT be called — all items failed
         $this->supplierRepository->shouldNotReceive('bulkUpdatePurchasePrices');
 
         $result = $this->useCase->execute('AcmeCo', $commands);
@@ -401,7 +394,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
             ->once()
             ->andReturn($supplierGuid);
 
-        // Only SKU-001's stat is present; SKU-002's stat is missing
         $this->inventoryClient
             ->shouldReceive('getStockSupplierStatsBulk')
             ->once()
@@ -409,7 +401,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
                 $stockId1 => [$this->makeSupplierStat($stockId1, $supplierGuid)],
             ]);
 
-        // Only SKU-001 gets sent to the API (SKU-002 was filtered out at merge)
         $this->inventoryUpdateClient
             ->shouldReceive('updateStockSupplierStats')
             ->once();
@@ -436,7 +427,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
         $supplierGuid = new Guid('00000000-0000-0000-0000-000000000001');
         $stockId1 = '10000000-0000-0000-0000-000000000001';
 
-        // Two commands with the same SKU
         $commands = [
             new UpdateCostPriceCommand(sku: $sku, costPrice: Money::exclusive(10.50)),
             new UpdateCostPriceCommand(sku: $sku, costPrice: Money::exclusive(15.00)),
@@ -503,7 +493,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
         $this->inventoryUpdateClient->shouldReceive('updateStockSupplierStats')->once();
         $this->supplierRepository->shouldReceive('bulkUpdatePurchasePrices')->once();
 
-        // Old price is the fetched stat price (10.00); new price is the command price.
         $this->changeLogRepository
             ->shouldReceive('record')
             ->once()
@@ -533,7 +522,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
     #[Test]
     public function it_excludes_no_op_changes_from_the_change_log(): void
     {
-        // SKU-001's new price equals the existing stat price (10.00) — a no-op, must be skipped.
         $sku1 = Sku::fromTrusted('SKU-001');
         $sku2 = Sku::fromTrusted('SKU-002');
         $supplier = new ProductSupplier(supplierName: 'AcmeCo', purchasePrice: Money::exclusive(10.0), isDefault: true);
@@ -570,7 +558,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
     #[Test]
     public function it_excludes_failed_skus_from_the_change_log(): void
     {
-        // SKU-002 never resolves → it is a failure and must not appear in the audit log.
         $sku1 = Sku::fromTrusted('SKU-001');
         $sku2 = Sku::fromTrusted('SKU-002');
         $supplier = new ProductSupplier(supplierName: 'AcmeCo', purchasePrice: Money::exclusive(10.0), isDefault: true);
@@ -637,7 +624,6 @@ final class UpdateCostPriceUseCaseTest extends TestCase
 
         $result = $this->useCase->execute('AcmeCo', $commands);
 
-        // Best-effort: the Linnworks change already succeeded, so the result is unaffected.
         self::assertSame(1, $result->total);
         self::assertSame(1, $result->succeeded);
         self::assertSame([], $result->failures);

@@ -24,9 +24,6 @@ use Override;
 use SensitiveParameter;
 use Throwable;
 
-/**
- * A QuickBooks company that holds every item, finds every customer in GBP and posts every document, unless told otherwise.
- */
 final class FakeQuickBooksOrderPosting implements QuickBooksOrderPostingInterface
 {
     /** @var list<string> method names, in call order */

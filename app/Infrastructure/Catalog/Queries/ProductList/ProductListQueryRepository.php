@@ -19,10 +19,6 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Webmozart\Assert\Assert;
 
-/**
- * Pages GET /api/products through {@see ProductListSql}: each product comes back with its stored
- * fragment when the fingerprint of its live inputs still matches, otherwise as a freshly built view.
- */
 final readonly class ProductListQueryRepository implements ProductListReaderInterface
 {
     private const string VIEW = 'catalog.products_view';
@@ -102,9 +98,6 @@ final readonly class ProductListQueryRepository implements ProductListReaderInte
     }
 
     /**
-     * Runs the list statement, then reads the shared inputs only when a row missed its fragment.
-     * Called inside the snapshot: the shared inputs must be the ones the fingerprints hashed.
-     *
      * @param array<mixed> $bindings
      *
      * @return array{array<mixed>, ?SharedListInputs}
@@ -127,9 +120,6 @@ final readonly class ProductListQueryRepository implements ProductListReaderInte
     }
 
     /**
-     * Every page row carries the scope's `count(*) OVER ()`, taken before LIMIT/OFFSET. Only a page
-     * past the end has no row to carry it, so only then is the scope counted on its own.
-     *
      * @param array<mixed> $rows
      */
     private static function total(array $rows, Builder $scope, int $offset): int
@@ -141,10 +131,6 @@ final readonly class ProductListQueryRepository implements ProductListReaderInte
         return $offset === 0 ? 0 : (clone $scope)->reorder()->count();
     }
 
-    /**
-     * The scoped page query selecting {@see ProductListSql::PAGE_COLUMNS}, with the scope's own
-     * ORDER BY carried into `page_pos` so the statement can return rows in page order.
-     */
     private static function pageSelect(Builder $scope): Builder
     {
         Assert::notEmpty($scope->orders, 'The products list page must be ordered');

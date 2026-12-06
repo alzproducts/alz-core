@@ -7,12 +7,6 @@ namespace App\Domain\Exceptions\Inventory;
 use App\Domain\Exceptions\DomainException;
 use Override;
 
-/**
- * Thrown when a template stock item doesn't meet requirements for an operation.
- *
- * Used when copying from a template item but the template lacks required data
- * (e.g., no default supplier, missing category, etc.).
- */
 final class InvalidTemplateException extends DomainException
 {
     public function __construct(

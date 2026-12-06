@@ -23,10 +23,6 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use SensitiveParameter;
 use Throwable;
 
-/**
- * Prepares, posts and records a chunk's claimed orders. A throw before the batch create releases the rows; from the
- * batch create on, only a rejected token does.
- */
 final readonly class OrderSyncAttemptService
 {
     public function __construct(
@@ -41,7 +37,7 @@ final readonly class OrderSyncAttemptService
     ) {}
 
     /**
-     * @return list<OrderSyncResultDTO> one per claimed order
+     * @return list<OrderSyncResultDTO>
      *
      * @throws AuthenticationExpiredException
      * @throws DatabaseOperationFailedException
@@ -74,7 +70,6 @@ final readonly class OrderSyncAttemptService
     }
 
     /**
-     * Each step's settled orders are recorded before the next QuickBooks call, so a later throw cannot release them.
      * intentional: the floor split runs before the DocNumber lookup, so a pre-floor order QuickBooks already holds is
      * refused, not recorded as synced.
      *

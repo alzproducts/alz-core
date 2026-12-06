@@ -11,20 +11,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * PurchaseOrderReference Value Object Unit Tests.
- *
- * Tests generation formats and validation rules for PO reference numbers.
- */
 #[CoversClass(PurchaseOrderReference::class)]
 final class PurchaseOrderReferenceTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | generate()
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function generate_produces_po_prefix_with_10_digit_number(): void
     {
@@ -41,15 +30,8 @@ final class PurchaseOrderReferenceTest extends TestCase
             $references[] = PurchaseOrderReference::generate()->value;
         }
 
-        // At least some should differ (collision probability is ~1 in 10 billion)
         $this->assertGreaterThan(1, \count(\array_unique($references)));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | forDropship()
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function for_dropship_produces_po_prefix_random_dash_order_id_format(): void
@@ -68,12 +50,6 @@ final class PurchaseOrderReferenceTest extends TestCase
         $this->assertStringStartsWith('PO', $reference->value);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromString()
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_string_parses_existing_reference(): void
     {
@@ -89,12 +65,6 @@ final class PurchaseOrderReferenceTest extends TestCase
 
         $this->assertSame('PO12345-ORD-789', $reference->value);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Constructor Validation
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function from_string_throws_on_empty_string(): void

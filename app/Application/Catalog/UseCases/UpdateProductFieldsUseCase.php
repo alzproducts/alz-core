@@ -15,12 +15,6 @@ use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 use Webmozart\Assert\Assert;
 
-/**
- * Update scalar fields on a product via ShopWired.
- *
- * Maps validated field names to ProductFieldUpdate VOs and delegates
- * to the field update client for a simple PUT.
- */
 final readonly class UpdateProductFieldsUseCase
 {
     public function __construct(
@@ -29,12 +23,12 @@ final readonly class UpdateProductFieldsUseCase
     ) {}
 
     /**
-     * @param array<string, mixed> $fields Validated field name => value map
+     * @param array<string, mixed> $fields
      *
-     * @throws ResourceNotAvailableException When product not found (404)
-     * @throws InvalidApiRequestException When request parameters invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(IntId $productId, array $fields): void
     {
@@ -52,9 +46,7 @@ final readonly class UpdateProductFieldsUseCase
     }
 
     /**
-     * Map validated field names to typed ProductFieldUpdate VOs.
-     *
-     * @param array<string, mixed> $fields Validated field name => value map
+     * @param array<string, mixed> $fields
      *
      * @return list<ProductFieldUpdate>
      */

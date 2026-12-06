@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\QuickBooks\Enums;
 
-/**
- * What a QuickBooks Fault means for the order being posted. Intuit codes map to these only in Infrastructure.
- */
 enum QuickBooksFaultKind: string
 {
     case DuplicateDocNumber = 'duplicate_doc_number';

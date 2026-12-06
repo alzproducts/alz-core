@@ -1,4 +1,3 @@
--- Known limits of the Agent database login, for information: run it as that role (bin/agent-db -f <this file>).
 -- Each row is a large-object write function the current role can execute through PUBLIC. supabase_admin owns
 -- them, so a REVOKE by postgres is a no-op; the role's pgaudit read log is the detection.
 SELECT 'large-object write' AS kind,

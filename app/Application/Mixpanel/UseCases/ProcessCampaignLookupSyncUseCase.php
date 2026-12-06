@@ -6,11 +6,6 @@ namespace App\Application\Mixpanel\UseCases;
 
 use App\Application\Contracts\Mixpanel\MixpanelSyncDispatcherInterface;
 
-/**
- * Process campaign lookup table synchronization.
- *
- * Queues the campaign lookup sync for async processing.
- */
 final readonly class ProcessCampaignLookupSyncUseCase
 {
     public function __construct(

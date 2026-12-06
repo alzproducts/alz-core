@@ -12,12 +12,6 @@ use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
 
-/**
- * Checkout Service Provider.
- *
- * Deferred provider — only loaded when the basket-snapshot binding is resolved
- * (i.e. when the snapshot endpoint is hit). Keeps Octane worker boot lean.
- */
 final class CheckoutServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]

@@ -8,10 +8,6 @@ use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use App\Infrastructure\Shopwired\Repositories\EloquentProductStockRepository;
 use RuntimeException;
 
-/**
- * The stock mirror over every SKU, alternating each SKU's quantity between its original value and one more,
- * so every call rewrites real values and the original state can be put back.
- */
 final class StockMirrorWriter
 {
     /** @var list<ItemStockLevel> */

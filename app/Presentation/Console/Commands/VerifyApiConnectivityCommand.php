@@ -17,15 +17,6 @@ use App\Presentation\Console\Traits\FormatsExceptionContextTrait;
 use Illuminate\Console\Command;
 use Throwable;
 
-/**
- * Verify connectivity and authentication with external API services.
- *
- * This command provides a quick way to validate that all API credentials
- * are correctly configured and that services are accessible. Useful for:
- * - Post-deployment verification
- * - Debugging connectivity issues
- * - CI/CD health checks
- */
 final class VerifyApiConnectivityCommand extends Command
 {
     use FormatsExceptionContextTrait;
@@ -106,9 +97,6 @@ final class VerifyApiConnectivityCommand extends Command
         return self::FAILURE;
     }
 
-    /**
-     * Verify Reviews.io API connectivity.
-     */
     private function verifyReviewsIo(): bool
     {
         $this->info('Verifying Reviews.io...');
@@ -121,7 +109,7 @@ final class VerifyApiConnectivityCommand extends Command
             $this->line('  API Response: Valid');
 
             return true;
-        } catch (Throwable $e) { // @ignoreException - connectivity test: report failure to user
+        } catch (Throwable $e) {
             $this->error('  Failed: ' . self::formatError($e));
             $this->line('  Check: REVIEWSIO_API_KEY and REVIEWSIO_STORE in .env');
 
@@ -135,14 +123,13 @@ final class VerifyApiConnectivityCommand extends Command
 
         try {
             $client = \app(MixpanelClientInterface::class);
-            // Calls /api/app/me to validate service account credentials
             $client->verifyConnectivity();
 
             $this->line('  Authentication: OK');
             $this->line('  API Response: Valid');
 
             return true;
-        } catch (Throwable $e) { // @ignoreException - connectivity test: report failure to user
+        } catch (Throwable $e) {
             $this->error('  Failed: ' . self::formatError($e));
             $this->line('  Check: MIXPANEL_* credentials in .env');
 
@@ -162,7 +149,7 @@ final class VerifyApiConnectivityCommand extends Command
             return true;
         } catch (AuthenticationExpiredException $e) {
             return $this->displayAuthFailure($e, 'Developer token access level in Google Ads API Center');
-        } catch (Throwable $e) { // @ignoreException - connectivity test: report failure to user
+        } catch (Throwable $e) {
             return $this->displayConnectivityFailure($e, 'Google Ads OAuth credentials and refresh token');
         }
     }
@@ -179,7 +166,7 @@ final class VerifyApiConnectivityCommand extends Command
             return true;
         } catch (AuthenticationExpiredException $e) {
             return $this->displayAuthFailure($e, 'Azure AD app permissions and OAuth credentials');
-        } catch (Throwable $e) { // @ignoreException - connectivity test: report failure to user
+        } catch (Throwable $e) {
             return $this->displayConnectivityFailure($e, 'BING_ADS_* credentials in .env');
         }
     }
@@ -196,7 +183,7 @@ final class VerifyApiConnectivityCommand extends Command
             $this->line('  API Response: Valid');
 
             return true;
-        } catch (Throwable $e) { // @ignoreException - connectivity test: report failure to user
+        } catch (Throwable $e) {
             $this->error('  Failed: ' . self::formatError($e));
             $this->line('  Check: SHOPWIRED_API_KEY and SHOPWIRED_API_SECRET in .env');
 
@@ -216,7 +203,7 @@ final class VerifyApiConnectivityCommand extends Command
             $this->line('  API Response: Valid');
 
             return true;
-        } catch (Throwable $e) { // @ignoreException - connectivity test: report failure to user
+        } catch (Throwable $e) {
             $this->error('  Failed: ' . self::formatError($e));
             $this->line('  Check: LINNWORKS_APPLICATION_ID, LINNWORKS_APPLICATION_SECRET, and LINNWORKS_INSTALLATION_TOKEN in .env');
 
@@ -236,7 +223,7 @@ final class VerifyApiConnectivityCommand extends Command
             return true;
         } catch (AuthenticationExpiredException $e) {
             return $this->displayAuthFailure($e, 'HELPSCOUT_APP_ID and HELPSCOUT_APP_SECRET in .env');
-        } catch (Throwable $e) { // @ignoreException - connectivity test: report failure to user
+        } catch (Throwable $e) {
             return $this->displayConnectivityFailure($e, 'HELPSCOUT_APP_ID and HELPSCOUT_APP_SECRET in .env');
         }
     }
@@ -253,7 +240,7 @@ final class VerifyApiConnectivityCommand extends Command
             return true;
         } catch (AuthenticationExpiredException $e) {
             return $this->displayAuthFailure($e, 'reconnect with php artisan quickbooks:connect');
-        } catch (Throwable $e) { // @ignoreException - connectivity test: report failure to user
+        } catch (Throwable $e) {
             return $this->displayConnectivityFailure($e, 'QUICKBOOKS_* settings in .env');
         }
     }

@@ -20,15 +20,6 @@ use App\Infrastructure\Shopwired\ShopwiredResponseParserTrait;
 use Generator;
 
 /**
- * ShopWired Products API Client.
- *
- * Handles product retrieval operations from the ShopWired API.
- * HTTP concerns (auth, retry, timeout) are delegated to ShopwiredHttpTransport.
- *
- * NOTE: Unlike CustomerClient/OrderClient which use DTO.toDomain(), this client
- * uses ProductDomainFactory for the DTO→Domain transformation. This is because
- * Product custom fields require the CustomFieldDefinitionRegistry for typing.
- *
  * @see https://shopwired.readme.io/reference/listproducts
  */
 final readonly class ProductClient implements ProductClientInterface
@@ -38,18 +29,11 @@ final readonly class ProductClient implements ProductClientInterface
     private const string ENDPOINT_PRODUCTS = 'products';
 
     /**
-     * Embeds for product requests.
-     *
      * @var list<string>
      */
     private const array DEFAULT_EMBEDS = ['variations', 'images', 'categories', 'custom_fields', 'vat_relief', 'filters'];
 
     /**
-     * Fields for product requests.
-     *
-     * Must include 'customFields' (camelCase) when 'custom_fields' embed is used.
-     * Without explicit fields, customFields data is not returned.
-     *
      * @var list<string>
      */
     private const array DEFAULT_FIELDS = [
@@ -82,8 +66,6 @@ final readonly class ProductClient implements ProductClientInterface
     ];
 
     /**
-     * Minimal fields for lightweight ID-only fetches.
-     *
      * @var list<string>
      */
     private const array ID_ONLY_FIELDS = ['id'];
@@ -94,18 +76,13 @@ final readonly class ProductClient implements ProductClientInterface
     ) {}
 
     /**
-     * List all products with full embedded data (paginated fetch).
-     *
-     * Fetches all pages automatically, loading into memory.
-     * For large catalogs (~1,500+ products), prefer iterateProductBatches().
-     *
      * @return list<Product>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function listAllProducts(): array
     {
@@ -121,18 +98,13 @@ final readonly class ProductClient implements ProductClientInterface
     }
 
     /**
-     * Iterate products in batches (memory-efficient).
+     * @return Generator<int, list<Product>, mixed, void>
      *
-     * Yields batches of ~100 products per page, allowing the caller to process
-     * and discard each batch before fetching the next. Use for syncing large catalogs.
-     *
-     * @return Generator<int, list<Product>, mixed, void> Yields batches of products (page number as key)
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function iterateProductBatches(): Generator
     {
@@ -148,15 +120,11 @@ final readonly class ProductClient implements ProductClientInterface
     }
 
     /**
-     * Get a single product by its ShopWired ID.
-     *
-     * Includes full embedded data (variations, images, custom fields).
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When product not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getProductById(int $id): Product
     {
@@ -176,15 +144,11 @@ final readonly class ProductClient implements ProductClientInterface
     }
 
     /**
-     * Get the total count of products.
-     *
-     * Useful for progress tracking during sync operations.
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function getProductCount(): int
     {
@@ -194,18 +158,13 @@ final readonly class ProductClient implements ProductClientInterface
     }
 
     /**
-     * Get all product external IDs (lightweight).
+     * @return list<int>
      *
-     * Returns only the ShopWired product IDs without full product data.
-     * Use for reconciliation to identify orphaned local records.
-     *
-     * @return list<int> ShopWired product IDs
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getAllProductIds(): array
     {
@@ -221,7 +180,6 @@ final readonly class ProductClient implements ProductClientInterface
                 $currentParams->toArray(),
             );
 
-            /** @var mixed $items */
             $items = $response->json();
 
             if (! \is_array($items)) {
@@ -234,7 +192,6 @@ final readonly class ProductClient implements ProductClientInterface
                 }
             }
 
-            // Stop if we got fewer items than requested (final page)
             if (\count($items) < $currentParams->getCount()) {
                 break;
             }
@@ -246,15 +203,13 @@ final readonly class ProductClient implements ProductClientInterface
     }
 
     /**
-     * Fetch a single page of products.
-     *
      * @return list<Product>
      *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
-     * @throws InvalidApiResponseException When response parsing fails (API contract violation)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function fetchProductPage(ShopwiredQueryParams $params): array
     {

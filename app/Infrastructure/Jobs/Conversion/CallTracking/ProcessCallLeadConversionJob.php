@@ -20,12 +20,6 @@ use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Throwable;
 
-/**
- * Uploads a call-sourced lead conversion to the given ad platform asynchronously.
- *
- * `ShouldBeUnique` is keyed on `visitId:platform` so the Google and Bing jobs for
- * the same visit never dedupe each other while one is still processing.
- */
 final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 5;

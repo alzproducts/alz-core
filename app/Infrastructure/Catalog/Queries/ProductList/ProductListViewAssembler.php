@@ -17,16 +17,10 @@ use App\Domain\Catalog\Product\ValueObjects\ProductViewMeta;
 use App\Domain\Catalog\Product\ValueObjects\Stock;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Infrastructure\Catalog\Product\Mappers\ProductCustomFieldExtractor;
-use App\Infrastructure\Catalog\Product\Mappers\ProductViewAssembler;
 use App\Infrastructure\Catalog\Product\Mappers\ProductViewDerivations;
 use App\Infrastructure\Shopwired\ShopwiredAdminUrlResolver;
 use Webmozart\Assert\Assert;
 
-/**
- * Builds a products-list ProductView from one `list_inputs` row, matching {@see ProductViewAssembler}
- * for the includes the list accepts. It reads nothing but its arguments: anything else would escape
- * the fragment fingerprint.
- */
 final class ProductListViewAssembler
 {
     public const array SUPPORTED_INCLUDES = [ProductInclude::Variations, ProductInclude::Inventory, ProductInclude::Stock];

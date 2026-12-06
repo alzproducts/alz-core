@@ -14,23 +14,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * StockItem Value Object Unit Tests.
- *
- * Tests the Domain value object for vendor-agnostic stock items.
- */
 #[CoversClass(StockItem::class)]
 final class StockItemTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid StockItem with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createStockItem(array $overrides = []): StockItem
@@ -59,12 +46,6 @@ final class StockItemTest extends TestCase
         return new StockItem(...$data);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_a_stock_item_with_all_properties(): void
     {
@@ -90,12 +71,6 @@ final class StockItemTest extends TestCase
         $this->assertFalse($stockItem->isComposite);
         $this->assertSame([], $stockItem->extendedProperties);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Extended Properties Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_accepts_extended_properties(): void
@@ -146,12 +121,6 @@ final class StockItemTest extends TestCase
         $this->assertSame('Cotton', $stockItem->getExtendedPropertyValue('Material'));
         $this->assertNull($stockItem->getExtendedPropertyValue('NonExistent'));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Edge Case Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_accepts_zero_quantity(): void
@@ -242,12 +211,6 @@ final class StockItemTest extends TestCase
         $this->assertSame(123.456789, $stockItem->purchasePrice);
         $this->assertSame(999.999999, $stockItem->retailPrice);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_when_stock_item_id_is_empty(): void

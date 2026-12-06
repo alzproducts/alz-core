@@ -15,10 +15,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for VariationListItem domain value object.
- *
- * Serializes a variation as a first-class catalog row with denormalized parent context.
- *
  * @mixin VariationListItem
  */
 final class VariationListResource extends JsonResource

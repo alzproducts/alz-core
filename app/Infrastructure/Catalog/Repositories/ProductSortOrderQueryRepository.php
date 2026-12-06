@@ -13,13 +13,6 @@ use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
-/**
- * Queries the catalog.product_popularity_ranking_latest view joined against
- * live shopwired.products to find active products whose sort order needs correcting.
- *
- * Comparing against the live sort_order (not the snapshot's current_sort_order)
- * ensures idempotency: re-running after a successful bulk dispatch returns zero rows.
- */
 final class ProductSortOrderQueryRepository implements ProductSortOrderQueryRepositoryInterface
 {
     public function __construct(

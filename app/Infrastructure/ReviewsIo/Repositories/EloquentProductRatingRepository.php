@@ -13,21 +13,12 @@ use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use App\Infrastructure\ReviewsIo\Models\ProductRatingModel;
 
 /**
- * Eloquent implementation of Reviews.io product ratings repository.
- *
- * Persists Domain ProductRating entities to PostgreSQL using Eloquent models.
- * Uses upsert strategy based on SKU for idempotent sync.
- *
  * @extends AbstractEloquentRepository<ProductRating>
  */
 final class EloquentProductRatingRepository extends AbstractEloquentRepository implements ProductRatingRepositoryInterface
 {
     /** @var class-string<ProductRatingModel> */
     private const string MODEL_CLASS = ProductRatingModel::class;
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Interface Implementation
-    // ─────────────────────────────────────────────────────────────────────────
 
     /**
      * {@inheritDoc}
@@ -56,10 +47,6 @@ final class EloquentProductRatingRepository extends AbstractEloquentRepository i
                 ->all(),
         ));
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Abstract Method Implementations
-    // ─────────────────────────────────────────────────────────────────────────
 
     protected function getModelClass(): string
     {

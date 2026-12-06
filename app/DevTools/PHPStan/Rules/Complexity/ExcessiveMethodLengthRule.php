@@ -12,24 +12,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Methods must not exceed a layer-specific line limit.
- *
- * Counts all lines between opening and closing braces (including blanks and
- * comments), matching PHPMD and ESLint conventions. Long methods are a signal
- * that a method is doing too much and should be broken into smaller, focused units.
- *
- * Infrastructure "cluster" classes (Client/Repository/Transport suffixes) get a
- * higher threshold (30 lines) because their methods are inherently denser —
- * gateway wrapping, query building, and result mapping (repos) or build-request
- * → transport call → validate-response → return-typed-result (clients) are each
- * a single coherent operation that doesn't compress well. Same 3 suffixes that
- * ExcessiveClassLengthRule treats as the Infrastructure cluster.
- *
- * Non-DTO constructors get a 40-line threshold because pure property promotion
- * grows linearly with field count and has no extractable logic — the rule still
- * fires on genuinely overweight constructors that mix assignment with transform
- * logic (e.g. ProductView).
- *
  * @implements Rule<ClassMethod>
  */
 final class ExcessiveMethodLengthRule implements Rule
@@ -38,15 +20,8 @@ final class ExcessiveMethodLengthRule implements Rule
     private const int INFRASTRUCTURE_CLUSTER_THRESHOLD = 30;
     private const int CONSTRUCTOR_THRESHOLD = 40;
 
-    /** Class-name suffixes that identify the Infrastructure cluster. */
     private const array INFRASTRUCTURE_CLUSTER_SUFFIXES = ['Client', 'Repository', 'Transport'];
 
-    /**
-     * Methods that are structural listings (field mappings, service arrays,
-     * Eloquent cast declarations, domain→model attribute conversion) whose
-     * length grows linearly with entry count. They have no extractable logic
-     * and are exempt from the method-length rule.
-     */
     private const array EXCLUDED_METHODS = [
         'toDomain',
         'toViewDomain',
@@ -93,15 +68,6 @@ final class ExcessiveMethodLengthRule implements Rule
         return self::isInfrastructureCluster($scope) ? self::INFRASTRUCTURE_CLUSTER_THRESHOLD : self::DEFAULT_THRESHOLD;
     }
 
-    /**
-     * Infrastructure cluster = class under App\Infrastructure\ that either
-     * (a) lives in a \Repositories\ namespace (SQL builders, query objects, etc.)
-     * or (b) has a class name ending in Client, Repository, or Transport.
-     *
-     * The namespace check preserves the 30-line threshold for non-Repository-suffix
-     * helpers inside the Repositories directory (e.g. RelatedProductsAlgorithmSql).
-     * The suffix check matches ExcessiveClassLengthRule's Infrastructure cluster.
-     */
     private static function isInfrastructureCluster(Scope $scope): bool
     {
         $namespace = $scope->getNamespace();
@@ -134,11 +100,6 @@ final class ExcessiveMethodLengthRule implements Rule
         return \in_array($node->name->name, self::EXCLUDED_METHODS, true);
     }
 
-    /**
-     * DTO constructors are structural field listings (validation attributes +
-     * promoted properties) whose length grows linearly with field count.
-     * They have no extractable logic — same rationale as EXCLUDED_METHODS.
-     */
     private static function isDtoConstructor(ClassMethod $node, Scope $scope): bool
     {
         if ($node->name->name !== '__construct') {

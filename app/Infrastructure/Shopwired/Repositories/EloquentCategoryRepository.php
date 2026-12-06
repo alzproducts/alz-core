@@ -24,11 +24,6 @@ use App\Infrastructure\Shopwired\Models\CategoryModel;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Eloquent implementation of ShopWired category repository.
- *
- * Persists Domain Category entities to PostgreSQL using Eloquent models.
- * Uses upsert strategy based on ShopWired's external ID for idempotent sync.
- *
  * @extends AbstractEloquentRepository<Category>
  */
 final class EloquentCategoryRepository extends AbstractEloquentRepository implements CategoryRepositoryInterface
@@ -44,10 +39,6 @@ final class EloquentCategoryRepository extends AbstractEloquentRepository implem
         parent::__construct($gateway, $eloquentGateway);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Interface Implementation
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
      * {@inheritDoc}
      *
@@ -59,7 +50,6 @@ final class EloquentCategoryRepository extends AbstractEloquentRepository implem
     {
         $attributes = CategoryModel::fromDomainAttributes($category);
 
-        // Only include embed columns when they were present in the webhook payload
         if (! \in_array('parents', $presentEmbeds, true)) {
             unset($attributes['parent_ids']);
         }
@@ -159,10 +149,6 @@ final class EloquentCategoryRepository extends AbstractEloquentRepository implem
             mapper: fn(CategoryModel $model): CategoryView => $this->viewAssembler->toViewDomain($model, $includes),
         );
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Abstract Method Implementations
-    // ─────────────────────────────────────────────────────────────────────────
 
     protected function getModelClass(): string
     {

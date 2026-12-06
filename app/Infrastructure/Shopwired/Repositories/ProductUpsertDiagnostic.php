@@ -14,12 +14,8 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class ProductUpsertDiagnostic
 {
-    /** Microseconds, so the log shows whether ShopWired's updatedAt is finer than whole seconds. */
     private const string TIME_FORMAT = 'Y-m-d\TH:i:s.uP';
 
-    /**
-     * Must run inside the upsert's transaction, before the upsert.
-     */
     public static function lockStored(int $externalId): ?ProductModel
     {
         // intentional: row lock so a concurrent writer cannot commit between this read and the upsert

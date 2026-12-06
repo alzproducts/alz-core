@@ -18,66 +18,49 @@ use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\PaginatedList;
 
 /**
- * Repository for ShopWired brand persistence.
- *
  * @extends RepositoryWriteInterface<Brand>
  */
 interface BrandRepositoryInterface extends RepositoryWriteInterface
 {
     /**
-     * Upsert a brand from webhook data.
+     * @param list<string> $presentEmbeds
      *
-     * When $presentEmbeds is non-empty, only persists embed columns that were
-     * actually present in the webhook payload (prevents overwriting with empty arrays).
-     *
-     * @param list<string> $presentEmbeds Embed names present in webhook payload
-     *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function saveFromWebhook(Brand $brand, array $presentEmbeds = []): void;
 
     /**
-     * Delete a brand by its ShopWired external ID.
-     *
-     * Used by `brand.deleted` webhook.
-     *
-     * @throws RecordNotFoundException When no brand found with this external ID
-     * @throws DatabaseOperationFailedException On deletion failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws RecordNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function deleteByExternalId(IntId $externalId): void;
 
     /**
-     * Paginate brands with optional includes and active filtering.
-     *
-     * @param list<BrandInclude> $includes Requested embeds
+     * @param list<BrandInclude> $includes
      *
      * @return PaginatedList<BrandView>
      *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function paginate(int $perPage, int $page, array $includes = [], bool $includeInactive = false): PaginatedList;
 
     /**
-     * Find a brand by external ID for the API.
+     * @param list<BrandInclude> $includes
      *
-     * Returns any brand regardless of active status (404 only if ID doesn't exist).
-     *
-     * @param list<BrandInclude> $includes Requested embeds
-     *
-     * @throws RecordNotFoundException When no brand matches the ID
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws RecordNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function findBrandForApi(IntId $brandId, array $includes = []): BrandView;
 }

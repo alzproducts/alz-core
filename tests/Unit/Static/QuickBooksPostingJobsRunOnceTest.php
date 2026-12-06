@@ -12,16 +12,11 @@ use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
 use Tests\TestCase;
 
-/**
- * A job that can post a QuickBooks document runs once. Every job under Jobs/QuickBooks is in scope
- * unless it is listed in NON_POSTING.
- */
 #[CoversNothing]
 final class QuickBooksPostingJobsRunOnceTest extends TestCase
 {
     private const string JOBS_DIR = __DIR__ . '/../../../app/Infrastructure/Jobs/QuickBooks';
 
-    /** Jobs that never post a document to QuickBooks. */
     private const array NON_POSTING = [UpdateQuickBooksConnectionTokenJob::class];
 
     /** @return iterable<string, array{class-string}> */

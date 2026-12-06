@@ -20,15 +20,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Source-agnostic entry point for lead-conversion submission — keeps the controller
- * and admin frontend unaware of whether the UUID belongs to a contact form or a call row.
- *
- * Call tracking is an independent system with its own model, tables and submit use case; it shares
- * only the platform upload layer, and this routing is the one coupling point. Do not promote calls to
- * ContactSubmission (a call is not a form submission) or add a ConversionSource interface (it touches
- * every layer for a problem that does not exist at scale); a third source routes here by UUID.
- */
 final readonly class ConversionSubmissionOrchestratorService
 {
     public function __construct(
@@ -41,8 +32,8 @@ final readonly class ConversionSubmissionOrchestratorService
     ) {}
 
     /**
-     * @throws RecordNotFoundException When the UUID matches neither a contact submission nor a call, or when a contact submission is deleted mid-flight
-     * @throws AmbiguousCallAttributionException When a call exists but multiple visits match within the attribution window
+     * @throws RecordNotFoundException
+     * @throws AmbiguousCallAttributionException
      * @throws InsufficientDataException
      * @throws DuplicateRecordException
      * @throws MalformedStoredDataException
@@ -69,7 +60,7 @@ final readonly class ConversionSubmissionOrchestratorService
     }
 
     /**
-     * @throws RecordNotFoundException When the form use case finds the submission gone mid-flight
+     * @throws RecordNotFoundException
      * @throws InsufficientDataException
      * @throws DuplicateRecordException
      * @throws MalformedStoredDataException
@@ -88,7 +79,7 @@ final readonly class ConversionSubmissionOrchestratorService
     }
 
     /**
-     * @throws RecordNotFoundException When no call exists for the UUID
+     * @throws RecordNotFoundException
      * @throws AmbiguousCallAttributionException
      * @throws InsufficientDataException
      * @throws DuplicateRecordException

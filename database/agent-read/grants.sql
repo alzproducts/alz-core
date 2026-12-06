@@ -1,8 +1,3 @@
--- Read allowlist for the Agent database login (agent_readonly): the only place its schema USAGE and column SELECT
--- grants are written. A change here follows the schema and column rules below; PR review is the check.
---
--- Idempotent: revokes every privilege the role holds, then grants the list below. RunAgentReadGrantsListener runs it
--- after every forward migrate, so a dropped and recreated view regains its grants and a hand-made grant is undone.
 -- Every grant names its columns (no table-level or schema-wide SELECT), so a table or column added later stays
 -- unreadable until it is listed here.
 

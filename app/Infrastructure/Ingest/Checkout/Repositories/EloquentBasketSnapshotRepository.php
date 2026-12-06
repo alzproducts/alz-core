@@ -14,12 +14,6 @@ use App\Infrastructure\Ingest\Checkout\Models\BasketSnapshotModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use RuntimeException;
 
-/**
- * Eloquent implementation of {@see BasketSnapshotRepositoryInterface}.
- *
- * Persists immutable basket-snapshot rows via {@see EloquentGateway::insertOne()},
- * returning the generated UUID.
- */
 final readonly class EloquentBasketSnapshotRepository implements BasketSnapshotRepositoryInterface
 {
     public function __construct(
@@ -30,7 +24,7 @@ final readonly class EloquentBasketSnapshotRepository implements BasketSnapshotR
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RuntimeException If fillForInsert returns unexpected result (programming error)
+     * @throws RuntimeException
      */
     public function save(BasketSnapshotCommand $snapshot): string
     {

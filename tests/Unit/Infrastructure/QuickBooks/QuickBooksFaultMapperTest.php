@@ -138,9 +138,6 @@ final class QuickBooksFaultMapperTest extends TestCase
         $this->assertNull(QuickBooksFaultMapper::status(new FaultHandler()));
     }
 
-    /**
-     * Built the way the curl client builds it, so the SDK's own content-type parsing runs.
-     */
     private static function fault(int $status, string $body, string $contentType = 'application/xml'): FaultHandler
     {
         $fault = QuickBooksXmlParsing::quietly(

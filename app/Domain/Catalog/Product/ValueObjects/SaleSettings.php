@@ -10,12 +10,6 @@ use App\Domain\Catalog\Product\Enums\SaleRemovalReason;
 use DateTimeImmutable;
 use DateTimeInterface;
 
-/**
- * Sale metadata threaded through the pricing event chain.
- *
- * - For add-to-sale: saleReason required, comments/dates optional
- * - For auto-removal: saleReason + removalReason populated
- */
 final readonly class SaleSettings
 {
     public function __construct(
@@ -27,9 +21,6 @@ final readonly class SaleSettings
         public ?SaleRemovalReason $removalReason = null,
     ) {}
 
-    /**
-     * Create settings for an automatic sale removal.
-     */
     public static function forRemoval(SaleRemovalReason $reason): self
     {
         return new self(
@@ -38,13 +29,6 @@ final readonly class SaleSettings
         );
     }
 
-    /**
-     * Reconstruct SaleSettings from typed custom field values.
-     *
-     * Mirrors {@see self::fromRawCustomFields()} for ProductView callers that
-     * hold a CustomFieldValueList rather than the raw name => value map.
-     * Keeps the read path typed — no raw JSONB leakage into the View.
-     */
     public static function fromTypedCustomFields(CustomFieldValueList $typedCustomFields): ?self
     {
         $reason = $typedCustomFields->stringByName(SaleCustomField::Reason->value);
@@ -66,13 +50,7 @@ final readonly class SaleSettings
     }
 
     /**
-     * Reconstruct SaleSettings from raw custom field data.
-     *
-     * // REVIEW: Returns null when no sale_reason is present, discarding any other
-     * // fields (dates, comments, endsStock). Callers that need partial data must
-     * // fall back to a default SaleSettings. Consider extracting all fields regardless.
-     *
-     * @param array<string, mixed> $rawCustomFields Raw name => value pairs
+     * @param array<string, mixed> $rawCustomFields
      */
     public static function fromRawCustomFields(array $rawCustomFields): ?self
     {
@@ -107,11 +85,6 @@ final readonly class SaleSettings
     }
 
     /**
-     * Build the ShopWired custom fields payload from nullable settings.
-     *
-     * When $settings is null (settings row missing), writes empty/default values
-     * so the custom fields block still exists on the product.
-     *
      * @return array<string, string>
      */
     public static function toCustomFieldsArray(?self $settings): array

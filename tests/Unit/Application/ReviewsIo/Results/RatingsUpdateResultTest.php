@@ -9,11 +9,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * RatingsUpdateResult Unit Tests.
- *
- * Tests the hasFailures() business logic method.
- */
 #[CoversClass(RatingsUpdateResult::class)]
 final class RatingsUpdateResultTest extends TestCase
 {

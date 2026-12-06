@@ -7,12 +7,6 @@ namespace App\Domain\ContactSubmission\Enums;
 use App\Domain\CustomerService\ValueObjects\Tag;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 
-/**
- * Reason for contacting customer service.
- *
- * These values match the frontend form options and drive
- * conditional field visibility and HelpScout routing.
- */
 enum ContactReason: string
 {
     case ProductInformation = 'product_information';
@@ -25,9 +19,6 @@ enum ContactReason: string
     case Marketing = 'marketing';
     case Other = 'other';
 
-    /**
-     * Human-readable label for display in HelpScout subject lines.
-     */
     public function label(): string
     {
         return match ($this) {
@@ -43,12 +34,6 @@ enum ContactReason: string
         };
     }
 
-    /**
-     * Determines if this reason relates to an existing order.
-     *
-     * Order-related reasons require an order number and show
-     * the "recently ordered products" field instead of "recently viewed".
-     */
     public function isOrderRelated(): bool
     {
         return match ($this) {
@@ -65,9 +50,7 @@ enum ContactReason: string
     }
 
     /**
-     * Create from human-readable label (frontend format).
-     *
-     * @throws InvalidEnumValueException When label doesn't match any case
+     * @throws InvalidEnumValueException
      */
     public static function fromLabel(string $label): self
     {
@@ -80,11 +63,6 @@ enum ContactReason: string
         throw InvalidEnumValueException::unknownLabel(self::class, $label);
     }
 
-    /**
-     * Get tag for this contact reason.
-     *
-     * Used to categorize conversations in helpdesk systems.
-     */
     public function toTag(): Tag
     {
         $tagName = match ($this) {

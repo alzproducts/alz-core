@@ -18,7 +18,6 @@ use QuickBooksOnline\API\Exception\ValidationException;
 use SimpleXMLElement;
 
 /**
- * Turns QuickBooks Faults into Domain errors. The only place Intuit fault codes are read.
  * Classifies on HTTP status first: QBO answers validation, duplicate and mapping errors alike with 400,
  * and a gateway 429 or 5xx carries no Intuit code.
  */
@@ -105,9 +104,6 @@ final readonly class QuickBooksFaultMapper
         return $xml !== null && (isset($xml->Fault) || isset($xml->QueryResponse->Fault));
     }
 
-    /**
-     * Whether a body the SDK read no rows from is a query response without a Fault.
-     */
     public static function isZeroRows(?string $body): bool
     {
         $xml = self::xml($body);

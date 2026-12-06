@@ -12,9 +12,6 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Fetches the Supabase Auth JWKS document.
- */
 final readonly class SupabaseJwksHttpTransport
 {
     public const string SERVICE_NAME = 'supabase-jwks';

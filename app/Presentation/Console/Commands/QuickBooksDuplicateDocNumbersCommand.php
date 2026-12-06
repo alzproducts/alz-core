@@ -12,9 +12,6 @@ use App\Domain\Exceptions\DomainException;
 use App\Presentation\Console\Traits\ParsesDateOptionTrait;
 use Illuminate\Console\Command;
 
-/**
- * Stdout carries only the CSV, in which the type,qbo_id pair repeats once per document; everything else goes to stderr.
- */
 final class QuickBooksDuplicateDocNumbersCommand extends Command
 {
     use ParsesDateOptionTrait;

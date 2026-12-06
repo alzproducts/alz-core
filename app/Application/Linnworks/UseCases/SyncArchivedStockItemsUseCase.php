@@ -15,21 +15,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Sync archived stock items from Linnworks to local DB.
- *
- * Fetches full field data for every archived item via the SQL Dashboards
- * endpoint (the Inventory REST API silently filters these rows out) and
- * upserts them into `linnworks.stock_items`. Stock levels are zero-filled
- * — archived items have no live stock by definition.
- *
- * Historical `stock_item_extended_properties` and `stock_item_suppliers`
- * rows are preserved for items transitioning to archived state — the
- * repository bypasses the regular save() path that would DELETE them.
- *
- * Designed to run weekly. Complements {@see SyncArchivedStockItemFlagsUseCase}
- * which runs hourly and only flips flags on rows that already exist.
- */
 final readonly class SyncArchivedStockItemsUseCase
 {
     public function __construct(

@@ -15,13 +15,6 @@ use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Daily orchestrator: run the related products algorithm and dispatch per-product
- * custom field updates for products whose related products list has changed.
- *
- * Does NOT call the ShopWired API directly — only queries the database and
- * dispatches UpdateProductCustomFieldsJob per changed product.
- */
 final class SyncRelatedProductsJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
@@ -60,7 +53,7 @@ final class SyncRelatedProductsJob extends AbstractJob implements ShouldBeUnique
     }
 
     /**
-     * @throws ResourceNotFoundException When no active algorithm params row exists
+     * @throws ResourceNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

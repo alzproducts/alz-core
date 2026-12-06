@@ -13,13 +13,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Event::listen() must only be called from EventServiceProvider.
- *
- * All event → listener wiring should be centralised in EventServiceProvider
- * so that feature providers can remain deferred. Deferred providers only call
- * boot() when their services are first resolved, which means Event::listen()
- * calls in boot() may never execute — a latent bug.
- *
  * @implements Rule<StaticCall>
  */
 final class NoEventListenOutsideEventServiceProviderRule implements Rule

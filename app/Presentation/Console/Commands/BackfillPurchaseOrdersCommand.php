@@ -18,18 +18,6 @@ use DateTimeImmutable;
 use Illuminate\Console\Command;
 use ValueError;
 
-/**
- * Backfill Linnworks purchase orders via full or date-range sync.
- *
- * Safe for everyday use. Requires explicit --all or --from/--to flags.
- * Uses the Dashboards SQL API to retrieve PO IDs, then fetches full PO
- * data (3 API calls/PO) via the REST endpoint.
- *
- * Examples:
- *   php artisan linnworks:backfill-purchase-orders --from=2025-01-01 --to=2025-02-01
- *   php artisan linnworks:backfill-purchase-orders --all --queue
- *   php artisan linnworks:backfill-purchase-orders --from=2026-01-01 --to=2026-04-01 --dry-run
- */
 final class BackfillPurchaseOrdersCommand extends Command
 {
     protected $signature = 'linnworks:backfill-purchase-orders

@@ -7,16 +7,10 @@ namespace App\Application\Catalog\UseCases;
 use App\Domain\Catalog\Category\Enums\CategoryInclude;
 use App\Domain\Catalog\Category\ValueObjects\CategoryView;
 
-/**
- * Result wrapper for GetCategoryUseCase.
- *
- * Carries the category and the includes list so the presentation layer
- * knows which embeds were requested (controls serialization).
- */
 final readonly class GetCategoryResult
 {
     /**
-     * @param list<CategoryInclude> $includes Requested embeds
+     * @param list<CategoryInclude> $includes
      */
     public function __construct(
         public CategoryView $category,

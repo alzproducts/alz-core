@@ -19,13 +19,6 @@ use App\Infrastructure\Shopwired\Factories\CustomFieldFactory;
 use App\Infrastructure\Shopwired\Models\BrandModel;
 use App\Infrastructure\Shopwired\ShopwiredAdminUrlResolver;
 
-/**
- * Assembles BrandModel (Eloquent) into BrandView (Domain) for API responses.
- *
- * Conditional includes drive which nullable fields are populated — unloaded
- * fields stay null. Typed custom fields resolved via the factory only when
- * BrandInclude::CustomFields is requested.
- */
 final readonly class BrandViewAssembler
 {
     public function __construct(
@@ -33,8 +26,6 @@ final readonly class BrandViewAssembler
     ) {}
 
     /**
-     * Convert Eloquent model to BrandView for API responses.
-     *
      * @param list<BrandInclude> $includes Requested embeds
      *
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition

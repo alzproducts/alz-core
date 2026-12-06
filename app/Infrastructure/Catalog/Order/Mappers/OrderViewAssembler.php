@@ -12,12 +12,6 @@ use App\Infrastructure\Catalog\Order\Models\OrderViewModel;
 use App\Infrastructure\Concerns\EnumLogContext;
 use App\Infrastructure\Concerns\MapperHelperTrait;
 
-/**
- * Assembles OrderView VOs from OrderViewModel rows.
- *
- * Multi-column enum reconstruction and billing-field coalescing live here so
- * OrderView stays a slim self-constructing VO.
- */
 final readonly class OrderViewAssembler
 {
     use MapperHelperTrait;

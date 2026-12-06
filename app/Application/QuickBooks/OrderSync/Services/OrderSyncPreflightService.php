@@ -16,9 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksMappingsUnresolvedException;
 
-/**
- * What must hold before any order is synced. It makes no QuickBooks call.
- */
 final readonly class OrderSyncPreflightService
 {
     public function __construct(
@@ -28,11 +25,9 @@ final readonly class OrderSyncPreflightService
     ) {}
 
     /**
-     * The connection is checked before the mappings.
+     * @return string
      *
-     * @return string the realm id the sync is bound to
-     *
-     * @throws AuthenticationExpiredException when QuickBooks is not connected
+     * @throws AuthenticationExpiredException
      * @throws CorruptApiKeyException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -49,9 +44,7 @@ final readonly class OrderSyncPreflightService
     }
 
     /**
-     * Stops a queued run posting to another company after the configured one changed.
-     *
-     * @throws InvalidConfigurationException when the run's company is no longer the configured one
+     * @throws InvalidConfigurationException
      */
     public function assertSameCompany(string $realmId): void
     {

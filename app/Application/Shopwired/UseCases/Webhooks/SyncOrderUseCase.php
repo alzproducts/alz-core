@@ -16,12 +16,6 @@ use App\Domain\ValueObjects\IntId;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `order.updated` and `order.finalized` webhook events.
- *
- * Applies staleness and idempotency guards, persists the order from the webhook
- * payload, records the webhook event, then queues a full API sync.
- */
 final readonly class SyncOrderUseCase extends AbstractSyncEntityWebhookUseCase
 {
     public function __construct(

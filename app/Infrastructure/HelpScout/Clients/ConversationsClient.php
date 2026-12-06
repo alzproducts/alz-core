@@ -18,23 +18,10 @@ use App\Infrastructure\HelpScout\Responses\ConversationResponse;
 use Illuminate\Http\Client\Response;
 use Override;
 
-/**
- * HelpScout Conversations API Client.
- *
- * Handles conversation queries with various filters:
- * - By assignee (agent's inbox)
- * - By tag (to-do, negative reviews, etc.)
- * - By waiting time (escalations)
- *
- * Transforms Infrastructure DTOs to Domain value objects at the boundary.
- *
- * @see https://developer.helpscout.com/mailbox-api/endpoints/conversations/
- */
 final readonly class ConversationsClient implements ConversationsClientInterface, ContactConversationLookupInterface
 {
     private const string ENDPOINT = '/conversations';
 
-    /** Search plus create must finish inside the 75s process-job timeout. */
     private const int LOOKUP_TIMEOUT_SECONDS = 10;
 
     public function __construct(
@@ -42,14 +29,12 @@ final readonly class ConversationsClient implements ConversationsClientInterface
     ) {}
 
     /**
-     * Get conversations based on query parameters.
-     *
      * @return list<DomainConversation>
      *
-     * @throws AuthenticationExpiredException When credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     #[Override]
     public function getConversations(ConversationQueryParams $params): array
@@ -65,10 +50,10 @@ final readonly class ConversationsClient implements ConversationsClientInterface
     /**
      * @return list<DomainConversation>
      *
-     * @throws AuthenticationExpiredException When credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or the request times out
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     #[Override]
     public function findMatches(ConversationQueryParams $params): array
@@ -82,19 +67,14 @@ final readonly class ConversationsClient implements ConversationsClientInterface
     }
 
     /**
-     * Get conversations for multiple queries in parallel.
-     *
-     * Uses Http::pool() for parallel execution via the transport layer.
-     * Falls back to direct call for single queries (no pool overhead).
-     *
      * @param list<ConversationQueryParams> $queries
      *
-     * @return list<list<DomainConversation>> Results indexed same as input queries
+     * @return list<list<DomainConversation>>
      *
-     * @throws AuthenticationExpiredException When credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When HelpScout API is unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response structure changes
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     #[Override]
     public function getConversationsBatch(array $queries): array
@@ -130,13 +110,11 @@ final readonly class ConversationsClient implements ConversationsClientInterface
     }
 
     /**
-     * Parse keyed pool responses into ordered domain conversation lists.
-     *
      * @param array<string, Response> $responses
      *
      * @return list<list<DomainConversation>>
      *
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws InvalidApiResponseException
      */
     private function parsePoolResponses(array $responses): array
     {
@@ -158,8 +136,6 @@ final readonly class ConversationsClient implements ConversationsClientInterface
     }
 
     /**
-     * Build API query parameters from domain query params.
-     *
      * @return array<string, mixed>
      */
     private function buildApiParams(ConversationQueryParams $params): array

@@ -20,12 +20,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 use Throwable;
 
-/**
- * SdkExceptionTranslator — SDK/Guzzle failure → Domain exception mapping.
- *
- * Failures are built the way the SDK handler stack raises them: rate limits as
- * RateLimitExceededException, other non-401 4xx/5xx via RequestException::create().
- */
 #[CoversClass(SdkExceptionTranslator::class)]
 #[Group('unit')]
 final class SdkExceptionTranslatorTest extends TestCase

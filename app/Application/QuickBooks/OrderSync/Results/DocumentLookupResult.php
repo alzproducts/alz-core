@@ -6,9 +6,6 @@ namespace App\Application\QuickBooks\OrderSync\Results;
 
 use App\Application\QuickBooks\OrderSync\DTOs\ExistingDocumentDTO;
 
-/**
- * Every document QBO holds under the requested numbers, matched ignoring case as QBO compares them.
- */
 final readonly class DocumentLookupResult
 {
     /**
@@ -19,7 +16,7 @@ final readonly class DocumentLookupResult
     ) {}
 
     /**
-     * @return list<ExistingDocumentDTO> empty when QBO holds none; one number can match several documents
+     * @return list<ExistingDocumentDTO>
      */
     public function forDocNumber(string $docNumber): array
     {

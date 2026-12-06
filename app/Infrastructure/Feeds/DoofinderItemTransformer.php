@@ -9,12 +9,6 @@ use Psr\Log\LoggerInterface;
 use SimpleXMLElement;
 use Throwable;
 
-/**
- * Transforms individual Doofinder feed items.
- *
- * Handles title substitution: replaces <title> with <d_title> content.
- * Supports both non-namespaced and Google-namespaced (g:) elements.
- */
 final readonly class DoofinderItemTransformer
 {
     private const string SERVICE_NAME = 'Doofinder Feed';
@@ -24,8 +18,6 @@ final readonly class DoofinderItemTransformer
     ) {}
 
     /**
-     * Validate the first item has required title and d_title elements.
-     *
      * @throws MalformedFeedDataException When required elements are missing
      */
     public function validateFirstItem(string $itemXml): void
@@ -44,16 +36,11 @@ final readonly class DoofinderItemTransformer
             return;
         }
 
-        // Report what's missing for debugging
         self::throwMissingElementException($item);
     }
 
     /**
-     * Transform a single item element.
-     *
-     * Substitutes <title> content with <d_title> content if both exist.
-     *
-     * @return array{0: string, 1: bool} [transformedXml, wasSubstituted]
+     * @return array{0: string, 1: bool}
      *
      * @throws MalformedFeedDataException When item XML is invalid or cannot be serialized
      */
@@ -66,8 +53,6 @@ final readonly class DoofinderItemTransformer
     }
 
     /**
-     * Parse item XML string into SimpleXMLElement.
-     *
      * @throws MalformedFeedDataException When XML is malformed
      */
     private static function parseItemXml(string $itemXml): SimpleXMLElement
@@ -84,8 +69,6 @@ final readonly class DoofinderItemTransformer
     }
 
     /**
-     * Resolve title and d_title elements, checking both namespaced and non-namespaced.
-     *
      * @return array{namespace: string, title: string, dTitle: string, titleElement: SimpleXMLElement, dTitleElement: SimpleXMLElement}|null
      */
     private function resolveTitleElements(SimpleXMLElement $item): ?array
@@ -104,8 +87,6 @@ final readonly class DoofinderItemTransformer
     }
 
     /**
-     * Check for title elements under the Google Ads namespace (g:title, g:d_title).
-     *
      * @return array{namespace: string, title: string, dTitle: string, titleElement: SimpleXMLElement, dTitleElement: SimpleXMLElement}|null
      */
     private static function resolveGoogleNamespacedTitleElements(SimpleXMLElement $item): ?array
@@ -129,11 +110,6 @@ final readonly class DoofinderItemTransformer
         ];
     }
 
-    /**
-     * Substitute title with d_title content.
-     *
-     * @return bool Whether substitution occurred
-     */
     private function substituteTitle(SimpleXMLElement $item): bool
     {
         $elements = $this->resolveTitleElements($item);
@@ -148,15 +124,12 @@ final readonly class DoofinderItemTransformer
             return false;
         }
 
-        // Modify the title element in-place
         $elements['titleElement'][0] = $displayTitle;
 
         return true;
     }
 
     /**
-     * Serialize item back to XML string.
-     *
      * @throws MalformedFeedDataException When serialization fails
      */
     private function serializeItem(SimpleXMLElement $item): string
@@ -177,9 +150,7 @@ final readonly class DoofinderItemTransformer
     }
 
     /**
-     * Throw appropriate exception based on which elements are missing.
-     *
-     * @throws MalformedFeedDataException Always throws
+     * @throws MalformedFeedDataException
      */
     private static function throwMissingElementException(SimpleXMLElement $item): never
     {

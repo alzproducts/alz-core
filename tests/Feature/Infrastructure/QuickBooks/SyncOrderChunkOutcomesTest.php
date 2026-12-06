@@ -762,11 +762,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
         self::assertSame(['findDocuments'], $this->posting->calls);
     }
 
-    /**
-     * The port reports a timeout and a 5xx after the send as ambiguous documents.
-     *
-     * @return iterable<string, array{Throwable|null, string|null}>
-     */
+    /** @return iterable<string, array{Throwable|null, string|null}> */
     public static function unknownBatchOutcomes(): iterable
     {
         yield 'times out' => [null, null];
@@ -1075,11 +1071,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
         return \array_values(DB::table('quickbooks.order_sync_errors')->where('order_sync_id', $id)->get(['trigger', 'reason_code'])->all());
     }
 
-    /**
-     * Postable orders with new customers, one per claimable row state.
-     *
-     * @return non-empty-list<int> no row, pending, failed, lapsed with a stored reason, lapsed with none
-     */
+    /** @return non-empty-list<int> no row, pending, failed, lapsed with a stored reason, lapsed with none */
     private function insertReleaseSet(): array
     {
         $references = \range(self::REFERENCE, self::REFERENCE + 4);
@@ -1094,11 +1086,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
         return $references;
     }
 
-    /**
-     * Each row of the release set was claimed, then returned to the state its stored reason gives it, with no error row.
-     *
-     * @param list<int> $references
-     */
+    /** @param list<int> $references */
     private function assertReleased(array $references): void
     {
         $states = [['pending', 1], ['pending', 2], ['failed', 2], ['failed', 2], ['pending', 2]];
@@ -1168,8 +1156,6 @@ final class SyncOrderChunkOutcomesTest extends TestCase
     }
 
     /**
-     * The first reference failed with this code, in the response and in its row.
-     *
      * @param array<string, mixed> $body
      *
      * @return TestResponse<Response>
@@ -1215,8 +1201,6 @@ final class SyncOrderChunkOutcomesTest extends TestCase
     }
 
     /**
-     * The chunk's results, or the error it threw under the status the app gives that error.
-     *
      * @param array{references: non-empty-list<int>, force_retry?: bool} $body
      *
      * @return TestResponse<Response>

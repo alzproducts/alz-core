@@ -12,13 +12,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Tests for AppServiceProvider.
- *
- * Note: CoversClass attribute removed because AppServiceProvider is excluded from
- * code coverage in phpunit.xml (boot-time validation, not runtime business logic).
- * PHPUnit 12 validates CoversClass targets must be in coverage scope.
- */
 final class AppServiceProviderTest extends TestCase
 {
     private AppServiceProvider $provider;
@@ -48,20 +41,15 @@ final class AppServiceProviderTest extends TestCase
     }
 
     /**
-     * Set up the environment for production validation checks.
-     *
      * @param  array<string, mixed>  $configValues
      */
     private function setupProductionEnvironment(array $configValues = []): void
     {
-        // Mock the application to be in 'production' environment
         $this->app->detectEnvironment(static fn(): string => 'production');
 
-        // Ensure CI environment variables are not set
         \putenv('CI');
         \putenv('GITHUB_ACTIONS');
 
-        // Set default valid config values
         $validConfig = [
             'app.key' => 'base64:' . \str_repeat('a', 32),
             'call-tracking.default_business_phone_number' => '+441234567000',
@@ -78,17 +66,14 @@ final class AppServiceProviderTest extends TestCase
             ...\array_map(static fn(): string => 'dummy-secret', IntegrationCredentials::ALL),
         ];
 
-        // Allow overriding specific values for failure tests
         \config(\array_merge($validConfig, $configValues));
     }
 
     #[Test]
     public function boots_successfully_in_production_with_valid_configuration(): void
     {
-        // Arrange
         $this->setupProductionEnvironment();
 
-        // Act & Assert: No exception should be thrown
         $this->expectNotToPerformAssertions();
         $this->provider->boot();
     }
@@ -97,11 +82,9 @@ final class AppServiceProviderTest extends TestCase
     #[Test]
     public function skips_validation_in_non_production_environments(string $environment): void
     {
-        // Arrange: Set a non-production environment and missing config
         $this->app->detectEnvironment(static fn(): string => $environment);
-        \config(['app.key' => null]); // This would fail in production
+        \config(['app.key' => null]);
 
-        // Act & Assert: No exception should be thrown because validation was skipped
         $this->expectNotToPerformAssertions();
         $this->provider->boot();
     }
@@ -122,18 +105,15 @@ final class AppServiceProviderTest extends TestCase
     #[Test]
     public function skips_validation_in_ci_environments(string $ciVariable): void
     {
-        // Arrange: Set production env, but also a CI environment variable
         $this->app->detectEnvironment(static fn(): string => 'production');
         \putenv('CI');
         \putenv('GITHUB_ACTIONS');
         \putenv("{$ciVariable}=true");
-        \config(['app.key' => null]); // This would fail if not skipped
+        \config(['app.key' => null]);
 
-        // Act & Assert: No exception should be thrown because validation was skipped
         $this->expectNotToPerformAssertions();
         $this->provider->boot();
 
-        // Cleanup
         \putenv($ciVariable);
     }
 
@@ -152,10 +132,8 @@ final class AppServiceProviderTest extends TestCase
     #[Test]
     public function throws_exception_when_required_configuration_is_missing(string $missingKey, string $expectedMessageFragment): void
     {
-        // Arrange: Set up production env but with one key missing
         $this->setupProductionEnvironment([$missingKey => null]);
 
-        // Act & Assert
         try {
             $this->provider->boot();
             $this->fail('Expected InvalidConfigurationException');
@@ -200,10 +178,8 @@ final class AppServiceProviderTest extends TestCase
     #[Test]
     public function throws_exception_when_required_configuration_is_empty(string $emptyKey, mixed $emptyValue): void
     {
-        // Arrange
         $this->setupProductionEnvironment([$emptyKey => $emptyValue]);
 
-        // Act & Assert
         try {
             $this->provider->boot();
             $this->fail('Expected InvalidConfigurationException');
@@ -229,10 +205,8 @@ final class AppServiceProviderTest extends TestCase
     #[Test]
     public function throws_exception_when_app_key_is_invalid(mixed $invalidKey): void
     {
-        // Arrange
         $this->setupProductionEnvironment(['app.key' => $invalidKey]);
 
-        // Act & Assert
         try {
             $this->provider->boot();
             $this->fail('Expected InvalidConfigurationException');
@@ -257,14 +231,12 @@ final class AppServiceProviderTest extends TestCase
     #[Test]
     public function throws_exception_listing_multiple_missing_configs(): void
     {
-        // Arrange
         $this->setupProductionEnvironment([
             'app.key' => null,
             'database.connections.pgsql.host' => '',
             'services.supabase.url' => false,
         ]);
 
-        // Act & Assert
         try {
             $this->provider->boot();
             $this->fail('Expected InvalidConfigurationException');
@@ -279,10 +251,8 @@ final class AppServiceProviderTest extends TestCase
     #[Test]
     public function accepts_app_key_with_exactly_32_characters(): void
     {
-        // Arrange: APP_KEY with exactly 32 chars (boundary condition)
         $this->setupProductionEnvironment(['app.key' => \str_repeat('a', 32)]);
 
-        // Act & Assert: No exception should be thrown
         $this->expectNotToPerformAssertions();
         $this->provider->boot();
     }
@@ -290,10 +260,8 @@ final class AppServiceProviderTest extends TestCase
     #[Test]
     public function accepts_app_key_longer_than_32_characters(): void
     {
-        // Arrange: APP_KEY with 64 chars (well above minimum)
         $this->setupProductionEnvironment(['app.key' => \str_repeat('a', 64)]);
 
-        // Act & Assert: No exception should be thrown
         $this->expectNotToPerformAssertions();
         $this->provider->boot();
     }

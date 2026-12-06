@@ -16,14 +16,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Queue\Middleware\Skip;
 
-/**
- * Process an inbound Twilio call notification.
- *
- * Exception Strategy:
- * - TransientApiFailure: {@see HandleApiExceptions} middleware (release/rethrow)
- * - PermanentApiFailure: {@see HandleApiExceptions} middleware (fail immediately)
- * - Already-complete calls: {@see Skip} middleware (call_sid + conversation_id check)
- */
 final class ProcessInboundCallJob extends AbstractJob
 {
     public int $tries = 6;

@@ -18,10 +18,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Records each outcome on its own row, posted documents first, and returns what QuickBooks gave even when the row could
- * not take it. A write that throws does not stop the others; the first throw is rethrown at the end.
- */
 final readonly class OrderSyncRecordService
 {
     public function __construct(
@@ -44,7 +40,7 @@ final readonly class OrderSyncRecordService
         foreach (self::postedFirst($outcomes) as $outcome) {
             try {
                 $this->recordOne($chunk, $outcome);
-            } catch (Throwable $e) { // @ignoreException - rethrown below, once every outcome was tried
+            } catch (Throwable $e) {
                 $this->logFailedRecord($outcome, $e);
                 $thrown ??= $e;
             }

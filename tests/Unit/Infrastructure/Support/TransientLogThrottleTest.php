@@ -201,7 +201,6 @@ final class TransientLogThrottleTest extends TestCase
     #[Test]
     public function services_are_independent(): void
     {
-        // linnworks: first failure → error log
         $this->mockStore->shouldReceive('get')
             ->with('transient_log_throttle:linnworks:escalation', 0)
             ->once()
@@ -216,7 +215,6 @@ final class TransientLogThrottleTest extends TestCase
             ->with('transient_log_throttle:linnworks:escalation', 1, 60 * 60)
             ->once();
 
-        // shopwired: also first failure → error log (not suppressed by linnworks)
         $this->mockStore->shouldReceive('get')
             ->with('transient_log_throttle:shopwired:escalation', 0)
             ->once()

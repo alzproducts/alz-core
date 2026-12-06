@@ -19,15 +19,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncAllStockItemsUseCase Unit Tests.
- *
- * Tests generator-based stock item sync orchestration:
- * - Empty stock items handling
- * - Buffer management (flush every 5 pages)
- * - Continue-on-failure semantics
- * - Final buffer flush
- */
 #[CoversClass(SyncAllStockItemsUseCase::class)]
 final class SyncAllStockItemsUseCaseTest extends TestCase
 {
@@ -54,12 +45,6 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Empty Stock Items Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_returns_empty_result_when_no_stock_items_found(): void
     {
@@ -85,12 +70,6 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
         $this->assertSame(0, $result->saved);
         $this->assertSame(0, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Single Page Branch (No Buffer Flush, Only Final Flush)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_flushes_remaining_buffer_when_less_than_batch_size(): void
@@ -121,16 +100,9 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
         $this->assertTrue($result->allSaved());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Buffer Flush Branch (5+ Pages)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_flushes_buffer_after_5_pages(): void
     {
-        // Create 5 pages with 2 items each = 10 items total
         $itemsPerPage = [];
         for ($i = 0; $i < 5; $i++) {
             $itemsPerPage[$i] = [
@@ -144,7 +116,6 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
             ->once()
             ->andReturn($this->multiPageGenerator($itemsPerPage));
 
-        // Should flush once after 5 pages (10 items)
         $this->stockItemRepository
             ->shouldReceive('saveMany')
             ->once()
@@ -162,12 +133,6 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
         $this->assertSame(10, $result->saved);
         $this->assertSame(0, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Partial Failure Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_continues_on_partial_failure_and_logs_error(): void
@@ -210,16 +175,9 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
         $this->assertTrue($result->hasFailures());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Multiple Batches with Final Flush
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_handles_multiple_batches_plus_final_flush(): void
     {
-        // Create 7 pages: first 5 pages flush at batch boundary, last 2 flush at end
         $itemsPerPage = [];
         for ($i = 0; $i < 7; $i++) {
             $itemsPerPage[$i] = [$this->createStockItem("item-{$i}")];
@@ -230,14 +188,12 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
             ->once()
             ->andReturn($this->multiPageGenerator($itemsPerPage));
 
-        // First flush after 5 pages (5 items)
         $this->stockItemRepository
             ->shouldReceive('saveMany')
             ->once()
             ->with(Mockery::on(static fn(array $items) => \count($items) === 5))
             ->andReturn(SaveManyResult::success(5));
 
-        // Final flush with remaining 2 items
         $this->stockItemRepository
             ->shouldReceive('saveMany')
             ->once()
@@ -256,17 +212,9 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
         $this->assertSame(0, $result->failed);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Progress Logging Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_logs_progress_every_5_batches(): void
     {
-        // Create 25 pages = 5 batches of 5 pages each
-        // Progress should be logged once (after batch 5, i.e., 25 pages)
         $itemsPerPage = [];
         for ($i = 0; $i < 25; $i++) {
             $itemsPerPage[$i] = [$this->createStockItem("item-{$i}")];
@@ -277,7 +225,6 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
             ->once()
             ->andReturn($this->multiPageGenerator($itemsPerPage));
 
-        // 5 flushes (one per batch of 5 pages)
         $this->stockItemRepository
             ->shouldReceive('saveMany')
             ->times(5)
@@ -288,7 +235,6 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
         $this->logger->shouldReceive('debug')->times(25)->with('Fetched stock item page from API', Mockery::type('array'));
         $this->logger->shouldReceive('debug')->times(5)->with('Flushing stock item batch to database', Mockery::type('array'));
 
-        // Progress log after every 5 batches (25 pages / 5 pages per batch = 5 batches → 1 progress log)
         $this->logger
             ->shouldReceive('info')
             ->once()
@@ -301,12 +247,6 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
         $this->assertSame(25, $result->fetched);
         $this->assertSame(25, $result->saved);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures & Helpers
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @return Generator<int, list<StockItem>, mixed, void>
@@ -327,7 +267,7 @@ final class SyncAllStockItemsUseCaseTest extends TestCase
     }
 
     /**
-     * @param array<int, list<StockItem>> $itemsPerPage Page index => items
+     * @param array<int, list<StockItem>> $itemsPerPage
      *
      * @return Generator<int, list<StockItem>, mixed, void>
      */

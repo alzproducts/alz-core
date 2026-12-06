@@ -10,14 +10,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks Extended Property API response DTO.
- *
- * Maps fields from GetStockItemsFull endpoint's ExtendedProperties array.
- * Linnworks uses PascalCase: pkRowId, ProperyName (note: typo in API!), PropertyValue, PropertyType.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class ExtendedPropertyResponse extends Data implements DomainConvertibleInterface
 {

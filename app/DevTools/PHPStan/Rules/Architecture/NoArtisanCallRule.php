@@ -14,25 +14,19 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Ban Artisan::call() and Artisan::queue() in application code.
- *
- * Programmatic artisan calls bypass queue retry, logging, and error handling.
- * Use dedicated jobs or scheduled commands instead.
- * Allowed in: Console commands, Providers.
- *
  * @implements Rule<StaticCall>
  */
 final class NoArtisanCallRule implements Rule
 {
     private const string FACADE_FQCN = 'Illuminate\\Support\\Facades\\Artisan';
 
-    /** @var array<string, true> Namespaces where Artisan::call() is allowed */
+    /** @var array<string, true> */
     private const array ALLOWED_NAMESPACES = [
         'App\\Presentation\\Console' => true,
         'App\\Providers' => true,
     ];
 
-    /** @var array<string, true> Methods that are banned */
+    /** @var array<string, true> */
     private const array BANNED_METHODS = [
         'call' => true,
         'queue' => true,

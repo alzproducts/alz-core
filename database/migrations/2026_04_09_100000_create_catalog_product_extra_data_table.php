@@ -18,7 +18,6 @@ return new class extends Migration {
             )
         SQL);
 
-        // Seed existing RRP values from shopwired.products
         DB::statement(<<<'SQL'
             INSERT INTO catalog.product_extra_data (sku, rrp, created_at, updated_at)
             SELECT sku, compare_price, NOW(), NOW()

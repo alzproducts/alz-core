@@ -11,20 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderStatus Value Object Unit Tests.
- *
- * Tests the Domain value object that wraps OrderStatusType enum with the raw API type string.
- */
 #[CoversClass(OrderStatus::class)]
 final class OrderStatusTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_an_order_status_with_valid_data(): void
     {
@@ -78,12 +67,6 @@ final class OrderStatusTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Type Field Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('typeValueProvider')]
     public function it_accepts_various_type_values(string $type): void
@@ -112,12 +95,6 @@ final class OrderStatusTest extends TestCase
             'empty type' => [''],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Common Status Combinations
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_represents_a_paid_order(): void

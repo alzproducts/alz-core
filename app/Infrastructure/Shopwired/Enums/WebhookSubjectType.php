@@ -5,12 +5,6 @@ declare(strict_types=1);
 namespace App\Infrastructure\Shopwired\Enums;
 
 /**
- * Subject types for ShopWired webhook events.
- *
- * Maps to the `subjectType` field in webhook payloads.
- * Only a subset of these are handled by our webhook controllers;
- * the rest are defined for completeness and forward compatibility.
- *
  * @see https://shopwired.readme.io/reference/webhooks
  */
 enum WebhookSubjectType: string

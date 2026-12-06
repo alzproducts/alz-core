@@ -13,12 +13,6 @@ use Illuminate\Notifications\Slack\BlockKit\Blocks\ContextBlock;
 use Illuminate\Notifications\Slack\BlockKit\Blocks\SectionBlock;
 use Illuminate\Notifications\Slack\SlackMessage;
 
-/**
- * Slack notification sent when contact form processing fails after all retries.
- *
- * Provides detailed context to help support team follow up with the customer
- * and developers to diagnose the failure cause.
- */
 final class ContactFormFailedNotification extends Notification
 {
     public function __construct(

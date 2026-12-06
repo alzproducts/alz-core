@@ -11,23 +11,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderProduct Value Object Unit Tests.
- *
- * Tests the OrderProduct domain value object including assertions.
- */
 #[CoversClass(OrderProduct::class)]
 final class OrderProductTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid order product with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createOrderProduct(array $overrides = []): OrderProduct
@@ -56,12 +43,6 @@ final class OrderProductTest extends TestCase
 
         return new OrderProduct(...$data);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_creates_order_product_with_valid_data(): void
@@ -97,12 +78,6 @@ final class OrderProductTest extends TestCase
         $this->assertSame($customFields, $product->customFields);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | ID Assertion Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('invalidIdProvider')]
     public function it_throws_if_id_is_not_positive(int $invalidId): void
@@ -133,12 +108,6 @@ final class OrderProductTest extends TestCase
         $this->assertSame(1, $product->id);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Order External ID Assertion Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('invalidOrderExternalIdProvider')]
     public function it_throws_if_order_external_id_is_not_positive(int $invalidId): void
@@ -167,12 +136,6 @@ final class OrderProductTest extends TestCase
 
         $this->assertSame(1, $product->orderExternalId);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Quantity Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('invalidQuantityProvider')]
@@ -203,12 +166,6 @@ final class OrderProductTest extends TestCase
 
         $this->assertSame(1, $product->quantity);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | VAT Rate Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_if_vat_rate_is_negative(): void

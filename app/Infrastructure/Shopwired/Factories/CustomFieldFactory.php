@@ -16,24 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Shopwired\CustomFields\CustomFieldDefinitionRegistry;
 use App\Infrastructure\Shopwired\CustomFields\UnknownCustomFieldReporter;
 
-/**
- * Graceful-degradation factory for creating typed custom field values on the sync/read path.
- *
- * Delegates to CustomFieldValueFactory for typed value creation. Unknown fields
- * are skipped and recorded with the injected UnknownCustomFieldReporter, which
- * aggregates across every factory in the request and emits one summary log line
- * — preserving the read path's tolerance for out-of-sync field definitions
- * without flooding the log when many products share the same unknown field.
- *
- * Parameterised by CustomFieldItemType so the same factory serves Products,
- * Categories, and Brands — each getting a registry filtered to their item type.
- *
- * For strict validation (write path), use CustomFieldValueFactory directly.
- *
- * **Lifecycle**: Lazy-loads and caches the custom field registry on first use.
- * The consumer's binding lifecycle determines staleness — use `scoped()` binding
- * (or inject into a scoped consumer) to ensure fresh definitions per queue job.
- */
 final class CustomFieldFactory
 {
     private ?CustomFieldDefinitionRegistry $registry = null;
@@ -45,20 +27,13 @@ final class CustomFieldFactory
     ) {}
 
     /**
-     * Build typed custom field values from raw data.
+     * @param array<string, mixed> $rawFields
      *
-     * Unknown field names are counted and emitted as a single per-request
-     * summary warning (may indicate custom field definitions are out of sync -
-     * re-run SyncShopwiredCustomFieldsJob).
-     * Type mismatches throw InvalidCustomFieldValueException.
-     *
-     * @param array<string, mixed> $rawFields Raw custom field data (name => value)
-     *
-     * @throws DatabaseOperationFailedException When custom field registry fails to load
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws InvalidCustomFieldValueException When value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function fromRawFields(array $rawFields): CustomFieldValueList
     {
@@ -76,16 +51,11 @@ final class CustomFieldFactory
     }
 
     /**
-     * Resolve a single raw (name, value) pair to a typed value, or null when
-     * the entry should be skipped (unknown field — counted for summary warning;
-     * null value — caller's "clear this field" intent, merged downstream by
-     * GetProductCustomFieldsUseCase::mergeWithDefinitions()).
-     *
-     * @throws DatabaseOperationFailedException When custom field registry fails to load
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws InvalidCustomFieldValueException When value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     private function resolveTypedValue(string $name, mixed $value): ?AbstractCustomFieldValue
     {
@@ -105,12 +75,10 @@ final class CustomFieldFactory
     }
 
     /**
-     * Get the custom field definition registry, lazy-loading on first access.
-     *
-     * @throws DatabaseOperationFailedException When query fails
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws MissingRequiredDataException
      */
     private function registry(): CustomFieldDefinitionRegistry
     {

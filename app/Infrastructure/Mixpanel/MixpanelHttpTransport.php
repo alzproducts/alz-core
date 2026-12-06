@@ -20,21 +20,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
-/**
- * HTTP transport layer for Mixpanel API.
- *
- * Handles all HTTP concerns: authentication, retry logic, timeout configuration,
- * and exception translation. This separation allows the client to focus solely
- * on business logic (validation, response parsing).
- *
- * Key responsibilities:
- * - Configure HTTP client with Basic Auth credentials
- * - Apply retry strategy for transient failures (when enabled)
- * - Translate HTTP exceptions to domain exceptions
- * - Log all failures with context before translation
- *
- * @template-pattern API Client HTTP Transport
- */
 final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
 {
     private const string SERVICE_NAME = 'Mixpanel';
@@ -47,19 +32,9 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
     ) {}
 
     /**
-     * Perform HTTP request to Mixpanel API.
-     *
-     * @param string $method HTTP method (GET, POST, PUT, etc.)
-     * @param string $url Full URL to request
-     * @param string|null $body Request body content
-     * @param string|null $contentType Content-Type header value
-     * @param bool $retry Whether to apply retry logic for transient failures
-     *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function request(
         string $method,
@@ -83,15 +58,12 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         } catch (ConnectionException $e) {
             throw $this->handleConnectionException($e);
         } catch (Exception $e) {
-            // Catch-all for unexpected exceptions from Guzzle/Laravel internals
             throw $this->handleUnexpectedException($e);
         }
     }
 
     /**
-     * Create configured HTTP request with auth and optional retry logic.
-     *
-     * @throws RuntimeException When HTTP client configuration fails
+     * @throws RuntimeException
      */
     private function createBaseRequest(bool $retry): PendingRequest
     {
@@ -111,11 +83,6 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         return $request;
     }
 
-    /**
-     * Route HTTP failures to specific handlers by status code.
-     *
-     * @param string $url The URL that was called (for 404 context)
-     */
     private function handleRequestException(
         RequestException $e,
         string $url,
@@ -129,9 +96,6 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         };
     }
 
-    /**
-     * Handle 400/422 Bad Request (malformed request - programming error).
-     */
     private function handleBadRequest(RequestException $e): InvalidApiRequestException
     {
         $body = $e->response->json();
@@ -151,9 +115,6 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         );
     }
 
-    /**
-     * Handle 401/403 authentication/authorization failures.
-     */
     private function handleAuthenticationFailure(RequestException $e): AuthenticationExpiredException
     {
         $status = $e->response->status();
@@ -170,11 +131,6 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         );
     }
 
-    /**
-     * Handle 404 Not Found (invalid endpoint - programming error).
-     *
-     * Mixpanel endpoints are fixed URLs, so 404 indicates a wrong endpoint was called.
-     */
     private function handleNotFound(RequestException $e, string $url): InvalidApiRequestException
     {
         Log::error(self::SERVICE_NAME . ' API endpoint not found', [
@@ -190,9 +146,6 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         );
     }
 
-    /**
-     * Handle 429 Rate Limit (transient - respect Retry-After).
-     */
     private function handleRateLimit(RequestException $e): ExternalServiceUnavailableException
     {
         $retryAfter = RetryAfterParser::parse($e->response->header('Retry-After'));
@@ -205,9 +158,6 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, $retryAfter, $e);
     }
 
-    /**
-     * Handle 5xx and other server errors (transient).
-     */
     private function handleServerError(RequestException $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API request failed', [
@@ -218,9 +168,6 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    /**
-     * Handle connection failures (network errors, timeouts).
-     */
     private function handleConnectionException(ConnectionException $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API connection failed', [
@@ -230,9 +177,6 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    /**
-     * Handle unexpected exceptions from Guzzle/Laravel internals.
-     */
     private function handleUnexpectedException(Exception $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API unexpected error', [

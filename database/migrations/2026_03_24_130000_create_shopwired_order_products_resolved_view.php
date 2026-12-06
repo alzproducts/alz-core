@@ -8,8 +8,6 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration {
     public function up(): void
     {
-        // Explicit column list is intentional — prevents accidental exposure of future
-        // columns. Update this list when adding columns to order_products.
         DB::statement("
             CREATE VIEW shopwired.order_products_resolved AS
             SELECT

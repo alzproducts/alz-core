@@ -13,9 +13,7 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface RelatedProductsAlgorithmParamsRepositoryInterface
 {
     /**
-     * Fetch the currently active algorithm parameters.
-     *
-     * @throws ResourceNotFoundException When no active params row exists
+     * @throws ResourceNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

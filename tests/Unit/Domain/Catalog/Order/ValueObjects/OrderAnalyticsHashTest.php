@@ -11,27 +11,14 @@ use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
 use Tests\TestCase;
 
-/**
- * OrderAnalyticsHash Value Object Tests.
- *
- * Tests hash generation and validation rules. Critical for frontend/backend
- * deduplication - hash algorithm MUST match frontend implementation.
- */
 #[CoversClass(OrderAnalyticsHash::class)]
 final class OrderAnalyticsHashTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Factory Method: fromReference
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_generates_hash_from_reference_and_salt(): void
     {
         $hash = OrderAnalyticsHash::fromReference(12345, 'test-salt');
 
-        // SHA-256 always produces exactly 64 hex characters
         $this->assertSame(64, \mb_strlen($hash->value));
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $hash->value);
     }
@@ -39,7 +26,6 @@ final class OrderAnalyticsHashTest extends TestCase
     #[Test]
     public function it_accepts_reference_of_one(): void
     {
-        // Edge case: reference=1 must be valid (boundary test)
         $hash = OrderAnalyticsHash::fromReference(1, 'test-salt');
         $expectedHash = \hash('sha256', '1' . 'test-salt');
 
@@ -76,8 +62,6 @@ final class OrderAnalyticsHashTest extends TestCase
     #[Test]
     public function it_matches_frontend_sha256_algorithm(): void
     {
-        // Algorithm: SHA-256(reference + salt)
-        // This test ensures we match the frontend implementation
         $reference = 99999;
         $salt = 'analytics-secret';
         $expectedHash = \hash('sha256', $reference . $salt);
@@ -86,12 +70,6 @@ final class OrderAnalyticsHashTest extends TestCase
 
         $this->assertSame($expectedHash, $hash->value);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation: Reference
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_rejects_zero_reference(): void
@@ -111,12 +89,6 @@ final class OrderAnalyticsHashTest extends TestCase
         OrderAnalyticsHash::fromReference(-1, 'salt');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validation: Salt
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_rejects_empty_salt(): void
     {
@@ -126,12 +98,6 @@ final class OrderAnalyticsHashTest extends TestCase
         OrderAnalyticsHash::fromReference(12345, '');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | String Conversion
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_converts_to_string_via_magic_method(): void
     {
@@ -140,28 +106,14 @@ final class OrderAnalyticsHashTest extends TestCase
         $this->assertSame($hash->value, (string) $hash);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Constant Verification
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function hash_length_constant_is_64(): void
     {
-        // Verify the HASH_LENGTH constant equals SHA-256 output length.
-        // This test exists to catch mutations that change the constant value.
         $reflection = new ReflectionClass(OrderAnalyticsHash::class);
         $constant = $reflection->getConstant('HASH_LENGTH');
 
         $this->assertSame(64, $constant);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Direct Construction (for hydration from Mixpanel export)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_accepts_valid_hash_directly(): void
@@ -176,7 +128,6 @@ final class OrderAnalyticsHashTest extends TestCase
     #[Test]
     public function it_accepts_hash_with_exactly_64_characters(): void
     {
-        // Valid SHA-256 hash is exactly 64 hex characters
         $validHash = \str_repeat('a', 64);
 
         $hash = new OrderAnalyticsHash($validHash);
@@ -191,7 +142,7 @@ final class OrderAnalyticsHashTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Order analytics hash must be 64 characters');
 
-        new OrderAnalyticsHash('abc123'); // Too short
+        new OrderAnalyticsHash('abc123');
     }
 
     #[Test]
@@ -200,7 +151,6 @@ final class OrderAnalyticsHashTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Order analytics hash must be 64 characters');
 
-        // Exactly 63 characters - one short of valid SHA-256
         new OrderAnalyticsHash(\str_repeat('a', 63));
     }
 
@@ -210,7 +160,6 @@ final class OrderAnalyticsHashTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Order analytics hash must be 64 characters');
 
-        // Exactly 65 characters - one more than valid SHA-256
         new OrderAnalyticsHash(\str_repeat('a', 65));
     }
 
@@ -220,7 +169,6 @@ final class OrderAnalyticsHashTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Order analytics hash must be lowercase hex');
 
-        // 64 characters but uppercase
         new OrderAnalyticsHash('ABC' . \str_repeat('0', 61));
     }
 
@@ -230,7 +178,6 @@ final class OrderAnalyticsHashTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Order analytics hash must be lowercase hex');
 
-        // 64 characters but contains invalid character 'g'
         new OrderAnalyticsHash(\str_repeat('g', 64));
     }
 }

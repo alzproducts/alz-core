@@ -10,7 +10,6 @@ use App\Domain\Shared\Validation\Contracts\DescribableValidationResultInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/** Trait tested via anonymous classes — no #[CoversClass] (PHPUnit doesn't support traits). */
 final class AggregatesChildResultsTraitTest extends TestCase
 {
     #[Test]
@@ -117,7 +116,6 @@ final class AggregatesChildResultsTraitTest extends TestCase
             'check_a' => $this->createChildResult(passed: true),
         ]);
 
-        // Should not throw
         $aggregate->orFail();
 
         self::assertTrue($aggregate->passed());
@@ -185,10 +183,7 @@ final class AggregatesChildResultsTraitTest extends TestCase
                 return $this->failContext;
             }
 
-            public function orFail(): void
-            {
-                // Not needed for child stubs
-            }
+            public function orFail(): void {}
         };
     }
 }

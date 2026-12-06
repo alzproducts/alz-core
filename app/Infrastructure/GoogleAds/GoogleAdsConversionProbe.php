@@ -15,18 +15,8 @@ use Google\Ads\GoogleAds\V25\Services\UploadClickConversionsRequest;
 use Override;
 use Webmozart\Assert\Assert;
 
-/**
- * Builds and sends the invalid-gclid probe upload.
- *
- * Deliberately mirrors {@see GoogleAdsConversionService::buildClickConversion()}
- * rather than reusing it: the production upload path must stay behaviourally
- * untouched, and this request additionally sets `validate_only`.
- */
 final readonly class GoogleAdsConversionProbe implements GoogleAdsConversionProbeInterface
 {
-    /**
-     * Reserved `.example` address — RFC 2606 guarantees it can never route to a real person.
-     */
     private const string PROBE_EMAIL = 'conversion-probe@invalid.example';
 
     public function __construct(
@@ -46,7 +36,6 @@ final readonly class GoogleAdsConversionProbe implements GoogleAdsConversionProb
         $request->setCustomerId($this->config->customerId);
         $request->setConversions([$this->buildProbeConversion()]);
         $request->setPartialFailure(true);
-        // Google validates and executes nothing, so the probe cannot land data in the Ads account.
         $request->setValidateOnly(true);
 
         $this->transport->uploadClickConversion($request);
@@ -57,7 +46,6 @@ final readonly class GoogleAdsConversionProbe implements GoogleAdsConversionProb
         $conversion = new ClickConversion();
         $conversion->setConversionAction($this->leadConversionActionResourceName());
         $conversion->setGclid(self::PROBE_GCLID);
-        // Built at send time, never in the constructor — Octane keeps this object alive across requests.
         $conversion->setConversionDateTime(new DateTimeImmutable()->format('Y-m-d H:i:sP'));
         $conversion->setUserIdentifiers([self::buildProbeIdentifier()]);
 

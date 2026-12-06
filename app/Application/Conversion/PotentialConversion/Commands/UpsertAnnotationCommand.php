@@ -7,18 +7,10 @@ namespace App\Application\Conversion\PotentialConversion\Commands;
 use App\Domain\ContactSubmission\Enums\ContactSubmissionAnnotationField;
 use Webmozart\Assert\Assert;
 
-/**
- * Partial change set for `marketing.potential_conversion_annotations`.
- *
- * Three states encoded across two structural positions (no null overloading):
- * - column key in {@see $valuesToSet}    → write that value to the column
- * - case in {@see $columnsToClear}       → write NULL to the column
- * - column in neither                    → leave the column untouched
- */
 final readonly class UpsertAnnotationCommand
 {
     /**
-     * @param array<string, scalar>                       $valuesToSet    keyed by DB column name
+     * @param array<string, scalar>                       $valuesToSet
      * @param list<ContactSubmissionAnnotationField>      $columnsToClear
      */
     public function __construct(

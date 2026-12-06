@@ -9,14 +9,6 @@ use Illuminate\Http\RedirectResponse;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-/**
- * Serve product feeds via signed S3 URLs.
- *
- * Provides branded, permanent URLs for feed consumers (like DooFinder).
- * Validates prefix + GUID against config, then redirects to time-limited
- * signed S3 URL. This keeps actual S3 paths internal while providing
- * a stable public endpoint.
- */
 final readonly class FeedController
 {
     public function __construct(
@@ -24,11 +16,6 @@ final readonly class FeedController
     ) {}
 
     /**
-     * Redirect to signed S3 URL for the requested feed.
-     *
-     * URL format: /feeds/{prefix}-{guid}.xml
-     * Example: /feeds/doofinder-a1b2c3d4e5f6789012345678abcdef12.xml
-     *
      * @throws NotFoundHttpException When feed config not found or file doesn't exist
      * @throws RuntimeException When storage driver doesn't support temporary URLs (config error)
      */
@@ -66,8 +53,6 @@ final readonly class FeedController
     }
 
     /**
-     * Find feed configuration matching prefix and GUID.
-     *
      * @return array{storage_disk: string, storage_path: string, signed_url_expiry_minutes?: int}|null
      */
     private static function findFeedConfig(string $prefix, string $guid): ?array

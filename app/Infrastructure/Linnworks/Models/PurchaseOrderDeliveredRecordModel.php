@@ -12,11 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for linnworks.purchase_order_delivered_records table.
- *
- * @property string $id Internal UUID
- * @property string $linnworks_purchase_id FK to purchase_orders.linnworks_purchase_id
- * @property int $linnworks_delivery_record_id Linnworks delivery record ID (upsert key)
+ * @property string $id
+ * @property string $linnworks_purchase_id
+ * @property int $linnworks_delivery_record_id
  * @property string $fk_purchase_item_id
  * @property string $fk_stock_location_id
  * @property float $unit_cost
@@ -31,7 +29,6 @@ final class PurchaseOrderDeliveredRecordModel extends Model
 
     protected $table = 'linnworks.purchase_order_delivered_records';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -63,11 +60,6 @@ final class PurchaseOrderDeliveredRecordModel extends Model
     }
 
     /**
-     * Convert domain PurchaseOrderDeliveredRecord to model attributes for bulk upsert.
-     *
-     * Note: Does NOT include 'linnworks_purchase_id' — that's set by the repository.
-     * Includes timestamps because bulk upsert bypasses Eloquent's automatic handling.
-     *
      * @return array<string, mixed>
      */
     public static function attributesFromDomain(PurchaseOrderDeliveredRecord $record): array

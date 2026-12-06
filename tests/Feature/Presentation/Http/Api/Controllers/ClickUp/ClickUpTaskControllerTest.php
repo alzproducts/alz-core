@@ -46,10 +46,6 @@ final class ClickUpTaskControllerTest extends TestCase
         parent::tearDown();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // GET /api/clickup/tasks
-    // ─────────────────────────────────────────────────────────────────────────
-
     #[Test]
     public function unauthenticated_request_returns_401(): void
     {
@@ -96,10 +92,6 @@ final class ClickUpTaskControllerTest extends TestCase
         $response->assertStatus(412)
             ->assertJsonPath('error.type', 'precondition_failed');
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // POST /api/clickup/tasks/{taskId}/complete
-    // ─────────────────────────────────────────────────────────────────────────
 
     #[Test]
     public function complete_marks_task_as_done(): void

@@ -49,14 +49,10 @@ final readonly class BenchPhpRuntime
     }
 
     /**
-     * Re-runs this artisan command with xdebug and pcov off, streaming its output.
-     *
-     * @param list<string> $arguments Command name and options
+     * @param list<string> $arguments
      * @param callable(string, string): void $output
      *
-     * @return int The relaunched command's exit code
-     *
-     * @throws RuntimeException When the process cannot be started
+     * @throws RuntimeException
      */
     public function relaunch(array $arguments, callable $output): int
     {

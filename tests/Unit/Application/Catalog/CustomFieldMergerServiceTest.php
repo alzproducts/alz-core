@@ -32,7 +32,6 @@ final class CustomFieldMergerServiceTest extends TestCase
         $result = CustomFieldMergerService::mergeWithDefinitions(CustomFieldValueList::from([$fieldA, $fieldB]), [$defA, $defB]);
 
         self::assertCount(2, $result);
-        // sortOrder 1 (size) comes before sortOrder 2 (color)
         self::assertSame('large', $result->toList()[0]->rawValue());
         self::assertSame('red', $result->toList()[1]->rawValue());
     }
@@ -63,7 +62,6 @@ final class CustomFieldMergerServiceTest extends TestCase
         $fieldA = new StringCustomFieldValue($defA, 'red');
         $fieldB = new StringCustomFieldValue($defB, 'large');
 
-        // Only defA is in definitions; fieldB has no matching definition
         $result = CustomFieldMergerService::mergeWithDefinitions(CustomFieldValueList::from([$fieldA, $fieldB]), [$defA]);
 
         self::assertCount(2, $result);
@@ -131,10 +129,6 @@ final class CustomFieldMergerServiceTest extends TestCase
 
         self::assertCount(2, $result);
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     private function makeDefinition(int $id, string $name, ?int $sortOrder): ConfiguredFieldDefinition
     {

@@ -15,15 +15,8 @@ use App\Application\QuickBooks\OrderSync\Results\DocumentBuildResult;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\OrderSync\Exceptions\UnsupportedVatRateException;
 
-/**
- * Turns one sync-source order into the Invoice or SalesReceipt the Zap would post, holding semantic keys, never QBO IDs.
- * The draft is posted as built, with no totals guard.
- */
 final class DocumentDraftTransformer
 {
-    /**
-     * Outcome precedence: zero lines, then an unsupported rate.
-     */
     public static function build(SyncOrderDTO $order, DocumentRunLabelsDTO $labels): DocumentBuildResult
     {
         if ($order->lines === []) {

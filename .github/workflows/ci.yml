@@ -19,7 +19,6 @@ permissions:
   pull-requests: read
 
 jobs:
-  # Detect what changed — skips expensive jobs for docs-only PRs
   changes:
     name: Detect Changes
     runs-on: ubuntu-24.04
@@ -35,10 +34,8 @@ jobs:
       - uses: dorny/paths-filter@v3
         id: filter
         with:
-          # see .github/filters.yml
           filters: .github/filters.yml
 
-  # Fast feedback: Code style + static analysis (runs PHPStan, Pint, PHPArkitect, Deptrac, TLint)
   code-style:
     name: Lint & Static Analysis
     runs-on: ubuntu-24.04
@@ -86,7 +83,6 @@ jobs:
       - name: Run Laravel Pint
         run: composer run lint
 
-  # Test suite without coverage (coverage enforced locally via make test-coverage / mutation testing)
   tests:
     name: Pest Tests + Coverage (PostgreSQL 17)
     runs-on: ubuntu-24.04
@@ -98,7 +94,6 @@ jobs:
       APP_ENV: testing
       APP_DEBUG: true
       DB_CONNECTION: pgsql
-      # The Supabase baseline; DB_PORT and DB_PASSWORD come from the "Start the Supabase baseline" step.
       DB_HOST: 127.0.0.1
       DB_DATABASE: postgres
       DB_USERNAME: postgres
@@ -149,7 +144,6 @@ jobs:
           echo "DB_PORT=$port" >> "$GITHUB_ENV"
 
       - name: Print baseline role privileges
-        # AC2: migrations run as a non-superuser postgres that bypasses RLS and cannot create in auth, as on hosted Supabase.
         run: |
           row="$(psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -At -F '|' -c "select rolsuper, rolbypassrls, has_schema_privilege('postgres', 'auth', 'CREATE') from pg_roles where rolname = current_user")"
           echo "$row"
@@ -191,7 +185,6 @@ jobs:
         run: make migrate
 
       - name: Audit the Agent database login's privileges
-        # Runs the audit as agent_readonly; any row is a privilege outside its Read allowlist and the accepted PUBLIC set.
         run: |
           rows="$(psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -q -At -F ' | ' -v ON_ERROR_STOP=1 -1 \
             -c 'GRANT agent_readonly TO CURRENT_USER WITH SET TRUE' \
@@ -206,7 +199,6 @@ jobs:
           fi
 
       - name: List the Agent database login's known limits
-        # Informational only: large-object writes reachable through PUBLIC, which only supabase_admin can revoke.
         run: |
           psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -q -At -F ' | ' -v ON_ERROR_STOP=1 -1 \
             -c 'GRANT agent_readonly TO CURRENT_USER WITH SET TRUE' \
@@ -221,7 +213,6 @@ jobs:
       - name: Execute test suite
         run: vendor/bin/pest --parallel --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker
 
-  # Security scanning (60-90 seconds)
   security:
     name: Security Audit & Dependency Scan
     runs-on: ubuntu-24.04
@@ -257,7 +248,6 @@ jobs:
       - name: Run Composer audit
         run: composer audit --format=json
 
-  # Offline dev image (Dockerfile.dev) — builds the image and runs its test suite with no network
   dev-image:
     name: Offline Dev Image Build & Test
     runs-on: ubuntu-24.04
@@ -298,7 +288,6 @@ jobs:
         # intentional: the image excludes .git, so the git-listing static tests would fail closed
         run: docker run --rm --network none alz-core-dev make test TEST_ARGS=--exclude-group=repo-static
 
-  # Production image (Dockerfile) — build only, no push or run
   prod-image:
     name: Production Image Build
     runs-on: ubuntu-24.04
@@ -326,7 +315,6 @@ jobs:
           cache-from: type=gha,scope=prod-image
           cache-to: type=gha,scope=prod-image,mode=max
 
-  # Psalm Taint Analysis (60-90 seconds)
   taint-analysis:
     name: Psalm Taint Analysis (Security)
     runs-on: ubuntu-24.04
@@ -342,7 +330,6 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          # Psalm requires: dom, simplexml, tokenizer (in addition to standard extensions)
           extensions: mbstring, xml, ctype, json, bcmath, soap, dom, simplexml, tokenizer
           coverage: none
           tools: composer:v2
@@ -373,11 +360,6 @@ jobs:
       - name: Run Psalm taint analysis
         run: make psalm-ci
 
-  # Layer-Specific Mutation Testing (see tests/TestingStrategy.md)
-  # Only runs on PRs to main (develop->main promotion) - informational, non-blocking
-  # Jobs run in parallel for faster feedback
-
-  # Domain Layer: 90%+ MSI (strict) - pure business logic, highest value
   mutation-domain:
     name: Mutation Testing (Domain - 90%+ MSI)
     runs-on: ubuntu-24.04
@@ -423,7 +405,6 @@ jobs:
       - name: Run Pest Mutate on Domain Layer
         run: make mutate-domain
 
-  # Application Layer: 70%+ mutation score - Uses Pest mutate (namespace-based filtering)
   mutation-application:
     name: Mutation Testing (Application - 70%+ Pest)
     runs-on: ubuntu-24.04

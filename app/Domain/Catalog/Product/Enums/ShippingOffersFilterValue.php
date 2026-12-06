@@ -7,12 +7,6 @@ namespace App\Domain\Catalog\Product\Enums;
 use App\Domain\Catalog\Product\Contracts\ShopwiredFilterValueInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 
-/**
- * Shipping Offers filter values for ShopWired product filter `optionNo = 20`.
- *
- * Dedicated slot — no admin-maintained siblings. Driven entirely by the
- * `free_delivery` custom field on `shopwired.products`.
- */
 enum ShippingOffersFilterValue: string implements ShopwiredFilterValueInterface
 {
     case FreeStandardDelivery = 'Free Standard Delivery';
@@ -26,19 +20,12 @@ enum ShippingOffersFilterValue: string implements ShopwiredFilterValueInterface
     }
 
     /**
-     * Parse a PostgreSQL `jsonb` array string (e.g. `["Free Standard Delivery"]`) into enum cases.
-     *
-     * Uses `jsonb` instead of `text[]` because Shipping Offers filter values contain
-     * whitespace — Postgres `text[]` output quotes those elements and introduces
-     * escape-handling edge cases that JSON sidesteps entirely.
-     *
      * @return list<self>
      *
      * @throws InvalidEnumValueException
      */
     public static function fromJsonArray(string $json): array
     {
-        /** @var mixed $decoded */
         $decoded = \json_decode($json, associative: true);
 
         if (! \is_array($decoded)) {

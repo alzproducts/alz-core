@@ -9,18 +9,6 @@ use App\Domain\Catalog\Product\Enums\ProductFilterField;
 use App\Infrastructure\Catalog\Product\Mappers\ProductSortFieldMapper;
 use Illuminate\Database\Query\Builder;
 
-/**
- * Filters, search and ordering of GET /api/products over catalog.products_view.
- *
- * Search is whole-word stemmed (`websearch_to_tsquery`), not trigram or ILIKE: the consumer is a
- * submit-style box, and it parses arbitrary input without erroring; typeahead can use `:*` prefix
- * matching on the same GIN index. It is a `search` param on the list, not a search endpoint, so it
- * composes with filters and paging and cannot collide with `products/{productId}`. With no `sort_by`,
- * search sorts by rank, then title; `ProductSortField` has no relevance case, since it means nothing
- * without a search term.
- *
- * The id tiebreak keeps paging stable when rows tie on the sort value.
- */
 final class ProductListScope
 {
     public static function apply(Builder $q, ProductListQueryParams $query): void

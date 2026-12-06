@@ -13,12 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(OneBasedIndexLookup::class)]
 final class OneBasedIndexLookupTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Null / Out-of-Range Index
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_null_when_index_is_null(): void
     {
@@ -44,12 +38,6 @@ final class OneBasedIndexLookupTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Valid 1-Based Lookup
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_first_element_for_index_one(): void
     {
@@ -67,12 +55,6 @@ final class OneBasedIndexLookupTest extends TestCase
     {
         self::assertSame('c', OneBasedIndexLookup::at(3, ['a', 'b', 'c']));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Boundary / Out-of-Bounds
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_null_when_index_exceeds_array_length(): void

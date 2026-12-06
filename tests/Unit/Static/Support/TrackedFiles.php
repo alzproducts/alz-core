@@ -7,10 +7,6 @@ namespace Tests\Unit\Static\Support;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
-/**
- * Repo files a static check scans: tracked files plus untracked ones git does not ignore, so a check also sees
- * files a branch adds before they are committed. Files deleted from the work tree are dropped.
- */
 final class TrackedFiles
 {
     /**

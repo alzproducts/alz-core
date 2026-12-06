@@ -18,13 +18,6 @@ use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Daily orchestrator: query all ranked sellers and dispatch per-product Best Sellers
- * category membership updates for products whose membership needs to flip.
- *
- * Does NOT call the ShopWired API directly — only queries the database view
- * and dispatches UpdateProductBestSellersMembershipJob per product.
- */
 final class SyncBestSellersCategoryJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
@@ -63,8 +56,8 @@ final class SyncBestSellersCategoryJob extends AbstractJob implements ShouldBeUn
     }
 
     /**
-     * @throws ResourceNotFoundException When Best Sellers category is inactive
-     * @throws RecordNotFoundException When Best Sellers category row is missing in DB
+     * @throws ResourceNotFoundException
+     * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

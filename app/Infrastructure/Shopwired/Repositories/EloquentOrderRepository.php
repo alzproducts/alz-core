@@ -30,11 +30,6 @@ use Illuminate\Support\Collection;
 use Override;
 
 /**
- * Eloquent implementation of ShopWired order repository.
- *
- * Persists Domain Order entities to PostgreSQL using Eloquent models.
- * Uses upsert strategy based on ShopWired's external ID for idempotent sync.
- *
  * @extends AbstractEloquentRepository<Order>
  */
 final class EloquentOrderRepository extends AbstractEloquentRepository implements OrderRepositoryInterface
@@ -44,10 +39,6 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
 
     /** @var list<string> */
     private const array EAGER_LOAD_RELATIONS = ['products', 'discounts', 'refunds', 'adminComments'];
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Interface Implementation
-    // ─────────────────────────────────────────────────────────────────────────
 
     /**
      * {@inheritDoc}
@@ -78,7 +69,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * @param array<string, mixed> $extra Additional attributes merged into the order upsert.
+     * @param array<string, mixed> $extra
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -87,7 +78,6 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     private function performSave(Order $order, array $extra = []): void
     {
         $this->eloquentGateway->transact(function () use ($order, $extra): void {
-            // 1. Upsert order (single INSERT ON CONFLICT query)
             $this->eloquentGateway->upsertOne(
                 modelClass: self::MODEL_CLASS,
                 attributes: [
@@ -98,13 +88,11 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
                 uniqueBy: ['external_id'],
             );
 
-            // 2. Fetch order UUID for FK relationships on child tables
             /** @var string $orderUuid */
             $orderUuid = self::MODEL_CLASS::query()
                 ->where('external_id', $order->id)
                 ->value('id');
 
-            // 3. Sync child tables (null = not provided by caller, skip sync)
             $this->syncProducts($orderUuid, $order);
 
             if ($order->discounts !== null) {
@@ -123,11 +111,6 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
 
     /**
      * {@inheritDoc}
-     *
-     * When multiple orders share the same reference (edited orders in ShopWired),
-     * this method returns the "active" order using this priority:
-     * 1. Non-cancelled order (if exactly one exists)
-     * 2. Highest external_id (most recent ShopWired order ID)
      *
      * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
@@ -156,17 +139,11 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     /**
      * {@inheritDoc}
      *
-     * Filtered mode reads the orders_deduplicated view (one per reference) and excludes
-     * test customer emails (configured in shopwired.excluded_customer_emails). Raw mode
-     * reads the orders table directly with no filtering.
-     *
      * @return list<Order>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     *
-     * @see shopwired.orders_deduplicated - View handling deduplication
      */
     public function getOrdersInDateRange(DateTimeImmutable $from, DateTimeImmutable $to, OrderQueryMode $mode): array
     {
@@ -188,10 +165,6 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
             );
         });
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Webhook Partial Update Methods
-    // ─────────────────────────────────────────────────────────────────────────
 
     /**
      * {@inheritDoc}
@@ -222,9 +195,6 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
 
     /**
      * {@inheritDoc}
-     *
-     * Idempotent via upsert on (order_external_id, external_id) unique constraint.
-     * Duplicate webhooks for the same refund will update rather than insert.
      *
      * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
@@ -299,10 +269,6 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Abstract Method Implementations
-    // ─────────────────────────────────────────────────────────────────────────
-
     protected function getModelClass(): string
     {
         return self::MODEL_CLASS;
@@ -344,21 +310,10 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
         return ['external_id'];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Query Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Apply business filters for OrderQueryMode::Filtered reads.
-     *
-     * Switches to the deduplicated view (one row per reference) and excludes
-     * configured test customer emails.
-     *
      * @param Builder<OrderModel> $query
      *
      * @return Builder<OrderModel>
-     *
-     * @see shopwired.orders_deduplicated - View handling deduplication
      */
     private static function applyBusinessFilters(Builder $query): Builder
     {
@@ -375,50 +330,25 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * Select the preferred order from a collection sharing the same reference.
-     *
-     * When ShopWired orders are "edited", a new order is created with the same
-     * customer-facing reference but a new external_id. The original is cancelled.
-     *
-     * Selection priority:
-     * 1. Non-cancelled orders take priority over cancelled ones
-     * 2. Among same-status orders, highest external_id wins (most recent)
-     *
-     * Note: This method is kept for getByReference() which queries the raw orders table
-     * for performance (single-reference lookup is faster than using the view).
-     * For bulk queries, use the shopwired.orders_deduplicated view instead.
-     *
-     * @param Collection<int, OrderModel> $orders Non-empty collection of orders with same reference
-     *
-     * @see shopwired.orders_deduplicated - View-based deduplication for bulk queries
+     * @param Collection<int, OrderModel> $orders
      */
     private static function selectPreferredOrder(Collection $orders): OrderModel
     {
-        // Filter to non-cancelled orders
         $nonCancelled = $orders->filter(
             static fn(OrderModel $o): bool => $o->status_type !== 'cancelled',
         );
 
-        // Return best non-cancelled, or best cancelled if all are cancelled
         /** @var OrderModel */
         return $nonCancelled->isNotEmpty()
             ? $nonCancelled->sortByDesc('external_id')->first()
             : $orders->sortByDesc('external_id')->first();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Persistence Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Sync order products (replace all on each sync).
-     *
      * Products have no stable unique line item ID - ShopWired's external_id is the
      * PRODUCT ID, not a line item identifier. Multiple line items can share the same
      * external_id when ordering product variations (e.g., "Magiplug - Basin" +
      * "Magiplug - Kitchen Sink" both use the Magiplug product ID).
-     *
-     * Delete all and bulk insert fresh - same pattern as discounts/refunds/comments.
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -426,14 +356,12 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      */
     private function syncProducts(string $orderUuid, Order $order): void
     {
-        // 1. Delete existing products
         $this->eloquentGateway->deleteWhere(
             modelClass: OrderProductModel::class,
             column: 'order_external_id',
             value: $order->id,
         );
 
-        // 2. Bulk insert fresh products (single query vs N queries)
         if ($order->products !== null && $order->products !== []) {
             /** @var list<array<string, mixed>> $rows */
             $rows = \array_values(\array_map(
@@ -454,24 +382,18 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * Sync order discounts (replace all on each sync).
-     *
-     * Discounts have no stable ID - delete all and bulk insert fresh.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
     private function syncDiscounts(string $orderUuid, Order $order): void
     {
-        // 1. Delete existing discounts
         $this->eloquentGateway->deleteWhere(
             modelClass: OrderDiscountModel::class,
             column: 'order_external_id',
             value: $order->id,
         );
 
-        // 2. Bulk insert fresh discounts (single query vs N queries)
         if ($order->discounts !== null && $order->discounts !== []) {
             /** @var list<array<string, mixed>> $rows */
             $rows = \array_values(\array_map(
@@ -491,24 +413,18 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * Sync order refunds (replace all on each sync).
-     *
-     * Refunds have no stable ID - delete all and bulk insert fresh.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
     private function syncRefunds(string $orderUuid, Order $order): void
     {
-        // 1. Delete existing refunds
         $this->eloquentGateway->deleteWhere(
             modelClass: OrderRefundModel::class,
             column: 'order_external_id',
             value: $order->id,
         );
 
-        // 2. Bulk insert fresh refunds (single query vs N queries)
         if ($order->refunds !== null && $order->refunds !== []) {
             /** @var list<array<string, mixed>> $rows */
             $rows = \array_values(\array_map(
@@ -528,24 +444,18 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * Sync order admin comments (replace all on each sync).
-     *
-     * Admin comments have no stable ID - delete all and bulk insert fresh.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
     private function syncAdminComments(string $orderUuid, Order $order): void
     {
-        // 1. Delete existing admin comments
         $this->eloquentGateway->deleteWhere(
             modelClass: OrderAdminCommentModel::class,
             column: 'order_external_id',
             value: $order->id,
         );
 
-        // 2. Bulk insert fresh admin comments (single query vs N queries)
         if ($order->adminComments !== null && $order->adminComments !== []) {
             /** @var list<array<string, mixed>> $rows */
             $rows = \array_values(\array_map(

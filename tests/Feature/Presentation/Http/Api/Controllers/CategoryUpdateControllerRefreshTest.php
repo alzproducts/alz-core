@@ -39,10 +39,6 @@ final class CategoryUpdateControllerRefreshTest extends TestCase
         $this->app->instance(CategoryClientInterface::class, $this->client);
         $this->app->instance(CategoryRepositoryInterface::class, $this->repository);
 
-        // Controller constructor also pulls in UpdateCategoryFieldsUseCase +
-        // UpdateCategoryCustomFieldsUseCase — both resolve CategoryUpdateClientInterface
-        // whose binding calls ShopwiredClientFactory::getTransport(). Bind an empty
-        // mock so the container doesn't trigger real config reads.
         $this->app->instance(CategoryUpdateClientInterface::class, Mockery::mock(CategoryUpdateClientInterface::class));
     }
 
@@ -138,8 +134,6 @@ final class CategoryUpdateControllerRefreshTest extends TestCase
 
         $this->repository->shouldNotReceive('saveMany');
 
-        // SyncCategoriesUseCase throws RuntimeException on zero rows; Laravel's
-        // default exception handler renders it as a 500.
         $response = $this->asApprovedUser()->postJson('/api/categories/refresh');
 
         $response->assertStatus(500);

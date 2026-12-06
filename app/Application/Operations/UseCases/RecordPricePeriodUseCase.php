@@ -12,12 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Operations\ValueObjects\PriceSnapshot;
 
-/**
- * Record a price period change in the SCD2 price history table.
- *
- * Decomposes the domain pricing VO into scalar values for the repository,
- * keeping the persistence boundary clean of domain types.
- */
 final readonly class RecordPricePeriodUseCase
 {
     public function __construct(
@@ -25,9 +19,9 @@ final readonly class RecordPricePeriodUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException On permanent database failure
-     * @throws DuplicateRecordException On unique constraint violation
-     * @throws ExternalServiceUnavailableException On transient database failure (retryable)
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(Sku $sku, ProductRetailPricing $newPrices): void
     {

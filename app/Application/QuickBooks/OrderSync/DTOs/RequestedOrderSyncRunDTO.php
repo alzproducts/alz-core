@@ -8,9 +8,6 @@ use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use App\Domain\ValueObjects\DateRange;
 use DateTimeImmutable;
 
-/**
- * An accepted run, as recorded before its first job is queued. A range run has a range; a manual run has references.
- */
 final readonly class RequestedOrderSyncRunDTO
 {
     /**

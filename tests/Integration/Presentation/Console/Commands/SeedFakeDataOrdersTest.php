@@ -40,11 +40,6 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * `dev:seed-fake`'s orders slice against the local database, inside a rolled-back transaction, with a one-row
- * products stub (AC1, AC4–AC7, AC12, AC13, AC16, AC17). Serial and outside the default suite: `--fresh` TRUNCATEs
- * the shared orders-slice tables.
- */
 #[CoversClass(SeedFakeDataCommand::class)]
 #[Group('seed-command')]
 final class SeedFakeDataOrdersTest extends TestCase

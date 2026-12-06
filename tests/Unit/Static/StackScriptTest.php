@@ -16,9 +16,6 @@ use Symfony\Component\Yaml\Yaml;
 use Tests\Unit\Static\Support\GitHooksInstalledCheck;
 use Tests\Unit\Static\Support\StackStubRun;
 
-/**
- * bin/stack's subcommands and refusals, against stubbed docker and curl; the runtime journey is the slice Check's.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class StackScriptTest extends TestCase
@@ -348,11 +345,7 @@ final class StackScriptTest extends TestCase
         $this->assertRefusal($this->run->stack([], 'down', 'app'), 64, 'down: unknown argument: app');
     }
 
-    /**
-     * AC18: the docker build calls an up makes after an earlier up and a down, per change made in between.
-     *
-     * @return iterable<string, array{string, int}>
-     */
+    /** @return iterable<string, array{string, int}> */
     public static function buildSkipCases(): iterable
     {
         yield 'nothing changed' => ['none', 0];
@@ -793,11 +786,7 @@ final class StackScriptTest extends TestCase
         $this->assertSame('', $this->run->pairCalls());
     }
 
-    /**
-     * AC6: each refusal, in a paired worktree unless the state names another; `<admin port>` is the fixture's.
-     *
-     * @return iterable<string, array{list<string>, string, string}>
-     */
+    /** @return iterable<string, array{list<string>, string, string}> */
     public static function upRefusals(): iterable
     {
         yield 'up --admin in an unpaired worktree' => [['--admin'], 'unpaired', 'make pair'];

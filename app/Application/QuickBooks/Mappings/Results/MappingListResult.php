@@ -11,12 +11,12 @@ use App\Domain\Exceptions\Api\RecordNotFoundException;
 final readonly class MappingListResult
 {
     /**
-     * @param list<MappingStatusDTO> $rows every seeded key
+     * @param list<MappingStatusDTO> $rows
      */
     public function __construct(public array $rows) {}
 
     /**
-     * @throws RecordNotFoundException when the key has no row
+     * @throws RecordNotFoundException
      */
     public function row(MappingKey $key): MappingStatusDTO
     {

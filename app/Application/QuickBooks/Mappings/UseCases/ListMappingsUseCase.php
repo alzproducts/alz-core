@@ -15,9 +15,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Reads the database only, so it answers with QuickBooks disconnected or its grant revoked.
- */
 final readonly class ListMappingsUseCase
 {
     public function __construct(

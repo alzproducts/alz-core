@@ -8,14 +8,8 @@ use App\Application\Contracts\Linnworks\CostPriceUpdateDispatcherInterface;
 use App\Application\Linnworks\BulkCostPriceUpdate\Results\BulkCostPriceDispatchResult;
 use Psr\Log\LoggerInterface;
 
-/**
- * Fan a large set of supplier-grouped cost-price commands out into queued jobs —
- * one job per supplier-chunk of at most CHUNK_SIZE SKUs, mirroring the batch boundary
- * of the synchronous PUT products/cost-prices endpoint.
- */
 final readonly class DispatchBulkCostPriceJobsUseCase
 {
-    /** Mirrors the PUT products/cost-prices DTO Max(100) cap — the Linnworks bulk-write batch boundary. */
     public const int CHUNK_SIZE = 100;
 
     public function __construct(

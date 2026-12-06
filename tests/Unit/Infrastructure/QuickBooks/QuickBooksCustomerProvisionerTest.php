@@ -300,9 +300,6 @@ final class QuickBooksCustomerProvisionerTest extends TestCase
         return new CustomerDraftDTO($displayName, '', '', '', '', '', StructuredAddressDTO::fromContact(new OrderContactDTO('', '', '', '', '', '', '', '')));
     }
 
-    /**
-     * Shaped as the SDK's XML parse leaves a row: `Active` and `SalesTermRef` as strings.
-     */
     private static function customer(string $displayName, ?string $id, string $active = 'true', ?string $salesTermRef = null): IPPCustomer
     {
         $customer = new IPPCustomer();

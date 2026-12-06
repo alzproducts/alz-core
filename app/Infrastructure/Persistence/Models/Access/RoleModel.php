@@ -11,13 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Override;
 
 /**
- * Eloquent model for the access.roles table.
- *
- * Roles: guest, standard, manager, admin.
- * Users have exactly one role (1:1 via user_roles).
- *
  * @property int $id
- * @property string $name 'guest' | 'standard' | 'manager' | 'admin'
+ * @property string $name
  * @property string|null $description
  * @property bool $is_active
  * @property CarbonImmutable|null $created_at
@@ -47,8 +42,6 @@ final class RoleModel extends Model
     }
 
     /**
-     * Get the users with this role.
-     *
      * @return BelongsToMany<ProfileModel, $this>
      */
     public function users(): BelongsToMany
@@ -62,8 +55,6 @@ final class RoleModel extends Model
     }
 
     /**
-     * Get the permissions assigned to this role.
-     *
      * @return BelongsToMany<PermissionModel, $this>
      */
     public function permissions(): BelongsToMany

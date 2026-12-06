@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\QuickBooks;
 
-/**
- * Names a QuickBooks call in failed-call logs and sets its curl timeout. Order-chunk calls run on a queued job with a
- * 600 s deadline, so a slow batch create can finish instead of becoming an unknown outcome; every other call keeps a
- * short timeout, because the transport refuses a call with less than its own timeout left before the deadline.
- */
 enum QuickBooksCall: string
 {
     private const int ORDER_CHUNK_TIMEOUT_SECONDS = 60;

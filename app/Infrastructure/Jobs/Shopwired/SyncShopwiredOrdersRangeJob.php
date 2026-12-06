@@ -12,42 +12,16 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 
-/**
- * Asynchronously synchronize ShopWired orders to local database (date-range based).
- *
- * Queues order synchronization from ShopWired API to PostgreSQL.
- * Implements exponential backoff retry strategy for API rate limits.
- *
- * Typical usage: hourly schedule with 2-hour overlap window.
- * For historical backfills: dispatch multiple jobs with smaller date ranges.
- *
- * @see SyncShopwiredOrdersJob For generator-based full/quick/micro sync
- */
 final class SyncShopwiredOrdersRangeJob extends AbstractJob
 {
-    /**
-     * Maximum number of attempts before giving up.
-     */
     public int $tries = 6;
 
-    /**
-     * Maximum exceptions allowed before failing.
-     */
     public int $maxExceptions = 3;
     /**
-     * Seconds to wait before retrying.
-     *
-     * 1min, 5min, 1hr: quick retries catch transient issues, hour delay catches maintenance windows.
-     *
      * @var array<int>
      */
     public array $backoff = [60, 300, 3600];
 
-    /**
-     * Job timeout in seconds.
-     *
-     * Set to 2.5 hours to accommodate large date-range syncs with buffer.
-     */
     public int $timeout = 9000;
 
     public function __construct(
@@ -78,11 +52,6 @@ final class SyncShopwiredOrdersRangeJob extends AbstractJob
         $useCase->execute($this->from, $this->to);
     }
 
-    /**
-     * Create a job for hourly scheduled sync with 2-hour overlap.
-     *
-     * The overlap ensures orders modified near sync boundaries are captured.
-     */
     public static function hourly(): self
     {
         $to = new DateTimeImmutable('now');

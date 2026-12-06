@@ -19,15 +19,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
-/**
- * FeedController Unit Tests.
- *
- * Tests the feed URL routing:
- * - Config matching (prefix + GUID)
- * - File existence checks
- * - Signed URL generation and redirect
- * - Error handling for missing feeds
- */
 #[CoversClass(FeedController::class)]
 final class FeedControllerTest extends TestCase
 {
@@ -50,7 +41,6 @@ final class FeedControllerTest extends TestCase
 
         $this->controller = new FeedController($this->mockFilesystemManager);
 
-        // Default valid config
         Config::set('feeds', [
             'doofinder' => [
                 'public_prefix' => 'doofinder',
@@ -61,7 +51,6 @@ final class FeedControllerTest extends TestCase
             ],
         ]);
 
-        // Freeze time for predictable URL expiry
         Carbon::setTestNow('2024-12-05 12:00:00');
     }
 
@@ -71,12 +60,6 @@ final class FeedControllerTest extends TestCase
         Carbon::setTestNow();
         parent::tearDown();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_redirects_to_signed_s3_url(): void
@@ -124,10 +107,7 @@ final class FeedControllerTest extends TestCase
         $this->mockDisk
             ->shouldReceive('temporaryUrl')
             ->once()
-            ->withArgs(static function (string $path, DateTimeInterface $expiry): bool {
-                // Should be 120 minutes from now (2024-12-05 12:00:00 + 120 min = 14:00:00)
-                return $expiry->format('Y-m-d H:i:s') === '2024-12-05 14:00:00';
-            })
+            ->withArgs(static fn(string $path, DateTimeInterface $expiry): bool => $expiry->format('Y-m-d H:i:s') === '2024-12-05 14:00:00')
             ->andReturn('https://url');
 
         $this->controller->show('doofinder', 'abc123def456');
@@ -143,20 +123,11 @@ final class FeedControllerTest extends TestCase
         $this->mockDisk
             ->shouldReceive('temporaryUrl')
             ->once()
-            ->withArgs(static function (string $path, DateTimeInterface $expiry): bool {
-                // Default is 1440 minutes (24 hours) from now
-                return $expiry->format('Y-m-d H:i:s') === '2024-12-06 12:00:00';
-            })
+            ->withArgs(static fn(string $path, DateTimeInterface $expiry): bool => $expiry->format('Y-m-d H:i:s') === '2024-12-06 12:00:00')
             ->andReturn('https://url');
 
         $this->controller->show('doofinder', 'abc123def456');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Feed Not Found Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_not_found_for_invalid_prefix(): void
@@ -192,7 +163,6 @@ final class FeedControllerTest extends TestCase
             'doofinder' => [
                 'public_prefix' => 'doofinder',
                 'public_guid' => 'abc123def456',
-                // storage_disk missing
                 'storage_path' => 'feeds/output.xml',
             ],
         ]);
@@ -211,7 +181,6 @@ final class FeedControllerTest extends TestCase
                 'public_prefix' => 'doofinder',
                 'public_guid' => 'abc123def456',
                 'storage_disk' => 's3',
-                // storage_path missing
             ],
         ]);
 
@@ -234,12 +203,6 @@ final class FeedControllerTest extends TestCase
 
         $this->controller->show('doofinder', 'abc123def456');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Multiple Feeds Configuration Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_matches_correct_feed_from_multiple(): void

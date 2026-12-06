@@ -14,10 +14,6 @@ use Illuminate\Http\Resources\Json\PaginatedResourceResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
 use LogicException;
 
-/**
- * Builds the GET /api/products body from raw JSON fragments: stored bodies are spliced in as-is and
- * misses are rendered by {@see ProductResource}, so the bytes match `ProductResource::collection()`.
- */
 final class ProductListResponseFactory
 {
     /** The flags ResourceResponse encodes with: ResourceCollection::jsonOptions() is 0. */
@@ -51,9 +47,6 @@ final class ProductListResponseFactory
         return self::encode((new ProductResource($entry->view))->resolve($request));
     }
 
-    /**
-     * Laravel's own `links` and `meta`, over a paginator of the page's ids.
-     */
     private static function envelope(ProductListPageResult $page, Request $request): string
     {
         $response = new class (ProductResource::collection(self::paginator($page))) extends PaginatedResourceResponse {
@@ -74,8 +67,6 @@ final class ProductListResponseFactory
     }
 
     /**
-     * Built exactly as BuildsPaginatedResponseTrait builds it, so `links` and `meta` match.
-     *
      * @return LengthAwarePaginator<int, string>
      */
     private static function paginator(ProductListPageResult $page): LengthAwarePaginator

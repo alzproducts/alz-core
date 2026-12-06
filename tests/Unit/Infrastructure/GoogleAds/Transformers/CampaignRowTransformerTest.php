@@ -23,7 +23,7 @@ final class CampaignRowTransformerTest extends TestCase
         $row = $this->createRealRow(
             campaignId: 123456789,
             campaignName: '[01] Search - Branded',
-            status: 2, // SDK: ENABLED = 2
+            status: 2,
         );
 
         $campaign = CampaignRowTransformer::toCampaign($row);
@@ -39,7 +39,7 @@ final class CampaignRowTransformerTest extends TestCase
         $row = $this->createRealRow(
             campaignId: 987654321,
             campaignName: '[02] Performance Max',
-            status: 3, // SDK: PAUSED = 3
+            status: 3,
         );
 
         $campaign = CampaignRowTransformer::toCampaign($row);
@@ -55,7 +55,7 @@ final class CampaignRowTransformerTest extends TestCase
         $row = $this->createRealRow(
             campaignId: 555555555,
             campaignName: 'Old Campaign',
-            status: 4, // SDK: REMOVED = 4
+            status: 4,
         );
 
         $campaign = CampaignRowTransformer::toCampaign($row);
@@ -98,7 +98,6 @@ final class CampaignRowTransformerTest extends TestCase
 
     public static function allValidStatusEnums(): array
     {
-        // SDK enum values: UNSPECIFIED=0, UNKNOWN=1, ENABLED=2, PAUSED=3, REMOVED=4
         return [
             'UNSPECIFIED (0)' => [0, 'UNSPECIFIED'],
             'UNKNOWN (1)' => [1, 'UNKNOWN'],
@@ -111,7 +110,6 @@ final class CampaignRowTransformerTest extends TestCase
     #[Test]
     public function it_throws_when_campaign_is_null(): void
     {
-        // Real GoogleAdsRow without setCampaign() - getCampaign() returns null by default
         $row = new GoogleAdsRow();
 
         $this->expectException(InvalidGoogleAdsResponseException::class);
@@ -156,7 +154,7 @@ final class CampaignRowTransformerTest extends TestCase
         $row = $this->createRealRow(
             campaignId: '123456789',
             campaignName: 'Test Campaign',
-            status: 2, // SDK: ENABLED = 2
+            status: 2,
         );
 
         $campaign = CampaignRowTransformer::toCampaign($row);
@@ -172,7 +170,7 @@ final class CampaignRowTransformerTest extends TestCase
         $row = $this->createRealRow(
             campaignId: 123,
             campaignName: $campaignName,
-            status: 2, // SDK: ENABLED = 2
+            status: 2,
         );
 
         $campaign = CampaignRowTransformer::toCampaign($row);
@@ -187,7 +185,7 @@ final class CampaignRowTransformerTest extends TestCase
         $row = $this->createRealRow(
             campaignId: $largeId,
             campaignName: 'Large ID Campaign',
-            status: 2, // SDK: ENABLED = 2
+            status: 2,
         );
 
         $campaign = CampaignRowTransformer::toCampaign($row);
@@ -202,7 +200,7 @@ final class CampaignRowTransformerTest extends TestCase
         $row = $this->createRealRow(
             campaignId: 123,
             campaignName: $specialName,
-            status: 2, // SDK: ENABLED = 2
+            status: 2,
         );
 
         $campaign = CampaignRowTransformer::toCampaign($row);
@@ -217,7 +215,7 @@ final class CampaignRowTransformerTest extends TestCase
         $row = $this->createRealRow(
             campaignId: 123,
             campaignName: $nameWithWhitespace,
-            status: 2, // SDK: ENABLED = 2
+            status: 2,
         );
 
         $campaign = CampaignRowTransformer::toCampaign($row);
@@ -231,7 +229,7 @@ final class CampaignRowTransformerTest extends TestCase
         $row = $this->createRealRow(
             campaignId: 123,
             campaignName: 'Test',
-            status: 2, // SDK: ENABLED = 2
+            status: 2,
         );
 
         $campaign = CampaignRowTransformer::toCampaign($row);
@@ -240,8 +238,6 @@ final class CampaignRowTransformerTest extends TestCase
     }
 
     /**
-     * Helper method to create a real GoogleAdsRow with campaign data.
-     *
      * Uses actual protobuf objects instead of mocks to avoid segfaults
      * caused by PHPUnit mocking conflicts with the protobuf C extension.
      *

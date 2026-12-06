@@ -15,19 +15,14 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Category
- *
- * Infrastructure DTO for parsing category API responses.
- * Handles snake_case → camelCase mapping automatically.
- *
  * @see https://shopwired.readme.io/docs/categories
  */
 #[MapInputName(SnakeCaseMapper::class)]
 final class CategoryResponse extends Data implements DomainConvertibleInterface
 {
     /**
-     * @param list<CategoryResponse> $parents Parent categories (closest first, root last)
-     * @param array<string, mixed> $customFields Custom field key-value pairs (requires custom_fields embed)
+     * @param list<CategoryResponse> $parents
+     * @param array<string, mixed> $customFields
      */
     public function __construct(
         public readonly int $id,
@@ -45,22 +40,14 @@ final class CategoryResponse extends Data implements DomainConvertibleInterface
         public readonly ?string $metaDescription,
         public readonly ?string $metaKeywords,
         public readonly bool $metaNoIndex,
-
-        // Standard nullable field (not an embed)
         public readonly ?CategoryImageResponse $image = null,
-
-        // Embeds: require = [] defaults because:
-        // - parents: nested parent objects don't recursively include their own parents
-        // - customFields: API omits key entirely when entity has no custom fields defined
         #[DataCollectionOf(CategoryResponse::class)]
         public readonly array $parents = [],
         public readonly array $customFields = [],
     ) {}
 
     /**
-     * Convert to Domain Value Object.
-     *
-     * @throws InvalidApiResponseException When date format is invalid
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): DomainCategory
     {

@@ -15,10 +15,6 @@ use Tests\TestCase;
 #[CoversClass(CustomFieldSubmissionResult::class)]
 final class CustomFieldSubmissionResultTest extends TestCase
 {
-    // ========================================================================
-    // valid()
-    // ========================================================================
-
     #[Test]
     public function valid_result_passes(): void
     {
@@ -29,10 +25,6 @@ final class CustomFieldSubmissionResultTest extends TestCase
         self::assertSame('', $result->reason());
         self::assertSame([], $result->context());
     }
-
-    // ========================================================================
-    // unknownField()
-    // ========================================================================
 
     #[Test]
     public function unknown_field_result_fails(): void
@@ -48,10 +40,6 @@ final class CustomFieldSubmissionResultTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // invalidValue()
-    // ========================================================================
-
     #[Test]
     public function invalid_value_result_fails(): void
     {
@@ -66,16 +54,11 @@ final class CustomFieldSubmissionResultTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // orFail()
-    // ========================================================================
-
     #[Test]
     public function or_fail_does_nothing_on_valid_result(): void
     {
         $result = CustomFieldSubmissionResult::valid();
 
-        // No exception thrown
         $result->orFail();
 
         self::assertTrue($result->passed());

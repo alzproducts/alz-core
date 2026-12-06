@@ -30,9 +30,6 @@ use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Accepts orders to sync by reference. Everything a caller can act on is checked here, before anything is queued.
- */
 final readonly class SyncOrdersByReferenceUseCase
 {
     public function __construct(
@@ -57,8 +54,8 @@ final readonly class SyncOrdersByReferenceUseCase
      * @throws KeyEncryptionFailedException
      * @throws LockAcquisitionException
      * @throws QuickBooksMappingsUnresolvedException
-     * @throws Throwable when queueing the chunk fails
-     * @throws ValidationFailedException when the floor is unset or an order predates it
+     * @throws Throwable
+     * @throws ValidationFailedException
      */
     public function execute(array $references, bool $forceRetry, string $runId, DateTimeImmutable $now): void
     {

@@ -12,9 +12,6 @@ use Igorsgm\GitHooks\Console\Commands\Hooks\LarastanPreCommitHook;
 use Igorsgm\GitHooks\Console\Commands\Hooks\PintPreCommitHook;
 use Symfony\Component\Process\Process;
 
-/**
- * The pre-commit and pre-push hooks are registered, executable, call artisan, and `config/git-hooks.php` lists all six checks.
- */
 final class GitHooksInstalledCheck
 {
     /** @var array<string, list<class-string>> */
@@ -23,9 +20,6 @@ final class GitHooksInstalledCheck
         'pre-push' => [PestPrePushHook::class, DeptracPrePushHook::class, TLintPrePushHook::class],
     ];
 
-    /**
-     * GitHub Actions sets CI=true. The verify containers never reach this check: they exclude the repo-static group.
-     */
     public static function exempt(string|false $ci): bool
     {
         return $ci === 'true';
@@ -56,9 +50,6 @@ final class GitHooksInstalledCheck
         return $violations;
     }
 
-    /**
-     * Resolved the way git does, so `core.hooksPath` and worktrees are honoured.
-     */
     public static function hooksDirectory(string $repoRoot): string
     {
         $process = new Process(['git', 'rev-parse', '--path-format=absolute', '--git-path', 'hooks'], $repoRoot, self::cleanGitEnv());

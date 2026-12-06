@@ -17,12 +17,6 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Product Search Feed Service Provider.
- *
- * Deferred provider for product search feed processing.
- * Binds feed processor interface to Doofinder implementation.
- */
 final class ProductSearchFeedServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]

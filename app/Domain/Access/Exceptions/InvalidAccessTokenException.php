@@ -8,9 +8,6 @@ use App\Domain\Exceptions\DomainException;
 use Override;
 use Throwable;
 
-/**
- * Thrown for every rejected bearer token: structure, signature, registered claims and identity claims.
- */
 final class InvalidAccessTokenException extends DomainException
 {
     public function __construct(

@@ -25,14 +25,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
-/**
- * Fans out one action row per eligible platform (gclid → Google, msclkid → Bing);
- * per-platform jobs upload independently so a failure on one does not block the other.
- *
- * Action rows + annotation are inserted in a single transaction so the dashboard
- * never sees a lead row without its `is_potential_quote` classification.
- * Dispatchers fire post-commit.
- */
 final readonly class SubmitLeadConversionUseCase
 {
     public function __construct(
@@ -47,8 +39,8 @@ final readonly class SubmitLeadConversionUseCase
 
     /**
      * @throws RecordNotFoundException
-     * @throws InsufficientDataException When the submission has neither gclid nor msclkid
-     * @throws DuplicateRecordException When a lead action already exists for a platform
+     * @throws InsufficientDataException
+     * @throws DuplicateRecordException
      * @throws MalformedStoredDataException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
@@ -144,15 +136,11 @@ final readonly class SubmitLeadConversionUseCase
     }
 
     /**
-     * Platforms an upload can actually be attempted on, resolved through the
-     * adapter seam. Distinguishes a hard data error (no click ID at all) from a
-     * graceful skip (a click ID whose platform cannot receive this conversion).
-     *
      * @param array<string, mixed> $logContext
      *
-     * @return list<AdPlatform> empty means nothing to dispatch (already logged)
+     * @return list<AdPlatform>
      *
-     * @throws InsufficientDataException When no ad-platform click ID is present at all
+     * @throws InsufficientDataException
      */
     private function eligiblePlatformsToDispatch(MarketingAttribution $attribution, array $logContext): array
     {

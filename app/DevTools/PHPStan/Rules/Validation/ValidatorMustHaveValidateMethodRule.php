@@ -12,12 +12,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Validators must define a validate() method.
- *
- * Any concrete class in a Validators/ namespace ending with *Validator
- * must have a validate() method. This prevents validators from being
- * created that satisfy naming conventions but lack the core contract.
- *
  * @implements Rule<InClassNode>
  */
 final class ValidatorMustHaveValidateMethodRule implements Rule

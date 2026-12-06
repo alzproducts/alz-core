@@ -18,10 +18,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ToggleCustomFieldValue::class)]
 final class ToggleCustomFieldValueTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_creates_value_with_true(): void
     {
@@ -41,10 +37,6 @@ final class ToggleCustomFieldValueTest extends TestCase
         self::assertFalse($value->value);
         self::assertFalse($value->rawValue());
     }
-
-    // ========================================================================
-    // Inherited Methods from Abstract
-    // ========================================================================
 
     #[Test]
     public function name_returns_definition_name(): void
@@ -89,10 +81,6 @@ final class ToggleCustomFieldValueTest extends TestCase
 
         self::assertSame(CustomFieldType::Toggle, $value->type());
     }
-
-    // ========================================================================
-    // Validation - Type Mismatch
-    // ========================================================================
 
     #[Test]
     public function it_rejects_text_type(): void
@@ -207,10 +195,6 @@ final class ToggleCustomFieldValueTest extends TestCase
 
         new ToggleCustomFieldValue($definition, false);
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     private function createToggleDefinition(): ConfiguredFieldDefinition
     {

@@ -9,12 +9,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Order Tax.
- *
- * Infrastructure DTO for parsing tax data from order responses.
- * This is NOT converted to a Domain VO as tax details are ShopWired-specific
- * and have no current business logic use case.
- *
  * @see https://shopwired.readme.io/reference/listorders
  */
 #[MapInputName(SnakeCaseMapper::class)]

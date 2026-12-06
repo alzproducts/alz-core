@@ -26,14 +26,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SubmitContactFormUseCase Unit Tests.
- *
- * Tests workflow milestone logging and orchestration:
- * - Entry log emitted before persistence (with hashed email, no PII)
- * - Completion log emitted after dispatch (with submission/action IDs)
- * - Result returned with correct IDs
- */
 #[CoversNothing]
 final class SubmitContactFormUseCaseTest extends TestCase
 {
@@ -72,12 +64,6 @@ final class SubmitContactFormUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_returns_result_with_submission_and_action_ids(): void
     {
@@ -108,12 +94,6 @@ final class SubmitContactFormUseCaseTest extends TestCase
 
         $this->useCase->execute($this->createSubmission());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Milestone Logging Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_logs_received_milestone_at_entry(): void
@@ -186,12 +166,6 @@ final class SubmitContactFormUseCaseTest extends TestCase
 
         $this->useCase->execute($submission);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function setupSuccessfulSubmission(): void
     {

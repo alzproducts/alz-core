@@ -7,16 +7,10 @@ namespace Tests\Feature\Concerns;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/**
- * Seeds ShopWired orders, their lines and Linnworks supplier costs for the product profit report.
- *
- * The using class sets `$nextShopwiredExternalId` to a range no other test seeds.
- */
 trait SeedsProductProfitOrders
 {
     protected const string FREE_STANDARD = 'Free Standard (2-3 Working Days)';
 
-    /** The Standard free-delivery cost, which becomes an order's absorbed delivery estimate when it charged none. */
     protected function standardDeliveryCosts(string $cost): void
     {
         DB::table('catalog.free_delivery_shipping_costs')->where('delivery_type', 'Standard')->update(['cost' => $cost]);
@@ -89,7 +83,6 @@ trait SeedsProductProfitOrders
         return [$externalId, $lineIds];
     }
 
-    /** Gives an unlinked SKU a default supplier unit cost through the one stock item carrying it. */
     protected function supplierCost(string $sku, string $purchasePrice): void
     {
         $stockItemId = (string) Str::uuid();

@@ -24,12 +24,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * ContactSubmissionToConversationCommandTransformer Unit Tests.
- *
- * Tests the transformation from ContactSubmission to HelpScout conversation command.
- * Critical for correct ticket formatting and categorization.
- */
 #[CoversClass(ContactSubmissionToConversationCommandTransformer::class)]
 final class ContactSubmissionToConversationCommandTransformerTest extends TestCase
 {
@@ -39,12 +33,6 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $this->transformer = new ContactSubmissionToConversationCommandTransformer();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | transform() - Command Field Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function transform_returns_correct_email_from_form(): void
@@ -126,12 +114,6 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         self::assertNull($command->phone);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | buildContactHeader() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function body_starts_with_contact_header(): void
     {
@@ -201,12 +183,6 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         self::assertStringContainsString('<hr>', $command->body);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | buildBody() - Message Formatting Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function body_includes_customer_message(): void
@@ -347,13 +323,6 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         self::assertStringContainsString('<strong>Delivery Postcode:</strong> SW1A 1AA', $command->body);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | buildBody() - PII Exclusion Tests (SECURITY)
-    |--------------------------------------------------------------------------
-    | The body should NOT include PII that isn't necessary for support.
-    */
-
     #[Test]
     public function body_excludes_ip_address(): void
     {
@@ -432,7 +401,6 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        // Should not contain page URL (different from product URL)
         self::assertStringNotContainsString('alzproducts.co.uk/contact', $command->body);
     }
 
@@ -446,12 +414,6 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         self::assertStringNotContainsString('google.com/search', $command->body);
         self::assertStringNotContainsString('Referrer', $command->body);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | buildTags() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function tags_always_include_web_form(): void
@@ -485,12 +447,6 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         self::assertCount(2, $command->tags);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Integration / Full Transform Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function transform_creates_complete_command_with_all_fields(): void
     {
@@ -518,18 +474,15 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $command = $this->transformer->transform($submission);
 
-        // Basic fields
         self::assertSame('test@example.com', $command->email);
         self::assertSame('Test Customer', $command->name);
         self::assertSame('[My Order - Delivery] Contact Us Form', $command->subject);
         self::assertSame('+44 123 456 7890', $command->phone);
 
-        // Contact header
         self::assertStringContainsString('<strong>Name:</strong> Test Customer', $command->body);
         self::assertStringContainsString('<strong>Email:</strong> test@example.com', $command->body);
         self::assertStringContainsString('<strong>Phone:</strong> +44 123 456 7890', $command->body);
 
-        // Body contains all expected sections
         self::assertStringContainsString('Where is my delivery?', $command->body);
         self::assertStringContainsString('<strong>Product:</strong> <a href="https://example.com/product/full-test">Complete Test Product</a> - FULL-TEST', $command->body);
         self::assertStringContainsString('<strong>Price (excl VAT):</strong> 99.99', $command->body);
@@ -538,16 +491,9 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         self::assertStringContainsString('<strong>Order Number:</strong> ORD-999', $command->body);
         self::assertStringContainsString('<strong>Delivery Postcode:</strong> AB1 2CD', $command->body);
 
-        // Tags
         $tagNames = \array_map(static fn($tag) => $tag->name, $command->tags);
         self::assertSame(['web-form', 'order-delivery'], $tagNames);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helper Methods
-    |--------------------------------------------------------------------------
-    */
 
     private function createSubmission(
         string $name = 'Test User',

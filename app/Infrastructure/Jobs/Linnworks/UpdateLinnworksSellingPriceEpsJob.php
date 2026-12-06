@@ -27,12 +27,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * Syncs SellingPriceGross and SellingPriceNet EPs to Linnworks on price update.
- *
- * Reads current pricing from the local DB to ensure idempotency even when
- * retried after delays. Dispatched per SKU when retail pricing changes.
- */
 final class UpdateLinnworksSellingPriceEpsJob extends AbstractJob
 {
     public int $tries = 4;
@@ -66,14 +60,14 @@ final class UpdateLinnworksSellingPriceEpsJob extends AbstractJob
     }
 
     /**
-     * @throws RecordNotFoundException When product not found in local DB
-     * @throws ResourceNotFoundException When stock item not found in Linnworks
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws DatabaseOperationFailedException On DB query failure
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API or DB unavailable
+     * @throws RecordNotFoundException
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
      */
     public function handle(
         ProductRepositoryInterface $productRepo,

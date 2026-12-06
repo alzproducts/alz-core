@@ -12,9 +12,6 @@ use InvalidArgumentException;
 use JsonException;
 use RuntimeException;
 
-/**
- * Local only. Captures the products list bodies and the other products_view readers into tmp/cor-258/<label>/.
- */
 final class ProductsListSnapshotCommand extends Command
 {
     protected $signature = 'dev:products-list-snapshot
@@ -36,7 +33,7 @@ final class ProductsListSnapshotCommand extends Command
             $this->info('Captured ' . \count($names) . ' files into ' . $store->directory($label) . ': ' . \implode(', ', $names));
 
             return $this->compare($comparator, $label);
-        } catch (RuntimeException|JsonException|InvalidArgumentException $e) { // @ignoreException - delivery boundary: report any capture failure to the operator
+        } catch (RuntimeException|JsonException|InvalidArgumentException $e) {
             $this->error($e->getMessage());
             $this->line('  Check: the local database is up and seeded, and the bypass secret and test email are set.');
 
@@ -44,9 +41,6 @@ final class ProductsListSnapshotCommand extends Command
         }
     }
 
-    /**
-     * The capture label, or null (with the reason printed) when the capture must not start.
-     */
     private function preflightLabel(): ?string
     {
         $label = $this->option('out');

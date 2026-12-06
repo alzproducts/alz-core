@@ -9,20 +9,8 @@ use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Support\Facades\Config;
 
-/**
- * Factory for creating ReviewsIoClient with all dependencies.
- *
- * Centralizes configuration validation and dependency wiring.
- * The factory reads from Laravel config and constructs the full
- * dependency chain: Config → Transport → Client.
- *
- * @template-pattern API Client Factory
- */
 final class ReviewsIoClientFactory
 {
-    /**
-     * Create a fully configured ReviewsIoClient instance.
-     */
     public static function create(TransientLogThrottle $logThrottle): ReviewsIoClientInterface
     {
         [$apiKey, $storeId] = self::validateCredentials();
@@ -39,7 +27,7 @@ final class ReviewsIoClientFactory
     }
 
     /**
-     * @return array{string, string} [apiKey, storeId]
+     * @return array{string, string}
      *
      * @throws InvalidConfigurationException When credentials are missing
      */

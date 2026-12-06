@@ -11,10 +11,6 @@ use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Cleans up after a throw: releases every claimed row, then drops a rejected access token. It never throws, so the
- * caller can rethrow the original error. A recorded row no longer holds its claim token, so releasing it changes nothing.
- */
 final readonly class OrderSyncRecoveryService
 {
     public function __construct(
@@ -41,7 +37,7 @@ final readonly class OrderSyncRecoveryService
     {
         try {
             $this->orderSyncs->release($order->claim->orderSyncId, $order->claim->claimToken);
-        } catch (Throwable $e) { // @ignoreException - a failed release must not hide the original error
+        } catch (Throwable $e) {
             $this->logger->error('QuickBooks order sync row could not be released', [
                 'reference' => $order->row->reference,
                 'exception' => $e::class,
@@ -53,7 +49,7 @@ final readonly class OrderSyncRecoveryService
     {
         try {
             $this->tokens->forgetAccessToken();
-        } catch (Throwable $e) { // @ignoreException - a failed drop must not hide the authentication error
+        } catch (Throwable $e) {
             $this->logger->error('Rejected QuickBooks access token could not be dropped', ['exception' => $e::class]);
         }
     }

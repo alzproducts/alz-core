@@ -13,9 +13,6 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 use Tests\Unit\Static\Support\WorktreeDbFixture;
 
-/**
- * bin/worktree-db's steps, in a fixture main checkout and linked worktree whose .env names the main database (54322).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class WorktreeDbResolverTest extends TestCase

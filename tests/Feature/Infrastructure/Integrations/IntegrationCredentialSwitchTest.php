@@ -28,17 +28,11 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Credential presence alone switches HelpScout, Slack, Google Ads and Bing between their real
- * clients and stand-ins; production never binds a stand-in.
- *
  * intentional: never resolves BingAdsClientInterface — building it sends a live SOAP GetAccount.
  */
 #[CoversClass(IntegrationCredentials::class)]
 final class IntegrationCredentialSwitchTest extends TestCase
 {
-    /**
-     * Identifiers the real clients need besides the secrets; never part of the switch.
-     */
     private const array DUMMY_IDENTIFIERS = [
         'helpscout.auth.type' => 'client_credentials',
         'helpscout.auth.appId' => 'dummy-app-id',

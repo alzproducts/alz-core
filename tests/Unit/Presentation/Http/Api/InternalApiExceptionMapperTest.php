@@ -31,12 +31,6 @@ use Tests\TestCase;
 #[CoversClass(InternalApiExceptionMapper::class)]
 final class InternalApiExceptionMapperTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Non-JSON requests / non-API routes
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function render_returns_null_for_non_json_request(): void
     {
@@ -58,12 +52,6 @@ final class InternalApiExceptionMapperTest extends TestCase
 
         $this->assertNull($result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Domain exceptions
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function render_maps_validation_failed_exception_to_422(): void
@@ -212,12 +200,6 @@ final class InternalApiExceptionMapperTest extends TestCase
         $this->assertSame('Business rule violated', $body['error']['message']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Laravel / Symfony HTTP exceptions
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function render_maps_laravel_validation_exception_to_422_with_errors(): void
     {
@@ -295,12 +277,6 @@ final class InternalApiExceptionMapperTest extends TestCase
         $this->assertSame('The request data could not be processed.', $body['error']['message']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Unknown / generic exceptions
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function render_maps_unknown_exception_to_500_with_generic_fallback_message(): void
     {
@@ -316,16 +292,9 @@ final class InternalApiExceptionMapperTest extends TestCase
         $this->assertSame('An unexpected error occurred.', $body['error']['message']);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | PermanentApiFailure (concrete subtype that is 502)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function render_maps_permanent_api_failure_subtype_to_502(): void
     {
-        // Create a concrete PermanentApiFailure that is not a ResourceNotFoundException
         $exception = new class ('test-service', 'Something permanently broken') extends PermanentApiFailure {};
         $request = $this->jsonRequest();
 
@@ -337,12 +306,6 @@ final class InternalApiExceptionMapperTest extends TestCase
         $this->assertSame('upstream_error', $body['error']['type']);
         $this->assertSame('An upstream service encountered an error.', $body['error']['message']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | ProductSettingsNotApplicableException (422 with context in errors)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function render_maps_product_settings_not_applicable_to_422_validation_error(): void
@@ -387,12 +350,6 @@ final class InternalApiExceptionMapperTest extends TestCase
             $body['error']['errors'],
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function jsonRequest(): Request
     {

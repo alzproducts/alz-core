@@ -9,9 +9,6 @@ use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use App\Domain\ValueObjects\DateRange;
 use DateTimeImmutable;
 
-/**
- * One recorded run, as the run history lists it.
- */
 final readonly class OrderSyncRunDTO
 {
     /**

@@ -11,9 +11,6 @@ use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * The production-like compose starts the app only once the baseline carries Realtime's tenant schema.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class BaselineComposeTest extends TestCase

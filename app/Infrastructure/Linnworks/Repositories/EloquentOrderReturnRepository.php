@@ -13,8 +13,6 @@ use App\Infrastructure\Linnworks\Models\LinnworksOrderReturnModel;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 
 /**
- * Eloquent implementation of the Linnworks return store.
- *
  * @extends AbstractEloquentRepository<LinnworksOrderReturnDTO>
  */
 final class EloquentOrderReturnRepository extends AbstractEloquentRepository implements OrderReturnRepositoryInterface

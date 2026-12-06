@@ -21,10 +21,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DateTimeCustomFieldValue::class)]
 final class DateTimeCustomFieldValueTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path - Direct Construction
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_date_value(): void
     {
@@ -46,10 +42,6 @@ final class DateTimeCustomFieldValueTest extends TestCase
         self::assertSame($dateTime, $value->value);
         self::assertSame($dateTime, $value->rawValue());
     }
-
-    // ========================================================================
-    // Happy Path - fromTimestamp Factory
-    // ========================================================================
 
     #[Test]
     public function from_timestamp_creates_value_in_london_timezone(): void
@@ -95,10 +87,6 @@ final class DateTimeCustomFieldValueTest extends TestCase
 
         self::assertSame('1970-01-01 01:00:00', $value->value->format('Y-m-d H:i:s'));
     }
-
-    // ========================================================================
-    // Happy Path - fromDateString Factory
-    // ========================================================================
 
     #[Test]
     public function from_date_string_parses_date_only(): void
@@ -149,10 +137,6 @@ final class DateTimeCustomFieldValueTest extends TestCase
         }
     }
 
-    // ========================================================================
-    // Inherited Methods from Abstract
-    // ========================================================================
-
     #[Test]
     public function name_returns_definition_name(): void
     {
@@ -189,10 +173,6 @@ final class DateTimeCustomFieldValueTest extends TestCase
         self::assertSame(CustomFieldType::DateTime, $value->type());
     }
 
-    // ========================================================================
-    // Typed accessors
-    // ========================================================================
-
     #[Test]
     public function it_preserves_datetime_immutable_value_and_timestamp(): void
     {
@@ -217,10 +197,6 @@ final class DateTimeCustomFieldValueTest extends TestCase
         self::assertNull($value->definition->base->allowedValues);
         self::assertSame(1, $value->definition->base->sortOrder);
     }
-
-    // ========================================================================
-    // Validation - Type Mismatch
-    // ========================================================================
 
     #[Test]
     public function it_rejects_text_type(): void
@@ -316,10 +292,6 @@ final class DateTimeCustomFieldValueTest extends TestCase
 
         new DateTimeCustomFieldValue($definition, new DateTimeImmutable());
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     private function createDateDefinition(): ConfiguredFieldDefinition
     {

@@ -33,15 +33,15 @@ final readonly class GetMyClickUpTasksUseCase
     /**
      * @return list<ClickUpTaskDataDTO>
      *
-     * @throws MissingApiKeyException When no API key has been configured
-     * @throws AuthenticationExpiredException When the API key is invalid or revoked
-     * @throws InvalidApiRequestException When the request to ClickUp is malformed
-     * @throws InvalidApiResponseException When the ClickUp response cannot be parsed
-     * @throws ResourceNotFoundException When the configured list does not exist
-     * @throws ExternalServiceUnavailableException When ClickUp is unavailable
-     * @throws DatabaseOperationFailedException When reading from the DB fails
+     * @throws MissingApiKeyException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws CorruptApiKeyException When the stored ciphertext cannot be decrypted
+     * @throws CorruptApiKeyException
      */
     public function execute(Guid $userId, ClickUpTaskQueryParams $params): array
     {

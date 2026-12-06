@@ -12,15 +12,12 @@ use Illuminate\Support\Facades\Log;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 use TypeError;
 
-/**
- * Parses a ShopWired category webhook payload into a domain Category object.
- */
 final readonly class ShopwiredCategoryWebhookParser implements CategoryWebhookParserInterface
 {
     /**
      * @param array<string, mixed> $data
      *
-     * @throws InvalidApiResponseException When the payload structure does not match the expected schema
+     * @throws InvalidApiResponseException
      */
     public function parseCategory(array $data): WebhookCategoryResultDTO
     {

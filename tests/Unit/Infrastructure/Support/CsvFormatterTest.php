@@ -216,12 +216,8 @@ final class CsvFormatterTest extends TestCase
     #[Test]
     public function it_escapes_quote_before_wrapping(): void
     {
-        // Critical: double-quotes must be escaped BEFORE wrapping in quotes
-        // If quote escaping happens after wrapping, result would be wrong
         $escaped = CsvFormatter::escapeValue('test"value,with,comma');
 
-        // Should be: escape quote to "", then wrap in quotes
-        // Result: "test""value,with,comma"
         self::assertSame('"test""value,with,comma"', $escaped);
     }
 

@@ -29,12 +29,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductView::class)]
 final class ProductViewTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | hasAnySale
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_any_sale_carries_passed_value_when_only_a_variation_is_on_sale(): void
     {
@@ -51,12 +45,6 @@ final class ProductViewTest extends TestCase
 
         $this->createView(isOnSale: true, hasAnySale: false);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | hasSingleSellingPrice
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function has_single_selling_price_true_when_no_variations(): void
@@ -124,12 +112,6 @@ final class ProductViewTest extends TestCase
         self::assertFalse($view->hasSingleSellingPrice);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | hasFreeDelivery (computed from FreeDeliveryType)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_free_delivery_true_when_standard(): void
     {
@@ -162,12 +144,6 @@ final class ProductViewTest extends TestCase
         self::assertFalse($view->hasFreeDelivery);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | UK-formatted dates
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function created_at_formatted_uses_uk_date_format(): void
     {
@@ -195,12 +171,6 @@ final class ProductViewTest extends TestCase
         self::assertSame($date->format(DateFormat::DEFAULT_DATE_FORMAT), $view->createdAtFormatted);
         self::assertSame($date->format(DateFormat::DEFAULT_DATE_FORMAT), $view->updatedAtFormatted);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Self-construction from primitives
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function self_constructs_id_from_int(): void
@@ -252,12 +222,6 @@ final class ProductViewTest extends TestCase
         self::assertSame(30, $view->categoryIds[2]->value);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | isInCategory
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function is_in_category_true_when_id_present(): void
     {
@@ -281,12 +245,6 @@ final class ProductViewTest extends TestCase
 
         self::assertFalse($view->isInCategory(IntId::from(10)));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | getCustomField / hasCustomField
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function get_custom_field_returns_matching_field_by_name(): void
@@ -325,12 +283,6 @@ final class ProductViewTest extends TestCase
         self::assertFalse($view->hasCustomField('discontinued'));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | stockLevel
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function stock_level_sums_variations_when_present(): void
     {
@@ -362,12 +314,6 @@ final class ProductViewTest extends TestCase
         self::assertSame(0, $view->stockLevel->physicalStock);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | stockStatus (always present; individual properties nullable)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function stock_status_is_always_present_with_null_defaults(): void
     {
@@ -393,12 +339,6 @@ final class ProductViewTest extends TestCase
         self::assertSame($preorderDate, $view->stockStatus->preorderDate);
         self::assertSame('awaiting_restock', $view->stockStatus->otherStockStatus);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | allOnSaleSkus
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function all_on_sale_skus_includes_master_when_on_sale(): void
@@ -535,12 +475,6 @@ final class ProductViewTest extends TestCase
         self::assertSame([], $view->allOnSaleSkus());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Stock regression — derive from $allVariations when public $variations null
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function stock_level_sums_all_variations_even_when_public_include_not_requested(): void
     {
@@ -556,12 +490,6 @@ final class ProductViewTest extends TestCase
         self::assertSame(10, $view->stockLevel->availableStock);
         self::assertSame(13, $view->stockLevel->physicalStock);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | price fallback rules
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function price_uses_master_when_non_zero(): void
@@ -596,12 +524,6 @@ final class ProductViewTest extends TestCase
         self::assertSame(19.99, $view->price->toGross());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | effectivePrice fallback rules
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function effective_price_uses_master_when_non_zero(): void
     {
@@ -634,12 +556,6 @@ final class ProductViewTest extends TestCase
 
         self::assertSame(12.50, $view->effectivePrice->toGross());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | costPrice fallback rules
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function cost_price_uses_master_when_non_null(): void
@@ -674,12 +590,6 @@ final class ProductViewTest extends TestCase
         self::assertNull($view->costPrice);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | profitMargin recompute rules
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function profit_margin_recomputed_when_cost_and_effective_both_from_common_variants(): void
     {
@@ -693,7 +603,6 @@ final class ProductViewTest extends TestCase
             ],
         );
 
-        // net effective = 12 / 1.2 = 10, net cost = 3 → (10 - 3) / 10 * 100 = 70
         self::assertSame(70.0, $view->profitMargin);
     }
 
@@ -731,9 +640,6 @@ final class ProductViewTest extends TestCase
     #[Test]
     public function profit_margin_resets_to_null_when_cost_price_collapses_to_null(): void
     {
-        // costPrice: 0.0 collapses to null via Money::nonZeroOrNull.
-        // Caller-supplied profitMargin = 100.0 (from computing (price - 0) / price * 100)
-        // is stale and must not surface as "100% margin".
         $view = $this->createView(
             costPrice: 0.0,
             profitMargin: 100.0,
@@ -742,12 +648,6 @@ final class ProductViewTest extends TestCase
         self::assertNull($view->costPrice);
         self::assertNull($view->profitMargin);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | uniformRrp
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function uniform_rrp_returns_parent_rrp_for_simple_sellable_product(): void
@@ -852,7 +752,6 @@ final class ProductViewTest extends TestCase
     #[Test]
     public function uniform_rrp_ignores_non_sellable_variation_without_sku(): void
     {
-        // Variations without a SKU are not storefront-sellable → excluded from the uniformity check.
         $view = $this->createView(
             sku: null,
             variations: [
@@ -865,12 +764,6 @@ final class ProductViewTest extends TestCase
         self::assertSame(20.00, $view->uniformRrp()->toGross());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | hasSingleSellingPrice (constructor-derived property)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_single_selling_price_uses_first_variation_as_reference_when_master_is_zero(): void
     {
@@ -880,17 +773,9 @@ final class ProductViewTest extends TestCase
             variations: [$this->createVariation(price: 29.99), $this->createVariation(price: 29.99)],
         );
 
-        // Price resolved to 29.99 via commonPrice → hasSingleSellingPrice must still be true.
         self::assertSame(29.99, $view->price->toGross());
         self::assertTrue($view->hasSingleSellingPrice);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
-
 
     private function stringCustomField(string $name, string $value): StringCustomFieldValue
     {
@@ -948,8 +833,8 @@ final class ProductViewTest extends TestCase
     }
 
     /**
-     * @param list<ProductVariationView>|null $variations Public gate (forwarded to $variations)
-     * @param list<ProductVariationView>|null $allVariations Shadow list for derivations; defaults to $variations
+     * @param list<ProductVariationView>|null $variations
+     * @param list<ProductVariationView>|null $allVariations
      * @param list<int> $categoryIds
      * @param list<AbstractCustomFieldValue> $customFields
      */

@@ -14,14 +14,6 @@ use App\Infrastructure\HelpScout\HelpScoutHttpTransport;
 use App\Infrastructure\HelpScout\HelpScoutResponseParser;
 use App\Infrastructure\HelpScout\Responses\MailboxResponse;
 
-/**
- * HelpScout Mailboxes API Client.
- *
- * Handles mailbox queries for the account. Transforms Infrastructure DTOs
- * to Domain value objects at the boundary.
- *
- * @see https://developer.helpscout.com/mailbox-api/endpoints/mailboxes/
- */
 final readonly class MailboxesClient implements MailboxesClientInterface
 {
     private const string ENDPOINT = '/mailboxes';
@@ -31,16 +23,12 @@ final readonly class MailboxesClient implements MailboxesClientInterface
     ) {}
 
     /**
-     * Get all mailboxes for the account.
-     *
      * @return list<DomainMailbox>
      *
-     * @throws AuthenticationExpiredException When credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     *
-     * @see https://developer.helpscout.com/mailbox-api/endpoints/mailboxes/list/
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function list(): array
     {

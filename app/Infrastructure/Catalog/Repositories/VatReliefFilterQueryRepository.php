@@ -16,12 +16,6 @@ use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Shopwired\Enums\FilterGroupOptionNo;
 use Override;
 
-/**
- * Queries the catalog.products_with_changed_vat_relief_filters Postgres view.
- *
- * All filtering and diff logic lives in the SQL view — this repository
- * is a trivial SELECT that maps rows to DTOs.
- */
 final class VatReliefFilterQueryRepository implements VatReliefFilterQueryRepositoryInterface
 {
     public function __construct(

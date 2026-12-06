@@ -19,88 +19,66 @@ use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\PaginatedList;
 use JsonException;
 
-/**
- * Contract for Linnworks PurchaseOrder read operations.
- *
- * @template-pattern Application Contract Interface
- */
 interface PurchaseOrderClientInterface
 {
     /**
-     * Get a purchase order at the requested embed depth.
-     *
-     * Header = single Get_PurchaseOrder call (header only).
-     * Core   = single Get_PurchaseOrder call assembled into the core VO
-     *          (header, note count, items, additional costs, delivered records);
-     *          use for rapid polling of OPEN/PENDING purchase orders.
-     * Full   = core plus notes and extended properties (3 API calls); use for
-     *          historical backfill where complete data is required.
-     *
      * @return ($depth is PurchaseOrderDepth::Header ? PurchaseOrderHeader : ($depth is PurchaseOrderDepth::Core ? PurchaseOrderCore : PurchaseOrderFull))
      *
-     * @throws ResourceNotFoundException When PO doesn't exist
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function getPurchaseOrder(Guid $purchaseId, PurchaseOrderDepth $depth): PurchaseOrderHeader|PurchaseOrderCore|PurchaseOrderFull;
 
     /**
-     * Search purchase orders by criteria.
-     *
-     * @param array<string, mixed> $searchParams Search criteria (dates, status, supplier, location, reference)
+     * @param array<string, mixed> $searchParams
      *
      * @return PaginatedList<PurchaseOrderHeader>
      *
-     * @throws JsonException When JSON encoding fails
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found
+     * @throws JsonException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function searchPurchaseOrders(array $searchParams): PaginatedList;
 
     /**
-     * Get extended properties for a purchase order.
-     *
      * @return list<PurchaseOrderExtendedProperty>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function getPurchaseOrderExtendedProperties(Guid $purchaseId): array;
 
     /**
-     * Get notes for a purchase order.
-     *
      * @return list<PurchaseOrderNote>
      *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function getPurchaseOrderNotes(Guid $purchaseId): array;
 
     /**
-     * Find purchase orders containing a specific stock item.
+     * @param list<Guid> $locationIds
      *
-     * @param list<Guid> $locationIds Location GUIDs to search
+     * @return list<Guid>
      *
-     * @return list<Guid> Purchase order IDs
-     *
-     * @throws JsonException When JSON encoding fails
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API is unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     * @throws ResourceNotFoundException When resource not found
+     * @throws JsonException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
      */
     public function getPurchaseOrdersWithStockItems(Guid $stockItemId, array $locationIds): array;
 }

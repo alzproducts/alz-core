@@ -11,12 +11,6 @@ use Spatie\LaravelData\Attributes\Validation\Min;
 use Spatie\LaravelData\Attributes\Validation\Nullable;
 use Spatie\LaravelData\Data;
 
-/**
- * Request validation for GET /api/categories.
- *
- * Validates pagination bounds and include_inactive filter.
- * No includes supported on list endpoint (use show for embeds).
- */
 final class ListCategoriesRequestDTO extends Data
 {
     public function __construct(

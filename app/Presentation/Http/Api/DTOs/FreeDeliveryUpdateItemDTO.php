@@ -10,12 +10,6 @@ use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Data;
 use ValueError;
 
-/**
- * Per-item DTO for bulk free delivery update.
- *
- * Accepts: {"identifier": "SKU123", "type": "Standard"}
- * or:      {"identifier": 5585518, "type": "Express"}
- */
 final class FreeDeliveryUpdateItemDTO extends Data
 {
     public function __construct(

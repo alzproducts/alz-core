@@ -8,15 +8,6 @@ use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 
-/**
- * Linnworks order line item value object.
- *
- * Represents a single item within a Linnworks order. Composite sub-items
- * are flattened at the DTO level — they appear as regular items with a
- * non-null `parentItemId` referencing their parent composite item.
- *
- * @template-pattern Domain Value Object
- */
 final readonly class LinnworksOrderItem
 {
     /**

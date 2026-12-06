@@ -14,9 +14,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for ModifiedStockItemQuery results.
- *
- * @internal Implementation detail of ModifiedStockItemQuery
+ * @internal
  */
 final class ModifiedStockItemRow extends Data
 {
@@ -37,21 +35,10 @@ final class ModifiedStockItemRow extends Data
 }
 
 /**
- * Query stock items modified since a given datetime.
- *
- * Returns up to LIMIT rows ordered by ModifiedDate ASC, enabling
- * cursor-based incremental sync. If LIMIT rows are returned, the
- * caller should treat this as an overflow condition.
- *
  * @extends AbstractLinnworksQuery<list<ModifiedStockItemDTO>>
- *
- * @template-pattern Query Object
  */
 final readonly class ModifiedStockItemQuery extends AbstractLinnworksQuery
 {
-    /**
-     * Maximum rows returned per query — used as overflow threshold.
-     */
     public const int LIMIT = 500;
 
     public function __construct(

@@ -13,8 +13,7 @@ use App\Domain\QuickBooks\OrderSync\Enums\TaxKey;
 use LogicException;
 
 /**
- * The facade payload fields an invoice and a sales receipt share. Amounts are tax-excluded and QBO computes the VAT
- * from each line's tax code.
+ * Amounts are tax-excluded and QBO computes the VAT from each line's tax code.
  */
 final readonly class QuickBooksDocumentPayload
 {
@@ -81,9 +80,6 @@ final readonly class QuickBooksDocumentPayload
         return self::required($refs->fixedRefIdFor($key));
     }
 
-    /**
-     * A ref the draft names but the refs lack: `PostableDocumentDTO` asserts none is missing, so this never fires.
-     */
     public static function required(?string $id): string
     {
         return $id ?? throw new LogicException('A postable document lacks a ref its draft names');

@@ -26,12 +26,6 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Manages the ClickUp API key for the authenticated user.
- *
- * POST   /api/clickup/api-key          — validate (+ optional ?dry_run) and save
- * GET    /api/clickup/api-key          — return metadata (no plaintext)
- * DELETE /api/clickup/api-key          — remove key and clear cache
- *
  * @throws AuthenticationExpiredException
  * @throws InvalidApiRequestException
  * @throws InvalidApiResponseException
@@ -51,10 +45,6 @@ final readonly class ClickUpAuthController
     ) {}
 
     /**
-     * Validate (and optionally persist) a ClickUp API key.
-     *
-     * Pass `?dry_run=true` to validate without writing to the database.
-     *
      * @throws AuthenticationExpiredException When the key is rejected by ClickUp
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
@@ -76,8 +66,6 @@ final readonly class ClickUpAuthController
     }
 
     /**
-     * Return lightweight metadata about the stored API key.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -91,8 +79,6 @@ final readonly class ClickUpAuthController
     }
 
     /**
-     * Delete the stored API key and clear related caches.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

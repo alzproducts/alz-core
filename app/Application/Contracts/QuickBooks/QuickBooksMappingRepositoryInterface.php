@@ -16,7 +16,7 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface QuickBooksMappingRepositoryInterface
 {
     /**
-     * @return list<MappingKey> seeded keys with no ref for the realm
+     * @return list<MappingKey>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -32,7 +32,7 @@ interface QuickBooksMappingRepositoryInterface
     public function resolvedRefs(string $realmId): ResolvedMappingRefsDTO;
 
     /**
-     * @return list<MappingDTO> every seeded row, any realm
+     * @return list<MappingDTO>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -41,12 +41,10 @@ interface QuickBooksMappingRepositoryInterface
     public function all(): array;
 
     /**
-     * A pick equal to the row still touches its timestamps.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RecordNotFoundException when the key has no row
+     * @throws RecordNotFoundException
      */
     public function record(MappingPickDTO $pick): void;
 }

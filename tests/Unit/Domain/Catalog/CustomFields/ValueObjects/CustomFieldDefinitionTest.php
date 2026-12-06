@@ -15,10 +15,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CustomFieldDefinition::class)]
 final class CustomFieldDefinitionTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_text_field(): void
     {
@@ -72,10 +68,6 @@ final class CustomFieldDefinitionTest extends TestCase
 
         self::assertNull($definition->label);
     }
-
-    // ========================================================================
-    // Validation
-    // ========================================================================
 
     #[Test]
     public function it_rejects_non_positive_id(): void
@@ -179,10 +171,6 @@ final class CustomFieldDefinitionTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // hasAllowedValues
-    // ========================================================================
-
     #[Test]
     public function has_allowed_values_returns_true_when_values_exist(): void
     {
@@ -214,10 +202,6 @@ final class CustomFieldDefinitionTest extends TestCase
 
         self::assertFalse($definition->hasAllowedValues());
     }
-
-    // ========================================================================
-    // isValueAllowed
-    // ========================================================================
 
     #[Test]
     public function is_value_allowed_returns_true_for_valid_choice(): void
@@ -268,10 +252,6 @@ final class CustomFieldDefinitionTest extends TestCase
 
         self::assertTrue($definition->isValueAllowed('anything'));
     }
-
-    // ========================================================================
-    // Item Type Helpers
-    // ========================================================================
 
     #[Test]
     public function is_product_field_returns_true_for_product_type(): void

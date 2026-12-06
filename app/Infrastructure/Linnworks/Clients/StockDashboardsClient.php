@@ -24,14 +24,6 @@ use App\Infrastructure\Linnworks\Queries\FullStockLevelQuery;
 use App\Infrastructure\Linnworks\Queries\ModifiedStockItemQuery;
 use DateTimeImmutable;
 
-/**
- * Stock-related queries via Linnworks Dashboards SQL API.
- *
- * Facade providing typed methods for Application layer, internally using
- * query objects for self-contained SQL construction and response mapping.
- *
- * @template-pattern Infrastructure API Client Facade
- */
 final readonly class StockDashboardsClient implements StockDashboardsClientInterface
 {
     public function __construct(

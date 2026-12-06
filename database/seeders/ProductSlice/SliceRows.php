@@ -6,9 +6,6 @@ namespace Database\Seeders\ProductSlice;
 
 use OutOfBoundsException;
 
-/**
- * Generated rows per fully-qualified table name, in insert order.
- */
 final readonly class SliceRows
 {
     /**

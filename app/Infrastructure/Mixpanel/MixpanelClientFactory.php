@@ -10,12 +10,6 @@ use App\Infrastructure\Mixpanel\Contracts\MixpanelTransportInterface;
 use App\Infrastructure\Mixpanel\Enums\MixpanelLogLevel;
 use App\Infrastructure\Support\TransientLogThrottle;
 
-/**
- * Factory for creating MixpanelClient with all dependencies.
- *
- * Follows the template pattern: Config → Transport → Client.
- * Validates configuration at boot time (fail-fast).
- */
 final class MixpanelClientFactory
 {
     public static function create(TransientLogThrottle $logThrottle): MixpanelClientInterface
@@ -27,9 +21,7 @@ final class MixpanelClientFactory
     }
 
     /**
-     * Create transport with optional logging decorator.
-     *
-     * @throws InvalidConfigurationException When log level is invalid
+     * @throws InvalidConfigurationException
      */
     private static function createTransport(MixpanelConfig $config, TransientLogThrottle $logThrottle): MixpanelTransportInterface
     {
@@ -52,12 +44,7 @@ final class MixpanelClientFactory
     }
 
     /**
-     * Create config from Laravel configuration.
-     *
-     * Validates that environment variables are set before constructing.
-     * MixpanelConfig handles domain validation (non-empty, boundary checks).
-     *
-     * @throws InvalidConfigurationException When required config values are missing or invalid
+     * @throws InvalidConfigurationException
      */
     public static function createConfig(): MixpanelConfig
     {
@@ -77,9 +64,7 @@ final class MixpanelClientFactory
     }
 
     /**
-     * Validate that a config value is a string.
-     *
-     * @throws InvalidConfigurationException When value is not a string
+     * @throws InvalidConfigurationException
      */
     private static function requireString(mixed $value, string $envVar): string
     {
@@ -91,9 +76,7 @@ final class MixpanelClientFactory
     }
 
     /**
-     * Validate that a config value is an integer.
-     *
-     * @throws InvalidConfigurationException When value is not an integer
+     * @throws InvalidConfigurationException
      */
     private static function requireInt(mixed $value, string $envVar): int
     {
@@ -105,11 +88,9 @@ final class MixpanelClientFactory
     }
 
     /**
-     * Validate and return lookup table IDs.
-     *
      * @return array<string, string>
      *
-     * @throws InvalidConfigurationException When lookup tables are invalid
+     * @throws InvalidConfigurationException
      */
     private static function requireLookupTables(mixed $value): array
     {

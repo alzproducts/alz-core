@@ -6,9 +6,6 @@ namespace App\Application\QuickBooks\OrderSync\DTOs;
 
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 
-/**
- * An invoice or sales receipt QBO already holds, its number as QBO stores it.
- */
 final readonly class ExistingDocumentDTO
 {
     /**

@@ -13,14 +13,6 @@ use Spatie\LaravelData\Attributes\Validation\Min;
 use Spatie\LaravelData\Attributes\Validation\Required;
 use Spatie\LaravelData\Data;
 
-/**
- * NOTE — JIT is intentionally not exposed here even though the underlying
- * domain (`InventoryFieldUpdate::jit()`), client mapping, and repository
- * column all support it. The current Linnworks subscription does not include
- * the JIT feature — every JIT write returns 400 "Subscription does not have
- * required feature to update JIT." Re-add a `bool|Optional $jit` property
- * (and the matching `toCommand()` branch) once the subscription is upgraded.
- */
 final class UpdateInventoryItemDTO extends Data
 {
     public function __construct(

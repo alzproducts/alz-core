@@ -34,7 +34,6 @@ final class OrderStatusSummaryQueryRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        // Rows already in the database stay outside the summary; the transaction restores them.
         DB::table('shopwired.orders')
             ->whereIn('status_id', [self::NOT_PAID, self::PAID, self::RECEIVED])
             ->update(['status_id' => null]);

@@ -13,17 +13,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Job class names must start with Sync, Process, Reconcile, Set, Update, Cleanup, or Record.
- *
- * Consistent naming makes it immediately clear what a job does:
- * - Sync*: Data synchronization (e.g., SyncShopwiredProductsJob)
- * - Process*: Transform or process data (e.g., ProcessContactSubmissionJob)
- * - Reconcile*: Compare and fix discrepancies (e.g., ReconcileShopwiredProductsJob)
- * - Set*: Apply a specific state change (e.g., SetProductFreeDeliveryJob)
- * - Update*: Modify existing records (e.g., UpdateSkuJob)
- * - Cleanup*: Remove stale/expired data (e.g., CleanupStaleContactActionsJob)
- * - Record*: Persist historical/audit records (e.g., RecordPricePeriodJob)
- *
  * @implements Rule<InClassNode>
  */
 final class JobNamingPrefixRule implements Rule

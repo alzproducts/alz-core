@@ -16,11 +16,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Service providers are excluded from coverage, so this covers nothing.
- *
- * @see QuickBooksScheduleServiceProvider
- */
+/** @see QuickBooksScheduleServiceProvider */
 #[CoversNothing]
 final class QuickBooksScheduleTest extends TestCase
 {

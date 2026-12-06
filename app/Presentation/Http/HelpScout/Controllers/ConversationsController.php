@@ -19,16 +19,6 @@ use App\Presentation\Http\HelpScout\Resources\ConversationResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
-/**
- * HelpScout conversation endpoints for dashboard widgets.
- *
- * Provides conversation queries with caching and refresh capability.
- * All endpoints require Supabase JWT auth; agent ID resolved from email.
- *
- * Refresh behavior controlled by DetectRefreshMiddleware:
- * - GET request → cached data
- * - POST request → invalidate cache + fetch fresh
- */
 final readonly class ConversationsController
 {
     public function __construct(
@@ -37,8 +27,6 @@ final readonly class ConversationsController
     ) {}
 
     /**
-     * Get conversations assigned to the authenticated agent.
-     *
      * @throws CustomerServiceAgentNotFoundException When agent email not found in HelpScout
      * @throws ExternalServiceUnavailableException When HelpScout API unavailable
      * @throws InvalidApiResponseException When API response structure is invalid
@@ -53,8 +41,6 @@ final readonly class ConversationsController
     }
 
     /**
-     * Get tagged conversations (todos) for the authenticated agent.
-     *
      * @throws CustomerServiceAgentNotFoundException When agent email not found in HelpScout
      * @throws ExternalServiceUnavailableException When HelpScout API unavailable
      * @throws InvalidApiResponseException When API response structure is invalid
@@ -69,8 +55,6 @@ final readonly class ConversationsController
     }
 
     /**
-     * Get conversations tagged with negative feedback.
-     *
      * @throws ExternalServiceUnavailableException When HelpScout API unavailable
      * @throws InvalidApiResponseException When API response structure is invalid
      */
@@ -84,11 +68,6 @@ final readonly class ConversationsController
     }
 
     /**
-     * Get escalated conversations across mailboxes.
-     *
-     * Aggregates late priority, late standard, and manually assigned
-     * conversations from Support and Purchase Orders mailboxes.
-     *
      * @throws ConfigurationNotFoundException When escalations config missing or disabled
      * @throws DatabaseOperationFailedException On query failure
      * @throws DuplicateRecordException On constraint violation
@@ -104,8 +83,6 @@ final readonly class ConversationsController
     }
 
     /**
-     * Resolve HelpScout agent ID from authenticated user.
-     *
      * @throws CustomerServiceAgentNotFoundException When agent email not found in HelpScout
      * @throws ExternalServiceUnavailableException When HelpScout API unavailable
      * @throws InvalidApiResponseException When API response structure is invalid

@@ -9,11 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for public.user_api_keys.
- *
- * Uses the pgsql (admin) connection — the Consumer API routes do not set an RLS
- * context, so queries must filter by user_id explicitly in the application layer.
- *
  * @property string $id
  * @property string $user_id
  * @property string $service

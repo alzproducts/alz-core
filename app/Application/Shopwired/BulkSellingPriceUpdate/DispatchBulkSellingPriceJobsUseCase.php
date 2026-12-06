@@ -14,14 +14,6 @@ use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Fan a flat set of SKU selling-price commands out into queued jobs — one job per
- * owning product, since the downstream use case requires all of a product's SKUs
- * in a single call.
- *
- * SKU→product resolution is all-or-nothing: any SKU that doesn't resolve to a
- * local product rejects the whole batch before a single job is dispatched.
- */
 final readonly class DispatchBulkSellingPriceJobsUseCase
 {
     public function __construct(
@@ -33,9 +25,9 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
     /**
      * @param non-empty-list<UpdatePriceCommand> $commands
      *
-     * @throws ValidationFailedException When any SKU does not resolve to a local product
-     * @throws DatabaseOperationFailedException On SKU map query failure
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ValidationFailedException
+     * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(array $commands): BulkSellingPriceDispatchResult
     {
@@ -55,7 +47,7 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
     }
 
     /**
-     * @param array<int, non-empty-list<UpdatePriceCommand>> $grouped Commands grouped by product external ID
+     * @param array<int, non-empty-list<UpdatePriceCommand>> $grouped
      * @param int<0, max> $skuCount
      */
     private function dispatchJobs(array $grouped, int $skuCount): BulkSellingPriceDispatchResult
@@ -74,11 +66,11 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
     /**
      * @param non-empty-list<UpdatePriceCommand> $commands
      *
-     * @return array<int, non-empty-list<UpdatePriceCommand>> Commands grouped by product external ID
+     * @return array<int, non-empty-list<UpdatePriceCommand>>
      *
-     * @throws ValidationFailedException When any SKU does not resolve to a local product
-     * @throws DatabaseOperationFailedException On SKU map query failure
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ValidationFailedException
+     * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
      */
     private function groupByProduct(array $commands): array
     {
@@ -102,11 +94,9 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
     }
 
     /**
-     * Resolution is all-or-nothing: any unresolved SKU rejects the whole batch.
-     *
      * @param list<string> $unresolved
      *
-     * @throws ValidationFailedException When any SKU does not resolve to a local product
+     * @throws ValidationFailedException
      */
     private function rejectUnresolvedSkus(array $unresolved): void
     {
@@ -119,10 +109,10 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
     }
 
     /**
-     * @return array<string, int> SKU value → product external ID
+     * @return array<string, int>
      *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
      */
     private function buildSkuToProductMap(): array
     {

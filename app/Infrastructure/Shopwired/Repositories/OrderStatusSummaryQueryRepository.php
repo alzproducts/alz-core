@@ -12,10 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
-/**
- * Serves alz-connect's homepage order status. Test customers' orders are included, and references
- * carry no `A` prefix.
- */
 final class OrderStatusSummaryQueryRepository implements OrderStatusSummaryQueryRepositoryInterface
 {
     private const int STATUS_NOT_PAID = 73875;

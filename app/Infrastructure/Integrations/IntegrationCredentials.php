@@ -6,16 +6,6 @@ namespace App\Infrastructure\Integrations;
 
 use App\Domain\Exceptions\InvalidConfigurationException;
 
-/**
- * Secret credentials whose presence switches an integration on: all set binds the real client,
- * any blank switches it off outside production, for those in ALL by binding a stand-in.
- *
- * Stand-ins exist only where a queued local flow must finish; every other integration fails on use
- * when blank. Rejected: per-integration `*_LIVE` flags (an agent can flip them, and each is a route
- * to production), a stand-in per client interface, and nullable clients. `config/app.php` keeps
- * `production` as the `APP_ENV` default, because a mis-set environment outside production would
- * swallow contact forms silently.
- */
 final class IntegrationCredentials
 {
     public const array HELPSCOUT = [
@@ -49,10 +39,7 @@ final class IntegrationCredentials
     ];
 
     /**
-     * Whether every credential is set. A blank one in production throws instead, because the boot
-     * check is skipped under CI and a binding must never pick a stand-in there.
-     *
-     * @param array<string, string> $credentials config key => description
+     * @param array<string, string> $credentials
      *
      * @throws InvalidConfigurationException
      */

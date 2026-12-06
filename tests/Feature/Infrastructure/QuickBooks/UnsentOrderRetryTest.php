@@ -34,11 +34,6 @@ use Tests\Support\SameValue;
 use Tests\TestCase;
 use Tests\Unit\Infrastructure\QuickBooks\RecordingLogger;
 
-/**
- * Orders QuickBooks never received, through the real chunk use case and dispatcher. The port answers every unsent
- * failure (429 past its retries, network error, 5xx, limiter outage) with one exception class, as the transport tests
- * prove, so the providers name the failure each case stands for.
- */
 #[CoversNothing]
 final class UnsentOrderRetryTest extends TestCase
 {
@@ -177,9 +172,6 @@ final class UnsentOrderRetryTest extends TestCase
         yield '5xx' => ['503'];
     }
 
-    /**
-     * The transport answers both with an ambiguous item for every document (`QuickBooksTransportBatchTest`).
-     */
     #[Test]
     #[DataProvider('ambiguousBatchFailures')]
     public function a_batch_create_that_may_have_stored_its_documents_is_never_re_queued(string $failure): void
@@ -267,9 +259,6 @@ final class UnsentOrderRetryTest extends TestCase
         $this->assertRow(self::REFERENCE, ['status' => 'synced', 'qbo_txn_id' => 'qbo-7']);
     }
 
-    /**
-     * Finding the customer by name before creating it is `QuickBooksCustomerProvisionerTest`'s; this covers the re-attempt.
-     */
     #[Test]
     public function a_re_attempt_after_a_customer_create_network_error_posts_against_the_customer(): void
     {

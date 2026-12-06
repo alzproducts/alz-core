@@ -19,15 +19,6 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Individual order DTO from the v2 GetOrders endpoint.
- *
- * Implements DomainConvertibleInterface to flatten nested sub-objects
- * (GeneralInfo, TotalsInfo, ShippingInfo, CustomerInfo) into the
- * flat LinnworksOrder domain value object.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class OrderResponse extends Data implements DomainConvertibleInterface
 {
@@ -59,7 +50,7 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
     ) {}
 
     /**
-     * @throws InvalidApiResponseException When date parsing fails
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): LinnworksOrder
     {
@@ -67,13 +58,10 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
         $billing = $this->customerInfo->billingAddress;
 
         return new LinnworksOrder(
-            // Order Core
             orderId: new Guid($this->orderId),
             numOrderId: IntId::from($this->numOrderId),
             processed: $this->processed,
             lastUpdated: CarbonImmutable::parse($this->lastUpdated)->toDateTimeImmutable(),
-
-            // GeneralInfo
             referenceNum: $this->generalInfo->referenceNum,
             externalReferenceNum: $this->generalInfo->externalReferenceNum,
             secondaryReference: $this->generalInfo->secondaryReference,
@@ -85,25 +73,17 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
             subSource: $this->generalInfo->subSource,
             fulfilmentLocationId: $this->fulfilmentLocationId,
             location: $this->generalInfo->location,
-
-            // TotalsInfo
             totalCharge: $this->totalsInfo->totalCharge,
             subtotal: $this->totalsInfo->subtotal,
             tax: $this->totalsInfo->tax,
             paymentMethod: $this->totalsInfo->paymentMethod,
             paymentMethodId: new Guid($this->totalsInfo->paymentMethodId),
             currency: $this->totalsInfo->currency,
-
-            // ShippingInfo
             postalServiceName: $this->shippingInfo->postalServiceName,
             vendor: $this->shippingInfo->vendor,
             trackingNumber: $this->shippingInfo->trackingNumber,
-
-            // TotalsInfo — postage costs live here in the v2 API
             postageCost: $this->totalsInfo->postageCost,
             postageCostExTax: $this->totalsInfo->postageCostExTax,
-
-            // CustomerInfo — Shipping
             channelBuyerName: $this->customerInfo->channelBuyerName,
             shipEmail: $shipping->emailAddress ?? '',
             shipFullName: $shipping->fullName,
@@ -114,8 +94,6 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
             shipTown: $shipping->town,
             shipPostcode: $shipping->postCode,
             shipCountry: $shipping->country,
-
-            // CustomerInfo — Billing (nullable for redacted/historical orders)
             billEmail: $billing !== null ? $billing->emailAddress : null,
             billFullName: $billing !== null ? $billing->fullName : '',
             billCompany: $billing !== null ? $billing->company : '',
@@ -125,16 +103,12 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
             billTown: $billing !== null ? $billing->town : '',
             billPostcode: $billing !== null ? $billing->postCode : '',
             billCountry: $billing !== null ? $billing->country : '',
-
-            // Nullable fields
             processedOn: LinnworksDateParser::parse($this->processedOn),
             paidOn: LinnworksDateParser::parse($this->paidOn),
             receivedDate: LinnworksDateParser::parse($this->generalInfo->receivedDate),
             despatchByDate: LinnworksDateParser::parse($this->generalInfo->despatchByDate),
             marker: $this->generalInfo->marker,
             folderNames: $this->folderName,
-
-            // Child collections
             items: $this->mapItems(),
             extendedProperties: $this->mapExtendedProperties(),
             notes: $this->mapNotes(),
@@ -142,8 +116,6 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
     }
 
     /**
-     * Flatten and map order items, including composite sub-items.
-     *
      * @return list<LinnworksOrderItem>
      */
     private function mapItems(): array

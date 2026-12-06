@@ -7,7 +7,7 @@ namespace App\Application\Shopwired\DTOs;
 final readonly class OrderStatusSummaryDTO
 {
     /**
-     * @param list<string> $unpaidOrderReferences Oldest order first
+     * @param list<string> $unpaidOrderReferences
      */
     public function __construct(
         public int $pendingPaidCount,

@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Order\ValueObjects;
 
-/**
- * Order address value object (billing or shipping).
- *
- * Contains customer contact and location information.
- */
 final readonly class OrderAddress
 {
     public function __construct(

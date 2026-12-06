@@ -6,18 +6,6 @@ namespace App\Domain\ContactSubmission\Exceptions;
 
 use App\Domain\Exceptions\DomainException;
 
-/**
- * The requested operation is not supported for the conversion row's source.
- *
- * Raised when a source-restricted endpoint is invoked against a row from the wrong source —
- * e.g. `markNoQuoteExpected` (form-only, since calls have no quote tracking yet) called on a
- * call row. Maps to HTTP 409.
- *
- * `source` is kept as a plain string (not the `PotentialConversionSource` enum) to preserve the
- * wire/`context()` shape. The enum now lives in the Domain layer, so importing it would be legal —
- * staying on `string` is a deliberate choice, not a layering constraint. The throw site passes
- * `$stage->source->value`.
- */
 final class OperationNotSupportedForSourceException extends DomainException
 {
     public function __construct(

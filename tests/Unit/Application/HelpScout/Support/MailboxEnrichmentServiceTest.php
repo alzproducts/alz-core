@@ -39,16 +39,9 @@ final class MailboxEnrichmentServiceTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | enrich() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function enrich_returns_empty_array_for_empty_input(): void
     {
-        // Should not call cache or client
         $this->mockCache->shouldNotReceive('remember');
         $this->mockMailboxesClient->shouldNotReceive('list');
 
@@ -88,7 +81,7 @@ final class MailboxEnrichmentServiceTest extends TestCase
         $this->mockCache->expects('remember')
             ->andReturnUsing(static fn(string $key, int $ttl, Closure $callback): array => $mailboxes);
 
-        $conversation = $this->createConversation(1, 999); // Unknown mailbox
+        $conversation = $this->createConversation(1, 999);
 
         $result = $this->service->enrich([$conversation]);
 
@@ -127,7 +120,7 @@ final class MailboxEnrichmentServiceTest extends TestCase
         $mailboxes = [];
 
         $this->mockCache->expects('remember')
-            ->with('helpscout:mailboxes', 604800, Mockery::type(Closure::class)) // 7 days in seconds
+            ->with('helpscout:mailboxes', 604800, Mockery::type(Closure::class))
             ->once()
             ->andReturnUsing(static fn(string $key, int $ttl, Closure $callback): array => $mailboxes);
 
@@ -146,10 +139,7 @@ final class MailboxEnrichmentServiceTest extends TestCase
             ->andReturn($mailboxes);
 
         $this->mockCache->expects('remember')
-            ->andReturnUsing(static function (string $key, int $ttl, Closure $callback): array {
-                // Execute the callback to test the client is called
-                return $callback();
-            });
+            ->andReturnUsing(static fn(string $key, int $ttl, Closure $callback): array => $callback());
 
         $result = $this->service->enrich([$this->createConversation(1, 100)]);
 
@@ -174,12 +164,6 @@ final class MailboxEnrichmentServiceTest extends TestCase
         $this->assertSame('active', $result[0]->status);
         $this->assertSame(100, $result[0]->mailboxId);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createConversation(int $id, int $mailboxId): Conversation
     {

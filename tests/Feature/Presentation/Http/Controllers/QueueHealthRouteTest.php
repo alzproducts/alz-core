@@ -27,8 +27,6 @@ final class QueueHealthRouteTest extends TestCase
     {
         parent::setUp();
 
-        // No HORIZON_* env under test: unconfigured credentials abort 500 outside the
-        // local environment, which would mask the 401 path.
         Config::set('horizon.auth.username', self::USER);
         Config::set('horizon.auth.password', self::PASS);
     }
@@ -60,8 +58,6 @@ final class QueueHealthRouteTest extends TestCase
         $response->assertJsonStructure(['status', 'queues' => ['high', 'default', 'low', 'bulk', 'background'], 'total_depth']);
     }
 
-    // bootstrap/app.php registers routes/web.php outside the 'web' middleware group, so these
-    // routes are stateless. A Set-Cookie here means the group was reapplied.
     #[Test]
     public function queue_health_response_carries_no_cookies(): void
     {

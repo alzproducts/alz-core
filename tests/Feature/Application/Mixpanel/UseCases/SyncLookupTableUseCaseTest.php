@@ -42,10 +42,6 @@ final class SyncLookupTableUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Happy Path Tests
-    // ========================================================================
-
     #[Test]
     public function it_syncs_single_row_to_mixpanel(): void
     {
@@ -136,10 +132,6 @@ final class SyncLookupTableUseCaseTest extends TestCase
         $this->useCase->execute();
     }
 
-    // ========================================================================
-    // Empty Results Handling
-    // ========================================================================
-
     #[Test]
     public function it_throws_exception_when_no_rows_found(): void
     {
@@ -188,13 +180,8 @@ final class SyncLookupTableUseCaseTest extends TestCase
         try {
             $this->useCase->execute();
         } catch (UnexpectedApiResultException) {
-            // Expected
         }
     }
-
-    // ========================================================================
-    // Provider Exceptions
-    // ========================================================================
 
     #[Test]
     public function it_propagates_provider_api_exception(): void
@@ -235,13 +222,8 @@ final class SyncLookupTableUseCaseTest extends TestCase
         try {
             $this->useCase->execute();
         } catch (ExternalServiceUnavailableException) {
-            // Expected
         }
     }
-
-    // ========================================================================
-    // Mixpanel Client Exceptions
-    // ========================================================================
 
     #[Test]
     public function it_propagates_mixpanel_api_exception(): void
@@ -291,7 +273,6 @@ final class SyncLookupTableUseCaseTest extends TestCase
             ->with('Retrieved data from source', Mockery::any())
             ->once();
 
-        // Should NOT receive completion log
         $this->loggerMock
             ->shouldNotReceive('info')
             ->with('Lookup table sync completed', Mockery::any());
@@ -299,13 +280,8 @@ final class SyncLookupTableUseCaseTest extends TestCase
         try {
             $this->useCase->execute();
         } catch (ExternalServiceUnavailableException) {
-            // Expected
         }
     }
-
-    // ========================================================================
-    // Logging Verification
-    // ========================================================================
 
     #[Test]
     public function it_logs_start_message_with_table_key_and_source(): void
@@ -380,10 +356,6 @@ final class SyncLookupTableUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    // ========================================================================
-    // Helper Methods
-    // ========================================================================
 
     /**
      * @param array<int, string> $headers

@@ -59,10 +59,6 @@ final class HandleDatabaseExceptionsTest extends TestCase
     #[Test]
     public function it_lets_record_not_found_exception_bubble_to_worker(): void
     {
-        // RecordNotFoundException extends TransientApiFailure — must NOT be caught here
-        // so it bubbles to Laravel's Worker for $backoff-based retry. This is the
-        // retry-on-race invariant that the split between ResourceNotFoundException
-        // (permanent) and RecordNotFoundException (transient) depends on.
         $exception = new RecordNotFoundException('ProductVariation', 12345);
 
         $this->mockJob->shouldNotReceive('fail');

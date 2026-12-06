@@ -10,10 +10,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Database\DatabaseGateway;
 use Closure;
 
-/**
- * Runs the products list reads in one REPEATABLE READ READ ONLY snapshot, so the count and the
- * page, and `is_on_sale` with `has_any_sale`, come from the same commits.
- */
 final class ProductListSnapshot
 {
     /**

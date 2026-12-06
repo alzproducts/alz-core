@@ -36,9 +36,6 @@ use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\Support\SameValue;
 use Tests\TestCase;
 
-/**
- * Real Redis, at the default number of slots, under keys of its own.
- */
 #[CoversClass(QuickBooksOrderChunkSlot::class)]
 #[Group('redis')]
 final class QuickBooksOrderChunkSlotRedisTest extends TestCase

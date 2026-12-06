@@ -14,14 +14,6 @@ use App\Domain\ValueObjects\Uuid;
 use App\Presentation\Http\Api\DTOs\UpdateCustomFieldProductSettingsRequestDTO;
 use App\Presentation\Http\Api\Resources\ConfiguredFieldDefinitionResource;
 
-/**
- * PUT /catalog/custom-field-definitions/{definitionUuid}/product-settings
- *
- * Upserts the `catalog.custom_field_product_settings` row associated with a
- * product-type custom field definition using partial-update semantics. Keyed
- * by the internal UUID. Rejects non-product definitions with HTTP 422
- * (`code: product_settings_not_applicable`).
- */
 final readonly class CustomFieldProductSettingsController
 {
     public function __construct(

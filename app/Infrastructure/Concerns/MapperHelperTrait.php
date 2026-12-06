@@ -7,28 +7,15 @@ namespace App\Infrastructure\Concerns;
 use BackedEnum;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Helper methods for Infrastructure mappers.
- *
- * Provides common functionality for converting database values to Domain enums
- * with logging for unknown values.
- */
 trait MapperHelperTrait
 {
     /**
-     * Build a BackedEnum from a database value with logging for unknown values.
-     *
-     * When the database contains a value that doesn't match any enum case,
-     * logs an error (indicating possible API/schema change) and returns the fallback.
-     *
      * @template T of BackedEnum
      *
-     * @param class-string<T> $enumClass  The enum class to instantiate
-     * @param string|int      $value      The raw value from database
-     * @param T               $fallback   Default value when parsing fails
-     * @param EnumLogContext  $logContext Entity + column identity for structured logging
+     * @param class-string<T> $enumClass
+     * @param T               $fallback
      *
-     * @return T The parsed enum or fallback
+     * @return T
      */
     protected static function buildEnum(
         string $enumClass,
@@ -52,8 +39,6 @@ trait MapperHelperTrait
     }
 
     /**
-     * Nullable sibling of buildEnum(): null reads as null, and an unknown value logs and reads as null.
-     *
      * @template T of BackedEnum
      *
      * @param class-string<T> $enumClass

@@ -12,14 +12,6 @@ use App\Infrastructure\Linnworks\LinnworksSessionManager;
 use DateMalformedStringException;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Linnworks connectivity verification client.
- *
- * Validates API credentials by attempting session authentication.
- * Used for health checks and diagnostics, not business operations.
- *
- * @template-pattern Infrastructure API Client
- */
 final readonly class ConnectivityClient implements ConnectivityClientInterface
 {
     public function __construct(
@@ -27,16 +19,13 @@ final readonly class ConnectivityClient implements ConnectivityClientInterface
     ) {}
 
     /**
-     * Verify API connectivity and authentication.
-     *
-     * @throws AuthenticationExpiredException When credentials are invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiResponseException When session response contains malformed data
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function verifyConnectivity(): void
     {
         try {
-            // Session authentication validates credentials and obtains server URL
             $this->sessionManager->getSession();
         } catch (DateMalformedStringException $e) {
             Log::critical('Linnworks session contains malformed date', [

@@ -12,13 +12,6 @@ use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Hourly backup sync for all open (pending/unpaid) Linnworks orders.
- *
- * Queries all open order IDs from the Dashboards SQL API then fetches
- * full orders via the v2 REST endpoint. Ensures open orders are always
- * up-to-date even if missed by the cursor-based sync.
- */
 final class SyncAllOpenLinnworksOrdersJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 4;
@@ -27,9 +20,6 @@ final class SyncAllOpenLinnworksOrdersJob extends AbstractJob implements ShouldB
     /** @var array<int> */
     public array $backoff = [30];
 
-    /**
-     * 90s — only ~2 API calls for typical open order volume.
-     */
     public int $timeout = 90;
 
     public int $uniqueFor = 120;

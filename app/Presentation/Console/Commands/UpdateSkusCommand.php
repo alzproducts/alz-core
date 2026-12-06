@@ -14,20 +14,11 @@ use TypeError;
 use ValueError;
 
 /**
- * Update SKUs across Linnworks and ShopWired.
- *
- * Dispatches jobs to synchronously update SKUs in both systems.
- * Jobs are serialized via ShouldBeUnique to prevent race conditions.
- *
  * ⚠️ PRODUCTION ONLY: This command modifies LIVE Linnworks and ShopWired data.
  * The audit trail (operations.sku_changes) is critical for tracking changes
  * used in historic sales reports. Running locally writes audit records to your
  * local database while making REAL changes to production systems - leaving no
  * traceable record in production. A human always runs it in production.
- *
- * Examples:
- *   php artisan inventory:update-skus ABC123:XYZ789 --reason=fix_sku_mismatch
- *   php artisan inventory:update-skus OLD-SKU:generate --reason=shorten_long_sku
  */
 final class UpdateSkusCommand extends Command
 {
@@ -39,7 +30,7 @@ final class UpdateSkusCommand extends Command
     protected $description = 'Update SKUs across Linnworks and ShopWired';
 
     /**
-     * @throws TypeError When array_column fails (defensive - shouldn't happen with enum)
+     * @throws TypeError
      */
     public function handle(ProcessSkuUpdatesUseCase $dispatchUseCase): int
     {
@@ -55,7 +46,7 @@ final class UpdateSkusCommand extends Command
     }
 
     /**
-     * @return list<UpdateSkuCommand>|null Null on validation failure
+     * @return list<UpdateSkuCommand>|null
      *
      * @throws TypeError
      */
@@ -103,7 +94,7 @@ final class UpdateSkusCommand extends Command
     }
 
     /**
-     * @throws TypeError When array_column fails (defensive - shouldn't happen with enum)
+     * @throws TypeError
      */
     private function parseReason(string $reasonString): ?SkuUpdateReason
     {
@@ -173,11 +164,6 @@ final class UpdateSkusCommand extends Command
         );
     }
 
-    /**
-     * Parse a mapping string into an UpdateSkuCommand.
-     *
-     * @return UpdateSkuCommand|string Command on success, error message on failure
-     */
     private function parseMapping(string $mapping, SkuUpdateReason $reason): UpdateSkuCommand|string
     {
         $parts = \explode(':', $mapping, 2);

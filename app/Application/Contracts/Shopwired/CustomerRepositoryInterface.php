@@ -14,62 +14,40 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 
 /**
- * Repository for ShopWired customer persistence.
- *
  * @extends RepositoryWriteInterface<Customer>
  */
 interface CustomerRepositoryInterface extends RepositoryWriteInterface
 {
     /**
-     * Get trade status for multiple customers by their ShopWired IDs.
+     * @param list<int> $customerIds
      *
-     * Returns only customers that exist in the database. Missing IDs are
-     * silently omitted from the result (caller should check for completeness).
+     * @return array<int, bool>
      *
-     * @param list<int> $customerIds ShopWired customer IDs
-     *
-     * @return array<int, bool> Map of customer ID → is_trade status
-     *
-     * @throws DatabaseOperationFailedException On query failure
+     * @throws DatabaseOperationFailedException
      */
     public function getTradeStatusByIds(array $customerIds): array;
 
     /**
-     * Bulk upsert customers using high-performance batch operations.
+     * @param list<Customer> $customers
      *
-     * Use this for large batches of customers (e.g., sync operations).
-     * Automatically batches into chunks and falls back to per-row on errors.
-     *
-     * @param list<Customer> $customers Customers to persist
-     * @param int $batchSize Rows per batch (default: 500)
-     *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ExternalServiceUnavailableException
      */
     public function saveCustomersBulk(array $customers, int $batchSize = 500): SaveManyResult;
 
     /**
-     * Upsert a customer from webhook data.
+     * @param list<string> $presentEmbeds
      *
-     * When $presentEmbeds is non-empty, only persists embed columns that were
-     * actually present in the webhook payload (prevents overwriting with empty arrays).
-     *
-     * @param list<string> $presentEmbeds Embed names present in webhook payload
-     *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function saveFromWebhook(Customer $customer, array $presentEmbeds = []): void;
 
     /**
-     * Delete a customer by their ShopWired external ID.
-     *
-     * Used by `customer.deleted` webhook.
-     *
-     * @throws RecordNotFoundException When no customer found with this external ID
-     * @throws DatabaseOperationFailedException On deletion failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws RecordNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function deleteByExternalId(IntId $externalId): void;
 }

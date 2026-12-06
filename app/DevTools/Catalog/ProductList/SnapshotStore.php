@@ -9,9 +9,6 @@ use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
 use RuntimeException;
 
-/**
- * One directory of JSON bodies per capture label under the gitignored tmp/cor-258/.
- */
 final readonly class SnapshotStore
 {
     public const string MANIFEST = 'manifest';
@@ -34,9 +31,6 @@ final readonly class SnapshotStore
         return $this->files->isFile($this->path($label, self::MANIFEST));
     }
 
-    /**
-     * Empties the label's directory of earlier JSON files, creating it when absent.
-     */
     public function reset(string $label): void
     {
         $this->files->ensureDirectoryExists($this->directory($label));
@@ -44,7 +38,7 @@ final readonly class SnapshotStore
     }
 
     /**
-     * @throws RuntimeException When the file cannot be written
+     * @throws RuntimeException
      */
     public function put(string $label, string $name, string $contents): void
     {
@@ -54,7 +48,7 @@ final readonly class SnapshotStore
     }
 
     /**
-     * @throws RuntimeException When the file is missing
+     * @throws RuntimeException
      */
     public function read(string $label, string $name): string
     {
@@ -66,7 +60,7 @@ final readonly class SnapshotStore
     }
 
     /**
-     * @return list<string> Captured shape and reader names, manifest excluded, sorted
+     * @return list<string>
      */
     public function names(string $label): array
     {

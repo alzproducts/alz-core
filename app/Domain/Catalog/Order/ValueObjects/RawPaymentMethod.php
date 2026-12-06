@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Order\ValueObjects;
 
-/**
- * The exact processor string ShopWired gives an order. A closed set: an order with any
- * other value is rejected at ingest, so a new processor needs a new case here.
- *
- * @see https://shopwired.readme.io/reference/listorders
- */
 enum RawPaymentMethod: string
 {
     case AdminOrder = 'Admin Order';

@@ -20,12 +20,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Reconcile a single product's sale state against DB reality.
- *
- * Reads the product from DB, evaluates the specification, and dispatches
- * correction jobs for anything out of sync.
- */
 final readonly class ReconcileProductSaleStateUseCase
 {
     public function __construct(
@@ -38,16 +32,15 @@ final readonly class ReconcileProductSaleStateUseCase
     ) {}
 
     /**
-     * @throws ResourceNotFoundException When product not found in DB
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database unavailable
-     * @throws RecordNotFoundException When product row not found in database
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws RecordNotFoundException
      */
     public function execute(IntId $productId): void
     {
-        // Fast-path: check drift without loading the full Product VO
         if (! $this->productRepo->hasSaleStateDrift($productId, $this->saleCategoryId)) {
             $this->logger->debug('No sale state drift detected', [
                 'product_id' => $productId->value,
@@ -74,8 +67,6 @@ final readonly class ReconcileProductSaleStateUseCase
         ]);
 
         if ($result->needsAddToSale) {
-            // Prefer DB-persisted settings; fall back to custom fields for legacy products
-            // (added to sale before this feature was deployed — no DB row exists yet).
             $dbSettings = $this->saleSettingsRepo->findByProduct($productId);
 
             if ($dbSettings === null) {
@@ -91,12 +82,6 @@ final readonly class ReconcileProductSaleStateUseCase
         }
     }
 
-    /**
-     * Reconstruct SaleSettings from a ProductView's typed custom fields.
-     *
-     * Falls back to a minimal SaleSettings with 'Reconciliation' reason
-     * when custom fields have no sale_reason.
-     */
     private static function buildSaleSettingsFromView(ProductView $view): SaleSettings
     {
         return SaleSettings::fromTypedCustomFields($view->customFields)

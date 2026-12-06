@@ -12,15 +12,10 @@ use Database\Seeders\ProductSlice\Builders\SeedRandom;
 use Database\Seeders\ProductSlice\SeedIds;
 use Faker\Generator;
 
-/**
- * Bulk orders shaped by the profile's distributions and shares. Identities come from the seeded Faker only.
- * No bulk order is an edited pair; the edited edge case covers that rule.
- */
 final readonly class BulkOrderBuilder
 {
     public const int COUNT = 200;
 
-    /** Bulk slots start above every edge-case slot. */
     private const int FIRST_SLOT = 1_001;
 
     private const int SHARE_SCALE = 1_000_000;
@@ -96,9 +91,6 @@ final readonly class BulkOrderBuilder
     }
 
     /**
-     * Relief orders are all zero-rated lines. Otherwise the zero-rated share is drawn conditionally, so the overall
-     * zero-rated share (relief orders included) matches the profile's.
-     *
      * @return list<LineSpec>
      */
     private function lines(OrderProfile $profile, bool $hasVatRelief): array
@@ -124,9 +116,6 @@ final readonly class BulkOrderBuilder
         return new LineSpec($sku, $tuple->price, $tuple->priceVat, $tuple->vatRate, $quantity);
     }
 
-    /**
-     * Rejection-samples a profile tuple of the wanted rate class; suppressed mass or no match gives a synthetic one.
-     */
     private function tuple(OrderProfile $profile, bool $zeroRated): LineSpec
     {
         for ($attempt = 0; $attempt < self::MAX_TUPLE_REDRAWS; $attempt++) {
@@ -191,7 +180,7 @@ final readonly class BulkOrderBuilder
      *
      * @param Weighted<T> $weighted
      *
-     * @return T|null null when the draw lands in suppressed mass or the distribution is empty
+     * @return T|null
      */
     private function draw(Weighted $weighted): mixed
     {

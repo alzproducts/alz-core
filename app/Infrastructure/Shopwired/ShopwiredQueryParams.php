@@ -8,17 +8,7 @@ use App\Infrastructure\Shopwired\Contracts\PaginatableQueryParamsInterface;
 use InvalidArgumentException;
 
 /**
- * Immutable value object for ShopWired API query parameters.
- *
- * Supports all common query params across endpoints:
- * - Pagination: count (1-100), offset (0+)
- * - Sorting: sort (endpoint-specific, pass enum->value)
- * - Embeds: embed=parents,children
- * - Fields: fields=id,title,customFields (selective field retrieval)
- *
- * Fluent interface with immutable "with" methods.
- *
- * @internal For use within ShopWired infrastructure only
+ * @internal
  */
 final readonly class ShopwiredQueryParams implements PaginatableQueryParamsInterface
 {
@@ -27,11 +17,8 @@ final readonly class ShopwiredQueryParams implements PaginatableQueryParamsInter
     public const int DEFAULT_COUNT = 50;
 
     /**
-     * @param int $count Items per page (1-100)
-     * @param int $offset Starting position
-     * @param list<string> $embeds Related resources to embed
-     * @param string|null $sort Sort order (from endpoint-specific enum)
-     * @param list<string> $fields Specific fields to retrieve (empty = all standard fields)
+     * @param list<string> $embeds
+     * @param list<string> $fields
      */
     public function __construct(
         public int $count = self::DEFAULT_COUNT,
@@ -53,17 +40,11 @@ final readonly class ShopwiredQueryParams implements PaginatableQueryParamsInter
         }
     }
 
-    /**
-     * Get the page size (items per page).
-     */
     public function getCount(): int
     {
         return $this->count;
     }
 
-    /**
-     * Create with maximum page size for bulk fetching.
-     */
     public static function forBulkFetch(): self
     {
         return new self(count: self::MAX_COUNT);
@@ -88,20 +69,13 @@ final readonly class ShopwiredQueryParams implements PaginatableQueryParamsInter
         return new self($this->count, $this->offset, $embeds, $this->sort, $this->fields);
     }
 
-    /**
-     * Set sort order from endpoint-specific enum.
-     *
-     * @param string|null $sort The enum value (e.g., CategorySort::CreatedDesc->value)
-     */
     public function withSort(?string $sort): self
     {
         return new self($this->count, $this->offset, $this->embeds, $sort, $this->fields);
     }
 
     /**
-     * Set specific fields to retrieve.
-     *
-     * @param list<string> $fields Field names (e.g., ['id', 'title', 'customFields'])
+     * @param list<string> $fields
      */
     public function withFields(array $fields): self
     {
@@ -109,18 +83,13 @@ final readonly class ShopwiredQueryParams implements PaginatableQueryParamsInter
         return new self($this->count, $this->offset, $this->embeds, $this->sort, $fields);
     }
 
-    /**
-     * Advance offset to next page.
-     *
-     * @noinspection PhpUnnecessaryStaticReferenceInspection*/
+    /** @noinspection PhpUnnecessaryStaticReferenceInspection */
     public function nextPage(): static
     {
         return new self($this->count, $this->offset + $this->count, $this->embeds, $this->sort, $this->fields);
     }
 
     /**
-     * Convert to HTTP query array for transport.
-     *
      * @return array<string, int|string>
      */
     public function toArray(): array
@@ -145,9 +114,6 @@ final readonly class ShopwiredQueryParams implements PaginatableQueryParamsInter
         return $query;
     }
 
-    /**
-     * Check if this represents the first page.
-     */
     public function isFirstPage(): bool
     {
         return $this->offset === 0;

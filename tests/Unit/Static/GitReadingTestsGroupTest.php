@@ -11,10 +11,6 @@ use RecursiveIteratorIterator;
 use SplFileInfo;
 use Tests\TestCase;
 
-/**
- * The dev-image CI job has no .git and excludes the repo-static group, so a test that reads git, directly or
- * through a helper that does, must carry #[Group('repo-static')].
- */
 #[CoversNothing]
 final class GitReadingTestsGroupTest extends TestCase
 {

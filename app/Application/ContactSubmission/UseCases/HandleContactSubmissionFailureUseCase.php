@@ -15,12 +15,6 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Fails a claimed contact submission action and notifies support.
- *
- * The failure event fires only when this claim holder's `failClaim` changed the row,
- * so a lost claim never notifies.
- */
 final readonly class HandleContactSubmissionFailureUseCase
 {
     public function __construct(
@@ -67,12 +61,6 @@ final readonly class HandleContactSubmissionFailureUseCase
         ));
     }
 
-    /**
-     * Validate the submission email for the failure notification.
-     *
-     * Helps the support team know if the email is reachable.
-     * Best-effort: returns null if validation fails for any reason.
-     */
     private function validateEmail(string $submissionId): ?bool
     {
         $emailValid = null;
@@ -80,7 +68,7 @@ final readonly class HandleContactSubmissionFailureUseCase
         try {
             $submission = $this->submissionRepository->findById($submissionId);
             $emailValid = $this->emailValidator->isValid($submission->form->email);
-        } catch (Throwable $e) { // @ignoreException - email validity is non-critical
+        } catch (Throwable $e) {
             $this->logger->warning('Could not validate email for failure notification', [
                 'submission_id' => $submissionId,
                 'exception' => $e::class,

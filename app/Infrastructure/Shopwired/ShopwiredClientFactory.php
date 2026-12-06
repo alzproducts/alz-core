@@ -29,124 +29,67 @@ use App\Infrastructure\Shopwired\Enums\ShopwiredLogLevel;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Support\Facades\Config;
 
-/**
- * Factory for creating ShopWired API clients.
- *
- * Centralizes configuration validation and dependency wiring.
- * The factory reads from Laravel config and constructs the shared
- * transport that all endpoint clients depend on.
- *
- * Architecture: All endpoint clients share a single ShopwiredHttpTransport
- * instance that handles authentication, retry logic, and timeout.
- *
- * @template-pattern API Client Factory
- */
 final class ShopwiredClientFactory
 {
     private static ?ShopwiredTransportInterface $transport = null;
 
-    /**
-     * Create the connectivity client for API health checks.
-     */
     public static function createConnectivityClient(TransientLogThrottle $logThrottle): ConnectivityClientInterface
     {
         return new ShopwiredClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the brand client for brand operations.
-     */
     public static function createBrandClient(TransientLogThrottle $logThrottle): BrandClientInterface
     {
         return new BrandClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the category client for category operations.
-     */
     public static function createCategoryClient(TransientLogThrottle $logThrottle): CategoryClientInterface
     {
         return new CategoryClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the custom field client for custom field definitions.
-     */
     public static function createCustomFieldClient(TransientLogThrottle $logThrottle): CustomFieldClientInterface
     {
         return new CustomFieldClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the filter group client for filter group definitions.
-     */
     public static function createFilterGroupClient(TransientLogThrottle $logThrottle): FilterGroupClientInterface
     {
         return new FilterGroupClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the customer client for customer operations.
-     */
     public static function createCustomerClient(TransientLogThrottle $logThrottle): CustomerClientInterface
     {
         return new CustomerClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the order client for order operations.
-     */
     public static function createOrderClient(TransientLogThrottle $logThrottle): OrderClientInterface
     {
         return new OrderClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the stock client for stock quantity updates.
-     */
     public static function createStockClient(TransientLogThrottle $logThrottle): StockClientInterface
     {
         return new StockClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the price update client for batch price updates.
-     */
     public static function createPriceUpdateClient(TransientLogThrottle $logThrottle): PriceUpdateClientInterface
     {
         return new PriceUpdateClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Create the webhook client for webhook health monitoring.
-     */
     public static function createWebhookClient(TransientLogThrottle $logThrottle): WebhookClientInterface
     {
         return new WebhookClient(self::getTransport($logThrottle));
     }
 
-    /**
-     * Get the shared HTTP transport (lazy singleton).
-     *
-     * Creates the transport on first access, reuses for subsequent calls.
-     * This ensures all clients share the same transport instance.
-     *
-     * Note: Made public for ServiceProvider to wire ProductClient with its
-     * scoped dependencies (ProductDomainFactory).
-     */
     public static function getTransport(TransientLogThrottle $logThrottle): ShopwiredTransportInterface
     {
         return self::$transport ??= self::createTransport($logThrottle);
     }
 
     /**
-     * Create the HTTP transport with optional logging decorator.
-     *
-     * When SHOPWIRED_LOG_LEVEL is set, wraps the base transport with a
-     * logging decorator for debugging. Otherwise returns base transport
-     * directly (zero overhead in production).
-     *
-     * @throws InvalidConfigurationException When credentials missing or log level invalid
+     * @throws InvalidConfigurationException
      */
     private static function createTransport(TransientLogThrottle $logThrottle): ShopwiredTransportInterface
     {
@@ -171,9 +114,7 @@ final class ShopwiredClientFactory
     }
 
     /**
-     * A blank base URL means the production API.
-     *
-     * @throws InvalidConfigurationException When credentials missing
+     * @throws InvalidConfigurationException
      */
     private static function createConfig(): ShopwiredConfig
     {
@@ -188,7 +129,7 @@ final class ShopwiredClientFactory
     }
 
     /**
-     * @throws InvalidConfigurationException When the value is missing or blank
+     * @throws InvalidConfigurationException
      */
     private static function requireStringConfig(string $key, string $envVar): string
     {
@@ -202,8 +143,6 @@ final class ShopwiredClientFactory
     }
 
     /**
-     * Reset the factory state (for testing only).
-     *
      * @internal
      */
     public static function reset(): void

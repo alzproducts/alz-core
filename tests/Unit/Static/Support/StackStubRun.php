@@ -7,11 +7,6 @@ namespace Tests\Unit\Static\Support;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
-/**
- * A copy of the real bin/stack inside a fixture git worktree, with `docker` and `curl` stubs first on PATH that record
- * each call and keep the stack's labelled resources as files, one directory per kind. The repo's bin/supabase-pair and
- * bin/worktree-db are knob-driven stubs: unpaired by default, paired once the `pair-checkout` knob is 0.
- */
 final readonly class StackStubRun
 {
     public const array KINDS = ['container', 'network', 'volume', 'image'];
@@ -120,7 +115,6 @@ final readonly class StackStubRun
         exit 0
         SH;
 
-    /** Logs its argv (`-r` alone for inline code) and the DB keys it was handed, the password as set or unset only. */
     private const string PHP = <<<'SH'
         #!/bin/sh
         S="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -132,14 +126,8 @@ final readonly class StackStubRun
         exit 0
         SH;
 
-    /** The paired stack's keys the `pair-env` knob replaces. */
     public const string PAIRED_ENV = "DB_CONNECTION=pgsql\nDB_HOST=127.0.0.1\nDB_PORT=40022\nDB_DATABASE=postgres\nDB_USERNAME=postgres\nDB_PASSWORD=stub-paired\nDB_SSLMODE=disable\nDB_URL=\nSUPABASE_URL=http://127.0.0.1:40021\n";
 
-    /**
-     * `checkout` exits with the `pair-checkout` knob (78, unpaired, by default) and prints the fixture's alz-admin
-     * checkout; `env` prints the `pair-env` knob; `status` exits with the `pair-status` knob (0, running, by default);
-     * `run` exits with the `pair-run` knob (0 by default). Every call is logged to pair-calls.
-     */
     private const string PAIR = <<<'SH'
         #!/bin/sh
         S="$(cd "$(dirname "$0")/../.." && pwd -P)"
@@ -172,7 +160,6 @@ final readonly class StackStubRun
         exit 64
         SH;
 
-    /** Logs its argv to make-calls and exits with the `make` knob (0 by default). */
     private const string MAKE = <<<'SH'
         #!/bin/sh
         S="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -181,10 +168,6 @@ final readonly class StackStubRun
         code="$(cat "$S/knobs/make" 2>/dev/null)"; exit "${code:-0}"
         SH;
 
-    /**
-     * Logs its argv to pnpm-calls. `dev` is the admin server: it logs its environment to pnpm-env, then listens on
-     * 127.0.0.1:$PORT, or with the `admin-listen` knob `no` never listens, until a signal stops it.
-     */
     private const string PNPM = <<<'SH'
         #!/bin/sh
         S="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -201,7 +184,6 @@ final readonly class StackStubRun
             while (my $c = $s->accept) { close $c }'
         SH;
 
-    /** `--is-worktree` prints the `is-worktree` knob, 1 by default. */
     private const string WORKTREE_DB = <<<'SH'
         #!/bin/sh
         S="$(cd "$(dirname "$0")/../.." && pwd -P)"
@@ -276,7 +258,6 @@ final readonly class StackStubRun
         return $port;
     }
 
-    /** Sets the paired checkout's admin port (ALZ_WORKTREE_APP_PORT in its supabase/.env). */
     public function adminPort(int|string $port): void
     {
         \file_put_contents("{$this->root}/alz-admin/supabase/.env", "SUPABASE_PROJECT_ID=stub\nALZ_WORKTREE_APP_PORT={$port}\n");
@@ -287,7 +268,6 @@ final readonly class StackStubRun
         return "{$this->root}/alz-admin";
     }
 
-    /** The admin port the fixture's paired checkout names. */
     public function readAdminPort(): int
     {
         \preg_match('/^ALZ_WORKTREE_APP_PORT=(\d+)$/m', (string) \file_get_contents("{$this->root}/alz-admin/supabase/.env"), $match);
@@ -295,10 +275,6 @@ final readonly class StackStubRun
         return (int) ($match[1] ?? 0);
     }
 
-    /**
-     * A process in its own session and group, recorded in tmp/stack/admin.pid as the stack's admin server; the caller
-     * keeps the returned Process, whose destructor stops it.
-     */
     public function recordAdminServer(): Process
     {
         $server = new Process(['perl', '-MPOSIX', '-e', 'POSIX::setsid(); exec @ARGV', 'sleep', '600']);
@@ -311,9 +287,6 @@ final readonly class StackStubRun
         return $server;
     }
 
-    /**
-     * A PATH of symlinks to the tools bin/stack and the stubs use, minus one, so a missing tool can be simulated.
-     */
     public function pathWithout(string $tool): string
     {
         $dir = "{$this->root}/path-without-{$tool}";
@@ -387,11 +360,7 @@ final readonly class StackStubRun
         return $process;
     }
 
-    /**
-     * bin/stack started without waiting, for a command that runs until something else stops it (logs admin).
-     *
-     * @param array<string, string> $env
-     */
+    /** @param array<string, string> $env */
     public function startStack(array $env, string ...$arguments): Process
     {
         $process = $this->process($env, $arguments);
@@ -400,7 +369,6 @@ final readonly class StackStubRun
         return $process;
     }
 
-    /** Whether something accepts a TCP connection on 127.0.0.1:<port>. */
     public static function accepts(int $port): bool
     {
         return (new Process(['bash', '-c', "exec 3<>/dev/tcp/127.0.0.1/{$port}"]))->run() === 0;
@@ -457,13 +425,11 @@ final readonly class StackStubRun
         return \is_file("{$this->root}/php-calls") ? (string) \file_get_contents("{$this->root}/php-calls") : '';
     }
 
-    /** Per php call: the APP_CONFIG_CACHE it was handed and whether that file existed. */
     public function phpConfigCaches(): string
     {
         return \is_file("{$this->root}/php-config-cache") ? (string) \file_get_contents("{$this->root}/php-config-cache") : '';
     }
 
-    /** Every STACK_* key a compose call inherited from its process env, one per line. */
     public function composeStackEnv(): string
     {
         return \is_file("{$this->root}/compose-stack-env") ? (string) \file_get_contents("{$this->root}/compose-stack-env") : '';
@@ -484,15 +450,11 @@ final readonly class StackStubRun
         return \is_file("{$this->root}/pnpm-calls") ? (string) \file_get_contents("{$this->root}/pnpm-calls") : '';
     }
 
-    /** The environment the stub admin server started with, `env | sort`. */
     public function adminEnv(): string
     {
         return \is_file("{$this->root}/pnpm-env") ? (string) \file_get_contents("{$this->root}/pnpm-env") : '';
     }
 
-    /**
-     * Pairs the checkout: bin/supabase-pair checkout succeeds and env prints PAIRED_ENV.
-     */
     public function pair(): void
     {
         $this->knob('pair-checkout', '0');

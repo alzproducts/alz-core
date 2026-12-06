@@ -15,9 +15,6 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
-/**
- * GET /api/products reflects the bulk Linnworks archive and composite-flag jobs on the next request.
- */
 #[CoversNothing]
 final class LinnworksBulkStockItemWritersFreshnessTest extends ProductListFreshnessTestCase
 {

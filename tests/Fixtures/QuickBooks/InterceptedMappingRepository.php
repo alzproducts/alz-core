@@ -10,9 +10,6 @@ use App\Application\QuickBooks\Mappings\DTOs\ResolvedMappingRefsDTO;
 use Override;
 use Throwable;
 
-/**
- * The real repository, except that reading the resolved refs throws.
- */
 final readonly class InterceptedMappingRepository implements QuickBooksMappingRepositoryInterface
 {
     public function __construct(

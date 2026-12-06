@@ -6,12 +6,6 @@ namespace App\Domain\Catalog\CustomFields\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * Custom field value containing a boolean.
- *
- * Used for field type:
- * - Toggle: Boolean toggle (true/false)
- */
 final readonly class ToggleCustomFieldValue extends AbstractCustomFieldValue
 {
     public function __construct(

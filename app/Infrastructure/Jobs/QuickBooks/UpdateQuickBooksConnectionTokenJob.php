@@ -17,9 +17,6 @@ use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 
-/**
- * Keeps the QuickBooks refresh token's rolling expiry moving while nothing else uses the connection.
- */
 final class UpdateQuickBooksConnectionTokenJob extends AbstractJob
 {
     public int $tries = 3;

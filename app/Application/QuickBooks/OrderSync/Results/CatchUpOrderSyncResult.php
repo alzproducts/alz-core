@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\QuickBooks\OrderSync\Results;
 
-/**
- * A skipped or refused run wrote nothing and queued nothing.
- */
 final readonly class CatchUpOrderSyncResult
 {
     public const string SKIPPED_PREVIOUS_RUN_OPEN = 'previous_run_open';

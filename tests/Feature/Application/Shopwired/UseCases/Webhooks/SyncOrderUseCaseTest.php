@@ -27,12 +27,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncOrderUseCase Unit Tests.
- *
- * Tests the staleness and idempotency guards that prevent stale or
- * duplicate webhook payloads from triggering unnecessary DB writes and jobs.
- */
 #[CoversClass(SyncOrderUseCase::class)]
 #[CoversClass(AbstractSyncEntityWebhookUseCase::class)]
 final class SyncOrderUseCaseTest extends TestCase
@@ -69,12 +63,6 @@ final class SyncOrderUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Staleness Guard
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_discards_events_older_than_the_staleness_window(): void
     {
@@ -99,12 +87,6 @@ final class SyncOrderUseCaseTest extends TestCase
             order: $order,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Idempotency Guard
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_discards_events_when_webhook_is_superseded(): void
@@ -133,12 +115,6 @@ final class SyncOrderUseCaseTest extends TestCase
             order: $order,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_saves_and_dispatches_sync_job_for_a_fresh_webhook(): void
@@ -209,12 +185,6 @@ final class SyncOrderUseCaseTest extends TestCase
             order: $order,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createOrder(int $id): Order
     {

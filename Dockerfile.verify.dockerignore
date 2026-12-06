@@ -1,4 +1,3 @@
-# Allowlist for Dockerfile.verify: everything else already sits in the runtime image.
 *
 !tests/
 !phpunit.xml

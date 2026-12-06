@@ -6,9 +6,6 @@ namespace App\Infrastructure\Access;
 
 use App\Domain\Exceptions\InvalidConfigurationException;
 
-/**
- * Supabase Auth endpoints derived from the project URL (`SUPABASE_URL`).
- */
 final readonly class SupabaseAuthConfig
 {
     private const string CONFIG_KEY = 'services.supabase.url';

@@ -7,9 +7,6 @@ namespace App\Domain\Shared\Money\Validators;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 
-/**
- * Equality check on two nullable Money values.
- */
 final readonly class NullableMoneyEqualsValidator implements ValidatorInterface
 {
     public function __construct(

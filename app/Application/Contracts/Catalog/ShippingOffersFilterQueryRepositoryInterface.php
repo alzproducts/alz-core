@@ -13,11 +13,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface ShippingOffersFilterQueryRepositoryInterface
 {
     /**
-     * Find products whose current "Shipping Offers" filter entry differs from the desired state.
-     *
-     * Each row's `desiredFilterValues` is derived from the `free_delivery` custom field:
-     * `Standard` → Free Standard Delivery, `Express` → Free Express Delivery, otherwise empty.
-     *
      * @return list<ProductFilterChangeCommand>
      *
      * @throws DatabaseOperationFailedException

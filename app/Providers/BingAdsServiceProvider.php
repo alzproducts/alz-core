@@ -25,29 +25,8 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Bing Ads (Microsoft Advertising) Service Provider.
- *
- * Deferred provider for Bing Ads client. Service is only loaded when requested,
- * allowing other features to function even if Bing Ads configuration is missing.
- * Configuration and currency validation is handled by BingAdsClientFactory.
- *
- * Key differences from Google Ads:
- * - Manual OAuth token management (SessionManager handles refresh)
- * - Currency validation at boot time (fail-fast for non-GBP accounts)
- * - SOAP-based API (vs gRPC for Google Ads)
- *
- * Strategy pattern support: Contextual bindings wire Bing Ads jobs
- * to receive use cases configured with the Bing Ads client.
- */
 final class BingAdsServiceProvider extends ServiceProvider implements DeferrableProvider
 {
-    /**
-     * Register Bing Ads client and contextual bindings.
-     *
-     * Configuration and currency validation happens when the service
-     * is first resolved via BingAdsClientFactory.
-     */
     #[Override]
     public function register(): void
     {
@@ -86,12 +65,6 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
         $this->registerConversionServiceBinding();
     }
 
-    /**
-     * Shared singleton — Client and Service receive the same BingAdsConfig instance,
-     * so config + goal-name validation runs once per resolution. SOAP `BingAdsSessionManager`
-     * builds its own config inline (not via container), so this binding is reserved for
-     * the conversion variant.
-     */
     private function registerConversionConfig(): void
     {
         $this->app->singleton(
@@ -148,8 +121,6 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
     }
 
     /**
-     * Get the services provided by the provider.
-     *
      * @return list<class-string>
      */
     #[Override]
@@ -164,11 +135,6 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
         ];
     }
 
-    /**
-     * Create BingAdsConfig from Laravel configuration.
-     *
-     * BingAdsConfig constructor handles validation (fail-fast for invalid config).
-     */
     private static function createConfig(): BingAdsConfig
     {
         return new BingAdsConfig(

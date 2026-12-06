@@ -7,16 +7,6 @@ namespace App\Infrastructure\Shopwired\Filters;
 use App\Infrastructure\Jobs\Shopwired\SyncShopwiredFilterGroupsJob;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Per-request aggregator for unknown filter group optionNos encountered on the
- * read path. Exists so the many products in a single product-list request that
- * reference the same out-of-sync optionNo collapse into one summary log line
- * instead of one warning per product.
- *
- * **Lifecycle**: MUST be bound `scoped` — counts persist per request/job and
- * are flushed via app terminating callback. A singleton binding would
- * accumulate counts across requests under Octane and silently lie.
- */
 final class UnknownFilterGroupReporter
 {
     /** @var array<int, int> */

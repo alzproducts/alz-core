@@ -45,9 +45,6 @@ final readonly class VariationRowBuilder
         return isset($this->roles->nullSku[$position]) ? null : SyntheticCodes::variationSku($position);
     }
 
-    /**
-     * Larger variation sets vary on more options, as in the profile's distinct-options distribution.
-     */
     public static function optionCount(int $variationCount): int
     {
         if ($variationCount >= 12) {

@@ -16,15 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrates contact form submission persistence and async processing.
- *
- * Flow:
- * 1. Save immutable submission snapshot to public_ingest.contact_submissions
- * 2. Create action record in customer_service.contact_submission_actions (status: pending)
- * 3. Dispatch async job for HelpScout processing
- * 4. Return submission ID for HTTP response
- */
 final readonly class SubmitContactFormUseCase
 {
     public function __construct(
@@ -36,14 +27,9 @@ final readonly class SubmitContactFormUseCase
     ) {}
 
     /**
-     * Persist a contact form submission, create processing action, and dispatch async job.
-     *
-     * Both persistence operations are atomic - if action creation fails, submission is rolled back.
-     * The job is dispatched AFTER the transaction commits to prevent processing non-existent records.
-     *
-     * @throws DatabaseOperationFailedException On insert failure (permanent)
-     * @throws DuplicateRecordException On unique constraint violation (permanent)
-     * @throws ExternalServiceUnavailableException On transient database failure (retry)
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(ContactSubmission $submission): SubmitContactFormResult
     {
@@ -71,9 +57,9 @@ final readonly class SubmitContactFormUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException On insert failure (permanent)
-     * @throws DuplicateRecordException On unique constraint violation (permanent)
-     * @throws ExternalServiceUnavailableException On transient database failure (retry)
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     private function persistAndCreateAction(ContactSubmission $submission): SubmitContactFormResult
     {

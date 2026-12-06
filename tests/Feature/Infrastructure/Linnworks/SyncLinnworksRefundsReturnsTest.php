@@ -54,9 +54,6 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
         self::RETURNS => ['pkReturnId', 'pk_return_id'],
     ];
 
-    /**
-     * Every Linnworks column, by table: Linnworks name => [stored column, faked value, value read back from the store].
-     */
     private const array FULL = [
         self::REFUNDS => [
             'HeaderActioned' => ['header_actioned', 'True', true],
@@ -142,10 +139,6 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
         ],
     ];
 
-    /**
-     * Every Linnworks column's store, by table: column => [data_type, character_maximum_length, numeric_precision,
-     * numeric_scale, is_nullable], from the full Linnworks probe of 03/12/2026.
-     */
     private const array EXPECTED_TYPES = [
         self::REFUNDS => [
             'header_actioned' => ['boolean', null, null, null, 'YES'],
@@ -574,7 +567,6 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
             $this->runFullSync();
             $this->fail('The full sync should fail.');
         } catch (InvalidApiResponseException) {
-            // the stored rows the caller checks must survive the failure
         }
     }
 
@@ -639,8 +631,6 @@ final class SyncLinnworksRefundsReturnsTest extends TestCase
     }
 
     /**
-     * A faked Linnworks row holding a value in every column, with a fresh key and order id.
-     *
      * @param array<string, string|null> $overrides
      *
      * @return array<string, string|null>

@@ -8,9 +8,6 @@ use App\Application\Catalog\Results\ProductListFragmentDTO;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * Write back the fragments a list request rendered, so later requests can reuse them.
- */
 final readonly class StoreProductListFragmentsUseCase
 {
     public function __construct(

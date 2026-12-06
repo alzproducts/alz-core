@@ -21,10 +21,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CustomFieldValueList::class)]
 final class CustomFieldValueListTest extends TestCase
 {
-    // ========================================================================
-    // Factories
-    // ========================================================================
-
     #[Test]
     public function empty_creates_list_with_no_fields(): void
     {
@@ -47,10 +43,6 @@ final class CustomFieldValueListTest extends TestCase
         self::assertCount(2, $list);
         self::assertSame([$fieldA, $fieldB], $list->toList());
     }
-
-    // ========================================================================
-    // findByName
-    // ========================================================================
 
     #[Test]
     public function find_by_name_returns_matching_field(): void
@@ -82,10 +74,6 @@ final class CustomFieldValueListTest extends TestCase
         self::assertSame($first, $list->findByName('color'));
     }
 
-    // ========================================================================
-    // stringByName
-    // ========================================================================
-
     #[Test]
     public function string_by_name_returns_value_for_string_field(): void
     {
@@ -115,10 +103,6 @@ final class CustomFieldValueListTest extends TestCase
     {
         self::assertNull(CustomFieldValueList::empty()->stringByName('color'));
     }
-
-    // ========================================================================
-    // dateTimeByName
-    // ========================================================================
 
     #[Test]
     public function date_time_by_name_returns_value_for_date_time_field(): void
@@ -170,10 +154,6 @@ final class CustomFieldValueListTest extends TestCase
         self::assertNull(CustomFieldValueList::empty()->dateTimeByName('preorder_date'));
     }
 
-    // ========================================================================
-    // withNames
-    // ========================================================================
-
     #[Test]
     public function with_names_returns_subset_preserving_list_order(): void
     {
@@ -183,7 +163,6 @@ final class CustomFieldValueListTest extends TestCase
 
         $list = CustomFieldValueList::from([$fieldA, $fieldB, $fieldC]);
 
-        // Names given in reverse — result keeps the list's own order
         $subset = $list->withNames(['material', 'color']);
 
         self::assertSame([$fieldA, $fieldC], $subset->toList());
@@ -207,10 +186,6 @@ final class CustomFieldValueListTest extends TestCase
         self::assertTrue($list->withNames(['material'])->isEmpty());
     }
 
-    // ========================================================================
-    // mapByName
-    // ========================================================================
-
     #[Test]
     public function map_by_name_keys_fields_by_name(): void
     {
@@ -232,10 +207,6 @@ final class CustomFieldValueListTest extends TestCase
 
         self::assertSame(['color' => $second], $map);
     }
-
-    // ========================================================================
-    // Iteration + count
-    // ========================================================================
 
     #[Test]
     public function iterates_fields_in_order(): void
@@ -263,10 +234,6 @@ final class CustomFieldValueListTest extends TestCase
         self::assertSame(3, $list->count());
         self::assertCount(3, $list);
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     private function stringField(string $name, string $value): StringCustomFieldValue
     {

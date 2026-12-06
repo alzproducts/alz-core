@@ -5,12 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * QBO order sync state: one sync row per realm and order reference, an append-only error log,
- * the semantic mapping keys and the sync-source view. Only alz-core reads it, through its BYPASSRLS role.
- */
 return new class extends Migration {
-    /** @var list<string> */
     private const array SUPABASE_ROLES = ['anon', 'authenticated', 'service_role'];
 
     public function up(): void
@@ -76,7 +71,6 @@ return new class extends Migration {
         SQL);
 
         // intentional: no sync-status join and no eligibility filter; the builder decides skips (COR-301 D7).
-        // Money and rates are cast to text so the source scale survives.
         DB::statement(<<<'SQL'
             CREATE VIEW quickbooks.order_sync_source AS
             SELECT

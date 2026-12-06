@@ -19,12 +19,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Queue\Middleware\Skip;
 
-/**
- * Removes a product from sale on ShopWired: sale category, sort order restore, and custom field cleanup.
- *
- * Idempotent: skipped via Skip::when if the product is back on sale by execution time.
- * Delegates all business logic to RemoveProductFromSaleUseCase.
- */
 final class UpdateShopwiredRemoveFromSaleJob extends AbstractJob
 {
     public int $tries = 4;
@@ -60,9 +54,9 @@ final class UpdateShopwiredRemoveFromSaleJob extends AbstractJob
     }
 
     /**
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws DatabaseOperationFailedException On DB query failure
-     * @throws DuplicateRecordException On constraint violation
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(RemoveProductFromSaleUseCase $useCase): void
     {

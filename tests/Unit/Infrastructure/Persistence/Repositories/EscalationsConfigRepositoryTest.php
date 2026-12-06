@@ -34,17 +34,10 @@ final class EscalationsConfigRepositoryTest extends TestCase
         $this->mockGateway = Mockery::mock(DatabaseGateway::class);
         $this->mockConnection = Mockery::mock(ConnectionInterface::class);
 
-        // Gateway's connection() method returns the mock connection
         $this->mockGateway->allows('connection')->andReturn($this->mockConnection);
 
         $this->repository = new EscalationsConfigRepository($this->mockGateway);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | get() - Successful Retrieval Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function get_returns_escalations_config_when_found(): void
@@ -122,7 +115,6 @@ final class EscalationsConfigRepositoryTest extends TestCase
             ->once()
             ->andReturn($mockBuilder);
 
-        // Execute the actual closure passed to gateway->query()
         $this->mockGateway->expects('query')
             ->with(Mockery::type(Closure::class))
             ->andReturnUsing(static fn(Closure $operation): mixed => $operation());
@@ -131,12 +123,6 @@ final class EscalationsConfigRepositoryTest extends TestCase
 
         $this->assertSame(48, $result->lateThresholdHours);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | get() - Configuration Not Found Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function get_throws_configuration_not_found_when_row_is_null(): void
@@ -164,12 +150,6 @@ final class EscalationsConfigRepositoryTest extends TestCase
             $this->assertSame('hs_escalations', $e->configName);
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | get() - JSON Parsing Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function get_throws_json_exception_for_invalid_json(): void

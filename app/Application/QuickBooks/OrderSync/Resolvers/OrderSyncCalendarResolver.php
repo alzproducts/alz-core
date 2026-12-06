@@ -7,24 +7,15 @@ namespace App\Application\QuickBooks\OrderSync\Resolvers;
 use DateTimeImmutable;
 use DateTimeZone;
 
-/**
- * The order sync's business calendar: which day an order belongs to.
- */
 final class OrderSyncCalendarResolver
 {
     private const string BUSINESS_TIMEZONE = 'Europe/London';
 
-    /**
-     * The same instant in the business timezone, so its date part is the document's date.
-     */
     public static function documentDate(DateTimeImmutable $placedAt): DateTimeImmutable
     {
         return $placedAt->setTimezone(new DateTimeZone(self::BUSINESS_TIMEZONE));
     }
 
-    /**
-     * The instant the calendar date starts in the business timezone; the argument's own time and timezone are ignored.
-     */
     public static function startOfDate(DateTimeImmutable $date): DateTimeImmutable
     {
         return $date
@@ -34,9 +25,7 @@ final class OrderSyncCalendarResolver
     }
 
     /**
-     * The half-open bounds of an inclusive range of business days, as instants in the business timezone.
-     *
-     * @return array{DateTimeImmutable, DateTimeImmutable} the start of `from`, and the start of the day after `to`
+     * @return array{DateTimeImmutable, DateTimeImmutable}
      */
     public static function rangeBounds(DateTimeImmutable $from, DateTimeImmutable $to): array
     {

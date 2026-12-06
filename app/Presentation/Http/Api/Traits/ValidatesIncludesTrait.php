@@ -6,15 +6,6 @@ namespace App\Presentation\Http\Api\Traits;
 
 use Closure;
 
-/**
- * Shared validation logic for the `include` query parameter.
- *
- * DTOs using this trait must:
- * - Define `public readonly ?string $include` property
- * - Implement `allowedIncludes()` returning their endpoint's allowlist
- *
- * Usage in rules(): `return ['include' => self::includeRules(), ...]`
- */
 trait ValidatesIncludesTrait
 {
     /**
@@ -23,8 +14,6 @@ trait ValidatesIncludesTrait
     abstract public static function allowedIncludes(): array;
 
     /**
-     * Validation rules for the `include` query parameter.
-     *
      * @return list<mixed>
      */
     public static function includeRules(): array
@@ -45,8 +34,6 @@ trait ValidatesIncludesTrait
     }
 
     /**
-     * Parse and return validated include names.
-     *
      * @return list<string>
      */
     public function validatedIncludes(): array

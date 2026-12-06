@@ -18,15 +18,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * SyncProductRatingsUseCase Unit Tests.
- *
- * Tests the orchestration logic:
- * - Empty SKUs throws exception
- * - Single batch (no buffer overflow)
- * - Buffer overflow triggers flush
- * - Partial failure handling
- */
 #[CoversClass(SyncProductRatingsUseCase::class)]
 final class SyncProductRatingsUseCaseTest extends TestCase
 {
@@ -62,12 +53,6 @@ final class SyncProductRatingsUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Empty SKUs Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_throws_exception_when_no_skus_found(): void
     {
@@ -82,12 +67,6 @@ final class SyncProductRatingsUseCaseTest extends TestCase
         $this->useCase->execute();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Single Batch Branch (No Buffer Overflow)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_syncs_small_batch_successfully(): void
     {
@@ -95,7 +74,6 @@ final class SyncProductRatingsUseCaseTest extends TestCase
         $ratings = [
             new ProductRating('SKU-001', 4.5, 25),
             new ProductRating('SKU-002', 4.8, 50),
-            // SKU-003 has no reviews, not returned
         ];
 
         $this->productRepository
@@ -126,16 +104,9 @@ final class SyncProductRatingsUseCaseTest extends TestCase
         $this->assertSame(0, $result->failed);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | API Batching Branch (More than 100 SKUs)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_batches_api_calls_at_100_skus(): void
     {
-        // Create 150 SKUs to trigger 2 API batches
         $skus = \array_map(static fn(int $i) => "SKU-{$i}", \range(1, 150));
 
         $batch1Skus = \array_slice($skus, 0, 100);
@@ -161,7 +132,6 @@ final class SyncProductRatingsUseCaseTest extends TestCase
             ->with($batch2Skus)
             ->andReturn($batch2Ratings);
 
-        // Both batches flushed together at the end (2 ratings < 1000 buffer)
         $this->ratingRepository
             ->shouldReceive('saveMany')
             ->once()
@@ -177,12 +147,6 @@ final class SyncProductRatingsUseCaseTest extends TestCase
         $this->assertSame(150, $result->fetched);
         $this->assertSame(2, $result->saved);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Partial Failure Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_handles_partial_save_failure(): void
@@ -223,12 +187,6 @@ final class SyncProductRatingsUseCaseTest extends TestCase
         $this->assertTrue($result->hasFailures());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | No Reviews Found Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_handles_no_reviews_found(): void
     {
@@ -243,9 +201,7 @@ final class SyncProductRatingsUseCaseTest extends TestCase
             ->shouldReceive('getProductRatingBatch')
             ->once()
             ->with($skus)
-            ->andReturn([]); // No products have reviews
-
-        // No saveMany call since buffer is empty
+            ->andReturn([]);
 
         $this->logger->shouldReceive('info')->with('Starting Reviews.io ratings sync', ['total_skus' => 2]);
         $this->logger->shouldReceive('info')->with('Ratings sync completed', Mockery::type('array'));
@@ -256,12 +212,6 @@ final class SyncProductRatingsUseCaseTest extends TestCase
         $this->assertSame(0, $result->saved);
         $this->assertSame(0, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Rejected SKU Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_skips_rejected_sku_and_syncs_remaining_batches(): void

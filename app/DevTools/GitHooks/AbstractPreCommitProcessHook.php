@@ -31,8 +31,8 @@ abstract class AbstractPreCommitProcessHook implements PreCommitHook
     }
 
     /**
-     * @throws HookFailException When the hook command fails
-     * @throws ProcessRuntimeException When process execution fails (command not found, etc.)
+     * @throws HookFailException
+     * @throws ProcessRuntimeException
      */
     public function handle(ChangedFiles $files, Closure $next): mixed
     {
@@ -50,7 +50,7 @@ abstract class AbstractPreCommitProcessHook implements PreCommitHook
     }
 
     /**
-     * @throws HookFailException When the hook command fails
+     * @throws HookFailException
      */
     private function ensureProcessSucceeded(Process $process, string $hookName): void
     {

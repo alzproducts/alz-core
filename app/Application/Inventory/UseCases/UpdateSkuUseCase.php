@@ -29,29 +29,6 @@ use App\Domain\Inventory\Commands\UpdateSkuCommand;
 use App\Domain\Inventory\Enums\SkuUpdateType;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrates cross-platform SKU updates with compensating transactions.
- *
- * Flow:
- * 1. Generate new SKU if needed (type=Generated)
- * 2. Create audit record (marks intent)
- * 3. Update Linnworks (source of truth)
- * 4. Update ShopWired
- * 5. On ShopWired failure: compensate Linnworks, re-throw original
- *
- * ⚠️ PRODUCTION ONLY: This use case modifies LIVE Linnworks and ShopWired data.
- * The audit trail (operations.sku_changes) is critical for tracking changes
- * used in historic sales reports. Running locally writes audit records to your
- * local database while making REAL changes to production systems - leaving no
- * traceable record in production.
- *
- * Exception Strategy:
- * - Original exceptions bubble up for job retry logic
- * - SkuUpdateFailedException thrown ONLY when compensation fails (no retry!)
- *
- * Note: Uses business identifiers (SKUs) only. Infrastructure layers
- * resolve external system IDs (stockItemId, productId) internally.
- */
 final readonly class UpdateSkuUseCase
 {
     private const int LOCK_TIMEOUT_SECONDS = 30;
@@ -66,33 +43,28 @@ final readonly class UpdateSkuUseCase
     ) {}
 
     /**
-     * Execute a cross-platform SKU update.
-     *
-     * @throws InvalidSkuException When command validation fails (permanent failure)
-     * @throws SkuGenerationFailedException When auto-generation fails
-     * @throws LockAcquisitionException When SKU generation lock cannot be acquired
-     * @throws SkuUpdateFailedException When compensation fails (systems out of sync - DO NOT RETRY)
-     * @throws ResourceNotFoundException When SKU not found in Linnworks
-     * @throws ResourceNotAvailableException When SKU not found in ShopWired
-     * @throws RecordNotFoundException When SKU not found in ShopWired local database
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When services unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws DatabaseOperationFailedException When audit record operations fail
-     * @throws DuplicateRecordException When audit record unique constraint violated
+     * @throws InvalidSkuException
+     * @throws SkuGenerationFailedException
+     * @throws LockAcquisitionException
+     * @throws SkuUpdateFailedException
+     * @throws ResourceNotFoundException
+     * @throws ResourceNotAvailableException
+     * @throws RecordNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(UpdateSkuCommand $command): void
     {
         $oldSkuValue = Sku::fromTrusted($command->oldSku);
 
-        // Lock critical section: SKU generation + Linnworks update
-        // This prevents race conditions where two processes generate the same SKU
         [$newSku, $auditId] = $this->lockManager->withLock(
             LockName::SkuGeneration->value,
             self::LOCK_TIMEOUT_SECONDS,
             function () use ($command, $oldSkuValue): array {
-                // 1. Resolve the new SKU value
                 $newSku = $this->resolveNewSku($command);
 
                 $this->logger->info('Starting SKU update', [
@@ -102,14 +74,12 @@ final readonly class UpdateSkuUseCase
                     'reason' => $command->reason->value,
                 ]);
 
-                // 2. Create audit record (marks intent before any mutations)
                 $auditId = $this->auditRepository->create(
                     oldSku: $command->oldSku,
                     newSku: $newSku,
                     reason: $command->reason,
                 );
 
-                // 3. Update Linnworks first (source of truth, easier to revert)
                 try {
                     $this->inventoryUpdateClient->updateSku($oldSkuValue, $newSku);
                 } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
@@ -127,7 +97,6 @@ final readonly class UpdateSkuUseCase
             },
         );
 
-        // 4. Update ShopWired (with compensation on failure) - outside lock
         try {
             $this->shopwiredClient->update(new UpdateBasicProductCommand(
                 identifier: $oldSkuValue,
@@ -137,7 +106,6 @@ final readonly class UpdateSkuUseCase
             $this->compensateAndRethrow($auditId, $command->oldSku, $newSku, $e);
         }
 
-        // 5. Mark complete
         $this->auditRepository->markComplete($auditId);
 
         $this->logger->info('SKU update completed successfully', [
@@ -147,10 +115,8 @@ final readonly class UpdateSkuUseCase
     }
 
     /**
-     * Resolve the new SKU (generate if needed, otherwise use provided).
-     *
-     * @throws InvalidSkuException When type=Provided but newSku is missing
-     * @throws SkuGenerationFailedException When auto-generation fails
+     * @throws InvalidSkuException
+     * @throws SkuGenerationFailedException
      */
     private function resolveNewSku(UpdateSkuCommand $command): Sku
     {
@@ -166,20 +132,15 @@ final readonly class UpdateSkuUseCase
     }
 
     /**
-     * Compensate Linnworks update after ShopWired failure.
-     *
-     * If compensation succeeds: re-throws original exception (job can retry).
-     * If compensation fails: throws SkuUpdateFailedException (job must NOT retry).
-     *
-     * @throws SkuUpdateFailedException When compensation fails (systems out of sync)
-     * @throws ResourceNotFoundException Re-thrown when compensation succeeds
-     * @throws RecordNotFoundException Re-thrown when compensation succeeds
-     * @throws ResourceNotAvailableException Re-thrown when compensation succeeds
-     * @throws InvalidApiRequestException Re-thrown when compensation succeeds
-     * @throws InvalidApiResponseException Re-thrown when compensation succeeds
-     * @throws AuthenticationExpiredException Re-thrown when compensation succeeds
-     * @throws ExternalServiceUnavailableException Re-thrown when compensation succeeds
-     * @throws DatabaseOperationFailedException When audit record update fails
+     * @throws SkuUpdateFailedException
+     * @throws ResourceNotFoundException
+     * @throws RecordNotFoundException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
      */
     private function compensateAndRethrow(
         string $auditId,
@@ -196,7 +157,6 @@ final readonly class UpdateSkuUseCase
         $oldSkuValue = Sku::fromTrusted($oldSku);
 
         try {
-            // Revert: newSku → oldSku (Linnworks currently has newSku)
             $this->inventoryUpdateClient->updateSku($newSku, $oldSkuValue);
 
             $this->logger->info('Linnworks compensation successful', [
@@ -208,10 +168,8 @@ final readonly class UpdateSkuUseCase
                 "ShopWired failed (compensated): {$originalError->getMessage()}",
             );
 
-            // Compensation succeeded - re-throw original for job retry logic
             throw $originalError;
         } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $compensationError) {
-            // CRITICAL: Systems are now out of sync - manual intervention required
             $this->logger->critical('COMPENSATION FAILED - manual intervention required', [
                 'linnworks_has' => $newSku->value,
                 'shopwired_has' => $oldSku,
@@ -224,7 +182,6 @@ final readonly class UpdateSkuUseCase
                 "ShopWired failed + compensation failed: {$compensationError->getMessage()}",
             );
 
-            // Compensation failed - throw specific exception to prevent retries
             throw new SkuUpdateFailedException(
                 oldSku: $oldSku,
                 newSku: $newSku->value,

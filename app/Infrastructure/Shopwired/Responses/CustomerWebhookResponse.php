@@ -16,13 +16,6 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 use Spatie\LaravelData\Optional;
 
 /**
- * ShopWired Webhook Response: Customer.
- *
- * Webhook payloads don't include embed data (wishlists, customFields).
- * Uses Spatie Optional for embed fields so missing data is detected
- * rather than silently defaulting to empty arrays.
- *
- * @see CustomerResponse for the strict API client DTO (all embeds required)
  * @see https://shopwired.readme.io/reference/listcustomers
  */
 #[MapInputName(SnakeCaseMapper::class)]
@@ -33,7 +26,6 @@ final class CustomerWebhookResponse extends Data
      * @param array<string, mixed> $customFields
      */
     public function __construct(
-        // Core fields — always present in webhooks
         public readonly int $id,
         public readonly string $createdAt,
         public readonly ?int $tradeGroupId,
@@ -61,23 +53,17 @@ final class CustomerWebhookResponse extends Data
         public readonly ?string $postcode,
         public readonly int $rewardPoints,
         public readonly ?string $notes,
-
-        // Optional fields (trade-specific, not returned for regular customers)
         public readonly ?float $discount = null,
         public readonly ?float $costPriceMultiplier = null,
         #[MapInputName('credit')]
         public readonly ?bool $creditEnabled = null,
-
-        // Embed fields — Optional (may be absent from webhooks)
         #[DataCollectionOf(CustomerWishlistResponse::class)]
         public readonly array|Optional $wishlists = new Optional(),
         public readonly array|Optional $customFields = new Optional(),
     ) {}
 
     /**
-     * Returns the list of embed names that were actually present in the payload.
-     *
-     * @return list<string> Embed names (matching ShopWired API embed names)
+     * @return list<string>
      */
     public function presentEmbeds(): array
     {
@@ -95,13 +81,7 @@ final class CustomerWebhookResponse extends Data
     }
 
     /**
-     * Convert to Domain Value Object.
-     *
-     * Optional embed fields are coalesced to empty arrays for the domain layer,
-     * which always expects concrete values. Use presentEmbeds() to determine
-     * which fields should be persisted.
-     *
-     * @throws InvalidApiResponseException When date format is invalid
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): DomainCustomer
     {

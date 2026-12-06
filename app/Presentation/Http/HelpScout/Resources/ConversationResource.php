@@ -11,16 +11,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for HelpScout conversations.
- *
- * Transforms Domain objects to match the HelpScout API contract expected by
- * ${FRONTEND_APP}'s Zod schemas. Key transformations:
- *
- * - `customer` → `primaryCustomer`
- * - `customerWaitingSince` + `customerWaitingFriendly` → `{time, friendly}` object
- * - All dates → ISO 8601 strings
- * - Null fields → omitted (not included as `null`)
- *
  * @mixin Conversation
  */
 final class ConversationResource extends JsonResource
@@ -49,8 +39,6 @@ final class ConversationResource extends JsonResource
     }
 
     /**
-     * Build the customerWaitingSince object with time and friendly properties.
-     *
      * @return array{time: string, friendly?: string}|null
      */
     private function buildCustomerWaitingSince(): ?array

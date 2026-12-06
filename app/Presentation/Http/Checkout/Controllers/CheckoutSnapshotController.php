@@ -13,14 +13,6 @@ use App\Presentation\Http\Checkout\Mappers\BasketSnapshotMapper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-/**
- * Captures a pre-checkout basket snapshot.
- *
- * Frontend fires fetch() with `keepalive: true` on checkout click (fire-and-forget).
- * Workaround for ShopWired losing `basket_comments` on Safari/Apple submissions.
- *
- * IP address and user agent are captured server-side — never trusted from the client.
- */
 final readonly class CheckoutSnapshotController
 {
     public function __construct(

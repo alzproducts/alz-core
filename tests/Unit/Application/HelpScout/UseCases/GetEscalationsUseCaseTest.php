@@ -40,12 +40,6 @@ final class GetEscalationsUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | execute() Tests - Basic Behavior
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_returns_empty_array_when_no_conversations(): void
     {
@@ -125,7 +119,6 @@ final class GetEscalationsUseCaseTest extends TestCase
 
         $this->useCase->execute();
 
-        // First two queries should be for support mailbox
         $query0CacheKey = $capturedQueries[0]->getCacheKey();
         $query1CacheKey = $capturedQueries[1]->getCacheKey();
 
@@ -151,7 +144,6 @@ final class GetEscalationsUseCaseTest extends TestCase
 
         $this->useCase->execute();
 
-        // Third and fourth queries should be for purchase orders mailbox
         $query2CacheKey = $capturedQueries[2]->getCacheKey();
         $query3CacheKey = $capturedQueries[3]->getCacheKey();
 
@@ -177,24 +169,17 @@ final class GetEscalationsUseCaseTest extends TestCase
 
         $this->useCase->execute();
 
-        // Fifth query should be manually assigned (no specific mailbox)
         $query4CacheKey = $capturedQueries[4]->getCacheKey();
 
         $this->assertStringContainsString('manually-assigned', $query4CacheKey);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | execute() Tests - Deduplication
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_deduplicates_conversations_by_id(): void
     {
         $conversation1 = $this->createConversation(1, 'active');
         $conversation2 = $this->createConversation(2, 'active');
-        $duplicate1 = $this->createConversation(1, 'active'); // Same ID as conversation1
+        $duplicate1 = $this->createConversation(1, 'active');
 
         $this->mockService->expects('getEscalationsConfig')
             ->andReturn($this->createConfig());
@@ -245,7 +230,6 @@ final class GetEscalationsUseCaseTest extends TestCase
     #[Test]
     public function execute_keeps_first_occurrence_when_deduplicating(): void
     {
-        // Create two conversations with same ID but different subjects
         $first = new Conversation(
             id: 1,
             number: 1001,
@@ -290,12 +274,6 @@ final class GetEscalationsUseCaseTest extends TestCase
         $this->assertSame('First occurrence', $result[0]->subject);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | execute() Tests - Sorting
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_sorts_by_priority_hierarchy(): void
     {
@@ -313,17 +291,10 @@ final class GetEscalationsUseCaseTest extends TestCase
 
         $result = $this->useCase->execute();
 
-        // Priority first, then assigned, then standard
-        $this->assertSame(2, $result[0]->id); // priority
-        $this->assertSame(3, $result[1]->id); // assigned
-        $this->assertSame(1, $result[2]->id); // standard
+        $this->assertSame(2, $result[0]->id);
+        $this->assertSame(3, $result[1]->id);
+        $this->assertSame(1, $result[2]->id);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | execute() Tests - Cache Invalidation
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_does_not_invalidate_cache_by_default(): void
@@ -378,18 +349,11 @@ final class GetEscalationsUseCaseTest extends TestCase
 
         $this->useCase->execute(forceRefresh: true);
 
-        // All 5 invalidations should happen before fetch
         $this->assertSame(
             ['invalidate', 'invalidate', 'invalidate', 'invalidate', 'invalidate', 'fetch'],
             $callOrder,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Helpers
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @param list<string> $priorityTags

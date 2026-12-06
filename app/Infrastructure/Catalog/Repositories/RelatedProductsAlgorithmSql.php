@@ -4,17 +4,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Catalog\Repositories;
 
-/**
- * SQL for the related products algorithm query.
- *
- * Split across focused static methods to stay within class and method length limits.
- * The 7 ?-bindings match this param order:
- * category_weight, title_weight, popularity_weight, max_results, min_content_score,
- * default_popularity, exclude_compare_list.
- */
 final class RelatedProductsAlgorithmSql
 {
-    /** Assemble the full related products algorithm query from CTE fragments. */
     public static function buildSql(): string
     {
         return 'WITH '
@@ -31,7 +22,6 @@ final class RelatedProductsAlgorithmSql
                ORDER BY product_external_id, position';
     }
 
-    /** params + max_pop + excluded_categories CTEs */
     private static function initCtes(): string
     {
         return <<<'SQL'
@@ -51,7 +41,6 @@ final class RelatedProductsAlgorithmSql
         SQL;
     }
 
-    /** active_products CTE — filters discontinued+out-of-stock, strips excluded categories */
     private static function activeProductsCte(): string
     {
         return <<<'SQL'
@@ -80,7 +69,6 @@ final class RelatedProductsAlgorithmSql
         SQL;
     }
 
-    /** product_exclusions CTE — merges series_products, related_exclusions, compare_list */
     private static function exclusionCte(): string
     {
         return <<<'SQL'
@@ -104,7 +92,6 @@ final class RelatedProductsAlgorithmSql
         SQL;
     }
 
-    /** product_pins + resolved_pins + pin_counts CTEs */
     private static function pinsCtes(): string
     {
         return <<<'SQL'
@@ -126,7 +113,6 @@ final class RelatedProductsAlgorithmSql
         SQL;
     }
 
-    /** self_excluded_products + reverse_pinners CTEs */
     private static function selfExcludedCtes(): string
     {
         return <<<'SQL'
@@ -147,7 +133,6 @@ final class RelatedProductsAlgorithmSql
         SQL;
     }
 
-    /** combined CTE — header + normal products branches (pins and algorithmic) */
     private static function combinedNormalBranches(): string
     {
         return <<<'SQL'
@@ -168,7 +153,6 @@ final class RelatedProductsAlgorithmSql
         SQL;
     }
 
-    /** combined CTE — self-excluded products branch + closing paren */
     private static function combinedSelfExcludedBranch(): string
     {
         return <<<'SQL'

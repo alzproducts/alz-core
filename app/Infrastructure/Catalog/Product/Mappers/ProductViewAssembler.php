@@ -31,13 +31,6 @@ use App\Infrastructure\Shopwired\Factories\CustomFieldFactory;
 use App\Infrastructure\Shopwired\Factories\ProductFilterFactory;
 use App\Infrastructure\Shopwired\ShopwiredAdminUrlResolver;
 
-/**
- * Assembles ProductViewModel (Eloquent) into ProductView (Domain) for API responses.
- *
- * Always resolves typed custom fields via the factory (single raw JSONB access point).
- * The assembler's remaining job is conditional includes and custom field extraction —
- * the VO self-constructs domain types from primitives.
- */
 final readonly class ProductViewAssembler
 {
     public function __construct(
@@ -47,11 +40,6 @@ final readonly class ProductViewAssembler
     ) {}
 
     /**
-     * Convert Eloquent view model to ProductView for API responses.
-     *
-     * Passes primitives directly — the VO self-constructs domain types.
-     * Custom fields are always typed via the factory (single raw JSONB boundary).
-     *
      * @param ProductViewModel $model The Eloquent view model (variations optionally eager-loaded)
      * @param list<ProductInclude> $includes Requested embeds
      *
@@ -170,8 +158,6 @@ final readonly class ProductViewAssembler
     }
 
     /**
-     * Resolve SaleSettings from ShopWired custom fields (source of truth).
-     *
      * @param list<ProductInclude> $includes
      */
     private static function resolveSaleSettings(ProductViewModel $model, array $includes): ?SaleSettings

@@ -32,11 +32,8 @@ use ReflectionProperty;
 use Tests\TestCase;
 
 /**
- * GoogleAdsTransport — uploadClickConversion() unit tests.
- *
  * Mocks the Google Ads SDK client/service client; uses real protobuf response
  * + Status objects (mocking protobufs causes segfaults).
- * ApiException metadata is injected via Reflection (the protected field has no setter).
  */
 #[CoversClass(GoogleAdsTransport::class)]
 final class GoogleAdsConversionTransportTest extends TestCase
@@ -334,11 +331,6 @@ final class GoogleAdsConversionTransportTest extends TestCase
         $this->transport->uploadClickConversion(new UploadClickConversionsRequest());
     }
 
-    /**
-     * Build the real partial-failure shape: a Status whose details carry a packed
-     * GoogleAdsFailure, exactly as the API returns it. A null code packs an error
-     * with no error code set.
-     */
     private static function statusWithPackedFailure(string $message, ?int ...$conversionUploadErrors): Status
     {
         $errors = [];

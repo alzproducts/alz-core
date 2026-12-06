@@ -5,24 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Creates marketing.contact_submission_dashboard_view.
- *
- * Read projection for the staff dashboard list endpoint. Joins:
- *  - public_ingest.contact_submissions          (1 row per submission)
- *  - marketing.contact_submission_annotations   (LEFT JOIN, 1:1 optional)
- *  - customer_service.contact_submission_actions (LEFT JOIN per action_type)
- *
- * The actions table has a UNIQUE INDEX on (contact_submission_id, action_type) so
- * each LEFT JOIN matches at most one row — no row multiplication, no latest-per-group
- * logic needed inside the view.
- *
- * is_potential_quote remains NULLABLE in the view: NULL means "no annotation row yet"
- * (i.e. untriaged), false means "explicitly not a potential quote", true means "is".
- * Filter semantics are a presentation concern and live in the query builder, not here.
- *
- * @depends 2026_05_17_200001_create_marketing_contact_submission_annotations
- */
 return new class extends Migration {
     public function up(): void
     {

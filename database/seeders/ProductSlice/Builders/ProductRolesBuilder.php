@@ -7,9 +7,6 @@ namespace Database\Seeders\ProductSlice\Builders;
 use Database\Seeders\ProductSlice\SeedProfile;
 use UnexpectedValueException;
 
-/**
- * Assigns the profile's product counts to product positions.
- */
 final readonly class ProductRolesBuilder
 {
     public function __construct(
@@ -62,9 +59,6 @@ final readonly class ProductRolesBuilder
     }
 
     /**
-     * Products with variations take the null SKUs; the whitespace-padded SKU goes to a SKU-bearing product
-     * without a stock item, so trimming never decides a stock match.
-     *
      * @param list<int> $variationCounts
      *
      * @return array{null: array<int, true>, stocked: array<int, true>, whitespace: int}
@@ -84,8 +78,6 @@ final readonly class ProductRolesBuilder
     }
 
     /**
-     * Master-on-sale products have no variations; variation-on-sale products put their sale on variations only.
-     *
      * @param list<int> $variationCounts
      *
      * @return array{master: array<int, true>, variation: array<int, true>, perProduct: int}
@@ -128,8 +120,6 @@ final readonly class ProductRolesBuilder
     }
 
     /**
-     * Sale products need at least one category slot, since one slot becomes the sale category.
-     *
      * @param list<int> $categoryCounts
      * @param array<int, true> $saleProducts
      *
@@ -153,12 +143,10 @@ final readonly class ProductRolesBuilder
     }
 
     /**
-     * The first product, outside `$excluded`, that has category slots to give.
-     *
      * @param list<int> $categoryCounts
      * @param array<int, mixed> $excluded
      *
-     * @return array{int, int} `[position, slots]`
+     * @return array{int, int}
      */
     private static function donor(array $categoryCounts, array $excluded): array
     {

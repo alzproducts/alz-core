@@ -6,13 +6,6 @@ namespace App\Domain\Catalog\Product\ValueObjects;
 
 use App\Domain\Shared\Money\ValueObjects\Money;
 
-/**
- * Aggregated pricing for a {@see ProductView}.
- *
- * Reconciles master-level pricing with variation-level data: falls back to the
- * common-price and minimum-price strategies when the master stores a zero or
- * missing value (typical of variant-only products).
- */
 final readonly class ProductViewPricing
 {
     public function __construct(
@@ -25,7 +18,6 @@ final readonly class ProductViewPricing
     /** @param list<ProductVariationView>|null $variations */
     public static function aggregate(MasterPricing $master, ?array $variations): self
     {
-        // Treat empty variations the same as null so downstream helpers have a single no-variations path.
         $variations = $variations === [] ? null : $variations;
 
         $commonEffective = $variations !== null && $master->effectivePrice->isZero()
@@ -43,10 +35,6 @@ final readonly class ProductViewPricing
         );
     }
 
-    /**
-     * No cost ⇒ no margin: the caller-supplied master->profitMargin is stale
-     * when costPrice has collapsed to null (e.g. Money::nonZeroOrNull on a 0 cost).
-     */
     private static function resolveMargin(
         MasterPricing $master,
         ?Money $commonEffective,
@@ -58,10 +46,6 @@ final readonly class ProductViewPricing
     }
 
     /**
-     * True when all sellable SKUs share the same selling price. Falls back to the
-     * first variation's price when the resolved master price is still zero so the
-     * comparison has a real reference.
-     *
      * @param list<ProductVariationView>|null $variations
      */
     public static function hasSingleSellingPrice(Money $price, ?array $variations): bool

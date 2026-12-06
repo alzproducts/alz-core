@@ -7,8 +7,6 @@ namespace Database\Factories\ProductSlice;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Popularity snapshot tables are model-less (composite primary key): rows go through a raw query-builder insert.
- *
  * @extends AbstractSliceRowFactory<Model>
  */
 abstract class AbstractPopularitySnapshotRowFactory extends AbstractSliceRowFactory

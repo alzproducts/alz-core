@@ -20,15 +20,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncStockItemWithCursorUseCase Unit Tests.
- *
- * Tests orchestration decisions:
- * - Empty results → early return
- * - Overflow threshold → bulk sync dispatch
- * - Normal path → per-item dispatch + cursor advancement
- * - Cursor resolution (null, stale, fresh)
- */
 #[CoversClass(SyncStockItemWithCursorUseCase::class)]
 final class SyncStockItemWithCursorUseCaseTest extends TestCase
 {
@@ -60,12 +51,6 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Empty Results Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_early_when_no_modified_items(): void
     {
@@ -87,19 +72,12 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
         $this->useCase->execute();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Overflow Threshold Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_dispatches_bulk_sync_when_overflow_threshold_reached(): void
     {
         $this->cursorRepository->shouldReceive('getLastSyncDate')
             ->andReturn(new DateTimeImmutable('2026-03-15 10:00:00'));
 
-        // Return exactly 500 items (overflow threshold)
         $items = $this->createModifiedItems(500);
         $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
             ->once()
@@ -108,7 +86,6 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
         $this->dispatcher->shouldReceive('dispatchFullStockItemsSync')
             ->once();
 
-        // Cursor should advance to now (not to last item's date)
         $this->cursorRepository->shouldReceive('updateLastSyncDate')
             ->once()
             ->withArgs(static function (SyncCursorType $type, DateTimeImmutable $date): bool {
@@ -123,12 +100,6 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Normal Path — Per-Item Dispatch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_dispatches_per_item_jobs_and_advances_cursor(): void
@@ -158,7 +129,6 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
         $this->dispatcher->shouldReceive('dispatchStockItemSync')
             ->twice();
 
-        // Cursor advances to last element's modifiedDate (newest)
         $this->cursorRepository->shouldReceive('updateLastSyncDate')
             ->once()
             ->with(SyncCursorType::LinnworksStockItemFull, $newestDate);
@@ -194,12 +164,6 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
         $this->useCase->execute();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Cursor Resolution Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_uses_default_lookback_when_no_cursor_exists(): void
     {
@@ -209,10 +173,9 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
         $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
             ->once()
             ->withArgs(static function (DateTimeImmutable $since): bool {
-                // Default lookback is 24 hours
                 $diff = (new DateTimeImmutable())->getTimestamp() - $since->getTimestamp();
 
-                return $diff >= 86_300 && $diff <= 86_500; // 24h ± ~100s
+                return $diff >= 86_300 && $diff <= 86_500;
             })
             ->andReturn([]);
 
@@ -222,7 +185,6 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
     #[Test]
     public function it_caps_stale_cursor_to_max_lookback(): void
     {
-        // Cursor is 7 days old — should be capped to 48 hours
         $staleCursor = new DateTimeImmutable('-7 days');
 
         $this->cursorRepository->shouldReceive('getLastSyncDate')
@@ -231,10 +193,9 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
         $this->dashboardsClient->shouldReceive('getModifiedStockItemIdsSince')
             ->once()
             ->withArgs(static function (DateTimeImmutable $since): bool {
-                // Max lookback is 48 hours
                 $diff = (new DateTimeImmutable())->getTimestamp() - $since->getTimestamp();
 
-                return $diff >= 172_700 && $diff <= 172_900; // 48h ± ~100s
+                return $diff >= 172_700 && $diff <= 172_900;
             })
             ->andReturn([]);
 
@@ -260,12 +221,6 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @return list<ModifiedStockItemDTO>

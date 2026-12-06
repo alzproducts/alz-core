@@ -10,9 +10,6 @@ use App\Application\QuickBooks\OrderSync\DTOs\RequestedOrderSyncRunDTO;
 use Override;
 use Throwable;
 
-/**
- * Records each run write in order, as `[method, run id, ...arguments]`.
- */
 final class SpyOrderSyncRunRepository implements OrderSyncRunRepositoryInterface
 {
     /** @var list<array{string, string|null, mixed...}> */

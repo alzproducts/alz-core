@@ -8,21 +8,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Webmozart\Assert\Assert;
 
 /**
- * Eloquent query scopes for PostgreSQL JSONB column operations.
- *
- * Provides type-safe, readable scopes that replace verbose whereRaw()
- * clauses for common JSONB query patterns.
- *
  * @mixin \Illuminate\Database\Eloquent\Model
  */
 trait QueriesJsonbColumnsTrait
 {
     /**
-     * Scope: where a JSONB column contains an array at the given key.
-     *
-     * Uses jsonb_typeof to guard against missing keys (returns NULL),
-     * null JSON values (returns 'null'), and non-array types.
-     *
      * @param  Builder<static>  $query
      * @param  literal-string  $column
      * @param  literal-string  $key
@@ -36,10 +26,6 @@ trait QueriesJsonbColumnsTrait
     }
 
     /**
-     * Scope: where a JSONB column contains a non-empty array at the given key.
-     *
-     * Extends whereJsonbIsArray with a length check to filter empty arrays.
-     *
      * @param  Builder<static>  $query
      * @param  literal-string  $column
      * @param  literal-string  $key

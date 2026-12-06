@@ -7,16 +7,12 @@ namespace Tests\Unit\Static\Support;
 use DOMDocument;
 use DOMXPath;
 
-/**
- * Every test file is inside a path an active `phpunit.xml` testsuite lists, so CI's plain Pest run includes it.
- */
 final class TestSuiteMembershipCheck
 {
     public const string PHPUNIT_XML = 'phpunit.xml';
 
     public const string TEST_FILES = 'tests/*Test.php';
 
-    /** Its suite is commented out in `phpunit.xml`; re-enabling it is tracked in `todo.php`. */
     public const string ALLOWED_EXCEPTION = 'tests/ArchitectureTest.php';
 
     /**
@@ -44,8 +40,6 @@ final class TestSuiteMembershipCheck
     }
 
     /**
-     * Parsed rather than searched, so a commented-out suite is not listed.
-     *
      * @param non-empty-string $phpunitXml
      *
      * @return list<string>

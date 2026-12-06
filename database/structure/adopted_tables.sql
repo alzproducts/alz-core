@@ -1,7 +1,3 @@
--- Structure of the 14 tables adopted from alz-admin, one fact per line, in a single result cell.
--- Read-only. Paste into the production SQL editor to compare with adopted_tables.txt, which describes production.
--- A change to an adopted table updates adopted_tables.txt in the same PR, captured from a migrated local database.
---
 -- intentional: definition text renders by search_path, so "path" empties it for this statement only, and every
 -- branch reads it through "t".
 WITH path AS MATERIALIZED (

@@ -10,11 +10,6 @@ use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrdersByDateRangeJob;
 use DateTimeImmutable;
 use Override;
 
-/**
- * Queue-backed dispatcher for Linnworks order backfill jobs.
- *
- * Translates Application-layer dispatch intents into concrete Laravel job dispatches.
- */
 final readonly class QueuedLinnworksBackfillDispatcher implements LinnworksBackfillDispatcherInterface
 {
     #[Override]

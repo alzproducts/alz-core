@@ -15,13 +15,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Sync is_composite flags from Linnworks to local database.
- *
- * Fetches composite parent stock item IDs via SQL Dashboards query,
- * then performs a two-pass bulk update to keep the `is_composite` column
- * accurate for all active stock items.
- */
 final readonly class SyncCompositeStockItemFlagsUseCase
 {
     public function __construct(

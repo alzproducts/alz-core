@@ -12,12 +12,6 @@ use Tests\TestCase;
 #[CoversClass(PaginatedList::class)]
 final class PaginatedListTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | fromPage() — lastPage computation
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_page_computes_last_page_with_exact_division(): void
     {
@@ -53,17 +47,10 @@ final class PaginatedListTest extends TestCase
     #[Test]
     public function from_page_uses_max_guard_to_prevent_division_by_zero_when_per_page_is_zero(): void
     {
-        // max(1, 0) = 1, so lastPage = ceil(5 / 1) = 5
         $dto = PaginatedList::fromPage(items: [], total: 5, perPage: 0, currentPage: 1);
 
         $this->assertSame(5, $dto->lastPage);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromPage() — property preservation
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function from_page_preserves_all_properties(): void
@@ -78,12 +65,6 @@ final class PaginatedListTest extends TestCase
         $this->assertSame(2, $dto->currentPage);
         $this->assertSame(3, $dto->lastPage);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Constructor
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function constructor_creates_instance_with_all_properties_accessible(): void

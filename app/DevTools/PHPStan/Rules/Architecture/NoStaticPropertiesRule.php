@@ -13,12 +13,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Static properties and function-level `static $x` variables are forbidden in application code.
- *
- * Laravel Octane runs as a long-lived process — static state persists
- * across requests, causing data leaks between users and stale state bugs.
- * Use constructor injection or request-scoped singletons instead.
- *
  * @implements Rule<Node>
  */
 final class NoStaticPropertiesRule implements Rule

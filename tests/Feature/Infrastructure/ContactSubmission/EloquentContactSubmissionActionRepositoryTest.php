@@ -23,9 +23,7 @@ use stdClass;
 use Tests\TestCase;
 
 /**
- * Runs against the shared Postgres database inside a rolled-back transaction, so
- * every assertion is scoped to rows this test seeds. Postgres `now()` is fixed for
- * the whole transaction, so seeded and expected timestamps are relative to it.
+ * Postgres `now()` is fixed for the whole transaction, so seeded and expected timestamps are relative to it.
  */
 #[CoversClass(EloquentContactSubmissionActionRepository::class)]
 final class EloquentContactSubmissionActionRepositoryTest extends TestCase

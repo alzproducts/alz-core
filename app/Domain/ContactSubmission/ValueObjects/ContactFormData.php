@@ -8,12 +8,6 @@ use App\Domain\ContactSubmission\Enums\ContactReason;
 use App\Domain\Customer\Enums\CustomerType;
 use Webmozart\Assert\Assert;
 
-/**
- * Core form fields from the contact form submission.
- *
- * Note: CustomerType uses null to represent "Prefer not to say" - the form's
- * DTO layer maps this UI option to null rather than using an enum case.
- */
 final readonly class ContactFormData
 {
     public function __construct(

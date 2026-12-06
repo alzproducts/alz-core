@@ -25,30 +25,10 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use RuntimeException;
 
-/**
- * HelpScout API Client Service Provider.
- *
- * Deferred provider for HelpScout endpoint clients - only loads when requested.
- * Configuration validation is handled by the Factory (fail-fast pattern).
- *
- * Architecture: All endpoint clients share a single HelpScoutHttpTransport
- * instance managed by the factory (lazy singleton pattern).
- *
- * @template-pattern API Client Service Provider
- */
 final class HelpScoutServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     private const int PLACEHOLDER_SYSTEM_USER_ID = 1;
 
-    /**
-     * Register HelpScout API clients.
-     *
-     * Delegates to HelpScoutClientFactory which handles:
-     * - Configuration validation (fail-fast with RuntimeException)
-     * - SDK client creation (OAuth2 authentication)
-     * - Dependency wiring (Config → SDK → Transport → Client)
-     * - Transport singleton management (shared across all clients)
-     */
     #[Override]
     public function register(): void
     {
@@ -134,8 +114,6 @@ final class HelpScoutServiceProvider extends ServiceProvider implements Deferrab
     }
 
     /**
-     * Get the services provided by the provider.
-     *
      * @return list<class-string>
      */
     #[Override]

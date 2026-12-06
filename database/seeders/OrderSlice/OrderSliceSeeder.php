@@ -22,10 +22,6 @@ use JsonException;
 use LogicException;
 use RuntimeException;
 
-/**
- * Writes the orders slice under the products slice's rules: same guard, `fresh`, `dry_run` and refuse-when-populated.
- * A profile is read only from the `profile` path `dev:seed-fake --profile` sets.
- */
 final class OrderSliceSeeder extends Seeder
 {
     private const int CHUNK_SIZE = 500;

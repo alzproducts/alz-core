@@ -15,9 +15,6 @@ use Illuminate\Cache\CacheManager;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/**
- * Supabase ES256 signing keys, cached by kid.
- */
 final readonly class SupabaseJwksKeySet
 {
     private const string KEYS_CACHE_KEY = 'supabase_jwks:keys';
@@ -26,7 +23,6 @@ final readonly class SupabaseJwksKeySet
 
     private const string FETCH_FAILED_KEY = 'supabase_jwks:fetch_failed';
 
-    // Supabase requires JWKS caches to expire within 10 minutes.
     private const int KEYS_TTL_SECONDS = 600;
 
     private const int REFETCH_COOLDOWN_SECONDS = 60;
@@ -142,7 +138,7 @@ final readonly class SupabaseJwksKeySet
     {
         try {
             return $this->cache->store()->add(self::REFETCH_COOLDOWN_KEY, true, self::REFETCH_COOLDOWN_SECONDS);
-        } catch (Throwable $e) { // @ignoreException - graceful degradation: no cooldown means no refetch
+        } catch (Throwable $e) {
             Log::warning('Supabase JWKS refetch cooldown unavailable', [
                 'exception' => $e::class,
                 'message' => $e->getMessage(),
@@ -161,7 +157,7 @@ final readonly class SupabaseJwksKeySet
     {
         try {
             $key = JWK::parseKey($jwk, self::ALGORITHM);
-        } catch (Throwable) { // @ignoreException - cached entries were parsed before caching; a failure here means an unusable key
+        } catch (Throwable) {
             $key = null;
         }
 
@@ -236,7 +232,7 @@ final readonly class SupabaseJwksKeySet
     {
         try {
             $key = JWK::parseKey($jwk, self::ALGORITHM);
-        } catch (Throwable) { // @ignoreException - an unparsable key is filtered out
+        } catch (Throwable) {
             return false;
         }
 

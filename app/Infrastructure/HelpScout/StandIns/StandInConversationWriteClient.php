@@ -16,7 +16,6 @@ final readonly class StandInConversationWriteClient implements ConversationWrite
 
     public function createConversationFromCustomer(CreateCustomerConversationCommand $command): int
     {
-        // intentional: positive and distinct per call — callers wrap it in IntId and store it per submission.
         try {
             $conversationId = \random_int(100_000_000, 999_999_999);
         } catch (RandomException) {

@@ -125,12 +125,6 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Routing and claim
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_throws_type_mismatch_for_a_lead_action_before_any_write(): void
     {
@@ -193,12 +187,6 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
 
         Event::assertNotDispatched(ContactFormProcessedEvent::class);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Successful create
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_completes_the_claim_with_the_conversation_id_before_the_event_and_note(): void
@@ -284,12 +272,6 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
             static fn(ContactFormProcessedEvent $event): bool => $event->conversationId->value === 55555,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Search before create on a retry
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function a_first_attempt_creates_without_searching(): void
@@ -490,12 +472,6 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         Event::assertNotDispatched(ContactFormProcessedEvent::class);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Transient failures
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function a_transient_failure_with_retry_after_returns_the_action_to_pending_after_that_delay(): void
     {
@@ -570,12 +546,6 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Permanent and unexpected failures
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function a_permanent_api_failure_fails_the_action_and_rethrows(): void
     {
@@ -646,12 +616,6 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function claim(int $attempts = 1, ?string $externalId = null): ActionClaimDTO
     {

@@ -13,12 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(SkuUpdateReason::class)]
 final class SkuUpdateReasonTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Enum Case Instantiation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('allCasesProvider')]
     public function enum_case_has_correct_backing_value(SkuUpdateReason $case, string $expectedValue): void
@@ -39,12 +33,6 @@ final class SkuUpdateReasonTest extends TestCase
             'other' => [SkuUpdateReason::Other, 'other'],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | label() Method Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('labelProvider')]
@@ -67,12 +55,6 @@ final class SkuUpdateReasonTest extends TestCase
         ];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Enum From Value Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('fromValueProvider')]
     public function enum_can_be_created_from_string_value(string $value, SkuUpdateReason $expected): void
@@ -93,12 +75,6 @@ final class SkuUpdateReasonTest extends TestCase
             'other string' => ['other', SkuUpdateReason::Other],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | All Cases Enumeration Test
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function cases_returns_all_five_reasons(): void

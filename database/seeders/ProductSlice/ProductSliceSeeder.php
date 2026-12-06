@@ -30,17 +30,11 @@ use JsonException;
 use LogicException;
 use RuntimeException;
 
-/**
- * Writes the generated slice. Configured through `local-development.seed`, which only `dev:seed-fake` sets;
- * a direct `db:seed` therefore never truncates.
- */
 final class ProductSliceSeeder extends Seeder
 {
     private const int CHUNK_SIZE = 500;
 
     /**
-     * Tables written through their Eloquent write model; the popularity snapshot tables have none.
-     *
      * @var array<string, class-string<Model>>
      */
     private const array WRITE_MODELS = [
@@ -68,7 +62,7 @@ final class ProductSliceSeeder extends Seeder
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws JsonException
-     * @throws RuntimeException When the guard refuses or the slice tables already hold rows without `fresh`
+     * @throws RuntimeException
      */
     public function run(): void
     {

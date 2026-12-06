@@ -12,12 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Database\DatabaseGateway;
 
-/**
- * Queries the catalog.products_with_changed_ratings Postgres view.
- *
- * Separated from EloquentProductRatingRepository because this query spans
- * multiple schemas (shopwired + reviews_io) via the catalog view.
- */
 final class ChangedRatingQueryRepository implements ChangedRatingQueryRepositoryInterface
 {
     public function __construct(

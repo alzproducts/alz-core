@@ -11,13 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Override;
 
 /**
- * Eloquent model for the access.permissions table.
- *
- * Permissions: action + resource combinations.
- * Actions: view, create, edit, delete, export, manage, *
- *
  * @property int $id
- * @property string $action 'view' | 'create' | 'edit' | 'delete' | 'export' | 'manage' | '*'
+ * @property string $action
  * @property string $resource
  * @property string|null $display_name
  * @property string|null $description
@@ -49,8 +44,6 @@ final class PermissionModel extends Model
     }
 
     /**
-     * Get the roles that have this permission.
-     *
      * @return BelongsToMany<RoleModel, $this>
      */
     public function roles(): BelongsToMany
@@ -64,8 +57,6 @@ final class PermissionModel extends Model
     }
 
     /**
-     * Get the users with this direct permission.
-     *
      * @return BelongsToMany<ProfileModel, $this>
      */
     public function users(): BelongsToMany
@@ -79,8 +70,6 @@ final class PermissionModel extends Model
     }
 
     /**
-     * Get the departments with this permission.
-     *
      * @return BelongsToMany<DepartmentModel, $this>
      */
     public function departments(): BelongsToMany

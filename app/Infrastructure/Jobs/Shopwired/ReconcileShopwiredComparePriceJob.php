@@ -23,12 +23,6 @@ use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Reconcile ShopWired comparePrice from per-SKU RRP data.
- *
- * Dispatched after retail price DB writes succeed.
- * ShouldBeUnique per product ID to avoid redundant API calls.
- */
 final class ReconcileShopwiredComparePriceJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
@@ -67,16 +61,16 @@ final class ReconcileShopwiredComparePriceJob extends AbstractJob implements Sho
     }
 
     /**
-     * @throws RecordNotFoundException When product row not found in local DB
-     * @throws ResourceNotFoundException When product not found on ShopWired API
-     * @throws ResourceNotAvailableException When ShopWired product not found for update
-     * @throws InvalidApiRequestException When API request invalid
-     * @throws AuthenticationExpiredException When credentials expired
-     * @throws ExternalServiceUnavailableException When API or DB unavailable
-     * @throws DatabaseOperationFailedException When product lookup fails
-     * @throws DuplicateRecordException On constraint violation
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws MissingRequiredDataException When custom field definitions empty
+     * @throws RecordNotFoundException
+     * @throws ResourceNotFoundException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function handle(ReconcileShopwiredComparePriceUseCase $useCase): void
     {

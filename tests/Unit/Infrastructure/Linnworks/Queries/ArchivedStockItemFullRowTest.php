@@ -7,31 +7,15 @@ namespace Tests\Unit\Infrastructure\Linnworks\Queries;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Inventory\Enums\WeightUnit;
 use App\Domain\Inventory\ValueObjects\StockItemFull;
-use App\Infrastructure\Linnworks\Queries\ArchivedStockItemFullRow;
 use App\Infrastructure\Linnworks\Queries\ArchivedStockItemsFullQuery;
 use App\Infrastructure\Linnworks\Responses\SqlQueryResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Unit tests for ArchivedStockItemsFullQuery and its co-located row DTO.
- *
- * The co-located {@see ArchivedStockItemFullRow}
- * is not PSR-4 autoloadable on its own, so every assertion is driven through
- * {@see ArchivedStockItemsFullQuery::mapResponse()}. That's also the exact path
- * the production code takes, so mutation testing will catch any cast that
- * silently drifts from the wire format Linnworks hands us back.
- */
 #[CoversClass(ArchivedStockItemsFullQuery::class)]
 final class ArchivedStockItemFullRowTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Row DTO: happy path
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_casts_a_fully_populated_archived_row_into_a_domain_vo(): void
     {
@@ -62,7 +46,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
     {
         $item = $this->mapRow($this->validRow());
 
-        // Archived items have no live stock — zero is the semantic truth
         $this->assertSame(0, $item->quantity);
         $this->assertSame(0, $item->available);
         $this->assertSame(0, $item->inOrder);
@@ -72,12 +55,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
         $this->assertSame([], $item->extendedProperties);
         $this->assertSame([], $item->suppliers);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Row DTO: edge cases
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_collapses_negative_tax_rate_to_null_matching_linnworks_sentinel(): void
@@ -92,7 +69,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
     {
         $item = $this->mapRow([...$this->validRow(), 'TaxRate' => '0']);
 
-        // Zero is a real tax rate (zero-rated goods), distinct from "-1" sentinel
         $this->assertSame(0.0, $item->taxRate);
     }
 
@@ -109,7 +85,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
     {
         $item = $this->mapRow([...$this->validRow(), 'CategoryName' => null]);
 
-        // Matches the `category_name` column default set in the migration.
         $this->assertSame('Default', $item->categoryName);
     }
 
@@ -149,12 +124,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
         $this->assertSame(0.0, $item->dimensions->depth);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Query: SQL + wiring
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function query_builds_sql_with_read_uncommitted_isolation_level(): void
     {
@@ -182,9 +151,6 @@ final class ArchivedStockItemFullRowTest extends TestCase
     {
         $sql = (new ArchivedStockItemsFullQuery())->buildSql();
 
-        // NOT EXISTS sibling guard: drop archived rows whose ItemNumber collides
-        // with any other row in StockItem. Ambiguous SKUs are left to the daily
-        // active-stock-item sync to handle.
         $this->assertStringContainsString('NOT EXISTS', $sql);
         $this->assertStringContainsString('FROM [StockItem] s2', $sql);
         $this->assertStringContainsString('s2.ItemNumber = s.ItemNumber', $sql);
@@ -235,14 +201,9 @@ final class ArchivedStockItemFullRowTest extends TestCase
     }
 
     /**
-     * Drive a single row through the real production code path and return the
-     * mapped domain VO. Using the query's own `mapResponse` means the
-     * co-located row class gets autoloaded via the query file, sidestepping
-     * PSR-4's one-class-per-file assumption.
-     *
      * @param  array<string, mixed>  $row
      *
-     * @throws InvalidApiResponseException When the row's CreationDate is malformed
+     * @throws InvalidApiResponseException
      */
     private function mapRow(array $row): StockItemFull
     {

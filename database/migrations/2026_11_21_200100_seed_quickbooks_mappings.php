@@ -5,10 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Seeds the semantic mapping keys with no QBO refs; the resolve command fills refs per environment.
- * Inserts only missing keys, so a resolved ref survives a re-run.
- */
 return new class extends Migration {
     public function up(): void
     {

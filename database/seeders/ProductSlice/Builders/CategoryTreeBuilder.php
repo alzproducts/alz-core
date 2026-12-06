@@ -8,12 +8,6 @@ use Database\Factories\ProductSlice\CategoryRowFactory;
 use Database\Seeders\ProductSlice\SeedIds;
 use Database\Seeders\ProductSlice\SeedProfile;
 
-/**
- * Builds the category forest level by level from the profile's depth histogram. Parents always come from
- * the level above, so the products view's recursive ancestor walk (UNION ALL, no cycle guard) terminates.
- * Categories with two parents hang off two roots: each yields three ancestor rows, the same as a depth-2
- * category, which keeps the ancestor CTE at the profile's row count.
- */
 final readonly class CategoryTreeBuilder
 {
     public const string SALE_CATEGORY_TITLE = 'Sale';
@@ -65,8 +59,6 @@ final readonly class CategoryTreeBuilder
     }
 
     /**
-     * Every non-sale category's parent IDs, keyed by external ID, parents before children.
-     *
      * @return array<int, list<int>>
      */
     private function parentsByCategory(SeedProfile $profile): array

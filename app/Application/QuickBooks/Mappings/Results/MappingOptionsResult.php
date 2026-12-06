@@ -11,12 +11,12 @@ use App\Domain\Exceptions\ValidationFailedException;
 final readonly class MappingOptionsResult
 {
     /**
-     * @param list<MappingOptionDTO> $options active candidates only
+     * @param list<MappingOptionDTO> $options
      */
     public function __construct(public array $options) {}
 
     /**
-     * @throws ValidationFailedException when no active candidate has the id
+     * @throws ValidationFailedException
      */
     public function pick(string $refId): MappingCandidateDTO
     {

@@ -15,12 +15,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Push product ratings from local database to ShopWired custom fields.
- *
- * Stage 2 of the ratings sync pipeline. Reads aggregated ratings from
- * reviews_io.product_ratings and updates ShopWired products.
- */
 final class UpdateShopwiredRatingsJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 10;

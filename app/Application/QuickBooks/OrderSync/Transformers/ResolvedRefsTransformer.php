@@ -13,9 +13,6 @@ use App\Application\QuickBooks\OrderSync\Results\ItemLookupResult;
 use App\Domain\QuickBooks\OrderSync\Enums\FixedRefKey;
 use App\Domain\QuickBooks\OrderSync\Enums\TaxKey;
 
-/**
- * Gathers the QBO ids a draft can post against; what it lacks is left for `missingFor()` to name.
- */
 final class ResolvedRefsTransformer
 {
     public static function build(

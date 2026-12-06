@@ -8,11 +8,6 @@ use Spatie\LaravelData\Attributes\Validation\Max;
 use Spatie\LaravelData\Attributes\Validation\Min;
 use Spatie\LaravelData\Data;
 
-/**
- * POST /api/clickup/api-key request body.
- *
- * Pass `?dry_run=true` as a query param to validate without persisting.
- */
 final class SaveClickUpApiKeyRequestDTO extends Data
 {
     public function __construct(

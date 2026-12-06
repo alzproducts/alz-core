@@ -9,7 +9,6 @@
          failOnWarning="true"
 >
     <testsuites>
-        <!-- Layer-based test suites (Clean Architecture) -->
         <testsuite name="Domain">
             <directory>tests/Unit/Domain</directory>
         </testsuite>
@@ -25,17 +24,9 @@
             <directory>tests/Feature/Presentation</directory>
             <directory>tests/Unit/Presentation</directory>
         </testsuite>
-        <!-- Integration tests — require live DB (Supabase); fail = sync local + prod -->
-        <!-- CI skips this suite via the `exclude-group=integration` Pest flag; locally run it with make test-integration -->
         <testsuite name="Integration">
             <directory>tests/Integration</directory>
         </testsuite>
-        <!-- Supporting test suites -->
-        <!-- Temporarily disabled: Google Ads SDK PHP 8.4 deprecation - see todo.php
-        <testsuite name="Architecture">
-            <file>tests/ArchitectureTest.php</file>
-        </testsuite>
-        -->
         <testsuite name="Providers">
             <directory>tests/Unit/Providers</directory>
             <directory>tests/Feature/Providers</directory>
@@ -64,19 +55,13 @@
             <directory suffix="Exception.php">./app</directory>
             <directory suffix="Factory.php">./app</directory>
             <file>app/Domain/Review/Rating.php</file>
-            <!-- Domain Events are data carriers with no logic -->
             <directory suffix="Event.php">./app/Domain</directory>
-            <!-- SOAP transport - tested via smoke tests, mocking is brittle -->
             <file>app/Infrastructure/BingAds/BingAdsTransport.php</file>
-            <!-- Orchestration UseCases - pure delegation, no testable business logic -->
             <file>app/Application/Shopwired/UseCases/SyncProductsUseCase.php</file>
             <file>app/Application/Shopwired/UseCases/SyncCustomFieldsUseCase.php</file>
             <file>app/Application/Shopwired/UseCases/ReconcileProductsUseCase.php</file>
-            <!-- Simple result value objects - minimal logic, type system handles structure -->
             <file>app/Application/ValueObjects/ReconcileResult.php</file>
-            <!-- Pure delegation UseCases - no branching logic -->
             <file>app/Application/ContactSubmission/UseCases/SubmitContactFormUseCase.php</file>
-            <!-- Simple result value objects - minimal logic -->
             <file>app/Application/ContactSubmission/Results/SubmitContactFormResult.php</file>
         </exclude>
     </source>
@@ -101,12 +86,10 @@
         <env name="SENTRY_LARAVEL_DSN" value="" force="true"/>
         <env name="HELPSCOUT_SYSTEM_USER_ID" value="999999"/>
         <env name="SUPABASE_URL" value="https://test.supabase.co"/>
-        <!-- .env.example turns MFA off for local dev: the suite runs enforced unless a test sets it -->
         <env name="SUPABASE_REQUIRE_MFA" value="true" force="true"/>
         <!-- $_SERVER is read first: an exported or container env value would otherwise outrank the pin -->
         <server name="SUPABASE_REQUIRE_MFA" value="true"/>
         <env name="SHOPWIRED_SALE_CATEGORY_ID" value="2000000001"/>
-        <!-- Blank secrets switch HelpScout, Slack, Google Ads and Bing to stand-ins -->
         <env name="HELPSCOUT_APP_SECRET" value="" force="true"/>
         <env name="SLACK_BOT_USER_OAUTH_TOKEN" value="" force="true"/>
         <env name="GOOGLE_ADS_DEVELOPER_TOKEN" value="" force="true"/>
@@ -115,7 +98,6 @@
         <env name="BING_ADS_CLIENT_SECRET" value="" force="true"/>
         <env name="BING_ADS_REFRESH_TOKEN" value="" force="true"/>
         <env name="BING_ADS_DEVELOPER_TOKEN" value="" force="true"/>
-        <!-- QBO placeholders: tests must never inherit a developer's sandbox keys -->
         <env name="QUICKBOOKS_ENVIRONMENT" value="sandbox" force="true"/>
         <env name="QUICKBOOKS_CLIENT_ID" value="test-client-id" force="true"/>
         <env name="QUICKBOOKS_CLIENT_SECRET" value="test-client-secret" force="true"/>

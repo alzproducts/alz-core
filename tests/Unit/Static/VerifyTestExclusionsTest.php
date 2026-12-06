@@ -11,9 +11,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\TrackedFiles;
 use Tests\Unit\Static\Support\VerifyTestExclusionsCheck;
 
-/**
- * `verify test` excludes the groups CI's test step excludes. Needs `.github/`, which the verify sidecar lacks.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class VerifyTestExclusionsTest extends TestCase

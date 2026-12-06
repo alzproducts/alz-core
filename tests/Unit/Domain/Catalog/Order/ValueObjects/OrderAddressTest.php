@@ -9,24 +9,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderAddress Value Object Unit Tests.
- *
- * Tests the Domain value object for order billing/shipping addresses.
- * This is a pure data container - tests verify construction and property access.
- */
 #[CoversClass(OrderAddress::class)]
 final class OrderAddressTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid OrderAddress with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createOrderAddress(array $overrides = []): OrderAddress
@@ -52,12 +38,6 @@ final class OrderAddressTest extends TestCase
         return new OrderAddress(...$data);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_an_order_address_with_all_properties(): void
     {
@@ -76,12 +56,6 @@ final class OrderAddressTest extends TestCase
         $this->assertSame('SW1A 1AA', $address->postcode);
         $this->assertSame('United Kingdom', $address->country);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Nullable Field Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_accepts_null_telephone(): void
@@ -151,12 +125,6 @@ final class OrderAddressTest extends TestCase
         $this->assertNull($address->state);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | US Address Tests (State instead of Province)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_handles_us_address_with_state(): void
     {
@@ -177,12 +145,6 @@ final class OrderAddressTest extends TestCase
         $this->assertSame('10001', $address->postcode);
         $this->assertSame('United States', $address->country);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Edge Case Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_accepts_international_characters_in_name(): void

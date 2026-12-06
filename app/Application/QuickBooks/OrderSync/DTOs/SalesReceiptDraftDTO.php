@@ -8,9 +8,6 @@ use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\OrderSync\Enums\FixedRefKey;
 use App\Domain\QuickBooks\OrderSync\Enums\PaymentKey;
 
-/**
- * A SalesReceipt. A null payment key posts empty deposit and payment refs, never a missing mapping.
- */
 final readonly class SalesReceiptDraftDTO
 {
     public function __construct(

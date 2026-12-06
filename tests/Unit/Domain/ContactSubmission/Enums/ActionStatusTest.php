@@ -10,21 +10,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * ActionStatus Enum Unit Tests.
- *
- * Tests the processing status logic for contact submission actions.
- * isTerminal() is critical for determining when to stop retry attempts.
- */
 #[CoversClass(ActionStatus::class)]
 final class ActionStatusTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | label() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('labelProvider')]
     public function it_returns_correct_label_for_each_case(ActionStatus $status, string $expectedLabel): void
@@ -44,14 +32,6 @@ final class ActionStatusTest extends TestCase
             'Failed returns Failed' => [ActionStatus::Failed, 'Failed'],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | isTerminal() Tests - CRITICAL BUSINESS LOGIC
-    |--------------------------------------------------------------------------
-    | Terminal states determine when to stop processing/retrying.
-    | Completed and Failed are terminal; Pending and Processing are not.
-    */
 
     #[Test]
     #[DataProvider('terminalProvider')]
@@ -86,12 +66,6 @@ final class ActionStatusTest extends TestCase
         self::assertSame(2, $terminalCount, 'Expected exactly 2 terminal states (Completed, Failed)');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Enum Structure Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function enum_has_exactly_four_cases(): void
     {
@@ -101,7 +75,6 @@ final class ActionStatusTest extends TestCase
     #[Test]
     public function backing_values_match_database_constraint(): void
     {
-        // These values must match the CHECK constraint in customer_service.contact_submission_actions
         self::assertSame('pending', ActionStatus::Pending->value);
         self::assertSame('processing', ActionStatus::Processing->value);
         self::assertSame('completed', ActionStatus::Completed->value);

@@ -11,13 +11,6 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
-/**
- * A weekly popularity snapshot moves the "latest" snapshot date, so it changes the popularity of
- * every listed product and variation at once, not just rows it names.
- *
- * The snapshot writes today's rows for every product in the database; tearDown deletes them so
- * the next run (and the local database) is left as it was.
- */
 #[CoversNothing]
 final class PopularitySnapshotWritersFreshnessTest extends ProductListFreshnessTestCase
 {

@@ -6,9 +6,6 @@ namespace App\Infrastructure\Linnworks\Requests;
 
 use App\Domain\ValueObjects\Guid;
 
-/**
- * Structural mapping for the Linnworks GetPurchaseOrdersWithStockItems API endpoint.
- */
 final readonly class GetPurchaseOrdersWithStockItemsRequest
 {
     /**

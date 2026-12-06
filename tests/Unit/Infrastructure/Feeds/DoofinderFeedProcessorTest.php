@@ -20,24 +20,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * DoofinderFeedProcessor Unit Tests.
- *
- * Tests the feed processing logic including:
- * - HTTP fetching with meta-refresh redirect handling
- * - XML transformation (title substitution)
- * - Namespace handling (non-namespaced and g: prefixed)
- * - Validation of feed structure
- * - Error handling for HTTP and XML failures
- *
- * Coverage Note:
- * Some defensive error handlers (lines 66-71, 222-231, 303-310, 330-346) are untestable
- * without production code changes. These protect against filesystem failures between
- * write and read operations in the same process (e.g., file_get_contents returning false
- * immediately after file_put_contents succeeded). The processor hardcodes sys_get_temp_dir()
- * which prevents vfsStream interception. Testing would require injecting the temp directory
- * path via constructor, which changes the production API for marginal test benefit.
- */
 #[CoversClass(DoofinderFeedProcessor::class)]
 final class DoofinderFeedProcessorTest extends TestCase
 {
@@ -64,12 +46,6 @@ final class DoofinderFeedProcessorTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path - Non-namespaced Elements
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_processes_feed_with_non_namespaced_title_and_d_title(): void
     {
@@ -90,7 +66,6 @@ final class DoofinderFeedProcessorTest extends TestCase
         $this->assertSame(2, $result->titlesSubstituted);
         $this->assertGreaterThan(0.0, $result->durationSeconds);
 
-        // Verify title was substituted
         $this->assertStringContainsString('Display Title One', $uploadedContent);
         $this->assertStringContainsString('Display Title Two', $uploadedContent);
         $this->assertStringNotContainsString('>original title one<', $uploadedContent);
@@ -130,15 +105,8 @@ final class DoofinderFeedProcessorTest extends TestCase
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
 
-        // Item with empty d_title should keep original title
         $this->assertStringContainsString('>original title three<', $uploadedContent);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path - Google Namespaced Elements
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_processes_feed_with_google_namespaced_title_and_d_title(): void
@@ -161,12 +129,6 @@ final class DoofinderFeedProcessorTest extends TestCase
         $this->assertSame(2, $result->titlesSubstituted);
         $this->assertStringContainsString('Display Title One', $uploadedContent);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Meta-Refresh Redirect Handling
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_follows_meta_refresh_redirect(): void
@@ -222,12 +184,6 @@ final class DoofinderFeedProcessorTest extends TestCase
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | HTTP Error Handling
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_external_service_unavailable_on_http_500(): void
@@ -307,7 +263,6 @@ final class DoofinderFeedProcessorTest extends TestCase
             'https://example.com/feed' => Http::response('Error', 500),
         ]);
 
-        // Validate ALL log context items - catches RemoveArrayItem mutations
         $this->mockLogger
             ->shouldReceive('error')
             ->once()
@@ -319,7 +274,6 @@ final class DoofinderFeedProcessorTest extends TestCase
         try {
             $this->processor->process('https://example.com/feed', 'feeds/output.xml');
         } catch (ExternalServiceUnavailableException) {
-            // Expected
         }
     }
 
@@ -330,7 +284,6 @@ final class DoofinderFeedProcessorTest extends TestCase
             throw new ConnectionException('Connection timed out');
         });
 
-        // Validate ALL log context items - catches RemoveArrayItem mutations
         $this->mockLogger
             ->shouldReceive('error')
             ->once()
@@ -342,15 +295,8 @@ final class DoofinderFeedProcessorTest extends TestCase
         try {
             $this->processor->process('https://example.com/feed', 'feeds/output.xml');
         } catch (ExternalServiceUnavailableException) {
-            // Expected
         }
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Feed Validation Errors
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_malformed_feed_exception_for_empty_feed(): void
@@ -464,12 +410,6 @@ XML;
         }
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Malformed XML Handling
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_malformed_feed_exception_for_invalid_xml(): void
     {
@@ -478,7 +418,6 @@ XML;
         ]);
 
         $this->expectException(MalformedFeedDataException::class);
-        // XMLReader may fail at parse time or read time depending on the error
         $this->expectExceptionMessage('Malformed feed data');
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
@@ -496,12 +435,6 @@ XML;
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Logging Verification
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_logs_start_with_correct_context(): void
     {
@@ -511,7 +444,6 @@ XML;
 
         $this->mockStorage->shouldReceive('put')->once();
 
-        // Validate ALL log context items - catches RemoveArrayItem mutations
         $this->mockLogger
             ->shouldReceive('info')
             ->once()
@@ -519,7 +451,7 @@ XML;
                     && $context['service'] === 'Doofinder Feed'
                     && $context['source_url'] === 'https://example.com/feed');
 
-        $this->mockLogger->shouldReceive('info')->once(); // completion log
+        $this->mockLogger->shouldReceive('info')->once();
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
     }
@@ -533,9 +465,8 @@ XML;
 
         $this->mockStorage->shouldReceive('put')->once();
 
-        $this->mockLogger->shouldReceive('info')->once(); // start log
+        $this->mockLogger->shouldReceive('info')->once();
 
-        // Validate ALL log context items - catches RemoveArrayItem mutations
         $this->mockLogger
             ->shouldReceive('info')
             ->once()
@@ -547,12 +478,6 @@ XML;
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Storage Integration
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_calls_storage_put_with_correct_path(): void
@@ -568,12 +493,6 @@ XML;
 
         $this->processor->process('https://example.com/feed', 'feeds/custom-output.xml');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | XML Structure Preservation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_preserves_xml_attributes_in_output(): void
@@ -603,7 +522,6 @@ XML;
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
 
-        // Verify attributes are preserved with correct quoting
         $this->assertStringContainsString('version="2.0"', $uploadedContent);
         $this->assertStringContainsString('xmlns:g="http://base.google.com/ns/1.0"', $uploadedContent);
     }
@@ -637,14 +555,12 @@ XML;
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
 
-        // CDATA is converted to escaped text by XMLReader/SimpleXML
         $this->assertStringContainsString('Display Title', $uploadedContent);
     }
 
     #[Test]
     public function it_preserves_self_closing_empty_elements(): void
     {
-        // XML with self-closing empty element
         $xmlWithSelfClosingElement = <<<'XML'
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
@@ -671,7 +587,6 @@ XML;
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
 
-        // Self-closing element should be preserved as self-closing
         $this->assertStringContainsString('<empty_tag/>', $uploadedContent);
         $this->assertStringContainsString('Display', $uploadedContent);
     }
@@ -705,7 +620,6 @@ XML;
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
 
-        // Regular elements should have separate closing tags
         $this->assertStringContainsString('<channel>', $uploadedContent);
         $this->assertStringContainsString('</channel>', $uploadedContent);
         $this->assertStringContainsString('Some description', $uploadedContent);
@@ -739,15 +653,8 @@ XML;
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
 
-        // Verify the escaped content is in the output
         $this->assertStringContainsString('Display', $uploadedContent);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Feed Validation Debug Logging
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_logs_feed_structure_validation_for_non_namespaced(): void
@@ -758,7 +665,6 @@ XML;
 
         $this->mockStorage->shouldReceive('put')->once();
 
-        // Validate debug log with ALL context items - catches RemoveArrayItem mutations
         $this->mockLogger
             ->shouldReceive('debug')
             ->once()
@@ -781,7 +687,6 @@ XML;
 
         $this->mockStorage->shouldReceive('put')->once();
 
-        // Validate debug log with ALL context items - catches RemoveArrayItem mutations
         $this->mockLogger
             ->shouldReceive('debug')
             ->once()
@@ -807,7 +712,6 @@ XML;
 
         $this->mockStorage->shouldReceive('put')->once();
 
-        // Validate ALL log context items - catches RemoveArrayItem mutations
         $this->mockLogger
             ->shouldReceive('debug')
             ->once()
@@ -816,22 +720,14 @@ XML;
                     && $context['original_url'] === 'https://example.com/feed'
                     && $context['redirect_url'] === 'https://s3.example.com/feed.xml');
 
-        // Allow other debug calls
         $this->mockLogger->shouldReceive('debug')->byDefault();
 
         $this->processor->process('https://example.com/feed', 'feeds/output.xml');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Max Redirect Depth
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_exception_when_max_redirect_depth_exceeded(): void
     {
-        // Create a chain of 6 redirects (max is 5)
         Http::fake([
             'https://example.com/feed' => Http::response($this->createHtmlWithMetaRefresh('https://redirect1.com/feed')),
             'https://redirect1.com/feed' => Http::response($this->createHtmlWithMetaRefresh('https://redirect2.com/feed')),
@@ -874,12 +770,6 @@ XML;
         }
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Google Namespace Edge Cases
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_does_not_substitute_when_google_namespaced_d_title_is_empty(): void
     {
@@ -897,19 +787,11 @@ XML;
 
         $result = $this->processor->process('https://example.com/feed', 'feeds/output.xml');
 
-        // First item has d_title, second has empty d_title
         $this->assertSame(2, $result->itemsProcessed);
         $this->assertSame(1, $result->titlesSubstituted);
 
-        // Item with empty g:d_title should keep original title
         $this->assertStringContainsString('original title two', $uploadedContent);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helper Methods
-    |--------------------------------------------------------------------------
-    */
 
     private function createValidFeedXml(): string
     {

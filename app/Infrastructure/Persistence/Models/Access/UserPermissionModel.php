@@ -11,12 +11,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for the access.user_permissions pivot table.
- *
- * Direct user-to-permission assignments with expiry support.
- * This model exists because the pivot has meaningful extra columns
- * (expires_at, reason) that we may need to query directly.
- *
  * @property string $user_id
  * @property int $permission_id
  * @property CarbonImmutable|null $expires_at
@@ -30,9 +24,6 @@ final class UserPermissionModel extends Model
 {
     protected $table = 'access.user_permissions';
 
-    /**
-     * Composite primary key - no single incrementing column.
-     */
     public $incrementing = false;
 
     public $timestamps = false;
@@ -52,8 +43,6 @@ final class UserPermissionModel extends Model
     }
 
     /**
-     * Get the user.
-     *
      * @return BelongsTo<ProfileModel, $this>
      */
     public function user(): BelongsTo
@@ -62,8 +51,6 @@ final class UserPermissionModel extends Model
     }
 
     /**
-     * Get the permission.
-     *
      * @return BelongsTo<PermissionModel, $this>
      */
     public function permission(): BelongsTo

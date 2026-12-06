@@ -23,11 +23,10 @@ return RectorConfig::configure()
         __DIR__ . '/coverage-report',
     ])
 
-    // Performance optimizations
     ->withParallel(
-        120,  // timeout seconds
-        8,    // max processes (~60% of 14 cores on M4 Pro)
-        10,    // job size (files per job)
+        120,
+        8,
+        10,
     )
     ->withCache(__DIR__ . '/.rector-cache')
 

@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Strips agent instruction files, architecture lint enforcement and rulebook docs
-# from a separate copy of this repo, then removes itself and the copy's .git
-# (history would expose everything stripped).
-#
-# Usage: bin/prepare-external-review <target-dir>
-#   <target-dir> is a fresh copy of the repo (never this checkout).
-#
-# Every removal and line cut must find its target; a miss aborts the run so
-# drift in the source tree surfaces instead of silently leaving content behind.
 set -euo pipefail
 
 die() { echo "prepare-external-review: $*" >&2; exit 1; }
@@ -32,14 +23,12 @@ remove() {
     done
 }
 
-# cut_lines <file> <perl-regex> — delete every matching line
 cut_lines() {
     [ -f "$target/$1" ] || die "missing: $1"
     PATTERN="$2" perl -i -ne 'BEGIN { $n = 0 } if (/$ENV{PATTERN}/) { $n++; next } print; END { exit($n ? 0 : 3) }' "$target/$1" \
         || die "no line matches in $1: $2"
 }
 
-# cut_block <file> <start-regex> <end-regex> — delete the first start..end range, inclusive
 cut_block() {
     [ -f "$target/$1" ] || die "missing: $1"
     START_RE="$2" END_RE="$3" perl -i -ne '
@@ -51,15 +40,12 @@ cut_block() {
         || die "block not found in $1: $2 .. $3"
 }
 
-# subst <file> <perl-s///-expression> — apply a substitution to the whole file
 subst() {
     [ -f "$target/$1" ] || die "missing: $1"
     EXPR="$2" perl -0777 -i -pe '$n += eval $ENV{EXPR}; die $@ if $@; END { exit($n ? 0 : 3) }' "$target/$1" \
         || die "substitution matched nothing in $1: $2"
 }
 
-# drop_phpstan_ignores <file> <perl-regex> — remove ignoreErrors entries whose body matches,
-# together with the comment lines directly above them
 drop_phpstan_ignores() {
     [ -f "$target/$1" ] || die "missing: $1"
     PATTERN="$2" perl -0777 -i -pe '
@@ -82,7 +68,6 @@ drop_phpstan_ignores() {
 
 echo "Preparing $target"
 
-# ── Agent instruction files and agent tooling ────────────────────────
 agent_files="$(find "$target" \( -path "$target/vendor" -o -path "$target/node_modules" -o -path "$target/.git" \) -prune \
     -o \( -name AGENTS.md -o -name CLAUDE.md \) -print)"
 [ -n "$agent_files" ] || die "no AGENTS.md / CLAUDE.md files found"
@@ -90,12 +75,10 @@ printf '%s\n' "$agent_files" | while IFS= read -r f; do rm -f "$f"; done
 
 remove .claude .agents .codex .mcp.json
 
-# ── Rulebook and lint docs ────────────────────────────────────────────
 remove \
     tests/TestingStrategy.md \
     docs/guides/common-linting-errors.md
 
-# ── Answer-key and rule lines in kept docs ────────────────────────────
 cut_block README.md '^### Linting and tooling$' 'schema-qualified.*Custom PHPStan rule'
 subst README.md 's/\n\n\n+(### HTTP surfaces)/\n\n$1/'
 subst database/migrations/2026_07_05_100000_add_title_search_gin_index_to_catalog_products_view.php \
@@ -112,7 +95,6 @@ subst README.md 's{Redis, Swoole/Octane, and the integration test group\.}{Redis
 cut_lines README.md '^- \*\*Integration tests run locally, not in CI\.\*\*'
 subst README.md 's/^(\| Infrastructure \| None \|) Live service tests where mocking would hide real failures\. \|/$1 None |/m'
 
-# ── PHPArkitect and Deptrac ───────────────────────────────────────────
 remove deptrac.yaml phparkitect.php \
     app/DevTools/GitHooks/PHPArkitectPreCommitHook.php \
     app/DevTools/GitHooks/DeptracPrePushHook.php
@@ -130,7 +112,6 @@ cut_lines composer.json '"phparkitect": "make phparkitect",'
 cut_lines .github/filters.yml "^  - '(deptrac\.yaml|phparkitect\.php)'$"
 subst .github/workflows/ci.yml 's/, PHPArkitect, Deptrac//'
 
-# ── Custom PHPStan rules and architecture tests ───────────────────────
 remove app/DevTools/PHPStan tests/Unit/DevTools tests/ArchitectureTest.php \
     phpstan-custom-rules.neon phpstan-complexity-baseline.neon
 
@@ -139,7 +120,6 @@ drop_phpstan_ignores phpstan.neon 'identifier: alz\.'
 cut_block phpunit.xml '<!-- Temporarily disabled: Google Ads SDK' '^        -->$'
 cut_block phpunit.xml '<testsuite name="DevTools">' '</testsuite>'
 
-# ── Integration tests ────────────────────────────────────────────────
 remove tests/Integration
 cut_block phpunit.xml '<!-- Integration tests ' '</testsuite>'
 subst Makefile 's/ test-integration / /'
@@ -148,7 +128,6 @@ subst Makefile 's/ --exclude-group=integration --exclude-group=slack//'
 subst Makefile 's/ \(all layers, excludes integration and real-Slack tests; matches CI\)/ (all layers; matches CI)/'
 subst .github/workflows/ci.yml 's/ --exclude-group=integration//'
 
-# ── Rule comments in kept config ─────────────────────────────────────
 subst phpstan.neon 's{        # Job handle\(\) methods delegate API exception handling[^\n]*\n(?:        #[^\n]*\n){3}}{}'
 subst phpstan.neon 's/# Stage 4: Symplify clean architecture and naming rules/# Stage 4: Symplify static and naming rules/'
 subst phpstan.neon 's{# LogicException family - programming errors, fix the code not catch it\n(?:            # [^\n]*\n){3}}{# LogicException family\n}'
@@ -168,7 +147,6 @@ subst Makefile 's/^(\S+: ## [^\n]*?) \((?:90|70)%\+ (?:coverage target|min score
 subst Makefile 's/^(\S+: ## [^\n]*?) with (?:90|70)% coverage \(/$1 with coverage (/mg'
 subst Makefile 's/^(test-coverage: ## Run Domain) \(90%\) \+ Application \(70%\) /$1 + Application /m'
 
-# ── Rule comments in code ────────────────────────────────────────────
 files="$(grep -rlE 'delivery mechanism \(queue, inline, etc\.\)' "$target/app")" || die "no dispatcher interfaces found"
 while IFS= read -r f; do
     subst "${f#"$target"/}" 's{ \*\n \* Application (?:layer uses|fans)[^\n]*\n \*[^\n]*delivery mechanism \(queue, inline, etc\.\)\.\n}{}'
@@ -263,7 +241,6 @@ subst app/Presentation/Http/Api/Resources/CustomFieldValueResource.php \
 subst tests/Unit/Application/Feeds/ProcessProductSearchFeedUseCaseTest.php 's/ \(Application layer doesn.t catch\)//g'
 subst tests/Feature/Presentation/Console/VerifyApiConnectivityCommandTest.php 's/ \(that.s Infrastructure layer concern\)//'
 
-# ── This script and git history ──────────────────────────────────────
 remove bin/prepare-external-review
 rm -rf "${target:?}/.git"
 

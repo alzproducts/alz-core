@@ -11,12 +11,6 @@ use Laravel\Horizon\Contracts\SupervisorRepository;
 use Laravel\Horizon\RedisQueue;
 use Throwable;
 
-/**
- * Reads the inputs behind Horizon's wait estimate for diagnostics.
- *
- * Best effort: a Redis or metrics failure yields {@see QueueWaitInputs::unavailable()}
- * so the caller's alert is never blocked.
- */
 final readonly class HorizonQueueWaitInputsReader
 {
     public function __construct(
@@ -35,7 +29,7 @@ final readonly class HorizonQueueWaitInputsReader
                 meanRuntimeMs: $this->metrics->runtimeForQueue($queue),
                 workerProcesses: $this->processesFor("{$connection}:{$queue}"),
             );
-        } catch (Throwable $e) { // @ignoreException - diagnostics must never block the long wait alert
+        } catch (Throwable $e) {
             Log::warning('Could not read queue metrics for long wait alert', [
                 'connection' => $connection,
                 'queue' => $queue,

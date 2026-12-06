@@ -12,12 +12,6 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 use App\Domain\ValueObjects\TaxRate;
 
-/**
- * Validates that all prices in a batch of update commands survive VAT round-trip.
- *
- * Composes per-field VatRoundTripValidator for each non-null price and sale price,
- * returning an aggregate result keyed by "{sku}.{field}".
- */
 final readonly class PriceCommandsVatRoundTripValidator implements ValidatorInterface
 {
     /**

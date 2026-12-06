@@ -18,13 +18,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Inventory\ValueObjects\Supplier;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate supplier directory synchronization from Linnworks API to local database.
- *
- * Full-replace strategy: fetch all suppliers → bulk upsert → delete stale records.
- * The GetSuppliers endpoint returns the complete supplier list (small dataset),
- * so reconciliation simply removes any local records not in the fetched set.
- */
 final readonly class SyncSuppliersUseCase
 {
     public function __construct(
@@ -34,17 +27,15 @@ final readonly class SyncSuppliersUseCase
     ) {}
 
     /**
-     * Synchronize all suppliers from Linnworks API to local database.
+     * @return SyncResult
      *
-     * @return SyncResult Results with fetched/saved/failed counts
-     *
-     * @throws AuthenticationExpiredException When Linnworks credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When Linnworks API unavailable
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ResourceNotFoundException When requested resource not found (404)
-     * @throws DatabaseOperationFailedException On database operation failure
-     * @throws DuplicateRecordException On constraint violation
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function execute(): SyncResult
     {
@@ -104,8 +95,6 @@ final readonly class SyncSuppliersUseCase
     }
 
     /**
-     * Delete stale supplier rows not present in the freshly-fetched list, and log the count.
-     *
      * @param list<Supplier> $suppliers
      *
      * @throws DatabaseOperationFailedException

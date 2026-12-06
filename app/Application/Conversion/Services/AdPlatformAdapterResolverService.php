@@ -10,10 +10,6 @@ use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\Conversion\Enums\ConversionType;
 use Webmozart\Assert\Assert;
 
-/**
- * Resolves ad-platform adapters for the conversion fan-out: which platforms an
- * upload can actually be attempted on, and the adapter for a given platform.
- */
 final readonly class AdPlatformAdapterResolverService
 {
     /**
@@ -22,9 +18,6 @@ final readonly class AdPlatformAdapterResolverService
     public function __construct(private array $adapters) {}
 
     /**
-     * Platforms that both support the conversion type AND have a click ID present
-     * in the attribution — the only platforms an upload can be attempted on.
-     *
      * @return list<AdPlatform>
      */
     public function eligiblePlatforms(ConversionType $type, MarketingAttribution $attribution): array
@@ -41,11 +34,6 @@ final readonly class AdPlatformAdapterResolverService
     }
 
     /**
-     * Platforms that have a click ID present in the attribution, regardless of
-     * whether they support any given conversion type. Lets the fan-out tell
-     * "no ad click at all" (a data error) apart from "click present but no
-     * platform supports this conversion type" (a graceful skip).
-     *
      * @return list<AdPlatform>
      */
     public function platformsWithClickId(MarketingAttribution $attribution): array

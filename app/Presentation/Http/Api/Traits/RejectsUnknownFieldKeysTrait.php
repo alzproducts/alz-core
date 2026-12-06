@@ -6,12 +6,6 @@ namespace App\Presentation\Http\Api\Traits;
 
 use Illuminate\Validation\Validator;
 
-/**
- * Rejects unknown keys in a `fields` request payload.
- *
- * Use on Spatie Data DTOs that accept a `fields` array with a fixed set of allowed keys.
- * The consuming DTO must define the allowed keys via `allowedFieldKeys()`.
- */
 trait RejectsUnknownFieldKeysTrait
 {
     /**

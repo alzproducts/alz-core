@@ -6,13 +6,6 @@ namespace App\Domain\Customer\Enums;
 
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 
-/**
- * Type of customer for business classification.
- *
- * Used across the codebase for customer segmentation, routing decisions,
- * and analytics. B2B customers (NHS, care homes, etc.) may receive
- * different pricing, priority, or communication.
- */
 enum CustomerType: string
 {
     case Personal = 'personal';
@@ -22,9 +15,6 @@ enum CustomerType: string
     case Charity = 'charity';
     case OtherBusiness = 'other_business';
 
-    /**
-     * Human-readable label for display.
-     */
     public function label(): string
     {
         return match ($this) {
@@ -37,9 +27,6 @@ enum CustomerType: string
         };
     }
 
-    /**
-     * Determines if this is a B2B customer type.
-     */
     public function isBusinessCustomer(): bool
     {
         return match ($this) {
@@ -53,12 +40,7 @@ enum CustomerType: string
     }
 
     /**
-     * Create from backing value with domain exception.
-     *
-     * Use instead of ::from() when you want domain exceptions
-     * rather than PHP's ValueError.
-     *
-     * @throws InvalidEnumValueException When value doesn't match any case
+     * @throws InvalidEnumValueException
      */
     public static function fromValue(string $value): self
     {

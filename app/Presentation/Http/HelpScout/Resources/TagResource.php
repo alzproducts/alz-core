@@ -10,11 +10,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for conversation tags.
- *
- * Maps Domain property names to HelpScout API contract:
- * - `name` → `tag` (HelpScout uses 'tag' for the tag name)
- *
  * @mixin ConversationTag
  */
 final class TagResource extends JsonResource

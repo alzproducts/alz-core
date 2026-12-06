@@ -11,40 +11,18 @@ use Igorsgm\GitHooks\Console\Commands\Hooks\PintPreCommitHook;
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Pre-Commit Hooks
-    |--------------------------------------------------------------------------
-    | Fast linting checks on staged files - runs before commit (5-10 seconds)
-    | PHPArkitect is extremely fast (~0.1s) so included for immediate feedback
-    */
     'pre-commit' => [
         PintPreCommitHook::class,
         LarastanPreCommitHook::class,
         PHPArkitectPreCommitHook::class,
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Pre-Push Hooks
-    |--------------------------------------------------------------------------
-    | Runs only the changed tests (`make test-changed`) + layer dependency checks;
-    | CI runs the full suite
-    |
-    | Coverage checks: Run `make test-coverage` manually before PRs
-    | Mutation testing moved to CI (runs in parallel, no added wall time)
-    */
     'pre-push' => [
         PestPrePushHook::class,
         DeptracPrePushHook::class,
         TLintPrePushHook::class,
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Other Hooks
-    |--------------------------------------------------------------------------
-    */
     'prepare-commit-msg' => [],
     'commit-msg' => [],
     'post-commit' => [],
@@ -53,20 +31,8 @@ return [
     'post-checkout' => [],
     'post-merge' => [],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Laravel Sail
-    |--------------------------------------------------------------------------
-    | Enable this to run all commands through Laravel Sail
-    | Disabled by default: native PHP 8.4 is 2-3x faster for git hooks
-    */
     'use_sail' => env('GITHOOKS_USE_SAIL', false),
 
-    /*
-    |--------------------------------------------------------------------------
-    | Configuration (Using defaults from vendor config)
-    |--------------------------------------------------------------------------
-    */
     'code_analyzers' => [
         'laravel_pint' => [
             'path' => env('LARAVEL_PINT_PATH', 'vendor/bin/pint'),
@@ -80,9 +46,6 @@ return [
             'path' => env('LARASTAN_PATH', 'vendor/bin/phpstan'),
             'config' => env('LARASTAN_CONFIG', 'phpstan.neon'),
             'additional_params' => env('LARASTAN_ADDITIONAL_PARAMS', ''),
-            // Exclude tests/ and database/migrations/ from pre-commit hook
-            // (both are excluded in phpstan.neon excludePaths, but that only works for full-codebase runs)
-            // Regex matches .php files but rejects paths starting with tests/, database/migrations/, or containing /tests/
             'file_extensions' => env('LARASTAN_FILE_EXTENSIONS', '/^(?!tests\/)(?!.*\/tests\/)(?!database\/migrations\/).*\.php$/'),
             'run_in_docker' => env('LARASTAN_RUN_IN_DOCKER', false),
             'docker_container' => env('LARASTAN_DOCKER_CONTAINER', ''),

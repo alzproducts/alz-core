@@ -18,26 +18,8 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Uploads a lead conversion to the given ad platform asynchronously.
- *
- * `ShouldBeUnique` is keyed on `submissionId:platform` so the Google and Bing jobs
- * for the same submission never dedupe each other while one is still processing.
- *
- * Exception Strategy:
- * - TransientApiFailure: Handled by {@see HandleApiExceptions} middleware (release/rethrow)
- * - PermanentApiFailure: Handled by {@see HandleApiExceptions} middleware (fail immediately)
- * - Data exceptions, unsupported conversion type, misrouted action: Caught in handle() → fail immediately
- * - Unexpected Throwable: Retried by Laravel; the action row stays `processing` until the lease sweep
- *
- * The use case writes the action row's failure under its claim, so there is no `failed()`.
- */
 final class ProcessLeadConversionJob extends AbstractJob implements ShouldBeUnique
 {
-    /**
-     * Maximum attempts before permanent failure.
-     * 5 attempts = initial + 4 retries (using all 4 backoff delays).
-     */
     public int $tries = 5;
 
     public int $maxExceptions = 5;
@@ -45,15 +27,10 @@ final class ProcessLeadConversionJob extends AbstractJob implements ShouldBeUniq
     public int $timeout = 75;
 
     /**
-     * Seconds to wait before retrying.
-     *
-     * 1min, 5min, 1hr, 12hr: progressive delays for transient failures.
-     *
      * @var array<int>
      */
     public array $backoff = [60, 300, 3600, 43200];
 
-    /** Unique lock duration in seconds. */
     public int $uniqueFor = 300;
 
     public function __construct(

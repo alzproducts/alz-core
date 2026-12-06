@@ -6,15 +6,6 @@ namespace App\Domain\Exceptions\Api;
 
 use Throwable;
 
-/**
- * Record not found in local database.
- *
- * Thrown when a DB read or write targets a row that no longer exists.
- * This is a transient error - concurrent sync/delete transactions can
- * race against each other, so retrying with backoff typically resolves it.
- *
- * @see ResourceNotFoundException For permanent external-service 404s
- */
 final class RecordNotFoundException extends TransientApiFailure
 {
     public function __construct(

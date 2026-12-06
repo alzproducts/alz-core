@@ -7,15 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Adds additional click ID attribution columns to contact_submissions.
- *
- * Adds msclkid (Microsoft Ads), fbclid (Meta Ads), gclsrc, wbraid, gbraid.
- * Partial B-tree indexes on msclkid and fbclid for conversion tracking.
- * gclsrc/wbraid/gbraid are not indexed - flag values or rarely populated.
- *
- * Deploy-safe: purely additive migration, no breaking changes.
- */
 return new class extends Migration {
     public function up(): void
     {

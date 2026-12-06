@@ -14,9 +14,6 @@ use Symfony\Component\Process\Process;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\VerifyStubRun;
 
-/**
- * `verify up` refuses an env file or a commit it cannot boot faithfully before any image build, and leaves no build source behind.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class VerifyUpTest extends TestCase

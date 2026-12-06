@@ -13,11 +13,6 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksDeadlineExceededException;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 
-/**
- * The outcome of each open order that QuickBooks certainly never received: only for what the port itself threw, as
- * repositories and caches throw the same class. Such an order is released for the next attempt, unless it holds an
- * unknown outcome or this is the last attempt.
- */
 final class UnsentOrderResolver
 {
     /**

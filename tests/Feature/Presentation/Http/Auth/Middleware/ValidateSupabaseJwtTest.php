@@ -294,9 +294,6 @@ final class ValidateSupabaseJwtTest extends TestCase
             ->assertJsonPath('auth_user_email', 'developer@example.com');
     }
 
-    /**
-     * REMOTE_ADDR reads 127.0.0.1, as after Octane merges a `Remote-Addr` header over it.
-     */
     #[Test]
     public function it_does_not_bypass_when_a_swoole_peer_is_remote_but_remote_addr_reads_loopback(): void
     {
@@ -329,10 +326,6 @@ final class ValidateSupabaseJwtTest extends TestCase
             ->assertJson(['error' => ['type' => 'unauthorized', 'message' => 'Missing authorization token.']]);
     }
 
-    /**
-     * Sets SUPABASE_REQUIRE_MFA (null unsets it) and re-reads config/services.php, so the value takes
-     * the real env() → config path rather than being written to config directly.
-     */
     private function setMfaFlag(?string $value): void
     {
         $this->savedMfaFlag ??= [\getenv(self::MFA_FLAG), $_ENV[self::MFA_FLAG] ?? null, $_SERVER[self::MFA_FLAG] ?? null];

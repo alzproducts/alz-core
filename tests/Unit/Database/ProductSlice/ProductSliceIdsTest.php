@@ -14,10 +14,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Seeded ShopWired IDs stay inside the reserved range, clear of the guard tests' fixture IDs (AC9),
- * and the sale category matches every has-any-sale product and nothing else.
- */
 #[CoversNothing]
 final class ProductSliceIdsTest extends TestCase
 {
@@ -140,9 +136,6 @@ final class ProductSliceIdsTest extends TestCase
     }
 
     /**
-     * `catalog.products_view`'s has_any_sale: the master is on sale, or any variation is, with a variation's
-     * missing price or sale price falling back to the product's.
-     *
      * @return array<int, bool>
      */
     private static function hasAnySale(SliceRows $slice): array

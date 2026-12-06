@@ -8,11 +8,6 @@ use App\Domain\Exceptions\Inventory\InvalidTemplateException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Tests message formatting logic only.
- *
- * Note: No #[CoversClass] attribute because exception classes are excluded from coverage in phpunit.xml.
- */
 final class InvalidTemplateExceptionTest extends TestCase
 {
     #[Test]

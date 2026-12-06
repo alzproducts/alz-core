@@ -13,29 +13,17 @@ use App\Infrastructure\Shopwired\RetryStrategy;
 use Illuminate\Http\Client\Response;
 
 /**
- * HTTP transport contract for ShopWired API.
- *
- * Defines the HTTP operations used by ShopWired API clients.
- * Implementations handle authentication, retries, and error translation.
- *
- * @internal Infrastructure-only interface for decorator pattern
+ * @internal
  */
 interface ShopwiredTransportInterface
 {
     /**
-     * Perform GET request to ShopWired API.
+     * @param array<string, mixed> $query
      *
-     * @param string $endpoint API endpoint path (e.g., 'business')
-     * @param array<string, mixed> $query Optional query parameters
-     * @param bool $retry Whether to apply retry logic for transient failures
-     * @param RetryStrategy $strategy Retry configuration (only used when $retry is true)
-     *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404) - treated as transient (consistency lag)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
      */
     public function get(
         string $endpoint,
@@ -45,19 +33,12 @@ interface ShopwiredTransportInterface
     ): Response;
 
     /**
-     * Perform POST request to ShopWired API.
+     * @param array<mixed> $data
      *
-     * @param string $endpoint API endpoint path (e.g., 'orders/123/status')
-     * @param array<mixed> $data Request body data (sent as JSON)
-     * @param bool $retry Whether to apply retry logic for transient failures
-     * @param RetryStrategy $strategy Retry configuration (only used when $retry is true)
-     *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404) - treated as transient (consistency lag)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
      */
     public function post(
         string $endpoint,
@@ -67,19 +48,12 @@ interface ShopwiredTransportInterface
     ): Response;
 
     /**
-     * Perform PUT request to ShopWired API.
+     * @param array<string, mixed> $data
      *
-     * @param string $endpoint API endpoint path (e.g., 'products/123')
-     * @param array<string, mixed> $data Request body data (sent as JSON)
-     * @param bool $retry Whether to apply retry logic for transient failures
-     * @param RetryStrategy $strategy Retry configuration (only used when $retry is true)
-     *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404) - treated as transient (consistency lag)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
      */
     public function put(
         string $endpoint,
@@ -89,22 +63,12 @@ interface ShopwiredTransportInterface
     ): Response;
 
     /**
-     * Fetch a single resource by ID with proper 404 context.
+     * @param array<string, mixed> $query
      *
-     * Use this for single-resource fetches (getOrderById, getCustomerById, etc.)
-     * where 404 should throw ResourceNotAvailableException with meaningful context.
-     *
-     * @param string $resourceType Resource type for exception context (e.g., 'Order', 'Customer')
-     * @param int|string $id Resource ID
-     * @param string $endpoint API endpoint path (e.g., 'orders')
-     * @param array<string, mixed> $query Optional query parameters
-     *
-     * @return Response Successful HTTP response
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404) - treated as transient (consistency lag) - with proper context
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
      */
     public function getResource(
         string $resourceType,
@@ -114,19 +78,9 @@ interface ShopwiredTransportInterface
     ): Response;
 
     /**
-     * Perform concurrent POST requests to ShopWired API.
+     * @param array<string, array{endpoint: string, data: array<mixed>}> $requests
      *
-     * Uses Http::pool() for parallel execution of multiple POST requests.
-     * Each request is configured with auth and retry logic. Returns a result
-     * containing successful responses and all transport failures encountered.
-     *
-     * Individual batch transport failures are captured in the result rather than
-     * thrown immediately, allowing callers to process partial successes.
-     * Non-transport exceptions (LogicException) still propagate immediately.
-     *
-     * @param array<string, array{endpoint: string, data: array<mixed>}> $requests Keyed array of endpoint/data pairs
-     *
-     * @throws ExternalServiceUnavailableException When HTTP pool initialization fails (Laravel/Guzzle internals)
+     * @throws ExternalServiceUnavailableException
      */
     public function poolPost(array $requests): PoolPostResult;
 }

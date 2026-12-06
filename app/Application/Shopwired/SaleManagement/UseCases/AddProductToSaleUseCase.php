@@ -23,13 +23,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 
-/**
- * Adds a product to sale on ShopWired: sale category and sale custom fields.
- *
- * Reads SaleSettings fresh from DB at execution time to avoid stale data.
- * Fails permanently if settings are missing after applying the sale category
- * (partial success by design — product is in sale category but custom fields are defaults).
- */
 final readonly class AddProductToSaleUseCase
 {
     public function __construct(
@@ -41,16 +34,16 @@ final readonly class AddProductToSaleUseCase
     ) {}
 
     /**
-     * @throws ResourceNotFoundException When product not found in DB or sale settings missing (permanent)
-     * @throws DuplicateRecordException On sale settings DB constraint violation
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws DatabaseOperationFailedException On DB query failure
-     * @throws RecordNotFoundException When product row not found in database
-     * @throws ResourceNotAvailableException When product not found on API
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API or DB unavailable
-     * @throws InvalidApiResponseException When response parsing fails
+     * @throws ResourceNotFoundException
+     * @throws DuplicateRecordException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws RecordNotFoundException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(IntId $productId): void
     {
@@ -64,15 +57,12 @@ final readonly class AddProductToSaleUseCase
 
         $this->productUpdateClient->updateCustomFields($productId->value, SaleSettings::toCustomFieldsArray($saleSettings));
 
-        // Fail permanently if settings missing — sale category applied but custom fields are empty/default
         if ($saleSettings === null) {
             throw new ResourceNotFoundException('shopwired', 'ProductSaleSettings', $productId->value);
         }
     }
 
     /**
-     * Build field updates: add the sale category if the product is not already a member.
-     *
      * @return list<ProductFieldUpdate>
      */
     private static function buildFieldUpdates(ProductView $view, int $saleCategoryId): array

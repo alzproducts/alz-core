@@ -8,9 +8,6 @@ use App\Application\QuickBooks\OrderSync\Enums\SyncOutcome;
 use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 
-/**
- * One reference's outcome. `message` can hold customer data, so it must stay out of logs.
- */
 final readonly class OrderSyncResultDTO
 {
     private function __construct(

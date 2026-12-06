@@ -23,11 +23,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncProductUseCase Unit Tests.
- *
- * Tests staleness guard, idempotency guard, and presentEmbeds threading.
- */
 #[CoversClass(SyncProductUseCase::class)]
 #[CoversClass(AbstractSyncEntityWebhookUseCase::class)]
 final class SyncProductUseCaseTest extends TestCase
@@ -60,10 +55,6 @@ final class SyncProductUseCaseTest extends TestCase
             webhookStalenessHours: 24,
         );
     }
-
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
 
     #[Test]
     public function it_saves_product_and_queues_sync_with_present_embeds(): void
@@ -138,10 +129,6 @@ final class SyncProductUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Staleness Guard
-    // ========================================================================
-
     #[Test]
     public function it_discards_stale_webhook(): void
     {
@@ -167,10 +154,6 @@ final class SyncProductUseCaseTest extends TestCase
             presentEmbeds: ['vat_relief'],
         );
     }
-
-    // ========================================================================
-    // Idempotency Guard
-    // ========================================================================
 
     #[Test]
     public function it_discards_already_processed_webhook(): void
@@ -199,10 +182,6 @@ final class SyncProductUseCaseTest extends TestCase
             product: $product,
         );
     }
-
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
 
     private static function buildProduct(): Product
     {

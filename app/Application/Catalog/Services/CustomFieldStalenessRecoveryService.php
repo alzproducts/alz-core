@@ -10,15 +10,6 @@ use Closure;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Self-heals custom field staleness: when reading enriched custom fields fails
- * because a stored value no longer matches its synced definition, dispatch a
- * definitions resync so the next request realigns, then rethrow.
- *
- * The mismatch means local definitions lag a ShopWired admin field-type change.
- * Recovery is best-effort — the exception still surfaces to the caller; the
- * dispatch just shortens the window before the retry succeeds.
- */
 final readonly class CustomFieldStalenessRecoveryService
 {
     public function __construct(
@@ -35,7 +26,7 @@ final readonly class CustomFieldStalenessRecoveryService
      *
      * @return T
      *
-     * @throws InvalidCustomFieldValueException Rethrown after dispatching the resync
+     * @throws InvalidCustomFieldValueException
      */
     public function withRecovery(Closure $work): mixed
     {
@@ -46,7 +37,7 @@ final readonly class CustomFieldStalenessRecoveryService
 
             try {
                 $this->dispatcher->dispatchCustomFieldsSync();
-            } catch (Throwable $dispatchError) { // @ignoreException - best-effort self-heal: a queue failure must never mask the domain exception
+            } catch (Throwable $dispatchError) {
                 $this->logger->error('Failed to dispatch custom field staleness resync', [
                     'dispatch_error' => $dispatchError->getMessage(),
                 ]);

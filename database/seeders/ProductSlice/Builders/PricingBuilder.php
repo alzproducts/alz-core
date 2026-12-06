@@ -9,9 +9,6 @@ use Database\Factories\ProductSlice\PricePeriodRowFactory;
 use Database\Factories\ProductSlice\ProductExtraDataRowFactory;
 use Database\Seeders\ProductSlice\SeedProfile;
 
-/**
- * Extra data, price history and cost-price changes, keyed by live catalog SKUs.
- */
 final readonly class PricingBuilder
 {
     private const int DAY = 86_400;
@@ -41,8 +38,6 @@ final readonly class PricingBuilder
     }
 
     /**
-     * Each SKU's periods chain end to start; only the latest is open, as the one-open-period-per-SKU index requires.
-     *
      * @return list<array<string, mixed>>
      */
     public function pricePeriods(SeedProfile $profile, Catalog $catalog): array

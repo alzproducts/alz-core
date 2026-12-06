@@ -26,10 +26,6 @@ use Tests\Support\SameValue;
 use Tests\TestCase;
 use Throwable;
 
-/**
- * Runs against the shared Postgres database inside a rolled-back transaction, asserting
- * only on rows this test seeds.
- */
 #[CoversClass(ProcessContactSubmissionJob::class)]
 final class ProcessContactSubmissionJobTest extends TestCase
 {

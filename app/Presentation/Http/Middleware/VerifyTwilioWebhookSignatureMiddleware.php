@@ -13,15 +13,6 @@ use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Validate `X-Twilio-Signature` on inbound Twilio webhook requests.
- *
- * Algorithm (Twilio-specific — NOT raw-body HMAC):
- * 1. Take the full request URL.
- * 2. Append each POST parameter — keys sorted alphabetically — as `key.value`
- *    (literal concatenation, no separator).
- * 3. base64(hash_hmac('sha1', $data, $accountAuthToken, binary: true)).
- * 4. Timing-safe compare against the header.
- *
  * @see https://www.twilio.com/docs/usage/webhooks/webhooks-security
  */
 final class VerifyTwilioWebhookSignatureMiddleware

@@ -22,9 +22,6 @@ use App\Infrastructure\QuickBooks\QuickBooksTransport;
 use DateTimeImmutable;
 use QuickBooksOnline\API\Data\IPPIntuitEntity;
 
-/**
- * Auto resolve: points each unresolved key at an existing tax code or custom field, or at a synthetic entity of its own.
- */
 final readonly class QuickBooksSandboxMappingFactory
 {
     private const int CALL_SECONDS = 60;
@@ -39,7 +36,7 @@ final readonly class QuickBooksSandboxMappingFactory
     ) {}
 
     /**
-     * @return list<array{MappingKey, string}> each key still unresolved, with why
+     * @return list<array{MappingKey, string}>
      *
      * @throws DomainException
      */
@@ -76,7 +73,7 @@ final readonly class QuickBooksSandboxMappingFactory
     /**
      * @param list<MappingCandidateDTO> $candidates active and inactive, as an inactive entity still holds its name
      *
-     * @return MappingCandidateDTO|string the entity, or why there is none
+     * @return MappingCandidateDTO|string
      *
      * @throws DomainException
      */

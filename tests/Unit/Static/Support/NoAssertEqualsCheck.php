@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * No test calls `assertEquals()`: it compares loosely (`==`), so `'45.50'` equals `45.5`. PHPStan's `alz.noAssertEquals`
- * covers app/ and database/ but does not analyse tests/.
- */
 final class NoAssertEqualsCheck
 {
     // intentional: built by concatenation so this file does not itself contain a call

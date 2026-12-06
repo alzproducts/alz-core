@@ -7,9 +7,6 @@ namespace App\DevTools\Catalog\ProductList;
 use Closure;
 use RuntimeException;
 
-/**
- * Times the daily sync's variation replace and the stock mirror, five runs each, then restores the stock levels.
- */
 final readonly class WriterTimingService
 {
     public const int RUNS = 5;
@@ -21,9 +18,9 @@ final readonly class WriterTimingService
     ) {}
 
     /**
-     * @param Closure(string, int, float): void $onRun Receives the writer name, run number and duration in ms
+     * @param Closure(string, int, float): void $onRun
      *
-     * @return array<string, list<float>> Writer name => run durations in ms
+     * @return array<string, list<float>>
      *
      * @throws RuntimeException
      */

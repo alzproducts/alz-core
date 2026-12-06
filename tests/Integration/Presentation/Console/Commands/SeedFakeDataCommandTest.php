@@ -22,10 +22,6 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * `dev:seed-fake` against the local database with a stubbed small generator, inside a rolled-back transaction
- * (AC2, AC6). Serial and outside the default suite: `--fresh` TRUNCATEs the shared slice tables.
- */
 #[CoversClass(SeedFakeDataCommand::class)]
 #[Group('seed-command')]
 final class SeedFakeDataCommandTest extends TestCase
@@ -36,11 +32,7 @@ final class SeedFakeDataCommandTest extends TestCase
 
     private const string DEFINITION_ID = '6f1c1c52-6a4f-4a8e-9b1e-252000000001';
 
-    /**
-     * Custom-field definitions are upserted, never truncated, so their settings rows must survive `--fresh`.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     private const array UNTOUCHED_TABLES = [
         'auth.users',
         'catalog.custom_field_general_settings',

@@ -13,59 +13,25 @@ use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Asynchronously synchronize ShopWired custom field definitions to local database.
- *
- * Custom field definitions are schema/metadata describing what custom fields
- * exist for products, categories, customers, etc. This is a small, stable dataset
- * (~100-150 definitions) that changes infrequently.
- *
- * Usage:
- * - SyncShopwiredCustomFieldsJob::dispatch()
- *
- * Recommended scheduling: Hourly (upstream of category/product syncs — must stay fresh)
- */
 final class SyncShopwiredCustomFieldsJob extends AbstractJob implements ShouldBeUnique
 {
-    /**
-     * Maximum number of attempts before giving up.
-     */
     public int $tries = 6;
 
-    /**
-     * Maximum exceptions allowed before failing.
-     */
     public int $maxExceptions = 3;
     /**
-     * Seconds to wait before retrying (exponential backoff).
-     *
      * @var array<int>
      */
     public array $backoff = [30, 60, 120];
 
-    /**
-     * Job timeout in seconds.
-     *
-     * Expected runtime: ~10s (2-3 API calls for ~100-150 definitions).
-     */
     public int $timeout = 60;
 
-    /**
-     * Seconds this job should remain unique.
-     */
     public int $uniqueFor = 120;
 
-    /**
-     * Get the unique ID for the job.
-     */
     public function uniqueId(): string
     {
         return 'sync-shopwired-custom-fields';
     }
 
-    /**
-     * Create a new job instance.
-     */
     public function __construct()
     {
         $this->onQueue(QueueName::Low->value);
@@ -87,9 +53,6 @@ final class SyncShopwiredCustomFieldsJob extends AbstractJob implements ShouldBe
         return \now()->addHours(24)->toDateTimeImmutable();
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(SyncCustomFieldsUseCase $useCase): void
     {
         $useCase->execute();

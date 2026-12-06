@@ -16,10 +16,6 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
-/**
- * GET /api/products reflects the full stock push's raw-SQL write to the local ShopWired stock mirror
- * on the next request. The variation has no stock item, so its listed stock is the mirror's value.
- */
 #[CoversNothing]
 final class StockMirrorFreshnessTest extends ProductListFreshnessTestCase
 {

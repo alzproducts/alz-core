@@ -11,11 +11,9 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface DatabaseConnectivityInterface
 {
     /**
-     * Open a connection to the named connection, or the default one when null.
-     *
-     * @throws ExternalServiceUnavailableException When the database cannot be reached
-     * @throws DuplicateRecordException Never on connect; declared because the gateway may raise it
-     * @throws DatabaseOperationFailedException When the connection is not configured or fails permanently
+     * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
+     * @throws DatabaseOperationFailedException
      */
     public function verifyConnectivity(?string $connection = null): void;
 }

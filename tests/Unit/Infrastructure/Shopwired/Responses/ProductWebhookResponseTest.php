@@ -10,19 +10,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Spatie\LaravelData\Optional;
 use Tests\TestCase;
 
-/**
- * ProductWebhookResponse Unit Tests.
- *
- * Tests the presentEmbeds() detection logic and getCategoryIds() handling
- * of Optional vs present categories.
- */
 #[CoversClass(ProductWebhookResponse::class)]
 final class ProductWebhookResponseTest extends TestCase
 {
-    // ========================================================================
-    // presentEmbeds()
-    // ========================================================================
-
     #[Test]
     public function it_returns_empty_embeds_when_none_present(): void
     {
@@ -82,10 +72,6 @@ final class ProductWebhookResponseTest extends TestCase
         self::assertSame(['images', 'filters'], $response->presentEmbeds());
     }
 
-    // ========================================================================
-    // getCategoryIds()
-    // ========================================================================
-
     #[Test]
     public function it_returns_empty_category_ids_when_categories_optional(): void
     {
@@ -108,10 +94,6 @@ final class ProductWebhookResponseTest extends TestCase
 
         self::assertSame([10, 20], $response->getCategoryIds());
     }
-
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
 
     /**
      * @return array<string, mixed>

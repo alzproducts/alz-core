@@ -12,9 +12,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\VerifyStubRun;
 
-/**
- * `verify parity` compares the head run's and the base run's responses to the same GET requests.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class VerifyParityTest extends TestCase

@@ -6,17 +6,8 @@ namespace App\Infrastructure\GoogleAds\Transformers;
 
 use App\Domain\AdSpend\ValueObjects\Campaign;
 use App\Infrastructure\GoogleAds\Exceptions\InvalidGoogleAdsResponseException;
-use Google\Ads\GoogleAds\V25\Enums\CampaignStatusEnum\CampaignStatus;
 use Google\Ads\GoogleAds\V25\Services\GoogleAdsRow;
 
-/**
- * Validates and transforms Google Ads campaign rows into domain value objects.
- *
- * Sits at the Infrastructure/Domain boundary ensuring:
- * 1. All null/missing fields are caught BEFORE domain layer
- * 2. Data validation is production-safe (uses exceptions, not assertions)
- * 3. Campaign metadata is extracted and validated
- */
 final class CampaignRowTransformer
 {
     /**
@@ -24,21 +15,17 @@ final class CampaignRowTransformer
      */
     public static function toCampaign(GoogleAdsRow $row): Campaign
     {
-        // Validate campaign object exists
         $campaign = $row->getCampaign();
         if ($campaign === null) {
             throw InvalidGoogleAdsResponseException::missingField('campaign', 'row.campaign');
         }
 
-        // Validate required campaign fields (SDK methods have PHPDoc type hints)
         $campaignId = $campaign->getId();
         $campaignName = $campaign->getName();
         $status = $campaign->getStatus();
 
-        // Convert Google Ads enum status to domain status string
         $statusString = self::getStatusString($status);
 
-        // Create domain value object with validated data
         return new Campaign(
             id: (int) $campaignId,
             name: $campaignName,
@@ -47,14 +34,7 @@ final class CampaignRowTransformer
     }
 
     /**
-     * Convert Google Ads CampaignStatus enum to domain status string.
-     *
-     * Google Ads API returns campaign status as protobuf enum values:
-     * UNSPECIFIED=0, UNKNOWN=1, ENABLED=2, PAUSED=3, REMOVED=4
-     *
-     * @see CampaignStatus
-     *
-     * @throws InvalidGoogleAdsResponseException When status enum value is unrecognized
+     * @throws InvalidGoogleAdsResponseException
      */
     private static function getStatusString(int $enumValue): string
     {

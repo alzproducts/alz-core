@@ -13,24 +13,11 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Weekly job: insert one row per product into
- * catalog.credit_product_popularity_snapshots by reading from
- * catalog.credit_product_popularity_ranking and stamping CURRENT_DATE.
- *
- * Composite PK on (snapshot_date, parent_external_id) ensures accidental
- * double-fires throw DuplicateRecordException instead of overwriting history.
- *
- * Scheduled Sunday 03:00 Europe/London via CatalogScheduleServiceProvider.
- *
- * @see SnapshotCreditProductPopularityRankingUseCase
- */
 final class SyncCreditProductPopularityRankingSnapshotJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
 
     public int $timeout = 3600;
-    /** 6 hours — blocks double-fires within the same run window */
     public int $uniqueFor = 21600;
 
     /** @var list<int> */

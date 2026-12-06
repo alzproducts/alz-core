@@ -12,7 +12,6 @@ use Illuminate\Console\Command;
  */
 trait ParsesDateOptionTrait
 {
-    /** Null unless the option is a real YYYY-MM-DD date. */
     private function date(string $option): ?DateTimeImmutable
     {
         $value = $this->option($option);

@@ -7,12 +7,6 @@ namespace App\Presentation\Http\Api\DTOs;
 use App\Presentation\Http\Api\Traits\RejectsUnknownFieldKeysTrait;
 use Spatie\LaravelData\Data;
 
-/**
- * Request validation for PUT /api/categories/{categoryId}.
- *
- * Validates the `fields` body payload as a key-value map (string values only).
- * Unknown keys are rejected via RejectsUnknownFieldKeysTrait.
- */
 final class UpdateCategoryFieldsRequestDTO extends Data
 {
     use RejectsUnknownFieldKeysTrait;

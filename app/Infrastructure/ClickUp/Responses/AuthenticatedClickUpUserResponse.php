@@ -10,9 +10,6 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * ClickUp `GET /user` response — the `user` object inside the root.
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class AuthenticatedClickUpUserResponse extends Data implements DtoConvertibleInterface
 {
