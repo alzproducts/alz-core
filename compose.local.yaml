@@ -56,17 +56,14 @@ x-php: &php
         - '${STACK_WORKTREE:?}:/var/www/html'
 
 services:
+    # bin/stack bakes STACK_PGSQL_IMAGE once per database/baseline input: the Supabase baseline with Auth and Realtime migrated.
     pgsql:
-        image: 'supabase/postgres:${SUPABASE_POSTGRES_VERSION:?}'
+        image: '${STACK_PGSQL_IMAGE:?}'
         profiles:
             - own-postgres
-        environment:
-            POSTGRES_PASSWORD: '${STACK_DB_PASSWORD:?}'
         # An ephemeral loopback port for host DB routes (bin/stack db-env); the app reaches pgsql on the network.
         ports:
             - '127.0.0.1::5432'
-        volumes:
-            - '${STACK_WORKTREE:?}/database/baseline/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro'
         # intentional: overrides the image's ~20 s healthcheck, which marks a slow first boot unhealthy.
         healthcheck:
             test:
@@ -77,45 +74,40 @@ services:
                 - '-h'
                 - localhost
             start_period: 120s
+            start_interval: 1s
             interval: 2s
             timeout: 5s
             retries: 30
 
-    auth-migrate:
-        image: 'supabase/auth:${SUPABASE_AUTH_VERSION:?}'
+    # intentional: Postgres's network namespace, where the image trusts loopback, so it logs in before it knows a password.
+    pgsql-init:
+        image: '${STACK_PGSQL_IMAGE:?}'
         profiles:
             - own-postgres
-        command:
-            - auth
-            - migrate
-        restart: 'no'
-        depends_on:
-            pgsql:
-                condition: service_healthy
-        environment:
-            GOTRUE_DB_DRIVER: postgres
-            GOTRUE_DB_DATABASE_URL: 'postgres://supabase_auth_admin:${STACK_DB_PASSWORD:?}@pgsql:5432/postgres'
-            # intentional: migrate signs nothing; Auth refuses to start without a secret.
-            GOTRUE_JWT_SECRET: local-migrate-placeholder-secret-not-used
-            API_EXTERNAL_URL: 'http://localhost:9999'
-            GOTRUE_SITE_URL: 'http://localhost:3000'
-
-    realtime-migrate:
-        image: 'supabase/realtime:${SUPABASE_REALTIME_VERSION:?}'
-        profiles:
-            - own-postgres
+        network_mode: 'service:pgsql'
         entrypoint:
-            - bash
-            - /baseline/realtime-migrate.sh
+            - psql
+            - '-h'
+            - 127.0.0.1
+            - '-U'
+            - supabase_admin
+            - '-d'
+            - postgres
+            - '-v'
+            - ON_ERROR_STOP=1
+            - '-q'
+            - '-f'
+            - /baseline/baked-init.sql
         restart: 'no'
+        healthcheck:
+            disable: true
         depends_on:
             pgsql:
                 condition: service_healthy
         environment:
-            DB_HOST: pgsql
-            DB_PASSWORD: '${STACK_DB_PASSWORD:?}'
+            POSTGRES_PASSWORD: '${STACK_DB_PASSWORD:?}'
         volumes:
-            - '${STACK_WORKTREE:?}/database/baseline/realtime-migrate.sh:/baseline/realtime-migrate.sh:ro'
+            - '${STACK_WORKTREE:?}/database/baseline/baked-init.sql:/baseline/baked-init.sql:ro'
 
     redis:
         image: 'redis:alpine'
@@ -148,9 +140,7 @@ services:
         healthcheck:
             disable: true
         depends_on:
-            auth-migrate:
-                condition: service_completed_successfully
-            realtime-migrate:
+            pgsql-init:
                 condition: service_completed_successfully
             redis:
                 condition: service_healthy

@@ -68,8 +68,16 @@ final readonly class StackStubRun
             "inspect "*)
                 svc="${4##*__}"
                 knob "state-$svc" && exit 0
-                case "$svc" in seed | auth-migrate | realtime-migrate) [ "$3" = '{{.State.Status}} {{.State.ExitCode}}' ] && echo 'exited 0' && exit 0 ;; esac
+                [ "$3" = '{{.Config.Image}}' ] && cat "$S/resources/container/$4" 2>/dev/null && exit 0
+                case "$svc" in seed | pgsql-init | auth-migrate | realtime-migrate) [ "$3" = '{{.State.Status}} {{.State.ExitCode}}' ] && echo 'exited 0' && exit 0 ;; esac
                 [ "$3" = '{{.State.Status}}' ] && echo running || echo 'running 0 healthy'
+                exit 0
+                ;;
+            "stop "*) [ "$(knob fail)" = stop ] && exit 1; exit 0 ;;
+            "commit "*)
+                [ "$(knob fail)" = commit ] && echo 'stub commit error' && exit 1
+                for a in "$@"; do tag="$a"; done
+                : >"$S/resources/image/shared__$tag"
                 exit 0
                 ;;
             "build "*)
@@ -89,7 +97,7 @@ final readonly class StackStubRun
         esac
         [ "$1" = compose ] || exit 1
         env | grep '^STACK_' >>"$S/compose-stack-env"
-        project="$3"; shift 3; paired=no
+        project="$3"; shift 3; paired=no; envfile=/dev/null
         while :; do
             case "$1" in
                 -f) case "$2" in *paired*) paired=yes ;; esac; shift 2 ;;
@@ -98,6 +106,8 @@ final readonly class StackStubRun
                 *) break ;;
             esac
         done
+        # The pgsql container records the image it was created from, which docker inspect {{.Config.Image}} reads back.
+        baked() { [ -e "$S/resources/container/${project}__$1" ] && sed -n "s/^STACK_PGSQL_IMAGE=//p" "$envfile" >"$S/resources/container/${project}__$1"; }
         verb="$1"; shift
         case "$verb" in
             up)
@@ -105,16 +115,17 @@ final readonly class StackStubRun
                     *' app '* | *' worker '*)
                         for s in app worker redis; do : >"$S/resources/container/${project}__$s"; done
                         if [ "$paired" = yes ]; then : >"$S/resources/container/${project}__relay"; : >"$S/resources/image/shared__$(sed -n "s/^STACK_RELAY_IMAGE=//p" "$envfile")"
-                        else for s in seed pgsql auth-migrate realtime-migrate; do : >"$S/resources/container/${project}__$s"; done; fi
+                        else for s in seed pgsql pgsql-init; do : >"$S/resources/container/${project}__$s"; done; baked pgsql; fi
                         ;;
-                    *' seed '*) for s in seed pgsql auth-migrate realtime-migrate redis; do : >"$S/resources/container/${project}__$s"; done ;;
-                    *) for s in pgsql auth-migrate realtime-migrate; do case " $* " in *" $s "*) : >"$S/resources/container/${project}__$s" ;; esac; done ;;
+                    *' seed '*) for s in seed pgsql pgsql-init redis; do : >"$S/resources/container/${project}__$s"; done; baked pgsql ;;
+                    *) for s in pgsql pgsql-init auth-migrate realtime-migrate; do case " $* " in *" $s "*) : >"$S/resources/container/${project}__$s" ;; esac; done; baked pgsql ;;
                 esac
                 : >"$S/resources/network/${project}__default"
                 : >"$S/resources/volume/${project}__data"
                 [ "$(knob fail)" = up ] && exit 1
                 ;;
             down) for k in container network volume; do [ "$(knob sticky)" = "$k" ] || rm -f "$S/resources/$k/${project}__"*; done ;;
+            ps) for a in "$@"; do svc="$a"; done; echo "${project}__$svc" ;;
             port) [ "$(knob fail)" = port ] || knob "port-$1" || echo 127.0.0.1:5000 ;;
             logs) echo "stub log of $*" ;;
             exec)
@@ -264,10 +275,28 @@ final readonly class StackStubRun
 
         $this->write('vendor/autoload.php', "<?php\n");
         $this->write('database/baseline/versions.env', "SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\nSUPABASE_REALTIME_VERSION=v1.0.0\n");
+        $this->write('database/baseline/compose.yaml', "services: {}\n");
+        $this->write('database/baseline/roles.sql', "-- stub\n");
+        $this->write('database/baseline/realtime-migrate.sh', "exit 0\n");
+        \file_put_contents("{$this->root}/resources/image/shared__{$this->pgsqlImage()}", '');
         $this->write('package-lock.json', '{"packages": {"node_modules/chokidar": {"version": "' . self::CHOKIDAR . '"}}}');
         $this->write('Dockerfile', "FROM stub AS runtime\n");
         $this->write('Dockerfile.local', "FROM \${RUNTIME_IMAGE}\n");
         $this->write('compose.local.paired.yaml', "services: {}\n");
+    }
+
+    /**
+     * The baked Postgres tag bin/stack derives from this checkout's database/baseline inputs.
+     */
+    public function pgsqlImage(): string
+    {
+        $inputs = '';
+
+        foreach (['versions.env', 'compose.yaml', 'roles.sql', 'realtime-migrate.sh'] as $file) {
+            $inputs .= $this->read("database/baseline/{$file}");
+        }
+
+        return 'alz-dev-pgsql:' . \mb_substr(\hash('sha256', $inputs), 0, 16);
     }
 
     public static function freePort(): int
@@ -445,6 +474,11 @@ final readonly class StackStubRun
         \sort($tags);
 
         return $tags;
+    }
+
+    public function removeSharedImage(string $tag): void
+    {
+        (new Process(['rm', '-f', "{$this->root}/resources/image/shared__{$tag}"]))->mustRun();
     }
 
     public function addResource(string $kind, string $project, string $name): void
