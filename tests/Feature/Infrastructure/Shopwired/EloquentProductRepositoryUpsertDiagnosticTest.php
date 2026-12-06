@@ -8,6 +8,7 @@ use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Infrastructure\Shopwired\Repositories\EloquentProductRepository;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -144,6 +145,45 @@ final class EloquentProductRepositoryUpsertDiagnosticTest extends TestCase
         self::assertNotNull($row);
         self::assertSame(45.5, (float) $row->price);
         self::assertSame(39.99, (float) $row->sale_price);
+    }
+
+    #[Test]
+    public function a_variation_sku_already_used_by_a_product_logs_the_cross_table_conflict(): void
+    {
+        $clashingSku = self::SKU_PREFIX . 'CLASH';
+        $this->insertStoredProduct(price: '40.00', salePrice: null, updatedAt: '2026-11-14 01:10:00+00');
+        DB::table('shopwired.products')->where('external_id', self::PRODUCT_ID)->update([
+            'external_id' => self::PRODUCT_ID + 1,
+            'sku' => $clashingSku,
+            'slug' => 'upsert-diag-clash',
+        ]);
+        $variation = new ProductVariation(
+            id: self::VARIATION_ID,
+            productExternalId: self::PRODUCT_ID,
+            sku: $clashingSku,
+            priceOverride: 12.5,
+            costPrice: null,
+            salePrice: null,
+            stock: 0,
+            weight: null,
+            gtin: null,
+            mpn: null,
+            imageIndex: null,
+        );
+
+        try {
+            $this->repository->save(self::product(price: 45.5, salePrice: null, variations: [$variation]));
+            self::fail('The cross-table SKU trigger did not reject the variation');
+        } catch (DatabaseOperationFailedException) {
+        }
+
+        Log::shouldHaveReceived('error')
+            ->with('Cross-table SKU conflict - fix in ShopWired admin', Mockery::on(
+                static fn(array $context): bool => $context['conflicting_sku'] === $clashingSku
+                    && $context['conflict_table'] === 'shopwired.products'
+                    && $context['product_external_id'] === self::PRODUCT_ID,
+            ))
+            ->once();
     }
 
     /**
