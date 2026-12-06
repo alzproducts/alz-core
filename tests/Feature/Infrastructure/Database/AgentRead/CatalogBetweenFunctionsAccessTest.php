@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SeedsRelatedLinnworksOrders;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 #[CoversNothing]
@@ -81,7 +82,7 @@ final class CatalogBetweenFunctionsAccessTest extends TestCase
         $this->db()->statement('RESET ROLE');
 
         $this->assertCount(1, $rows);
-        $this->assertEquals($expected, $rows);
+        SameValue::assert($expected, $rows);
         $this->assertSame('linnworks_despatch', $rows[0]->cost_source);
         $this->assertNotNull($rows[0]->unit_cost);
     }
