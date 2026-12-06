@@ -9,15 +9,17 @@ use Throwable;
 
 final class InvalidApiResponseException extends PermanentApiFailure
 {
+    private const string SUMMARY = 'API response validation failed';
+
     public readonly string $detail;
 
     public function __construct(
         string $serviceName,
-        string $message = 'API response validation failed',
+        ?string $message = null,
         ?Throwable $previous = null,
     ) {
-        $this->detail = $message;
-        parent::__construct($serviceName, 'API response validation failed', $previous);
+        $this->detail = $message ?? self::SUMMARY;
+        parent::__construct($serviceName, $message === null ? self::SUMMARY : self::SUMMARY . ": {$message}", $previous);
     }
 
     #[Override]

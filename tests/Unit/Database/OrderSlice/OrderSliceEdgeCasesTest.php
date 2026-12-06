@@ -58,7 +58,7 @@ final class OrderSliceEdgeCasesTest extends TestCase
     }
 
     #[Test]
-    public function there_is_one_synced_order_per_raw_payment_method_other_than_credit_and_offline(): void
+    public function there_is_one_synced_order_per_raw_payment_method_other_than_credit_offline_and_ebay(): void
     {
         $methods = \array_map(
             static fn(EdgeCaseOrder $order): string => $order->order->paymentMethod->value,
@@ -67,7 +67,7 @@ final class OrderSliceEdgeCasesTest extends TestCase
 
         $expected = \array_values(\array_map(
             static fn(RawPaymentMethod $method): string => $method->value,
-            \array_filter(RawPaymentMethod::cases(), static fn(RawPaymentMethod $method): bool => $method !== RawPaymentMethod::Credit && $method !== RawPaymentMethod::Offline),
+            \array_filter(RawPaymentMethod::cases(), static fn(RawPaymentMethod $method): bool => !\in_array($method, [RawPaymentMethod::Credit, RawPaymentMethod::Offline, RawPaymentMethod::EBay], true)),
         ));
 
         $this->assertSame($expected, $methods);

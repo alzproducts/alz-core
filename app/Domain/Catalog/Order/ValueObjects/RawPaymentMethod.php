@@ -17,6 +17,7 @@ enum RawPaymentMethod: string
     case SagepayForm = 'Sagepay Form';
     case SagepayHosted = 'Sagepay Hosted';
     case ShopWiredPayments = 'ShopWired Payments';
+    case EBay = 'eBay';
 
     public function toPaymentMethod(): PaymentMethod
     {
@@ -32,6 +33,7 @@ enum RawPaymentMethod: string
             self::SagepayForm => PaymentMethod::Card,
             self::SagepayHosted => PaymentMethod::Card,
             self::ShopWiredPayments => PaymentMethod::Card,
+            self::EBay => PaymentMethod::Unknown,
         };
     }
 }

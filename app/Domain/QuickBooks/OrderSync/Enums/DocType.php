@@ -19,7 +19,8 @@ enum DocType: string
         return match ($method) {
             RawPaymentMethod::AdminOrder,
             RawPaymentMethod::Offline,
-            RawPaymentMethod::Credit => self::Invoice,
+            RawPaymentMethod::Credit,
+            RawPaymentMethod::EBay => self::Invoice,
             RawPaymentMethod::PayPal,
             RawPaymentMethod::OpayoHosted,
             RawPaymentMethod::OpayoDirect,
