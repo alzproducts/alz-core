@@ -18,6 +18,8 @@ return [
     'service_account_username' => env('MIXPANEL_SERVICE_ACCOUNT_USERNAME'),
     'service_account_password' => env('MIXPANEL_SERVICE_ACCOUNT_PASSWORD'),
 
+    'allow_empty_export' => env('MIXPANEL_ALLOW_EMPTY_EXPORT', false),
+
     'timeout' => env('MIXPANEL_TIMEOUT', 30),
     'retry_times' => env('MIXPANEL_RETRY_TIMES', 3),
     'retry_delay' => env('MIXPANEL_RETRY_DELAY', 100),

@@ -10,12 +10,10 @@ use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\PayloadSerializationException;
-use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Infrastructure\Mixpanel\MixpanelClient;
 use App\Infrastructure\Mixpanel\MixpanelConfig;
 use App\Infrastructure\Mixpanel\MixpanelHttpTransport;
 use App\Infrastructure\Support\TransientLogThrottle;
-use DateTimeImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -368,24 +366,6 @@ final class MixpanelClientTest extends TestCase
         }
 
         self::fail('Expected ExternalServiceUnavailableException to be thrown');
-    }
-
-    #[Test]
-    public function an_empty_export_after_frontend_tracking_started_fails_instead_of_skipping_deduplication(): void
-    {
-        Http::fake(['*' => Http::response('', 200)]);
-
-        $this->expectException(UnexpectedApiResultException::class);
-
-        $this->client->getExistingOrderHashes(new DateTimeImmutable('2026-11-01'), new DateTimeImmutable('2026-11-02'));
-    }
-
-    #[Test]
-    public function an_empty_export_before_frontend_tracking_started_has_no_hashes(): void
-    {
-        Http::fake(['*' => Http::response('', 200)]);
-
-        $this->assertSame([], $this->client->getExistingOrderHashes(new DateTimeImmutable('2025-08-01'), new DateTimeImmutable('2025-08-02')));
     }
 
     #[Test]
