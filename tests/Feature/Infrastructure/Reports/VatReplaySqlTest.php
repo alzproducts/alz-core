@@ -29,15 +29,27 @@ final class VatReplaySqlTest extends TestCase
     }
 
     #[Test]
-    public function an_order_with_a_null_line_vat_rate_is_counted_as_unmapped_and_not_replayed(): void
+    public function an_order_with_an_underivable_null_line_vat_rate_is_counted_as_unmapped_and_not_replayed(): void
+    {
+        $before = $this->replay();
+
+        $this->order([null], price: '0.000000', priceVat: '0.000000');
+
+        $after = $this->replay();
+        $this->assertSame(1, $this->unmapped($after) - $this->unmapped($before));
+        $this->assertSame(0, $this->replayed($after) - $this->replayed($before));
+    }
+
+    #[Test]
+    public function an_order_with_a_null_line_vat_rate_derived_as_20_percent_is_replayed_and_not_unmapped(): void
     {
         $before = $this->replay();
 
         $this->order([null]);
 
         $after = $this->replay();
-        $this->assertSame(1, $this->unmapped($after) - $this->unmapped($before));
-        $this->assertSame(0, $this->replayed($after) - $this->replayed($before));
+        $this->assertSame(0, $this->unmapped($after) - $this->unmapped($before));
+        $this->assertSame(1, $this->replayed($after) - $this->replayed($before));
     }
 
     #[Test]
@@ -53,7 +65,7 @@ final class VatReplaySqlTest extends TestCase
     }
 
     /** @param list<?string> $lineRates */
-    private function order(array $lineRates): void
+    private function order(array $lineRates, string $price = '10.000000', string $priceVat = '2.000000'): void
     {
         $externalId = $this->nextExternalId++;
         $orderId = (string) Str::uuid();
@@ -99,11 +111,11 @@ final class VatReplaySqlTest extends TestCase
                 'external_id' => $index + 1,
                 'title' => 'Line',
                 'sku' => 'SKU' . $index,
-                'price' => '10.000000',
-                'price_vat' => '2.000000',
-                'total' => '10.000000',
-                'total_vat' => '2.000000',
-                'original_price' => '10.000000',
+                'price' => $price,
+                'price_vat' => $priceVat,
+                'total' => $price,
+                'total_vat' => $priceVat,
+                'original_price' => $price,
                 'quantity' => 1,
                 'vat_rate' => $rate,
                 'created_at' => '2026-11-01 10:00:00+00',
