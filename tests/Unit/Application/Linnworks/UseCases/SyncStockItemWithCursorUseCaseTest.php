@@ -244,9 +244,10 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
             })
             ->andReturn(new ModifiedStockItemsPageDTO([], truncated: false));
 
-        $this->logger->shouldReceive('warning')
+        $this->logger->shouldReceive('info')
             ->once()
-            ->withArgs(static fn(string $msg): bool => \str_contains($msg, 'stale'));
+            ->with('Stock item cursor sync: cursor is stale, capping lookback window', Mockery::type('array'));
+        $this->logger->shouldNotReceive('warning');
 
         $this->useCase->execute();
     }
