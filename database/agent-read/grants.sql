@@ -291,6 +291,9 @@ GRANT SELECT (
     id, pk_supplier_id, supplier_name, country, web_page, currency, created_at, updated_at
 ) ON TABLE linnworks.suppliers TO agent_readonly;
 GRANT SELECT (
+    id, platform, date, campaign_id, product_item_id, cost, clicks, impressions, created_at, updated_at
+) ON TABLE marketing.ad_product_daily_spend TO agent_readonly;
+GRANT SELECT (
     id, source_id, is_potential_quote, quoted_at, dismissed_at, created_at, updated_at
 ) ON TABLE marketing.potential_conversion_annotations TO agent_readonly;
 GRANT SELECT (
