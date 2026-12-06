@@ -19,9 +19,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * The slice carries at least one of each eval trap (AC8).
- */
 #[CoversNothing]
 final class ProductSliceTrapsTest extends TestCase
 {
@@ -133,8 +130,6 @@ final class ProductSliceTrapsTest extends TestCase
     }
 
     /**
-     * Every seeded definition must also construct as the Domain definition (name length, allowed values).
-     *
      * @param list<array<string, mixed>> $rows
      *
      * @return array<string, array<string, ConfiguredFieldDefinition>>
@@ -145,7 +140,7 @@ final class ProductSliceTrapsTest extends TestCase
 
         foreach ($rows as $row) {
             $definitions[$row['item_type']][$row['name']] = new ConfiguredFieldDefinition(
-                Uuid::fromTrusted($row['id']),
+                new Uuid($row['id']),
                 new CustomFieldDefinition(
                     $row['external_id'],
                     $row['name'],

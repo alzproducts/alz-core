@@ -14,12 +14,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Write per-SKU RRP to the database and dispatch ShopWired reconciliation.
- *
- * Uses a single bulk upsert — if it fails, all SKUs in the batch fail together.
- * After a successful write, reconciliation is dispatched as a job for proper retry semantics.
- */
 final readonly class UpdateProductRetailPricesUseCase
 {
     public function __construct(
@@ -29,12 +23,11 @@ final readonly class UpdateProductRetailPricesUseCase
     ) {}
 
     /**
-     * @param IntId $productId The product these SKUs belong to
-     * @param list<UpdateRetailPriceCommand> $commands Per-SKU RRP updates
+     * @param list<UpdateRetailPriceCommand> $commands
      *
-     * @throws DatabaseOperationFailedException When bulk upsert fails
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(IntId $productId, array $commands): PriceUpdateResult
     {

@@ -28,7 +28,7 @@ final readonly class MappingCandidateService
     ) {}
 
     /**
-     * @return list<MappingCandidateDTO> active and inactive
+     * @return list<MappingCandidateDTO>
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException

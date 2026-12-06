@@ -25,9 +25,6 @@ use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use App\Domain\Shared\ValueObjects\Deadline;
 use Psr\Log\LoggerInterface;
 
-/**
- * The key's active candidates, marking the one its row holds for the configured realm.
- */
 final readonly class ListMappingOptionsUseCase
 {
     public function __construct(

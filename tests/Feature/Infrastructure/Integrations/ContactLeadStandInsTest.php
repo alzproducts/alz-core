@@ -25,10 +25,6 @@ use Stringable;
 use Tests\Feature\Concerns\AuthenticatesAsApprovedUser;
 use Tests\TestCase;
 
-/**
- * Runs the contact and lead flows end to end with every switched secret blank (phpunit pins them empty),
- * asserting on rows this test creates inside a rolled-back transaction.
- */
 #[CoversClass(StandInCallLogger::class)]
 final class ContactLeadStandInsTest extends TestCase
 {
@@ -69,7 +65,6 @@ final class ContactLeadStandInsTest extends TestCase
         };
         $this->app->instance(StandInCallLogger::class, new StandInCallLogger($logger));
 
-        // The jobs run below through handle(); faking them stops the sync queue running them inline at submit.
         Queue::fake([ProcessContactSubmissionJob::class, ProcessLeadConversionJob::class]);
     }
 

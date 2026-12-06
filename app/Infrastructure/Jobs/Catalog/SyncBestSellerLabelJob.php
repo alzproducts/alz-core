@@ -11,14 +11,10 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Daily orchestrator: query products whose Best Sellers label diverges from
- * their popularity rank, and dispatch per-product label updates.
- */
 final class SyncBestSellerLabelJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
@@ -47,7 +43,7 @@ final class SyncBestSellerLabelJob extends AbstractJob implements ShouldBeUnique
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
         ];
     }
 

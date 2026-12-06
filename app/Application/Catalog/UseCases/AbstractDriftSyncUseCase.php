@@ -11,14 +11,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Template method for drift-sync use cases.
- *
- * Centralises the log → drift query → early-return → per-item dispatch → count
- * log pipeline shared by all 8 catalog drift syncs (3 label + 5 filter).
- *
- * Children keep their strongly-typed `execute()` as the public API and
- * delegate to `process()`.
- *
  * @template T of object
  */
 abstract readonly class AbstractDriftSyncUseCase
@@ -28,8 +20,6 @@ abstract readonly class AbstractDriftSyncUseCase
     ) {}
 
     /**
-     * Template method: log → fetch drift → early-return → dispatch loop → count log.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -105,8 +95,6 @@ abstract readonly class AbstractDriftSyncUseCase
     abstract protected function syncName(): string;
 
     /**
-     * Return a breakdown key for this item, or null for total-only counting.
-     *
      * @param T $item
      */
     protected function countKey(object $item): ?string

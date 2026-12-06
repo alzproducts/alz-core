@@ -15,13 +15,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Validation results must use one of the mandated traits.
- *
- * Every concrete class implementing DescribableValidationResultInterface must use
- * either ThrowsOnValidationFailureTrait (single results) or AggregatesChildResultsTrait
- * (aggregate results). This prevents bespoke orFail() implementations from drifting
- * across the codebase.
- *
  * @implements Rule<InClassNode>
  */
 final class ValidationResultMustUseTraitRule implements Rule

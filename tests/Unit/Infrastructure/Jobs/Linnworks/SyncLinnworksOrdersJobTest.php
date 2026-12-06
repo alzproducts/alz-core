@@ -18,16 +18,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * SyncLinnworksOrdersJob Unit Tests.
- *
- * Tests:
- * - Job properties (uniqueId per tier, tier property)
- * - Middleware configuration
- * - Success path (delegates to use case with correct tier fromDate)
- * Exception handling (transient/permanent/unexpected) is tested in HandleApiExceptionsTest.
- * Failed callback logging is handled by the middleware.
- */
 #[CoversClass(SyncLinnworksOrdersJob::class)]
 final class SyncLinnworksOrdersJobTest extends TestCase
 {
@@ -40,12 +30,6 @@ final class SyncLinnworksOrdersJobTest extends TestCase
 
         $this->mockUseCase = Mockery::mock(SyncLinnworksOrdersUseCase::class);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Job Properties
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_includes_tier_in_unique_id(): void
@@ -70,12 +54,6 @@ final class SyncLinnworksOrdersJobTest extends TestCase
         $this->assertSame(OrderSyncTier::Daily, $job->tier);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Middleware
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_correct_middleware(): void
     {
@@ -88,12 +66,6 @@ final class SyncLinnworksOrdersJobTest extends TestCase
         $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Success Path
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_delegates_to_use_case_with_tier_from_date(): void
     {
@@ -101,18 +73,11 @@ final class SyncLinnworksOrdersJobTest extends TestCase
             ->shouldReceive('execute')
             ->once()
             ->withArgs(static fn(DateTimeImmutable $fromDate): bool
-                // Hourly tier = 1 hour lookback
                 => \abs((new DateTimeImmutable())->getTimestamp() - $fromDate->getTimestamp() - 3600) < 5);
 
         $job = $this->createJobMock(OrderSyncTier::Hourly);
         $job->handle($this->mockUseCase);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createJobMock(OrderSyncTier $tier): SyncLinnworksOrdersJob&MockInterface
     {

@@ -4,25 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\ContactSubmission\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\ContactSubmission\Enums\PotentialConversionSource;
+use App\Domain\Exceptions\AbstractDomainException;
 
-/**
- * The requested operation is not supported for the conversion row's source.
- *
- * Raised when a source-restricted endpoint is invoked against a row from the wrong source —
- * e.g. `markNoQuoteExpected` (form-only, since calls have no quote tracking yet) called on a
- * call row. Maps to HTTP 409.
- *
- * `source` is kept as a plain string (not the `PotentialConversionSource` enum) to preserve the
- * wire/`context()` shape. The enum now lives in the Domain layer, so importing it would be legal —
- * staying on `string` is a deliberate choice, not a layering constraint. The throw site passes
- * `$stage->source->value`.
- */
-final class OperationNotSupportedForSourceException extends DomainException
+final class OperationNotSupportedForSourceException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $sourceId,
-        public readonly string $source,
+        public readonly PotentialConversionSource $source,
         public readonly string $operation,
     ) {
         parent::__construct('This operation is not supported for the conversion row source.');
@@ -35,7 +24,7 @@ final class OperationNotSupportedForSourceException extends DomainException
     {
         return [
             'source_id' => $this->sourceId,
-            'source' => $this->source,
+            'source' => $this->source->value,
             'operation' => $this->operation,
         ];
     }

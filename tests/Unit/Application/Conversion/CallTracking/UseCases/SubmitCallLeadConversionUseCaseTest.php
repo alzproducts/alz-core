@@ -32,17 +32,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Covers the adapter-seam call-lead fan-out (COR-207):
- *  - 400 when neither gclid nor msclkid is present (no annotation, no dispatch)
- *  - annotation upsert is keyed by the CALL id (not the visit id) so the row matches the view
- *  - gclid-only → one Google action, one Google dispatch
- *  - both click IDs → two action rows, two dispatches (one per platform)
- *  - is_potential_quote flows through to the annotation command
- *
- * The resolver is a REAL {@see AdPlatformAdapterResolverService} wrapping fake
- * in-memory adapters; the dispatcher, repositories and gateway remain mocks.
- */
 #[CoversNothing]
 final class SubmitCallLeadConversionUseCaseTest extends TestCase
 {
@@ -219,7 +208,7 @@ final class SubmitCallLeadConversionUseCaseTest extends TestCase
                 return true;
             }
 
-            public function extractClickId(MarketingAttribution $attribution): ?string
+            public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
             {
                 return $attribution->gclid;
             }
@@ -238,7 +227,7 @@ final class SubmitCallLeadConversionUseCaseTest extends TestCase
                 return $type === ConversionType::LeadReceived;
             }
 
-            public function extractClickId(MarketingAttribution $attribution): ?string
+            public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
             {
                 return $attribution->msclkid;
             }

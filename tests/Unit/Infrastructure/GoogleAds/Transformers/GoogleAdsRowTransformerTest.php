@@ -16,14 +16,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * GoogleAdsRowTransformer Unit Tests
- *
- * Tests the critical validation boundary between the Google Ads SDK and Domain layer.
  * Uses real protobuf objects to avoid segfaults from mock conflicts with protobuf C extension.
- *
- * Note: Protobuf scalar fields return default values (0, "") when unset, not null.
- * Only nested message fields (campaign, metrics, segments) can be null when unset.
- * Tests for null scalars and invalid types are removed as they're untestable with real protobuf.
  */
 #[CoversClass(GoogleAdsRowTransformer::class)]
 final class GoogleAdsRowTransformerTest extends TestCase
@@ -35,7 +28,7 @@ final class GoogleAdsRowTransformerTest extends TestCase
             campaignId: 123456789,
             campaignName: 'Test Campaign',
             date: '2024-05-10',
-            costMicros: 50_250_000, // 50.25 pounds
+            costMicros: 50_250_000,
             clicks: 150,
             impressions: 7500,
             conversions: 10.5,
@@ -81,7 +74,7 @@ final class GoogleAdsRowTransformerTest extends TestCase
             campaignId: 1,
             campaignName: 'High Spend Campaign',
             date: '2024-01-01',
-            costMicros: 999_999_999_999, // ~999,999.99 pounds
+            costMicros: 999_999_999_999,
             clicks: 1000000,
             impressions: 50000000,
             conversions: 15000.5,
@@ -98,7 +91,6 @@ final class GoogleAdsRowTransformerTest extends TestCase
     #[Test]
     public function it_throws_exception_if_campaign_object_is_missing(): void
     {
-        // GoogleAdsRow without setCampaign() - getCampaign() returns null
         $row = new GoogleAdsRow();
 
         $this->expectException(InvalidGoogleAdsResponseException::class);
@@ -116,7 +108,6 @@ final class GoogleAdsRowTransformerTest extends TestCase
 
         $row = new GoogleAdsRow();
         $row->setCampaign($campaign);
-        // No setMetrics() call - getMetrics() returns null
 
         $this->expectException(InvalidGoogleAdsResponseException::class);
         $this->expectExceptionMessage('Invalid Google Ads API response');
@@ -140,7 +131,6 @@ final class GoogleAdsRowTransformerTest extends TestCase
         $row = new GoogleAdsRow();
         $row->setCampaign($campaign);
         $row->setMetrics($metrics);
-        // No setSegments() call - getSegments() returns null
 
         $this->expectException(InvalidGoogleAdsResponseException::class);
         $this->expectExceptionMessage('Invalid Google Ads API response');
@@ -148,12 +138,6 @@ final class GoogleAdsRowTransformerTest extends TestCase
         GoogleAdsRowTransformer::toCampaignMetrics($row);
     }
 
-    /**
-     * Helper method to create a real GoogleAdsRow with all required data.
-     *
-     * Uses actual protobuf objects instead of mocks to avoid segfaults
-     * caused by PHPUnit mocking conflicts with the protobuf C extension.
-     */
     private function createRealRow(
         int $campaignId,
         string $campaignName,

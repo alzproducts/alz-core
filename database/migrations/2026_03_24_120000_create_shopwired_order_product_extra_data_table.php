@@ -19,8 +19,6 @@ return new class extends Migration {
             $table->timestampsTz();
         });
 
-        // Functional unique index using COALESCE to treat NULL variation_hash as ''
-        // Laravel's $table->unique() doesn't support expressions, so we use raw SQL.
         DB::statement("
             CREATE UNIQUE INDEX order_product_extra_data_oed_eid_vhash_unique
             ON shopwired.order_product_extra_data (order_external_id, external_id, COALESCE(variation_hash, ''))

@@ -12,46 +12,19 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Asynchronously synchronize campaign lookup table from Google Ads to Mixpanel.
- *
- * Queues the campaign lookup table sync to avoid blocking HTTP requests.
- * Implements exponential backoff for rate limit handling.
- */
 final class SyncCampaignLookupTableJob extends AbstractJob implements ShouldBeUnique
 {
-    /**
-     * Maximum number of attempts before giving up.
-     *
-     * Doubled from original 3 to allow middleware-consumed attempts.
-     */
     public int $tries = 6;
 
-    /**
-     * Maximum number of unhandled exceptions before failing.
-     *
-     * Matches original $tries — middleware-handled exceptions (release/fail)
-     * don't count, only rethrown exceptions decrement this.
-     */
     public int $maxExceptions = 3;
 
     /**
-     * Seconds to wait before retrying.
-     *
-     * 1min, 5min, 1hr: quick retries catch transient issues, hour delay catches maintenance windows.
-     *
      * @var array<int>
      */
     public array $backoff = [60, 300, 3600];
 
-    /**
-     * Job timeout in seconds.
-     */
     public int $timeout = 300;
 
-    /**
-     * Seconds the job can be uniquely locked.
-     */
     public int $uniqueFor = 600;
 
     public function uniqueId(): string
@@ -65,8 +38,6 @@ final class SyncCampaignLookupTableJob extends AbstractJob implements ShouldBeUn
     }
 
     /**
-     * Job middleware pipeline.
-     *
      * @return list<object>
      */
     public function middleware(): array
@@ -78,17 +49,11 @@ final class SyncCampaignLookupTableJob extends AbstractJob implements ShouldBeUn
         ];
     }
 
-    /**
-     * Determine the time at which the job should timeout.
-     */
     public function retryUntil(): DateTimeImmutable
     {
         return \now()->addHours(24)->toDateTimeImmutable();
     }
 
-    /**
-     * Execute the job: synchronize campaign lookup table.
-     */
     public function handle(SyncLookupTableUseCase $useCase): void
     {
         $useCase->execute();

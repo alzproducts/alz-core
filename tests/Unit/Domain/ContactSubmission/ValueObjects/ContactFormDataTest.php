@@ -12,21 +12,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * ContactFormData Value Object Unit Tests.
- *
- * Tests the core form data validation. Assertions ensure invalid data
- * is caught early (fail-fast) rather than propagating through the system.
- */
 #[CoversClass(ContactFormData::class)]
 final class ContactFormDataTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_with_required_fields(): void
     {
@@ -71,12 +59,6 @@ final class ContactFormDataTest extends TestCase
         self::assertSame('SW1A 1AA', $form->deliveryPostcode);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Name Validation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_for_empty_name(): void
     {
@@ -94,8 +76,6 @@ final class ContactFormDataTest extends TestCase
     #[Test]
     public function it_accepts_whitespace_name(): void
     {
-        // Note: Assert::notEmpty() only checks for empty string, not whitespace
-        // Frontend validation handles whitespace; domain accepts for resilience
         $form = new ContactFormData(
             name: '   ',
             email: 'test@example.com',
@@ -105,12 +85,6 @@ final class ContactFormDataTest extends TestCase
 
         self::assertSame('   ', $form->name);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Email Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_for_empty_email(): void
@@ -140,12 +114,6 @@ final class ContactFormDataTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Message Validation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_for_empty_message(): void
     {
@@ -159,12 +127,6 @@ final class ContactFormDataTest extends TestCase
             message: '',
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Phone Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_accepts_phone_at_max_length(): void
@@ -197,12 +159,6 @@ final class ContactFormDataTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Order Number Validation Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_accepts_order_number_at_max_length(): void
     {
@@ -233,12 +189,6 @@ final class ContactFormDataTest extends TestCase
             orderNumber: \str_repeat('X', 21),
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Delivery Postcode Validation Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_accepts_delivery_postcode_at_max_length(): void

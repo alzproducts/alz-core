@@ -15,11 +15,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\PaginatedList;
 use Psr\Log\LoggerInterface;
 
-/**
- * List brands with optional includes and active filtering.
- *
- * @see BrandRepositoryInterface::paginate()
- */
 final readonly class ListBrandsUseCase
 {
     public function __construct(
@@ -28,15 +23,15 @@ final readonly class ListBrandsUseCase
     ) {}
 
     /**
-     * @param list<BrandInclude> $includes Embed names to load
+     * @param list<BrandInclude> $includes
      *
      * @return PaginatedList<BrandView>
      *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function execute(int $perPage, int $page, array $includes = [], bool $includeInactive = false): PaginatedList
     {

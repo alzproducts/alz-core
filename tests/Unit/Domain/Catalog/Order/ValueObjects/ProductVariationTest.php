@@ -11,21 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * ProductVariation Value Object Unit Tests.
- *
- * Tests the ProductVariation domain value object including construction,
- * assertions, and array conversion methods.
- */
 #[CoversClass(ProductVariation::class)]
 final class ProductVariationTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_variation_with_valid_data(): void
     {
@@ -43,12 +31,6 @@ final class ProductVariationTest extends TestCase
         $this->assertSame('Size', $variation->name);
         $this->assertSame('', $variation->value);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Name Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('emptyNameProvider')]
@@ -78,12 +60,6 @@ final class ProductVariationTest extends TestCase
         $this->assertSame('A', $variation->name);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromArray() Factory Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function from_array_creates_valid_variation(): void
     {
@@ -103,12 +79,6 @@ final class ProductVariationTest extends TestCase
 
         ProductVariation::fromArray(['name' => '', 'value' => 'Cotton']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray() Serialization Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_array_returns_expected_structure(): void

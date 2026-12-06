@@ -11,6 +11,7 @@ use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Domain\Catalog\Product\Enums\ProductFilterField;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Domain\ValueObjects\IntId;
+use Database\Seeders\ProductSlice\SeedIds;
 use Illuminate\Support\Facades\DB;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -18,23 +19,15 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Guard test: `catalog.products_view.has_any_sale` must equal "master SKU or any
- * variation SKU on sale", and sale-category drift detection must follow it.
- *
- * Runs against the seeded catalog (or opt-in synced prod data) plus an
- * inheritance-only fixture (variation with no sale price of its own, on sale via
- * its product's) inserted in a rolled-back transaction.
- */
 #[CoversNothing]
 #[Group('integration')]
 final class ProductsViewHasAnySaleGuardTest extends TestCase
 {
-    private const int PRODUCT_EXTERNAL_ID = 2147483001;
+    private const int PRODUCT_EXTERNAL_ID = SeedIds::GUARD_FIXTURE_FIRST_ID;
 
-    private const int VARIATION_EXTERNAL_ID = 2147483002;
+    private const int VARIATION_EXTERNAL_ID = SeedIds::GUARD_FIXTURE_FIRST_ID + 1;
 
-    private const string PRODUCT_SKU = 'GUARD-HAS-ANY-SALE-2147483001';
+    private const string PRODUCT_SKU = 'GUARD-HAS-ANY-SALE-' . self::PRODUCT_EXTERNAL_ID;
 
     private const int NON_DRIFTED_SAMPLE_SIZE = 25;
 

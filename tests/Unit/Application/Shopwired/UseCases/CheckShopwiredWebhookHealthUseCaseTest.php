@@ -17,14 +17,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * CheckShopwiredWebhookHealthUseCase Unit Tests.
- *
- * Tests the webhook health check business logic:
- * - No action when all webhooks are healthy
- * - ManagerAlertEvent fired when webhooks are disabled or unverified
- * - Correct counts and context keys in the alert
- */
 #[CoversClass(CheckShopwiredWebhookHealthUseCase::class)]
 final class CheckShopwiredWebhookHealthUseCaseTest extends TestCase
 {
@@ -49,12 +41,6 @@ final class CheckShopwiredWebhookHealthUseCaseTest extends TestCase
             eventDispatcher: \app(Dispatcher::class),
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | All Healthy
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_logs_info_and_fires_no_event_when_all_webhooks_are_healthy(): void
@@ -94,12 +80,6 @@ final class CheckShopwiredWebhookHealthUseCaseTest extends TestCase
 
         Event::assertNotDispatched(ManagerAlertEvent::class);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Unhealthy Webhooks
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_fires_admin_alert_when_a_webhook_is_disabled(): void
@@ -202,12 +182,6 @@ final class CheckShopwiredWebhookHealthUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function makeWebhook(
         int $id,

@@ -34,7 +34,7 @@ final class QuickBooksRestHandlerSeam
             $property->setValue($dataService, new SyncRestHandler($dataService->getServiceContext(), $httpClient));
         } catch (ReflectionException|TypeError $e) {
             throw self::failure('DataService rest handler property is missing or retyped', $e);
-        } catch (Exception $e) { // @ignoreException - getServiceContext throws a bare SDK exception; fail closed
+        } catch (Exception $e) {
             throw self::failure('DataService has no service context', $e);
         }
     }

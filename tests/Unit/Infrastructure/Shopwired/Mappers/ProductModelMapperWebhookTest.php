@@ -7,26 +7,16 @@ namespace Tests\Unit\Infrastructure\Shopwired\Mappers;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
+use App\Domain\Inventory\ValueObjects\Weight;
 use App\Infrastructure\Catalog\Product\Mappers\ProductModelMapper;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * ProductModelMapper Webhook Attribute Tests.
- *
- * Tests the conditional column inclusion in toWebhookAttributes(),
- * verifying that only embed-dependent columns present in the webhook
- * payload are included in the output.
- */
 #[CoversClass(ProductModelMapper::class)]
 final class ProductModelMapperWebhookTest extends TestCase
 {
-    // ========================================================================
-    // toWebhookAttributes — Conditional Embed Columns
-    // ========================================================================
-
     #[Test]
     public function it_includes_only_core_attributes_when_no_embeds_present(): void
     {
@@ -34,14 +24,12 @@ final class ProductModelMapperWebhookTest extends TestCase
 
         $attributes = ProductModelMapper::toWebhookAttributes($product, []);
 
-        // Core fields should be present
         self::assertSame(12345, $attributes['external_id']);
         self::assertSame('TEST-SKU', $attributes['sku']);
         self::assertSame('Test Product', $attributes['title']);
         self::assertSame(29.99, $attributes['price']);
         self::assertTrue($attributes['is_active']);
 
-        // Embed-dependent fields should NOT be present
         self::assertArrayNotHasKey('vat_relief', $attributes);
         self::assertArrayNotHasKey('category_ids', $attributes);
         self::assertArrayNotHasKey('images', $attributes);
@@ -115,17 +103,12 @@ final class ProductModelMapperWebhookTest extends TestCase
         $webhookAttributes = ProductModelMapper::toWebhookAttributes($product, $allEmbeds);
         $fullAttributes = ProductModelMapper::toModelAttributes($product);
 
-        // Both should have the same keys (webhook with all embeds = full save)
         self::assertSame(
             \array_keys($fullAttributes),
             \array_keys($webhookAttributes),
             'Webhook attributes with all embeds should have the same keys as full model attributes',
         );
     }
-
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
 
     /**
      * @param list<int> $categoryIds
@@ -156,7 +139,7 @@ final class ProductModelMapperWebhookTest extends TestCase
             isActive: true,
             vatExclusive: false,
             vatRelief: $vatRelief,
-            weight: 0.5,
+            weight: Weight::kilogram(0.5),
             metaTitle: null,
             metaDescription: null,
             categoryIds: $categoryIds,

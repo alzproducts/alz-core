@@ -5,13 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Removes the stock Supabase SECURITY DEFINER functions PUBLIC can execute: drops the pgsodium
- * extension and revokes PUBLIC EXECUTE on public.rls_auto_enable(), keeping its event trigger
- * and its grants to the API roles.
- *
- * Re-runnable. Forward-only.
- */
 return new class extends Migration {
     public function up(): void
     {

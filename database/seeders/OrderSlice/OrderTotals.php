@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders\OrderSlice;
 
-/**
- * Order money derived from its lines, as ShopWired stores it. Refunds lower only `total`; the baseline
- * (`sub_total_net + shipping_total_net + tax_value`) is the unrefunded amount the profile measures refunds against.
- */
 final class OrderTotals
 {
     private const float STANDARD_RATE = 0.2;
@@ -31,8 +27,6 @@ final class OrderTotals
     }
 
     /**
-     * Shipping is standard-rated when any line is, else zero-rated.
-     *
      * @param list<LineSpec> $lines
      */
     public static function shippingVatRate(array $lines): int
@@ -43,7 +37,7 @@ final class OrderTotals
     /**
      * @param list<LineSpec> $lines
      */
-    public static function baseline(array $lines, float $shippingNet): float
+    public static function unrefundedTotal(array $lines, float $shippingNet): float
     {
         return \round(self::subTotalNet($lines) + $shippingNet + self::taxValue($lines, $shippingNet), 3);
     }
@@ -54,7 +48,7 @@ final class OrderTotals
      */
     public static function total(array $lines, float $shippingNet, array $refunds): float
     {
-        return \round(self::baseline($lines, $shippingNet) - \array_sum($refunds), 3);
+        return \round(self::unrefundedTotal($lines, $shippingNet) - \array_sum($refunds), 3);
     }
 
     /**

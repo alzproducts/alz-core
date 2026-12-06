@@ -32,7 +32,7 @@ final readonly class TransientLogThrottle
     {
         try {
             $windowMinutes = $this->resolveThrottleWindow($serviceKey);
-        } catch (Throwable $e) { // @ignoreException - graceful degradation: escalate on Redis failure
+        } catch (Throwable $e) {
             $this->logger->warning('TransientLogThrottle cache failure, degrading to escalate', [
                 'service' => $serviceKey,
                 'exception' => $e::class,
@@ -73,7 +73,6 @@ final readonly class TransientLogThrottle
         return $windowMinutes;
     }
 
-    /** Exponential backoff: doubles the window with each escalation, capped at MAX_WINDOW_MINUTES. */
     private static function calculateWindowMinutes(int $escalationCount): int
     {
         return (int) \min(

@@ -14,17 +14,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
-/**
- * PUT body for `marketing.potential_conversion_annotations`.
- *
- * Partial-update semantics via {@see Optional}:
- *  - field absent from body → property is `Optional`  → no change
- *  - field sent as `null`   → property is `null`      → clear the column
- *  - field sent with value  → property is the value   → set the column
- *
- * `quoted_at` is parsed to a UTC timestamp before being folded into `$valuesToSet` so the
- * Application command never has to deal with wire-format strings.
- */
 final class UpsertContactSubmissionAnnotationRequestDTO extends Data
 {
     public function __construct(

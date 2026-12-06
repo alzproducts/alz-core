@@ -12,9 +12,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\OrdersProfileSqlCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * The orders profile export SQL is one read-only SELECT that returns no PII, references or order dates (COR-297 AC1, AC2).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class OrdersProfileSqlContentTest extends TestCase
@@ -27,11 +24,7 @@ final class OrdersProfileSqlContentTest extends TestCase
         $this->assertSame([], OrdersProfileSqlCheck::violations(self::committedSql()));
     }
 
-    /**
-     * A real orders or order-line column for each banned word.
-     *
-     * @return iterable<string, array{string}>
-     */
+    /** @return iterable<string, array{string}> */
     public static function bannedColumns(): iterable
     {
         $columns = [

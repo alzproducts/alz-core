@@ -7,24 +7,19 @@ namespace App\Infrastructure\Jobs\Shopwired;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Shopwired\SaleManagement\UseCases\AddProductToSaleUseCase;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
+use App\Domain\Catalog\Product\Exceptions\SaleAppliedWithoutSettingsException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Queue\Middleware\Skip;
 
-/**
- * Adds a product to sale on ShopWired: sale category, sort order, and custom fields.
- *
- * Idempotent: skipped via Skip::when if the product is no longer on sale by execution time.
- * Delegates all business logic to AddProductToSaleUseCase.
- */
 final class UpdateShopwiredAddToSaleJob extends AbstractJob
 {
     public int $tries = 4;
@@ -47,7 +42,7 @@ final class UpdateShopwiredAddToSaleJob extends AbstractJob
             ...parent::middleware(),
             // @phpstan-ignore-next-line shipmonk.checkedExceptionInCallable (Skip invokes immediately; DB exceptions bubble to queue retry)
             Skip::when(fn(): bool => !\app(ProductRepositoryInterface::class)->findDetailedProductView($this->productId)->hasAnySale),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
             ServiceRateLimiter::shopwiredApi(),
             ServiceCircuitBreaker::shopwired(),
             new HandleApiExceptions(),
@@ -60,9 +55,10 @@ final class UpdateShopwiredAddToSaleJob extends AbstractJob
     }
 
     /**
-     * @throws InvalidCustomFieldValueException When custom field mapping fails
-     * @throws DatabaseOperationFailedException On DB query failure
-     * @throws DuplicateRecordException On constraint violation
+     * @throws InvalidCustomFieldValueException
+     * @throws SaleAppliedWithoutSettingsException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(AddProductToSaleUseCase $useCase): void
     {

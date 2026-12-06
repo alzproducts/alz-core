@@ -31,13 +31,6 @@ use App\Infrastructure\Shopwired\Factories\CustomFieldFactory;
 use App\Infrastructure\Shopwired\Factories\ProductFilterFactory;
 use App\Infrastructure\Shopwired\ShopwiredAdminUrlResolver;
 
-/**
- * Assembles ProductViewModel (Eloquent) into ProductView (Domain) for API responses.
- *
- * Always resolves typed custom fields via the factory (single raw JSONB access point).
- * The assembler's remaining job is conditional includes and custom field extraction —
- * the VO self-constructs domain types from primitives.
- */
 final readonly class ProductViewAssembler
 {
     public function __construct(
@@ -47,11 +40,6 @@ final readonly class ProductViewAssembler
     ) {}
 
     /**
-     * Convert Eloquent view model to ProductView for API responses.
-     *
-     * Passes primitives directly — the VO self-constructs domain types.
-     * Custom fields are always typed via the factory (single raw JSONB boundary).
-     *
      * @param ProductViewModel $model The Eloquent view model (variations optionally eager-loaded)
      * @param list<ProductInclude> $includes Requested embeds
      *
@@ -85,7 +73,7 @@ final readonly class ProductViewAssembler
             rrp: $model->extraData?->rrp,
             effectivePrice: $model->effective_price,
             isOnSale: $model->is_on_sale,
-            profitMargin: $model->profit_margin,
+            profitMarginPercent: $model->profit_margin,
             isActive: $model->is_active,
             vatExclusive: $model->vat_exclusive,
             vatRelief: $model->vat_relief ?? false,
@@ -94,7 +82,7 @@ final readonly class ProductViewAssembler
             categoryIds: $model->category_ids,
             mainCategoryIds: $model->main_category_ids,
             variations: \in_array(ProductInclude::Variations, $includes, true) ? $allVariations : null,
-            allVariations: $allVariations,
+            derivationVariations: $allVariations,
             images: self::buildImages($model->images),
             customFields: \in_array(ProductInclude::CustomFields, $includes, true) ? $typedCustomFields : CustomFieldValueList::empty(),
             filters: $this->resolveFilters($model, $includes),
@@ -170,8 +158,6 @@ final readonly class ProductViewAssembler
     }
 
     /**
-     * Resolve SaleSettings from ShopWired custom fields (source of truth).
-     *
      * @param list<ProductInclude> $includes
      */
     private static function resolveSaleSettings(ProductViewModel $model, array $includes): ?SaleSettings
@@ -218,11 +204,11 @@ final readonly class ProductViewAssembler
     {
         $stockItem = $model->relationLoaded('stockItem') ? $model->stockItem : null;
 
-        return ProductViewDerivations::defaultSupplier(
-            $stockItem !== null,
-            $stockItem?->defaultSupplier()?->toProductSupplier(),
-            $variations,
-        );
+        if ($stockItem !== null) {
+            return $stockItem->defaultSupplier()?->toProductSupplier();
+        }
+
+        return $variations !== null ? ProductVariationView::commonDefaultSupplier($variations) : null;
     }
 
     /**

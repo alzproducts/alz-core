@@ -12,17 +12,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Classes must not exceed a namespace-specific line limit.
- *
- * Counts all lines in the class body (including blanks and comments), matching
- * PHPMD and ESLint conventions. Large classes are a signal of too many
- * responsibilities and should be decomposed.
- *
- * Infrastructure API clients, repositories, and transport classes get a higher
- * threshold (500 lines) — they hold a cluster of cohesive operations against a
- * single external system or persistence store, and splitting them typically
- * fragments rather than clarifies.
- *
  * @implements Rule<Class_>
  */
 final class ExcessiveClassLengthRule implements Rule
@@ -30,13 +19,6 @@ final class ExcessiveClassLengthRule implements Rule
     private const int DEFAULT_THRESHOLD = 250;
     private const int INFRASTRUCTURE_CLUSTER_THRESHOLD = 500;
 
-    /**
-     * Class-name suffixes whose Infrastructure classes cluster cohesive
-     * operations against one external system and get the higher threshold.
-     * Detected by suffix (not namespace) because transport classes often
-     * sit at the service-integration root (e.g. ShopwiredHttpTransport
-     * in App\Infrastructure\Shopwired), not a dedicated subnamespace.
-     */
     private const array INFRASTRUCTURE_CLUSTER_SUFFIXES = [
         'Client',
         'Repository',

@@ -4,25 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Api;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 use Throwable;
 
-/**
- * Base class for all API-related exceptions.
- *
- * Provides the `serviceName` property shared by all API exceptions.
- * Concrete exceptions extend one of the two category base classes:
- *
- * - {@see PermanentApiFailure} — Non-retryable (auth, validation, not-found)
- * - {@see TransientApiFailure} — Retryable with optional backoff (rate limits, outages)
- *
- * Usage:
- *   catch (AbstractApiException $e) { ... }      // All API failures
- *   catch (PermanentApiFailure $e) { ... }        // Non-retryable only
- *   catch (TransientApiFailure $e) { ... }        // Retryable only
- */
-abstract class AbstractApiException extends DomainException
+abstract class AbstractApiException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $serviceName,

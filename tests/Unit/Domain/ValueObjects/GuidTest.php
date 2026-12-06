@@ -16,12 +16,6 @@ final class GuidTest extends TestCase
     private const string VALID_UUID = '550e8400-e29b-41d4-a716-446655440000';
     private const string VALID_UUID_UPPERCASE = '550E8400-E29B-41D4-A716-446655440000';
 
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_constructs_with_valid_uuid(): void
     {
@@ -54,26 +48,6 @@ final class GuidTest extends TestCase
 
         new Guid('');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromTrusted() Tests
-    |--------------------------------------------------------------------------
-    */
-
-    #[Test]
-    public function from_trusted_creates_guid(): void
-    {
-        $guid = Guid::fromTrusted(self::VALID_UUID);
-
-        self::assertSame(self::VALID_UUID, $guid->value);
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Equality Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function equals_returns_true_for_matching_guids(): void

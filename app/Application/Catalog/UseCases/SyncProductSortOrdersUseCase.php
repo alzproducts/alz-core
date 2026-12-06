@@ -12,12 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate daily sync of product sort orders to ShopWired.
- *
- * Queries active products whose live sort_order differs from the latest
- * popularity snapshot, then dispatches one per-product job per difference.
- */
 final readonly class SyncProductSortOrdersUseCase
 {
     public function __construct(

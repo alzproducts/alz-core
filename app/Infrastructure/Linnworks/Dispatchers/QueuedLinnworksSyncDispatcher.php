@@ -10,11 +10,6 @@ use App\Infrastructure\Jobs\Linnworks\SyncLinnworksStockItemsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncStockItemJob;
 use Override;
 
-/**
- * Queue-backed dispatcher for Linnworks stock item synchronisation.
- *
- * Translates Application-layer dispatch intents into concrete Laravel job dispatches.
- */
 final readonly class QueuedLinnworksSyncDispatcher implements LinnworksSyncDispatcherInterface
 {
     #[Override]

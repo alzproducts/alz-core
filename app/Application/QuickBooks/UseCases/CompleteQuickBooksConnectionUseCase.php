@@ -18,9 +18,6 @@ use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 
-/**
- * Handles Intuit's consent redirect. Every rejection happens before the token endpoint is called.
- */
 final readonly class CompleteQuickBooksConnectionUseCase
 {
     private const string STATE_PATTERN = '/^[a-f0-9]{64}$/D';

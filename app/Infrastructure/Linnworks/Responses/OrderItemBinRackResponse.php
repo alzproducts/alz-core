@@ -9,11 +9,6 @@ use Override;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Nested DTO for order item bin rack entries.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class OrderItemBinRackResponse extends Data
 {

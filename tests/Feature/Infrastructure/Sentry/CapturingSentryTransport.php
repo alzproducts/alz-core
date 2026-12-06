@@ -10,9 +10,6 @@ use Sentry\Transport\Result;
 use Sentry\Transport\ResultStatus;
 use Sentry\Transport\TransportInterface;
 
-/**
- * Keeps each event after every hook has run, and sends nothing.
- */
 final class CapturingSentryTransport implements TransportInterface
 {
     /** @var list<Event> */

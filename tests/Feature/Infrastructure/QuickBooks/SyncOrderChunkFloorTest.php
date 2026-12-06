@@ -37,9 +37,6 @@ use Tests\Fixtures\QuickBooks\FakeQuickBooksOrderPosting;
 use Tests\Fixtures\QuickBooks\FakeSlotRedis;
 use Tests\TestCase;
 
-/**
- * The backfill floor date, rechecked as each chunk runs. London midnight starting 2026-07-01 is 2026-06-30 23:00 UTC.
- */
 #[CoversNothing]
 final class SyncOrderChunkFloorTest extends TestCase
 {
@@ -200,7 +197,7 @@ final class SyncOrderChunkFloorTest extends TestCase
         }
 
         self::assertSame(0, $this->ownSyncs()->where('reference', self::REFERENCE)->count());
-        self::assertEquals($rows, $this->syncTables());
+        self::assertSame($rows, $this->syncTables());
         self::assertSame([], $this->posting->calls);
     }
 
@@ -224,9 +221,6 @@ final class SyncOrderChunkFloorTest extends TestCase
         return DB::table('quickbooks.order_sync_errors')->whereIn('order_sync_id', $this->ownSyncs()->select('id'));
     }
 
-    /**
-     * The request passes the floor because the order is not local yet; it is imported before the job runs.
-     */
     private function acceptThenImportBeforeFloor(): void
     {
         $this->app->instance(QuickBooksOrderChunkSlot::class, new QuickBooksOrderChunkSlot(new FakeSlotRedis(), new NullLogger(), 1));

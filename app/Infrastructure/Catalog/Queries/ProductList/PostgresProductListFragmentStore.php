@@ -12,10 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Database\DatabaseGateway;
 
-/**
- * catalog.product_list_fragments: rendered list bodies keyed (product_id, shape), trusted by a
- * reader only while their fingerprint matches the live inputs.
- */
 final readonly class PostgresProductListFragmentStore implements ProductListFragmentStoreInterface
 {
     private const string TABLE = 'catalog.product_list_fragments';

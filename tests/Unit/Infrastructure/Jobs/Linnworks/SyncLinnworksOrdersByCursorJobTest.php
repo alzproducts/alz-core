@@ -16,16 +16,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * SyncLinnworksOrdersByCursorJob Unit Tests.
- *
- * Tests:
- * - Job properties (uniqueId)
- * - Middleware configuration
- * - Success path (delegates to cursor use case)
- * Exception handling (transient/permanent/unexpected) is tested in HandleApiExceptionsTest.
- * Failed callback logging is handled by the middleware.
- */
 #[CoversClass(SyncLinnworksOrdersByCursorJob::class)]
 final class SyncLinnworksOrdersByCursorJobTest extends TestCase
 {
@@ -39,24 +29,12 @@ final class SyncLinnworksOrdersByCursorJobTest extends TestCase
         $this->mockUseCase = Mockery::mock(SyncLinnworksCursorUseCase::class);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Job Properties
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_has_fixed_unique_id(): void
     {
         $job = new SyncLinnworksOrdersByCursorJob();
         $this->assertSame('sync-linnworks-orders-cursor', $job->uniqueId());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Middleware
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_correct_middleware(): void
@@ -70,12 +48,6 @@ final class SyncLinnworksOrdersByCursorJobTest extends TestCase
         $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Success Path
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_delegates_to_cursor_use_case(): void
     {
@@ -86,12 +58,6 @@ final class SyncLinnworksOrdersByCursorJobTest extends TestCase
         $job = $this->createJobMock();
         $job->handle($this->mockUseCase);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createJobMock(): SyncLinnworksOrdersByCursorJob&MockInterface
     {

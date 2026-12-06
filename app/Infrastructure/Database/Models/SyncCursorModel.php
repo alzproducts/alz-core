@@ -10,14 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for the sync_cursors table.
- *
- * Tracks the last successful sync timestamp per sync type,
- * enabling incremental (delta) sync strategies.
- *
- * @property string $id UUID primary key
- * @property string $sync_type Unique sync identifier (e.g. 'linnworks_stock_delta')
- * @property CarbonImmutable $cursor_value Timestamp of last successful sync
+ * @property string $id
+ * @property string $sync_type
+ * @property CarbonImmutable $cursor_value
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -29,7 +24,6 @@ final class SyncCursorModel extends Model
 
     protected $guarded = [];
 
-    /** Preserve sub-second precision for cursor timestamps (Linnworks has millisecond granularity). */
     protected $dateFormat = 'Y-m-d H:i:s.u';
 
     public $incrementing = false;

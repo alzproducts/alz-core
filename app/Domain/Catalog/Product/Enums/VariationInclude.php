@@ -24,7 +24,7 @@ enum VariationInclude: string
     }
 
     /**
-     * @throws InvalidEnumValueException When value doesn't match any case
+     * @throws InvalidEnumValueException
      */
     public static function fromValue(string $value): self
     {

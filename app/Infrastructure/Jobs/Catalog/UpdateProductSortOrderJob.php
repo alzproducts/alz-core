@@ -18,23 +18,12 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 
-/**
- * Update the sort_order field on a single ShopWired product.
- *
- * Dispatched by SyncProductSortOrdersJob — one job per product with a
- * sort order difference. Runs on the bulk queue with rate limiting and
- * circuit breaker to avoid exceeding ShopWired API limits.
- */
 final class UpdateProductSortOrderJob extends AbstractJob
 {
     public int $tries = 6;
 
     public int $maxExceptions = 3;
     /**
-     * Seconds to wait before retrying.
-     *
-     * 1min, 5min, 15min: progressive delays for transient failures.
-     *
      * @var array<int>
      */
     public array $backoff = [60, 300, 900];

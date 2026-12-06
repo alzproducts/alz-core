@@ -11,21 +11,10 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * 10-minute orchestrator: query products with changed Shipping Options filters and dispatch per-entity updates.
- *
- * Does NOT call the ShopWired API directly — only queries the database view
- * and dispatches UpdateProductFilterJob per product.
- *
- * Tighter retry parameters than hourly siblings: $tries=3 and retryUntil=9min
- * fit all attempts (t=0, t=30, t=90) within the 9-minute window.
- *
- * @see SyncShippingOffersFiltersJob for the separate "Shipping Offers" filter (optionNo 20)
- */
 final class SyncShippingOptionsFiltersJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;
@@ -33,7 +22,6 @@ final class SyncShippingOptionsFiltersJob extends AbstractJob implements ShouldB
     public int $maxExceptions = 2;
 
     public int $timeout = 120;
-    /** Tighter TTL than hourly siblings because this runs every 10 minutes. */
     public int $uniqueFor = 600;
 
     /** @var array<int> */
@@ -54,7 +42,7 @@ final class SyncShippingOptionsFiltersJob extends AbstractJob implements ShouldB
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
         ];
     }
 

@@ -10,9 +10,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for OpenOrderIdsQuery results.
- *
- * @internal Implementation detail of OpenOrderIdsQuery
+ * @internal
  */
 final class OpenOrderIdsRow extends Data
 {
@@ -23,15 +21,7 @@ final class OpenOrderIdsRow extends Data
 }
 
 /**
- * Query all open order IDs via Linnworks Dashboards SQL API.
- *
- * Returns GUIDs for all orders currently in the Open_Order view
- * (pending/unpaid orders not yet processed). No date filter needed —
- * the open order set is small enough to sync in full on every run.
- *
  * @extends AbstractLinnworksQuery<list<Guid>>
- *
- * @template-pattern Query Object
  */
 final readonly class OpenOrderIdsQuery extends AbstractLinnworksQuery
 {
@@ -41,8 +31,6 @@ final readonly class OpenOrderIdsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * Map query results to list of order GUIDs.
-     *
      * @return list<Guid>
      */
     public function mapResponse(SqlQueryResponse $response): array

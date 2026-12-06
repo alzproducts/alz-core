@@ -17,15 +17,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * SyncStockItemJob Unit Tests.
- *
- * Tests:
- * - Middleware configuration
- * - Success path (delegates to use case)
- * Exception handling (transient/permanent/unexpected) is tested in HandleApiExceptionsTest.
- * Failed callback logging is handled by the middleware.
- */
 #[CoversClass(SyncStockItemJob::class)]
 final class SyncStockItemJobTest extends TestCase
 {
@@ -39,14 +30,8 @@ final class SyncStockItemJobTest extends TestCase
         parent::setUp();
 
         $this->mockUseCase = Mockery::mock(SyncStockItemUseCase::class);
-        $this->stockItemId = Guid::fromTrusted('51d3090b-6a61-4dac-8ef5-b9f6f38082fa');
+        $this->stockItemId = new Guid('51d3090b-6a61-4dac-8ef5-b9f6f38082fa');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Middleware
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_correct_middleware(): void
@@ -60,12 +45,6 @@ final class SyncStockItemJobTest extends TestCase
         $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Success Path
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_delegates_to_use_case(): void
     {
@@ -77,12 +56,6 @@ final class SyncStockItemJobTest extends TestCase
         $job = $this->createJob();
         $job->handle($this->mockUseCase);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createJob(): SyncStockItemJob
     {

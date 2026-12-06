@@ -8,17 +8,9 @@ use App\Domain\CustomerService\ValueObjects\Conversation;
 use App\Domain\CustomerService\ValueObjects\ConversationTag;
 use App\Domain\CustomerService\ValueObjects\EscalationsConfig;
 
-/**
- * Sorting utilities for conversation collections.
- *
- * Provides reusable sorting methods for use cases that need to order conversations.
- * Each method returns a new sorted array without modifying the original.
- */
 final class ConversationSorter
 {
     /**
-     * Status priority mapping: active=0, pending=1, other=2.
-     *
      * @var array<string, int>
      */
     private const array STATUS_PRIORITY = [
@@ -27,11 +19,6 @@ final class ConversationSorter
     ];
 
     /**
-     * Sort by status priority, then by newest update time.
-     *
-     * Status order: active → pending → closed/other
-     * Within same status: newest userUpdatedAt/updatedAt/createdAt first
-     *
      * @param list<Conversation> $conversations
      *
      * @return list<Conversation>
@@ -47,9 +34,6 @@ final class ConversationSorter
         return $conversations;
     }
 
-    /**
-     * Compare two conversations by status priority, then newest update time.
-     */
     private static function compareByStatusAndDate(Conversation $a, Conversation $b): int
     {
         $statusA = self::STATUS_PRIORITY[$a->status] ?? 2;
@@ -66,13 +50,6 @@ final class ConversationSorter
     }
 
     /**
-     * Sort by escalation priority hierarchy.
-     *
-     * Priority order:
-     * 1. Conversations with priority tags (oldest waitingSince first)
-     * 2. Conversations with assigned tag (oldest waitingSince first)
-     * 3. Standard conversations (oldest waitingSince first)
-     *
      * @param list<Conversation> $conversations
      *
      * @return list<Conversation>
@@ -91,18 +68,12 @@ final class ConversationSorter
                 return $priorityA <=> $priorityB;
             }
 
-            // Within same priority, oldest waitingSince first
             return self::compareWaitingSince($a, $b);
         });
 
         return $conversations;
     }
 
-    /**
-     * Determine priority level for a conversation.
-     *
-     * @return int 1 = priority tag, 2 = assigned tag, 3 = standard
-     */
     private static function getPriorityLevel(Conversation $conversation, EscalationsConfig $config): int
     {
         if (\array_any($conversation->tags, static fn(ConversationTag $tag): bool => $config->isPriorityTag($tag->name))) {
@@ -116,17 +87,11 @@ final class ConversationSorter
         return 3;
     }
 
-    /**
-     * Compare two conversations by waitingSince (oldest first).
-     *
-     * Null waitingSince treated as most recent (lowest priority within group).
-     */
     private static function compareWaitingSince(Conversation $a, Conversation $b): int
     {
         $waitingA = $a->customerWaitingSince;
         $waitingB = $b->customerWaitingSince;
 
-        // Null = most recent, should come last
         if (($waitingA === null) && ($waitingB === null)) {
             return 0;
         }

@@ -13,8 +13,6 @@ use App\Infrastructure\Linnworks\Models\LinnworksOrderRelationModel;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 
 /**
- * Eloquent implementation of the Linnworks order relation mirror.
- *
  * @extends AbstractEloquentRepository<LinnworksOrderRelationDTO>
  */
 final class EloquentOrderRelationRepository extends AbstractEloquentRepository implements OrderRelationRepositoryInterface

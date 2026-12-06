@@ -7,17 +7,12 @@ namespace App\Infrastructure\Access;
 use App\Application\Contracts\Access\ConnectionPeerResolverInterface;
 
 /**
- * Reads the TCP peer from the Swoole socket when running under Octane.
- *
  * intentional: REMOTE_ADDR is not trusted there. Octane's ConvertSwooleRequestToIlluminateRequest
  * leaves a `Remote-Addr` request header unprefixed and merges it over the server variables.
  * Other runtimes do not let a header set REMOTE_ADDR, so their value is returned unchanged.
  */
 final readonly class OctaneConnectionPeerResolver implements ConnectionPeerResolverInterface
 {
-    /**
-     * @param ?object $swooleWorkerState Octane's Swoole worker state; null outside a Swoole worker
-     */
     public function __construct(
         private ?object $swooleWorkerState,
     ) {}
@@ -30,8 +25,6 @@ final readonly class OctaneConnectionPeerResolver implements ConnectionPeerResol
     }
 
     /**
-     * Look up the peer of the connection this worker is serving.
-     *
      * Octane records the connection's file descriptor in its timer table, which exists only while
      * `octane.max_execution_time` is above zero. Without it the peer is unknown.
      *

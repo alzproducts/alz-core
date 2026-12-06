@@ -9,20 +9,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * SaveManyResult Value Object Unit Tests.
- *
- * Tests the business logic methods: failure detection, success checking, and total calculation.
- */
 #[CoversClass(SaveManyResult::class)]
 final class SaveManyResultTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | hasFailures() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function has_failures_returns_true_when_failures_exist(): void
     {
@@ -38,12 +27,6 @@ final class SaveManyResultTest extends TestCase
 
         $this->assertFalse($result->hasFailures());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | allSucceeded() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function all_succeeded_returns_true_when_no_failures(): void
@@ -61,12 +44,6 @@ final class SaveManyResultTest extends TestCase
         $this->assertFalse($result->allSucceeded());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | total() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function total_sums_succeeded_and_failed(): void
     {
@@ -82,12 +59,6 @@ final class SaveManyResultTest extends TestCase
 
         $this->assertSame(5, $result->total());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Factory Method Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function success_factory_creates_zero_failures_result(): void

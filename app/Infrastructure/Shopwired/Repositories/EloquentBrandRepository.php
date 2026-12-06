@@ -23,11 +23,6 @@ use App\Infrastructure\Shopwired\Models\BrandModel;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Eloquent implementation of ShopWired brand repository.
- *
- * Persists Domain Brand entities to PostgreSQL using Eloquent models.
- * Uses upsert strategy based on ShopWired's external ID for idempotent sync.
- *
  * @extends AbstractEloquentRepository<Brand>
  */
 final class EloquentBrandRepository extends AbstractEloquentRepository implements BrandRepositoryInterface
@@ -43,10 +38,6 @@ final class EloquentBrandRepository extends AbstractEloquentRepository implement
         parent::__construct($gateway, $eloquentGateway);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Interface Implementation
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
      * {@inheritDoc}
      *
@@ -58,7 +49,6 @@ final class EloquentBrandRepository extends AbstractEloquentRepository implement
     {
         $attributes = BrandModel::fromDomainAttributes($brand);
 
-        // Only include embed columns when they were present in the webhook payload
         if (! \in_array('custom_fields', $presentEmbeds, true)) {
             unset($attributes['custom_fields']);
         }
@@ -143,10 +133,6 @@ final class EloquentBrandRepository extends AbstractEloquentRepository implement
             mapper: fn(BrandModel $model): BrandView => $this->viewAssembler->toViewDomain($model, $includes),
         );
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Abstract Method Implementations
-    // ─────────────────────────────────────────────────────────────────────────
 
     protected function getModelClass(): string
     {

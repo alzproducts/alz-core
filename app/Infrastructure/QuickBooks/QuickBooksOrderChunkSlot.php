@@ -5,21 +5,18 @@ declare(strict_types=1);
 namespace App\Infrastructure\QuickBooks;
 
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderChunkJob;
 use Closure;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Illuminate\Contracts\Redis\LimiterTimeoutException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * The slots every chunk job shares, whatever started it.
- */
 final readonly class QuickBooksOrderChunkSlot
 {
     public const string NAME = 'quickbooks-order-sync-chunk';
 
-    /** Outlives the job's timeout, so a killed worker's slot frees only once none of its calls can still run. */
-    public const int HOLD_SECONDS = 960;
+    public const int HOLD_SECONDS = SyncQuickBooksOrderChunkJob::TIMEOUT_SECONDS + 60;
 
     private const string SERVICE_NAME = 'Redis';
 
@@ -30,8 +27,6 @@ final readonly class QuickBooksOrderChunkSlot
     ) {}
 
     /**
-     * Runs the work in a slot and throws what it throws; false when no slot was free.
-     *
      * @param-immediately-invoked-callable $work
      *
      * @param Closure(): void $work
@@ -74,9 +69,6 @@ final readonly class QuickBooksOrderChunkSlot
             ->then($work);
     }
 
-    /**
-     * The work's outcome stands when releasing its slot fails.
-     */
     private function outcome(QuickBooksOrderChunkSlotAttempt $attempt, Throwable $thrown): ?Throwable
     {
         if (!$attempt->ran) {

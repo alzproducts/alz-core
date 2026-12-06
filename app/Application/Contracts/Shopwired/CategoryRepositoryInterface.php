@@ -19,64 +19,47 @@ use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\PaginatedList;
 
 /**
- * Repository for ShopWired category persistence.
- *
  * @extends RepositoryWriteInterface<Category>
  */
 interface CategoryRepositoryInterface extends RepositoryWriteInterface
 {
     /**
-     * Upsert a category from webhook data.
+     * @param list<string> $presentEmbeds
      *
-     * When $presentEmbeds is non-empty, only persists embed columns that were
-     * actually present in the webhook payload (prevents overwriting with empty arrays).
-     *
-     * @param list<string> $presentEmbeds Embed names present in webhook payload
-     *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function saveFromWebhook(Category $category, array $presentEmbeds = []): void;
 
     /**
-     * Delete a category by its ShopWired external ID.
-     *
-     * Used by `category.deleted` webhook.
-     *
-     * @throws RecordNotFoundException When no category found with this external ID
-     * @throws DatabaseOperationFailedException On deletion failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws RecordNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function deleteByExternalId(IntId $externalId): void;
 
     /**
-     * Paginate categories with optional includes and active filtering.
-     *
      * @return PaginatedList<CategoryView>
      *
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When category model data is incomplete
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function paginate(int $perPage, int $page, CategoryListQueryParams $params = new CategoryListQueryParams()): PaginatedList;
 
     /**
-     * Find a category by external ID for the API.
+     * @param list<CategoryInclude> $includes
      *
-     * Returns any category regardless of active status (404 only if ID doesn't exist).
-     *
-     * @param list<CategoryInclude> $includes Requested embeds
-     *
-     * @throws RecordNotFoundException When no category matches the ID
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws RecordNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function findCategoryForApi(IntId $categoryId, array $includes = []): CategoryView;
 }

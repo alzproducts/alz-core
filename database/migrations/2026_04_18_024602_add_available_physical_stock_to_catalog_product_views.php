@@ -5,26 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Adds `available_stock` and `physical_stock` columns to both catalog views.
- *
- * - `available_stock` mirrors what the stock sync pushes to ShopWired:
- *   COALESCE(linnworks.stock_items.available, shopwired.stock, 0).
- * - `physical_stock` is the on-hand quantity before order-book allocation:
- *   COALESCE(linnworks.stock_items.quantity, shopwired.stock, 0).
- *
- * Both views already LEFT JOIN linnworks.stock_items via SKU for cost_price;
- * this migration re-uses that `si` alias and adds two new SELECT columns on
- * each view. No JOIN topology change.
- *
- * The up() products_view SQL is copied verbatim from the previous migration
- * (2026_04_16_000001_add_main_category_ids_to_catalog_products_view) with
- * only `available_stock` and `physical_stock` inserted after the `stock`
- * column. The product_variations_view is copied from its creator
- * (2026_03_31_110001) with the same two columns inserted.
- *
- * PostgreSQL views can't be altered — must DROP + full CREATE.
- */
 return new class extends Migration {
     public function up(): void
     {
@@ -33,12 +13,10 @@ return new class extends Migration {
         DB::statement(<<<'SQL'
             CREATE VIEW catalog.products_view AS
 
-            -- Tax config: single source of truth for VAT rate (matches PHP TaxRate::standard() = 0.20)
             WITH RECURSIVE tax_config AS (
                 SELECT 0.20 AS standard_vat_rate
             ),
 
-            -- Pricing CTE: derive sale state, effective price, and net price for margin calculation
             pricing AS (
                 SELECT
                     p.id,
@@ -60,30 +38,24 @@ return new class extends Migration {
                 CROSS JOIN tax_config tc
             ),
 
-            -- Step 1: Find main categories by toggle custom field
             main_cats AS (
                 SELECT c.external_id
                 FROM shopwired.categories c
                 WHERE c.custom_fields @> '{"is_main_category": true}'::jsonb
             ),
 
-            -- Step 2: Recursively walk UP the tree to build full ancestor chains.
-            -- parent_ids only has the immediate parent, so we recurse until no more parents are found.
             ancestors(cat_id, ancestor_id) AS (
-                -- Base: every category is its own ancestor
                 SELECT c.external_id, c.external_id
                 FROM shopwired.categories c
 
                 UNION ALL
 
-                -- Recursive: find parent of current ancestor
                 SELECT a.cat_id, pid.val::int
                 FROM ancestors a
                 JOIN shopwired.categories c ON c.external_id = a.ancestor_id
                 CROSS JOIN LATERAL jsonb_array_elements_text(c.parent_ids) AS pid(val)
             ),
 
-            -- Step 3: Keep only ancestors that are main categories
             cat_main_map AS (
                 SELECT DISTINCT a.cat_id, a.ancestor_id AS main_cat_id
                 FROM ancestors a
@@ -121,27 +93,21 @@ return new class extends Migration {
                 p.created_at,
                 p.updated_at,
 
-                -- Computed: sale state and effective price from pricing CTE
                 pr.is_on_sale,
                 pr.effective_price,
 
-                -- Computed: Linnworks cost price (from default supplier — always tax-exclusive)
                 s.purchase_price AS cost_price,
 
-                -- Computed: gross profit margin % — matches PHP ProductView::retailMargin()
-                -- Uses net effective price to cancel VAT before comparing with tax-exclusive cost
                 CASE
                     WHEN s.purchase_price IS NOT NULL AND pr.effective_price_net > 0
                         THEN ROUND((pr.effective_price_net - s.purchase_price) / pr.effective_price_net * 100, 2)
                     ELSE NULL
                 END AS profit_margin,
 
-                -- Computed: has free delivery designation (non-empty, non-'none' free_delivery custom field)
                 (p.custom_fields->>'free_delivery' IS NOT NULL
                  AND p.custom_fields->>'free_delivery' != ''
                  AND p.custom_fields->>'free_delivery' != 'none') AS has_free_delivery,
 
-                -- Computed: main category IDs this product belongs to (directly or via ancestor chain)
                 COALESCE(
                     (SELECT jsonb_agg(sub.main_cat_id)
                      FROM (
@@ -171,12 +137,10 @@ return new class extends Migration {
         DB::statement(<<<'SQL'
             CREATE VIEW catalog.product_variations_view AS
 
-            -- Tax config: single source of truth for VAT rate (matches PHP TaxRate::standard() = 0.20)
             WITH tax_config AS (
                 SELECT 0.20 AS standard_vat_rate
             ),
 
-            -- Pricing CTE 1: resolve price inheritance from parent via COALESCE
             base_pricing AS (
                 SELECT
                     v.id,
@@ -187,7 +151,6 @@ return new class extends Migration {
                 INNER JOIN shopwired.products p ON p.id = v.product_id
             ),
 
-            -- Pricing CTE 2: derive sale state, effective price, net price (same logic as products_view)
             pricing AS (
                 SELECT
                     bp.id,
@@ -225,20 +188,16 @@ return new class extends Migration {
                 v.created_at,
                 v.updated_at,
 
-                -- Raw prices (before parent inheritance — kept for debugging/transparency)
                 v.price AS raw_price,
                 v.sale_price AS raw_sale_price,
 
-                -- Resolved prices (from pricing CTEs after COALESCE inheritance)
                 pr.price,
                 pr.sale_price,
                 pr.is_on_sale,
                 pr.effective_price,
 
-                -- Computed: Linnworks cost price (by variation's own SKU)
                 s.purchase_price AS cost_price,
 
-                -- Computed: gross profit margin % (same formula as products_view)
                 CASE
                     WHEN s.purchase_price IS NOT NULL AND pr.effective_price_net > 0
                         THEN ROUND((pr.effective_price_net - s.purchase_price) / pr.effective_price_net * 100, 2)
@@ -263,17 +222,13 @@ return new class extends Migration {
         DB::statement('DROP VIEW IF EXISTS catalog.product_variations_view');
         DB::statement('DROP VIEW IF EXISTS catalog.products_view');
 
-        // Restore products_view to the state left by
-        // 2026_04_16_000001_add_main_category_ids_to_catalog_products_view (verbatim).
         DB::statement(<<<'SQL'
             CREATE VIEW catalog.products_view AS
 
-            -- Tax config: single source of truth for VAT rate (matches PHP TaxRate::standard() = 0.20)
             WITH RECURSIVE tax_config AS (
                 SELECT 0.20 AS standard_vat_rate
             ),
 
-            -- Pricing CTE: derive sale state, effective price, and net price for margin calculation
             pricing AS (
                 SELECT
                     p.id,
@@ -295,30 +250,24 @@ return new class extends Migration {
                 CROSS JOIN tax_config tc
             ),
 
-            -- Step 1: Find main categories by toggle custom field
             main_cats AS (
                 SELECT c.external_id
                 FROM shopwired.categories c
                 WHERE c.custom_fields @> '{"is_main_category": true}'::jsonb
             ),
 
-            -- Step 2: Recursively walk UP the tree to build full ancestor chains.
-            -- parent_ids only has the immediate parent, so we recurse until no more parents are found.
             ancestors(cat_id, ancestor_id) AS (
-                -- Base: every category is its own ancestor
                 SELECT c.external_id, c.external_id
                 FROM shopwired.categories c
 
                 UNION ALL
 
-                -- Recursive: find parent of current ancestor
                 SELECT a.cat_id, pid.val::int
                 FROM ancestors a
                 JOIN shopwired.categories c ON c.external_id = a.ancestor_id
                 CROSS JOIN LATERAL jsonb_array_elements_text(c.parent_ids) AS pid(val)
             ),
 
-            -- Step 3: Keep only ancestors that are main categories
             cat_main_map AS (
                 SELECT DISTINCT a.cat_id, a.ancestor_id AS main_cat_id
                 FROM ancestors a
@@ -354,27 +303,21 @@ return new class extends Migration {
                 p.created_at,
                 p.updated_at,
 
-                -- Computed: sale state and effective price from pricing CTE
                 pr.is_on_sale,
                 pr.effective_price,
 
-                -- Computed: Linnworks cost price (from default supplier — always tax-exclusive)
                 s.purchase_price AS cost_price,
 
-                -- Computed: gross profit margin % — matches PHP ProductView::retailMargin()
-                -- Uses net effective price to cancel VAT before comparing with tax-exclusive cost
                 CASE
                     WHEN s.purchase_price IS NOT NULL AND pr.effective_price_net > 0
                         THEN ROUND((pr.effective_price_net - s.purchase_price) / pr.effective_price_net * 100, 2)
                     ELSE NULL
                 END AS profit_margin,
 
-                -- Computed: has free delivery designation (non-empty, non-'none' free_delivery custom field)
                 (p.custom_fields->>'free_delivery' IS NOT NULL
                  AND p.custom_fields->>'free_delivery' != ''
                  AND p.custom_fields->>'free_delivery' != 'none') AS has_free_delivery,
 
-                -- Computed: main category IDs this product belongs to (directly or via ancestor chain)
                 COALESCE(
                     (SELECT jsonb_agg(sub.main_cat_id)
                      FROM (
@@ -399,17 +342,13 @@ return new class extends Migration {
                 AND s.purchase_price IS NOT NULL
         SQL);
 
-        // Restore product_variations_view to the state left by
-        // 2026_03_31_110001_create_catalog_product_views (verbatim).
         DB::statement(<<<'SQL'
             CREATE VIEW catalog.product_variations_view AS
 
-            -- Tax config: single source of truth for VAT rate (matches PHP TaxRate::standard() = 0.20)
             WITH tax_config AS (
                 SELECT 0.20 AS standard_vat_rate
             ),
 
-            -- Pricing CTE 1: resolve price inheritance from parent via COALESCE
             base_pricing AS (
                 SELECT
                     v.id,
@@ -420,7 +359,6 @@ return new class extends Migration {
                 INNER JOIN shopwired.products p ON p.id = v.product_id
             ),
 
-            -- Pricing CTE 2: derive sale state, effective price, net price (same logic as products_view)
             pricing AS (
                 SELECT
                     bp.id,
@@ -456,20 +394,16 @@ return new class extends Migration {
                 v.created_at,
                 v.updated_at,
 
-                -- Raw prices (before parent inheritance — kept for debugging/transparency)
                 v.price AS raw_price,
                 v.sale_price AS raw_sale_price,
 
-                -- Resolved prices (from pricing CTEs after COALESCE inheritance)
                 pr.price,
                 pr.sale_price,
                 pr.is_on_sale,
                 pr.effective_price,
 
-                -- Computed: Linnworks cost price (by variation's own SKU)
                 s.purchase_price AS cost_price,
 
-                -- Computed: gross profit margin % (same formula as products_view)
                 CASE
                     WHEN s.purchase_price IS NOT NULL AND pr.effective_price_net > 0
                         THEN ROUND((pr.effective_price_net - s.purchase_price) / pr.effective_price_net * 100, 2)

@@ -6,6 +6,8 @@ namespace Tests\Feature\Providers\Schedule;
 
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderCatchUpJob;
 use App\Providers\Schedule\QuickBooksScheduleServiceProvider;
+use Cron\CronExpression;
+use DateTimeImmutable;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -16,11 +18,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Service providers are excluded from coverage, so this covers nothing.
- *
- * @see QuickBooksScheduleServiceProvider
- */
+/** @see QuickBooksScheduleServiceProvider */
 #[CoversNothing]
 final class QuickBooksScheduleTest extends TestCase
 {
@@ -40,7 +38,7 @@ final class QuickBooksScheduleTest extends TestCase
     }
 
     #[Test]
-    public function the_order_catch_up_job_runs_hourly_on_one_server(): void
+    public function the_order_catch_up_job_runs_hourly_relying_on_its_unique_lock_not_schedule_overlap(): void
     {
         $event = $this->catchUpEvent();
 
@@ -50,7 +48,7 @@ final class QuickBooksScheduleTest extends TestCase
     }
 
     #[Test]
-    public function each_hourly_run_queues_a_job_with_its_own_run_id(): void
+    public function the_catch_up_is_scheduled_by_class_so_each_hourly_run_queues_its_own_run_id(): void
     {
         Queue::fake();
         $event = $this->catchUpEvent();
@@ -85,9 +83,12 @@ final class QuickBooksScheduleTest extends TestCase
     public function the_catch_up_job_is_unique_for_one_schedule_interval(): void
     {
         $job = new SyncQuickBooksOrderCatchUpJob();
+        $cron = new CronExpression($this->catchUpEvent()->expression);
+        $from = new DateTimeImmutable('2026-01-01 00:30:00');
+        $interval = $cron->getNextRunDate($from, 1)->getTimestamp() - $cron->getNextRunDate($from)->getTimestamp();
 
         $this->assertInstanceOf(ShouldBeUnique::class, $job);
-        $this->assertSame(3600, $job->uniqueFor);
+        $this->assertSame($interval, $job->uniqueFor);
         $this->assertSame([1, 'low'], [$job->tries, $job->queue]);
     }
 

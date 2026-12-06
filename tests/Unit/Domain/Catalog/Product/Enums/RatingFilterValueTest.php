@@ -56,40 +56,50 @@ final class RatingFilterValueTest extends TestCase
     }
 
     #[Test]
-    public function from_postgres_array_returns_empty_list_for_empty_braces(): void
+    public function from_json_array_returns_empty_list_for_empty_array(): void
     {
-        self::assertSame([], RatingFilterValue::fromPostgresArray('{}'));
+        self::assertSame([], RatingFilterValue::fromJsonArray('[]'));
     }
 
     #[Test]
-    public function from_postgres_array_returns_empty_list_for_empty_string(): void
-    {
-        self::assertSame([], RatingFilterValue::fromPostgresArray(''));
-    }
-
-    #[Test]
-    public function from_postgres_array_parses_single_value(): void
+    public function from_json_array_parses_single_value(): void
     {
         self::assertSame(
             [RatingFilterValue::FourStars],
-            RatingFilterValue::fromPostgresArray('{4}'),
+            RatingFilterValue::fromJsonArray('["4"]'),
         );
     }
 
     #[Test]
-    public function from_postgres_array_parses_both_values(): void
+    public function from_json_array_parses_both_values(): void
     {
         self::assertSame(
             [RatingFilterValue::FourStars, RatingFilterValue::FourAndHalfStars],
-            RatingFilterValue::fromPostgresArray('{4,4.5}'),
+            RatingFilterValue::fromJsonArray('["4", "4.5"]'),
         );
     }
 
     #[Test]
-    public function from_postgres_array_throws_for_unknown_value(): void
+    public function from_json_array_throws_for_unknown_value(): void
     {
         $this->expectException(InvalidEnumValueException::class);
 
-        RatingFilterValue::fromPostgresArray('{3}');
+        RatingFilterValue::fromJsonArray('["3"]');
+    }
+
+    #[Test]
+    public function from_json_array_throws_for_non_array_json(): void
+    {
+        $this->expectException(InvalidEnumValueException::class);
+
+        RatingFilterValue::fromJsonArray('"4"');
+    }
+
+    #[Test]
+    public function from_json_array_throws_for_non_string_element(): void
+    {
+        $this->expectException(InvalidEnumValueException::class);
+
+        RatingFilterValue::fromJsonArray('[4]');
     }
 }

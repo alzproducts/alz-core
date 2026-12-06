@@ -9,15 +9,10 @@ use Database\Seeders\ProductSlice\SeedIds;
 use Database\Seeders\ProductSlice\SeedProfile;
 use UnexpectedValueException;
 
-/**
- * One definition per profile `item_type/type` slot; the custom fields the slice's rows carry get named slots
- * of the type their values need, so the registry types them.
- */
 final readonly class CustomFieldDefinitionBuilder
 {
     public const array FREE_DELIVERY_VALUES = ['Standard', 'Express'];
 
-    /** name => item_type/type */
     public const array TYPED_FIELDS = [
         'free_delivery' => 'product/list',
         'average_rating' => 'product/text',

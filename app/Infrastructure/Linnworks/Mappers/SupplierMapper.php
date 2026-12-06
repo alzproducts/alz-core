@@ -7,14 +7,8 @@ namespace App\Infrastructure\Linnworks\Mappers;
 use App\Domain\Inventory\ValueObjects\Supplier;
 use App\Infrastructure\Linnworks\Models\SupplierModel;
 
-/**
- * Maps between SupplierModel (Eloquent) and Supplier (Domain).
- */
 final class SupplierMapper
 {
-    /**
-     * Convert Eloquent model to Domain Supplier.
-     */
     public static function fromModel(SupplierModel $model): Supplier
     {
         return new Supplier(
@@ -37,8 +31,6 @@ final class SupplierMapper
     }
 
     /**
-     * Convert Domain Supplier to Eloquent model attributes.
-     *
      * @return array<string, mixed>
      */
     public static function toModelAttributes(Supplier $supplier): array

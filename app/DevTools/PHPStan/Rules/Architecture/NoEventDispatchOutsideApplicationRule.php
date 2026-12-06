@@ -17,13 +17,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Ban event dispatching from Presentation and Infrastructure layers.
- *
- * Events should be dispatched from the Application layer so they fire
- * regardless of entry point (HTTP, Console, Queue).
- *
- * Detects: event(), ::dispatch(), ->dispatch()
- *
  * @implements Rule<CallLike>
  */
 final class NoEventDispatchOutsideApplicationRule implements Rule
@@ -35,8 +28,6 @@ final class NoEventDispatchOutsideApplicationRule implements Rule
     ];
 
     /**
-     * Namespace segments that indicate a class is an explicit bridge for Job::dispatch().
-     *
      * @var array<string, true>
      */
     private const array EXEMPT_NAMESPACE_SEGMENTS = [
@@ -123,9 +114,6 @@ final class NoEventDispatchOutsideApplicationRule implements Rule
             && $node->name->toString() === 'dispatch';
     }
 
-    /**
-     * Check if a static call is self::dispatch() — a queue job self-retry pattern, not event dispatching.
-     */
     private static function isSelfDispatch(StaticCall $node): bool
     {
         return $node->class instanceof Name && $node->class->toString() === 'self';

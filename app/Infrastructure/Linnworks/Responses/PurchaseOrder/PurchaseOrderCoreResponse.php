@@ -13,15 +13,6 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Composite response DTO for the Get_PurchaseOrder endpoint.
- *
- * Maps the Core subset: header, note count, and items.
- * Additional costs and delivered records are parsed separately
- * for the PurchaseOrderDepth::Full read path.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class PurchaseOrderCoreResponse extends Data implements DomainConvertibleInterface
 {
@@ -37,7 +28,7 @@ final class PurchaseOrderCoreResponse extends Data implements DomainConvertibleI
     ) {}
 
     /**
-     * @throws InvalidApiResponseException When status or date parsing fails
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): PurchaseOrderCore
     {

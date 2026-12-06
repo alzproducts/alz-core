@@ -12,25 +12,14 @@ use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
-use App\Infrastructure\Catalog\Product\Models\ProductModel;
-use App\Infrastructure\Persistence\EloquentGateway;
+use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Shopwired\Enums\FilterGroupOptionNo;
 use Override;
 
-/**
- * Queries the catalog.products_with_changed_shipping_options_filters Postgres view.
- *
- * All filtering logic lives in the SQL view — this repository is a trivial
- * SELECT that maps rows to DTOs. The `desired_filter_values` column is jsonb
- * (not text[]) because Shipping Options filter values contain whitespace.
- */
 final class ShippingOptionsFilterQueryRepository implements ShippingOptionsFilterQueryRepositoryInterface
 {
-    /** @var class-string<ProductModel> */
-    private const string MODEL_CLASS = ProductModel::class;
-
     public function __construct(
-        private readonly EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -47,8 +36,8 @@ final class ShippingOptionsFilterQueryRepository implements ShippingOptionsFilte
     public function getProductsWithChangedShippingOptionsFilters(): array
     {
         /** @var list<object{product_id: int, desired_filter_values: string}> $rows */
-        $rows = $this->eloquentGateway->query(static fn(): array => self::MODEL_CLASS::query()
-            ->getConnection()
+        $rows = $this->dbGateway->query(fn(): array => $this->dbGateway
+            ->connection()
             ->select('SELECT product_id, desired_filter_values FROM catalog.products_with_changed_shipping_options_filters'));
 
         return self::mapRowsToCommands($rows, FilterGroupOptionNo::ShippingOptions->value);

@@ -8,16 +8,6 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\Guid;
 use Webmozart\Assert\Assert;
 
-/**
- * Supplier information attached to a stock item.
- *
- * Represents a supplier relationship from Linnworks Suppliers data.
- * Each stock item can have multiple suppliers, with one marked as default.
- * Used for the product_enrichment Mixpanel lookup table to provide
- * supplier context for SKU-based analytics.
- *
- * @template-pattern Domain Value Object
- */
 final readonly class StockItemSupplier
 {
     public function __construct(
@@ -40,11 +30,6 @@ final readonly class StockItemSupplier
         Assert::notEmpty($supplierName, 'Supplier name cannot be empty');
     }
 
-    /**
-     * Return a new instance with the purchase price replaced.
-     *
-     * All other fields are copied as-is (immutable copy-on-write).
-     */
     public function withPurchasePrice(Money $price): self
     {
         return new self(

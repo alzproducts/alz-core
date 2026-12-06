@@ -7,18 +7,6 @@ namespace App\Domain\Exceptions\Data;
 use Override;
 use Throwable;
 
-/**
- * Feed data is malformed or unparseable.
- *
- * Thrown when fetched feed content cannot be processed due to data quality
- * issues (invalid XML, missing required elements, encoding problems).
- *
- * This is distinct from ExternalServiceUnavailableException (network/availability)
- * and indicates the feed source is returning invalid data.
- *
- * Retry semantics: Limited retry may help if source regenerates feed,
- * but persistent failures indicate source-side issues requiring investigation.
- */
 final class MalformedFeedDataException extends AbstractDataException
 {
     public function __construct(

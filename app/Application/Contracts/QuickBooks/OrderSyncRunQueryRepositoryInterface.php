@@ -15,8 +15,6 @@ use App\Domain\ValueObjects\PaginatedList;
 interface OrderSyncRunQueryRepositoryInterface
 {
     /**
-     * Runs, newest request first.
-     *
      * @return PaginatedList<OrderSyncRunDTO>
      *
      * @throws DatabaseOperationFailedException
@@ -26,8 +24,6 @@ interface OrderSyncRunQueryRepositoryInterface
     public function paginate(PageRequest $page): PaginatedList;
 
     /**
-     * The run with this trigger requested last, or null when there is none.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

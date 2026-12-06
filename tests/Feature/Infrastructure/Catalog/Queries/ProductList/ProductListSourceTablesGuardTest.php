@@ -15,18 +15,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Guard test: the base tables behind the products list statement, resolved through every view it
- * reads (transitively, via information_schema.view_table_usage), are pinned.
- *
- * A stored list fragment is served while its fingerprint matches, and the fingerprint hashes only
- * the statement's `list_inputs`: a new source table whose data reaches the response without
- * reaching `list_inputs` would serve stale bodies silently.
- */
 #[CoversClass(ProductListSql::class)]
 final class ProductListSourceTablesGuardTest extends TestCase
 {
-    /** The fragment cache itself: read to serve bodies, never an input to them. */
     private const string FRAGMENT_TABLE = 'catalog.product_list_fragments';
 
     /** @var list<string> */
@@ -70,11 +61,7 @@ final class ProductListSourceTablesGuardTest extends TestCase
         );
     }
 
-    /**
-     * Schema-qualified relations named in the SQL the list read runs.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private function listStatementRelations(): array
     {
         $statements = [];

@@ -11,11 +11,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
-/**
- * Request validation for GET /api/categories/{categoryId}.
- *
- * Validates the optional `include` query parameter against an allowlist.
- */
 final class ShowCategoryRequestDTO extends Data
 {
     use ValidatesIncludesTrait;
@@ -41,5 +36,10 @@ final class ShowCategoryRequestDTO extends Data
     public static function allowedIncludes(): array
     {
         return CategoryInclude::values();
+    }
+
+    protected function includeParameter(): ?string
+    {
+        return $this->include;
     }
 }

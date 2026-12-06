@@ -6,10 +6,6 @@ namespace Database\Seeders\ProductSlice\Builders;
 
 use UnexpectedValueException;
 
-/**
- * Turns the profile's links-per-supplier buckets into one link capacity per linked supplier: exact buckets as is,
- * ranges at their midpoint, and the open-ended top bucket takes whatever the total leaves.
- */
 final class SupplierCapacities
 {
     /**

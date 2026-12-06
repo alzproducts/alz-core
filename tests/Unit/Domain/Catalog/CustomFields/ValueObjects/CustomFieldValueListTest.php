@@ -21,10 +21,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CustomFieldValueList::class)]
 final class CustomFieldValueListTest extends TestCase
 {
-    // ========================================================================
-    // Factories
-    // ========================================================================
-
     #[Test]
     public function empty_creates_list_with_no_fields(): void
     {
@@ -47,10 +43,6 @@ final class CustomFieldValueListTest extends TestCase
         self::assertCount(2, $list);
         self::assertSame([$fieldA, $fieldB], $list->toList());
     }
-
-    // ========================================================================
-    // findByName
-    // ========================================================================
 
     #[Test]
     public function find_by_name_returns_matching_field(): void
@@ -82,10 +74,6 @@ final class CustomFieldValueListTest extends TestCase
         self::assertSame($first, $list->findByName('color'));
     }
 
-    // ========================================================================
-    // stringByName
-    // ========================================================================
-
     #[Test]
     public function string_by_name_returns_value_for_string_field(): void
     {
@@ -116,10 +104,6 @@ final class CustomFieldValueListTest extends TestCase
         self::assertNull(CustomFieldValueList::empty()->stringByName('color'));
     }
 
-    // ========================================================================
-    // dateTimeByName
-    // ========================================================================
-
     #[Test]
     public function date_time_by_name_returns_value_for_date_time_field(): void
     {
@@ -130,28 +114,9 @@ final class CustomFieldValueListTest extends TestCase
     }
 
     #[Test]
-    public function date_time_by_name_parses_date_shaped_string_field(): void
+    public function date_time_by_name_ignores_a_date_shaped_text_field(): void
     {
         $list = CustomFieldValueList::from([$this->stringField('sale_date_start', '2026-06-15')]);
-
-        $result = $list->dateTimeByName('sale_date_start');
-
-        self::assertInstanceOf(DateTimeImmutable::class, $result);
-        self::assertSame('2026-06-15', $result->format('Y-m-d'));
-    }
-
-    #[Test]
-    public function date_time_by_name_returns_null_for_unparseable_string(): void
-    {
-        $list = CustomFieldValueList::from([$this->stringField('sale_date_start', 'not-a-date')]);
-
-        self::assertNull($list->dateTimeByName('sale_date_start'));
-    }
-
-    #[Test]
-    public function date_time_by_name_returns_null_for_empty_string_value(): void
-    {
-        $list = CustomFieldValueList::from([$this->stringField('sale_date_start', '')]);
 
         self::assertNull($list->dateTimeByName('sale_date_start'));
     }
@@ -170,12 +135,8 @@ final class CustomFieldValueListTest extends TestCase
         self::assertNull(CustomFieldValueList::empty()->dateTimeByName('preorder_date'));
     }
 
-    // ========================================================================
-    // withNames
-    // ========================================================================
-
     #[Test]
-    public function with_names_returns_subset_preserving_list_order(): void
+    public function with_names_or_all_returns_subset_preserving_list_order(): void
     {
         $fieldA = $this->stringField('color', 'red');
         $fieldB = $this->stringField('size', 'large');
@@ -183,33 +144,28 @@ final class CustomFieldValueListTest extends TestCase
 
         $list = CustomFieldValueList::from([$fieldA, $fieldB, $fieldC]);
 
-        // Names given in reverse — result keeps the list's own order
-        $subset = $list->withNames(['material', 'color']);
+        $subset = $list->withNamesOrAll(['material', 'color']);
 
         self::assertSame([$fieldA, $fieldC], $subset->toList());
     }
 
     #[Test]
-    public function with_names_with_empty_names_returns_full_list(): void
+    public function with_names_or_all_with_empty_names_returns_full_list(): void
     {
         $fieldA = $this->stringField('color', 'red');
 
         $list = CustomFieldValueList::from([$fieldA]);
 
-        self::assertSame([$fieldA], $list->withNames([])->toList());
+        self::assertSame([$fieldA], $list->withNamesOrAll([])->toList());
     }
 
     #[Test]
-    public function with_names_with_unknown_names_returns_empty_list(): void
+    public function with_names_or_all_with_unknown_names_returns_empty_list(): void
     {
         $list = CustomFieldValueList::from([$this->stringField('color', 'red')]);
 
-        self::assertTrue($list->withNames(['material'])->isEmpty());
+        self::assertTrue($list->withNamesOrAll(['material'])->isEmpty());
     }
-
-    // ========================================================================
-    // mapByName
-    // ========================================================================
 
     #[Test]
     public function map_by_name_keys_fields_by_name(): void
@@ -232,10 +188,6 @@ final class CustomFieldValueListTest extends TestCase
 
         self::assertSame(['color' => $second], $map);
     }
-
-    // ========================================================================
-    // Iteration + count
-    // ========================================================================
 
     #[Test]
     public function iterates_fields_in_order(): void
@@ -264,10 +216,6 @@ final class CustomFieldValueListTest extends TestCase
         self::assertCount(3, $list);
     }
 
-    // ========================================================================
-    // Helpers
-    // ========================================================================
-
     private function stringField(string $name, string $value): StringCustomFieldValue
     {
         return new StringCustomFieldValue($this->definition($name, CustomFieldType::Text), $value);
@@ -288,7 +236,7 @@ final class CustomFieldValueListTest extends TestCase
         return new ConfiguredFieldDefinition(
             new Uuid('11111111-2222-3333-4444-555555555555'),
             new CustomFieldDefinition(
-                id: 1,
+                shopwiredId: 1,
                 name: $name,
                 type: $type,
                 label: \ucfirst($name),

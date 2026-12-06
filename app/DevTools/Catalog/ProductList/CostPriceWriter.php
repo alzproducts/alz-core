@@ -13,10 +13,6 @@ use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Linnworks\Repositories\EloquentStockItemSupplierRepository;
 use RuntimeException;
 
-/**
- * A cost-price update on a fixed sample of the main supplier's default SKUs: the bulk purchase-price UPDATE plus its
- * change-log rows, alternating each price between its original and one penny more.
- */
 final class CostPriceWriter
 {
     private const string SAMPLE_SQL = <<<'SQL'
@@ -74,7 +70,7 @@ final class CostPriceWriter
             $prices[$row->sku] = $this->bumped ? \round($original + 0.01, 4) : $original;
             $changes[] = new CostPriceChangeCommand(
                 sku: Sku::fromTrusted($row->sku),
-                supplierId: Guid::fromTrusted($row->supplier_id),
+                supplierId: new Guid($row->supplier_id),
                 supplierName: $row->supplier_name,
                 oldPrice: Money::exclusive($this->bumped ? $original : \round($original + 0.01, 4)),
                 newPrice: Money::exclusive($prices[$row->sku]),
@@ -86,8 +82,6 @@ final class CostPriceWriter
     }
 
     /**
-     * Puts the original prices back and deletes the change-log rows this run inserted.
-     *
      * @throws RuntimeException
      */
     public function restore(): void

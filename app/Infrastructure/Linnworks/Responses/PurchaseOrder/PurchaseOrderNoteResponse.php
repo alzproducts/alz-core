@@ -13,16 +13,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks PurchaseOrder note API response DTO.
- *
- * Maps the Get_PurchaseOrderNote response items.
- *
- * Note: The API returns `NoteDateTime` (not `DateTime`) and `UserName`
- * (not separate Forename/Surname). Field names verified against real API.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class PurchaseOrderNoteResponse extends Data implements DomainConvertibleInterface
 {
@@ -37,12 +27,12 @@ final class PurchaseOrderNoteResponse extends Data implements DomainConvertibleI
     ) {}
 
     /**
-     * @throws InvalidApiResponseException When date parsing fails
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): PurchaseOrderNote
     {
         return new PurchaseOrderNote(
-            pkPurchaseOrderNoteId: Guid::fromTrusted($this->pkPurchaseOrderNoteId),
+            pkPurchaseOrderNoteId: new Guid($this->pkPurchaseOrderNoteId),
             note: $this->note,
             dateTime: LinnworksDateParser::parse($this->noteDateTime),
             userName: $this->userName,

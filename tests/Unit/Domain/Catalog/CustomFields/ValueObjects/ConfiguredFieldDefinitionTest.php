@@ -122,7 +122,7 @@ final class ConfiguredFieldDefinitionTest extends TestCase
     private static function definitionWithItemType(CustomFieldItemType $itemType): CustomFieldDefinition
     {
         return new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'sample_field',
             type: CustomFieldType::Text,
             label: null,

@@ -14,11 +14,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/**
- * Sends a Slack manager alert when ManagerAlertEvent is fired.
- *
- * Queued independently so notification failures never affect the triggering operation.
- */
 final class ManagerAlertSlackListener implements ShouldQueue
 {
     public int $tries = 3;

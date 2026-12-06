@@ -73,7 +73,7 @@ final class ShopwiredAuditOrderSyncCommandTest extends TestCase
             id: 5,
             reference: 10005,
             orderPlacedAt: $placedAt,
-            total: 100.0,
+            totalGross: 100.0,
             subTotalNet: 90.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,

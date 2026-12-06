@@ -14,12 +14,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Eloquent model $table properties must include the database schema prefix.
- *
- * In Supabase/PostgreSQL with multiple schemas (shopwired, access, config, etc.),
- * table names must be schema-qualified to prevent ambiguity and ensure correct
- * routing. Uses dot notation: 'schema.table_name'.
- *
  * @implements Rule<Property>
  */
 final class SchemaQualifiedTableNameRule implements Rule

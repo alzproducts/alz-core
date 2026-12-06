@@ -13,8 +13,6 @@ use DateTimeImmutable;
 interface OrderTotalsQueryRepositoryInterface
 {
     /**
-     * Every order placed at or after `from` and before `before`, earliest first.
-     *
      * @return list<SourceOrderTotalsDTO>
      *
      * @throws DatabaseOperationFailedException

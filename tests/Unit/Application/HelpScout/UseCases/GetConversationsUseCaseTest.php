@@ -30,12 +30,6 @@ final class GetConversationsUseCaseTest extends TestCase
         $this->useCase = new GetConversationsUseCase($this->mockService);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | execute() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_returns_conversations_sorted_by_status_and_date(): void
     {
@@ -50,7 +44,6 @@ final class GetConversationsUseCaseTest extends TestCase
         $params = ConversationQueryParams::assigned(agentId: 12345);
         $result = $this->useCase->execute($params);
 
-        // Should be sorted: active, pending, closed
         $this->assertSame(2, $result[0]->id);
         $this->assertSame(3, $result[1]->id);
         $this->assertSame(1, $result[2]->id);
@@ -130,12 +123,6 @@ final class GetConversationsUseCaseTest extends TestCase
 
         $this->assertSame(['invalidate', 'getConversations'], $callOrder);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function createConversation(int $id, string $status): Conversation
     {

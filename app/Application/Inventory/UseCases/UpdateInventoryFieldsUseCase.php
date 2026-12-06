@@ -19,14 +19,6 @@ use App\Domain\Inventory\ValueObjects\InventoryFieldUpdate;
 use Psr\Log\LoggerInterface;
 use Webmozart\Assert\Assert;
 
-/**
- * Bulk update Linnworks inventory fields (JIT, MinimumLevel) for one or more SKUs.
- *
- * Per-item API failures are accumulated rather than aborting the batch. On success,
- * the local stock_items mirror is updated in a single bulk write. If the local write
- * fails, succeeded items are demoted to permanent failures and reconciliation syncs
- * are dispatched asynchronously.
- */
 final readonly class UpdateInventoryFieldsUseCase
 {
     public function __construct(

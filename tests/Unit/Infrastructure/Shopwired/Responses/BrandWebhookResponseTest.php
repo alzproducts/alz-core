@@ -13,10 +13,6 @@ use Tests\TestCase;
 #[CoversClass(BrandWebhookResponse::class)]
 final class BrandWebhookResponseTest extends TestCase
 {
-    // ========================================================================
-    // presentEmbeds()
-    // ========================================================================
-
     #[Test]
     public function it_returns_empty_embeds_when_none_present(): void
     {
@@ -54,10 +50,6 @@ final class BrandWebhookResponseTest extends TestCase
 
         self::assertInstanceOf(Optional::class, $response->customFields);
     }
-
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
 
     /**
      * @return array<string, mixed>

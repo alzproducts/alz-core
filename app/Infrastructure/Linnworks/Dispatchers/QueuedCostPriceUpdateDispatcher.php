@@ -9,11 +9,6 @@ use App\Domain\Catalog\Product\Commands\UpdateCostPriceCommand;
 use App\Infrastructure\Jobs\Linnworks\UpdateCostPriceBatchJob;
 use Override;
 
-/**
- * Queue-backed dispatcher for bulk cost-price updates.
- *
- * Translates an Application-layer dispatch intent into one queued job per supplier-chunk.
- */
 final readonly class QueuedCostPriceUpdateDispatcher implements CostPriceUpdateDispatcherInterface
 {
     /**

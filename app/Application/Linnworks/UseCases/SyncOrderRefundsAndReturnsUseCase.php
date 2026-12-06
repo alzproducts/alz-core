@@ -21,12 +21,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\DateRange;
 use Psr\Log\LoggerInterface;
 
-/**
- * Store Linnworks refund header, refund and return rows, upserting each by its Linnworks row id.
- *
- * A windowed sync never deletes. A full sync deletes the stored rows absent from Linnworks' full result, per table,
- * and deletes nothing from a table whose result is empty or whose query failed.
- */
 final readonly class SyncOrderRefundsAndReturnsUseCase
 {
     public function __construct(
@@ -38,11 +32,6 @@ final readonly class SyncOrderRefundsAndReturnsUseCase
     ) {}
 
     /**
-     * Sync the given window, or every row when none is given.
-     *
-     * A window upserts the header and refund rows created or actioned, and the return rows last changed, in [from, to).
-     * No window upserts every row, then deletes the stored rows Linnworks no longer holds.
-     *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
@@ -88,7 +77,7 @@ final readonly class SyncOrderRefundsAndReturnsUseCase
     }
 
     /**
-     * @return array{int, int, int} refund header, refund and return rows stored
+     * @return array{int, int, int}
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
@@ -140,7 +129,7 @@ final readonly class SyncOrderRefundsAndReturnsUseCase
     }
 
     /**
-     * @return array{int, int} rows stored and rows deleted
+     * @return array{int, int}
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
@@ -167,7 +156,7 @@ final readonly class SyncOrderRefundsAndReturnsUseCase
     }
 
     /**
-     * @return array{int, int} rows stored and rows deleted
+     * @return array{int, int}
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
@@ -194,7 +183,7 @@ final readonly class SyncOrderRefundsAndReturnsUseCase
     }
 
     /**
-     * @return array{int, int} rows stored and rows deleted
+     * @return array{int, int}
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException

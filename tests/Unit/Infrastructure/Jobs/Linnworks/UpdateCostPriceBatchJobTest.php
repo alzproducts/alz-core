@@ -27,12 +27,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * The use case is final (not mockable), so each scenario drives the real
- * UpdateCostPriceBySupplierUseCase with mocked interface boundaries and asserts only
- * the job's own branching: re-throw on a whole-batch write outage, stay quiet on success,
- * and fail-fast (no propagation) on a permanent bad-link validation error.
- */
 #[CoversClass(UpdateCostPriceBatchJob::class)]
 final class UpdateCostPriceBatchJobTest extends TestCase
 {
@@ -105,17 +99,12 @@ final class UpdateCostPriceBatchJobTest extends TestCase
 
         $job = new UpdateCostPriceBatchJob('AcmeCo', $this->commands());
 
-        // A successful (or partially-successful) batch must NOT trigger a retry — the absence of a
-        // thrown exception, together with the once() expectations, is the assertion.
         $job->handle($this->useCase);
     }
 
     #[Test]
     public function it_does_not_propagate_a_permanent_bad_supplier_link(): void
     {
-        // SKU-001 is not linked to AcmeCo → the use case throws ValidationFailedException pre-flight.
-        // The job swallows it via fail() (a no-op here: no queue context in a unit test), so handle()
-        // returns without re-throwing — proving the permanent error won't burn the retry budget.
         $this->supplierRepository
             ->shouldReceive('getSuppliersBySkus')
             ->once()
@@ -135,9 +124,6 @@ final class UpdateCostPriceBatchJobTest extends TestCase
         return [new UpdateCostPriceCommand(Sku::fromTrusted('SKU-001'), Money::exclusive(10.50))];
     }
 
-    /**
-     * Arrange the mocks so SKU-001 resolves and merges cleanly up to the bulk write.
-     */
     private function arrangeResolvableBatch(): void
     {
         $supplier = new ProductSupplier(supplierName: 'AcmeCo', purchasePrice: Money::exclusive(10.0), isDefault: true);

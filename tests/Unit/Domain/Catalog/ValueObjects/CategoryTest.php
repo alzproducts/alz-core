@@ -18,12 +18,10 @@ final class CategoryTest extends TestCase
     #[Test]
     public function it_constructs_with_all_properties_on_happy_path(): void
     {
-        // Arrange
         $image = new CategoryImage('https://example.com/image.jpg');
         $createdAt = new DateTimeImmutable('2026-01-15T10:30:00Z');
         $parentIds = [10, 5];
 
-        // Act
         $category = new Category(
             id: 42,
             createdAt: $createdAt,
@@ -41,10 +39,9 @@ final class CategoryTest extends TestCase
             metaKeywords: 'keyword1, keyword2',
             metaNoIndex: true,
             image: $image,
-            parentIds: $parentIds,
+            ancestorIdsNearestFirst: $parentIds,
         );
 
-        // Assert
         self::assertSame(42, $category->id);
         self::assertSame($createdAt, $category->createdAt);
         self::assertSame('Test Category', $category->title);
@@ -61,13 +58,12 @@ final class CategoryTest extends TestCase
         self::assertSame('keyword1, keyword2', $category->metaKeywords);
         self::assertTrue($category->metaNoIndex);
         self::assertSame($image, $category->image);
-        self::assertSame($parentIds, $category->parentIds);
+        self::assertSame($parentIds, $category->ancestorIdsNearestFirst);
     }
 
     #[Test]
     public function it_constructs_with_minimal_properties_and_correct_defaults(): void
     {
-        // Arrange & Act
         $category = new Category(
             id: 1,
             createdAt: new DateTimeImmutable('2026-01-01'),
@@ -86,16 +82,14 @@ final class CategoryTest extends TestCase
             metaNoIndex: false,
         );
 
-        // Assert
         self::assertNull($category->image, 'Image should default to null.');
-        self::assertSame([], $category->parentIds, 'Parent IDs should default to an empty array.');
+        self::assertSame([], $category->ancestorIdsNearestFirst, 'Parent IDs should default to an empty array.');
         self::assertSame([], $category->customFields, 'Custom fields should default to an empty array.');
     }
 
     #[Test]
     public function it_correctly_handles_null_for_all_nullable_properties(): void
     {
-        // Arrange & Act
         $category = new Category(
             id: 99,
             createdAt: new DateTimeImmutable('2026-02-01'),
@@ -115,7 +109,6 @@ final class CategoryTest extends TestCase
             image: null,
         );
 
-        // Assert
         self::assertNull($category->description);
         self::assertNull($category->description2);
         self::assertNull($category->metaTitle);
@@ -127,10 +120,8 @@ final class CategoryTest extends TestCase
     #[Test]
     public function it_preserves_parent_id_order(): void
     {
-        // Arrange: Parent IDs closest first, root last
         $parentIds = [30, 20, 10];
 
-        // Act
         $category = new Category(
             id: 40,
             createdAt: new DateTimeImmutable('2026-03-01'),
@@ -148,14 +139,13 @@ final class CategoryTest extends TestCase
             metaKeywords: null,
             metaNoIndex: false,
             image: null,
-            parentIds: $parentIds,
+            ancestorIdsNearestFirst: $parentIds,
         );
 
-        // Assert
-        self::assertCount(3, $category->parentIds);
-        self::assertSame($parentIds, $category->parentIds, 'The parent IDs array and order should be preserved.');
-        self::assertSame(30, $category->parentIds[0]);
-        self::assertSame(10, $category->parentIds[2]);
+        self::assertCount(3, $category->ancestorIdsNearestFirst);
+        self::assertSame($parentIds, $category->ancestorIdsNearestFirst, 'The parent IDs array and order should be preserved.');
+        self::assertSame(30, $category->ancestorIdsNearestFirst[0]);
+        self::assertSame(10, $category->ancestorIdsNearestFirst[2]);
     }
 
     #[Test]

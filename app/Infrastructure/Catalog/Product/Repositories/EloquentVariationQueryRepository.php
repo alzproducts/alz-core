@@ -21,12 +21,6 @@ use App\Infrastructure\Persistence\EloquentGateway;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 
-/**
- * Read-only Eloquent repository for standalone variation listing.
- *
- * Queries catalog.product_variations_view with denormalized parent context.
- * Uses EloquentGateway directly (no AbstractEloquentRepository — pure query path).
- */
 final readonly class EloquentVariationQueryRepository implements VariationQueryRepositoryInterface
 {
     /** @var class-string<ProductVariationViewModel> */
@@ -65,16 +59,20 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
         /** @var array{int, int}|null $popularityRange */
         $popularityRange = null;
 
-        foreach ($query->filters as $field => $value) {
-            $enum = VariationFilterField::from($field);
+        foreach (VariationFilterField::cases() as $field) {
+            if (! \array_key_exists($field->value, $query->filters)) {
+                continue;
+            }
 
-            if ($enum === VariationFilterField::PopularityBucket && \is_string($value)) {
-                $popularityRange = PopularityBucket::from($value)->rankRange();
+            $value = $query->filters[$field->value];
+
+            if ($value instanceof PopularityBucket) {
+                $popularityRange = $value->rankRange();
 
                 continue;
             }
 
-            $resolvedFilters[] = [$enum, $value];
+            $resolvedFilters[] = [$field, $value];
         }
 
         return static function (Builder $q) use ($resolvedFilters, $popularityRange, $query): void {

@@ -13,10 +13,6 @@ use Tests\TestCase;
 #[CoversClass(OrderShippingResponse::class)]
 final class OrderShippingResponseTest extends TestCase
 {
-    // ========================================================================
-    // from() — name nullability
-    // ========================================================================
-
     #[Test]
     public function it_accepts_a_null_name(): void
     {
@@ -40,10 +36,6 @@ final class OrderShippingResponseTest extends TestCase
 
         self::assertSame('Royal Mail Tracked 24', $response->name);
     }
-
-    // ========================================================================
-    // toDomain() — empty-string coercion
-    // ========================================================================
 
     #[Test]
     public function it_coerces_empty_string_name_to_null_on_domain_conversion(): void
@@ -91,12 +83,8 @@ final class OrderShippingResponseTest extends TestCase
         self::assertSame(42, $shipping->id);
         self::assertSame('Royal Mail Tracked 24', $shipping->name);
         self::assertSame(4.99, $shipping->chargeNet);
-        self::assertSame(20.0, $shipping->vatRate);
+        self::assertSame(20.0, $shipping->vatRatePercent);
     }
-
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
 
     /**
      * @param  array<string, mixed>  $overrides

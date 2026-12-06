@@ -7,16 +7,12 @@ namespace Database\Seeders\ProductSlice\Builders;
 use Database\Factories\ProductSlice\FilterGroupRowFactory;
 use Database\Seeders\ProductSlice\SeedIds;
 
-/**
- * Only the filter groups the code and the integration guard tests pin.
- */
 final readonly class FilterGroupBuilder
 {
     public const int CUSTOMER_RATING_OPTION_NO = 15;
 
     public const string CUSTOMER_RATING_TITLE = 'Customer Rating';
 
-    /** option_no => title */
     private const array TITLES = [
         14 => 'Offers',
         20 => 'Shipping Offers',

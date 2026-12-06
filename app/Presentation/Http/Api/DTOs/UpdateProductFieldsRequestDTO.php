@@ -7,12 +7,6 @@ namespace App\Presentation\Http\Api\DTOs;
 use App\Presentation\Http\Api\Traits\RejectsUnknownFieldKeysTrait;
 use Spatie\LaravelData\Data;
 
-/**
- * Request validation for PUT /api/products/{productId}.
- *
- * Validates the `fields` body payload as a key-value map with mixed types.
- * Unknown keys are rejected via RejectsUnknownFieldKeysTrait.
- */
 final class UpdateProductFieldsRequestDTO extends Data
 {
     use RejectsUnknownFieldKeysTrait;

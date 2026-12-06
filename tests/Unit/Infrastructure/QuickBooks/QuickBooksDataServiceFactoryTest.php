@@ -23,9 +23,6 @@ use QuickBooksOnline\API\DataService\DataService;
 use ReflectionClass;
 use ReflectionProperty;
 
-/**
- * `*Factory.php` is excluded from coverage, hence CoversNothing.
- */
 #[CoversNothing]
 final class QuickBooksDataServiceFactoryTest extends TestCase
 {

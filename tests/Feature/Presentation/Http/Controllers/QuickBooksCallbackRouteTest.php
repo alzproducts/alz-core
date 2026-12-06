@@ -86,7 +86,7 @@ final class QuickBooksCallbackRouteTest extends TestCase
         $response->assertStatus(Response::HTTP_BAD_REQUEST);
         $response->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
         $this->assertSame(0, $this->tokenRequests);
-        $this->assertEquals($before, $this->storedRow());
+        $this->assertSame($before, $this->storedRow());
     }
 
     /**
@@ -128,7 +128,7 @@ final class QuickBooksCallbackRouteTest extends TestCase
         $this->hitCallback($query)->assertStatus(Response::HTTP_BAD_REQUEST);
 
         $this->assertSame(1, $this->tokenRequests);
-        $this->assertEquals($afterFirst, $this->storedRow());
+        $this->assertSame($afterFirst, $this->storedRow());
     }
 
     #[Test]

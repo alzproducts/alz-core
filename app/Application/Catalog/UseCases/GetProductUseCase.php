@@ -14,11 +14,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Get a single product by external ID with conditional includes.
- *
- * @see ProductRepositoryInterface::findProductView()
- */
 final readonly class GetProductUseCase
 {
     public function __construct(
@@ -27,12 +22,12 @@ final readonly class GetProductUseCase
     ) {}
 
     /**
-     * @throws ResourceNotFoundException When no product matches the ID
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws RecordNotFoundException When product row not found in database
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws RecordNotFoundException
      */
     public function execute(ProductDetailQueryParams $query): GetProductResult
     {

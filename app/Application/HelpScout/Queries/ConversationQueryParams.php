@@ -9,20 +9,11 @@ use App\Application\HelpScout\Queries\Conversation\Enums\SortOrder;
 use DateTimeImmutable;
 use DateTimeZone;
 
-/**
- * Value object encapsulating conversation query parameters.
- *
- * Owns cache key generation to ensure params and keys stay in sync.
- * Use static factories to create instances for specific query types.
- */
 final readonly class ConversationQueryParams
 {
     private const string CACHE_PREFIX = 'helpscout:conversations';
 
     private const int DEFAULT_TTL_SECONDS = 300;
-
-    /** Local part: RFC 5322 atext and `.`; domain: letters, digits, `.` and `-`. */
-    private const string DOT_ATOM_EMAIL_PATTERN = '/^[A-Za-z0-9!#$%&\'*+\/=?^_`{|}~.-]+@[A-Za-z0-9.-]+$/D';
 
     private function __construct(
         public string $queryName,
@@ -36,12 +27,6 @@ final readonly class ConversationQueryParams
         public ?SortOrder $sortOrder = null,
     ) {}
 
-    /**
-     * Generate cache key from parameters.
-     *
-     * Filters null values and builds deterministic key string.
-     * Query strings are hashed to avoid overly long cache keys.
-     */
     public function getCacheKey(): string
     {
         $params = \array_filter([
@@ -59,11 +44,6 @@ final readonly class ConversationQueryParams
         return self::CACHE_PREFIX . ":{$this->queryName}{$paramString}";
     }
 
-    /**
-     * Create params for assigned conversations query.
-     *
-     * @param int $agentId HelpScout agent ID
-     */
     public static function assigned(int $agentId): self
     {
         return new self(
@@ -74,11 +54,6 @@ final readonly class ConversationQueryParams
         );
     }
 
-    /**
-     * Create params for todos query (agent + tag).
-     *
-     * @param int $agentId HelpScout agent ID
-     */
     public static function todos(int $agentId): self
     {
         return new self(
@@ -90,9 +65,6 @@ final readonly class ConversationQueryParams
         );
     }
 
-    /**
-     * Create params for negative reviews query.
-     */
     public static function negativeReviews(): self
     {
         return new self(
@@ -104,15 +76,8 @@ final readonly class ConversationQueryParams
     }
 
     /**
-     * Create params for late priority conversations (escalations).
-     *
-     * Filters by mailbox, priority tags, and waiting time threshold.
-     * Excludes conversations with excluded tags.
-     *
-     * @param int $mailboxId HelpScout mailbox ID
-     * @param list<string> $priorityTags Tags indicating priority conversations
-     * @param list<string> $excludedTags Tags to exclude from results
-     * @param int $thresholdHours Hours threshold for "late" status
+     * @param list<string> $priorityTags
+     * @param list<string> $excludedTags
      */
     public static function latePriority(
         int $mailboxId,
@@ -133,14 +98,7 @@ final readonly class ConversationQueryParams
     }
 
     /**
-     * Create params for late standard conversations (escalations).
-     *
-     * Filters by mailbox and waiting time threshold.
-     * Excludes conversations with excluded tags.
-     *
-     * @param int $mailboxId HelpScout mailbox ID
-     * @param list<string> $excludedTags Tags to exclude from results
-     * @param int $thresholdHours Hours threshold for "late" status
+     * @param list<string> $excludedTags
      */
     public static function lateStandard(
         int $mailboxId,
@@ -158,13 +116,6 @@ final readonly class ConversationQueryParams
         );
     }
 
-    /**
-     * Create params for manually assigned conversations (escalations).
-     *
-     * Filters by assigned tag across all mailboxes.
-     *
-     * @param string $assignedTag Tag indicating manual assignment
-     */
     public static function manuallyAssigned(string $assignedTag): self
     {
         return new self(
@@ -177,20 +128,8 @@ final readonly class ConversationQueryParams
         );
     }
 
-    /**
-     * Create params for finding a contact form conversation that an earlier attempt may have created.
-     *
-     * The subject stays out of the query; callers match it in code. Returns null when the email
-     * fails the dot-atom allowlist, because the email is submitter input placed inside the query.
-     *
-     * @param DateTimeImmutable $createdSince Earliest conversation creation time to match
-     */
-    public static function contactFormRetry(string $email, DateTimeImmutable $createdSince, int $mailboxId): ?self
+    public static function contactFormRetry(QuerySafeEmailParams $email, DateTimeImmutable $createdSince, int $mailboxId): self
     {
-        if (\preg_match(self::DOT_ATOM_EMAIL_PATTERN, $email) !== 1) {
-            return null;
-        }
-
         $since = $createdSince->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
 
         return new self(
@@ -198,19 +137,14 @@ final readonly class ConversationQueryParams
             ttlSeconds: self::DEFAULT_TTL_SECONDS,
             status: 'all',
             mailboxId: $mailboxId,
-            query: "(email:\"{$email}\" AND createdAt:[{$since} TO *])",
+            query: "(email:\"{$email->value}\" AND createdAt:[{$since} TO *])",
             sortField: SortField::CreatedAt,
             sortOrder: SortOrder::Desc,
         );
     }
 
     /**
-     * Build HelpScout query string for waiting time filtering with tag exclusions.
-     *
-     * @param int $thresholdHours Hours threshold
-     * @param list<string> $excludedTags Tags to exclude
-     *
-     * @return string HelpScout query syntax
+     * @param list<string> $excludedTags
      */
     private static function buildWaitingQuery(int $thresholdHours, array $excludedTags): string
     {

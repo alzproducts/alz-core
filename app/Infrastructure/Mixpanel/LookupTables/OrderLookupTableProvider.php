@@ -14,40 +14,13 @@ use App\Infrastructure\Mixpanel\MixpanelConfig;
 use DateMalformedStringException;
 use DateTimeImmutable;
 
-/**
- * Provides order enrichment lookup table data from ShopWired.
- *
- * Fetches order and customer data, computing enrichment fields (LTV, first order,
- * trade status) using PostgreSQL window functions for single-pass efficiency.
- *
- * Handles the frontend hash bug period (Sept 2025 - Jan 2026) by generating
- * duplicate rows with both standard and fallback salt hashes.
- */
 final readonly class OrderLookupTableProvider implements LookupTableProviderInterface
 {
-    /**
-     * Bug period where frontend JavaScript sometimes used a fallback salt for order hashing.
-     *
-     * Between Sept 2025 and Jan 2026, the frontend tracking script could use either:
-     * - Standard salt (from config): SHA-256(reference + ANALYTICS_SALT)
-     * - Fallback salt (timestamp-based): SHA-256(reference + 'alz-' + timestamp)
-     *
-     * Orders placed during this period need duplicate Mixpanel lookup table rows
-     * with both hash variants to ensure discoverability regardless of which hash
-     * was used when the order was tracked.
-     *
-     * Note: BUG_PERIOD_END is the day AFTER the last affected day (exclusive upper bound).
-     *
-     * @see https://github.com/alzproducts/alz-core/issues/134 Original bug investigation
-     */
-    private const string BUG_PERIOD_START = '2025-09-01';
+    /** @see https://github.com/alzproducts/alz-core/issues/134 */
+    private const string FALLBACK_HASH_PERIOD_START = '2025-09-01';
 
-    private const string BUG_PERIOD_END = '2026-01-27';
+    private const string FALLBACK_HASH_PERIOD_END_EXCLUSIVE = '2026-01-27';
 
-    /**
-     * Prefix used by frontend fallback hashing algorithm during bug period.
-     * Pattern: 'alz-' + Unix timestamp of order placement.
-     */
     private const string FALLBACK_SALT_PREFIX = 'alz-';
 
     public function __construct(
@@ -83,17 +56,12 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
     }
 
     /**
-     * Fetch all orders with enrichment data.
-     *
-     * Uses PostgreSQL window functions for efficient single-pass calculation
-     * of first_order, total_orders, and lifetime_value per customer.
-     *
      * @return list<list<string>>
      *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws DatabaseOperationFailedException When query fails permanently
-     * @throws DuplicateRecordException When unique constraint violated (defensive - shouldn't occur in reads)
-     * @throws DateMalformedStringException When order_placed_at contains invalid date
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws DateMalformedStringException
      */
     public function fetchRows(): array
     {
@@ -103,36 +71,33 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
         );
 
         $rows = [];
-        $bugPeriodStart = new DateTimeImmutable(self::BUG_PERIOD_START);
-        $bugPeriodEnd = new DateTimeImmutable(self::BUG_PERIOD_END);
+        $fallbackPeriodStart = new DateTimeImmutable(self::FALLBACK_HASH_PERIOD_START);
+        $fallbackPeriodEndExclusive = new DateTimeImmutable(self::FALLBACK_HASH_PERIOD_END_EXCLUSIVE);
 
         foreach ($results as $row) {
             $orderPlacedAt = new DateTimeImmutable($row->order_placed_at);
 
-            // Standard hash row (always included)
             $standardHash = OrderAnalyticsHash::fromReference(
                 (int) $row->reference,
-                $this->config->analyticsSalt,
+                $this->config->frontendOrderHashSalt,
             )->value;
 
             $rows[] = $this->buildRow($standardHash, $row);
 
-            // Bug period: add duplicate row with fallback salt hash
-            if ($orderPlacedAt >= $bugPeriodStart && $orderPlacedAt < $bugPeriodEnd) {
-                $fallbackSalt = self::FALLBACK_SALT_PREFIX . $orderPlacedAt->getTimestamp();
-                $fallbackHash = \hash('sha256', $row->reference . $fallbackSalt);
-                $rows[] = $this->buildRow($fallbackHash, $row);
+            if ($orderPlacedAt >= $fallbackPeriodStart && $orderPlacedAt < $fallbackPeriodEndExclusive) {
+                $rows[] = $this->buildRow(self::frontendFallbackHash($row->reference, $orderPlacedAt), $row);
             }
         }
 
         return $rows;
     }
 
+    private static function frontendFallbackHash(string $reference, DateTimeImmutable $orderPlacedAt): string
+    {
+        return \hash('sha256', $reference . self::FALLBACK_SALT_PREFIX . $orderPlacedAt->getTimestamp());
+    }
+
     /**
-     * Build a row array from query result.
-     *
-     * All values must be strings for Mixpanel lookup tables.
-     *
      * @param object{user_is_credit: bool, user_account_created_at: string|null, user_company_name: string|null, user_is_trade: bool, order_is_first_order: bool, user_total_orders: string, user_lifetime_value: string} $row
      *
      * @return list<string>
@@ -151,12 +116,6 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
         ];
     }
 
-    /**
-     * Build SQL query with window functions for efficient computation.
-     *
-     * Window functions calculate first_order, total_orders, and lifetime_value
-     * in a single pass without subqueries or self-joins.
-     */
     private function buildQuery(): string
     {
         return <<<'SQL'
@@ -167,7 +126,6 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
                 c.shopwired_created_at AS user_account_created_at,
                 c.company_name AS user_company_name,
                 c.is_trade AS user_is_trade,
-                -- First order: ROW_NUMBER = 1 among non-cancelled/refunded orders for this customer
                 CASE
                     WHEN o.lifecycle_status NOT IN ('cancelled', 'refunded')
                          AND ROW_NUMBER() OVER (
@@ -178,10 +136,8 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
                     THEN true
                     ELSE false
                 END AS order_is_first_order,
-                -- Total orders (excluding cancelled/refunded) for this customer
                 COUNT(*) FILTER (WHERE o.lifecycle_status NOT IN ('cancelled', 'refunded'))
                     OVER (PARTITION BY o.customer_id) AS user_total_orders,
-                -- Lifetime value (excluding cancelled/refunded) for this customer
                 COALESCE(
                     SUM(o.sub_total_net) FILTER (WHERE o.lifecycle_status NOT IN ('cancelled', 'refunded'))
                     OVER (PARTITION BY o.customer_id),

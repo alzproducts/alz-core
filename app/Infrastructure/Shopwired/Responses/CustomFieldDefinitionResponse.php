@@ -14,18 +14,13 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Custom Field Definition.
- *
- * Infrastructure DTO for parsing custom field definition API responses.
- * Handles snake_case → camelCase mapping automatically.
- *
  * @see https://shopwired.readme.io/reference/listcustomfields
  */
 #[MapInputName(SnakeCaseMapper::class)]
 final class CustomFieldDefinitionResponse extends Data implements DomainConvertibleInterface
 {
     /**
-     * @param list<string>|null $allowedValues Valid values for choice/list types
+     * @param list<string>|null $allowedValues
      */
     public function __construct(
         public readonly int $id,
@@ -38,9 +33,7 @@ final class CustomFieldDefinitionResponse extends Data implements DomainConverti
     ) {}
 
     /**
-     * Convert to Domain Value Object.
-     *
-     * @throws InvalidApiResponseException When type or itemType is unknown
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): CustomFieldDefinition
     {
@@ -61,7 +54,7 @@ final class CustomFieldDefinitionResponse extends Data implements DomainConverti
         }
 
         return new CustomFieldDefinition(
-            id: $this->id,
+            shopwiredId: $this->id,
             name: $this->name,
             type: $type,
             label: $this->label,

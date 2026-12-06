@@ -13,12 +13,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Daily health check for ShopWired webhook registrations.
- *
- * Delegates to CheckShopwiredWebhookHealthUseCase for business logic.
- * Handles queue-specific concerns: retry, backoff, and failure logging.
- */
 final class ProcessShopwiredWebhookHealthJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 6;

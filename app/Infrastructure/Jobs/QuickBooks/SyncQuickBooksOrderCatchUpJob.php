@@ -24,18 +24,11 @@ use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Runs once, as the next hour's run is the recovery (ADR-0024). Unique, so a backed-up queue never runs two at once;
- * the lock lasts no longer than the schedule interval, so a lost lock cannot block later runs.
- */
 final class SyncQuickBooksOrderCatchUpJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 1;
 
     public int $timeout = 300;
-
-    /** @var array<int> Required by JobRequiredMethodsRule; unused with $tries=1 */
-    public array $backoff = [];
 
     public int $uniqueFor = 3600;
 
@@ -53,10 +46,10 @@ final class SyncQuickBooksOrderCatchUpJob extends AbstractJob implements ShouldB
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws InvalidConfigurationException when a QuickBooks credential is blank in production
+     * @throws InvalidConfigurationException
      * @throws KeyEncryptionFailedException
      * @throws LockAcquisitionException
-     * @throws Throwable what queueing a chunk threw
+     * @throws Throwable
      */
     public function handle(LoggerInterface $logger): void
     {

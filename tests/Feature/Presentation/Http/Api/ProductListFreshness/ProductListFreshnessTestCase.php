@@ -19,21 +19,12 @@ use Override;
 use Tests\Feature\Concerns\AuthenticatesAsApprovedUser;
 use Tests\TestCase;
 
-/**
- * Read-your-writes harness for GET /api/products: fixtures and writes commit on `pgsql`, the list
- * is read over HTTP on {@see self::READER_CONNECTION} (a second session), so a stale fragment or
- * snapshot would show.
- *
- * Each subclass owns 100 external ids from {@see self::idBase()} and a SKU prefix; setUp and
- * tearDown delete only those, so classes run side by side on the shared database.
- */
 abstract class ProductListFreshnessTestCase extends TestCase
 {
     use AuthenticatesAsApprovedUser;
 
     protected const string LIST_INCLUDES = 'variations,stock,inventory';
 
-    /** A copy of `pgsql` under another name: its own PDO session, as a separate Octane worker would have. */
     protected const string READER_CONNECTION = 'pgsql_list_reader';
 
     private const string WEBHOOK_SECRET = 'product-list-freshness-secret';
@@ -206,11 +197,7 @@ abstract class ProductListFreshnessTestCase extends TestCase
         return static::skuPrefix() . "SUPPLIER-{$n}";
     }
 
-    /**
-     * Lists the class's category over HTTP on the `pgsql_rls` session.
-     *
-     * @return array<int, array<string, mixed>> products keyed by external id
-     */
+    /** @return array<int, array<string, mixed>> products keyed by external id */
     protected function listProducts(?int $categoryN = 0): array
     {
         if (\config('database.connections.' . self::READER_CONNECTION) === null) {
@@ -272,12 +259,7 @@ abstract class ProductListFreshnessTestCase extends TestCase
         self::fail('The variation is missing from the listed product');
     }
 
-    /**
-     * Lists once so the product's fragment is stored, and returns that fragment's fingerprint;
-     * without a stored fragment a stale read could not happen and the test would prove nothing.
-     *
-     * @return array{array<string, mixed>, string}
-     */
+    /** @return array{array<string, mixed>, string} */
     protected function warm(int $n, int $categoryN = 0): array
     {
         $product = $this->listedProduct($n, $categoryN);
@@ -305,11 +287,7 @@ abstract class ProductListFreshnessTestCase extends TestCase
         return $id;
     }
 
-    /**
-     * Posts a signed ShopWired webhook through the real route.
-     *
-     * @param array<string, mixed> $data
-     */
+    /** @param array<string, mixed> $data */
     protected function postWebhook(string $entity, string $topic, int $subjectId, array $data): void
     {
         \config(['shopwired.webhook_secret' => self::WEBHOOK_SECRET]);
@@ -330,8 +308,6 @@ abstract class ProductListFreshnessTestCase extends TestCase
     }
 
     /**
-     * A ShopWired product webhook/API object for a fixture product, without embeds.
-     *
      * @param array<string, mixed> $overrides
      *
      * @return array<string, mixed>
@@ -365,11 +341,7 @@ abstract class ProductListFreshnessTestCase extends TestCase
         ];
     }
 
-    /**
-     * The domain Product a faked ShopWired client returns for a fixture product.
-     *
-     * @param list<ProductVariation>|null $variations
-     */
+    /** @param list<ProductVariation>|null $variations */
     protected static function domainProduct(int $n, float $price, ?array $variations = null, ?string $title = null, ?string $sku = null): Product
     {
         $now = new DateTimeImmutable();
@@ -412,7 +384,7 @@ abstract class ProductListFreshnessTestCase extends TestCase
             id: self::variationExternalId($n),
             productExternalId: self::productExternalId($productN),
             sku: self::sku("V{$n}"),
-            price: $price,
+            priceOverride: $price,
             costPrice: null,
             salePrice: null,
             stock: $stock,
@@ -423,11 +395,7 @@ abstract class ProductListFreshnessTestCase extends TestCase
         );
     }
 
-    /**
-     * The StockItemFull a faked Linnworks client returns for stock item $n.
-     *
-     * @param list<StockItemSupplier> $suppliers
-     */
+    /** @param list<StockItemSupplier> $suppliers */
     protected static function stockItemFull(int $n, string $sku, int $quantity, array $suppliers = [], bool $isComposite = false): StockItemFull
     {
         return new StockItemFull(

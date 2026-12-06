@@ -17,11 +17,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Service providers are excluded from coverage, so this covers nothing.
- *
- * @see LinnworksScheduleServiceProvider
- */
+/** @see LinnworksScheduleServiceProvider */
 #[CoversNothing]
 final class LinnworksScheduleTest extends TestCase
 {

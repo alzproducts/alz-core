@@ -13,14 +13,9 @@ use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\Shopwired\CustomFields\CustomFieldDefinitionRegistry;
-use App\Infrastructure\Shopwired\Factories\CustomFieldFactory;
 use App\Infrastructure\Shopwired\Factories\CustomFieldValueFactory;
 use Webmozart\Assert\Assert;
 
-/**
- * Inputs every page product shares, decoded from the statement's `shared_inputs` row:
- * the custom-field definitions the list assembler types custom fields against.
- */
 final readonly class SharedListInputs
 {
     private function __construct(
@@ -42,8 +37,6 @@ final readonly class SharedListInputs
     }
 
     /**
-     * Types a product's raw custom fields as {@see CustomFieldFactory} does, minus its unknown-field reporting.
-     *
      * @param array<string, mixed> $rawFields
      *
      * @throws InvalidCustomFieldValueException When a value type mismatches its definition
@@ -87,9 +80,9 @@ final readonly class SharedListInputs
     private static function definition(array $row): ConfiguredFieldDefinition
     {
         return new ConfiguredFieldDefinition(
-            internalId: Uuid::fromTrusted(ProductListValue::string($row, 'id')),
+            internalId: new Uuid(ProductListValue::string($row, 'id')),
             base: new CustomFieldDefinition(
-                id: ProductListValue::int($row, 'external_id'),
+                shopwiredId: ProductListValue::int($row, 'external_id'),
                 name: ProductListValue::string($row, 'name'),
                 type: self::type($row),
                 label: ProductListValue::nullableString($row, 'label'),

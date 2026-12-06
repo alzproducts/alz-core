@@ -12,12 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(BatchUpdateResult::class)]
 final class BatchUpdateResultTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Counting Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function failed_returns_sum_of_permanent_and_temporary(): void
     {
@@ -43,12 +37,6 @@ final class BatchUpdateResultTest extends TestCase
 
         self::assertSame(0, $result->failed());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Boolean Status Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function has_failures_returns_true_with_permanent_failures(): void
@@ -136,7 +124,7 @@ final class BatchUpdateResultTest extends TestCase
 
         self::assertTrue($allBad->allFailed());
         self::assertFalse($someGood->allFailed());
-        self::assertFalse($empty->allFailed()); // total=0, so not "all failed"
+        self::assertFalse($empty->allFailed());
     }
 
     #[Test]
@@ -158,12 +146,6 @@ final class BatchUpdateResultTest extends TestCase
         self::assertFalse($allGood->isPartialSuccess());
         self::assertFalse($allBad->isPartialSuccess());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Identifier Extraction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function get_retryable_identifiers_returns_temporary_failure_ids(): void
@@ -199,12 +181,6 @@ final class BatchUpdateResultTest extends TestCase
         self::assertSame('T1', $all[1]['identifier']);
         self::assertTrue($all[1]['retryable']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Factory Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function empty_creates_zero_result(): void

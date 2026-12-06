@@ -13,6 +13,7 @@ use App\Application\Conversion\Enums\AdPlatform;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
 use App\Application\Conversion\UseCases\HandleLeadConversionFailureUseCase;
 use App\Application\Conversion\UseCases\ProcessLeadConversionUseCase;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Enums\ContactReason;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
@@ -35,18 +36,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * Covers ProcessLeadConversionUseCase on the action claim (ADR-0012):
- *  - type guard: a misrouted action throws before any write; a missing one is skipped
- *  - claim outcomes: unclaimable → no upload; past the attempt limit → failed, no upload
- *  - upload outcomes: success completes with 'uploaded'; a transient returns the row to
- *    pending and rethrows with the delay; the last transient, a permanent API failure or
- *    a data fault fails the row; any other throwable leaves the row alone
- *  - a lost claim on any claim-holder write is logged and swallowed
- *
- * The resolver and failure use case are REAL (both `final readonly`); the
- * adapters and repositories are Mockery mocks.
- */
 #[CoversNothing]
 final class ProcessLeadConversionUseCaseTest extends TestCase
 {
@@ -83,7 +72,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
 
         $this->googleAdapter = Mockery::mock(AdPlatformConversionAdapterInterface::class);
         $this->googleAdapter->allows('platform')->andReturn(AdPlatform::Google);
-        $this->googleAdapter->allows('extractClickId')->andReturn(self::GCLID);
+        $this->googleAdapter->allows('extractUnvalidatedClickId')->andReturn(self::GCLID);
         $this->bingAdapter = Mockery::mock(AdPlatformConversionAdapterInterface::class);
         $this->bingAdapter->allows('platform')->andReturn(AdPlatform::Bing);
 
@@ -142,7 +131,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         $this->expectClaim(attempts: 6);
         $this->actionRepository->expects('failClaim')
             ->with(self::ACTION_ID, self::CLAIM_TOKEN, 'Attempt limit exceeded')
-            ->andReturnTrue();
+            ->andReturn(ClaimedWrite::Written);
         $this->submissionRepository->shouldNotReceive('findById');
         $this->googleAdapter->shouldNotReceive('upload');
 
@@ -165,7 +154,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
             });
         $this->bingAdapter->shouldNotReceive('upload');
 
-        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, 'uploaded')->andReturnTrue();
+        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, null)->andReturn(ClaimedWrite::Written);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID, AdPlatform::Google);
 
@@ -178,10 +167,6 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         self::assertNull($capturedDto->phone);
     }
 
-    /**
-     * The Google transport absorbs an all-duplicate partial failure and returns normally,
-     * so a retry whose earlier upload landed completes like a first upload.
-     */
     #[Test]
     public function completes_a_retry_whose_upload_returns_normally_after_a_duplicate(): void
     {
@@ -189,7 +174,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         $this->expectSubmission(new DateTimeImmutable('2026-05-16 10:30:00+00:00'));
         $this->googleAdapter->expects('upload');
 
-        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, 'uploaded')->andReturnTrue();
+        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, null)->andReturn(ClaimedWrite::Written);
         $this->actionRepository->shouldNotReceive('failClaim');
         $this->actionRepository->shouldNotReceive('returnToPending');
 
@@ -202,7 +187,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         $this->expectClaim(attempts: 1);
         $this->expectSubmission(new DateTimeImmutable('2026-05-16 10:30:00+00:00'));
         $this->googleAdapter->expects('upload');
-        $this->actionRepository->expects('completeClaim')->andReturnFalse();
+        $this->actionRepository->expects('completeClaim')->andReturn(ClaimedWrite::ClaimLost);
         $this->logger->expects('warning')->with(Mockery::pattern('/claim lost/'), [
             'submission_id' => self::SUBMISSION_ID,
             'action_id' => self::ACTION_ID,
@@ -219,7 +204,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         $transient = new ExternalServiceUnavailableException('Google Ads');
         $this->googleAdapter->expects('upload')->andThrow($transient);
 
-        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::CLAIM_TOKEN, 300)->andReturnTrue();
+        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::CLAIM_TOKEN, 300)->andReturn(ClaimedWrite::Written);
         $this->actionRepository->shouldNotReceive('failClaim');
         $this->actionRepository->shouldNotReceive('completeClaim');
 
@@ -240,7 +225,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         $this->expectSubmission(new DateTimeImmutable('2026-05-16 10:30:00+00:00'));
         $this->googleAdapter->expects('upload')->andThrow(new ExternalServiceUnavailableException('Google Ads', 120));
 
-        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::CLAIM_TOKEN, 120)->andReturnTrue();
+        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::CLAIM_TOKEN, 120)->andReturn(ClaimedWrite::Written);
 
         try {
             $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID, AdPlatform::Google);
@@ -256,7 +241,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         $this->expectClaim(attempts: 1);
         $this->expectSubmission(new DateTimeImmutable('2026-05-16 10:30:00+00:00'));
         $this->googleAdapter->expects('upload')->andThrow(new ExternalServiceUnavailableException('Google Ads'));
-        $this->actionRepository->expects('returnToPending')->andReturnFalse();
+        $this->actionRepository->expects('returnToPending')->andReturn(ClaimedWrite::ClaimLost);
         $this->logger->expects('warning')->with(Mockery::pattern('/claim lost/'), Mockery::any());
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID, AdPlatform::Google);
@@ -271,7 +256,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
 
         $this->actionRepository->expects('failClaim')
             ->with(self::ACTION_ID, self::CLAIM_TOKEN, 'Retries exhausted: External service unavailable')
-            ->andReturnTrue();
+            ->andReturn(ClaimedWrite::Written);
         $this->actionRepository->shouldNotReceive('returnToPending');
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID, AdPlatform::Google);
@@ -287,7 +272,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
 
         $this->actionRepository->expects('failClaim')
             ->with(self::ACTION_ID, self::CLAIM_TOKEN, $rejection->getMessage())
-            ->andReturnTrue();
+            ->andReturn(ClaimedWrite::Written);
         $this->actionRepository->shouldNotReceive('returnToPending');
 
         $this->expectExceptionObject($rejection);
@@ -302,10 +287,10 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         $this->submissionRepository->expects('findById')
             ->with(self::SUBMISSION_ID)
             ->andReturn($this->makeSubmission(new DateTimeImmutable('2026-05-16 10:30:00+00:00')));
-        $this->bingAdapter->allows('extractClickId')->andReturnNull();
+        $this->bingAdapter->allows('extractUnvalidatedClickId')->andReturnNull();
         $this->bingAdapter->shouldNotReceive('upload');
 
-        $this->actionRepository->expects('failClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, Mockery::type('string'))->andReturnTrue();
+        $this->actionRepository->expects('failClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, Mockery::type('string'))->andReturn(ClaimedWrite::Written);
 
         $this->expectException(InsufficientDataException::class);
 
@@ -318,7 +303,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         $this->expectClaim(attempts: 1);
         $this->expectSubmission(new DateTimeImmutable('2026-05-16 10:30:00+00:00'));
         $this->googleAdapter->expects('upload')->andThrow(new InvalidApiRequestException('Google Ads'));
-        $this->actionRepository->expects('failClaim')->andReturnFalse();
+        $this->actionRepository->expects('failClaim')->andReturn(ClaimedWrite::ClaimLost);
         $this->logger->expects('warning')->with(Mockery::pattern('/claim lost/'), Mockery::any());
         $this->logger->shouldNotReceive('error');
 

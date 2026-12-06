@@ -10,24 +10,13 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
-use App\Infrastructure\Catalog\Product\Models\ProductModel;
-use App\Infrastructure\Persistence\EloquentGateway;
+use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
-/**
- * Queries the catalog.product_popularity_ranking_latest view joined against
- * live shopwired.products to find active products whose sort order needs correcting.
- *
- * Comparing against the live sort_order (not the snapshot's current_sort_order)
- * ensures idempotency: re-running after a successful bulk dispatch returns zero rows.
- */
 final class ProductSortOrderQueryRepository implements ProductSortOrderQueryRepositoryInterface
 {
-    /** @var class-string<ProductModel> */
-    private const string MODEL_CLASS = ProductModel::class;
-
     public function __construct(
-        private readonly EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -43,8 +32,8 @@ final class ProductSortOrderQueryRepository implements ProductSortOrderQueryRepo
     public function getProductsWithSortOrderDifferences(): array
     {
         /** @var list<object{product_id: int, calculated_sort_order: int}> $rows */
-        $rows = $this->eloquentGateway->query(static fn(): array => self::MODEL_CLASS::query()
-            ->getConnection()
+        $rows = $this->dbGateway->query(fn(): array => $this->dbGateway
+            ->connection()
             ->select(
                 <<<'SQL'
                 SELECT

@@ -56,8 +56,6 @@ final readonly class VariationRolesBuilder
     }
 
     /**
-     * The first variations of each variation-on-sale product.
-     *
      * @param list<int> $offsets
      *
      * @return array<int, true>

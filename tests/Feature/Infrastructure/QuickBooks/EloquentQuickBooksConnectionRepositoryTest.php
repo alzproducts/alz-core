@@ -18,10 +18,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Runs on the default connection inside a rolled-back transaction, so a developer's
- * connected sandbox row is deleted only for the test's lifetime (COR-280 D25).
- */
 #[CoversClass(EloquentQuickBooksConnectionRepository::class)]
 final class EloquentQuickBooksConnectionRepositoryTest extends TestCase
 {

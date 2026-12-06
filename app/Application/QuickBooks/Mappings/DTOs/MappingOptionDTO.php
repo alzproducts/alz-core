@@ -7,7 +7,7 @@ namespace App\Application\QuickBooks\Mappings\DTOs;
 final readonly class MappingOptionDTO
 {
     /**
-     * @param bool $current whether the key's row holds this candidate for the configured realm
+     * @param bool $current
      */
     public function __construct(
         public MappingCandidateDTO $candidate,

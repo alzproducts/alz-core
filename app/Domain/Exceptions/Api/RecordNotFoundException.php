@@ -4,18 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Api;
 
+use App\Domain\Exceptions\Contracts\NotFoundExceptionInterface;
 use Throwable;
 
-/**
- * Record not found in local database.
- *
- * Thrown when a DB read or write targets a row that no longer exists.
- * This is a transient error - concurrent sync/delete transactions can
- * race against each other, so retrying with backoff typically resolves it.
- *
- * @see ResourceNotFoundException For permanent external-service 404s
- */
-final class RecordNotFoundException extends TransientApiFailure
+final class RecordNotFoundException extends TransientApiFailure implements NotFoundExceptionInterface
 {
     public function __construct(
         public readonly string $resourceType,

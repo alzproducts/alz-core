@@ -14,11 +14,6 @@ use TypeError;
 use ValueError;
 
 /**
- * ShopWired API Response: Order Status.
- *
- * Always embedded in Standard/Detail modes - all fields non-nullable.
- * Type is an enum: paid, unpaid, cancelled, shipped, custom.
- *
  * @see https://shopwired.readme.io/reference/listorders
  */
 #[MapInputName(SnakeCaseMapper::class)]
@@ -32,10 +27,8 @@ final class OrderStatusResponse extends Data
     ) {}
 
     /**
-     * Convert to domain value object.
-     *
-     * @throws InvalidApiResponseException When status name doesn't match known enum values (API contract violation)
-     * @throws TypeError When name property type mismatches enum backing type (should not occur with proper Spatie Data parsing)
+     * @throws InvalidApiResponseException
+     * @throws TypeError
      */
     public function toDomain(): OrderStatus
     {

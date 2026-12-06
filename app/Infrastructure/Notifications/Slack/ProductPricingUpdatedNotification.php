@@ -14,24 +14,12 @@ use Illuminate\Notifications\Slack\BlockKit\Blocks\ContextBlock;
 use Illuminate\Notifications\Slack\BlockKit\Blocks\SectionBlock;
 use Illuminate\Notifications\Slack\SlackMessage;
 
-/**
- * Slack notification sent when product prices are updated via batch API.
- *
- * Displays product title (with link) and per-SKU price changes showing previous → new effective prices.
- * When sale settings are present (add-to-sale), enriches with reason/discount/end-date/stock.
- * When a removal context is present, enriches with removal reason and original sale context.
- */
 final class ProductPricingUpdatedNotification extends Notification
 {
     private const int MAX_SKUS_SHOWN = 8;
 
     /**
-     * @param int $productId ShopWired product ID
-     * @param list<SkuPriceChange> $priceChanges Confirmed price changes per SKU
-     * @param string|null $productTitle Product title for display
-     * @param string|null $productUrl Product page URL for linking
-     * @param SaleSettings|null $saleSettings Sale context for add-to-sale enrichment
-     * @param SaleSubmissionContext|null $saleSubmissionContext Removal snapshot for removal enrichment
+     * @param list<SkuPriceChange> $priceChanges
      */
     public function __construct(
         public readonly int $productId,
@@ -126,12 +114,10 @@ final class ProductPricingUpdatedNotification extends Notification
 
     private function buildSaleContext(): ?string
     {
-        // Removal context takes precedence — event carries snapshot from before DB deletion
         if ($this->saleSubmissionContext !== null) {
             return $this->buildRemovalContext($this->saleSubmissionContext);
         }
 
-        // Add-to-sale context — settings read fresh from DB by the listener
         if ($this->saleSettings !== null) {
             return $this->buildAddToSaleContext($this->saleSettings);
         }

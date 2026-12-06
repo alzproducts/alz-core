@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\Jobs\Middleware;
 
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\ContactForm\ProcessContactSubmissionJob;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
@@ -73,7 +74,7 @@ final class ApiMiddlewareStackTest extends TestCase
     /**
      * @param list<object> $middleware
      */
-    private function runThrough(array $middleware, object $job): void
+    private function runThrough(array $middleware, AbstractJob $job): void
     {
         new Pipeline(\app())
             ->send($job)
@@ -84,16 +85,17 @@ final class ApiMiddlewareStackTest extends TestCase
     }
 
     /**
-     * @return object{releaseDelay: int|null}
+     * @return AbstractJob&object{releaseDelay: int|null}
      */
-    private function fakeJob(): object
+    private function fakeJob(): AbstractJob
     {
-        return new class {
+        return new class extends AbstractJob {
             public ?int $releaseDelay = null;
 
-            public function release(int $delay = 0): void
+            #[Override]
+            public function release($delay = 0): void
             {
-                $this->releaseDelay = $delay;
+                $this->releaseDelay = (int) $delay;
             }
         };
     }

@@ -14,8 +14,6 @@ use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
- * Consumer API controller for filter groups.
- *
  * @throws DatabaseOperationFailedException
  * @throws DuplicateRecordException
  * @throws ExternalServiceUnavailableException
@@ -29,8 +27,6 @@ final readonly class FilterGroupController
     ) {}
 
     /**
-     * List all filter groups.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

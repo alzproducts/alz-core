@@ -14,12 +14,6 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
 
-/**
- * Storage Service Provider.
- *
- * Deferred provider for remote storage services. Binds RemoteStorageInterface
- * to S3StorageClient using the configured remote disk.
- */
 final class StorageServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]

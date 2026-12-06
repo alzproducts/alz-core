@@ -16,9 +16,6 @@ use Psr\SimpleCache\CacheException;
 use SensitiveParameter;
 use Throwable;
 
-/**
- * Holds the plaintext access token on the `quickbooks.cache_store` store, never the shared database cache (COR-280 D23).
- */
 final readonly class CacheQuickBooksAccessTokenCache implements QuickBooksAccessTokenCacheInterface
 {
     private const string SERVICE_NAME = 'QuickBooks token cache';

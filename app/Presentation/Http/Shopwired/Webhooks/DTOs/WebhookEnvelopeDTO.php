@@ -9,12 +9,6 @@ use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Data;
 
-/**
- * Outer envelope for all ShopWired webhook payloads.
- *
- * Validates the shared root structure only.
- * Topic-specific routing is handled by handler services in the Application layer.
- */
 final class WebhookEnvelopeDTO extends Data
 {
     public function __construct(

@@ -15,12 +15,6 @@ use Webmozart\Assert\InvalidArgumentException;
 #[CoversClass(Money::class)]
 final class MoneyTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Factory Method Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function inclusive_creates_tax_inclusive_money(): void
     {
@@ -37,7 +31,6 @@ final class MoneyTest extends TestCase
 
         self::assertSame(TaxType::Inclusive, $money->taxType);
         self::assertSame('GBP', $money->currency);
-        // Precision preserved — not rounded to 2 decimal places by the factory
         self::assertSame(12.345678, $money->toGross(precision: null));
     }
 
@@ -155,15 +148,8 @@ final class MoneyTest extends TestCase
     {
         $money = Money::inclusive(19.999);
 
-        // Default precision is 2 decimal places
         self::assertSame(20.00, $money->toGross());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toGross() Tests - Tax Inclusive Conversion
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_gross_returns_amount_unchanged_when_inclusive(): void
@@ -178,7 +164,6 @@ final class MoneyTest extends TestCase
     {
         $money = Money::exclusive(20.00);
 
-        // 20.00 + 20% VAT = 24.00
         self::assertSame(24.00, $money->toGross());
     }
 
@@ -195,22 +180,14 @@ final class MoneyTest extends TestCase
     {
         $money = Money::exclusive(100.00);
 
-        // 100.00 + 10% = 110.00
         self::assertSame(110.00, $money->toGross(TaxRate::fromDecimal(0.10)));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toNet() Tests - Tax Exclusive Conversion
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_net_removes_vat_when_inclusive(): void
     {
         $money = Money::inclusive(24.00);
 
-        // 24.00 / 1.20 = 20.00
         self::assertSame(20.00, $money->toNet());
     }
 
@@ -235,21 +212,14 @@ final class MoneyTest extends TestCase
     {
         $money = Money::inclusive(110.00);
 
-        // 110.00 / 1.10 = 100.00
         self::assertSame(100.00, $money->toNet(TaxRate::fromDecimal(0.10)));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Comparison Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function amount_equals_returns_true_for_same_amount_and_currency(): void
     {
         $money1 = Money::inclusive(50.00);
-        $money2 = Money::exclusive(50.00); // Different tax type, same amount
+        $money2 = Money::exclusive(50.00);
 
         self::assertTrue($money1->amountEquals($money2));
     }
@@ -273,6 +243,17 @@ final class MoneyTest extends TestCase
     }
 
     #[Test]
+    public function rounded_net_equals_ignores_differences_below_a_penny(): void
+    {
+        $source = Money::exclusive(10.0049, precision: null);
+        $rounded = Money::exclusive(10.00);
+
+        self::assertFalse($source->amountEquals($rounded));
+        self::assertTrue($source->roundedNetEquals($rounded));
+        self::assertFalse($source->roundedNetEquals(Money::exclusive(10.01)));
+    }
+
+    #[Test]
     public function is_zero_returns_true_for_zero_amount(): void
     {
         $money = Money::inclusive(0.0);
@@ -287,12 +268,6 @@ final class MoneyTest extends TestCase
 
         self::assertFalse($money->isZero());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | nonZeroOrNull() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function non_zero_or_null_returns_null_for_zero_amount(): void
@@ -329,12 +304,6 @@ final class MoneyTest extends TestCase
         self::assertSame(TaxType::Exclusive, $result->taxType);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | isVatRoundTripSafe() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function vat_round_trip_safe_passes_for_clean_prices(): void
     {
@@ -351,10 +320,22 @@ final class MoneyTest extends TestCase
     {
         $rate = TaxRate::standard();
 
-        // £0.03 → net 0.03 → reconstructed 0.04 ≠ 0.03
         self::assertFalse(Money::isVatRoundTripSafe(0.03, $rate));
-        // £0.09 → net 0.08 → reconstructed 0.10 ≠ 0.09
         self::assertFalse(Money::isVatRoundTripSafe(0.09, $rate));
+    }
+
+    #[Test]
+    public function vat_round_trip_safe_matches_the_alz_admin_shared_utils_tax_ts_golden_vectors(): void
+    {
+        $rate = TaxRate::standard();
+
+        foreach ([0.0, 1.2, 2.4, 6.0, 12.0, 24.0, 100.0, 120.0] as $safe) {
+            self::assertTrue(Money::isVatRoundTripSafe($safe, $rate), "{$safe} should round-trip");
+        }
+
+        foreach ([3.99, 9.99, 15.99] as $unsafe) {
+            self::assertFalse(Money::isVatRoundTripSafe($unsafe, $rate), "{$unsafe} should not round-trip");
+        }
     }
 
     #[Test]
@@ -363,12 +344,6 @@ final class MoneyTest extends TestCase
         self::assertTrue(Money::isVatRoundTripSafe(1.10, TaxRate::fromPercentage(10.0)));
         self::assertTrue(Money::isVatRoundTripSafe(1.12, TaxRate::fromPercentage(10.0)));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | isLessThan() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function is_less_than_returns_true_when_amount_is_smaller(): void
@@ -396,12 +371,6 @@ final class MoneyTest extends TestCase
 
         self::assertFalse($money1->isLessThan($money2));
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | formatNet() / formatGross() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function format_net_returns_two_decimal_places_by_default(): void
@@ -432,7 +401,6 @@ final class MoneyTest extends TestCase
     {
         $money = Money::exclusive(10.00);
 
-        // 10.00 * 1.20 = 12.00
         self::assertSame('12.00', $money->formatGross());
     }
 

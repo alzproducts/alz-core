@@ -11,24 +11,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderCustomer Value Object Unit Tests.
- *
- * Tests the OrderCustomer domain value object including assertions
- * and device info accessor methods.
- */
 #[CoversClass(OrderCustomer::class)]
 final class OrderCustomerTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid order customer with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createOrderCustomer(array $overrides = []): OrderCustomer
@@ -44,12 +30,6 @@ final class OrderCustomerTest extends TestCase
 
         return new OrderCustomer(...$data);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_creates_order_customer_with_valid_data(): void
@@ -69,12 +49,6 @@ final class OrderCustomerTest extends TestCase
 
         $this->assertNull($customer->dateOfBirth);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | ID Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('invalidIdProvider')]
@@ -108,16 +82,10 @@ final class OrderCustomerTest extends TestCase
     #[Test]
     public function it_accepts_zero_id_for_legacy_guest_orders(): void
     {
-        $customer = $this->createOrderCustomer(['id' => 0]);
+        $customer = $this->createOrderCustomer(['id' => OrderCustomer::LEGACY_GUEST_ID]);
 
         $this->assertSame(0, $customer->id);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | ipAddress() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function ip_address_returns_null_when_device_info_empty(): void
@@ -157,12 +125,6 @@ final class OrderCustomerTest extends TestCase
         $this->assertSame('192.168.1.100', $customer->ipAddress());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | userAgent() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function user_agent_returns_null_when_device_info_empty(): void
     {
@@ -201,12 +163,6 @@ final class OrderCustomerTest extends TestCase
         $this->assertSame('Mozilla/5.0 (Windows NT 10.0)', $customer->userAgent());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | awinChannel() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function awin_channel_returns_null_when_device_info_empty(): void
     {
@@ -244,12 +200,6 @@ final class OrderCustomerTest extends TestCase
 
         $this->assertSame('aw_affiliate_123', $customer->awinChannel());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Full Device Info Test
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_handles_complete_device_info(): void

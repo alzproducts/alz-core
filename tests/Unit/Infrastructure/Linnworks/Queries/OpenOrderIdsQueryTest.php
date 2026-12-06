@@ -11,20 +11,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Unit tests for OpenOrderIdsQuery.
- *
- * Tests SQL generation and response mapping.
- */
 #[CoversClass(OpenOrderIdsQuery::class)]
 final class OpenOrderIdsQueryTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | buildSql
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_builds_sql_with_isolation_level_prefix(): void
     {
@@ -44,12 +33,6 @@ final class OpenOrderIdsQueryTest extends TestCase
 
         $this->assertStringContainsString('SELECT pkOrderID FROM [Open_Order]', $sql);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | mapResponse
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_maps_response_to_list_of_guids(): void

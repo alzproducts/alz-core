@@ -6,15 +6,6 @@ namespace App\Presentation\Http\Api\Responses;
 
 use Illuminate\Http\JsonResponse;
 
-/**
- * Consistent JSON error envelope for all API responses.
- *
- * Guarantees the same top-level shape regardless of error origin:
- *
- *     {"error": {"type": "validation_error", "message": "...", "errors": {...}}}
- *
- * The `errors` key only appears on validation failures (field-level detail).
- */
 final readonly class ApiErrorResponseDTO
 {
     /**

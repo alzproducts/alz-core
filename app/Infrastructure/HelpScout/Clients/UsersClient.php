@@ -14,14 +14,6 @@ use App\Infrastructure\HelpScout\HelpScoutHttpTransport;
 use App\Infrastructure\HelpScout\HelpScoutResponseParser;
 use App\Infrastructure\HelpScout\Responses\UserResponse;
 
-/**
- * HelpScout Users API Client.
- *
- * Handles user queries for the account. Transforms Infrastructure DTOs
- * to Domain value objects at the boundary.
- *
- * @see https://developer.helpscout.com/mailbox-api/endpoints/users/
- */
 final readonly class UsersClient implements AgentsClientInterface
 {
     private const string ENDPOINT = '/users';
@@ -31,17 +23,10 @@ final readonly class UsersClient implements AgentsClientInterface
     ) {}
 
     /**
-     * Find a HelpScout user by email address.
-     *
-     * Searches through all users to find one with matching email (case-insensitive).
-     * Returns null if no user is found with the given email.
-     *
-     * @throws AuthenticationExpiredException When credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     *
-     * @see https://developer.helpscout.com/mailbox-api/endpoints/users/list/
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function findByEmail(string $email): ?SupportAgent
     {
@@ -55,16 +40,12 @@ final readonly class UsersClient implements AgentsClientInterface
     }
 
     /**
-     * Get all users for the account.
-     *
      * @return list<SupportAgent>
      *
-     * @throws AuthenticationExpiredException When credentials invalid/expired
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response structure is invalid
-     *
-     * @see https://developer.helpscout.com/mailbox-api/endpoints/users/list/
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function list(): array
     {

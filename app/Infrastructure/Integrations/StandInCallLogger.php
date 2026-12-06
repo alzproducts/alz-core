@@ -7,7 +7,6 @@ namespace App\Infrastructure\Integrations;
 use Psr\Log\LoggerInterface;
 
 /**
- * Logs a call a stand-in swallowed instead of reaching its vendor.
  * intentional: ids only — stand-ins run in any non-production environment, so payload
  * fields (names, emails, phones, messages) never reach shipped logs.
  */

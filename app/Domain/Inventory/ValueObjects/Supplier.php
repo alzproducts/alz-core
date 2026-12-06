@@ -6,15 +6,6 @@ namespace App\Domain\Inventory\ValueObjects;
 
 use Webmozart\Assert\Assert;
 
-/**
- * Supplier from the Linnworks master supplier directory.
- *
- * Represents a standalone supplier entity with contact/address details,
- * fetched via the GetSuppliers endpoint. Distinct from StockItemSupplier
- * which represents supplier-to-stock-item junction data.
- *
- * @template-pattern Domain Value Object
- */
 final readonly class Supplier
 {
     public function __construct(

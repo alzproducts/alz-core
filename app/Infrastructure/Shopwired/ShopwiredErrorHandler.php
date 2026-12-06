@@ -25,11 +25,6 @@ final readonly class ShopwiredErrorHandler
         private TransientLogThrottle $logThrottle,
     ) {}
 
-    /**
-     * Route HTTP failures to specific handlers by status code.
-     *
-     * @param string $endpoint The endpoint that was called (for 404 context)
-     */
     public function handleRequestException(
         RequestException $e,
         string $endpoint,
@@ -43,9 +38,6 @@ final readonly class ShopwiredErrorHandler
         };
     }
 
-    /**
-     * Handle 400/422 Bad Request (malformed request - programming error).
-     */
     private static function handleBadRequest(RequestException $e, string $endpoint): InvalidApiRequestException
     {
         $body = $e->response->json();
@@ -66,9 +58,6 @@ final readonly class ShopwiredErrorHandler
         );
     }
 
-    /**
-     * Handle 401/403 authentication/authorization failures.
-     */
     private static function handleAuthenticationFailure(RequestException $e): AuthenticationExpiredException
     {
         $status = $e->response->status();
@@ -85,9 +74,6 @@ final readonly class ShopwiredErrorHandler
         );
     }
 
-    /**
-     * Handle 404 Not Found — treated as transient (possible consistency lag).
-     */
     private static function handleNotFound(RequestException $e, string $endpoint): ResourceNotAvailableException
     {
         Log::warning(self::SERVICE_NAME . ' API returned 404, treating as transient (possible consistency lag)', [
@@ -98,9 +84,6 @@ final readonly class ShopwiredErrorHandler
         return new ResourceNotAvailableException(self::SERVICE_NAME, $endpoint, 'unknown', retryAfter: 30, previous: $e);
     }
 
-    /**
-     * Handle 429 Rate Limit (transient - respect Retry-After).
-     */
     private static function handleRateLimit(RequestException $e): ExternalServiceUnavailableException
     {
         $retryAfter = RetryAfterParser::parse($e->response->header('Retry-After'));
@@ -113,9 +96,6 @@ final readonly class ShopwiredErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, $retryAfter, $e);
     }
 
-    /**
-     * Handle 5xx and other server errors (transient).
-     */
     public function handleServerError(RequestException $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API request failed', [
@@ -126,9 +106,6 @@ final readonly class ShopwiredErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    /**
-     * Handle connection failures (network errors, timeouts).
-     */
     public function handleConnectionException(ConnectionException $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API connection failed', [
@@ -138,9 +115,6 @@ final readonly class ShopwiredErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    /**
-     * Handle unexpected exceptions from Guzzle/Laravel internals.
-     */
     public function handleUnexpectedException(Exception $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' API unexpected error', [

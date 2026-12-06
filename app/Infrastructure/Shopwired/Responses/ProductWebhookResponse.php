@@ -4,20 +4,16 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Shopwired\Responses;
 
+use DateTimeImmutable;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
+use Spatie\LaravelData\Attributes\WithCast;
+use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 use Spatie\LaravelData\Optional;
 
 /**
- * ShopWired Webhook Response: Product.
- *
- * Webhook payloads don't include embed data (vatRelief, variations, images,
- * categories, customFields, filters). Uses Spatie Optional for embed fields
- * so missing data is detected rather than silently defaulting.
- *
- * @see ProductResponse for the strict API client DTO (all embeds required)
  * @see https://shopwired.readme.io/reference/getproduct
  */
 #[MapInputName(SnakeCaseMapper::class)]
@@ -26,12 +22,11 @@ final class ProductWebhookResponse extends Data
     /**
      * @param list<ProductVariationResponse> $variations
      * @param list<ProductImageResponse> $images
-     * @param list<array{id: int, title: string, ...}> $categories Raw category objects from embed
-     * @param array<string, mixed> $customFields Raw custom fields from API (name => value)
-     * @param array<int|string, list<string>> $filters Raw filter data from API (optionNo => values)
+     * @param list<array{id: int, title: string, ...}> $categories
+     * @param array<string, mixed> $customFields
+     * @param array<int|string, list<string>> $filters
      */
     public function __construct(
-        // Core fields — always present in webhooks
         public readonly int $id,
         public readonly ?string $sku,
         public readonly ?string $gtin,
@@ -51,10 +46,10 @@ final class ProductWebhookResponse extends Data
         public readonly ?float $weight,
         public readonly ?string $metaTitle,
         public readonly ?string $metaDescription,
-        public readonly string $createdAt,
-        public readonly string $updatedAt,
-
-        // Embed fields — Optional (may be absent from webhooks)
+        #[WithCast(DateTimeInterfaceCast::class, format: [\DATE_RFC2822, \DATE_ATOM])]
+        public readonly DateTimeImmutable $createdAt,
+        #[WithCast(DateTimeInterfaceCast::class, format: [\DATE_RFC2822, \DATE_ATOM])]
+        public readonly DateTimeImmutable $updatedAt,
         public readonly bool|Optional $vatRelief = new Optional(),
         #[DataCollectionOf(ProductVariationResponse::class)]
         public readonly array|Optional $variations = new Optional(),
@@ -66,9 +61,7 @@ final class ProductWebhookResponse extends Data
     ) {}
 
     /**
-     * Returns the list of embed names that were actually present in the payload.
-     *
-     * @return list<string> Embed names (matching ShopWired API embed names)
+     * @return list<string>
      */
     public function presentEmbeds(): array
     {
@@ -102,10 +95,6 @@ final class ProductWebhookResponse extends Data
     }
 
     /**
-     * Extract category IDs from embedded category objects.
-     *
-     * Returns empty array if categories embed was not present.
-     *
      * @return list<int>
      */
     public function getCategoryIds(): array

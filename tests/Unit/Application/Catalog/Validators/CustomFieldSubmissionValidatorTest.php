@@ -29,10 +29,6 @@ final class CustomFieldSubmissionValidatorTest extends TestCase
         $this->factory = Mockery::mock(CustomFieldValueFactoryInterface::class);
     }
 
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function returns_valid_result_when_factory_succeeds(): void
     {
@@ -51,10 +47,6 @@ final class CustomFieldSubmissionValidatorTest extends TestCase
         self::assertFalse($result->failed());
         self::assertSame('', $result->reason());
     }
-
-    // ========================================================================
-    // Unknown Field
-    // ========================================================================
 
     #[Test]
     public function returns_unknown_field_result_when_field_not_found(): void
@@ -77,10 +69,6 @@ final class CustomFieldSubmissionValidatorTest extends TestCase
             $result->reason(),
         );
     }
-
-    // ========================================================================
-    // Invalid Value
-    // ========================================================================
 
     #[Test]
     public function returns_invalid_value_result_when_type_mismatches(): void

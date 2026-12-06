@@ -12,16 +12,10 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 
-/**
- * Validates user-submitted custom field data against the field registry.
- *
- * Uses the strict CustomFieldValueFactory to attempt typed value creation.
- * Unknown fields and type mismatches are caught and wrapped in a result.
- */
 final readonly class CustomFieldSubmissionValidator implements ValidatorInterface
 {
     /**
-     * @param array<string, mixed> $rawFields Submitted field name => value pairs
+     * @param array<string, mixed> $rawFields
      */
     public function __construct(
         private CustomFieldValueFactoryInterface $factory,
@@ -29,9 +23,9 @@ final readonly class CustomFieldSubmissionValidator implements ValidatorInterfac
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException When custom field registry fails to load
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function validate(): CustomFieldSubmissionResult
     {

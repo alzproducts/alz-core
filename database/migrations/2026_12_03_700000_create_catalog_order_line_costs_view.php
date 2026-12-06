@@ -5,21 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * One row per ShopWired order line, carrying its best-available unit cost and the source of that cost, as the pure
- * cost layer the product profit report joins on shopwired_order_line_id. No order or line filters: every
- * shopwired.order_products_resolved line has a row, and a line with no cost keeps null cost columns.
- *
- * Unit cost, first non-null of: the link view's despatch_unit_cost; the default supplier cost of the link view's
- * stock item; and, only when the link view has no stock item, the default supplier cost of the one stock item whose
- * item_number is the line's SKU (none when several carry it). A stock item's default supplier cost is its is_default
- * supplier row with the lowest supplier_id, its purchase_price when above zero in GBP or no currency. Stock item ids
- * are compared lower-cased: the link view lower-cases them, the suppliers table keeps Linnworks' capitals. The custom
- * product 1005684 is never costed: its Linnworks and supplier costs are both arbitrary. ShopWired's own cost_price is
- * never a cost source.
- *
- * @see 2026_12_03_400000_create_catalog_shopwired_linnworks_order_lines_view
- */
 return new class extends Migration {
     public function up(): void
     {

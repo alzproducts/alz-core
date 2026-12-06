@@ -15,8 +15,6 @@ use App\Domain\ValueObjects\Uuid;
 interface CallTrackingCallRepositoryInterface
 {
     /**
-     * Persist a call record, silently ignoring duplicates (keyed on call_sid).
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

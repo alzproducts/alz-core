@@ -15,12 +15,6 @@ use App\Infrastructure\Catalog\Product\Models\ProductVariationViewModel;
 use App\Infrastructure\Shopwired\ShopwiredAdminUrlResolver;
 use Webmozart\Assert\Assert;
 
-/**
- * Assembles ProductVariationViewModel into VariationListItem for the variations list endpoint.
- *
- * Orchestrates include checks and delegates VO construction to self-constructing domain types.
- * Parent context is accessed via the eager-loaded product relationship.
- */
 final readonly class VariationListAssembler
 {
     public function __construct(

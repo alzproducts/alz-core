@@ -18,16 +18,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncCustomersUseCase Unit Tests.
- *
- * Tests generator-based customer sync orchestration:
- * - Empty customers handling
- * - Buffer management (flush every 10 pages)
- * - Continue-on-failure semantics
- * - Final buffer flush
- * - Trade/non-trade page limits
- */
 #[CoversClass(SyncCustomersUseCase::class)]
 final class SyncCustomersUseCaseTest extends TestCase
 {
@@ -53,12 +43,6 @@ final class SyncCustomersUseCaseTest extends TestCase
             $this->logger,
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Empty Customers Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_returns_empty_result_when_no_customers_found(): void
@@ -86,12 +70,6 @@ final class SyncCustomersUseCaseTest extends TestCase
         $this->assertSame(0, $result->saved);
         $this->assertSame(0, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Single Page Branch (No Buffer Flush, Only Final Flush)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_flushes_remaining_buffer_when_less_than_batch_size(): void
@@ -123,16 +101,9 @@ final class SyncCustomersUseCaseTest extends TestCase
         $this->assertTrue($result->allSaved());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Buffer Flush Branch (10+ Pages)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_flushes_buffer_after_10_pages(): void
     {
-        // Create 10 pages with 2 customers each = 20 customers total
         $customersPerPage = [];
         for ($i = 0; $i < 10; $i++) {
             $customersPerPage[$i] = [$this->createCustomer($i * 2 + 1), $this->createCustomer($i * 2 + 2)];
@@ -144,7 +115,6 @@ final class SyncCustomersUseCaseTest extends TestCase
             ->with(10, 10)
             ->andReturn($this->multiPageGenerator($customersPerPage));
 
-        // Should flush once after 10 pages (20 customers)
         $this->customerRepository
             ->shouldReceive('saveCustomersBulk')
             ->once()
@@ -162,12 +132,6 @@ final class SyncCustomersUseCaseTest extends TestCase
         $this->assertSame(20, $result->saved);
         $this->assertSame(0, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Partial Failure Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_continues_on_partial_failure_and_logs_error(): void
@@ -205,16 +169,9 @@ final class SyncCustomersUseCaseTest extends TestCase
         $this->assertTrue($result->hasFailures());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Multiple Batches with Final Flush
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_handles_multiple_batches_plus_final_flush(): void
     {
-        // Create 12 pages: first 10 pages flush at batch boundary, last 2 flush at end
         $customersPerPage = [];
         for ($i = 0; $i < 12; $i++) {
             $customersPerPage[$i] = [$this->createCustomer($i + 1)];
@@ -226,14 +183,12 @@ final class SyncCustomersUseCaseTest extends TestCase
             ->with(null, null)
             ->andReturn($this->multiPageGenerator($customersPerPage));
 
-        // First flush after 10 pages (10 customers)
         $this->customerRepository
             ->shouldReceive('saveCustomersBulk')
             ->once()
             ->with(Mockery::on(static fn(array $customers) => \count($customers) === 10))
             ->andReturn(SaveManyResult::success(10));
 
-        // Final flush with remaining 2 customers
         $this->customerRepository
             ->shouldReceive('saveCustomersBulk')
             ->once()
@@ -252,16 +207,9 @@ final class SyncCustomersUseCaseTest extends TestCase
         $this->assertSame(0, $result->failed);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Deduplication (Pagination Drift)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_deduplicates_customers_by_id_keeping_first_seen(): void
     {
-        // Simulate pagination drift: customer 2 appears on both pages
         $page1 = [$this->createCustomer(1), $this->createCustomer(2)];
         $page2 = [$this->createCustomer(2), $this->createCustomer(3)];
 
@@ -271,7 +219,6 @@ final class SyncCustomersUseCaseTest extends TestCase
             ->with(1, 1)
             ->andReturn($this->multiPageGenerator([0 => $page1, 1 => $page2]));
 
-        // Should receive 3 unique customers (not 4) — customer 2 deduplicated
         $this->customerRepository
             ->shouldReceive('saveCustomersBulk')
             ->once()
@@ -291,7 +238,6 @@ final class SyncCustomersUseCaseTest extends TestCase
 
         $result = $this->useCase->execute(1, 1);
 
-        // Fetched counts raw API output (4), saved counts deduplicated (3)
         $this->assertSame(4, $result->fetched);
         $this->assertSame(3, $result->saved);
         $this->assertSame(0, $result->failed);
@@ -325,12 +271,6 @@ final class SyncCustomersUseCaseTest extends TestCase
         $this->assertSame(2, $result->fetched);
         $this->assertSame(2, $result->saved);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Page Limit Parameters
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_passes_page_limits_to_client(): void
@@ -366,12 +306,6 @@ final class SyncCustomersUseCaseTest extends TestCase
         $this->assertTrue($result->isEmpty());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures & Helpers
-    |--------------------------------------------------------------------------
-    */
-
     /**
      * @return Generator<int, list<Customer>, mixed, void>
      */
@@ -391,7 +325,7 @@ final class SyncCustomersUseCaseTest extends TestCase
     }
 
     /**
-     * @param array<int, list<Customer>> $customersPerPage Page number => customers
+     * @param array<int, list<Customer>> $customersPerPage
      *
      * @return Generator<int, list<Customer>, mixed, void>
      */

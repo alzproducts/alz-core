@@ -16,15 +16,10 @@ use Illuminate\Support\Facades\Log;
 use Mockery;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 use Tests\Unit\Infrastructure\Shopwired\Fixtures\ShopwiredOrderPayload;
 
-/**
- * ShopwiredOrderWebhookParser Unit Tests.
- *
- * Tests parseOrderRefund() and parseRefundExternalId() payload parsing,
- * nested key extraction, and exception handling for malformed payloads.
- */
 #[CoversClass(ShopwiredOrderWebhookParser::class)]
 final class ShopwiredOrderWebhookParserTest extends TestCase
 {
@@ -36,10 +31,6 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
 
         $this->parser = new ShopwiredOrderWebhookParser();
     }
-
-    // ========================================================================
-    // parseOrder — raw payment method
-    // ========================================================================
 
     #[Test]
     public function it_keeps_the_raw_payment_method_of_a_parsed_order(): void
@@ -62,10 +53,6 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
         }
     }
 
-    // ========================================================================
-    // parseOrderRefund — Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_parses_a_valid_refund_webhook_payload(): void
     {
@@ -79,12 +66,8 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
         self::assertSame(128409325, $result->refund->externalId);
         self::assertSame('Date:16-03-2026>14.95*DOR-SSD1*Not big enough>', $result->refund->name);
         self::assertSame(14.95, $result->refund->value);
-        self::assertEquals(new DateTimeImmutable('Mon, 16 Mar 2026 10:35:33 +0000'), $result->refund->createdAt);
+        SameValue::assert(new DateTimeImmutable('Mon, 16 Mar 2026 10:35:33 +0000'), $result->refund->createdAt);
     }
-
-    // ========================================================================
-    // parseOrderRefund — Error Paths
-    // ========================================================================
 
     #[Test]
     public function it_throws_when_object_key_is_missing(): void
@@ -106,10 +89,6 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
         $this->parser->parseOrderRefund(['object' => ['id' => 123]]);
     }
 
-    // ========================================================================
-    // parseRefundExternalId — Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_parses_a_valid_refund_external_id(): void
     {
@@ -120,10 +99,6 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
         self::assertInstanceOf(IntId::class, $result);
         self::assertSame(128409325, $result->value);
     }
-
-    // ========================================================================
-    // parseRefundExternalId — Error Paths
-    // ========================================================================
 
     #[Test]
     public function it_throws_when_object_key_is_missing_in_refund_delete(): void
@@ -149,13 +124,7 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
         $this->parser->parseRefundExternalId(['object' => ['id' => 'abc']]);
     }
 
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
-
     /**
-     * Valid refund webhook payload matching the Sentry-confirmed structure.
-     *
      * @return array<string, mixed>
      */
     private static function validRefundPayload(): array

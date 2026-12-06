@@ -6,12 +6,6 @@ namespace App\Domain\Catalog\Category\ValueObjects;
 
 use App\Domain\Catalog\Category\Enums\CategoryUpdatableField;
 
-/**
- * Represents a single field update for a ShopWired category.
- *
- * Use static factory methods for type-safe construction.
- * The API field name mapping lives in Infrastructure.
- */
 final readonly class CategoryFieldUpdate
 {
     private function __construct(

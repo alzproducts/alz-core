@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static\Support;
 
-/**
- * Every CI setup-php step loads bcmath and `composer.json` requires `ext-bcmath` (COR-295 AC6, pitfall P2).
- */
 final class CiPhpExtensionsCheck
 {
     public const string WORKFLOW = '.github/workflows/ci.yml';

@@ -10,16 +10,11 @@ use App\Domain\Catalog\Product\Enums\VariationSortField;
 use App\Domain\Shared\Pagination\Enums\SortDirection;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 
-/**
- * Query parameters for paginated variation list.
- *
- * Encapsulates pagination, includes, sort, and filter options for GET /api/variations.
- */
 final readonly class VariationListQueryParams
 {
     /**
-     * @param list<VariationInclude> $includes Embeds to load
-     * @param array<value-of<VariationFilterField>, mixed> $filters Column filters keyed by VariationFilterField value
+     * @param list<VariationInclude> $includes
+     * @param array<value-of<VariationFilterField>, mixed> $filters
      */
     public function __construct(
         public PageRequest $pagination,

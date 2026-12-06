@@ -11,5 +11,5 @@ paths:
 
 # Source Sync Storage
 
-- DO store every row and column a sync from an external source can read; filter (by status, kind or date) in our own queries, never in the sync.
+- DO store every row and column a sync can read; filter (by status, kind or date) in our own queries, never in the sync.
 - DO store sensitive columns and leave them out of `database/agent-read/grants.sql`: the agent read role never decides what is stored. Canonical: `linnworks.orders` name and email columns.

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Enums;
 
-/**
- * The fixed fixture SKU pool that seeded order lines draw from; each SKU has a matching QBO sandbox Item.
- */
 enum FixtureSku: string
 {
     case Sku001 = 'FIXTURE-SKU-001';

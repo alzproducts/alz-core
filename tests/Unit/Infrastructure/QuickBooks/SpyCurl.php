@@ -9,8 +9,7 @@ use QuickBooksOnline\API\Core\HttpClients\BaseCurl;
 use QuickBooksOnline\API\Exception\SdkException;
 
 /**
- * Records curl options and replays a canned response instead of opening a connection. Like `BaseCurl`, it reads the
- * error number only while the handle is open, and `close()` closes it.
+ * Like `BaseCurl`, it reads the error number only while the handle is open, and `close()` closes it.
  */
 final class SpyCurl extends BaseCurl
 {

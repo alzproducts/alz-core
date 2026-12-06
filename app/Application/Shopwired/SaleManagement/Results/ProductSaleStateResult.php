@@ -6,12 +6,6 @@ namespace App\Application\Shopwired\SaleManagement\Results;
 
 use App\Domain\ValueObjects\IntId;
 
-/**
- * Result of evaluating a product's sale state against expected state.
- *
- * Describes what corrections are needed to bring ShopWired
- * in sync with the product's current pricing.
- */
 final readonly class ProductSaleStateResult
 {
     public function __construct(

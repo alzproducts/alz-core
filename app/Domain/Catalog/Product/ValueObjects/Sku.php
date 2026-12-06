@@ -6,20 +6,6 @@ namespace App\Domain\Catalog\Product\ValueObjects;
 
 use App\Domain\Exceptions\Data\InvalidSkuException;
 
-/**
- * Validated Stock Keeping Unit (SKU).
- *
- * Validates SKUs with relaxed rules to support legacy data:
- * - Maximum 64 characters
- * - Any printable characters allowed (legacy SKUs contain spaces, slashes, etc.)
- * - No leading/trailing whitespace
- *
- * New SKUs generated via Linnworks `getNewItemNumber()` follow stricter
- * conventions by design, but we accept any existing SKU format.
- *
- * Use `fromString()` for user input (validates length).
- * Use `fromTrusted()` for database hydration (no validation).
- */
 final readonly class Sku
 {
     private const int MAX_LENGTH = 64;
@@ -29,9 +15,7 @@ final readonly class Sku
     ) {}
 
     /**
-     * Create a SKU from user input with validation.
-     *
-     * @throws InvalidSkuException When SKU is empty or too long
+     * @throws InvalidSkuException
      */
     public static function fromString(string $value): self
     {
@@ -48,11 +32,6 @@ final readonly class Sku
         return new self($trimmed);
     }
 
-    /**
-     * Create a SKU from a trusted source (e.g., database).
-     *
-     * Skips validation - use only for data that has already been validated.
-     */
     public static function fromTrusted(string $value): self
     {
         return new self($value);
@@ -63,9 +42,6 @@ final readonly class Sku
         return $this->value;
     }
 
-    /**
-     * Check equality with another SKU (case-sensitive).
-     */
     public function equals(self $other): bool
     {
         return $this->value === $other->value;

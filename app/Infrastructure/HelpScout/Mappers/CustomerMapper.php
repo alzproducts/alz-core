@@ -10,11 +10,6 @@ use App\Infrastructure\HelpScout\Services\PhoneFormatterService;
 use HelpScout\Api\Customers\Customer;
 
 /**
- * Maps application requests to HelpScout SDK Customer objects.
- *
- * Handles name parsing (splitting full name into first/last) and
- * phone formatting (UK national format, international with country code).
- *
  * HelpScout auto-creates customers by email if they don't exist,
  * so no "find or create" logic is needed.
  */
@@ -25,9 +20,6 @@ final readonly class CustomerMapper
         private PhoneFormatterService $phoneFormatter,
     ) {}
 
-    /**
-     * Convert a CreateCustomerRequestDTO to a HelpScout SDK Customer.
-     */
     public function toSdk(CreateCustomerRequestDTO $request): Customer
     {
         $customer = new Customer();

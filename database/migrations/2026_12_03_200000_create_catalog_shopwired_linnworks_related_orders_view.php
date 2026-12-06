@@ -5,11 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Pairs each surviving ShopWired order with every related Linnworks order.
- *
- * @see docs/adr/0025-order-link-lists-related-not-line-holding-orders.md
- */
 return new class extends Migration {
     public function up(): void
     {

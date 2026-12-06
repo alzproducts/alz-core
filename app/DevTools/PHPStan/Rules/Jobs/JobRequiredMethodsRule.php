@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\DevTools\PHPStan\Rules\Jobs;
 
 use PhpParser\Node;
+use PhpParser\Node\Scalar\Int_;
+use PhpParser\Node\Stmt\ClassLike;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
 use PHPStan\Reflection\ClassReflection;
@@ -13,14 +15,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Jobs must define backoff and failed() methods.
- *
- * - backoff (property or method): Controls retry delay strategy. Without it,
- *   Laravel retries immediately, which can overwhelm external APIs.
- * - failed(): Only required when the job has no HandleApiExceptions middleware.
- *   Jobs using middleware get centralised failure logging; failed() is only
- *   needed for side effects (e.g. marking a database record as failed).
- *
  * @implements Rule<InClassNode>
  */
 final class JobRequiredMethodsRule implements Rule
@@ -37,28 +31,24 @@ final class JobRequiredMethodsRule implements Rule
     {
         $classReflection = $node->getClassReflection();
 
-        if (! self::isConcreteJobClass($classReflection)) {
+        if (! ConcreteJobClass::matches($classReflection)) {
             return [];
         }
 
-        return self::findMissingMethodErrors($classReflection);
+        $runsOnce = self::declaresOneTry($node->getOriginalNode()) && ! $classReflection->hasNativeMethod('retryUntil');
+
+        return self::findMissingMethodErrors($classReflection, $runsOnce);
     }
 
-    private static function isConcreteJobClass(ClassReflection $classReflection): bool
-    {
-        return \str_contains($classReflection->getName(), 'App\\Infrastructure\\Jobs\\')
-            && ! $classReflection->isAbstract()
-            && ! $classReflection->isEnum();
-    }
 
     /**
      * @return list<IdentifierRuleError>
      */
-    private static function findMissingMethodErrors(ClassReflection $classReflection): array
+    private static function findMissingMethodErrors(ClassReflection $classReflection, bool $runsOnce): array
     {
         $errors = [];
 
-        if (! $classReflection->hasNativeProperty('backoff') && ! $classReflection->hasNativeMethod('backoff')) {
+        if (! $runsOnce && ! $classReflection->hasNativeProperty('backoff') && ! $classReflection->hasNativeMethod('backoff')) {
             $errors[] = self::buildMethodError('Job must define a $backoff property or backoff() method for retry delay strategy.');
         }
 
@@ -67,6 +57,19 @@ final class JobRequiredMethodsRule implements Rule
         }
 
         return $errors;
+    }
+
+    private static function declaresOneTry(ClassLike $class): bool
+    {
+        foreach ($class->getProperties() as $property) {
+            foreach ($property->props as $declared) {
+                if ($declared->name->toString() === 'tries') {
+                    return $declared->default instanceof Int_ && $declared->default->value === 1;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static function hasMiddleware(ClassReflection $classReflection): bool

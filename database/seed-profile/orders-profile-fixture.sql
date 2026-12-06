@@ -1,18 +1,6 @@
--- COR-297: runs the SQL editor copy of orders-profile-export.sql against hand-built fixture orders inside one rolled-back transaction. Local database only.
+-- Runs the SQL editor copy of orders-profile-export.sql against hand-built fixture orders inside one rolled-back transaction. Local database only.
 -- bash database/seed-profile/orders-profile-editor-copy.sh
 -- psql -X "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -At -f database/seed-profile/orders-profile-fixture.sql | jq -e -f database/seed-profile/orders-profile-output-check.jq
---
--- Fixture (reference: external_id, payment, status, destination, lines as tuple x qty). A = (10.000000, 2.000000, 20), Z = (5.000000, 0.000000, 0).
---   r1: 101 card UK, A x1.   r2: 102 card UK, A x1.   r3: 103 card UK, A x2.
---   r4: 104 card UK, A x1, VAT-exempt (tax_value NULL), total lowered to 0, refund 10.00 = baseline 10 + 0 + 0: refunded.
---   r5: 105 paypal Ireland, A x1, total lowered to 7, refund 5.00 < baseline 12: part-refunded (against total it would read as refunded).
---   r6: 106 cancelled original with A x3, edited into 107 card UK with A x1 + Z x1; 106's lines are never counted.
---   r7: 108 admin France, cancelled, VAT relief, no lines.
---   r8: 109 placed this month and r9: 110 placed 13 months ago: outside the window, counted nowhere.
--- Expected: raw_rows 8, deduplicated_references 7, lines 7.
---   payment_method rows card 5, suppressed 2. lines_per_order rows 1 -> 5, suppressed 2 (0 -> 1, 2 -> 1).
---   qty rows qty 1 (lines 6, orders 5), suppressed 1. price_tuples rows A (lines 6, orders 6), suppressed 1.
---   destination_class rows uk 5, suppressed 2. Each share: orders 1, share 0.142857.
 \set QUIET on
 BEGIN;
 

@@ -14,10 +14,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductRetailPricing::class)]
 final class ProductRetailPricingTest extends TestCase
 {
-    // ========================================================================
-    // saleActive()
-    // ========================================================================
-
     #[Test]
     public function sale_active_returns_false_when_sale_price_is_null(): void
     {
@@ -51,10 +47,6 @@ final class ProductRetailPricingTest extends TestCase
         self::assertTrue($pricing->saleActive());
     }
 
-    // ========================================================================
-    // effectivePrice()
-    // ========================================================================
-
     #[Test]
     public function effective_price_returns_base_when_no_sale(): void
     {
@@ -87,10 +79,6 @@ final class ProductRetailPricingTest extends TestCase
         self::assertSame(15.0, $pricing->effectivePrice()->toGross());
     }
 
-    // ========================================================================
-    // forMainProduct()
-    // ========================================================================
-
     #[Test]
     public function for_main_product_without_sale(): void
     {
@@ -112,10 +100,6 @@ final class ProductRetailPricingTest extends TestCase
         self::assertTrue($pricing->saleActive());
         self::assertSame(19.99, $pricing->effectivePrice()->toGross());
     }
-
-    // ========================================================================
-    // forVariation()
-    // ========================================================================
 
     #[Test]
     public function for_variation_uses_own_price_when_set(): void
@@ -155,10 +139,6 @@ final class ProductRetailPricingTest extends TestCase
         self::assertTrue($pricing->saleActive());
     }
 
-    // ========================================================================
-    // taxType()
-    // ========================================================================
-
     #[Test]
     public function tax_type_returns_base_price_tax_type(): void
     {
@@ -179,10 +159,6 @@ final class ProductRetailPricingTest extends TestCase
         self::assertSame(TaxType::ZeroRated, $pricing->taxType());
         self::assertFalse($pricing->taxType()->hasTax());
     }
-
-    // ========================================================================
-    // rrp
-    // ========================================================================
 
     #[Test]
     public function rrp_defaults_to_null(): void

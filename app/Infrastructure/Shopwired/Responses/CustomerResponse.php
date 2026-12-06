@@ -16,48 +16,33 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Customer.
- *
- * Infrastructure DTO for parsing customer API responses.
- * Handles snake_case → camelCase mapping automatically.
- *
  * @see https://shopwired.readme.io/reference/listcustomers
  */
 #[MapInputName(SnakeCaseMapper::class)]
 final class CustomerResponse extends Data implements DomainConvertibleInterface
 {
     /**
-     * @param list<CustomerWishlistResponse> $wishlists Customer wishlists (embedded, not converted to domain)
-     * @param array<string, mixed> $customFields Custom field key-value pairs
+     * @param list<CustomerWishlistResponse> $wishlists
+     * @param array<string, mixed> $customFields
      */
     public function __construct(
-        // Identifiers
         public readonly int $id,
         public readonly string $createdAt,
-
-        // Infrastructure-only fields (not in Domain)
         public readonly ?int $tradeGroupId,
         public readonly bool $adminCreated,
         public readonly bool $autoCreated,
-
-        // Identity
         public readonly string $email,
         public readonly string $firstName,
         public readonly ?string $lastName,
         public readonly ?string $companyName,
-
-        // Classification
         public readonly bool $trade,
         public readonly bool $active,
-
-        // Contact
         public readonly ?string $phone,
         public readonly ?string $mobilePhone,
         public readonly ?string $website,
         public readonly ?string $vatNumber,
         public readonly bool $acceptsMarketing,
 
-        // Address (flat fields from API)
         // Note: Explicit mapping needed for numeric suffixes (SnakeCaseMapper doesn't handle them)
         #[MapInputName('address_line_1')]
         public readonly ?string $addressLine1,
@@ -68,35 +53,19 @@ final class CustomerResponse extends Data implements DomainConvertibleInterface
         public readonly ?string $city,
         public readonly ?string $province,
         public readonly ?string $postcode,
-
-        // Loyalty
         public readonly int $rewardPoints,
-
-        // Notes
         public readonly ?string $notes,
-
-        // Embeds (always present when requested via DEFAULT_EMBEDS)
-        // Note: country/state return only IDs from API - ignored until needed
         #[DataCollectionOf(CustomerWishlistResponse::class)]
         public readonly array $wishlists,
-
-        // Optional fields (trade-specific, not returned for regular customers)
         public readonly ?float $discount = null,
         public readonly ?float $costPriceMultiplier = null,
         #[MapInputName('credit')]
         public readonly ?bool $creditEnabled = null,
-
-        // customFields: API omits this key entirely when entity has no custom fields defined
         public readonly array $customFields = [],
     ) {}
 
     /**
-     * Convert to Domain Value Object.
-     *
-     * Note: wishlists are intentionally NOT converted to domain
-     * as they are ShopWired-specific with no business logic use.
-     *
-     * @throws InvalidApiResponseException When date format is invalid
+     * @throws InvalidApiResponseException
      */
     public function toDomain(): DomainCustomer
     {

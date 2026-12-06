@@ -19,11 +19,6 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 
-/**
- * A SKU rename writes only its audit row locally; the list sees it through the ShopWired product
- * webhook (new `sku`) and the Linnworks stock-item sync (new `item_number`), which re-join the
- * stock to the product. Each step is listed on the request after it.
- */
 #[CoversNothing]
 final class SkuRenameFreshnessTest extends ProductListFreshnessTestCase
 {

@@ -5,18 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * One row per product line of a surviving ShopWired order, as the base the product profit report aggregates.
- *
- * Rows - every line of a catalog.orders_view order whose lifecycle_status is neither cancelled nor refunded
- * (part_refunded stays in at full value), except the Adhoc Shipping Charge SKUs 100324 and 1005688 (delivery income)
- * and lines with no ShopWired product id (gift vouchers). Lines with no cost keep their row with null cost.
- *
- * Absorbed delivery estimate - the order's catalog.orders_view estimate split across the order's rows in this view
- * by line total, or by quantity when those totals sum to zero; excluded lines take no share.
- *
- * @see 2026_12_03_700000_create_catalog_order_line_costs_view
- */
 return new class extends Migration {
     public function up(): void
     {

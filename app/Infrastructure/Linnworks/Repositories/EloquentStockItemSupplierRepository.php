@@ -8,21 +8,17 @@ use App\Application\Contracts\Linnworks\StockItemSupplierRepositoryInterface;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Linnworks\Models\StockItemModel;
 use App\Infrastructure\Linnworks\Models\StockItemSupplierModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use Illuminate\Support\Collection;
 
-/**
- * Eloquent implementation for targeted stock item supplier updates.
- *
- * Uses Eloquent for reads and raw SQL for bulk updates (PostgreSQL VALUES-join).
- * For full sync (delete/re-insert), see EloquentStockItemRepository::save().
- */
 final readonly class EloquentStockItemSupplierRepository implements StockItemSupplierRepositoryInterface
 {
     public function __construct(
         private EloquentGateway $eloquentGateway,
+        private DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -45,8 +41,8 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
             return;
         }
 
-        $this->eloquentGateway->query(
-            static fn(): int => StockItemSupplierModel::query()->getConnection()->update(
+        $this->dbGateway->query(
+            fn(): int => $this->dbGateway->connection()->update(
                 "UPDATE linnworks.stock_item_suppliers AS t SET purchase_price = c.price FROM (VALUES {$valuesPairs}) AS c(stock_item_id, price) WHERE t.stock_item_id = c.stock_item_id AND t.supplier_name = ?",
                 $bindings,
             ),
@@ -54,10 +50,8 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
     }
 
     /**
-     * Build VALUES pairs and parameter bindings for the bulk price update.
-     *
-     * @param array<string, string>     $stockItemIdsBySku  SKU → stock_item_id
-     * @param array<string, float> $purchasePricesBySku SKU → price
+     * @param array<string, string>     $stockItemIdsBySku
+     * @param array<string, float> $purchasePricesBySku
      *
      * @return array{string, list<string|float>} [valuesPairs, bindings]
      */
@@ -118,8 +112,6 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
     }
 
     /**
-     * Resolve SKUs to stock_item_id GUIDs.
-     *
      * @param list<string> $skus
      *
      * @return array<string, string> SKU → stock_item_id

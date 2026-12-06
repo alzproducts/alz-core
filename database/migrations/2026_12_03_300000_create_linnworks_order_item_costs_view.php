@@ -5,11 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * One row per top-level, non-service Linnworks order line with its despatch unit cost.
- *
- * @see CONTEXT.md Despatch cost
- */
 return new class extends Migration {
     public function up(): void
     {

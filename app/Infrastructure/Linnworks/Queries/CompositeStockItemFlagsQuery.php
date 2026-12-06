@@ -10,9 +10,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for CompositeStockItemFlagsQuery results.
- *
- * @internal Implementation detail of CompositeStockItemFlagsQuery
+ * @internal
  */
 final class CompositeStockItemFlagRow extends Data
 {
@@ -23,19 +21,7 @@ final class CompositeStockItemFlagRow extends Data
 }
 
 /**
- * Query active stock items that are composite parents.
- *
- * Uses the SQL Dashboards endpoint because `GetStockItemsFull` (bulk sync)
- * does not return the `IsCompositeParent` field. Only `GetStockItemsFullByIds`
- * (per-product refresh) returns it, but that's too slow for bulk backfill.
- *
- * Returns GUIDs of all active items where `bContainsComposites = 'True'`.
- * The caller uses a two-pass update: set `is_composite = true` for returned
- * IDs, then reset to `false` for any rows previously flagged but not returned.
- *
  * @extends AbstractLinnworksQuery<list<Guid>>
- *
- * @template-pattern Query Object
  */
 final readonly class CompositeStockItemFlagsQuery extends AbstractLinnworksQuery
 {
@@ -58,7 +44,7 @@ final readonly class CompositeStockItemFlagsQuery extends AbstractLinnworksQuery
     public function mapResponse(SqlQueryResponse $response): array
     {
         return \array_map(
-            static fn(array $row): Guid => Guid::fromTrusted(
+            static fn(array $row): Guid => new Guid(
                 CompositeStockItemFlagRow::from($row)->stockItemId,
             ),
             $response->results,

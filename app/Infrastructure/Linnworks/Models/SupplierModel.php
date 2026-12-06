@@ -13,13 +13,8 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for linnworks.suppliers table.
- *
- * Stores the Linnworks master supplier directory (contact/address details).
- * Distinct from StockItemSupplierModel which stores supplier-to-stock-item junctions.
- *
- * @property string $id Internal UUID
- * @property string $pk_supplier_id Linnworks supplier GUID
+ * @property string $id
+ * @property string $pk_supplier_id
  * @property string $supplier_name
  * @property string|null $contact_name
  * @property string|null $address
@@ -45,7 +40,6 @@ final class SupplierModel extends Model implements EloquentDomainMappableInterfa
 
     protected $table = 'linnworks.suppliers';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**

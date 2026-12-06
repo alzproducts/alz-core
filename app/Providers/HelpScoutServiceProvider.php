@@ -25,33 +25,14 @@ use Illuminate\Support\ServiceProvider;
 use Override;
 use RuntimeException;
 
-/**
- * HelpScout API Client Service Provider.
- *
- * Deferred provider for HelpScout endpoint clients - only loads when requested.
- * Configuration validation is handled by the Factory (fail-fast pattern).
- *
- * Architecture: All endpoint clients share a single HelpScoutHttpTransport
- * instance managed by the factory (lazy singleton pattern).
- *
- * @template-pattern API Client Service Provider
- */
 final class HelpScoutServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     private const int PLACEHOLDER_SYSTEM_USER_ID = 1;
 
-    /**
-     * Register HelpScout API clients.
-     *
-     * Delegates to HelpScoutClientFactory which handles:
-     * - Configuration validation (fail-fast with RuntimeException)
-     * - SDK client creation (OAuth2 authentication)
-     * - Dependency wiring (Config → SDK → Transport → Client)
-     * - Transport singleton management (shared across all clients)
-     */
     #[Override]
     public function register(): void
     {
+        $this->app->singleton(HelpScoutClientFactory::class);
         $this->registerClients();
         $this->registerContactConversationLookup();
         $this->registerSystemUserId();
@@ -62,19 +43,19 @@ final class HelpScoutServiceProvider extends ServiceProvider implements Deferrab
     {
         $this->app->singleton(
             ConversationsClientInterface::class,
-            static fn(Application $app): ConversationsClientInterface => HelpScoutClientFactory::createConversationsClient($app->make(TransientLogThrottle::class)),
+            static fn(Application $app): ConversationsClientInterface => $app->make(HelpScoutClientFactory::class)->createConversationsClient($app->make(TransientLogThrottle::class)),
         );
         $this->app->singleton(
             MailboxesClientInterface::class,
-            static fn(Application $app): MailboxesClientInterface => HelpScoutClientFactory::createMailboxesClient($app->make(TransientLogThrottle::class)),
+            static fn(Application $app): MailboxesClientInterface => $app->make(HelpScoutClientFactory::class)->createMailboxesClient($app->make(TransientLogThrottle::class)),
         );
         $this->app->singleton(
             AgentsClientInterface::class,
-            static fn(Application $app): AgentsClientInterface => HelpScoutClientFactory::createUsersClient($app->make(TransientLogThrottle::class)),
+            static fn(Application $app): AgentsClientInterface => $app->make(HelpScoutClientFactory::class)->createUsersClient($app->make(TransientLogThrottle::class)),
         );
         $this->app->singleton(
             ConnectivityClientInterface::class,
-            static fn(Application $app): ConnectivityClientInterface => HelpScoutClientFactory::createConnectivityClient($app->make(TransientLogThrottle::class)),
+            static fn(Application $app): ConnectivityClientInterface => $app->make(HelpScoutClientFactory::class)->createConnectivityClient($app->make(TransientLogThrottle::class)),
         );
     }
 
@@ -83,7 +64,7 @@ final class HelpScoutServiceProvider extends ServiceProvider implements Deferrab
         $this->app->singleton(
             ContactConversationLookupInterface::class,
             static fn(Application $app): ContactConversationLookupInterface => IntegrationCredentials::areSet(IntegrationCredentials::HELPSCOUT)
-                ? HelpScoutClientFactory::createContactConversationLookup($app->make(TransientLogThrottle::class))
+                ? $app->make(HelpScoutClientFactory::class)->createContactConversationLookup($app->make(TransientLogThrottle::class))
                 : $app->make(StandInContactConversationLookup::class),
         );
     }
@@ -134,14 +115,13 @@ final class HelpScoutServiceProvider extends ServiceProvider implements Deferrab
     }
 
     /**
-     * Get the services provided by the provider.
-     *
      * @return list<class-string>
      */
     #[Override]
     public function provides(): array
     {
         return [
+            HelpScoutClientFactory::class,
             ConversationsClientInterface::class,
             ContactConversationLookupInterface::class,
             MailboxesClientInterface::class,

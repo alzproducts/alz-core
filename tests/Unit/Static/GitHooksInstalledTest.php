@@ -15,9 +15,6 @@ use Symfony\Component\Process\Process;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\GitHooksInstalledCheck;
 
-/**
- * The pre-commit and pre-push hooks are switched on in this checkout. Fix: `make install` (COR-336).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class GitHooksInstalledTest extends TestCase
@@ -202,9 +199,6 @@ final class GitHooksInstalledTest extends TestCase
         ];
     }
 
-    /**
-     * A throwaway git repo whose pre-commit and pre-push look like the ones `make install` writes.
-     */
     private function repoWithHooks(): string
     {
         $this->sandbox = \sys_get_temp_dir() . '/git-hooks-check-' . \bin2hex(\random_bytes(4));

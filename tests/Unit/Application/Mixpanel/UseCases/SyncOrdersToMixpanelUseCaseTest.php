@@ -28,12 +28,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Minimal tests for UseCase branching logic.
- *
- * Per TestingStrategy.md: UseCases get minimal tests for branches,
- * not comprehensive mocking. No mutation testing required.
- */
 #[CoversClass(SyncOrdersToMixpanelUseCase::class)]
 final class SyncOrdersToMixpanelUseCaseTest extends TestCase
 {
@@ -135,12 +129,6 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
         $this->assertSame(2, $result->productEventsCreated);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Empty-SKU Filtering Tests (Issue #353)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function skips_order_with_empty_sku_product_and_reports_to_sentry(): void
     {
@@ -203,7 +191,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
         $this->orderRepository->shouldReceive('getOrdersInDateRange')->andReturn([$order]);
         $this->customerRepository->shouldReceive('getTradeStatusByIds')
             ->with([999])
-            ->andReturn([]); // Customer not found
+            ->andReturn([]);
 
         $this->expectException(MissingRequiredDataException::class);
         $this->expectExceptionMessage('Required data not available');
@@ -217,7 +205,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             id: $reference,
             reference: $reference,
             orderPlacedAt: new DateTimeImmutable('-10 days'),
-            total: 100.0,
+            totalGross: 100.0,
             subTotalNet: 90.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,
@@ -242,7 +230,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
         $products = [];
         for ($i = 1; $i <= $productCount; $i++) {
             $products[] = new OrderProduct(
-                id: $i,
+                productId: $i,
                 orderExternalId: $reference,
                 title: "Product {$i}",
                 sku: "SKU-{$i}",
@@ -263,7 +251,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             id: $reference,
             reference: $reference,
             orderPlacedAt: new DateTimeImmutable('-10 days'),
-            total: 100.0,
+            totalGross: 100.0,
             subTotalNet: 90.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,
@@ -288,7 +276,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
     {
         $products = [
             new OrderProduct(
-                id: 1,
+                productId: 1,
                 orderExternalId: $reference,
                 title: 'Valid Product',
                 sku: 'SKU-1',
@@ -304,7 +292,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
                 isPreorder: false,
             ),
             new OrderProduct(
-                id: 2,
+                productId: 2,
                 orderExternalId: $reference,
                 title: 'Missing SKU Product',
                 sku: '',
@@ -325,7 +313,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             id: $reference,
             reference: $reference,
             orderPlacedAt: new DateTimeImmutable('-10 days'),
-            total: 75.0,
+            totalGross: 75.0,
             subTotalNet: 65.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,
@@ -371,7 +359,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             id: $reference,
             reference: $reference,
             orderPlacedAt: $orderPlacedAt,
-            total: 100.0,
+            totalGross: 100.0,
             subTotalNet: 90.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,
@@ -391,23 +379,15 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Multi-Hash Matching Tests (Issue #134 - Fallback Salt Bug)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function skips_orders_with_fallback_salt_hash(): void
     {
         $from = new DateTimeImmutable('-30 days');
         $to = new DateTimeImmutable('-7 days');
 
-        // Order placed at specific time (used for fallback salt calculation)
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
         $order = $this->createOrderWithDate(1, 10001, $orderPlacedAt);
 
-        // Generate hash using FALLBACK salt (frontend bug scenario)
         $fallbackSalt = 'alz-' . $orderPlacedAt->getTimestamp();
         $fallbackHash = \hash('sha256', $order->reference . $fallbackSalt);
 
@@ -416,7 +396,6 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
 
         $result = $this->useCase->execute($from, $to);
 
-        // Order should be skipped (detected via fallback salt hash)
         $this->assertSame(1, $result->ordersInRange);
         $this->assertSame(1, $result->skipped);
         $this->assertSame(0, $result->synced);
@@ -431,7 +410,6 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
         $order = $this->createOrderWithDate(1, 10001, $orderPlacedAt);
 
-        // Generate hash using LEGACY BASE64 algorithm (old browser scenario)
         $input = $order->reference . $this->salt;
         $base64 = \base64_encode($input);
         $stripped = \preg_replace('/[^a-zA-Z0-9]/', '', $base64);
@@ -442,7 +420,6 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
 
         $result = $this->useCase->execute($from, $to);
 
-        // Order should be skipped (detected via legacy base64 hash)
         $this->assertSame(1, $result->ordersInRange);
         $this->assertSame(1, $result->skipped);
         $this->assertSame(0, $result->synced);
@@ -457,7 +434,6 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
         $order = $this->createOrderWithDate(1, 10001, $orderPlacedAt);
 
-        // Generate hash using LEGACY BASE64 + FALLBACK SALT (old browser + frontend bug)
         $fallbackSalt = 'alz-' . $orderPlacedAt->getTimestamp();
         $input = $order->reference . $fallbackSalt;
         $base64 = \base64_encode($input);
@@ -469,7 +445,6 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
 
         $result = $this->useCase->execute($from, $to);
 
-        // Order should be skipped (detected via legacy + fallback hash)
         $this->assertSame(1, $result->ordersInRange);
         $this->assertSame(1, $result->skipped);
         $this->assertSame(0, $result->synced);
@@ -483,7 +458,6 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
 
         $order = $this->createOrderWithProducts(1, 10001, 1);
 
-        // Completely unrelated hash (order not in Mixpanel at all)
         $unrelatedHash = 'completely_different_hash_that_will_not_match';
 
         $this->mixpanel->shouldReceive('getExistingOrderHashes')->andReturn([$unrelatedHash]);
@@ -495,22 +469,14 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
 
         $result = $this->useCase->execute($from, $to);
 
-        // Order should be synced (not found under any hash variation)
         $this->assertSame(1, $result->ordersInRange);
         $this->assertSame(0, $result->skipped);
         $this->assertSame(1, $result->synced);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Export API Chunking Tests (Issue #231)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function short_range_makes_single_export_call(): void
     {
-        // 3-day range + 24h lookback = 4 days → single chunk (< 7 days)
         $from = new DateTimeImmutable('2025-12-01 00:00:00');
         $to = new DateTimeImmutable('2025-12-04 00:00:00');
 
@@ -525,7 +491,6 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
     #[Test]
     public function long_range_makes_multiple_export_calls(): void
     {
-        // 25 days + 24h lookback = 26 days → 4 chunks (7+7+7+5)
         $from = new DateTimeImmutable('2025-11-01 00:00:00');
         $to = new DateTimeImmutable('2025-11-26 00:00:00');
 
@@ -540,14 +505,12 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
     #[Test]
     public function hashes_from_multiple_chunks_are_merged_and_deduplicated(): void
     {
-        // 14 days + 24h lookback = Oct 17 → Oct 31 (15 inclusive days) → 3 chunks (7+7+1)
         $from = new DateTimeImmutable('2025-10-18 00:00:00');
         $to = new DateTimeImmutable('2025-10-31 00:00:00');
 
         $order = $this->createOrder(1, 10001);
         $hash = OrderAnalyticsHash::fromReference($order->reference, $this->salt);
 
-        // Chunks return overlapping hashes — "duplicate_hash" appears twice
         $this->mixpanel->shouldReceive('getExistingOrderHashes')
             ->times(3)
             ->andReturn(
@@ -560,7 +523,6 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
 
         $result = $this->useCase->execute($from, $to);
 
-        // Order's hash was found → should be skipped
         $this->assertSame(1, $result->skipped);
         $this->assertSame(0, $result->synced);
     }
@@ -568,11 +530,9 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
     #[Test]
     public function export_chunk_failure_aborts_entire_sync(): void
     {
-        // Same range as above — 3 chunks, second chunk fails
         $from = new DateTimeImmutable('2025-10-18 00:00:00');
         $to = new DateTimeImmutable('2025-10-31 00:00:00');
 
-        // First chunk succeeds, second chunk throws
         $this->mixpanel->shouldReceive('getExistingOrderHashes')
             ->once()
             ->andReturn(['hash_from_chunk_1']);

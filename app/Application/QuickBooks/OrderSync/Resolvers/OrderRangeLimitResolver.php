@@ -8,9 +8,6 @@ use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\DateRange;
 use DateTimeImmutable;
 
-/**
- * The limits on a range of business days, refused under the field each one belongs to.
- */
 final class OrderRangeLimitResolver
 {
     private const int MAX_DAYS = 31;
@@ -18,8 +15,6 @@ final class OrderRangeLimitResolver
     private const string DATE = 'Y-m-d';
 
     /**
-     * `$now` is an instant; the others are calendar dates, whose own times and timezones are ignored.
-     *
      * @throws ValidationFailedException
      */
     public static function assertWithinLimits(DateRange $range, DateTimeImmutable $now, ?DateTimeImmutable $floor): void

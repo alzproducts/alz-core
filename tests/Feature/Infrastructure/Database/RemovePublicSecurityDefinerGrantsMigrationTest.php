@@ -25,7 +25,6 @@ final class RemovePublicSecurityDefinerGrantsMigrationTest extends TestCase
 
     private const array API_ROLES = ['anon', 'authenticated', 'service_role'];
 
-    /** The issue's read-only Removal check query, verbatim. */
     private const string REMOVAL_CHECK = <<<'SQL'
         WITH pub_schema AS (
           SELECT n.oid, n.nspname

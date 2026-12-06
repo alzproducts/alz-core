@@ -17,13 +17,6 @@ use function Sentry\captureException;
 use Sentry\SentrySdk;
 use WeakMap;
 
-/**
- * Centralised queue observability hooks.
- *
- * - Queue::before — logs job start with queue/connection/attempt context
- * - Queue::after — logs job completion with duration and, on the first attempt, queue wait
- * - Queue::failing — logs permanent failure and captures in Sentry
- */
 final class QueueObservabilityServiceProvider extends ServiceProvider
 {
     public function boot(): void
@@ -34,7 +27,6 @@ final class QueueObservabilityServiceProvider extends ServiceProvider
 
     private function registerJobLogging(): void
     {
-        // Local, not a static property: a worker process handles many jobs.
         /** @var WeakMap<Job, float> $startedAt */
         $startedAt = new WeakMap();
 

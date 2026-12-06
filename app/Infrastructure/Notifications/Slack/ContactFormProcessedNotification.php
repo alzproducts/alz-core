@@ -9,12 +9,6 @@ use Illuminate\Notifications\Slack\BlockKit\Blocks\ActionsBlock;
 use Illuminate\Notifications\Slack\BlockKit\Blocks\SectionBlock;
 use Illuminate\Notifications\Slack\SlackMessage;
 
-/**
- * Slack notification sent when a contact form is successfully processed.
- *
- * Sent to the verbose channel for monitoring/audit purposes.
- * Includes a link to view the conversation in HelpScout.
- */
 final class ContactFormProcessedNotification extends Notification
 {
     public function __construct(

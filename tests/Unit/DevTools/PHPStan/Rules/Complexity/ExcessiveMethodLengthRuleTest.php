@@ -26,6 +26,14 @@ final class ExcessiveMethodLengthRuleTest extends RuleTestCase
         );
     }
 
+    public function testNoErrorOnExcludedMapperMethodExceedingTwentyLines(): void
+    {
+        $this->analyse(
+            [__DIR__ . '/Fixtures/ExcessiveMethodLengthRule/ExcludedMapperMethodClass.php'],
+            [],
+        );
+    }
+
     public function testErrorOnMethodExceedingTwentyLines(): void
     {
         $this->analyse(
@@ -34,6 +42,28 @@ final class ExcessiveMethodLengthRuleTest extends RuleTestCase
                 [
                     'Method tooLongMethod() is 23 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.',
                     9,
+                    'Extract logical sections into well-named private methods, each with a single responsibility. Do not split arbitrarily at a line count — each extracted method should represent a coherent operation.',
+                ],
+            ],
+        );
+    }
+
+    public function testNoErrorOnPromotionOnlyConstructor(): void
+    {
+        $this->analyse(
+            [__DIR__ . '/Fixtures/ExcessiveMethodLengthRule/PromotionOnlyConstructor.php'],
+            [],
+        );
+    }
+
+    public function testErrorOnLongConstructorWithBody(): void
+    {
+        $this->analyse(
+            [__DIR__ . '/Fixtures/ExcessiveMethodLengthRule/LongConstructorWithBody.php'],
+            [
+                [
+                    'Method __construct() is 43 lines long — exceeds the 40-line limit. Break it into smaller, focused methods.',
+                    11,
                     'Extract logical sections into well-named private methods, each with a single responsibility. Do not split arbitrarily at a line count — each extracted method should represent a coherent operation.',
                 ],
             ],

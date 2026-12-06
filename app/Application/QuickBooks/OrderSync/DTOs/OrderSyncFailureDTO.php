@@ -9,10 +9,6 @@ use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\ValueObjects\QuickBooksFault;
 
-/**
- * One failed attempt: `code` goes on the row, `loggedCode` on the error row. `message` can hold
- * customer data, so it must stay out of logs and exception context.
- */
 final readonly class OrderSyncFailureDTO
 {
     public function __construct(

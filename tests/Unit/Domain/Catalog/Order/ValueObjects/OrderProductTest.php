@@ -11,29 +11,16 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * OrderProduct Value Object Unit Tests.
- *
- * Tests the OrderProduct domain value object including assertions.
- */
 #[CoversClass(OrderProduct::class)]
 final class OrderProductTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
-     * Create a valid order product with optional overrides.
-     *
      * @param array<string, mixed> $overrides
      */
     private function createOrderProduct(array $overrides = []): OrderProduct
     {
         $defaults = [
-            'id' => 101,
+            'productId' => 101,
             'orderExternalId' => 98765,
             'title' => 'Test Product',
             'sku' => 'TEST-SKU-001',
@@ -57,18 +44,12 @@ final class OrderProductTest extends TestCase
         return new OrderProduct(...$data);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_order_product_with_valid_data(): void
     {
         $product = $this->createOrderProduct();
 
-        $this->assertSame(101, $product->id);
+        $this->assertSame(101, $product->productId);
         $this->assertSame(98765, $product->orderExternalId);
         $this->assertSame('Test Product', $product->title);
         $this->assertSame('TEST-SKU-001', $product->sku);
@@ -97,12 +78,6 @@ final class OrderProductTest extends TestCase
         $this->assertSame($customFields, $product->customFields);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | ID Assertion Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('invalidIdProvider')]
     public function it_throws_if_id_is_not_positive(int $invalidId): void
@@ -110,7 +85,7 @@ final class OrderProductTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Product ID must be positive');
 
-        $this->createOrderProduct(['id' => $invalidId]);
+        $this->createOrderProduct(['productId' => $invalidId]);
     }
 
     /**
@@ -128,16 +103,10 @@ final class OrderProductTest extends TestCase
     #[Test]
     public function it_accepts_positive_boundary_id(): void
     {
-        $product = $this->createOrderProduct(['id' => 1]);
+        $product = $this->createOrderProduct(['productId' => 1]);
 
-        $this->assertSame(1, $product->id);
+        $this->assertSame(1, $product->productId);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Order External ID Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('invalidOrderExternalIdProvider')]
@@ -168,12 +137,6 @@ final class OrderProductTest extends TestCase
         $this->assertSame(1, $product->orderExternalId);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Quantity Assertion Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('invalidQuantityProvider')]
     public function it_throws_if_quantity_is_not_positive(int $invalidQuantity): void
@@ -203,12 +166,6 @@ final class OrderProductTest extends TestCase
 
         $this->assertSame(1, $product->quantity);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | VAT Rate Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_if_vat_rate_is_negative(): void

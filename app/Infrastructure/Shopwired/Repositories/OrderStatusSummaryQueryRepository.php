@@ -9,15 +9,11 @@ use App\Application\Shopwired\DTOs\OrderStatusSummaryDTO;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Infrastructure\Persistence\EloquentGateway;
-use App\Infrastructure\Shopwired\Models\OrderModel;
+use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
 final class OrderStatusSummaryQueryRepository implements OrderStatusSummaryQueryRepositoryInterface
 {
-    /** @var class-string<OrderModel> */
-    private const string MODEL_CLASS = OrderModel::class;
-
     private const int STATUS_NOT_PAID = 73875;
 
     private const int STATUS_PAID = 73877;
@@ -41,7 +37,7 @@ final class OrderStatusSummaryQueryRepository implements OrderStatusSummaryQuery
         SQL;
 
     public function __construct(
-        private readonly EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -53,8 +49,8 @@ final class OrderStatusSummaryQueryRepository implements OrderStatusSummaryQuery
     public function getSummary(): OrderStatusSummaryDTO
     {
         /** @var object{pending_paid_count: int, errored_paid_count: int, unpaid_order_references: string} $row */
-        $row = $this->eloquentGateway->query(static fn(): mixed => self::MODEL_CLASS::query()
-            ->getConnection()
+        $row = $this->dbGateway->query(fn(): mixed => $this->dbGateway
+            ->connection()
             ->selectOne(self::SUMMARY_SQL, [
                 self::STATUS_PAID,
                 self::STATUS_RECEIVED,

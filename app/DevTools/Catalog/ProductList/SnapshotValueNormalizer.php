@@ -9,10 +9,6 @@ use ReflectionObject;
 use ReflectionProperty;
 use UnitEnum;
 
-/**
- * Turns a reader's return value into JSON-encodable data that keeps every stored property, private ones included,
- * so a snapshot diff catches any field a reader changes.
- */
 final class SnapshotValueNormalizer
 {
     public static function normalize(mixed $value): mixed

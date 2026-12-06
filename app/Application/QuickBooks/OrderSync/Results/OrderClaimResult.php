@@ -7,9 +7,6 @@ namespace App\Application\QuickBooks\OrderSync\Results;
 use App\Application\QuickBooks\OrderSync\DTOs\ClaimedOrderDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncResultDTO;
 
-/**
- * A chunk's claimed orders, and a result for each reference that was not claimed.
- */
 final readonly class OrderClaimResult
 {
     /**

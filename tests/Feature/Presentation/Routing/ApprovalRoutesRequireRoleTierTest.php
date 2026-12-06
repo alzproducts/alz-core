@@ -13,10 +13,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Every approval-gated route must also carry the Staff role tier, resolved the way the
- * router runs it: groups expanded and withoutMiddleware exclusions applied.
- */
 #[CoversNothing]
 final class ApprovalRoutesRequireRoleTierTest extends TestCase
 {

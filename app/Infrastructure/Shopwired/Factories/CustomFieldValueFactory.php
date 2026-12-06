@@ -21,18 +21,9 @@ use App\Domain\Catalog\CustomFields\ValueObjects\ValueListCustomFieldValue;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Infrastructure\Shopwired\CustomFields\ClearedCustomField;
 use App\Infrastructure\Shopwired\CustomFields\CustomFieldDefinitionRegistry;
 
-/**
- * Strict factory for creating typed custom field values.
- *
- * Throws on ALL errors (unknown fields, type mismatches).
- * Used by the write path for validating user-submitted custom field data.
- *
- * @see CustomFieldFactory For the graceful-degradation version (sync/read path)
- *
- * **Lifecycle**: Register with `scoped()` binding to ensure fresh instance per queue job.
- */
 final class CustomFieldValueFactory implements CustomFieldValueFactoryInterface
 {
     private ?CustomFieldDefinitionRegistry $registry = null;
@@ -43,13 +34,13 @@ final class CustomFieldValueFactory implements CustomFieldValueFactoryInterface
     ) {}
 
     /**
-     * @param array<string, mixed> $rawFields Field name => value pairs
+     * @param array<string, mixed> $rawFields
      *
-     * @throws CustomFieldNotFoundException When a field name is not in the registry
-     * @throws InvalidCustomFieldValueException When a value type mismatches the definition
-     * @throws DatabaseOperationFailedException When custom field registry fails to load
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws CustomFieldNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function fromRawFields(array $rawFields): CustomFieldValueList
     {
@@ -65,13 +56,10 @@ final class CustomFieldValueFactory implements CustomFieldValueFactoryInterface
                 );
             }
 
-            // Null means "clear this field" — skip type validation.
-            // The merge logic in ProductUpdateClient handles null by removing the field.
-            if ($value === null) {
+            if (ClearedCustomField::isRequestedBy($value)) {
                 continue;
             }
 
-            // Write-path validation: reject invalid choice values before VO construction
             if ($definition->base->hasAllowedValues() && \is_string($value) && !$definition->base->isValueAllowed($value)) {
                 throw new InvalidCustomFieldValueException(
                     fieldName: $name,
@@ -88,12 +76,7 @@ final class CustomFieldValueFactory implements CustomFieldValueFactoryInterface
     }
 
     /**
-     * Create a typed CustomFieldValue from a configured definition and raw value.
-     *
-     * Public so CustomFieldFactory can delegate individual field creation
-     * while handling unknown-field logic itself.
-     *
-     * @throws InvalidCustomFieldValueException When value type mismatches definition
+     * @throws InvalidCustomFieldValueException
      */
     public static function createTypedValueFromDefinition(ConfiguredFieldDefinition $definition, mixed $value): AbstractCustomFieldValue
     {
@@ -215,9 +198,9 @@ final class CustomFieldValueFactory implements CustomFieldValueFactoryInterface
     }
 
     /**
-     * @throws DatabaseOperationFailedException When query fails
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     private function registry(): CustomFieldDefinitionRegistry
     {

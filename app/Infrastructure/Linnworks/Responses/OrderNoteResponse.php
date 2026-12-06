@@ -12,11 +12,6 @@ use Carbon\CarbonImmutable;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * DTO for order note from the v2 GetOrders endpoint.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class OrderNoteResponse extends Data implements DomainConvertibleInterface
 {

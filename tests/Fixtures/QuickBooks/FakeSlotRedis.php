@@ -11,9 +11,6 @@ use Override;
 use RuntimeException;
 use Throwable;
 
-/**
- * Answers the concurrency limiter's two scripts; a slot is free unless told otherwise.
- */
 final class FakeSlotRedis extends Connection implements Factory
 {
     public bool $free = true;

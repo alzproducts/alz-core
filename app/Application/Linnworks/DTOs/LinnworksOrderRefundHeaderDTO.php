@@ -6,11 +6,6 @@ namespace App\Application\Linnworks\DTOs;
 
 use DateTimeImmutable;
 
-/**
- * One Linnworks refund header row (`[Order].[Order_Refund_Header]`), every column, each named as its Linnworks column.
- *
- * Every value is Linnworks' own, unchanged; `amount` is the decimal string Linnworks gives.
- */
 final readonly class LinnworksOrderRefundHeaderDTO
 {
     public function __construct(

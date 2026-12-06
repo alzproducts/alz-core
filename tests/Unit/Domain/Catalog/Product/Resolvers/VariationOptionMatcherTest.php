@@ -11,12 +11,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Tests for VariationOptionMatcher domain service.
- *
- * Tests the normalized option matching algorithm: case-insensitive,
- * order-independent comparison of option_name:value_name pairs.
- */
 #[CoversClass(VariationOptionMatcher::class)]
 final class VariationOptionMatcherTest extends TestCase
 {
@@ -27,12 +21,6 @@ final class VariationOptionMatcherTest extends TestCase
         parent::setUp();
         $this->matcher = new VariationOptionMatcher();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Exact Match Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_matches_variation_with_identical_options(): void
@@ -74,12 +62,6 @@ final class VariationOptionMatcherTest extends TestCase
         self::assertSame(11, $result->id);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Case Insensitive Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_matches_case_insensitively(): void
     {
@@ -118,22 +100,14 @@ final class VariationOptionMatcherTest extends TestCase
         self::assertSame(10, $result->id);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Option Order Independence Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_matches_regardless_of_option_order(): void
     {
-        // Target has Color then Size
         $target = self::createVariation(id: 1, options: [
             self::option('Color', 'Red'),
             self::option('Size', 'Large'),
         ]);
 
-        // Candidate has Size then Color (reversed order)
         $candidates = [
             self::createVariation(id: 10, options: [
                 self::option('Size', 'Large'),
@@ -169,12 +143,6 @@ final class VariationOptionMatcherTest extends TestCase
         self::assertNotNull($result);
         self::assertSame(10, $result->id);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | No Match Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_null_when_no_match_found(): void
@@ -227,7 +195,6 @@ final class VariationOptionMatcherTest extends TestCase
             self::option('Size', 'Large'),
         ]);
 
-        // Candidate only has one option
         $candidates = [
             self::createVariation(id: 10, options: [
                 self::option('Color', 'Red'),
@@ -246,7 +213,6 @@ final class VariationOptionMatcherTest extends TestCase
             self::option('Color', 'Red'),
         ]);
 
-        // Same value but different option name
         $candidates = [
             self::createVariation(id: 10, options: [
                 self::option('Finish', 'Red'),
@@ -257,12 +223,6 @@ final class VariationOptionMatcherTest extends TestCase
 
         self::assertNull($result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | First Match Wins Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_the_first_matching_candidate(): void
@@ -283,12 +243,6 @@ final class VariationOptionMatcherTest extends TestCase
         self::assertSame(11, $result->id);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Fixtures
-    |--------------------------------------------------------------------------
-    */
-
     /**
      * @param list<ProductVariationOption> $options
      */
@@ -298,7 +252,7 @@ final class VariationOptionMatcherTest extends TestCase
             id: $id,
             productExternalId: 12345,
             sku: null,
-            price: 29.99,
+            priceOverride: 29.99,
             costPrice: 15.00,
             salePrice: null,
             stock: 10,

@@ -9,9 +9,6 @@ use App\Domain\Shared\Money\Validators\MoneyEqualsValidator;
 use App\Domain\Shared\Money\Validators\NullableMoneyEqualsValidator;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 
-/**
- * Checks whether two ProductRetailPricing objects differ.
- */
 final readonly class PriceChangedValidator implements ValidatorInterface
 {
     public function __construct(

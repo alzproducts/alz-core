@@ -9,9 +9,6 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use RuntimeException;
 
-/**
- * Sends a consumer API request through the HTTP kernel in this process, as the local-bypass approved user.
- */
 final readonly class InProcessApiClient
 {
     public function __construct(
@@ -20,9 +17,7 @@ final readonly class InProcessApiClient
     ) {}
 
     /**
-     * The response body exactly as the endpoint returns it.
-     *
-     * @throws RuntimeException When the endpoint does not answer 200
+     * @throws RuntimeException
      */
     public function get(string $uri): string
     {

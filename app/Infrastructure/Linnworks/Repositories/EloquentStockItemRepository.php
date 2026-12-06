@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Linnworks\Repositories;
 
+use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Contracts\Linnworks\StockItemRepositoryInterface;
+use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Results\SaveManyResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -17,28 +19,29 @@ use App\Domain\Inventory\ValueObjects\StockItemExtendedProperty;
 use App\Domain\Inventory\ValueObjects\StockItemFull;
 use App\Domain\Inventory\ValueObjects\StockItemSupplier;
 use App\Domain\ValueObjects\Guid;
+use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Linnworks\Mappers\StockItemExtendedPropertyMapper;
 use App\Infrastructure\Linnworks\Mappers\StockItemModelMapper;
 use App\Infrastructure\Linnworks\Models\StockItemExtendedPropertyModel;
 use App\Infrastructure\Linnworks\Models\StockItemModel;
 use App\Infrastructure\Linnworks\Models\StockItemSupplierModel;
+use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use Override;
 
 /**
- * Eloquent implementation of Linnworks stock item repository.
- *
- * Sync strategy:
- * - Stock items: upsert by stock_item_id (Linnworks GUID)
- * - Extended properties: delete/re-insert (catches removals in Linnworks)
- * - Suppliers: delete/re-insert (catches removals in Linnworks)
- *
- * Each save is wrapped in a transaction for atomicity.
- *
  * @extends AbstractEloquentRepository<StockItemFull>
  */
 final class EloquentStockItemRepository extends AbstractEloquentRepository implements StockItemRepositoryInterface
 {
+    public function __construct(
+        DatabaseGatewayInterface $gateway,
+        EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
+    ) {
+        parent::__construct($gateway, $eloquentGateway);
+    }
+
     /**
      * {@inheritDoc}
      *
@@ -161,10 +164,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     /**
      * {@inheritDoc}
      *
-     * Bypasses {@see save()} — does NOT delete/re-insert child rows, preserving
-     * historical extended-property and supplier data for archived items.
-     *
-     * @param list<StockItemFull> $items
+     * @param list<ArchivedStockItemDTO> $items
      */
     public function upsertArchivedStockItems(array $items): SaveManyResult
     {
@@ -173,10 +173,10 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
         }
 
         $rows = \array_map(
-            static fn(StockItemFull $item): array => [
-                ...StockItemModelMapper::toModelAttributes($item),
-                'is_archived' => true,
-                'is_logically_deleted' => true,
+            static fn(ArchivedStockItemDTO $item): array => [
+                ...StockItemModelMapper::toModelAttributes($item->stockItem),
+                'is_archived' => $item->isArchived,
+                'is_logically_deleted' => $item->isLogicallyDeleted,
             ],
             $items,
         );
@@ -208,7 +208,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     /**
      * {@inheritDoc}
      *
-     * @return array<string, Guid> SKU → stock_item_id (only SKUs found locally)
+     * @return array<string, Guid>
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -257,10 +257,10 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
         }
 
         /** @var int $totalAffected */
-        $totalAffected = $this->eloquentGateway->transact(static function () use ($valuesByColumn): int {
+        $totalAffected = $this->dbGateway->transact(function () use ($valuesByColumn): int {
             $running = 0;
             foreach ($valuesByColumn as $column => $valuesBySku) {
-                $running += self::executeBulkColumnUpdate($column, $valuesBySku);
+                $running += $this->executeBulkColumnUpdate($column, $valuesBySku);
             }
             return $running;
         });
@@ -269,9 +269,9 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     }
 
     /**
-     * @param array<string, bool|int> $valuesBySku SKU → primitive value for this column
+     * @param array<string, bool|int> $valuesBySku
      */
-    private static function executeBulkColumnUpdate(string $column, array $valuesBySku): int
+    private function executeBulkColumnUpdate(string $column, array $valuesBySku): int
     {
         if ($valuesBySku === []) {
             return 0;
@@ -286,7 +286,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
 
         $valuesPairs = \implode(', ', \array_fill(0, \count($valuesBySku), "(?::text, ?::{$valueCast})"));
 
-        return StockItemModel::query()->getConnection()->update(
+        return $this->dbGateway->connection()->update(
             "UPDATE linnworks.stock_items AS t SET {$column} = c.value FROM (VALUES {$valuesPairs}) AS c(item_number, value) WHERE t.item_number = c.item_number",
             $bindings,
         );
@@ -307,7 +307,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     /**
      * @return array{0: string, 1: bool|int}
      *
-     * @throws UnsupportedFieldException When the field has no local column mapping
+     * @throws UnsupportedFieldException
      */
     private static function fieldMapping(InventoryFieldUpdate $update): array
     {

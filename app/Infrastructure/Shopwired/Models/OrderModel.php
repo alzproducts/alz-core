@@ -14,34 +14,25 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
 /**
- * Eloquent model for shopwired.orders table.
- *
- * Stores ShopWired orders synced from the API. The `external_id` is ShopWired's
- * order ID, while `id` is our internal UUID (never exposed to Domain layer).
- *
- * Timestamps:
- * - order_placed_at: When customer placed order in ShopWired (business data)
- * - created_at/updated_at: Laravel-managed (when synced/updated locally)
- *
- * @property string $id Internal UUID
- * @property int $external_id ShopWired order ID
- * @property int $reference Customer-facing order number
- * @property float $total Order total including VAT (GROSS)
- * @property float $sub_total_net Subtotal excluding VAT and shipping (NET)
- * @property float $shipping_total_net Shipping cost after discounts, excluding VAT (NET)
- * @property float $original_shipping_total_net Original shipping cost before discounts, excluding VAT (NET)
- * @property float|null $tax_value Total tax value (null for VAT-exempt)
- * @property bool $line_item_vat_calculation Whether VAT is calculated per line item
- * @property int $status_id ShopWired status ID
- * @property int|null $status_sort_order Status display sort order
- * @property string $status_name Status display name (e.g., "Paid", "Dispatched")
- * @property string $status_type Status category (paid, unpaid, cancelled, shipped, custom)
- * @property string $lifecycle_status Derived lifecycle (pending, processing, shipped, completed, cancelled)
- * @property string $pre_order_status Pre-order status (none, partial, full)
- * @property int $customer_id ShopWired customer ID
- * @property int $customer_type Customer type (0-3)
+ * @property string $id
+ * @property int $external_id
+ * @property int $reference
+ * @property float $total
+ * @property float $sub_total_net
+ * @property float $shipping_total_net
+ * @property float $original_shipping_total_net
+ * @property float|null $tax_value
+ * @property bool $line_item_vat_calculation
+ * @property int $status_id
+ * @property int|null $status_sort_order
+ * @property string $status_name
+ * @property string $status_type
+ * @property string $lifecycle_status
+ * @property string $pre_order_status
+ * @property int $customer_id
+ * @property int $customer_type
  * @property string|null $customer_date_of_birth
- * @property array<string, mixed>|null $customer_device_info Attribution data (IP, user agent, etc.)
+ * @property array<string, mixed>|null $customer_device_info
  * @property string $billing_name
  * @property string $billing_email
  * @property string|null $billing_telephone
@@ -54,7 +45,7 @@ use Override;
  * @property string|null $billing_state
  * @property string $billing_postcode
  * @property string $billing_country
- * @property int $billing_country_id ShopWired country ID for billing address
+ * @property int $billing_country_id
  * @property string $delivery_name
  * @property string $delivery_email
  * @property string|null $delivery_telephone
@@ -67,27 +58,27 @@ use Override;
  * @property string|null $delivery_state
  * @property string $delivery_postcode
  * @property string $delivery_country
- * @property int $delivery_country_id ShopWired country ID for delivery address
- * @property int|null $shipping_id ShopWired shipping method ID
- * @property string|null $shipping_method Shipping method name
- * @property float $shipping_charge_net Shipping method charge excluding VAT (NET, defaults to 0)
+ * @property int $delivery_country_id
+ * @property int|null $shipping_id
+ * @property string|null $shipping_method
+ * @property float $shipping_charge_net
  * @property float|null $shipping_vat_rate
- * @property string|null $tracking_url Shipment tracking URL
- * @property string|null $invoice_url Invoice download URL
+ * @property string|null $tracking_url
+ * @property string|null $invoice_url
  * @property string $payment_method
- * @property string|null $payment_method_raw RawPaymentMethod backing value; null on rows stored before it was kept
- * @property string|null $transaction_id Payment transaction ID
- * @property bool $marketing Customer opted into marketing
- * @property bool $has_vat_relief VAT relief applied
- * @property bool $is_archived Whether order is archived in ShopWired
- * @property bool $is_anonymized Whether customer data has been anonymized (GDPR)
- * @property string|null $comments Order comments
- * @property string|null $customer_reference_number Extracted customer reference from comments
- * @property array<string, mixed>|null $custom_fields Dynamic custom fields
- * @property CarbonImmutable $order_placed_at When order was placed in ShopWired
- * @property CarbonImmutable|null $delivery_date Expected/actual delivery date
- * @property CarbonImmutable $created_at When first synced to local DB
- * @property CarbonImmutable $updated_at When last updated locally
+ * @property string|null $payment_method_raw
+ * @property string|null $transaction_id
+ * @property bool $marketing
+ * @property bool $has_vat_relief
+ * @property bool $is_archived
+ * @property bool $is_anonymized
+ * @property string|null $comments
+ * @property string|null $customer_reference_number
+ * @property array<string, mixed>|null $custom_fields
+ * @property CarbonImmutable $order_placed_at
+ * @property CarbonImmutable|null $delivery_date
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
  *
  * @implements EloquentDomainMappableInterface<Order>
  */
@@ -110,7 +101,6 @@ final class OrderModel extends Model implements EloquentDomainMappableInterface
     protected function casts(): array
     {
         return [
-            // Money fields - cast to float to match Domain types
             'total' => 'float',
             'sub_total_net' => 'float',
             'shipping_total_net' => 'float',
@@ -118,14 +108,11 @@ final class OrderModel extends Model implements EloquentDomainMappableInterface
             'tax_value' => 'float',
             'shipping_charge_net' => 'float',
             'shipping_vat_rate' => 'float',
-            // JSON
             'customer_device_info' => 'array',
             'custom_fields' => 'array',
-            // Booleans
             'line_item_vat_calculation' => 'boolean',
             'is_archived' => 'boolean',
             'is_anonymized' => 'boolean',
-            // Timestamps
             'order_placed_at' => 'immutable_datetime',
             'delivery_date' => 'immutable_date',
             'created_at' => 'immutable_datetime',
@@ -133,30 +120,17 @@ final class OrderModel extends Model implements EloquentDomainMappableInterface
         ];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Relationships
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Get the order's line items.
-     *
-     * Reads from the order_products_resolved view which transparently applies
-     * SKU overrides via COALESCE(sku_override, sku). Writes still hit the
-     * base order_products table through OrderProductModel.
-     *
      * @return HasMany<OrderProductModel, $this>
      */
     public function products(): HasMany
     {
-        $relation = $this->hasMany(OrderProductModel::class, 'shopwired.order_products_resolved.order_id', 'id');
-        $relation->getBaseQuery()->from('shopwired.order_products_resolved');
+        $resolved = new OrderProductModel()->setTable(OrderProductModel::RESOLVED_VIEW);
 
-        return $relation;
+        return $this->newHasMany($resolved->newQuery(), $this, $resolved->qualifyColumn('order_id'), 'id');
     }
 
     /**
-     * Get the order's discounts.
-     *
      * @return HasMany<OrderDiscountModel, $this>
      */
     public function discounts(): HasMany
@@ -165,8 +139,6 @@ final class OrderModel extends Model implements EloquentDomainMappableInterface
     }
 
     /**
-     * Get the order's refunds.
-     *
      * @return HasMany<OrderRefundModel, $this>
      */
     public function refunds(): HasMany
@@ -175,8 +147,6 @@ final class OrderModel extends Model implements EloquentDomainMappableInterface
     }
 
     /**
-     * Get the order's admin comments.
-     *
      * @return HasMany<OrderAdminCommentModel, $this>
      */
     public function adminComments(): HasMany
@@ -184,21 +154,12 @@ final class OrderModel extends Model implements EloquentDomainMappableInterface
         return $this->hasMany(OrderAdminCommentModel::class, 'order_id', 'id');
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Domain Mapping (via EloquentDomainMappableInterface)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Convert this model (with loaded relations) to Domain Order.
-     */
     public function toDomain(): Order
     {
         return OrderModelMapper::fromModelWithRelations($this);
     }
 
     /**
-     * Convert a Domain Order to model attributes.
-     *
      * @param Order $entity
      *
      * @return array<string, mixed>

@@ -8,13 +8,10 @@ use RuntimeException;
 use Symfony\Component\Process\Process;
 
 /**
- * A content-addressed store of read-only executables that have already been executed once, shared by every test and
- * ParaTest worker. macOS checks a new file on its first exec (about 0.3s under load); a symlink to a file that has run
- * skips the check. Entries have no write bits, so a writer that follows a link fails instead of corrupting the store.
+ * macOS checks a new file on its first exec (about 0.3s under load); a symlink to a file that has run skips the check.
  */
 final class WarmExecutables
 {
-    /** Absolute path of a read-only, already-executed file holding $contents with $mode's execute bits and no write bits. */
     public static function path(string $contents, int $mode = 0o555, ?string $store = null): string
     {
         $mode &= 0o555;
@@ -28,7 +25,6 @@ final class WarmExecutables
         return $entry;
     }
 
-    /** Symlinks $link to path($contents, $mode). */
     public static function link(string $contents, string $link, int $mode = 0o555, ?string $store = null): void
     {
         if (!\symlink(self::path($contents, $mode, $store), $link)) {
@@ -38,7 +34,7 @@ final class WarmExecutables
 
     /**
      * intentional: fails closed. Every test executes what this store holds, so a directory another user owns or could
-     * write is refused rather than trusted (COR-406/D7).
+     * write is refused rather than trusted.
      */
     private static function store(string $dir): string
     {
@@ -72,8 +68,6 @@ final class WarmExecutables
     }
 
     /**
-     * Runs $operation with its PHP warnings dropped: a missing entry and a store another worker created first are expected.
-     *
      * @template T
      *
      * @param callable(): T $operation

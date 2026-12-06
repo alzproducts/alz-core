@@ -7,9 +7,6 @@ namespace Database\Seeders\ProductSlice;
 use JsonException;
 use UnexpectedValueException;
 
-/**
- * The committed production shape (counts and distributions) the generator reproduces.
- */
 final readonly class SeedProfile
 {
     public const string DEFAULT_PATH = __DIR__ . '/../../seed-profile/products-profile.json';
@@ -50,7 +47,7 @@ final readonly class SeedProfile
     }
 
     /**
-     * @param string $path dot-separated key path, e.g. `counts.products`
+     * @param string $path
      */
     public function int(string $path): int
     {
@@ -64,8 +61,6 @@ final readonly class SeedProfile
     }
 
     /**
-     * A distribution keyed by bucket label (e.g. `"36" => 50`), in profile order. PHP turns numeric labels into int keys.
-     *
      * @return array<array-key, int>
      */
     public function histogram(string $path): array
@@ -90,8 +85,6 @@ final readonly class SeedProfile
     }
 
     /**
-     * A distribution whose buckets are integers (e.g. variations per product).
-     *
      * @return array<int, int>
      */
     public function intHistogram(string $path): array

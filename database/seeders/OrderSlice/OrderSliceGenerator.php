@@ -10,10 +10,6 @@ use Faker\Generator;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Container\BindingResolutionException;
 
-/**
- * The fixed edge-case orders plus the bulk orders drawn from one seed. The orders slice reseeds before drawing,
- * so its rows never depend on what the products slice drew.
- */
 final readonly class OrderSliceGenerator
 {
     /**

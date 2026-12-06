@@ -61,10 +61,6 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Happy Path — Merge populated + empty fields
-    // ========================================================================
-
     #[Test]
     public function returns_all_defined_fields_including_null_for_missing(): void
     {
@@ -72,7 +68,6 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         $notesDef = $this->createDefinition('notes', CustomFieldType::Text, sortOrder: 1);
         $sizeDef = $this->createDefinition('size', CustomFieldType::Choice, sortOrder: 2, allowedValues: ['S', 'M', 'L']);
 
-        // Product only has 'colour' populated
         $colourField = new StringCustomFieldValue($colourDef, 'Red');
         $this->stubProduct([$colourField]);
         $this->stubDefinitions([$colourDef, $notesDef, $sizeDef]);
@@ -81,23 +76,16 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
 
         self::assertCount(3, $result);
 
-        // colour: populated
         self::assertSame('colour', $result[0]->name());
         self::assertSame('Red', $result[0]->rawValue());
 
-        // notes: null (not on product)
         self::assertSame('notes', $result[1]->name());
         self::assertInstanceOf(NullCustomFieldValue::class, $result[1]);
         self::assertNull($result[1]->rawValue());
 
-        // size: null (not on product)
         self::assertSame('size', $result[2]->name());
         self::assertInstanceOf(NullCustomFieldValue::class, $result[2]);
     }
-
-    // ========================================================================
-    // Sorting
-    // ========================================================================
 
     #[Test]
     public function sorts_fields_by_sort_order_null_last(): void
@@ -119,10 +107,6 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         self::assertSame('field_null', $result[3]->name());
     }
 
-    // ========================================================================
-    // Filtering
-    // ========================================================================
-
     #[Test]
     public function filters_fields_by_name_after_merge(): void
     {
@@ -134,7 +118,6 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         $this->stubProduct([$colourField]);
         $this->stubDefinitions([$colourDef, $notesDef, $sizeDef]);
 
-        // Filter to 'colour' and 'size' — size has no value but should still appear
         $result = $this->useCase->execute(42, ['colour', 'size'])->toList();
 
         self::assertCount(2, $result);
@@ -158,10 +141,6 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         self::assertSame([], $result->toList());
     }
 
-    // ========================================================================
-    // Forward compatibility — fields not in definitions
-    // ========================================================================
-
     #[Test]
     public function includes_populated_fields_not_in_definitions(): void
     {
@@ -172,21 +151,15 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         $unknownField = new StringCustomFieldValue($unknownDef, 'value2');
 
         $this->stubProduct([$knownField, $unknownField]);
-        // Only 'known' is in definitions — 'unknown_field' should still appear
         $this->stubDefinitions([$knownDef]);
 
         $result = $this->useCase->execute(42)->toList();
 
         self::assertCount(2, $result);
-        // known is sorted first (sortOrder 0), unknown_field last (null sortOrder)
         self::assertSame('known', $result[0]->name());
         self::assertSame('unknown_field', $result[1]->name());
         self::assertSame('value2', $result[1]->rawValue());
     }
-
-    // ========================================================================
-    // Helpers
-    // ========================================================================
 
     /**
      * @param list<AbstractCustomFieldValue> $customFields
@@ -232,7 +205,7 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         return new ConfiguredFieldDefinition(
             new Uuid('11111111-2222-3333-4444-555555555555'),
             new CustomFieldDefinition(
-                id: ++$idCounter,
+                shopwiredId: ++$idCounter,
                 name: $name,
                 type: $type,
                 label: \ucfirst(\str_replace('_', ' ', $name)),

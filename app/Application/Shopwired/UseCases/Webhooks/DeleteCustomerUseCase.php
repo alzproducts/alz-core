@@ -12,13 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handle `customer.deleted` webhook events.
- *
- * Hard-deletes the customer by external ID.
- * Idempotent — logs and returns silently if the customer no longer exists.
- * No staleness check — delete events are fired once and have no safety net.
- */
 final readonly class DeleteCustomerUseCase
 {
     public function __construct(

@@ -55,16 +55,6 @@ use App\Presentation\Http\Shopwired\Webhooks\Controllers\ShopwiredWebhookProduct
 use App\Presentation\Http\Twilio\Webhooks\Controllers\TwilioCallStartedController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Public API Routes (No Authentication)
-|--------------------------------------------------------------------------
-|
-| These routes are publicly accessible for external form submissions.
-| Protected by rate limiting and honeypot spam detection.
-|
-*/
-
 Route::middleware([
     'throttle:public-default',
     RejectHoneypotMiddleware::class,
@@ -72,34 +62,12 @@ Route::middleware([
     Route::post('contact', ContactFormController::class);
 });
 
-/*
-|--------------------------------------------------------------------------
-| Public Server-Side Capture Endpoints (No Authentication)
-|--------------------------------------------------------------------------
-|
-| Fire-and-forget endpoints called by the storefront before/around checkout.
-| - checkout/snapshot: pre-checkout basket state (Safari/Apple basket_comments workaround).
-| - display-number: assigns a rotating tracking number per landing visit.
-| IP/UA are captured server-side from the request.
-|
-*/
-
 Route::middleware([
     'throttle:public-default',
 ])->group(static function (): void {
     Route::post('checkout/snapshot', CheckoutSnapshotController::class);
     Route::post('display-number', AssignTrackingNumberController::class);
 });
-
-/*
-|--------------------------------------------------------------------------
-| ShopWired Webhook Routes
-|--------------------------------------------------------------------------
-|
-| Authenticated via HMAC signature verification (not JWT).
-| VerifyShopwiredWebhookSignatureMiddleware validates the X-ShopWired-Signature header.
-|
-*/
 
 Route::prefix('webhooks/shopwired')
     ->middleware(['throttle:webhooks', VerifyShopwiredWebhookSignatureMiddleware::class])
@@ -111,31 +79,11 @@ Route::prefix('webhooks/shopwired')
         Route::post('brands', ShopwiredWebhookBrandController::class);
     });
 
-/*
-|--------------------------------------------------------------------------
-| Twilio Webhook Routes
-|--------------------------------------------------------------------------
-|
-| Authenticated via HMAC-SHA1 signature verification using the Twilio
-| account auth token (X-Twilio-Signature header).
-|
-*/
-
 Route::prefix('webhooks/twilio')
     ->middleware(['throttle:webhooks', VerifyTwilioWebhookSignatureMiddleware::class])
     ->group(static function (): void {
         Route::post('call-started', TwilioCallStartedController::class);
     });
-
-/*
-|--------------------------------------------------------------------------
-| Service Caller Routes
-|--------------------------------------------------------------------------
-|
-| Called by a named service caller with its own bearer token and IP
-| allowlist (config/service-callers.php, docs/adr/0023), never a JWT.
-|
-*/
 
 Route::middleware([
     'throttle:api',
@@ -144,40 +92,17 @@ Route::middleware([
     Route::get('orders/status-summary', OrderStatusSummaryController::class);
 });
 
-/*
-|--------------------------------------------------------------------------
-| Authenticated API Routes
-|--------------------------------------------------------------------------
-|
-| All routes below are protected by Supabase JWT authentication.
-| Each request must include a valid Bearer token in the Authorization header.
-|
-| Rate limiting: 60 requests per minute per authenticated user
-|
-*/
-
 Route::middleware([
     'throttle:api',
     ValidateSupabaseJwtMiddleware::class,
-    SentryUserContextMiddleware::class, // Must be AFTER JWT middleware
+    SentryUserContextMiddleware::class,
 ])->group(static function (): void {
 
-    // Test route to verify authentication is working
     Route::get('user', static fn(AuthenticatedUser $user): array => [
         'user_id' => $user->id,
         'email' => $user->email,
     ]);
 
-    /*
-    |--------------------------------------------------------------------------
-    | HelpScout Endpoints
-    |--------------------------------------------------------------------------
-    |
-    | Dashboard widget APIs for customer service conversations.
-    | GET returns cached data; POST invalidates cache + fetches fresh.
-    | DetectRefreshMiddleware converts HTTP verb to forceRefresh attribute.
-    |
-    */
     Route::prefix('helpscout')->middleware([
         HandleHelpScoutExceptionsMiddleware::class,
         EnsureUserApprovedMiddleware::class,
@@ -190,30 +115,12 @@ Route::middleware([
             Route::match(['get', 'post'], 'escalations', [ConversationsController::class, 'escalations']);
         });
 
-        /*
-        |--------------------------------------------------------------------------
-        | HelpScout User Endpoints
-        |--------------------------------------------------------------------------
-        |
-        | User identity and connection status for settings page.
-        |
-        */
         Route::prefix('user')->group(static function (): void {
             Route::get('profile', ProfileController::class);
         });
     });
 
 });
-
-/*
-|--------------------------------------------------------------------------
-| Consumer API Routes (Supabase Auth + Approval Gate)
-|--------------------------------------------------------------------------
-|
-| Domain-centric endpoints for the frontend application.
-| Auth: JWT + approval check (no RLS context — see issue for RLS design).
-|
-*/
 
 Route::middleware([
     ValidateSupabaseJwtMiddleware::class,
@@ -223,7 +130,6 @@ Route::middleware([
     SentryUserContextMiddleware::class,
 ])
     ->group(static function (): void {
-        // Product endpoints
         Route::get('products', [ProductController::class, 'index']);
         Route::get('products/{productId}', [ProductController::class, 'show'])
             ->whereNumber('productId');
@@ -244,13 +150,10 @@ Route::middleware([
         Route::put('products/cost-prices', [ProductPricingUpdateController::class, 'updateCostPrices']);
         Route::put('products/inventory', [ProductInventoryUpdateController::class, 'update']);
 
-        // Report endpoints
         Route::get('reports/product-profit', ProductProfitReportController::class);
 
-        // Variation endpoints
         Route::get('products/variations', [VariationController::class, 'index']);
 
-        // Category endpoints
         Route::get('categories', [CategoryController::class, 'index']);
         Route::get('categories/{categoryId}', [CategoryController::class, 'show'])
             ->whereNumber('categoryId');
@@ -264,7 +167,6 @@ Route::middleware([
         Route::post('categories/{categoryId}/refresh', [CategoryUpdateController::class, 'refresh'])
             ->whereNumber('categoryId');
 
-        // Brand endpoints
         Route::get('brands', [BrandController::class, 'index']);
         Route::get('brands/{brandId}', [BrandController::class, 'show'])
             ->whereNumber('brandId');
@@ -280,7 +182,6 @@ Route::middleware([
 
         Route::get('filter-groups', [FilterGroupController::class, 'index']);
 
-        // ClickUp endpoints
         Route::prefix('clickup')->group(static function (): void {
             Route::post('api-key', [ClickUpAuthController::class, 'save']);
             Route::get('api-key', [ClickUpAuthController::class, 'info']);
@@ -290,11 +191,9 @@ Route::middleware([
             Route::post('tasks/{taskId}/complete', [ClickUpTaskController::class, 'complete']);
         });
 
-        // Conversion endpoints
         Route::post('conversions/lead', LeadConversionController::class);
         Route::post('conversions/quote', QuoteConversionController::class);
 
-        // Custom field definition endpoints (catalog)
         Route::get('catalog/custom-field-definitions', [CustomFieldDefinitionController::class, 'index']);
         Route::get('catalog/custom-field-definitions/{definitionId}', [CustomFieldDefinitionController::class, 'show'])
             ->whereNumber('definitionId');
@@ -305,10 +204,8 @@ Route::middleware([
             ->whereUuid('definitionUuid')
             ->middleware(EnsureRoleTierMiddleware::using(RoleTier::AdminArea));
 
-        // Checkout endpoints
         Route::get('checkout/basket-recovery', BasketRecoveryController::class);
 
-        // QuickBooks order sync
         Route::get('quickbooks/orders/failed', ListFailedQuickBooksOrdersController::class)
             ->name('quickbooks.orders.failed');
         Route::get('quickbooks/orders/runs', ListQuickBooksOrderSyncRunsController::class)
@@ -318,7 +215,6 @@ Route::middleware([
         Route::post('quickbooks/orders/sync-range', SyncQuickBooksOrderRangeController::class)
             ->name('quickbooks.orders.sync-range');
 
-        // QuickBooks mappings: check stays above the {key} routes so it is never read as a key.
         Route::get('quickbooks/mappings', [QuickBooksMappingController::class, 'index'])
             ->name('quickbooks.mappings.index');
         Route::get('quickbooks/mappings/check', [QuickBooksMappingController::class, 'check'])
@@ -329,7 +225,6 @@ Route::middleware([
             ->middleware(EnsureRoleTierMiddleware::using(RoleTier::AdminArea))
             ->name('quickbooks.mappings.update');
 
-        // Contact submissions dashboard — staff-only, requires admin approval.
         Route::get('contact-submissions/triage', [ContactSubmissionDashboardController::class, 'triage']);
         Route::get('contact-submissions/awaiting-quote', [ContactSubmissionDashboardController::class, 'awaitingQuote']);
         Route::get('contact-submissions/failed', [ContactSubmissionDashboardController::class, 'failed']);

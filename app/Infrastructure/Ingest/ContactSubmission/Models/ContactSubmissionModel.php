@@ -12,13 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for public_ingest.contact_submissions table.
- *
- * Immutable snapshot of contact form submissions. No updates allowed -
- * only insert and read operations. Processing state is tracked separately
- * in customer_service.contact_submission_actions.
- *
- * @property string $id UUID primary key
+ * @property string $id
  * @property string $name
  * @property string $email
  * @property ContactReason $reason
@@ -28,7 +22,7 @@ use Override;
  * @property string|null $order_number
  * @property string|null $delivery_postcode
  * @property int|null $quantity
- * @property array<string, mixed>|null $product JSONB product context
+ * @property array<string, mixed>|null $product
  * @property string|null $shopwired_customer_id
  * @property bool $consent_marketing
  * @property bool $consent_statistics
@@ -62,15 +56,8 @@ final class ContactSubmissionModel extends Model
 
     protected $keyType = 'string';
 
-    /**
-     * Immutable records - no updated_at column.
-     */
     public const UPDATED_AT = null;
 
-    /**
-     * No mass assignment protection needed - all writes are server-controlled
-     * via repository with explicit property assignment.
-     */
     protected $guarded = [];
 
     /**

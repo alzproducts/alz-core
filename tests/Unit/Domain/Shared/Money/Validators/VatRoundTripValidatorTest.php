@@ -18,12 +18,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(VatRoundTripAggregateResult::class)]
 final class VatRoundTripValidatorTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Single Validator
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_passes_for_vat_safe_price(): void
     {
@@ -106,12 +100,6 @@ final class VatRoundTripValidatorTest extends TestCase
         self::assertTrue($result->passed());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Aggregate Result
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function aggregate_passes_when_all_children_pass(): void
     {
@@ -179,12 +167,6 @@ final class VatRoundTripValidatorTest extends TestCase
         self::assertStringContainsString('DEF', $reason);
         self::assertStringContainsString('; ', $reason);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helpers
-    |--------------------------------------------------------------------------
-    */
 
     private function validatePrice(float $amount, string $sku, string $field): VatRoundTripResult
     {

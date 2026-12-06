@@ -16,15 +16,12 @@ use App\Application\QuickBooks\OrderSync\Results\BatchItemOutcomeResult;
 use App\Domain\QuickBooks\Enums\QuickBooksFaultKind;
 use App\Domain\QuickBooks\ValueObjects\QuickBooksFault;
 
-/**
- * Every cause of a failed order to its reason code and message.
- */
 final class SyncOutcomeResolver
 {
     private const string CURRENCY = 'GBP';
 
     /**
-     * @param SyncReasonCode|null $storedCode the row's code before this attempt
+     * @param SyncReasonCode|null $storedCode
      */
     public static function forDefect(SourceOrderDefect $defect, ?SyncReasonCode $storedCode): SyncFailureDTO
     {
@@ -37,7 +34,7 @@ final class SyncOutcomeResolver
     }
 
     /**
-     * @param SyncReasonCode|null $storedCode the row's code before this attempt
+     * @param SyncReasonCode|null $storedCode
      */
     public static function forBuildFailure(FailReason $reason, ?SyncReasonCode $storedCode): SyncFailureDTO
     {
@@ -48,7 +45,7 @@ final class SyncOutcomeResolver
     }
 
     /**
-     * @param SyncReasonCode|null $storedCode the row's code before this attempt
+     * @param SyncReasonCode|null $storedCode
      */
     public static function forFloor(?SyncReasonCode $storedCode): SyncFailureDTO
     {
@@ -56,17 +53,13 @@ final class SyncOutcomeResolver
     }
 
     /**
-     * @param SyncReasonCode|null $storedCode the row's code before this attempt; null at the batch create, after the
-     *                                        DocNumber lookup found no document
+     * @param SyncReasonCode|null $storedCode
      */
     public static function forUnavailable(?SyncReasonCode $storedCode): SyncFailureDTO
     {
         return self::keepingUnknownOutcome($storedCode, SyncFailureDTO::of(SyncReasonCode::QboUnavailable));
     }
 
-    /**
-     * The batch create may have stored the document.
-     */
     public static function forUnknown(): SyncFailureDTO
     {
         return SyncFailureDTO::of(SyncReasonCode::OutcomeUnknown);
@@ -78,7 +71,7 @@ final class SyncOutcomeResolver
     }
 
     /**
-     * @param list<string> $missing as `ResolvedDocumentRefsDTO::missingFor()` names them; null when empty
+     * @param list<string> $missing
      */
     public static function forMissingRefs(array $missing): ?SyncFailureDTO
     {
@@ -89,9 +82,6 @@ final class SyncOutcomeResolver
         };
     }
 
-    /**
-     * Null when a document can post against the customer.
-     */
     public static function forCustomer(CustomerResolutionDTO $customer): ?SyncFailureDTO
     {
         return match ($customer->failure) {
@@ -102,9 +92,6 @@ final class SyncOutcomeResolver
         };
     }
 
-    /**
-     * Null when the document was created.
-     */
     public static function forBatch(BatchItemOutcomeResult $outcome): ?SyncFailureDTO
     {
         return match ($outcome->kind) {

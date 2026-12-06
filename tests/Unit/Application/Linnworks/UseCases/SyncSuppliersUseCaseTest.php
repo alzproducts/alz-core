@@ -17,14 +17,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * SyncSuppliersUseCase Unit Tests.
- *
- * Tests supplier directory sync orchestration:
- * - Empty supplier list handling
- * - Happy path with upsert + reconciliation
- * - API exceptions bubble through
- */
 #[CoversClass(SyncSuppliersUseCase::class)]
 final class SyncSuppliersUseCaseTest extends TestCase
 {
@@ -51,12 +43,6 @@ final class SyncSuppliersUseCaseTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Empty Suppliers Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_returns_empty_result_when_no_suppliers_found(): void
     {
@@ -78,12 +64,6 @@ final class SyncSuppliersUseCaseTest extends TestCase
         $this->assertSame(0, $result->saved);
         $this->assertSame(0, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_upserts_suppliers_and_reconciles_stale_records(): void
@@ -158,12 +138,6 @@ final class SyncSuppliersUseCaseTest extends TestCase
         $this->assertSame(1, $result->saved);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Exception Bubbling
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_bubbles_api_exceptions(): void
     {
@@ -178,12 +152,6 @@ final class SyncSuppliersUseCaseTest extends TestCase
 
         $this->useCase->execute();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures
-    |--------------------------------------------------------------------------
-    */
 
     private function createSupplier(string $id, string $name): Supplier
     {

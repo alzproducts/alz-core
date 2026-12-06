@@ -409,7 +409,6 @@ final class ShopwiredLinnworksRelatedOrdersViewTest extends TestCase
         ]);
     }
 
-    /** Orders are numbered in creation order unless a test pins the number. */
     private function linnworksOrder(?string $secondaryReference, string $referenceNum, ?int $numOrderId = null): string
     {
         $linnworksOrderId = (string) Str::uuid();

@@ -21,9 +21,6 @@ final class FeedRouteTest extends TestCase
 
     private const string FEED_PATH = 'feeds/doofinder-processed.xml';
 
-    /**
-     * The route constrains {guid} to [a-f0-9]{32} — a shorter value 404s at the router.
-     */
     private const string FEED_GUID = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
 
     private const string UNKNOWN_GUID = 'ffffffffffffffffffffffffffffffff';
@@ -35,8 +32,6 @@ final class FeedRouteTest extends TestCase
     {
         parent::setUp();
 
-        // DOOFINDER_FEED_GUID is unset under test, so public_guid is null and every GUID
-        // would 404 in FeedController::matchFeedConfig() before reaching storage.
         Config::set('feeds.doofinder.public_guid', self::FEED_GUID);
         Config::set('feeds.doofinder.storage_disk', self::FEED_DISK);
         Config::set('feeds.doofinder.storage_path', self::FEED_PATH);
@@ -58,7 +53,6 @@ final class FeedRouteTest extends TestCase
             },
         );
 
-        // The controller 404s on a missing file before it ever builds a temporary URL.
         Storage::disk(self::FEED_DISK)->put(self::FEED_PATH, '<?xml version="1.0"?><rss/>');
     }
 
@@ -78,8 +72,6 @@ final class FeedRouteTest extends TestCase
         $response->assertNotFound();
     }
 
-    // bootstrap/app.php registers routes/web.php outside the 'web' middleware group, so these
-    // routes are stateless. A Set-Cookie here means the group was reapplied.
     #[Test]
     public function feed_response_carries_no_cookies(): void
     {

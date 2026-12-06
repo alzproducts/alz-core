@@ -14,15 +14,6 @@ use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
-/**
- * Sale metadata from the HTTP request body.
- *
- * Dates are cast to DateTimeImmutable on ingestion so the domain VO
- * receives typed values directly without conversion in the controller.
- *
- * removalReason is cast to SaleRemovalReason automatically by Spatie Data
- * (backed enum casting from string value).
- */
 #[MapInputName(SnakeCaseMapper::class)]
 final class SaleSettingsDTO extends Data
 {

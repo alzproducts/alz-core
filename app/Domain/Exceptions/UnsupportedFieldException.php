@@ -6,13 +6,6 @@ namespace App\Domain\Exceptions;
 
 use LogicException;
 
-/**
- * Thrown when a field name is not supported by the target operation.
- *
- * Extends LogicException because field names are coded constants, not user input.
- * If this fires, it means a DTO allows a key that the use case doesn't handle —
- * a programming error, not a runtime condition.
- */
 final class UnsupportedFieldException extends LogicException
 {
     public function __construct(

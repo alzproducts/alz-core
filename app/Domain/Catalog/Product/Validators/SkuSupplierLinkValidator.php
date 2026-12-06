@@ -9,16 +9,10 @@ use App\Domain\Catalog\Product\ValueObjects\ProductSupplier;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 
-/**
- * Validates that all SKUs in a cost price update batch have the specified supplier linked.
- *
- * Fail-fast pre-flight check: if any SKU lacks the supplier, the entire batch is rejected.
- */
 final readonly class SkuSupplierLinkValidator implements ValidatorInterface
 {
     /**
      * @param non-empty-list<UpdateCostPriceCommand> $commands
-     * @param string $supplierName Batch-level supplier name to validate against
      * @param array<string, list<ProductSupplier>> $suppliersBySku
      */
     public function __construct(

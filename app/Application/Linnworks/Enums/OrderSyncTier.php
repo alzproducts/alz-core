@@ -6,15 +6,6 @@ namespace App\Application\Linnworks\Enums;
 
 use DateTimeImmutable;
 
-/**
- * Redundancy tiers for Linnworks order synchronisation.
- *
- * Each tier defines a lookback window. All tiers share the same
- * SyncLinnworksOrdersUseCase — only the fromDate differs.
- * Wider tiers act as safety nets for missed orders.
- *
- * The cursor tier is handled separately by SyncLinnworksCursorUseCase.
- */
 enum OrderSyncTier: string
 {
     case Hourly = 'hourly';
@@ -22,21 +13,17 @@ enum OrderSyncTier: string
     case Weekly = 'weekly';
     case Monthly = 'monthly';
 
-    /**
-     * Calculate the lookback fromDate for this tier.
-     *
-     * The v2 GetOrders API has a hard ~30 day lookback limit.
-     * Monthly tier uses 28 days for safe margin.
-     *
-     * IMPORTANT: Call in handle(), not constructor (Octane safety).
-     */
-    public function fromDate(): DateTimeImmutable
+    public const int GET_ORDERS_MAX_LOOKBACK_DAYS = 30;
+
+    public const int MONTHLY_LOOKBACK_DAYS = self::GET_ORDERS_MAX_LOOKBACK_DAYS - 2;
+
+    public function fromDate(DateTimeImmutable $now): DateTimeImmutable
     {
         return match ($this) {
-            self::Hourly => new DateTimeImmutable('-1 hour'),
-            self::Daily => new DateTimeImmutable('-2 days'),
-            self::Weekly => new DateTimeImmutable('-2 weeks'),
-            self::Monthly => new DateTimeImmutable('-28 days'),
+            self::Hourly => $now->modify('-1 hour'),
+            self::Daily => $now->modify('-2 days'),
+            self::Weekly => $now->modify('-2 weeks'),
+            self::Monthly => $now->modify('-' . self::MONTHLY_LOOKBACK_DAYS . ' days'),
         };
     }
 }

@@ -7,13 +7,6 @@ namespace Verify\ShopwiredFake;
 use PDO;
 use PDOException;
 
-/**
- * The verify stack's ShopWired vendor fake (ADR-0020), the router script of `php -S` in the shopwired-fake service.
- *
- * Stateless: GETs answer from the run's seeded rows, writes are acknowledged and dropped. Each request except /health
- * appends one JSON line (method, path, query, body, status; never headers) to $FAKE_LOG.
- */
-
 function setting(string $name, string $default): string
 {
     $value = \getenv($name);
@@ -120,8 +113,6 @@ function flag(array $row, string $key): bool
 }
 
 /**
- * A jsonb column, or a nested array already decoded.
- *
  * @param array<array-key, mixed> $row
  *
  * @return array<array-key, mixed>|null
@@ -334,8 +325,6 @@ function page(array $query): array
 }
 
 /**
- * GET renders the seeded row; PUT acknowledges and keeps nothing; an id the seed lacks is a 404.
- *
  * @return array{int, mixed}
  *
  * @throws PDOException
@@ -360,8 +349,6 @@ function single(string $method, string $table, int $id): array
 }
 
 /**
- * PUT acknowledges a seeded variation of that product and keeps nothing; anything else is a 404 or 405.
- *
  * @return array{int, mixed}
  *
  * @throws PDOException
@@ -461,7 +448,6 @@ function route(string $method, string $path, array $query, string $body): array
         return prices($body);
     }
 
-    // intentional: 404, not 5xx, so the app's transport fails fast instead of retrying an unfaked route.
     return ($method === 'GET' ? listRoute($route, $query) : null) ?? [404, ['message' => 'The verify ShopWired fake does not serve this route']];
 }
 
@@ -481,7 +467,7 @@ $requestBody = (string) \file_get_contents('php://input');
 
 try {
     [$status, $payload] = route($requestMethod, $requestPath, $queryParams, $requestBody);
-} catch (PDOException $e) { // @ignoreException
+} catch (PDOException $e) {
     [$status, $payload] = [500, ['message' => 'fake database error: ' . $e->getMessage()]];
 }
 

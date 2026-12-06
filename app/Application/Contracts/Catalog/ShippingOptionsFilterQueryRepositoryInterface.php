@@ -13,11 +13,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface ShippingOptionsFilterQueryRepositoryInterface
 {
     /**
-     * Find products whose current "Shipping Options" filter entry (slot 25) differs from the desired state.
-     *
-     * Each row's `desiredFilterValues` is derived from stock availability:
-     * parent `stock > 0` OR any variation `stock > 0` → Next Day Delivery Available, otherwise empty.
-     *
      * @return list<ProductFilterChangeCommand>
      *
      * @throws DatabaseOperationFailedException

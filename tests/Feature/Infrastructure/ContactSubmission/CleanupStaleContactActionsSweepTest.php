@@ -22,9 +22,7 @@ use stdClass;
 use Tests\TestCase;
 
 /**
- * Sweeps the shared Postgres database inside a rolled-back transaction, so every
- * assertion is scoped to rows this test seeds. Postgres `now()` is fixed for the
- * whole transaction, so seeded timestamps are relative to it.
+ * Postgres `now()` is fixed for the whole transaction, so seeded timestamps are relative to it.
  */
 #[CoversClass(CleanupStaleContactActionsUseCase::class)]
 final class CleanupStaleContactActionsSweepTest extends TestCase

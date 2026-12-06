@@ -6,11 +6,6 @@ namespace App\Application\Linnworks\DTOs;
 
 use DateTimeImmutable;
 
-/**
- * One Linnworks return row (`[Order].[OrderReturn]`), every column, each named as its Linnworks column.
- *
- * Every value is Linnworks' own, unchanged; ids are uuid strings validated at parse time.
- */
 final readonly class LinnworksOrderReturnDTO
 {
     public function __construct(

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Access\Enums;
 
-/**
- * A user's assigned role, as carried in the JWT `role_name` claim.
- */
 enum Role: string
 {
     case Guest = 'guest';

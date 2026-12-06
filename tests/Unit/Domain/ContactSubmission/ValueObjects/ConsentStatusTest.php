@@ -9,21 +9,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * ConsentStatus Value Object Unit Tests.
- *
- * Tests the Consent Mode v2 snapshot captured at form submission.
- * hasAnyConsent() is critical for determining user consent state.
- */
 #[CoversClass(ConsentStatus::class)]
 final class ConsentStatusTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_with_all_consents(): void
     {
@@ -56,12 +44,6 @@ final class ConsentStatusTest extends TestCase
         self::assertTrue($consent->hasResponded);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | denied() Factory Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function denied_factory_creates_with_all_false(): void
     {
@@ -72,12 +54,6 @@ final class ConsentStatusTest extends TestCase
         self::assertFalse($consent->preferences);
         self::assertFalse($consent->hasResponded);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | hasAnyConsent() Tests - CRITICAL BUSINESS LOGIC
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function hasAnyConsent_returns_false_when_all_false(): void
@@ -147,7 +123,6 @@ final class ConsentStatusTest extends TestCase
     #[Test]
     public function hasAnyConsent_ignores_hasResponded_flag(): void
     {
-        // hasResponded is NOT a consent type - it just indicates user interaction
         $consentNotResponded = new ConsentStatus(
             marketing: false,
             statistics: false,
@@ -162,7 +137,6 @@ final class ConsentStatusTest extends TestCase
             hasResponded: true,
         );
 
-        // Both should return false regardless of hasResponded
         self::assertFalse($consentNotResponded->hasAnyConsent());
         self::assertFalse($consentResponded->hasAnyConsent());
     }

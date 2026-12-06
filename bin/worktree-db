@@ -1,22 +1,12 @@
 #!/usr/bin/env bash
-# Runs a DB-opening command (the Makefile's $(DB_RUN)) against this checkout's database, or refuses before it opens one.
-# Usage: bin/worktree-db [--destructive] <command> [args...]   |   bin/worktree-db --is-worktree   (prints 1 or 0)
-# In a linked worktree, the command gets bin/stack db-env's connection, or bin/supabase-pair env's when the worktree has a
-# pair file (tmp/alz-admin-pair); the main checkout keeps .env's. A caller's DB_URL/DB_HOST/DB_PORT, CI=true and container
-# runs pass through unchanged. --destructive first refuses any run whose connection would not be the worktree's own
-# database; in the main checkout it refuses a caller's connection other than the shared local Supabase. Exit codes follow
-# bin/stack: 64 usage, 75 precondition; a paired resolver refusal keeps its own code.
 # Targets macOS /bin/bash 3.2: no associative arrays, no ${x,,}, no mapfile.
 set -euo pipefail
 
 BIN="$(cd "$(dirname "$0")" && pwd -P)"
 STACK="$BIN/stack"
 PAIR_FILE="$(dirname "$BIN")/tmp/alz-admin-pair"
-# intentional: bin/supabase-pair holds the same port as its own MAIN_DB_PORT.
 MAIN_DB_PORT=54322
 NO_DB='no database for this worktree: run make db-up (or make serve)'
-# intentional: a test seam, since a test cannot create /.dockerenv; setting it only widens what CI=true already passes.
-DOCKERENV="${WORKTREE_DB_DOCKERENV:-/.dockerenv}"
 
 die() {
     local code="$1"
@@ -27,7 +17,6 @@ die() {
 
 usage() { die 64 'usage: bin/worktree-db [--destructive] <command> [args...] | bin/worktree-db --is-worktree'; }
 
-# is_worktree: 0 in a linked worktree, 1 in the main checkout; exits 75 when git cannot tell.
 is_worktree() {
     local git_dir common_dir
     if ! git_dir="$(git rev-parse --absolute-git-dir 2>/dev/null)" ||
@@ -39,9 +28,8 @@ is_worktree() {
 
 caller_sets() { [ -n "${DB_URL+x}" ] || [ -n "${DB_HOST+x}" ] || [ -n "${DB_PORT+x}" ]; }
 
-passes_through() { [ "${CI:-}" = true ] || [ -f "$DOCKERENV" ] || caller_sets; }
+passes_through() { [ "${CI:-}" = true ] || [ "${ALZ_CONTAINER:-}" = 1 ] || caller_sets; }
 
-# dotenv_value <key>: the .env assignment's value, unquoted; empty when absent.
 dotenv_value() {
     [ -f .env ] || return 0
     awk -v k="$1" '
@@ -63,15 +51,12 @@ dotenv_value() {
         }' .env
 }
 
-# effective <key>: the value Laravel reads; a key in the process env, even blank, wins over .env.
 effective() {
     if [ -n "${!1+x}" ]; then printf '%s\n' "${!1}"; else dotenv_value "$1"; fi
 }
 
 paired() { [ -e "$PAIR_FILE" ]; }
 
-# own_env <refusal prefix>: this worktree's connection lines. A paired worktree's resolver refusal passes through with its
-# own message and exit code, never the db-up hint.
 own_env() {
     if paired; then
         "$BIN/supabase-pair" env
@@ -80,7 +65,6 @@ own_env() {
     fi
 }
 
-# check_connection <port> <database name> <fix hint>: exit 75 unless the run's connection is that port on loopback.
 check_connection() {
     local own_port="$1" own="$2" fix="$3" url host port
     url="$(effective DB_URL)"
@@ -105,7 +89,6 @@ check_connection() {
         die 75 "refusing a destructive run: its database port '$port' is not $own ($own_port); unset DB_URL, DB_HOST and DB_PORT, $fix"
 }
 
-# check_worktree <lines>: check_connection against the worktree's own database.
 check_worktree() {
     local own="this worktree's Postgres" fix='then run make db-up'
     passes_through || return 0
@@ -124,8 +107,6 @@ case "${1:-}" in
 esac
 [ "$#" -gt 0 ] || usage
 
-# intentional: the destructive check reads git before the CI and container exemptions; a plain run in the offline dev
-# image (no .git) must pass through without touching git.
 lines=''
 if [ "$destructive" = yes ]; then
     if is_worktree; then
@@ -139,7 +120,6 @@ fi
 passes_through && exec "$@"
 is_worktree || exec "$@"
 
-# intentional: only DB keys reach the command; bin/supabase-pair env without --stack prints no SUPABASE_URL (P14).
 [ -n "$lines" ] || lines="$(own_env '')" || exit $?
 while IFS= read -r line; do
     [ -n "$line" ] && export "${line?}"

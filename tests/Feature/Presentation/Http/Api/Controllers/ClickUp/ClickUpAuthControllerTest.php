@@ -51,10 +51,6 @@ final class ClickUpAuthControllerTest extends TestCase
         parent::tearDown();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // POST /api/clickup/api-key
-    // ─────────────────────────────────────────────────────────────────────────
-
     #[Test]
     public function unauthenticated_save_returns_401(): void
     {
@@ -115,10 +111,6 @@ final class ClickUpAuthControllerTest extends TestCase
         $response->assertStatus(502);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // GET /api/clickup/api-key
-    // ─────────────────────────────────────────────────────────────────────────
-
     #[Test]
     public function info_returns_key_metadata(): void
     {
@@ -157,10 +149,6 @@ final class ClickUpAuthControllerTest extends TestCase
             ->assertJsonPath('data.has_key', false)
             ->assertJsonPath('data.masked_key', null);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // DELETE /api/clickup/api-key
-    // ─────────────────────────────────────────────────────────────────────────
 
     #[Test]
     public function delete_removes_the_api_key(): void

@@ -44,9 +44,6 @@ final readonly class QuickBooksSandboxRowParser
         return self::salesLine($document, QuickBooksDocumentPayload::SHIPPING_ITEM_ID) !== null;
     }
 
-    /**
-     * The goods line outweighs the shipping line, so a 20% taxable net that covers it must include it.
-     */
     public static function hasStandardVat(object $document, string $itemId, string $taxCodeId): bool
     {
         $line = self::salesLine($document, $itemId);
@@ -54,16 +51,31 @@ final readonly class QuickBooksSandboxRowParser
             return false;
         }
 
-        $net = (float) self::text($line, 'Amount');
+        $netPence = self::netPenceOfLinesOn($document, $taxCodeId);
 
         return \array_any(
             self::rows(self::field(self::field($document, 'TxnTaxDetail'), 'TaxLine')),
-            static function (mixed $taxLine) use ($net): bool {
+            static function (mixed $taxLine) use ($netPence): bool {
                 $detail = self::field($taxLine, 'TaxLineDetail');
 
-                return (float) self::text($detail, 'TaxPercent') === 20.0 && (float) self::text($detail, 'NetAmountTaxable') >= $net;
+                return (float) self::text($detail, 'TaxPercent') === 20.0 && self::pence($detail, 'NetAmountTaxable') >= $netPence;
             },
         );
+    }
+
+    private static function netPenceOfLinesOn(object $document, string $taxCodeId): int
+    {
+        $onTaxCode = \array_filter(
+            self::rows(self::field($document, 'Line')),
+            static fn(mixed $line): bool => self::text(self::field($line, 'SalesItemLineDetail'), 'TaxCodeRef') === $taxCodeId,
+        );
+
+        return \array_sum(\array_map(static fn(mixed $line): int => self::pence($line, 'Amount'), $onTaxCode));
+    }
+
+    private static function pence(mixed $row, string $field): int
+    {
+        return (int) \round((float) self::text($row, $field) * 100);
     }
 
     private static function salesLine(object $document, string $itemId): mixed

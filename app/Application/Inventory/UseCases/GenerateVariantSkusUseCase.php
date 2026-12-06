@@ -13,7 +13,6 @@ use App\Application\Inventory\Services\GenerateStockItemFromVariationService;
 use App\Application\Inventory\Services\StockItemParamsBuilderService;
 use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
-use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\AbstractApiException;
@@ -34,20 +33,6 @@ use App\Domain\ValueObjects\IntId;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 
-/**
- * Generate Linnworks inventory items for SKU-less ShopWired variations.
- *
- * Creates Linnworks items for each variation that lacks a SKU, using a template
- * item to inherit category and supplier settings. Generated SKUs are written
- * back to ShopWired variations.
- *
- * **Transaction Flow (per variation):**
- * 1. Build CreateStockItemParams via StockItemParamsBuilderService
- * 2. Delegate to GenerateStockItemFromVariationService (handles Linnworks creation, ShopWired update, rollback)
- * 3. On failure: continue to next variation
- *
- * **After all variations:** Refresh local product from ShopWired API.
- */
 final readonly class GenerateVariantSkusUseCase
 {
     public function __construct(
@@ -62,20 +47,18 @@ final readonly class GenerateVariantSkusUseCase
     ) {}
 
     /**
-     * Execute variant SKU generation.
-     *
-     * @throws ResourceNotAvailableException When product not found in ShopWired
-     * @throws ResourceNotFoundException When template not found in Linnworks
-     * @throws RecordNotFoundException When standard sign product not found in local DB
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When APIs unavailable
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
-     * @throws LockAcquisitionException When SKU generation lock unavailable
-     * @throws DatabaseOperationFailedException When local refresh fails
-     * @throws DuplicateRecordException When local refresh encounters duplicate
-     * @throws InvalidTemplateException When template has no default supplier
-     * @throws InvalidCustomFieldValueException When product custom fields invalid
+     * @throws ResourceNotAvailableException
+     * @throws ResourceNotFoundException
+     * @throws RecordNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws LockAcquisitionException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws InvalidTemplateException
+     * @throws InvalidCustomFieldValueException
      */
     public function execute(GenerateVariantSkusCommand $command): GenerateVariantSkusResult
     {
@@ -87,7 +70,6 @@ final readonly class GenerateVariantSkusUseCase
             'is_standard_sign' => $command->isStandardSign,
         ]);
 
-        // 1. Fetch ShopWired product and sync to local DB (so variation lookups work)
         $product = $this->productSyncService->refreshById($command->productId->value);
 
         if ($product->variations === null || $product->variations === []) {
@@ -96,11 +78,9 @@ final readonly class GenerateVariantSkusUseCase
             return GenerateVariantSkusResult::noVariations($product->title);
         }
 
-        // 2. Fetch Linnworks template item
         $template = $this->inventoryClient->getStockItemFull($command->templateSku);
         $this->validateTemplate($template);
 
-        // 3. Filter to variations without SKUs
         $skuLessVariations = self::filterSkuLessVariations($product->variations);
 
         if ($skuLessVariations === []) {
@@ -112,12 +92,10 @@ final readonly class GenerateVariantSkusUseCase
             return GenerateVariantSkusResult::allSkipped(\count($product->variations), $product->title);
         }
 
-        // 4. If standard sign mode, load reference product for price matching
         $standardSignVariations = $command->isStandardSign
             ? $this->loadStandardSignVariations()
             : null;
 
-        // 5. Process each SKU-less variation
         $created = 0;
         $failed = 0;
         /** @var list<string> $createdVariants */
@@ -142,7 +120,6 @@ final readonly class GenerateVariantSkusUseCase
             }
         }
 
-        // 6. Refresh local product from API
         $this->productSyncService->refreshById($command->productId->value);
 
         $this->logger->info('Variant SKU generation completed', [
@@ -169,9 +146,7 @@ final readonly class GenerateVariantSkusUseCase
     }
 
     /**
-     * Validate template has required data.
-     *
-     * @throws InvalidTemplateException When template has no default supplier
+     * @throws InvalidTemplateException
      */
     private function validateTemplate(StockItemFull $template): void
     {
@@ -181,8 +156,6 @@ final readonly class GenerateVariantSkusUseCase
     }
 
     /**
-     * Filter to variations that don't have SKUs.
-     *
      * @param list<ProductVariation> $variations
      *
      * @return list<ProductVariation>
@@ -196,14 +169,12 @@ final readonly class GenerateVariantSkusUseCase
     }
 
     /**
-     * Load standard sign product variations for price matching.
-     *
      * @return list<ProductVariation>
      *
-     * @throws RecordNotFoundException When standard sign product not found in local DB
-     * @throws ExternalServiceUnavailableException When ShopWired API unavailable
-     * @throws DatabaseOperationFailedException When local DB query fails
-     * @throws InvalidCustomFieldValueException When product custom fields invalid
+     * @throws RecordNotFoundException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws InvalidCustomFieldValueException
      */
     private function loadStandardSignVariations(): array
     {
@@ -217,9 +188,6 @@ final readonly class GenerateVariantSkusUseCase
         return $standardProduct->variations ?? [];
     }
 
-    /**
-     * Dispatch Slack notification event when SKUs were created.
-     */
     private function dispatchNotificationEvent(GenerateVariantSkusResult $result, GenerateVariantSkusCommand $command): void
     {
         if ($result->created > 0) {
@@ -235,14 +203,7 @@ final readonly class GenerateVariantSkusUseCase
     }
 
     /**
-     * Process a single variation: create in Linnworks, update ShopWired.
-     *
-     * LockAcquisitionException intentionally bubbles up — it indicates infrastructure
-     * problems (Redis down, stuck lock) that would affect ALL variations. Fail-fast is correct.
-     *
-     * @return Sku|null The created SKU, or null on failure
-     *
-     * @throws LockAcquisitionException When SKU generation lock unavailable
+     * @throws LockAcquisitionException
      */
     private function processVariation(ProductVariation $variation, VariationProcessingContextDTO $context): ?Sku
     {

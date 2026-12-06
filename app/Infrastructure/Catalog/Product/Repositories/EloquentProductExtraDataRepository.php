@@ -11,11 +11,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Catalog\Product\Models\ProductExtraDataModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 
-/**
- * Eloquent implementation of per-SKU extra data repository.
- *
- * Uses EloquentGateway for proper exception translation and retry handling.
- */
 final readonly class EloquentProductExtraDataRepository implements ProductExtraDataRepositoryInterface
 {
     public function __construct(

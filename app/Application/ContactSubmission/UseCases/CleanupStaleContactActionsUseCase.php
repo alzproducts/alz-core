@@ -18,14 +18,6 @@ use App\Domain\ValueObjects\Uuid;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
-/**
- * Recovers contact submission actions no worker is progressing (ADR-0012): expired
- * leases return to `pending`, and overdue `pending` rows are re-dispatched. Each row
- * is re-dispatched to its own pipeline only after a conditional write that sets
- * `next_attempt_at` to now, so a row re-dispatches at most once per overdue window.
- *
- * Batch-processing pattern: a row whose write fails is logged and skipped.
- */
 final readonly class CleanupStaleContactActionsUseCase
 {
     private const int LEASE_SECONDS = 360;
@@ -40,9 +32,9 @@ final readonly class CleanupStaleContactActionsUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException When a recoverable-row query fails
+     * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException On transient database failure
+     * @throws ExternalServiceUnavailableException
      */
     public function execute(): void
     {
@@ -59,8 +51,6 @@ final readonly class CleanupStaleContactActionsUseCase
     }
 
     /**
-     * @return int rows released and re-dispatched
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -84,8 +74,6 @@ final readonly class CleanupStaleContactActionsUseCase
     }
 
     /**
-     * @return int rows re-dispatched
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -139,8 +127,8 @@ final readonly class CleanupStaleContactActionsUseCase
         }
 
         $this->conversionDispatcher->dispatchLeadConversion(new LeadConversionCommand(
-            Uuid::fromTrusted($action->submissionId),
-            Uuid::fromTrusted($action->actionId),
+            new Uuid($action->submissionId),
+            new Uuid($action->actionId),
             $action->adPlatform,
         ));
     }
@@ -159,8 +147,8 @@ final readonly class CleanupStaleContactActionsUseCase
         }
 
         $this->conversionDispatcher->dispatchQuoteConversion(new QuoteConversionCommand(
-            submissionId: Uuid::fromTrusted($action->submissionId),
-            actionId: Uuid::fromTrusted($action->actionId),
+            submissionId: new Uuid($action->submissionId),
+            actionId: new Uuid($action->actionId),
             value: $action->quoteValue,
             convertedAt: $action->quoteConvertedAt,
             platform: $action->adPlatform,

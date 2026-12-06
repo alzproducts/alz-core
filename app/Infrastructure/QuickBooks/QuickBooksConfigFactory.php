@@ -6,9 +6,6 @@ namespace App\Infrastructure\QuickBooks;
 
 use App\Domain\Exceptions\InvalidConfigurationException;
 
-/**
- * Fails closed on any environment mix-up, so a non-production deployment can only reach the sandbox.
- */
 final class QuickBooksConfigFactory
 {
     /**

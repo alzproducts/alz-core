@@ -13,8 +13,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface RatingFilterQueryRepositoryInterface
 {
     /**
-     * Find products whose current rating filter values differ from the desired values.
-     *
      * @return list<ProductFilterChangeCommand>
      *
      * @throws DatabaseOperationFailedException

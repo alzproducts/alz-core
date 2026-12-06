@@ -16,11 +16,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for catalog.custom_field_general_settings.
- *
- * Local presentation/behaviour overrides for any ShopWired custom field definition.
- * One-to-one with {@see CustomFieldDefinitionModel}; enforced by a unique FK.
- *
  * @property string $id Internal UUID
  * @property string $custom_field_definition_id FK to shopwired.custom_field_definitions.id
  * @property string|null $tooltip

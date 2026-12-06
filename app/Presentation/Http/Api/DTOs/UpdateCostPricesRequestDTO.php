@@ -10,18 +10,6 @@ use Spatie\LaravelData\Attributes\Validation\Min;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 
-/**
- * Request validation for PUT /api/products/cost-prices.
- *
- * Accepts a JSON body:
- * {
- *   "supplierName": "Acme Corp",
- *   "items": [
- *     { "sku": "ABC-123", "costPrice": 5.99 },
- *     { "sku": "DEF-456", "costPrice": 12.50 }
- *   ]
- * }
- */
 final class UpdateCostPricesRequestDTO extends Data
 {
     /**

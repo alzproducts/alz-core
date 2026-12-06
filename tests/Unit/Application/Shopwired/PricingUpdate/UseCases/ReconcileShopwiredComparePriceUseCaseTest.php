@@ -24,11 +24,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-/**
- * Drives the uniform-RRP business rule: the comparePrice pushed to ShopWired
- * must equal the single RRP shared by every sellable SKU, or null when any
- * SKU is missing an RRP or the RRPs disagree.
- */
 #[CoversClass(ReconcileShopwiredComparePriceUseCase::class)]
 final class ReconcileShopwiredComparePriceUseCaseTest extends TestCase
 {
@@ -103,8 +98,6 @@ final class ReconcileShopwiredComparePriceUseCaseTest extends TestCase
     #[Test]
     public function pushes_uniform_rrp_even_when_selling_prices_differ(): void
     {
-        // Behaviour change from the previous rule: selling-price uniformity
-        // is no longer the gate. What matters is RRP uniformity.
         $view = $this->createView(
             sku: null,
             variations: [
@@ -186,10 +179,6 @@ final class ReconcileShopwiredComparePriceUseCaseTest extends TestCase
         $this->useCase->execute(IntId::from(42));
     }
 
-    // ========================================================================
-    // Helpers
-    // ========================================================================
-
     private function createVariation(
         ?string $sku,
         ?float $rrp = null,
@@ -207,7 +196,7 @@ final class ReconcileShopwiredComparePriceUseCaseTest extends TestCase
             rrp: $rrp,
             effectivePrice: $price,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 5,
             physicalStock: 5,
             weight: null,
@@ -245,7 +234,7 @@ final class ReconcileShopwiredComparePriceUseCaseTest extends TestCase
             rrp: $rrp,
             effectivePrice: 10.00,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
@@ -263,7 +252,7 @@ final class ReconcileShopwiredComparePriceUseCaseTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: $variations,
+            derivationVariations: $variations,
             freeDelivery: FreeDeliveryType::None,
         );
     }

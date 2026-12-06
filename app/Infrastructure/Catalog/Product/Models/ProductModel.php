@@ -13,15 +13,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Override;
 
 /**
- * Eloquent model for shopwired.products table.
- *
- * Stores ShopWired products synced from the API. The `external_id` is ShopWired's
- * product ID, while `id` is our internal UUID (never exposed to Domain layer).
- *
- * **Domain Conversion**: Use ProductModelMapper for all model ↔ domain conversion.
- * This model intentionally does NOT implement EloquentDomainMappableInterface because
- * Product requires custom field typing via ProductCustomFieldFactory, which the mapper handles.
- *
  * @property string $id Internal UUID
  * @property int $external_id ShopWired product ID
  * @property string|null $sku Master SKU
@@ -37,7 +28,7 @@ use Override;
  * @property bool $is_active Published/visible
  * @property bool $vat_exclusive Price excludes VAT
  * @property bool|null $vat_relief VAT relief eligible (null = unknown, awaiting full sync)
- * @property float|null $weight Weight in configured unit
+ * @property float|null $weight Weight in kilograms
  * @property int|null $sort_order ShopWired sort order
  * @property string|null $meta_title SEO title
  * @property string|null $meta_description SEO description
@@ -70,22 +61,18 @@ final class ProductModel extends Model
     protected function casts(): array
     {
         return [
-            // Money fields - cast to float to match Domain types
             'price' => 'float',
             'cost_price' => 'float',
             'sale_price' => 'float',
             'compare_price' => 'float',
             'weight' => 'float',
-            // JSON
             'category_ids' => 'array',
             'images' => 'array',
             'custom_fields' => 'array',
             'filters' => 'array',
-            // Booleans
             'is_active' => 'boolean',
             'vat_exclusive' => 'boolean',
             'vat_relief' => 'boolean',
-            // Timestamps
             'shopwired_created_at' => 'immutable_datetime',
             'shopwired_updated_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
@@ -93,13 +80,7 @@ final class ProductModel extends Model
         ];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Relationships
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Get the product's variations.
-     *
      * @return HasMany<ProductVariationModel, $this>
      */
     public function variations(): HasMany
@@ -108,8 +89,6 @@ final class ProductModel extends Model
     }
 
     /**
-     * Get the product's extra data (RRP, etc.) matched by SKU.
-     *
      * @return HasOne<ProductExtraDataModel, $this>
      */
     public function extraData(): HasOne
@@ -117,17 +96,7 @@ final class ProductModel extends Model
         return $this->hasOne(ProductExtraDataModel::class, 'sku', 'sku');
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Domain → Attributes
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Convert Domain Product to core scalar attributes (no embeds, no PK).
-     *
-     * Embed-dependent columns (vat_relief, category_ids, images, custom_fields,
-     * filters) are written by the mapper — full save always, webhook save only
-     * when the embed was present in the payload.
-     *
      * @return array<string, mixed>
      */
     public static function attributesFromDomain(Product $product): array
@@ -147,7 +116,7 @@ final class ProductModel extends Model
             'stock' => $product->stock,
             'is_active' => $product->isActive,
             'vat_exclusive' => $product->vatExclusive,
-            'weight' => $product->weight,
+            'weight' => $product->weight?->inKilograms(),
             'meta_title' => $product->metaTitle,
             'meta_description' => $product->metaDescription,
             'sort_order' => $product->sortOrder,

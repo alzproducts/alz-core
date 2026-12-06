@@ -41,11 +41,6 @@ final class CallTrackingVisitModel extends Model implements EloquentDomainMappab
 {
     use HasUuids;
 
-    /**
-     * `user_agent` is captured server-side from a public request header. Cap to
-     * keep one malicious client from inflating row size — analytics doesn't
-     * need anything past the standard product/version string.
-     */
     private const int USER_AGENT_MAX_LENGTH = 1024;
 
     protected $table = 'customer_service.call_tracking_visits';
@@ -128,7 +123,7 @@ final class CallTrackingVisitModel extends Model implements EloquentDomainMappab
             trackingNumberShown: PhoneNumberE164::from($this->tracking_number_shown),
             ipAddress: IpAddress::from($this->ip_address),
             userAgent: $this->user_agent,
-            id: Uuid::fromTrusted($this->id),
+            id: new Uuid($this->id),
             createdAt: $this->created_at->toDateTimeImmutable(),
         );
     }

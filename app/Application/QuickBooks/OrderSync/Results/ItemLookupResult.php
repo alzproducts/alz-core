@@ -6,14 +6,11 @@ namespace App\Application\QuickBooks\OrderSync\Results;
 
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 
-/**
- * QBO item ids by SKU, matched ignoring case as QBO compares names, plus each SKU no item carries.
- */
 final readonly class ItemLookupResult
 {
     /**
-     * @param array<array-key, non-empty-string> $idsByFoldedName keyed by folded name; intentional: an all-digit name
-     *                                                             becomes an int key, so the keys are only ever looked up
+     * @param array<array-key, non-empty-string> $idsByFoldedName intentional: an all-digit name becomes an int key, so
+     *                                                             the keys are only ever looked up
      * @param list<Sku>                          $missing
      */
     private function __construct(
@@ -23,7 +20,7 @@ final readonly class ItemLookupResult
 
     /**
      * @param list<Sku>                                              $requested
-     * @param list<array{name: string, id: non-empty-string}>        $found     QBO rows; the first per folded name wins
+     * @param list<array{name: string, id: non-empty-string}>        $found
      */
     public static function fromMatches(array $requested, array $found): self
     {

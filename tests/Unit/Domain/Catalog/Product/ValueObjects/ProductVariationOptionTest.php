@@ -13,10 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductVariationOption::class)]
 final class ProductVariationOptionTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_option(): void
     {
@@ -34,23 +30,17 @@ final class ProductVariationOptionTest extends TestCase
     }
 
     #[Test]
-    public function it_allows_zero_ids_for_shopwired_edge_cases(): void
+    public function it_accepts_value_id_zero_that_shopwired_sends_for_a_catch_all_value(): void
     {
-        // ShopWired can return 0 for option/value IDs in some edge cases
         $option = new ProductVariationOption(
-            optionId: 0,
-            optionName: 'Size',
+            optionId: 442222,
+            optionName: 'Number',
             valueId: 0,
-            valueName: 'Large',
+            valueName: 'All',
         );
 
-        self::assertSame(0, $option->optionId);
         self::assertSame(0, $option->valueId);
     }
-
-    // ========================================================================
-    // Display String
-    // ========================================================================
 
     #[Test]
     public function to_display_string_formats_correctly(): void
@@ -78,18 +68,14 @@ final class ProductVariationOptionTest extends TestCase
         self::assertSame('Size: Extra Large', $option->toDisplayString());
     }
 
-    // ========================================================================
-    // Validation
-    // ========================================================================
-
     #[Test]
-    public function it_rejects_negative_option_id(): void
+    public function it_rejects_zero_option_id(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Option ID cannot be negative');
+        $this->expectExceptionMessage('Option ID must be positive');
 
         new ProductVariationOption(
-            optionId: -1,
+            optionId: 0,
             optionName: 'Color',
             valueId: 10,
             valueName: 'Red',
@@ -137,10 +123,6 @@ final class ProductVariationOptionTest extends TestCase
             valueName: '',
         );
     }
-
-    // ========================================================================
-    // Serialization
-    // ========================================================================
 
     #[Test]
     public function to_array_returns_correct_structure(): void

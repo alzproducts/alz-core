@@ -9,11 +9,6 @@ use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
-/**
- * Product Feeds Schedule Definitions
- *
- * Handles scheduled generation and upload of product search feeds.
- */
 final class FeedsScheduleServiceProvider extends ServiceProvider
 {
     /**
@@ -21,8 +16,6 @@ final class FeedsScheduleServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // DooFinder product search feed - daily at 1:00 AM UK time
-        // Fetches source feed, transforms titles (<title> ← <d_title>), uploads to S3
         Schedule::job(new ProcessProductSearchFeedJob())
             ->dailyAt('01:00')
             ->timezone('Europe/London')

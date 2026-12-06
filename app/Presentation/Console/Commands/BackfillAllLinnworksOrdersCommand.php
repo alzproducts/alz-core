@@ -15,18 +15,6 @@ use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\ValueObjects\Guid;
 use Illuminate\Console\Command;
 
-/**
- * Backfill ALL historical Linnworks orders.
- *
- * CAUTION: This syncs all historical orders (~110,000+). This is a
- * long-running operation that may take several hours and makes
- * significant API calls. Use linnworks:backfill-orders for targeted
- * date-range syncs instead.
- *
- * Examples:
- *   php artisan linnworks:backfill-all-orders --dry-run
- *   php artisan linnworks:backfill-all-orders --force
- */
 final class BackfillAllLinnworksOrdersCommand extends Command
 {
     protected $signature = 'linnworks:backfill-all-orders
@@ -82,8 +70,6 @@ final class BackfillAllLinnworksOrdersCommand extends Command
     }
 
     /**
-     * Handle dry-run, confirmation, and execution.
-     *
      * @param list<Guid> $orderIds
      *
      * @throws InvalidApiResponseException
@@ -174,9 +160,6 @@ final class BackfillAllLinnworksOrdersCommand extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * Dispatch the full backfill to the queue for background processing.
-     */
     private function dispatchToQueue(LinnworksBackfillDispatcherInterface $dispatcher): int
     {
         $dispatcher->dispatchFullBackfill();

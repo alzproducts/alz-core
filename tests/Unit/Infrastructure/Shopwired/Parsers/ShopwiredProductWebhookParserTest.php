@@ -16,12 +16,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * ShopwiredProductWebhookParser Unit Tests.
- *
- * Tests payload parsing, missing key guards, and exception catch coverage
- * for both parseProduct() and parseStockChange().
- */
 #[CoversClass(ShopwiredProductWebhookParser::class)]
 final class ShopwiredProductWebhookParserTest extends TestCase
 {
@@ -36,10 +30,6 @@ final class ShopwiredProductWebhookParserTest extends TestCase
             new ProductDomainFactory(),
         );
     }
-
-    // ========================================================================
-    // parseProduct — Happy Path
-    // ========================================================================
 
     #[Test]
     public function it_parses_a_valid_product_webhook_payload(): void
@@ -75,10 +65,6 @@ final class ShopwiredProductWebhookParserTest extends TestCase
         self::assertNotContains('filters', $result->presentEmbeds);
     }
 
-    // ========================================================================
-    // parseProduct — Error Paths
-    // ========================================================================
-
     #[Test]
     public function it_throws_when_object_key_is_missing(): void
     {
@@ -96,13 +82,8 @@ final class ShopwiredProductWebhookParserTest extends TestCase
 
         $this->expectException(InvalidApiResponseException::class);
 
-        // Missing required fields — Spatie will throw CannotCreateData
         $this->parser->parseProduct(['object' => ['id' => 'not-an-int']]);
     }
-
-    // ========================================================================
-    // parseStockChange — Happy Path
-    // ========================================================================
 
     #[Test]
     public function it_parses_a_valid_stock_change_payload(): void
@@ -121,10 +102,6 @@ final class ShopwiredProductWebhookParserTest extends TestCase
         self::assertSame(42, $result->newQuantity);
     }
 
-    // ========================================================================
-    // parseStockChange — Error Path
-    // ========================================================================
-
     #[Test]
     public function it_throws_on_invalid_stock_change_data(): void
     {
@@ -134,17 +111,10 @@ final class ShopwiredProductWebhookParserTest extends TestCase
 
         $this->expectException(InvalidApiResponseException::class);
 
-        // Missing required 'sku' field
         $this->parser->parseStockChange(['is_variation' => false, 'new_quantity' => 10]);
     }
 
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
-
     /**
-     * Minimal valid product webhook payload (core fields only, no embeds).
-     *
      * @return array<string, mixed>
      */
     private static function validProductPayload(): array

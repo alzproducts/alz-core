@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Linnworks\Queries;
 
+use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
 use App\Application\Inventory\DTOs\StockLevelDeltaDTO;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Infrastructure\Linnworks\Responses\SqlQueryResponse;
@@ -15,9 +16,7 @@ use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
 /**
- * Row structure for DeltaStockLevelQuery results.
- *
- * @internal Implementation detail of DeltaStockLevelQuery
+ * @internal
  */
 final class DeltaStockLevelRow extends Data
 {
@@ -41,21 +40,7 @@ final class DeltaStockLevelRow extends Data
 }
 
 /**
- * Query stock levels changed since a given datetime.
- *
- * Filters StockLevel by LastUpdateDate to return only recently-changed items.
- * Excludes archived items and non-default locations.
- * Results are ordered ASC so the last element holds the latest update date.
- *
- * Important: StockLevel.LastUpdateDate only updates on direct stock level
- * modifications — booking in, scrapping, manual staff adjustments. It does
- * NOT update for order-driven changes (InOrderBook adjustments, order
- * allocation/deallocation). Those changes are caught by the full sync
- * which queries View_FullStockLevels instead.
- *
- * @extends AbstractLinnworksQuery<list<StockLevelDeltaDTO>>
- *
- * @template-pattern Query Object
+ * @extends AbstractLinnworksQuery<StockLevelDeltaBatchDTO>
  */
 final readonly class DeltaStockLevelQuery extends AbstractLinnworksQuery
 {
@@ -82,14 +67,11 @@ final readonly class DeltaStockLevelQuery extends AbstractLinnworksQuery
             SQL;
     }
 
-    /**
-     * @return list<StockLevelDeltaDTO>
-     */
-    public function mapResponse(SqlQueryResponse $response): array
+    public function mapResponse(SqlQueryResponse $response): StockLevelDeltaBatchDTO
     {
-        return \array_map(
+        return new StockLevelDeltaBatchDTO(\array_map(
             static fn(array $row): StockLevelDeltaDTO => DeltaStockLevelRow::from($row)->toDomain(),
             $response->results,
-        );
+        ));
     }
 }

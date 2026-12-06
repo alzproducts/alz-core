@@ -28,14 +28,14 @@ final readonly class CompleteClickUpTaskUseCase
     ) {}
 
     /**
-     * @throws MissingApiKeyException When no API key has been configured
-     * @throws ResourceNotFoundException When the task does not exist
-     * @throws AuthenticationExpiredException When the API key is invalid or revoked
-     * @throws InvalidApiRequestException When the request to ClickUp is malformed
-     * @throws ExternalServiceUnavailableException When ClickUp is unavailable
-     * @throws DatabaseOperationFailedException When reading from the DB fails
+     * @throws MissingApiKeyException
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws CorruptApiKeyException When the stored ciphertext cannot be decrypted
+     * @throws CorruptApiKeyException
      */
     public function execute(Guid $userId, string $taskId): void
     {

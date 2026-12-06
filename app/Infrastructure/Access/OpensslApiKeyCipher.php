@@ -13,11 +13,6 @@ use Illuminate\Support\Facades\Log;
 use Random\RandomException;
 
 /**
- * AES-256-GCM cipher for API key storage.
- *
- * Envelope format: `{iv}:{authTag}:{ciphertext}` (all hex-encoded, colon-delimited).
- * Cross-language compatible with Node.js crypto.createCipheriv('aes-256-gcm', key, iv).
- *
  * @phpstan-type CiphertextParts array{0: string, 1: string, 2: string}
  */
 final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
@@ -33,8 +28,6 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
     private readonly string $keyBinary;
 
     /**
-     * @param string $keyHex 64-character hex string (32 bytes = AES-256 key)
-     *
      * @throws InvalidConfigurationException When the key is not 64 hex characters
      */
     public function __construct(string $keyHex)
@@ -61,10 +54,6 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
     }
 
     /**
-     * Runs `openssl_encrypt` and returns [ciphertext, authTag]. The auth tag is
-     * written by openssl into a local variable (its by-ref behaviour is an
-     * implementation detail of the built-in, not our API).
-     *
      * @return array{string, string}
      *
      * @throws KeyEncryptionFailedException
@@ -128,8 +117,6 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
     }
 
     /**
-     * Parse and hex-decode the `{iv}:{authTag}:{ciphertext}` envelope.
-     *
      * @return array{string, string, string}
      *
      * @throws CorruptApiKeyException
@@ -150,8 +137,6 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
     }
 
     /**
-     * Validate and decode three hex-encoded fields.
-     *
      * @return array{string, string, string}
      *
      * @throws CorruptApiKeyException

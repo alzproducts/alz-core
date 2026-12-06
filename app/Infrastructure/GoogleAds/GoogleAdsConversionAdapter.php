@@ -15,10 +15,6 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Data\InvalidFormatException;
 
-/**
- * Google Ads adapter for the ad-platform conversion seam. Wraps
- * {@see GoogleAdsConversionService} and owns the gclid extraction + validation.
- */
 final readonly class GoogleAdsConversionAdapter implements AdPlatformConversionAdapterInterface
 {
     public function __construct(private GoogleAdsConversionService $service) {}
@@ -33,7 +29,7 @@ final readonly class GoogleAdsConversionAdapter implements AdPlatformConversionA
         return true;
     }
 
-    public function extractClickId(MarketingAttribution $attribution): ?string
+    public function extractUnvalidatedClickId(MarketingAttribution $attribution): ?string
     {
         return $attribution->gclid;
     }
@@ -42,7 +38,7 @@ final readonly class GoogleAdsConversionAdapter implements AdPlatformConversionA
      * @throws ExternalServiceUnavailableException
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException
-     * @throws InvalidFormatException When the stored gclid fails format validation
+     * @throws InvalidFormatException
      */
     public function upload(ConversionType $type, ConversionUploadDTO $data): void
     {

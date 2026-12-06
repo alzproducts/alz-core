@@ -26,7 +26,7 @@ return new class extends Migration {
             $table->timestampsTz();
 
             $table->unique(['stock_item_id', 'supplier_id']);
-            $table->index(['stock_item_id', 'is_default']); // For lookup table query
+            $table->index(['stock_item_id', 'is_default']);
         });
     }
 

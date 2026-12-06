@@ -10,19 +10,16 @@ use App\Domain\QuickBooks\OrderSync\Enums\FixedRefKey;
 use App\Domain\QuickBooks\OrderSync\Enums\TaxKey;
 use Webmozart\Assert\Assert;
 
-/**
- * The realm-specific QBO ids a document draft posts against, resolved before the create.
- */
 final readonly class ResolvedDocumentRefsDTO
 {
     /**
-     * @param array<string, non-empty-string>    $taxCodeIds  keyed by TaxKey value
-     * @param array<string, non-empty-string>    $fixedRefIds keyed by FixedRefKey value
+     * @param array<string, non-empty-string>    $taxCodeIds
+     * @param array<string, non-empty-string>    $fixedRefIds
      * @param non-empty-string|null              $termsId
      * @param non-empty-string|null              $paymentMethodId
      * @param non-empty-string|null              $depositAccountId
-     * @param non-empty-string|null              $poNumberFieldId      the P.O. Number custom field's DefinitionId
-     * @param non-empty-string|null              $transactionIdFieldId the Transaction ID custom field's DefinitionId
+     * @param non-empty-string|null              $poNumberFieldId
+     * @param non-empty-string|null              $transactionIdFieldId
      */
     public function __construct(
         public string $customerId,
@@ -63,8 +60,6 @@ final readonly class ResolvedDocumentRefsDTO
     }
 
     /**
-     * Names each ref the draft needs and these refs lack, e.g. `item:<sku>`, `tax_code:<key>`, `terms`.
-     *
      * @return list<string>
      */
     public function missingFor(InvoiceDraftDTO|SalesReceiptDraftDTO $draft): array

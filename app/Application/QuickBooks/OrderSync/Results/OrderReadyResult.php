@@ -7,9 +7,6 @@ namespace App\Application\QuickBooks\OrderSync\Results;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncOutcomeDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\ReadyOrderDTO;
 
-/**
- * The orders ready to post, and the outcome of each order the last step settled.
- */
 final readonly class OrderReadyResult
 {
     /**

@@ -10,22 +10,10 @@ use App\Domain\Catalog\Product\Enums\FreeDeliveryType;
 use Illuminate\Console\Command;
 use ValueError;
 
-/**
- * Set free delivery type on ShopWired products.
- *
- * Dispatches jobs to update the free_delivery custom field in ShopWired.
- * Variation SKUs are resolved to their parent product.
- *
- * Examples:
- *   php artisan shopwired:set-free-delivery SKU123 --type=Standard
- *   php artisan shopwired:set-free-delivery 5585518 --type=Express
- *   php artisan shopwired:set-free-delivery SKU123 SKU456 --type=None
- *   php artisan shopwired:set-free-delivery SKU123 --type=Standard --dry-run
- */
 final class SetProductFreeDeliveryCommand extends Command
 {
     protected $signature = 'shopwired:set-free-delivery
-                            {identifiers* : Product SKUs or IDs to update}
+                            {identifiers* : SKUs, or all-digit ShopWired product IDs, to update}
                             {--type=Standard : Free delivery type (Standard, Express, None)}
                             {--dry-run : Show what would be dispatched without dispatching}';
 
@@ -69,7 +57,7 @@ final class SetProductFreeDeliveryCommand extends Command
     private function buildAndExecute(DispatchProductFreeDeliveryJobsUseCase $dispatchUseCase, array $identifiers, FreeDeliveryType $type): int
     {
         $commands = \array_map(
-            static fn(string $id): SetFreeDeliveryCommand => self::parseIdentifier($id, $type),
+            static fn(string $id): SetFreeDeliveryCommand => self::commandForProductIdOrSku($id, $type),
             $identifiers,
         );
 
@@ -101,15 +89,15 @@ final class SetProductFreeDeliveryCommand extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * Parse identifier string to typed command.
-     *
-     * Numeric strings are converted to int (product ID), others remain string (SKU).
-     */
-    private static function parseIdentifier(string $identifier, FreeDeliveryType $type): SetFreeDeliveryCommand
+    private static function commandForProductIdOrSku(string $identifier, FreeDeliveryType $type): SetFreeDeliveryCommand
     {
-        $parsedIdentifier = \ctype_digit($identifier) ? (int) $identifier : $identifier;
+        $productIdOrSku = self::isProductId($identifier) ? (int) $identifier : $identifier;
 
-        return new SetFreeDeliveryCommand($parsedIdentifier, $type);
+        return new SetFreeDeliveryCommand($productIdOrSku, $type);
+    }
+
+    private static function isProductId(string $identifier): bool
+    {
+        return \ctype_digit($identifier);
     }
 }

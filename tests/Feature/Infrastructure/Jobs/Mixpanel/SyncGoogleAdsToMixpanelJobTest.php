@@ -24,13 +24,6 @@ use Psr\Log\LoggerInterface;
 use ReflectionClass;
 use Tests\TestCase;
 
-/**
- * SyncGoogleAdsToMixpanelJob Feature Tests.
- *
- * Tests the job's success path and middleware configuration.
- * Exception handling (transient/permanent/unexpected) is tested in HandleApiExceptionsTest.
- * Failed callback logging is handled by the middleware.
- */
 #[CoversClass(SyncGoogleAdsToMixpanelJob::class)]
 final class SyncGoogleAdsToMixpanelJobTest extends TestCase
 {
@@ -53,10 +46,6 @@ final class SyncGoogleAdsToMixpanelJobTest extends TestCase
         $this->useCase = new SyncAdSpendUseCase($this->adClientMock, $this->mixpanelMock, $loggerMock);
     }
 
-    // ========================================================================
-    // Middleware Tests
-    // ========================================================================
-
     #[Test]
     public function it_returns_correct_middleware(): void
     {
@@ -68,10 +57,6 @@ final class SyncGoogleAdsToMixpanelJobTest extends TestCase
         $this->assertInstanceOf(ServiceCircuitBreaker::class, $middleware[1]);
         $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
-
-    // ========================================================================
-    // Happy Path Tests
-    // ========================================================================
 
     #[Test]
     public function it_executes_successfully(): void
@@ -99,10 +84,6 @@ final class SyncGoogleAdsToMixpanelJobTest extends TestCase
         $job->handle($this->useCase);
     }
 
-    // ========================================================================
-    // Constructor Tests
-    // ========================================================================
-
     #[Test]
     public function it_stores_date_range_from_constructor(): void
     {
@@ -119,10 +100,6 @@ final class SyncGoogleAdsToMixpanelJobTest extends TestCase
         $job->handle($this->useCase);
     }
 
-    // ========================================================================
-    // Queue Integration Tests
-    // ========================================================================
-
     #[Test]
     public function it_can_be_dispatched_to_queue(): void
     {
@@ -132,7 +109,6 @@ final class SyncGoogleAdsToMixpanelJobTest extends TestCase
         SyncGoogleAdsToMixpanelJob::dispatch($testDate, $testDate);
 
         Queue::assertPushed(SyncGoogleAdsToMixpanelJob::class, static function (SyncGoogleAdsToMixpanelJob $job) use ($testDate): bool {
-            // Access private properties via reflection to verify date range
             $reflection = new ReflectionClass($job);
 
             $fromProperty = $reflection->getProperty('from');
@@ -147,10 +123,6 @@ final class SyncGoogleAdsToMixpanelJobTest extends TestCase
                 && $jobTo->format('Y-m-d') === $testDate->format('Y-m-d');
         });
     }
-
-    // ========================================================================
-    // Helper Methods
-    // ========================================================================
 
     private function setupSuccessfulSync(string $date): void
     {

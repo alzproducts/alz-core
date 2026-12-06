@@ -17,16 +17,11 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Throwable;
 
-/**
- * Uploads a call-sourced lead conversion to the given ad platform asynchronously.
- *
- * `ShouldBeUnique` is keyed on `visitId:platform` so the Google and Bing jobs for
- * the same visit never dedupe each other while one is still processing.
- */
-final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBeUnique
+final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBeEncrypted, ShouldBeUnique
 {
     public int $tries = 5;
 

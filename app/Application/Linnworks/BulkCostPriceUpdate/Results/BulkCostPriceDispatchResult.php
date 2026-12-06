@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Linnworks\BulkCostPriceUpdate\Results;
 
-/**
- * Summary of a bulk cost-price dispatch: suppliers, SKUs, and queued jobs.
- */
 final readonly class BulkCostPriceDispatchResult
 {
     /**

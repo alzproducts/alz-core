@@ -489,12 +489,6 @@ final class GoogleAdsConversionServiceTest extends TestCase
         $this->assertCount(1, $identifiers);
     }
 
-    /**
-     * Capture the UploadClickConversionsRequest passed to the transport mock.
-     *
-     * Returns an object whose `request` property is populated when the service invokes
-     * the client/transport chain — supports asserting on the request after the call.
-     */
     private function captureUploadRequest(): object
     {
         $capture = new class () {
@@ -513,9 +507,6 @@ final class GoogleAdsConversionServiceTest extends TestCase
         return $capture;
     }
 
-    /**
-     * Pull the first ClickConversion out of a captured request.
-     */
     private function firstConversion(object $capture): ClickConversion
     {
         $this->assertNotNull($capture->request, 'Transport was not invoked');

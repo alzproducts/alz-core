@@ -19,18 +19,9 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
-/**
- * SyncLinnworksOrdersUseCase Unit Tests.
- *
- * Tests generator-based order sync orchestration:
- * - Empty orders handling
- * - Buffer management (flush every 5 pages)
- * - Continue-on-failure semantics
- * - Final buffer flush
- * - Max LastUpdated tracking across batches
- */
 #[CoversClass(SyncLinnworksOrdersUseCase::class)]
 final class SyncLinnworksOrdersUseCaseTest extends TestCase
 {
@@ -64,12 +55,6 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $this->fromDate = new DateTimeImmutable(self::TEST_FROM);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Empty Orders Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_returns_empty_result_when_no_orders_found(): void
     {
@@ -94,12 +79,6 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $this->assertSame(0, $result->failed);
         $this->assertNull($result->latestLastUpdated);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Single Page Branch (No Buffer Flush, Only Final Flush)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_flushes_remaining_buffer_when_less_than_batch_size(): void
@@ -134,12 +113,6 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $this->assertTrue($result->allSaved());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Buffer Flush Branch (5+ Pages)
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_flushes_buffer_after_5_pages(): void
     {
@@ -162,7 +135,6 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
             ->once()
             ->andReturn($this->multiPageGenerator($itemsPerPage));
 
-        // Should flush once after 5 pages (10 orders)
         $this->orderRepository
             ->shouldReceive('saveMany')
             ->once()
@@ -180,12 +152,6 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $this->assertSame(10, $result->saved);
         $this->assertSame(0, $result->failed);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Partial Failure Branch
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function execute_continues_on_partial_failure_and_logs_error(): void
@@ -228,16 +194,9 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $this->assertTrue($result->hasFailures());
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Multiple Batches with Final Flush
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_handles_multiple_batches_plus_final_flush(): void
     {
-        // Create 7 pages: first 5 pages flush at batch boundary, last 2 flush at end
         $itemsPerPage = [];
         for ($i = 0; $i < 7; $i++) {
             $itemsPerPage[$i] = [
@@ -253,14 +212,12 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
             ->once()
             ->andReturn($this->multiPageGenerator($itemsPerPage));
 
-        // First flush after 5 pages (5 orders)
         $this->orderRepository
             ->shouldReceive('saveMany')
             ->once()
             ->with(Mockery::on(static fn(array $items) => \count($items) === 5))
             ->andReturn(SaveManyResult::success(5));
 
-        // Final flush with remaining 2 orders
         $this->orderRepository
             ->shouldReceive('saveMany')
             ->once()
@@ -279,12 +236,6 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $this->assertSame(0, $result->failed);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Max LastUpdated Tracking
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_tracks_max_last_updated_across_pages(): void
     {
@@ -292,7 +243,7 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
 
         $page1 = [
             $this->createOrder('00000000-0000-0000-0000-000000000001', '2026-03-19 11:00:00'),
-            $this->createOrder('00000000-0000-0000-0000-000000000002', '2026-03-19 15:00:00'), // max
+            $this->createOrder('00000000-0000-0000-0000-000000000002', '2026-03-19 15:00:00'),
         ];
         $page2 = [
             $this->createOrder('00000000-0000-0000-0000-000000000003', '2026-03-19 13:00:00'),
@@ -317,7 +268,7 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $result = $this->useCase->execute($this->fromDate);
 
         $this->assertSame(4, $result->fetched);
-        $this->assertEquals($expectedLatest, $result->latestLastUpdated);
+        SameValue::assert($expectedLatest, $result->latestLastUpdated);
     }
 
     #[Test]
@@ -336,16 +287,9 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $this->assertNull($result->latestLastUpdated);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Progress Logging Branch
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function execute_logs_progress_every_5_batches(): void
     {
-        // Create 25 pages = 5 batches of 5 pages each
         $itemsPerPage = [];
         for ($i = 0; $i < 25; $i++) {
             $itemsPerPage[$i] = [
@@ -361,7 +305,6 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
             ->once()
             ->andReturn($this->multiPageGenerator($itemsPerPage));
 
-        // 5 flushes (one per batch of 5 pages)
         $this->orderRepository
             ->shouldReceive('saveMany')
             ->times(5)
@@ -372,7 +315,6 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $this->logger->shouldReceive('debug')->times(25)->with('Fetched order page from API', Mockery::type('array'));
         $this->logger->shouldReceive('debug')->times(5)->with('Flushing order batch to database', Mockery::type('array'));
 
-        // Progress log after every 5 batches (25 pages / 5 pages per batch = 5 batches -> 1 progress log)
         $this->logger
             ->shouldReceive('info')
             ->once()
@@ -385,12 +327,6 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
         $this->assertSame(25, $result->fetched);
         $this->assertSame(25, $result->saved);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Test Fixtures & Helpers
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @return Generator<int, list<LinnworksOrder>, mixed, void>
@@ -411,7 +347,7 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
     }
 
     /**
-     * @param array<int, list<LinnworksOrder>> $ordersPerPage Page index => orders
+     * @param array<int, list<LinnworksOrder>> $ordersPerPage
      *
      * @return Generator<int, list<LinnworksOrder>, mixed, void>
      */
@@ -425,8 +361,8 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
     private function createOrder(string $orderId, string $lastUpdated): LinnworksOrder
     {
         return new LinnworksOrder(
-            orderId: Guid::fromTrusted($orderId),
-            numOrderId: IntId::fromTrusted(1000 + (int) \mb_substr($orderId, -1)),
+            orderId: new Guid($orderId),
+            numOrderId: IntId::from(1000 + (int) \mb_substr($orderId, -1)),
             processed: true,
             lastUpdated: new DateTimeImmutable($lastUpdated),
             referenceNum: "REF-{$orderId}",
@@ -440,7 +376,7 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
             subtotal: 24.99,
             tax: 5.00,
             paymentMethod: 'PayPal',
-            paymentMethodId: Guid::fromTrusted('00000000-0000-0000-0000-000000000099'),
+            paymentMethodId: new Guid('00000000-0000-0000-0000-000000000099'),
             currency: 'GBP',
             postalServiceName: 'Royal Mail',
             vendor: 'Royal Mail',

@@ -6,9 +6,6 @@ namespace App\Domain\CustomerService\ValueObjects;
 
 use DateTimeImmutable;
 
-/**
- * Snooze state of a conversation.
- */
 final readonly class ConversationSnooze
 {
     public function __construct(

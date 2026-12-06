@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Order\ValueObjects;
 
-/**
- * Order status types from ShopWired.
- *
- * Complete list of possible order statuses. Use ::from() for strict
- * parsing - unknown values will throw ValueError, signaling API changes.
- */
 enum OrderStatusType: string
 {
     case NotPaid = 'Not Paid';

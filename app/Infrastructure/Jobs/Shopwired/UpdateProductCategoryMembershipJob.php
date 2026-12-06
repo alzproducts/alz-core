@@ -22,13 +22,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 
-/**
- * Delivery mechanism for a single-product category-membership update on ShopWired.
- *
- * All business logic — including the idempotency / duplicate check — lives in
- * UpdateProductCategoryMembershipUseCase. This job only provides queue mechanics
- * (rate limiting, retries, circuit breaking).
- */
 final class UpdateProductCategoryMembershipJob extends AbstractJob
 {
     public int $tries = 6;
@@ -68,15 +61,15 @@ final class UpdateProductCategoryMembershipJob extends AbstractJob
     }
 
     /**
-     * @throws RecordNotFoundException When product row not found in local DB
-     * @throws ResourceNotFoundException When product not found on ShopWired API
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws ResourceNotAvailableException When product not found on API
-     * @throws InvalidApiRequestException When request parameters invalid
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API or DB unavailable
-     * @throws DatabaseOperationFailedException On DB query failure
-     * @throws DuplicateRecordException On DB constraint violation
+     * @throws RecordNotFoundException
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(UpdateProductCategoryMembershipUseCase $useCase): void
     {

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Catalog\Results;
 
-/**
- * Outcome of one drift check: the fragments compared, those reported and deleted as drifted, and the orphans swept.
- */
 final readonly class ProductListFragmentDriftCheckResult
 {
     /**

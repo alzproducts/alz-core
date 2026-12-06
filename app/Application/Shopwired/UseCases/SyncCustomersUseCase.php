@@ -15,35 +15,10 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Orchestrate customer synchronization from ShopWired API to local database.
- *
- * Supports both full sync (all customers) and quick sync (recent customers only).
- * Always syncs ALL trade customers (B2B priority), with optional limit on non-trade pages.
- *
- * Uses generator-based pagination for memory efficiency with ~60k customers.
- *
- * Batching strategy:
- * - API returns ~100 customers per page
- * - Buffer 10 pages (~1000 customers) before DB write
- * - Reduces DB round-trips while keeping memory bounded
- *
- * Usage:
- * - Full sync (null): Weekly job syncing all ~68k customers (~45 min)
- * - Quick sync (5): Hourly job catching recent signups (~500 customers, ~1 min)
- */
 final readonly class SyncCustomersUseCase
 {
-    /**
-     * Number of pages to buffer before writing to database.
-     * 10 pages × ~100 customers/page = ~1000 customers per batch.
-     */
     private const int PAGES_PER_BATCH = 10;
 
-    /**
-     * Log progress every N batches at info level.
-     * 10 batches × ~1000 customers/batch = ~10,000 customers between progress logs.
-     */
     private const int PROGRESS_LOG_INTERVAL = 10;
 
     public function __construct(
@@ -53,22 +28,11 @@ final readonly class SyncCustomersUseCase
     ) {}
 
     /**
-     * Synchronize customers from ShopWired API to local database.
-     *
-     * Iterates through customer pages, buffering PAGES_PER_BATCH pages
-     * before flushing to database. Uses continue-on-failure semantics:
-     * individual save failures are logged and counted, but processing continues.
-     *
-     * @param int|null $maxTradePages Max trade pages (null = all ~5 pages, 1 page ≈ 100 customers)
-     * @param int|null $maxNonTradePages Max non-trade pages (null = all ~677 pages, 1 page ≈ 100 customers)
-     *
-     * @return SyncResult Results with fetched/saved/failed counts
-     *
-     * @throws AuthenticationExpiredException When ShopWired credentials invalid/expired
-     * @throws InvalidApiRequestException When request parameters are invalid
-     * @throws ResourceNotAvailableException When requested resource not found (404)
-     * @throws ExternalServiceUnavailableException When ShopWired API unavailable
-     * @throws InvalidApiResponseException When API response parsing fails
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(
         ?int $maxTradePages = null,
@@ -102,7 +66,6 @@ final readonly class SyncCustomersUseCase
                 'buffer_size' => \count($buffer),
             ]);
 
-            // Flush buffer when we've accumulated enough pages
             if ($pagesBuffered >= self::PAGES_PER_BATCH) {
                 $result = $this->flushBuffer($buffer, $pageNumber);
                 $totalSaved += $result->saved;
@@ -113,7 +76,6 @@ final readonly class SyncCustomersUseCase
                 $pagesBuffered = 0;
                 $batchesFlushed++;
 
-                // Log progress at info level periodically for operator visibility
                 if ($batchesFlushed % self::PROGRESS_LOG_INTERVAL === 0) {
                     $this->logger->info('Customer sync progress', [
                         'fetched' => $totalFetched,
@@ -124,7 +86,6 @@ final readonly class SyncCustomersUseCase
             }
         }
 
-        // Flush remaining customers in buffer
         if ($buffer !== []) {
             $result = $this->flushBuffer($buffer, 'final');
             $totalSaved += $result->saved;
@@ -153,12 +114,9 @@ final readonly class SyncCustomersUseCase
     }
 
     /**
-     * Flush buffered customers to database.
+     * @param list<Customer> $customers
      *
-     * @param list<Customer> $customers Customers to save
-     * @param int|string $batchIdentifier For logging (page number or 'final')
-     *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ExternalServiceUnavailableException
      */
     private function flushBuffer(array $customers, int|string $batchIdentifier): SyncResult
     {

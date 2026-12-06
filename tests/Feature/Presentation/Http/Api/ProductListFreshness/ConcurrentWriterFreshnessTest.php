@@ -12,15 +12,6 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Throwable;
 
-/**
- * A forked writer commits successive versions of one product through the webhook repository while
- * this process lists it over HTTP. Before each request the committed version is read on a separate
- * session; the listed version must be at least that floor, must never go backwards, and the
- * variation must belong to the same version as its product.
- *
- * The writer keeps committing until this process has finished {@see self::READS} reads and tells it
- * to stop, so every read overlaps the writes however slow a read is (xdebug, pcov).
- */
 #[CoversNothing]
 final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
 {
@@ -90,8 +81,6 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
     }
 
     /**
-     * Reads until {@see self::READS} reads have completed, then tells the writer to stop.
-     *
      * @param resource $socket
      *
      * @return list<int> every listed version, in read order
@@ -135,8 +124,8 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
     private function listedVersion(array $product): int
     {
         $version = self::versionOf($product['title']);
-        self::assertEquals(self::price($version), $product['price']);
-        self::assertEquals(self::price($version), self::listedVariation($product, 0)['price'], 'The variation is from another version');
+        self::assertSame(self::price($version), (float) $product['price']);
+        self::assertSame(self::price($version), (float) self::listedVariation($product, 0)['price'], 'The variation is from another version');
 
         return $version;
     }

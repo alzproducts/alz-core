@@ -11,11 +11,6 @@ use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Warns support on a HelpScout conversation when the submitter's email fails validation.
- *
- * Best-effort: the note is informational, so a failure is logged and never thrown.
- */
 final readonly class EmailValidationNoteService
 {
     public function __construct(
@@ -27,7 +22,7 @@ final readonly class EmailValidationNoteService
 
     public function addIfInvalid(string $email, int $conversationId): void
     {
-        if ($this->emailValidator->isValid($email)) {
+        if ($this->emailValidator->looksDeliverable($email)) {
             return;
         }
 
@@ -49,7 +44,7 @@ final readonly class EmailValidationNoteService
             $this->logger->info('Added note to HelpScout conversation', [
                 'conversation_id' => $conversationId,
             ]);
-        } catch (Throwable $e) { // @ignoreException - Non-critical: note failure shouldn't fail submission
+        } catch (Throwable $e) {
             $this->logger->error('Failed to add note to HelpScout conversation', [
                 'conversation_id' => $conversationId,
                 'error' => $e->getMessage(),

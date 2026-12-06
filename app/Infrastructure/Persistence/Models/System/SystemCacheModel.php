@@ -9,15 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 
 /**
- * Eloquent model for the system_cache table.
- *
- * Database-backed cache for critical system data (e.g., Linnworks API sessions).
- * Provides reliable backup when KV cache is unavailable.
- *
- * RLS: Enabled but NO policies - only service_role can access.
- *
- * @property string $key Primary key (e.g., 'linnworks:session')
- * @property array<string, mixed> $value JSON data
+ * @property string $key
+ * @property array<string, mixed> $value
  * @property CarbonImmutable $expires_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at

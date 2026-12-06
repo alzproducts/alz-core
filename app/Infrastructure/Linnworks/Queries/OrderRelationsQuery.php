@@ -15,9 +15,7 @@ use Spatie\LaravelData\Exceptions\CannotCreateData;
 use TypeError;
 
 /**
- * Row structure for OrderRelationsQuery results.
- *
- * @internal Implementation detail of OrderRelationsQuery
+ * @internal
  */
 final class OrderRelationsRow extends Data
 {
@@ -34,13 +32,7 @@ final class OrderRelationsRow extends Data
 }
 
 /**
- * Query every Linnworks order relation (merge, split, resend, exchange) via the Dashboards SQL API.
- *
- * `[order_relation]` has no date column and is small, so it is read whole on every run.
- *
  * @extends AbstractLinnworksQuery<list<LinnworksOrderRelationDTO>>
- *
- * @template-pattern Query Object
  */
 final readonly class OrderRelationsQuery extends AbstractLinnworksQuery
 {
@@ -50,11 +42,9 @@ final readonly class OrderRelationsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * Map query results to order relations, failing the whole response on any malformed row.
-     *
      * @return list<LinnworksOrderRelationDTO>
      *
-     * @throws InvalidApiResponseException When a row has a null or non-uuid id or a null link type
+     * @throws InvalidApiResponseException
      */
     public function mapResponse(SqlQueryResponse $response): array
     {

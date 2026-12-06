@@ -22,6 +22,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncRunRepository;
+use Tests\Support\SameValue;
 use Throwable;
 
 #[CoversClass(HandleOrderSyncRunFailureUseCase::class)]
@@ -86,7 +87,7 @@ final class HandleOrderSyncRunFailureUseCaseTest extends TestCase
 
         new HandleOrderSyncRunFailureUseCase($runs, new NullLogger())->execute($run, new RuntimeException('test'));
 
-        self::assertEquals([['endJob', 'run-1', OrderSyncRunCountsDTO::zero(), true]], $runs->calls);
+        SameValue::assert([['endJob', 'run-1', OrderSyncRunCountsDTO::zero(), true]], $runs->calls);
     }
 
     #[Test]

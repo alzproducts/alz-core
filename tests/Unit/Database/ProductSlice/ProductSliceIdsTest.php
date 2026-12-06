@@ -14,15 +14,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Seeded ShopWired IDs stay inside the reserved range, clear of the guard tests' fixture IDs (AC9),
- * and the sale category matches every has-any-sale product and nothing else.
- */
 #[CoversNothing]
 final class ProductSliceIdsTest extends TestCase
 {
-    private const array GUARD_FIXTURE_IDS = [2_147_483_001, 2_147_483_002, 2_147_483_011, 2_147_483_012];
-
     #[Test]
     public function every_shopwired_id_sits_in_the_reserved_range_except_the_pinned_filter_groups(): void
     {
@@ -36,9 +30,8 @@ final class ProductSliceIdsTest extends TestCase
         }
 
         $this->assertEqualsCanonicalizing(\array_keys(SeedIds::PINNED_FILTER_GROUPS), \array_values(\array_unique($outside)));
-        $this->assertEquals(SeedIds::PINNED_FILTER_GROUPS, $pinnedFilterGroups);
-        $this->assertLessThan(\min(self::GUARD_FIXTURE_IDS), SeedIds::RANGE_MAX);
-        $this->assertEmpty(\array_intersect(self::shopwiredIds(SliceFixture::rows()), self::GUARD_FIXTURE_IDS));
+        $this->assertSame(SeedIds::PINNED_FILTER_GROUPS, $pinnedFilterGroups);
+        $this->assertEmpty(\array_filter(self::shopwiredIds(SliceFixture::rows()), static fn(int $id): bool => $id >= SeedIds::GUARD_FIXTURE_FIRST_ID));
     }
 
     #[Test]
@@ -73,15 +66,15 @@ final class ProductSliceIdsTest extends TestCase
             static fn(int $id): bool => $id >= SeedIds::SINGLETON_SLOT_MIN && $id <= SeedIds::SINGLETON_SLOT_MAX,
         );
 
-        $this->assertSame([2_000_000_001], \array_values($inSlots));
-        $this->assertNotContains(2_000_000_001, \array_merge(...SliceFixture::column($categories, 'parent_ids')), 'the sale category is never a parent');
+        $this->assertSame([SeedIds::SALE_CATEGORY_ID], \array_values($inSlots));
+        $this->assertNotContains(SeedIds::SALE_CATEGORY_ID, \array_merge(...SliceFixture::column($categories, 'parent_ids')), 'the sale category is never a parent');
     }
 
     #[Test]
-    public function sale_category_membership_matches_has_any_sale(): void
+    public function sale_category_membership_matches_the_products_view_has_any_sale_rule(): void
     {
         $slice = SliceFixture::rows();
-        $hasAnySale = self::hasAnySale($slice);
+        $hasAnySale = self::productsViewHasAnySale($slice);
         $inSaleCategory = [];
 
         foreach ($slice->rows(SliceTables::PRODUCTS) as $product) {
@@ -101,7 +94,7 @@ final class ProductSliceIdsTest extends TestCase
         yield 'unset config' => [0];
         yield 'below the slots' => [1_999_999_999];
         yield 'first non-slot category ID' => [SeedIds::CATEGORY_BASE];
-        yield 'guard fixture ID' => [2_147_483_001];
+        yield 'guard fixture ID' => [SeedIds::GUARD_FIXTURE_FIRST_ID];
     }
 
     #[Test]
@@ -140,12 +133,9 @@ final class ProductSliceIdsTest extends TestCase
     }
 
     /**
-     * `catalog.products_view`'s has_any_sale: the master is on sale, or any variation is, with a variation's
-     * missing price or sale price falling back to the product's.
-     *
      * @return array<int, bool>
      */
-    private static function hasAnySale(SliceRows $slice): array
+    private static function productsViewHasAnySale(SliceRows $slice): array
     {
         $onSale = static fn(?float $sale, ?float $price): bool => $sale !== null && $price !== null && $sale > 0 && $sale < $price;
         $products = [];

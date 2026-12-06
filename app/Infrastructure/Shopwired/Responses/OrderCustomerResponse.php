@@ -10,18 +10,13 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 
 /**
- * ShopWired API Response: Order Customer (embedded reference).
- *
- * Always embedded in Standard/Detail modes.
- * Type is int (0-3), semantics unknown - preserved as-is.
- *
  * @see https://shopwired.readme.io/reference/listorders
  */
 #[MapInputName(SnakeCaseMapper::class)]
 final class OrderCustomerResponse extends Data
 {
     /**
-     * @param array<string, mixed> $deviceInfo Attribution data (ipAddress, userAgent, awinChannel, etc.)
+     * @param array<string, mixed> $deviceInfo
      */
     public function __construct(
         public readonly int $id,

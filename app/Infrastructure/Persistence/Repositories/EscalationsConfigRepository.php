@@ -14,17 +14,6 @@ use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Persistence\Responses\EscalationsSettingsResponse;
 use JsonException;
 
-/**
- * Loads escalation configuration from the database.
- *
- * Configuration is stored in the `config.dashboard` table with
- * `table_name = 'hs_escalations'`. The settings JSON contains
- * threshold and tag configuration for the HelpScout dashboard widgets.
- *
- * NOTE: Injects concrete DatabaseGateway (not interface) because
- * query-builder access requires connection(). See DatabaseGateway
- * class docblock for injection pattern guidance.
- */
 final readonly class EscalationsConfigRepository implements EscalationsConfigRepositoryInterface
 {
     private const string TABLE = 'config.dashboard';
@@ -36,11 +25,11 @@ final readonly class EscalationsConfigRepository implements EscalationsConfigRep
     ) {}
 
     /**
-     * @throws ConfigurationNotFoundException When config missing or disabled
-     * @throws JsonException When settings JSON is invalid
-     * @throws DatabaseOperationFailedException When query fails permanently
-     * @throws DuplicateRecordException When unique constraint violated (defensive - shouldn't occur in reads)
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws ConfigurationNotFoundException
+     * @throws JsonException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      *
      * @noinspection UnknownColumnInspection
      */

@@ -26,7 +26,6 @@ use RedisException;
 use RuntimeException;
 
 /**
- * The wrapper around Laravel's Redis throttle: which buckets a call counts against, the wait bound, and failing closed.
  * Each Redis call answers a grant script: [granted, windowEnd, remaining].
  */
 #[CoversClass(QuickBooksRateLimiter::class)]
@@ -43,7 +42,7 @@ final class QuickBooksRateLimiterTest extends TestCase
     /** @var list<float> */
     private array $slept = [];
 
-    /** @var list<string> the bucket key of each Redis call */
+    /** @var list<string> */
     private array $keys = [];
 
     #[Override]
@@ -180,7 +179,7 @@ final class QuickBooksRateLimiterTest extends TestCase
     }
 
     /**
-     * @param list<list<int>>|null $replies one per Redis call, in order, then no room once used up; null is no room throughout
+     * @param list<list<int>>|null $replies
      */
     private function limiter(?array $replies): QuickBooksRateLimiter
     {

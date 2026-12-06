@@ -10,8 +10,6 @@ use App\Domain\Catalog\Product\ValueObjects\ProductVariationView;
 use DateTimeImmutable;
 
 /**
- * One variation of a list product, as aggregated by {@see ProductListSql::VARIATION_FIELDS}.
- *
  * @internal
  */
 final readonly class ProductListVariationRow
@@ -104,7 +102,7 @@ final readonly class ProductListVariationRow
             rrp: $this->rrp,
             effectivePrice: $this->effectivePrice,
             isOnSale: $this->isOnSale,
-            profitMargin: $this->profitMargin,
+            profitMarginPercent: $this->profitMargin,
             availableStock: $this->availableStock,
             physicalStock: $this->physicalStock,
             weight: $this->weight,

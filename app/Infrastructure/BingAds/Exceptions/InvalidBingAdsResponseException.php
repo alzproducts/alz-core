@@ -7,16 +7,6 @@ namespace App\Infrastructure\BingAds\Exceptions;
 use App\Infrastructure\Exceptions\ApiException;
 use Override;
 
-/**
- * Thrown when Bing Ads API response contains invalid or unexpected data.
- *
- * This is a runtime validation exception (always active in production),
- * not an assertion (which compiles-out).
- *
- * Distinguishes from ExternalServiceUnavailableException:
- * - ExternalServiceUnavailableException: API error/unavailable (rate limit, network)
- * - InvalidBingAdsResponseException: API returned data but format is invalid
- */
 final class InvalidBingAdsResponseException extends ApiException
 {
     public function __construct(

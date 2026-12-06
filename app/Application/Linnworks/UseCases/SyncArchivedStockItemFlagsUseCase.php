@@ -15,13 +15,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Sync is_archived and is_logically_deleted flags from Linnworks to local database.
- *
- * Fetches only flagged items (archived or logically deleted) via the
- * ExecuteCustomScriptQuery SQL endpoint, then performs targeted bulk updates
- * to avoid touching rows that haven't changed.
- */
 final readonly class SyncArchivedStockItemFlagsUseCase
 {
     public function __construct(

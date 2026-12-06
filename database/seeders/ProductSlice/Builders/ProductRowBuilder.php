@@ -60,9 +60,6 @@ final readonly class ProductRowBuilder
         return $this->factory->row($title === null ? $overrides : [...$overrides, 'title' => $title]);
     }
 
-    /**
-     * The SKU as stored, which may carry the whitespace trap.
-     */
     public function sku(int $position): ?string
     {
         if (isset($this->roles->nullSku[$position])) {

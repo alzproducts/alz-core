@@ -15,12 +15,6 @@ use Tests\TestCase;
 #[CoversClass(ExtendedPropertyRequest::class)]
 final class ExtendedPropertyRequestTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | fromWrite — without rowId
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_maps_property_and_stock_item_id_without_row_id(): void
     {
@@ -47,12 +41,6 @@ final class ExtendedPropertyRequestTest extends TestCase
         $this->assertArrayNotHasKey('pkRowId', $result);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | fromWrite — with rowId
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_includes_row_id_when_provided(): void
     {
@@ -75,12 +63,6 @@ final class ExtendedPropertyRequestTest extends TestCase
         $this->assertCount(5, $result);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | toArray — intentional "ProperyName" typo
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_uses_intentionally_misspelled_propery_name_key(): void
     {
@@ -94,12 +76,6 @@ final class ExtendedPropertyRequestTest extends TestCase
         $this->assertArrayNotHasKey('PropertyName', $result);
         $this->assertSame('SellingPriceGross', $result['ProperyName']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray — API key names
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_uses_correct_api_keys(): void

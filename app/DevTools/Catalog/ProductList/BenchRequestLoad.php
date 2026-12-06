@@ -12,10 +12,6 @@ use GuzzleHttp\Promise\Utils;
 use Illuminate\Contracts\Config\Repository;
 use Psr\Http\Message\ResponseInterface;
 
-/**
- * Sends the list request mix at a fixed rate, without waiting for responses, as the local-bypass approved user.
- * The bypass value goes into the request header from config and never into a process argument.
- */
 final readonly class BenchRequestLoad
 {
     public const float REQUESTS_PER_SECOND = 2.0;
@@ -25,9 +21,9 @@ final readonly class BenchRequestLoad
     ) {}
 
     /**
-     * @param Closure(): void $onWarmupSettled Called once every warm-up response is in, before the first measured request
+     * @param Closure(): void $onWarmupSettled
      *
-     * @return array<int, int> Client-seen status code => count, measured requests only (0 = transport failure)
+     * @return array<int, int>
      */
     public function run(int $port, int $warmup, int $requests, Closure $onWarmupSettled): array
     {
@@ -47,7 +43,7 @@ final readonly class BenchRequestLoad
     }
 
     /**
-     * @return list<int> Status code per request
+     * @return list<int>
      */
     private function sendPaced(Client $client, CurlMultiHandler $handler, int $from, int $to): array
     {

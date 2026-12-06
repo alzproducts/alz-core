@@ -44,6 +44,7 @@ use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\Fixtures\QuickBooks\FakeQuickBooksOrderPosting;
 use Tests\Fixtures\QuickBooks\FakeSlotRedis;
 use Tests\Fixtures\QuickBooks\SpyOrderSyncDispatcher;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 
 #[CoversNothing]
@@ -111,7 +112,7 @@ final class SyncQuickBooksOrdersRouteTest extends TestCase
         self::assertTrue(Str::isUuid($runId));
         $response->assertExactJson(['message' => 'QuickBooks order sync queued.', 'run_id' => $runId]);
         $jobs = $this->queuedJobs(1);
-        self::assertEquals(
+        SameValue::assert(
             new OrderChunkRunDTO(new OrderSyncChunkDTO(self::REALM, $references, $forceRetry, OrderSyncTrigger::Manual, $runId)),
             $jobs[0]->run,
         );

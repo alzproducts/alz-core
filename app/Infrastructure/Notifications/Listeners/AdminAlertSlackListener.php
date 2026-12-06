@@ -14,11 +14,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/**
- * Sends a Slack admin alert when AdminAlertEvent is fired.
- *
- * Queued independently so notification failures never affect the triggering operation.
- */
 final class AdminAlertSlackListener implements ShouldQueue
 {
     public int $tries = 3;

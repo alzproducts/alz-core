@@ -12,10 +12,6 @@ use App\Infrastructure\Jobs\Conversion\ProcessQuoteConversionJob;
 use DateTimeInterface;
 use Override;
 
-/**
- * Domain identifiers in the command are unwrapped to primitive scalars for queue
- * serialisation; the AdPlatform enum passes through natively.
- */
 final readonly class QueuedConversionDispatcher implements ConversionDispatcherInterface
 {
     #[Override]

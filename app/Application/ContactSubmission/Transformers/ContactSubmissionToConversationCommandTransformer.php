@@ -12,26 +12,6 @@ use App\Domain\CustomerService\Enums\ConversationType;
 use App\Domain\CustomerService\Enums\Mailbox;
 use App\Domain\CustomerService\ValueObjects\Tag;
 
-/**
- * Transforms a ContactSubmission into a HelpScout conversation command.
- *
- * Body format: HTML with a structured contact-details header above the customer message.
- * HelpScout auto-detects HTML in the `text` field — no SDK configuration needed.
- *
- * Included in body (support-relevant):
- * - Name, Email, Reason, Phone (contact header)
- * - Customer message
- * - Product details (title as hyperlink, SKU, price, quantity)
- * - Customer Type, Order Number, Delivery Postcode (metadata)
- *
- * Excluded from body (tracking / PII):
- * - IP address, User Agent, Page URL, Referrer URL
- * - Click IDs (gclid, gclsrc, wbraid, gbraid, msclkid, fbclid)
- * - UTM parameters (source, medium, campaign, content, term)
- *
- * Security: all user-provided values are htmlspecialchars()-escaped to prevent
- * XSS in the HelpScout agent UI.
- */
 final readonly class ContactSubmissionToConversationCommandTransformer
 {
     private const string TAG_WEB_FORM = 'web-form';
@@ -42,7 +22,7 @@ final readonly class ContactSubmissionToConversationCommandTransformer
             email: $submission->form->email,
             name: $submission->form->name,
             subject: $submission->helpScoutSubject(),
-            body: $this->buildBody($submission),
+            htmlBody: $this->buildBody($submission),
             mailbox: Mailbox::Support,
             type: ConversationType::Email,
             status: ConversationStatus::Active,

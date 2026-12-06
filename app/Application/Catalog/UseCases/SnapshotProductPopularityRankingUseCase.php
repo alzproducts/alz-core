@@ -29,9 +29,6 @@ final readonly class SnapshotProductPopularityRankingUseCase
         $rowsWritten = $this->snapshotRepository->writeSnapshotForToday();
 
         if ($rowsWritten === 0) {
-            // Zero rows = no active config row (catalog.product_popularity_ranking_config
-            // WHERE is_active = true returned nothing). Treat as a hard failure so silent
-            // zero-row snapshots are caught on the very first bad run rather than weeks later.
             throw new DatabaseOperationFailedException(
                 operation: 'product_popularity_ranking_snapshot',
                 reason: 'no_active_config_row',

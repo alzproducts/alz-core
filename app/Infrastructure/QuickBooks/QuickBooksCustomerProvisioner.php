@@ -23,10 +23,6 @@ use Psr\Log\LoggerInterface;
 use QuickBooksOnline\API\Data\IPPCustomer;
 use SensitiveParameter;
 
-/**
- * Finds customers by display name across active and inactive ones, then creates each miss one at a time. Every query
- * runs before any create, so a create never races a name the same call has yet to look up.
- */
 final readonly class QuickBooksCustomerProvisioner
 {
     public function __construct(
@@ -116,7 +112,7 @@ final readonly class QuickBooksCustomerProvisioner
     {
         try {
             $created = $this->transport->add($accessToken, QuickBooksCustomerMapper::toEntity($draft), IPPCustomer::class, new QuickBooksCallSpec(QuickBooksCall::CustomerCreate, $deadline));
-        } catch (QuickBooksFaultException $e) { // @ignoreException - a create's Fault is this name's outcome, not the call's
+        } catch (QuickBooksFaultException $e) {
             return $e->fault->kind === QuickBooksFaultKind::DuplicateCustomerName
                 ? $this->afterDuplicateName($accessToken, $draft->displayName, $e->fault, $deadline)
                 : CustomerResolutionDTO::failed($draft->displayName, CustomerFailureKind::Faulted, $e->fault);
@@ -184,9 +180,6 @@ final readonly class QuickBooksCustomerProvisioner
         return \is_string($value) ? \mb_trim($value) : '';
     }
 
-    /**
-     * Trimmed, because a returned row's DisplayName is read trimmed: an order name with edge spaces must still find it.
-     */
     private static function key(string $displayName): string
     {
         return QuickBooksQueryEscaper::fold(\mb_trim($displayName));

@@ -24,13 +24,6 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Slack implementation of chat notifications.
- *
- * Encapsulates all Laravel Notification mechanics: message construction,
- * BlockKit formatting, channel resolution from config, and exception
- * translation. Callers pass domain data only.
- */
 final readonly class SlackChatNotificationClient implements ChatNotificationInterface
 {
     private const string CONFIG_PREFIX = 'services.slack.notifications.';
@@ -139,11 +132,6 @@ final readonly class SlackChatNotificationClient implements ChatNotificationInte
     }
 
     /**
-     * Resolve channel from config and deliver the notification.
-     *
-     * Throws InvalidConfigurationException when the channel is not configured.
-     * Translates transport exceptions to domain exceptions per Infrastructure rules.
-     *
      * @throws InvalidConfigurationException When channel config is missing or empty
      * @throws ExternalServiceUnavailableException On Slack API/transport failure
      */

@@ -25,12 +25,10 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\Feature\Concerns\InsertsSourceOrders;
 use Tests\Feature\Concerns\RunsQueuedJobs;
+use Tests\Support\SameValue;
 use Tests\TestCase;
 use Tests\Unit\Infrastructure\QuickBooks\RecordingLogger;
 
-/**
- * The range lies in 2031, where no seeded order is placed.
- */
 #[CoversClass(SyncQuickBooksOrderRangeJob::class)]
 final class SyncQuickBooksOrderRangeJobTest extends TestCase
 {
@@ -105,7 +103,7 @@ final class SyncQuickBooksOrderRangeJobTest extends TestCase
         self::assertFalse($this->work(self::job())->hasFailed());
 
         $run = DB::table('quickbooks.order_sync_runs')->where('id', self::RUN_ID)->first(['candidate_count', 'open_jobs', 'status', 'finished_at']);
-        self::assertEquals((object) ['candidate_count' => 3, 'open_jobs' => 1, 'status' => 'running', 'finished_at' => null], $run);
+        SameValue::assert((object) ['candidate_count' => 3, 'open_jobs' => 1, 'status' => 'running', 'finished_at' => null], $run);
     }
 
     #[Test]

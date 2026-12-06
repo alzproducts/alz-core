@@ -13,8 +13,6 @@ use App\Infrastructure\Linnworks\Models\LinnworksOrderRefundHeaderModel;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 
 /**
- * Eloquent implementation of the Linnworks refund header store.
- *
  * @extends AbstractEloquentRepository<LinnworksOrderRefundHeaderDTO>
  */
 final class EloquentOrderRefundHeaderRepository extends AbstractEloquentRepository implements OrderRefundHeaderRepositoryInterface

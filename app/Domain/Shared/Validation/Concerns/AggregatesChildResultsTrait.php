@@ -6,17 +6,6 @@ namespace App\Domain\Shared\Validation\Concerns;
 
 use App\Domain\Shared\Validation\Contracts\DescribableValidationResultInterface;
 
-/**
- * Trait for aggregate validation results.
- *
- * Includes ThrowsOnValidationFailureTrait internally via trait composition, so
- * aggregate result classes only use this single trait. Provides default
- * implementations of passed(), failed(), reason(), and context() that loop
- * through child results, and inherits orFail() from ThrowsOnValidationFailureTrait.
- *
- * The childResults() method is abstract — aggregate result classes must implement it.
- * The string keys in the returned array become the keys in the aggregated context() output.
- */
 trait AggregatesChildResultsTrait
 {
     use ThrowsOnValidationFailureTrait;

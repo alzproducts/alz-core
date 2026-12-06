@@ -11,11 +11,6 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
-/**
- * Request validation for GET /api/brands/{brandId}.
- *
- * Validates the optional `include` query parameter against an allowlist.
- */
 final class ShowBrandRequestDTO extends Data
 {
     use ValidatesIncludesTrait;
@@ -41,5 +36,10 @@ final class ShowBrandRequestDTO extends Data
     public static function allowedIncludes(): array
     {
         return BrandInclude::values();
+    }
+
+    protected function includeParameter(): ?string
+    {
+        return $this->include;
     }
 }

@@ -55,9 +55,6 @@ use Tests\Fixtures\QuickBooks\FakeQuickBooksOrderPosting;
 use Tests\Fixtures\QuickBooks\FakeSlotRedis;
 use Tests\TestCase;
 
-/**
- * The hourly catch-up job over the candidate fixture, through the real use case and dispatcher.
- */
 #[CoversClass(SyncQuickBooksOrderCatchUpJob::class)]
 #[CoversClass(RunCatchUpOrderSyncUseCase::class)]
 final class SyncQuickBooksOrderCatchUpJobTest extends TestCase

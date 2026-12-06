@@ -12,22 +12,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * ItemStockLevel Value Object Unit Tests.
- *
- * Tests the Domain value object for stock level update requests.
- * Validates assertion behavior for quantity constraints.
- * SKU validation is tested in SkuTest — ItemStockLevel delegates to the Sku type.
- */
 #[CoversClass(ItemStockLevel::class)]
 final class ItemStockLevelTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Construction Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_creates_a_valid_item_stock_level(): void
     {
@@ -53,12 +40,6 @@ final class ItemStockLevelTest extends TestCase
 
         $this->assertSame(999999, $stockLevel->quantity);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | SKU Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('validSkuProvider')]
@@ -86,12 +67,6 @@ final class ItemStockLevelTest extends TestCase
             'with spaces' => ['SKU WITH SPACES'],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Quantity Assertion Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_throws_when_quantity_is_negative(): void

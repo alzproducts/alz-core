@@ -13,11 +13,6 @@ use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Inventory\ValueObjects\Supplier;
 use App\Domain\ValueObjects\Guid;
 
-/**
- * Resolves a supplier name to its Linnworks GUID.
- *
- * Fetches the master supplier list and finds the matching entry by name.
- */
 final readonly class SupplierGuidResolver
 {
     public function __construct(
@@ -25,11 +20,11 @@ final readonly class SupplierGuidResolver
     ) {}
 
     /**
-     * @throws ResourceNotFoundException When supplier not found
-     * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiRequestException When parameters invalid
-     * @throws InvalidApiResponseException When API response malformed
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function resolve(string $supplierName): Guid
     {

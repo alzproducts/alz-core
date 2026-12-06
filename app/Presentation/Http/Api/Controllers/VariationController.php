@@ -15,8 +15,6 @@ use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
- * Consumer API controller for standalone variation listing.
- *
  * @throws DatabaseOperationFailedException
  * @throws DuplicateRecordException
  * @throws ExternalServiceUnavailableException
@@ -30,8 +28,6 @@ final readonly class VariationController
     ) {}
 
     /**
-     * List variations as first-class catalog rows with denormalized parent context.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

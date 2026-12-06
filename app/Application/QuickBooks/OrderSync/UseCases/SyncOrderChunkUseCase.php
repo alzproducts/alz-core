@@ -21,9 +21,6 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 
-/**
- * Syncs one chunk: claims its rows, then attempts them. No database transaction spans a QuickBooks call (ADR-0012).
- */
 final readonly class SyncOrderChunkUseCase
 {
     public function __construct(

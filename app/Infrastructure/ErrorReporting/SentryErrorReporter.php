@@ -14,9 +14,6 @@ use function Sentry\withScope;
 
 use Throwable;
 
-/**
- * Report exceptions to Sentry with structured context.
- */
 final readonly class SentryErrorReporter implements ErrorReporterInterface
 {
     public function report(Throwable $exception, array $context = []): void

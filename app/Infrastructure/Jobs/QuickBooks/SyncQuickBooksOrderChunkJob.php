@@ -16,19 +16,22 @@ use Carbon\CarbonImmutable;
 use Throwable;
 
 /**
- * Runs once; waits and re-attempts are fresh copies (ADR-0024).
+ * Runs once; waits and re-attempts are fresh copies. A redelivered payload must not run again: an
+ * earlier delivery may have left a document in flight for about 120 seconds that a second run would
+ * post again. Never `queue:retry` or Horizon-retry these jobs (it resets the attempt count); staff
+ * re-run the range. `release()` is rejected because each release counts as an attempt.
  */
 final class SyncQuickBooksOrderChunkJob extends AbstractJob
 {
-    /** Below the timeout, so there is room to record what a late call did and queue what is left. */
     public const int DEADLINE_SECONDS = 600;
+
+    public const int WIND_DOWN_SECONDS = 300;
+
+    public const int TIMEOUT_SECONDS = self::DEADLINE_SECONDS + self::WIND_DOWN_SECONDS;
 
     public int $tries = 1;
 
-    public int $timeout = 900;
-
-    /** @var array<int> Required by JobRequiredMethodsRule; unused with $tries=1 */
-    public array $backoff = [];
+    public int $timeout = self::TIMEOUT_SECONDS;
 
     public function __construct(
         public readonly OrderChunkRunDTO $run,

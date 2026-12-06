@@ -13,9 +13,6 @@ use Tests\TestCase;
 use Tests\Unit\Static\Support\CiPhpExtensionsCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * Every CI setup-php step loads bcmath, so PHPArkitect sees `BcMath\Number` as a built-in in every job (COR-295 AC6).
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class CiPhpExtensionsTest extends TestCase
@@ -100,8 +97,6 @@ final class CiPhpExtensionsTest extends TestCase
     }
 
     /**
-     * Sets the `extensions` of the job's setup-php step.
-     *
      * @param array<mixed> $workflow
      *
      * @return array<mixed>

@@ -11,9 +11,6 @@ use LogicException;
 use QuickBooksOnline\API\Data\IPPSalesReceipt;
 use QuickBooksOnline\API\Facades\SalesReceipt;
 
-/**
- * A sales receipt draft as a QBO create payload, built through the SDK facade (see `QuickBooksCustomerMapper`).
- */
 final readonly class QuickBooksSalesReceiptMapper
 {
     public static function toEntity(SalesReceiptDraftDTO $draft, ResolvedDocumentRefsDTO $refs): IPPSalesReceipt
@@ -41,8 +38,8 @@ final readonly class QuickBooksSalesReceiptMapper
             'BillAddr' => self::address($draft->billingAddress),
             'ShipAddr' => self::address($draft->shippingAddress),
             'CustomField' => $transactionId === null ? null : [$transactionId],
-            'PaymentMethodRef' => $paid ? QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::required($refs->paymentMethodId)) : null,
-            'DepositToAccountRef' => $paid ? QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::required($refs->depositAccountId)) : null,
+            'PaymentMethodRef' => $paid ? QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::postableRef($refs->paymentMethodId)) : null,
+            'DepositToAccountRef' => $paid ? QuickBooksDocumentPayload::ref(QuickBooksDocumentPayload::postableRef($refs->depositAccountId)) : null,
         ]);
     }
 

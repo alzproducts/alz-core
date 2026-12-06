@@ -51,15 +51,11 @@ final readonly class EloquentCallTrackingNumberRepository implements CallTrackin
     }
 
     /**
-     * `UPDATE … RETURNING` is inherently atomic at the row-lock level, and this
-     * method is always called inside the use case's outer `transact()` — so
-     * `query()` (no nested savepoint) is sufficient.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function incrementAndGetCounter(): int
+    public function incrementAndGetCounterAtomically(): int
     {
         return $this->dbGateway->query(function (): int {
             try {

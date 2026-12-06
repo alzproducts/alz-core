@@ -8,12 +8,6 @@ use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Shared\Validation\Concerns\ThrowsOnValidationFailureTrait;
 use App\Domain\Shared\Validation\Contracts\DescribableValidationResultInterface;
 
-/**
- * Result of SKU-belongs-to-product validation.
- *
- * Carries the list of missing SKUs and provides the standard validation
- * result API (passed/failed/reason/context/orFail).
- */
 final readonly class SkuBelongsToProductResult implements DescribableValidationResultInterface
 {
     use ThrowsOnValidationFailureTrait;
@@ -62,8 +56,6 @@ final readonly class SkuBelongsToProductResult implements DescribableValidationR
     }
 
     /**
-     * Domain-specific accessor for callers that need the missing SKU list.
-     *
      * @return list<Sku>
      */
     public function missingSkus(): array

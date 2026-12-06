@@ -10,10 +10,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Schema test for migration 2026_11_21_100000: `payment_method_raw` reaches
- * `shopwired.orders_deduplicated`, and the views built on it survive the re-create.
- */
 #[CoversNothing]
 final class OrdersDeduplicatedViewTest extends TestCase
 {

@@ -55,10 +55,6 @@ final class SyncBrandUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_saves_brand_and_queues_sync_with_present_embeds(): void
     {
@@ -75,7 +71,7 @@ final class SyncBrandUseCaseTest extends TestCase
             ->once()
             ->with($brand, $presentEmbeds);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once()
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 7), WebhookTopic::BrandUpdated, 1, $eventTime);
 
@@ -112,7 +108,7 @@ final class SyncBrandUseCaseTest extends TestCase
             ->once()
             ->with($brand, []);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once();
 
         $this->dispatcher->shouldReceive('dispatchBrandSync')
@@ -132,10 +128,6 @@ final class SyncBrandUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Staleness Guard
-    // ========================================================================
-
     #[Test]
     public function it_discards_stale_webhook(): void
     {
@@ -144,7 +136,7 @@ final class SyncBrandUseCaseTest extends TestCase
 
         $this->idempotency->shouldNotReceive('isSuperseded');
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchBrandSync');
 
         $this->logger->shouldReceive('info')
@@ -161,10 +153,6 @@ final class SyncBrandUseCaseTest extends TestCase
         );
     }
 
-    // ========================================================================
-    // Idempotency Guard
-    // ========================================================================
-
     #[Test]
     public function it_discards_already_processed_webhook(): void
     {
@@ -176,7 +164,7 @@ final class SyncBrandUseCaseTest extends TestCase
             ->andReturnTrue();
 
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchBrandSync');
 
         $this->logger->shouldReceive('info')
@@ -192,10 +180,6 @@ final class SyncBrandUseCaseTest extends TestCase
             brand: $brand,
         );
     }
-
-    // ========================================================================
-    // Fixtures
-    // ========================================================================
 
     private static function buildBrand(): Brand
     {

@@ -7,9 +7,6 @@ namespace Tests\Feature\Concerns;
 use Firebase\JWT\JWT;
 use RuntimeException;
 
-/**
- * P-256 key pairs, JWKS bodies and ES256 tokens shaped like Supabase Auth's.
- */
 trait SignsSupabaseTokens
 {
     private const int P256_COORDINATE_BYTES = 32;

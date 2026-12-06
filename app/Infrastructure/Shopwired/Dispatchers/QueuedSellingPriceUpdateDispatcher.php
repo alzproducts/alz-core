@@ -10,11 +10,6 @@ use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\Shopwired\UpdateSellingPriceBatchJob;
 use Override;
 
-/**
- * Queue-backed dispatcher for bulk selling-price updates.
- *
- * Translates an Application-layer dispatch intent into one queued job per product.
- */
 final readonly class QueuedSellingPriceUpdateDispatcher implements SellingPriceUpdateDispatcherInterface
 {
     /**

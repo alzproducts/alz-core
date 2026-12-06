@@ -13,33 +13,18 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 
-/**
- * Response parsing utilities for HelpScout API responses.
- *
- * HelpScout uses HAL format with `_embedded.{resource}` structure.
- * This class provides static methods for parsing these responses.
- *
- * @see https://developer.helpscout.com/mailbox-api/ HAL format documentation
- */
 final class HelpScoutResponseParser
 {
     private const string SERVICE_NAME = 'HelpScout';
 
     /**
-     * Parse embedded collection from HelpScout HAL response.
-     *
-     * Combines validation, extraction, and DTO parsing in one call.
-     * Use this for simple endpoints that return `_embedded.{key}` arrays.
-     *
      * @template T of Data
      *
-     * @param mixed $json Raw JSON response
-     * @param string $key The embedded resource key (e.g., 'mailboxes', 'users')
-     * @param class-string<T> $dtoClass Target DTO class
+     * @param class-string<T> $dtoClass
      *
      * @return array<T>
      *
-     * @throws InvalidApiResponseException When response structure is invalid
+     * @throws InvalidApiResponseException
      */
     public static function parseEmbeddedCollection(mixed $json, string $key, string $dtoClass): array
     {
@@ -53,20 +38,13 @@ final class HelpScoutResponseParser
     }
 
     /**
-     * Parse embedded collection and transform to Domain value objects.
-     *
-     * Uses DomainConvertible interface - DTOs must implement toDomain().
-     * Use this when the client interface expects Domain objects.
-     *
      * @template TDto of Data&DomainConvertibleInterface
      *
-     * @param Response $response HTTP response from transport
-     * @param string $key The embedded resource key (e.g., 'mailboxes', 'users')
-     * @param class-string<TDto> $dtoClass Infrastructure DTO class implementing DomainConvertible
+     * @param class-string<TDto> $dtoClass
      *
      * @return list<object>
      *
-     * @throws InvalidApiResponseException When response structure is invalid
+     * @throws InvalidApiResponseException
      */
     public static function parseEmbeddedCollectionToDomain(
         Response $response,
@@ -83,19 +61,12 @@ final class HelpScoutResponseParser
     }
 
     /**
-     * Find single item in embedded collection and transform to Domain value object.
-     *
-     * Returns null if no item matches. Use for lookup-by-field operations.
-     *
      * @template TDto of Data&DomainConvertibleInterface
      *
-     * @param Response $response HTTP response from transport
-     * @param string $key The embedded resource key
-     * @param class-string<TDto> $dtoClass Target DTO class implementing DomainConvertible
-     * @param Closure(TDto): bool $predicate Matcher function
+     * @param class-string<TDto> $dtoClass
+     * @param Closure(TDto): bool $predicate
      *
-     *
-     * @throws InvalidApiResponseException When response structure is invalid
+     * @throws InvalidApiResponseException
      */
     public static function findDomainInEmbeddedCollection(
         Response $response,
@@ -112,9 +83,7 @@ final class HelpScoutResponseParser
     }
 
     /**
-     * Validate that the response is an array.
-     *
-     * @throws InvalidApiResponseException When response is not an array
+     * @throws InvalidApiResponseException
      */
     private static function validateArrayResponse(mixed $json, string $context): void
     {
@@ -129,14 +98,11 @@ final class HelpScoutResponseParser
     }
 
     /**
-     * Extract embedded array from HelpScout HAL response.
-     *
-     * @param array<mixed> $json Parsed JSON response
-     * @param string $key The embedded resource key
+     * @param array<mixed> $json
      *
      * @return array<mixed>
      *
-     * @throws InvalidApiResponseException When embedded structure is missing
+     * @throws InvalidApiResponseException
      */
     private static function extractEmbedded(array $json, string $key): array
     {
@@ -150,7 +116,7 @@ final class HelpScoutResponseParser
      *
      * @return array<string, mixed>
      *
-     * @throws InvalidApiResponseException When _embedded key is missing
+     * @throws InvalidApiResponseException
      */
     private static function getEmbeddedRoot(array $json): array
     {
@@ -171,11 +137,11 @@ final class HelpScoutResponseParser
 
     /**
      * @param array<string, mixed> $root
-     * @param array<mixed> $json Original response for error logging
+     * @param array<mixed> $json
      *
      * @return array<mixed>
      *
-     * @throws InvalidApiResponseException When resource key is missing
+     * @throws InvalidApiResponseException
      */
     private static function getEmbeddedResource(array $root, string $key, array $json): array
     {
@@ -195,16 +161,14 @@ final class HelpScoutResponseParser
     }
 
     /**
-     * Parse API response expecting an array of DTOs.
-     *
      * @template T of Data
      *
-     * @param array<mixed> $data Raw array data from API
-     * @param class-string<T> $dtoClass Target DTO class
+     * @param array<mixed> $data
+     * @param class-string<T> $dtoClass
      *
      * @return DataCollection<int|string, T>
      *
-     * @throws InvalidApiResponseException When response structure is invalid
+     * @throws InvalidApiResponseException
      */
     private static function parseArrayResponse(array $data, string $dtoClass): DataCollection
     {
@@ -221,9 +185,6 @@ final class HelpScoutResponseParser
         }
     }
 
-    /**
-     * Log parsing failure with context for debugging API contract changes.
-     */
     private static function logParsingFailure(string $error, mixed $data): void
     {
         Log::critical(self::SERVICE_NAME . ' API response validation failed', [

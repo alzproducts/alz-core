@@ -1,11 +1,9 @@
 ---
 paths:
   - "app/**/*Interface.php"
+  - "app/Infrastructure/**/*.php"
 ---
 
-# Interfaces — @throws Documentation
+# @throws Documentation
 
-- DO declare `@throws ExceptionType` on each interface method for every checked exception any implementation may throw. **Why:** PHPStan cannot verify `@throws` on interface methods — gaps silently propagate up the call chain. Implementations copy the interface `@throws`.
-- DO name interfaces after the capability they expose, not the class that implements them: `BingAdsConversionInterface`, not `BingAdsConversionClientInterface` or `BingAdsConversionServiceInterface`. DO NOT embed implementation-layer nouns (`Client`, `Service`, `Manager`) in the name — they describe HOW, not WHAT, and become wrong when the implementation changes.
-
-Canonical: `App\Application\Contracts\MixpanelClientInterface`.
+- DO declare `@throws` on each interface method for every checked exception any implementation may throw, and DO copy the interface `@throws` onto implementations (an implementation's `@throws` stays a subset of the interface's). **Why:** PHPStan cannot verify `@throws` on interface methods, so gaps silently propagate up the call chain.

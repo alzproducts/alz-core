@@ -16,7 +16,6 @@ use App\Domain\CustomerService\Enums\Mailbox;
 use App\Infrastructure\Ingest\ContactSubmission\Models\ContactSubmissionActionModel;
 use App\Infrastructure\Ingest\ContactSubmission\Models\ContactSubmissionModel;
 use App\Infrastructure\Jobs\ContactForm\ProcessContactSubmissionJob;
-use Faker\Factory as Faker;
 use Faker\Generator;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
@@ -26,15 +25,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * End-to-end integration test for the contact form flow.
- *
- * Tests the complete journey from HTTP request → database → HelpScout (mocked).
- * Uses Faker to generate realistic test data.
- *
- * Database cleanup: Tests clean up their own data in tearDown() since
- * this project uses a shared Supabase database (no RefreshDatabase).
- */
 #[CoversClass(ProcessContactSubmissionJob::class)]
 #[Group('integration')]
 #[Group('slack')]
@@ -50,14 +40,13 @@ final class ContactFormEndToEndTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->faker = Faker::create('en_GB');
+        $this->faker = $this->app->make(Generator::class, ['locale' => 'en_GB']);
         $this->mockConversationId = $this->faker->numberBetween(1000000, 9999999);
     }
 
     #[Override]
     protected function tearDown(): void
     {
-        // Clean up test data (order matters - actions first due to FK)
         foreach ($this->createdSubmissionIds as $submissionId) {
             ContactSubmissionActionModel::query()
                 ->where('contact_submission_id', $submissionId)
@@ -74,10 +63,8 @@ final class ContactFormEndToEndTest extends TestCase
     #[Test]
     public function complete_flow_creates_submission_and_helpscout_conversation(): void
     {
-        // Arrange: Fake queue so job doesn't run synchronously
         Queue::fake();
 
-        // Arrange: Mock HelpScout client to capture what we send
         $capturedCommand = null;
         $this->mockHelpScoutClient(function (CreateCustomerConversationCommand $command) use (&$capturedCommand): int {
             $capturedCommand = $command;
@@ -87,33 +74,27 @@ final class ContactFormEndToEndTest extends TestCase
 
         $payload = $this->buildFakePayload();
 
-        // Act 1: Submit the form (creates submission + queues job)
         $response = $this->postJson('/api/contact', $payload);
 
-        // Assert 1: HTTP response is correct
         $response->assertOk();
         $submissionId = $response->json('id');
         self::assertNotNull($submissionId);
         self::assertIsString($submissionId);
 
-        // Track for cleanup
         $this->createdSubmissionIds[] = $submissionId;
 
-        // Assert 2: Submission persisted correctly
         $submission = ContactSubmissionModel::query()->where('id', $submissionId)->first();
         self::assertNotNull($submission);
         self::assertSame($payload['form']['email'], $submission->email);
         self::assertSame($payload['form']['name'], $submission->name);
         self::assertSame($payload['form']['message'], $submission->message);
 
-        // Assert 3: Action created with pending status
         $action = ContactSubmissionActionModel::query()
             ->where('contact_submission_id', $submissionId)
             ->first();
         self::assertNotNull($action);
         self::assertSame(ActionStatus::Pending, $action->status);
 
-        // Act 2: Process the job (sends to HelpScout)
         $job = new ProcessContactSubmissionJob($submissionId, $action->id);
         $job->handle(
             \app(ProcessContactSubmissionUseCase::class),
@@ -121,14 +102,12 @@ final class ContactFormEndToEndTest extends TestCase
             \app(ContactSubmissionRepositoryInterface::class),
         );
 
-        // Assert 4: HelpScout received correct data
         self::assertNotNull($capturedCommand, 'HelpScout client should have been called');
         self::assertSame(\mb_strtolower($payload['form']['email']), $capturedCommand->email);
         self::assertSame($payload['form']['name'], $capturedCommand->name);
         self::assertSame(Mailbox::Support, $capturedCommand->mailbox);
-        self::assertStringContainsString($payload['form']['message'], $capturedCommand->body);
+        self::assertStringContainsString($payload['form']['message'], $capturedCommand->htmlBody);
 
-        // Assert 5: Action marked as completed with conversation ID
         $action->refresh();
         self::assertSame(ActionStatus::Completed, $action->status);
         self::assertSame((string) $this->mockConversationId, $action->external_id);
@@ -146,7 +125,6 @@ final class ContactFormEndToEndTest extends TestCase
 
         $payload = $this->buildFakePayloadWithProduct();
 
-        // Submit and process
         $response = $this->postJson('/api/contact', $payload);
         $response->assertOk();
         $submissionId = $response->json('id');
@@ -163,10 +141,9 @@ final class ContactFormEndToEndTest extends TestCase
             \app(ContactSubmissionRepositoryInterface::class),
         );
 
-        // Assert product details in body
         self::assertNotNull($capturedCommand);
-        self::assertStringContainsString("<strong>Product:</strong> <a href=\"{$payload['product']['url']}\">{$payload['product']['title']}</a> - {$payload['product']['sku']}", $capturedCommand->body);
-        self::assertStringContainsString("<strong>Price:</strong> {$payload['product']['price']}", $capturedCommand->body);
+        self::assertStringContainsString("<strong>Product:</strong> <a href=\"{$payload['product']['url']}\">{$payload['product']['title']}</a> - {$payload['product']['sku']}", $capturedCommand->htmlBody);
+        self::assertStringContainsString("<strong>Price (excl VAT):</strong> {$payload['product']['price']}", $capturedCommand->htmlBody);
     }
 
     #[Test]
@@ -200,11 +177,10 @@ final class ContactFormEndToEndTest extends TestCase
             \app(ContactSubmissionRepositoryInterface::class),
         );
 
-        // Assert customer metadata in body
         self::assertNotNull($capturedCommand);
-        self::assertStringContainsString('<strong>Customer Type:</strong> ' . CustomerType::Nhs->label(), $capturedCommand->body);
-        self::assertStringContainsString("<strong>Order Number:</strong> {$payload['form']['order_number']}", $capturedCommand->body);
-        self::assertStringContainsString("<strong>Delivery Postcode:</strong> {$payload['form']['delivery_postcode']}", $capturedCommand->body);
+        self::assertStringContainsString('<strong>Customer Type:</strong> ' . CustomerType::Nhs->label(), $capturedCommand->htmlBody);
+        self::assertStringContainsString("<strong>Order Number:</strong> {$payload['form']['order_number']}", $capturedCommand->htmlBody);
+        self::assertStringContainsString("<strong>Delivery Postcode:</strong> {$payload['form']['delivery_postcode']}", $capturedCommand->htmlBody);
     }
 
     #[Test]
@@ -251,21 +227,14 @@ final class ContactFormEndToEndTest extends TestCase
             \app(ContactSubmissionRepositoryInterface::class),
         );
 
-        // Assert PII is NOT in the body
         self::assertNotNull($capturedCommand);
-        self::assertStringNotContainsString($payload['attribution']['gclid'], $capturedCommand->body);
-        self::assertStringNotContainsString($payload['attribution']['msclkid'], $capturedCommand->body);
-        self::assertStringNotContainsString($payload['attribution']['fbclid'], $capturedCommand->body);
-        self::assertStringNotContainsString($payload['attribution']['utm_source'], $capturedCommand->body);
-        self::assertStringNotContainsString($payload['context']['user_agent'], $capturedCommand->body);
-        self::assertStringNotContainsString($payload['context']['page_url'], $capturedCommand->body);
+        self::assertStringNotContainsString($payload['attribution']['gclid'], $capturedCommand->htmlBody);
+        self::assertStringNotContainsString($payload['attribution']['msclkid'], $capturedCommand->htmlBody);
+        self::assertStringNotContainsString($payload['attribution']['fbclid'], $capturedCommand->htmlBody);
+        self::assertStringNotContainsString($payload['attribution']['utm_source'], $capturedCommand->htmlBody);
+        self::assertStringNotContainsString($payload['context']['user_agent'], $capturedCommand->htmlBody);
+        self::assertStringNotContainsString($payload['context']['page_url'], $capturedCommand->htmlBody);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Helper Methods
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @param callable(CreateCustomerConversationCommand): int $callback
@@ -316,7 +285,7 @@ final class ContactFormEndToEndTest extends TestCase
             'sku' => $this->faker->regexify('[A-Z]{2,4}-[0-9]{3,5}'),
             'source' => 'recently_viewed',
             'title' => $this->faker->words(4, true),
-            'price' => '£' . $this->faker->randomFloat(2, 10, 500),
+            'price' => \number_format($this->faker->randomFloat(2, 10, 500), 2, '.', ''),
             'quantity' => $this->faker->numberBetween(1, 5),
             'url' => $this->faker->url(),
         ];

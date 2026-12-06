@@ -10,9 +10,6 @@ use Database\Seeders\ProductSlice\Builders\SeedRandom;
 use Database\Seeders\ProductSlice\SeedIds;
 use Database\Seeders\ProductSlice\SliceRows;
 
-/**
- * Turns order specs into orders-slice rows. Line and refund external IDs are allocated in spec order.
- */
 final class OrderRowBuilder
 {
     /** @var list<array<string, mixed>> */
@@ -68,8 +65,6 @@ final class OrderRowBuilder
             OrderSliceTables::ORDER_PRODUCTS => $this->lines,
             OrderSliceTables::ORDER_REFUNDS => $this->refunds,
             OrderSliceTables::ORDER_PRODUCT_EXTRA_DATA => $this->extraData,
-            OrderSliceTables::ORDER_DISCOUNTS => [],
-            OrderSliceTables::ORDER_ADMIN_COMMENTS => [],
         ]);
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Linnworks\Queries;
 
+use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Inventory\Enums\WeightUnit;
 use App\Domain\Inventory\ValueObjects\Dimensions;
@@ -12,83 +13,19 @@ use App\Domain\Inventory\ValueObjects\Weight;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Linnworks\Responses\SqlQueryResponse;
 use App\Infrastructure\Linnworks\Support\LinnworksDateParser;
-use Spatie\LaravelData\Data;
 
 /**
- * Row structure for ArchivedStockItemsFullQuery results.
- *
- * Properties are named to match the SQL column names so Spatie LaravelData
- * can auto-map them without explicit `#[MapInputName]` attributes. Every
- * column arrives as a string — the SQL Dashboards endpoint hands back raw
- * text regardless of underlying column type — so all casts happen explicitly
- * in the Query's `toDomain()` helper.
- *
- * @internal Implementation detail of ArchivedStockItemsFullQuery
- */
-final class ArchivedStockItemFullRow extends Data
-{
-    public function __construct(
-        public readonly string $pkStockItemID,
-        public readonly string $ItemNumber,
-        public readonly string $ItemTitle,
-        public readonly ?string $BarcodeNumber,
-        public readonly string $PurchasePrice,
-        public readonly string $RetailPrice,
-        public readonly string $TaxRate,
-        public readonly string $Weight,
-        public readonly string $DimHeight,
-        public readonly string $DimWidth,
-        public readonly string $DimDepth,
-        public readonly string $bContainsComposites,
-        public readonly string $CategoryId,
-        public readonly ?string $CategoryName,
-        public readonly ?string $CreationDate,
-    ) {}
-}
-
-/**
- * Query archived stock items with full field data.
- *
- * Uses the SQL Dashboards endpoint because the Linnworks Inventory REST API
- * silently filters archived items out of every relevant endpoint
- * (`GetStockItemsFull`, `GetInventoryItemById`, `GetStockItemsFullByIds`).
- * Joins `ProductCategories` for category metadata and excludes rows with
- * empty `ItemNumber` (no SKU = no use locally).
- *
- * Only rows where `IsArchived = 1` are returned. `bLogicalDelete` is
- * deliberately NOT part of the filter: in practice it tags stale
- * Linnworks-internal history rows (superseded GUIDs for re-created SKUs)
- * rather than the user-facing "deleted" state, so including it would
- * import ghost rows that collide with live items on `ItemNumber`.
- *
- * Archived rows whose `ItemNumber` is shared with ANY other row in the
- * `StockItem` table (active, archived, or ghost) are excluded via
- * `NOT EXISTS`. Rationale: if the SKU is ambiguous upstream, the daily
- * active-stock-item sync will pick up the live row anyway, and we don't
- * want duplicate `item_number`s in `linnworks.stock_items` tripping up
- * downstream SKU→ID resolution.
- *
- * Returns plain {@see StockItemFull} domain VOs — the `IsArchived = 1`
- * filter means every returned row is archived by construction, so the
- * archived-flag state is a caller contract rather than per-row data.
- *
- * @extends AbstractLinnworksQuery<list<StockItemFull>>
- *
- * @template-pattern Query Object
+ * @extends AbstractLinnworksQuery<list<ArchivedStockItemDTO>>
  */
 final readonly class ArchivedStockItemsFullQuery extends AbstractLinnworksQuery
 {
     protected function buildQueryBody(): string
     {
         return <<<'SQL'
-            -- WARNING: EloquentStockItemRepository::upsertArchivedStockItems() hardcodes
-            -- is_archived=true AND is_logically_deleted=true on every returned row. That
-            -- is safe only while this WHERE guarantees every row is archived and Linnworks
-            -- co-sets bLogicalDelete. Broaden the filter => revisit that method.
             SELECT
                 s.pkStockItemID, s.ItemNumber, s.ItemTitle, s.BarcodeNumber, s.PurchasePrice, s.RetailPrice, s.TaxRate,
                 s.Weight, s.DimHeight, s.DimWidth, s.DimDepth, s.bContainsComposites, s.CategoryId, c.CategoryName,
-                s.CreationDate
+                s.CreationDate, s.IsArchived, s.bLogicalDelete
             FROM [StockItem] s
             LEFT JOIN [ProductCategories] c ON c.CategoryId = s.CategoryId
             WHERE s.IsArchived = 1 AND s.ItemNumber IS NOT NULL AND s.ItemNumber <> ''
@@ -101,34 +38,39 @@ final readonly class ArchivedStockItemsFullQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * @return list<StockItemFull>
+     * @return list<ArchivedStockItemDTO>
      *
-     * @throws InvalidApiResponseException When a row's CreationDate is malformed
+     * @throws InvalidApiResponseException
      */
     public function mapResponse(SqlQueryResponse $response): array
     {
         return \array_map(
-            fn(array $row): StockItemFull => $this->toDomain(ArchivedStockItemFullRow::from($row)),
+            fn(array $row): ArchivedStockItemDTO => $this->toArchivedStockItem(ArchivedStockItemFullRow::from($row)),
             $response->results,
         );
     }
 
     /**
-     * Convert a raw row into a {@see StockItemFull} domain VO.
-     *
-     * Zero-fills all stock-level fields — archived items have no live stock
-     * by definition (that's a semantic truth, not a placeholder). Negative
-     * tax rates collapse to null (Linnworks sentinel for "use default"),
-     * matching the convention in other stock item responses.
-     *
-     * @throws InvalidApiResponseException When CreationDate is malformed
+     * @throws InvalidApiResponseException
+     */
+    private function toArchivedStockItem(ArchivedStockItemFullRow $row): ArchivedStockItemDTO
+    {
+        return new ArchivedStockItemDTO(
+            stockItem: $this->toDomain($row),
+            isArchived: $row->IsArchived === 'True',
+            isLogicallyDeleted: $row->bLogicalDelete === 'True',
+        );
+    }
+
+    /**
+     * @throws InvalidApiResponseException
      */
     private function toDomain(ArchivedStockItemFullRow $row): StockItemFull
     {
         $taxRate = (float) $row->TaxRate;
 
         return new StockItemFull(
-            stockItemId: Guid::fromTrusted($row->pkStockItemID)->value,
+            stockItemId: new Guid($row->pkStockItemID)->value,
             sku: $row->ItemNumber,
             title: $row->ItemTitle,
             barcode: $row->BarcodeNumber ?? '',

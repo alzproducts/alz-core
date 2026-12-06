@@ -7,9 +7,6 @@ namespace App\Application\QuickBooks\OrderSync\Results;
 use App\Application\QuickBooks\OrderSync\DTOs\ClaimedOrderDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncOutcomeDTO;
 
-/**
- * The claimed orders on or after the backfill floor, and the outcome of each order placed before it.
- */
 final readonly class OrderFloorResult
 {
     /**

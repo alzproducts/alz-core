@@ -10,12 +10,6 @@ use LogicException;
 use ValueError;
 use Webmozart\Assert\Assert;
 
-/**
- * Typed reads from a decoded row of the product list statement.
- *
- * The statement is ours, so a missing key or a wrong type is a broken contract between
- * the SQL and its row classes: it fails an assertion rather than throwing a domain exception.
- */
 final class ProductListValue
 {
     /**
@@ -170,8 +164,6 @@ final class ProductListValue
     }
 
     /**
-     * A JSON array or object of strings, read as its values.
-     *
      * @param array<string, mixed> $row
      *
      * @return list<string>|null

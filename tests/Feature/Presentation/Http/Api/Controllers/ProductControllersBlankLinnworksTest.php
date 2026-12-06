@@ -6,8 +6,6 @@ namespace Tests\Feature\Presentation\Http\Api\Controllers;
 
 use App\Application\Inventory\UseCases\GenerateVariantSkusUseCase;
 use App\Domain\Exceptions\InvalidConfigurationException;
-use App\Infrastructure\Linnworks\LinnworksClientFactory;
-use App\Infrastructure\Shopwired\ShopwiredClientFactory;
 use App\Presentation\Http\Api\Controllers\ProductPricingUpdateController;
 use App\Presentation\Http\Api\Controllers\ProductUpdateController;
 use Override;
@@ -23,8 +21,6 @@ final class ProductControllersBlankLinnworksTest extends TestCase
     {
         parent::setUp();
 
-        LinnworksClientFactory::reset();
-        ShopwiredClientFactory::reset();
         \config([
             'shopwired.api_key' => 'verify-placeholder',
             'shopwired.api_secret' => 'verify-placeholder',
@@ -32,15 +28,6 @@ final class ProductControllersBlankLinnworksTest extends TestCase
             'linnworks.application_secret' => '',
             'linnworks.installation_token' => '',
         ]);
-    }
-
-    #[Override]
-    protected function tearDown(): void
-    {
-        LinnworksClientFactory::reset();
-        ShopwiredClientFactory::reset();
-
-        parent::tearDown();
     }
 
     #[Test]

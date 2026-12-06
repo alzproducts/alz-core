@@ -18,9 +18,6 @@ use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use Psr\Log\LoggerInterface;
 
-/**
- * Reads the connected company's name: the end-to-end proof that the stored connection works.
- */
 final readonly class FetchQuickBooksCompanyNameUseCase
 {
     public function __construct(
@@ -32,7 +29,7 @@ final readonly class FetchQuickBooksCompanyNameUseCase
     /**
      * @return non-empty-string
      *
-     * @throws AuthenticationExpiredException      when there is no connection, or Intuit rejects the grant or token
+     * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws QuickBooksFaultException
      * @throws UnexpectedApiResultException
@@ -51,7 +48,6 @@ final readonly class FetchQuickBooksCompanyNameUseCase
         try {
             $name = $this->client->companyName($accessToken);
         } catch (AuthenticationExpiredException $e) {
-            // A rejected token must not be served from cache again; the next call refreshes.
             $this->tokens->forgetAccessToken();
 
             throw $e;

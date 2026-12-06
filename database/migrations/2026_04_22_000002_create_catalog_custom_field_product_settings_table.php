@@ -7,12 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Creates the catalog.custom_field_product_settings table.
- *
- * Product-specific local configuration. Only valid for definitions whose item_type
- * is 'product'; the ConfiguredFieldDefinition Domain VO enforces that invariant.
- */
 return new class extends Migration {
     public function up(): void
     {

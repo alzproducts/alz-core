@@ -8,13 +8,6 @@ use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * 202 Accepted envelope for async refresh endpoints.
- *
- * Renders as:
- *
- *     {"message": "...", "estimated_duration_seconds": 120}
- */
 final readonly class AsyncRefreshAcceptedResponseDTO implements Responsable
 {
     public function __construct(

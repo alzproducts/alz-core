@@ -5,25 +5,11 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Repoints `marketing.potential_conversions_view` at the new
- * `marketing.potential_conversion_annotations` table on both UNION branches, surfaces
- * `lead_status` for call rows via a LATERAL aggregation over `call_tracking_actions`,
- * then drops the now-orphaned `marketing.contact_submission_annotations` table.
- *
- * Runs after the create+migrate step (the view still references the old table, so it
- * cannot be dropped until the view is rebuilt). Full DROP+CREATE rather than
- * CREATE OR REPLACE because the call branch's column sources change.
- *
- * @depends 2026_05_29_100000_create_marketing_potential_conversion_annotations_table
- */
 return new class extends Migration {
     public function up(): void
     {
-        // 1. Drop the view so the old annotation table it references can be dropped below
         DB::statement('DROP VIEW IF EXISTS marketing.potential_conversions_view');
 
-        // 2. Recreate the view against the new table; surface lead_status for call rows
         DB::statement(<<<'SQL'
             CREATE VIEW marketing.potential_conversions_view AS
             SELECT
@@ -155,16 +141,11 @@ return new class extends Migration {
             WHERE attributed.visit_match_count = 1
         SQL);
 
-        // 3. Drop the now-orphaned FK-constrained annotation table
         DB::statement('DROP TABLE IF EXISTS marketing.contact_submission_annotations');
     }
 
     public function down(): void
     {
-        // Forward-only: this migration drops `contact_submission_annotations` and rewrites the
-        // view's call branch. Reversing would silently lose call-row annotations (no FK target
-        // to restore them to) and resurrect a table the app no longer writes. Local resets run
-        // `make db-reset-full` forward and never invoke down().
         throw new RuntimeException(
             'Migration 2026_05_29_100001 is irreversible: the annotation-table drop and view rewrite cannot be faithfully undone.',
         );

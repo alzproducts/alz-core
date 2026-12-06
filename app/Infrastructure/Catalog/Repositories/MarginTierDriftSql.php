@@ -4,14 +4,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Catalog\Repositories;
 
-/**
- * Drift query for margin-tier labels.
- *
- * CROSS JOIN against the single-row `catalog.margin_tier_thresholds` table
- * inlines the thresholds without PHP bindings. `IS DISTINCT FROM` is NULL-safe —
- * products with a NULL `current_label` and any non-NULL `target_label` naturally
- * appear (first-run backfill).
- */
 final class MarginTierDriftSql
 {
     public const string SQL = <<<'SQL'

@@ -8,11 +8,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks stock level location response DTO.
- *
- * Nested within StockLevelResponse to identify the warehouse location.
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class StockLevelLocationResponse extends Data
 {

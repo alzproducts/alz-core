@@ -15,9 +15,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-/**
- * Store Linnworks refund and return rows: the window [from, to) when one is given, else a full sync of every row.
- */
 final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements ShouldBeUnique
 {
     public int $tries = 3;

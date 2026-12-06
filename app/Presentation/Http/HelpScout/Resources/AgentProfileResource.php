@@ -10,10 +10,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
 /**
- * API resource for HelpScout agent profile.
- *
- * camelCase keys match the contract expected by ${FRONTEND_APP}'s settings page.
- *
  * @mixin SupportAgent
  */
 final class AgentProfileResource extends JsonResource

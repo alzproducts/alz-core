@@ -24,20 +24,6 @@ use App\Domain\Exceptions\Inventory\InvalidTemplateException;
 use App\Domain\ValueObjects\IntId;
 use Illuminate\Console\Command;
 
-/**
- * Generate Linnworks inventory items for SKU-less ShopWired variations.
- *
- * For each variation without a SKU:
- * 1. Generates a new SKU in Linnworks
- * 2. Creates inventory item with category/supplier from template
- * 3. Links supplier and adds extended properties
- * 4. Updates ShopWired variation with the new SKU
- *
- * Uses distributed locking to prevent SKU race conditions.
- *
- * Examples:
- *   php artisan inventory:generate-variant-skus 5585518 WEB-15424
- */
 final class GenerateVariantSkusCommand extends Command
 {
     protected $signature = 'inventory:generate-variant-skus
@@ -50,8 +36,8 @@ final class GenerateVariantSkusCommand extends Command
     protected $description = 'Generate Linnworks inventory items for SKU-less ShopWired product variations';
 
     /**
-     * @throws InvalidCustomFieldValueException When product custom fields invalid
-     * @throws ResourceNotAvailableException When ShopWired resource not yet available
+     * @throws InvalidCustomFieldValueException
+     * @throws ResourceNotAvailableException
      */
     public function handle(GenerateVariantSkusUseCase $useCase): int
     {
@@ -104,9 +90,6 @@ final class GenerateVariantSkusCommand extends Command
         );
     }
 
-    /**
-     * Display success result, dispatch notification event, and return appropriate exit code.
-     */
     private function displaySuccessResult(GenerateVariantSkusResult $result): int
     {
         $this->table(
@@ -152,9 +135,6 @@ final class GenerateVariantSkusCommand extends Command
         }
     }
 
-    /**
-     * Handle UseCase execution errors with user-friendly messages.
-     */
     private function handleExecutionError(
         ResourceNotFoundException|RecordNotFoundException|InvalidTemplateException|LockAcquisitionException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiRequestException|InvalidApiResponseException|DatabaseOperationFailedException|DuplicateRecordException $e,
     ): int {
@@ -212,9 +192,6 @@ final class GenerateVariantSkusCommand extends Command
         };
     }
 
-    /**
-     * Parse and validate product ID argument.
-     */
     private function parseProductId(mixed $value): ?IntId
     {
         if (!\is_string($value) || !\ctype_digit($value)) {
@@ -234,9 +211,6 @@ final class GenerateVariantSkusCommand extends Command
         return IntId::from($intValue);
     }
 
-    /**
-     * Parse and validate template SKU argument.
-     */
     private function parseTemplateSku(mixed $value): ?Sku
     {
         if (!\is_string($value)) {

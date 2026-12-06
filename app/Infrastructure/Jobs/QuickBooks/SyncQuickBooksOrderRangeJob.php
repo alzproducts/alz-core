@@ -14,17 +14,11 @@ use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use Throwable;
 
-/**
- * Runs once: a second run would dispatch a second set of chunks (ADR-0024).
- */
 final class SyncQuickBooksOrderRangeJob extends AbstractJob
 {
     public int $tries = 1;
 
     public int $timeout = 300;
-
-    /** @var array<int> Required by JobRequiredMethodsRule; unused with $tries=1 */
-    public array $backoff = [];
 
     public function __construct(
         public readonly OrderRangeRunDTO $run,

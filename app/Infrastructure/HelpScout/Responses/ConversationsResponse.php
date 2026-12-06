@@ -7,11 +7,6 @@ namespace App\Infrastructure\HelpScout\Responses;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 
-/**
- * HelpScout conversations list API response.
- *
- * Wraps the _embedded.conversations array and pagination info.
- */
 final class ConversationsResponse extends Data
 {
     /**

@@ -17,19 +17,6 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
- * Abstract base class for Eloquent repositories.
- *
- * Provides shared implementation for batch save operations:
- * - saveMany(): Iterative saves with continue-on-failure semantics (supports relations)
- * - saveManyBulk(): High-performance bulk upsert for flat entities (no relations)
- *
- * Concrete repositories extend this and implement:
- * - save(): Entity-specific upsert logic
- * - Entity-specific query methods (getByEmail, getByReference, etc.)
- *
- * Domain mapping: Override mapModelToDomain() for custom mapping logic.
- * Default implementation calls $model->toDomain() (requires EloquentDomainMappableInterface).
- *
  * @template T of object
  *
  * @implements RepositoryWriteInterface<T>
@@ -41,32 +28,17 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
         protected readonly EloquentGateway $eloquentGateway,
     ) {}
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Required Abstract Methods
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Get the Eloquent model class for this repository.
-     *
      * @return class-string<Model>
      */
     abstract protected function getModelClass(): string;
 
     /**
-     * Extract the external identifier from a domain entity.
-     *
-     * Used for logging failed saves in saveMany()/saveManyBulk().
-     * Return type is int|string to support both ShopWired (int) and Linnworks (string GUID).
-     *
      * @param T $entity
      */
     abstract protected function getEntityIdentifier(object $entity): int|string;
 
     /**
-     * Convert a domain entity to model attributes for persistence.
-     *
-     * Must return an array suitable for Eloquent upsert, including the upsert key.
-     *
      * @param T $entity
      *
      * @return array<string, mixed>
@@ -74,22 +46,10 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
     abstract protected function entityToAttributes(object $entity): array;
 
     /**
-     * Get the columns that determine uniqueness for upsert operations.
-     *
      * @return list<string>
      */
     abstract protected function getUpsertKeys(): array;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Default Implementations (Override as needed)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Get the human-readable entity type name for logging.
-     *
-     * Default derives from model class: OrderModel → 'Order'.
-     * Override if the derived name isn't appropriate.
-     */
     protected function getEntityTypeName(): string
     {
         $baseName = \class_basename($this->getModelClass());
@@ -99,15 +59,7 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
             : $baseName;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Optional Methods (Override as needed)
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Get relation names to eager load when fetching entities.
-     *
-     * Override this in concrete repositories to eager load relations.
-     *
      * @return list<string>
      */
     protected function getEagerLoadRelations(): array
@@ -115,22 +67,12 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
         return [];
     }
 
-    /**
-     * Get log message for failed save operations.
-     *
-     * Override to customize the log message format.
-     */
     protected function getLogMessageForFailedSave(): string
     {
         return "Failed to save {$this->getEntityTypeName()}";
     }
 
     /**
-     * Map an Eloquent model to a domain entity.
-     *
-     * Default implementation requires models to implement EloquentDomainMappableInterface.
-     * Override this method for models that use external mappers (e.g., ProductModel).
-     *
      * @param Model $model
      *
      * @return T
@@ -151,15 +93,8 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
         return $model->toDomain();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Save Operations
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
      * {@inheritDoc}
-     *
-     * Default implementation uses upsertOne with entityToAttributes() and getUpsertKeys().
-     * Override for entities with child relations or complex persistence logic.
      *
      * @param T $entity
      *
@@ -176,19 +111,7 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
         );
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Batch Save Operations
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Bulk upsert entities using high-performance batch operations.
-     *
-     * Use this for flat entities WITHOUT relations. For entities with child
-     * relations, use saveMany() which calls save() iteratively.
-     *
-     * The callable must return a complete attribute array including the upsert key.
-     * Example: fn(Customer $c) => ['external_id' => $c->id, ...toModelAttributes($c)]
-     *
      * @param list<T> $entities Entities to persist
      * @param callable(T): array<string, mixed> $entityToAttributes Maps entity to model attributes
      * @param list<string> $upsertKeys Columns that determine uniqueness (default: ['external_id'])
@@ -243,8 +166,6 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
     }
 
     /**
-     * Log a save failure and return the entity identifier for tracking.
-     *
      * @param T $entity
      */
     private function logAndTrackSaveFailure(
@@ -269,15 +190,7 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
         return $identifier;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Delete Operations
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Delete records whose column value is NOT in the provided list.
-     *
-     * Convenience wrapper for full-replace reconciliation pattern.
-     *
      * @param list<int|string> $idsToKeep
      *
      * @return int Number of rows deleted
@@ -288,6 +201,10 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
      */
     protected function reconcileDelete(string $column, array $idsToKeep): int
     {
+        if ($idsToKeep === []) {
+            return 0;
+        }
+
         return $this->eloquentGateway->reconcileWhereNotIn(
             $this->getModelClass(),
             $column,

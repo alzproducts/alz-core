@@ -11,6 +11,7 @@ use App\Application\ContactSubmission\Transformers\ContactSubmissionToConversati
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
 use App\Application\Contracts\HelpScout\ConversationWriteClientInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Events\ContactFormProcessedEvent;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
@@ -30,13 +31,6 @@ use App\Domain\ValueObjects\IntId;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 
-/**
- * Creates the HelpScout conversation for a contact submission under a claim on its action (ADR-0012).
- *
- * The claim holder owns every terminal write: a transient failure returns the action to
- * `pending`, a permanent one fails it through {@see HandleContactSubmissionFailureUseCase},
- * and any other throwable leaves it `processing` for the lease sweep.
- */
 final readonly class ProcessContactSubmissionUseCase
 {
     private const string ATTEMPT_LIMIT_MESSAGE = 'Attempt limit reached';
@@ -54,12 +48,12 @@ final readonly class ProcessContactSubmissionUseCase
     ) {}
 
     /**
-     * @throws ActionTypeMismatchException When the action belongs to another pipeline
+     * @throws ActionTypeMismatchException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException When HelpScout or the database is unavailable; carries the retry delay
-     * @throws PermanentApiFailure After failing the action
-     * @throws AbstractDataException After failing the action
+     * @throws ExternalServiceUnavailableException
+     * @throws PermanentApiFailure
+     * @throws AbstractDataException
      */
     public function execute(string $submissionId, string $actionId): void
     {
@@ -173,8 +167,6 @@ final readonly class ProcessContactSubmissionUseCase
     }
 
     /**
-     * Rethrows when the failure handler failed the action.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -183,15 +175,12 @@ final readonly class ProcessContactSubmissionUseCase
      */
     private function failPermanently(string $submissionId, string $actionId, ActionClaimDTO $claim, PermanentApiFailure|AbstractDataException $e): void
     {
-        if ($this->failureHandler->execute($submissionId, $actionId, $claim->token, $e->getMessage())) {
+        if ($this->failureHandler->execute($submissionId, $actionId, $claim->token, $e->getMessage()) === ClaimedWrite::Written) {
             throw $e;
         }
     }
 
     /**
-     * Returns the action to `pending` and rethrows with the row's retry delay, so the job
-     * releases on the same schedule as `next_attempt_at`; the last attempt fails instead.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -214,19 +203,16 @@ final readonly class ProcessContactSubmissionUseCase
         }
     }
 
-    /**
-     * `$written` is a claim-holder write's result; `false` means another worker or the sweep took the row.
-     */
-    private function claimHeld(bool $written, string $submissionId, string $actionId): bool
+    private function claimHeld(ClaimedWrite $write, string $submissionId, string $actionId): bool
     {
-        if (! $written) {
+        if ($write === ClaimedWrite::ClaimLost) {
             $this->logger->warning('Contact submission action claim lost', [
                 'submission_id' => $submissionId,
                 'action_id' => $actionId,
             ]);
         }
 
-        return $written;
+        return $write === ClaimedWrite::Written;
     }
 
     private function notifyProcessed(

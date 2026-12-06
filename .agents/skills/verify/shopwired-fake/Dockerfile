@@ -1,4 +1,3 @@
-# The verify stack's ShopWired vendor fake (ADR-0020); compose.yaml builds it from the head run's stack files.
 # intentional: FROM the run's runtime image for its pdo_pgsql; the app and worker images stay unchanged.
 ARG RUNTIME_IMAGE
 FROM ${RUNTIME_IMAGE}

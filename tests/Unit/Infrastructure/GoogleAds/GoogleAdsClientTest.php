@@ -29,14 +29,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * GoogleAdsClient Unit Tests.
- *
- * Tests the business logic layer for the Google Ads API, covering:
- * - GAQL query construction with correct date/filters
- * - Response transformation to domain value objects
- * - Exception propagation from transport layer
- *
- * Note: Uses real protobuf objects instead of mocks to avoid segfaults
+ * Uses real protobuf objects instead of mocks to avoid segfaults
  * from mock conflicts with protobuf C extension.
  */
 #[CoversClass(GoogleAdsClient::class)]
@@ -54,23 +47,11 @@ final class GoogleAdsClientTest extends TestCase
         $this->client = new GoogleAdsClient($this->mockTransport);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | getSource Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_google_as_ad_source(): void
     {
         $this->assertSame(AdSource::Google, $this->client->getSource());
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | verifyConnectivity Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_verifies_connectivity_by_executing_limit_1_query(): void
@@ -85,7 +66,6 @@ final class GoogleAdsClientTest extends TestCase
 
         $this->client->verifyConnectivity();
 
-        // Assert: No exception thrown means connectivity verified
         $this->assertTrue(true);
     }
 
@@ -103,12 +83,6 @@ final class GoogleAdsClientTest extends TestCase
 
         $this->client->verifyConnectivity();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | getCampaignMetricsByDateRange Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_returns_campaign_metrics_for_single_result(): void
@@ -238,12 +212,6 @@ final class GoogleAdsClientTest extends TestCase
         $this->client->getCampaignMetricsByDateRange(DateRange::singleDay(new DateTimeImmutable('2024-05-10')));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | getCampaigns Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_campaigns_for_single_result(): void
     {
@@ -255,7 +223,7 @@ final class GoogleAdsClientTest extends TestCase
 
         $this->mockTransportSearch($this->createPagedResponse([$row]));
 
-        $result = $this->client->getCampaigns();
+        $result = $this->client->getCampaignsIncludingRemoved();
 
         $this->assertCount(1, $result);
         $this->assertInstanceOf(Campaign::class, $result[0]);
@@ -273,7 +241,7 @@ final class GoogleAdsClientTest extends TestCase
 
         $this->mockTransportSearch($this->createPagedResponse([$row1, $row2, $row3]));
 
-        $result = $this->client->getCampaigns();
+        $result = $this->client->getCampaignsIncludingRemoved();
 
         $this->assertCount(3, $result);
         $this->assertSame(111, $result[0]->id);
@@ -288,7 +256,7 @@ final class GoogleAdsClientTest extends TestCase
     {
         $this->mockTransportSearch($this->createPagedResponse([]));
 
-        $result = $this->client->getCampaigns();
+        $result = $this->client->getCampaignsIncludingRemoved();
 
         $this->assertSame([], $result);
     }
@@ -306,7 +274,7 @@ final class GoogleAdsClientTest extends TestCase
                     && \str_contains($query, 'ORDER BY campaign.id'))
             ->andReturn($this->createPagedResponse([]));
 
-        $this->client->getCampaigns();
+        $this->client->getCampaignsIncludingRemoved();
     }
 
     #[Test]
@@ -320,14 +288,8 @@ final class GoogleAdsClientTest extends TestCase
 
         $this->expectException(ExternalServiceUnavailableException::class);
 
-        $this->client->getCampaigns();
+        $this->client->getCampaignsIncludingRemoved();
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | ValidationException During Iteration Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_translates_validation_exception_during_iteration(): void
@@ -368,9 +330,8 @@ final class GoogleAdsClientTest extends TestCase
                     && \str_contains($context['error'], 'Serialization error'));
 
         try {
-            $this->client->getCampaigns();
+            $this->client->getCampaignsIncludingRemoved();
         } catch (ExternalServiceUnavailableException) {
-            // Expected
         }
     }
 
@@ -395,15 +356,6 @@ final class GoogleAdsClientTest extends TestCase
         }
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Helper Methods
-    |--------------------------------------------------------------------------
-    */
-
-    /**
-     * Mock transport search to return a response.
-     */
     private function mockTransportSearch(PagedListResponse&MockInterface $response): void
     {
         $this->mockTransport
@@ -413,10 +365,6 @@ final class GoogleAdsClientTest extends TestCase
     }
 
     /**
-     * Create a mock PagedListResponse with given rows.
-     *
-     * PagedListResponse is from Google ApiCore (not protobuf), so it's safe to mock.
-     *
      * @param list<GoogleAdsRow> $rows
      */
     private function createPagedResponse(array $rows): PagedListResponse&MockInterface
@@ -427,12 +375,6 @@ final class GoogleAdsClientTest extends TestCase
         return $response;
     }
 
-    /**
-     * Create a real GoogleAdsRow for campaign metrics.
-     *
-     * Uses actual protobuf objects instead of mocks to avoid segfaults
-     * from mock conflicts with protobuf C extension.
-     */
     private function createRealCampaignMetricsRow(
         int $campaignId,
         string $campaignName,
@@ -463,12 +405,6 @@ final class GoogleAdsClientTest extends TestCase
         return $row;
     }
 
-    /**
-     * Create a real GoogleAdsRow for campaign list.
-     *
-     * Uses actual protobuf objects instead of mocks to avoid segfaults
-     * from mock conflicts with protobuf C extension.
-     */
     private function createRealCampaignRow(
         int $campaignId,
         string $campaignName,

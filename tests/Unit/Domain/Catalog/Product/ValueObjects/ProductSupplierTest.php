@@ -14,12 +14,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductSupplier::class)]
 final class ProductSupplierTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Pass-through primitives
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function all_fields_are_passed_through(): void
     {
@@ -76,12 +70,6 @@ final class ProductSupplierTest extends TestCase
         self::assertNull($supplier->averagePrice);
         self::assertNull($supplier->averageLeadTime);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | toArray serialisation
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function to_array_returns_expected_structure_with_all_fields(): void

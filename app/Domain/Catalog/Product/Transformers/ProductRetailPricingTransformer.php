@@ -7,18 +7,10 @@ namespace App\Domain\Catalog\Product\Transformers;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
 
-/**
- * Transforms a Product VO into a SKU-keyed retail pricing map.
- *
- * Extracts base and sale prices from the master product and all variations,
- * converting raw floats into Money-backed ProductRetailPricing snapshots.
- */
 final readonly class ProductRetailPricingTransformer
 {
     /**
-     * Build a pricing map from a Product VO (master + all variations).
-     *
-     * @return array<string, ProductRetailPricing> Keyed by SKU value
+     * @return array<string, ProductRetailPricing>
      */
     public static function fromProduct(Product $product): array
     {
@@ -32,8 +24,6 @@ final readonly class ProductRetailPricingTransformer
     }
 
     /**
-     * Build pricing entries for all variations, skipping SKU-less ones.
-     *
      * @return array<string, ProductRetailPricing>
      */
     private static function variationPricingMap(Product $product): array
@@ -46,7 +36,7 @@ final readonly class ProductRetailPricingTransformer
             }
 
             $map[$variation->sku] = ProductRetailPricing::forVariation(
-                $variation->price,
+                $variation->priceOverride,
                 $variation->salePrice,
                 $product->price,
             );

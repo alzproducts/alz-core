@@ -26,9 +26,6 @@ use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use App\Domain\Shared\ValueObjects\Deadline;
 use Psr\Log\LoggerInterface;
 
-/**
- * Writes no mapping row, though a token refresh may be stored.
- */
 final readonly class CheckMappingsUseCase
 {
     public function __construct(

@@ -6,9 +6,6 @@ namespace App\Infrastructure\QuickBooks;
 
 use Webmozart\Assert\Assert;
 
-/**
- * One fixed-window bucket: at most `limit` grants in each `decaySeconds` window.
- */
 final readonly class QuickBooksRateLimitBucket
 {
     /**

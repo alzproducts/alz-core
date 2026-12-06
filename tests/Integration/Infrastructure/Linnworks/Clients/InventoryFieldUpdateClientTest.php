@@ -31,12 +31,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Integration tests for InventoryFieldUpdateClient.
- *
- * Tests the HTTP boundary behavior for Linnworks inventory field updates.
- * Per TestingStrategy.md: 1-2 integration tests at HTTP boundary.
- */
 #[CoversClass(InventoryFieldUpdateClient::class)]
 #[Group('integration')]
 final class InventoryFieldUpdateClientTest extends TestCase
@@ -82,17 +76,11 @@ final class InventoryFieldUpdateClientTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Happy Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
-    public function it_updates_a_field_using_guid_identifier(): void
+    public function it_routes_an_item_level_field_to_the_item_field_endpoint_without_location(): void
     {
         Http::fake([
-            self::TEST_SERVER_URL . '/api/Inventory/UpdateInventoryItemLocationField' => Http::response(null, 204),
+            self::TEST_SERVER_URL . '/api/Inventory/UpdateInventoryItemField' => Http::response(null, 204),
         ]);
 
         $guid = new Guid(self::TEST_STOCK_ITEM_ID);
@@ -106,12 +94,39 @@ final class InventoryFieldUpdateClientTest extends TestCase
         $this->client->updateFields($guid, null, InventoryFieldUpdate::category('Accessories'));
 
         Http::assertSent(function (Request $request) {
-            $this->assertStringEndsWith('/api/Inventory/UpdateInventoryItemLocationField', $request->url());
+            $this->assertStringEndsWith('/api/Inventory/UpdateInventoryItemField', $request->url());
             $this->assertSame('POST', $request->method());
             $this->assertSame(self::TEST_STOCK_ITEM_ID, $request->data()['inventoryItemId']);
             $this->assertSame(LinnworksInventoryField::Category->value, $request->data()['fieldName']);
             $this->assertSame('Accessories', $request->data()['fieldValue']);
+            $this->assertArrayNotHasKey('locationId', $request->data());
             $this->assertSame([self::TEST_TOKEN], $request->header('Authorization'));
+
+            return true;
+        });
+    }
+
+    #[Test]
+    public function it_routes_a_location_scoped_field_to_the_location_field_endpoint(): void
+    {
+        Http::fake([
+            self::TEST_SERVER_URL . '/api/Inventory/UpdateInventoryItemLocationField' => Http::response(null, 204),
+        ]);
+
+        $guid = new Guid(self::TEST_STOCK_ITEM_ID);
+        $locationId = new Guid('11111111-2222-3333-4444-555555555555');
+
+        $this->inventoryClient
+            ->shouldReceive('resolveStockItemId')
+            ->once()
+            ->andReturn($guid);
+
+        $this->client->updateFields($guid, $locationId, InventoryFieldUpdate::binRack('A-01-02'));
+
+        Http::assertSent(function (Request $request) use ($locationId) {
+            $this->assertStringEndsWith('/api/Inventory/UpdateInventoryItemLocationField', $request->url());
+            $this->assertSame(LinnworksInventoryField::BinRack->value, $request->data()['fieldName']);
+            $this->assertSame($locationId->value, $request->data()['locationId']);
 
             return true;
         });
@@ -161,7 +176,7 @@ final class InventoryFieldUpdateClientTest extends TestCase
         $this->client->updateFields(
             $guid,
             null,
-            InventoryFieldUpdate::category('Electronics'),
+            InventoryFieldUpdate::binRack('B-02'),
             InventoryFieldUpdate::minimumLevel(10),
             InventoryFieldUpdate::jit(true),
         );
@@ -174,6 +189,7 @@ final class InventoryFieldUpdateClientTest extends TestCase
     {
         Http::fake([
             self::TEST_SERVER_URL . '/api/Inventory/UpdateInventoryItemLocationField' => Http::response(null, 204),
+            self::TEST_SERVER_URL . '/api/Inventory/UpdateInventoryItemField' => Http::response(null, 204),
         ]);
 
         $guid = new Guid(self::TEST_STOCK_ITEM_ID);
@@ -233,17 +249,11 @@ final class InventoryFieldUpdateClientTest extends TestCase
         Http::assertNothingSent();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Error Path Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_throws_invalid_api_request_on_400_response(): void
     {
         Http::fake([
-            self::TEST_SERVER_URL . '/api/Inventory/UpdateInventoryItemLocationField' => Http::response(
+            self::TEST_SERVER_URL . '/api/Inventory/UpdateInventoryItemField' => Http::response(
                 ['Message' => 'Invalid field value'],
                 400,
             ),

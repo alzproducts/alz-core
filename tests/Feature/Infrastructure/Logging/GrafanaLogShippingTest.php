@@ -162,7 +162,7 @@ final class GrafanaLogShippingTest extends TestCase
         Log::channel('grafana')->log($level->toPsrLogLevel(), 'Labelled');
         $this->flush();
 
-        self::assertEquals(
+        self::assertSame(
             ['app' => 'alz-core', 'env' => 'staging', 'service' => 'worker', 'level' => $label],
             $this->sentStreams()[0]['stream'],
         );
@@ -193,7 +193,7 @@ final class GrafanaLogShippingTest extends TestCase
         Log::channel('grafana')->info('Labelled');
         $this->flush();
 
-        self::assertEquals(
+        self::assertSame(
             ['app' => 'alz-core', 'env' => 'testing', 'level' => 'info'],
             $this->sentStreams()[0]['stream'],
         );

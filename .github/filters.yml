@@ -1,7 +1,3 @@
-# Shared dorny/paths-filter definitions.
-# Referenced by ci.yml only, so the "is there reviewable code here?" decision
-# lives in one place — change a path once, ci.yml follows. Docs-only PRs (no
-# match below) skip lint and tests.
 code:
   - 'app/**'
   - 'bin/**'
@@ -21,7 +17,6 @@ code:
   - '.github/workflows/**'
   - '.agents/skills/verify/**'
 
-# Offline dev image (Dockerfile.dev) — rebuild/retest only when its inputs change
 dev_image:
   - 'Dockerfile.dev'
   - 'Dockerfile.dev.dockerignore'
@@ -34,7 +29,6 @@ dev_image:
   - 'phpunit.xml'
   - '.github/filters.yml'
 
-# Production image (Dockerfile) — rebuild only when what the build reads, or the job itself, changes
 prod_image:
   - 'Dockerfile'
   - '.dockerignore'

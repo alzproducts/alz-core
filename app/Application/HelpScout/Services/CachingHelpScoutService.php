@@ -25,19 +25,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use LogicException;
 
-/**
- * Caching decorator for HelpScout API operations.
- *
- * Adds caching layer to HelpScout endpoint clients without modifying
- * the underlying implementations. Uses ResilientCacheInterface for resilient
- * caching that degrades gracefully on backend failures.
- *
- * Cache Strategy:
- * - Agent profiles: 7 days TTL (user→agent rarely changes)
- * - Mailboxes: 7 days TTL (rarely changes)
- * - Conversations: 5 minutes TTL (frequently updated)
- * - Escalation config: 5 minutes TTL (admin-configurable)
- */
 final readonly class CachingHelpScoutService
 {
     use CacheTimesTrait;
@@ -61,14 +48,9 @@ final readonly class CachingHelpScoutService
     ) {}
 
     /**
-     * Get agent profile by email with caching.
-     *
-     * Returns the full SupportAgent including role information.
-     * Cached for 7 days (profile data rarely changes).
-     *
-     * @throws CustomerServiceAgentNotFoundException When no agent matches email
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws CustomerServiceAgentNotFoundException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getAgentProfile(string $email): SupportAgent
     {
@@ -89,12 +71,10 @@ final readonly class CachingHelpScoutService
     }
 
     /**
-     * Get conversations with caching and mailbox enrichment.
-     *
      * @return list<Conversation>
      *
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getConversations(ConversationQueryParams $params): array
     {
@@ -108,17 +88,12 @@ final readonly class CachingHelpScoutService
     }
 
     /**
-     * Get conversations for multiple queries with caching and parallel fetching.
-     *
-     * Checks cache for each query, fetches uncached queries in parallel,
-     * then enriches and caches results. Returns a flat list of all conversations.
-     *
      * @param list<ConversationQueryParams> $queries
      *
      * @return list<Conversation>
      *
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getConversationsBatch(array $queries): array
     {
@@ -140,8 +115,6 @@ final readonly class CachingHelpScoutService
     }
 
     /**
-     * Separate queries into cached results and uncached queries needing fetch.
-     *
      * @param list<ConversationQueryParams> $queries
      *
      * @return array{array<int, list<Conversation>>, list<ConversationQueryParams>, list<int>}
@@ -168,16 +141,14 @@ final readonly class CachingHelpScoutService
     }
 
     /**
-     * Process fetched batch results: validate, enrich, cache, and return indexed results.
-     *
      * @param array<int, list<Conversation>> $fetched
      * @param list<ConversationQueryParams> $uncachedQueries
      * @param list<int> $uncachedIndices
      *
      * @return array<int, list<Conversation>>
      *
-     * @throws ExternalServiceUnavailableException When API unavailable during enrichment
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function processFetchedBatch(
         array $fetched,
@@ -198,14 +169,12 @@ final readonly class CachingHelpScoutService
     }
 
     /**
-     * Enrich conversations with mailbox data and cache the result.
-     *
      * @param list<Conversation> $conversations
      *
      * @return list<Conversation>
      *
-     * @throws ExternalServiceUnavailableException When API unavailable during enrichment
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function enrichAndCache(array $conversations, ConversationQueryParams $params): array
     {
@@ -215,21 +184,16 @@ final readonly class CachingHelpScoutService
         return $enriched;
     }
 
-    /**
-     * Invalidate cached conversations for given params.
-     */
     public function invalidateConversations(ConversationQueryParams $params): void
     {
         $this->cache->forget($params->getCacheKey());
     }
 
     /**
-     * Get all mailboxes with caching.
-     *
      * @return list<Mailbox>
      *
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function getMailboxes(): array
     {
@@ -241,12 +205,10 @@ final readonly class CachingHelpScoutService
     }
 
     /**
-     * Get escalations configuration with caching.
-     *
-     * @throws ConfigurationNotFoundException When config missing or disabled
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database unavailable
+     * @throws ConfigurationNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     public function getEscalationsConfig(): EscalationsConfig
     {

@@ -7,13 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Adds `payment_method_raw` (the ShopWired processor string, a `RawPaymentMethod` backing value)
- * to `shopwired.orders`, then re-creates `shopwired.orders_deduplicated` so its `*` picks the
- * column up (COR-298).
- *
- * @see 2026_02_01_100001_create_orders_deduplicated_view_shopwired - view body copied unchanged
- */
 return new class extends Migration {
     public function up(): void
     {

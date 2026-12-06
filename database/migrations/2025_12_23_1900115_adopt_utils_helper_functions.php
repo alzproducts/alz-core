@@ -5,30 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Adoption Migration: utils schema helper functions
- *
- * Creates utility functions for RLS policy checks that prevent infinite recursion.
- * These functions use SECURITY DEFINER to bypass RLS when checking user roles.
- *
- * Functions created:
- *   - utils.is_admin(uuid) - checks if user has admin role
- *   - utils.is_admin_or_manager(uuid) - checks if user has admin or manager role
- *
- * Dependencies:
- *   - utils schema (190001)
- *   - access.roles table (190011)
- *   - access.user_roles table (190011)
- *
- * Used by:
- *   - RLS policies on config.dashboard (190014)
- *
- * In production, these functions already exist - migration skips creation.
- * In CI/testing, creates the functions from scratch.
- *
- * Source: ${FRONTEND_APP}/supabase/migrations/
- *   - 20250814135342_fix_role_assignment_rls_infinite_recursion.sql
- */
 return new class extends Migration {
     public function up(): void
     {
@@ -67,7 +43,6 @@ return new class extends Migration {
             $$
         SQL);
 
-        // Grant execute to authenticated users
         DB::statement('GRANT EXECUTE ON FUNCTION utils.is_admin(UUID) TO authenticated');
     }
 
@@ -96,7 +71,6 @@ return new class extends Migration {
             $$
         SQL);
 
-        // Grant execute to authenticated users
         DB::statement('GRANT EXECUTE ON FUNCTION utils.is_admin_or_manager(UUID) TO authenticated');
     }
 

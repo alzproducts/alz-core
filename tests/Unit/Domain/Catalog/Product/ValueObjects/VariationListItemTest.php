@@ -12,12 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(VariationListItem::class)]
 final class VariationListItemTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | resolveImage() — Null / Empty Handling
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_null_when_image_index_is_null(): void
     {
@@ -33,12 +27,6 @@ final class VariationListItemTest extends TestCase
 
         self::assertNull($result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | resolveImage() — 1-Based Index Conversion
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function it_resolves_first_image_for_index_one(): void
@@ -81,12 +69,6 @@ final class VariationListItemTest extends TestCase
         self::assertSame('Front view', $result->description);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | resolveImage() — Out-of-Bounds Protection
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function it_returns_null_when_index_is_zero(): void
     {
@@ -110,12 +92,6 @@ final class VariationListItemTest extends TestCase
 
         self::assertNull($result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Fixtures
-    |--------------------------------------------------------------------------
-    */
 
     /**
      * @return list<array{id: int, url: string, description: string|null, sort_order: int}>

@@ -14,17 +14,6 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
 use JsonException;
 
-/**
- * Logging decorator for ShopWired HTTP transport.
- *
- * Wraps the base transport to add configurable request/response logging.
- * Useful for debugging API issues without modifying production code.
- *
- * Security: Auth credentials are never logged - they're added in the base
- * transport's createBaseRequest() method after this decorator runs.
- *
- * @template-pattern Decorator
- */
 final readonly class LoggingShopwiredTransport implements ShopwiredTransportInterface
 {
     private const string SERVICE_NAME = 'Shopwired';
@@ -36,10 +25,10 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
     ) {}
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404) - treated as transient (consistency lag)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
      */
     public function get(
         string $endpoint,
@@ -58,10 +47,10 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404) - treated as transient (consistency lag)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
      */
     public function post(
         string $endpoint,
@@ -80,10 +69,10 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
     }
 
     /**
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404) - treated as transient (consistency lag)
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
      */
     public function put(
         string $endpoint,
@@ -102,12 +91,10 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
     }
 
     /**
-     * Delegate directly to inner transport - the underlying get() will be logged.
-     *
-     * @throws InvalidApiRequestException When request parameters are invalid (400)
-     * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ResourceNotAvailableException When resource not found (404) - treated as transient (consistency lag) - with proper context
-     * @throws ExternalServiceUnavailableException When API unavailable, rate limited, or connection fails
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
      */
     public function getResource(
         string $resourceType,
@@ -115,13 +102,11 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
         string $endpoint,
         array $query = [],
     ): Response {
-        // Delegate directly - the underlying get() call will be logged.
-        // The endpoint like "orders/12345" already conveys the resource context.
         return $this->inner->getResource($resourceType, $id, $endpoint, $query);
     }
 
     /**
-     * @throws ExternalServiceUnavailableException When HTTP pool initialization fails
+     * @throws ExternalServiceUnavailableException
      */
     public function poolPost(array $requests): PoolPostResult
     {
@@ -136,8 +121,6 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
     }
 
     /**
-     * Log outgoing request details.
-     *
      * @param array<mixed> $data
      */
     private function logRequest(string $method, string $endpoint, array $data): void
@@ -151,9 +134,6 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
         Log::debug(self::SERVICE_NAME . ' API request', $context);
     }
 
-    /**
-     * Log incoming response details.
-     */
     private function logResponse(string $endpoint, Response $response, float $duration): void
     {
         $context = [
@@ -170,9 +150,7 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
     }
 
     /**
-     * Log outgoing pool request summary.
-     *
-     * @param array<string, array{endpoint: string, data: array<mixed>}> $requests
+     * @param array<string, array{endpoint: string, data: array<string, mixed>}> $requests
      */
     private function logPoolRequest(array $requests): void
     {
@@ -198,8 +176,6 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
     }
 
     /**
-     * Log pool response summary.
-     *
      * @param array<string, Response> $responses
      */
     private function logPoolResponse(array $responses, float $duration): void
@@ -219,9 +195,6 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
         Log::debug(self::SERVICE_NAME . ' API pool response', $context);
     }
 
-    /**
-     * Truncate body to prevent log bloat.
-     */
     private static function truncate(string $body): string
     {
         return \mb_strlen($body) <= self::MAX_BODY_LENGTH
@@ -230,8 +203,6 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
     }
 
     /**
-     * Safely encode data to JSON, returning fallback on failure.
-     *
      * @param array<mixed> $data
      */
     private static function safeJsonEncode(array $data): string

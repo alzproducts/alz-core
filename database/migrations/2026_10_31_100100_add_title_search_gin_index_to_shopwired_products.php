@@ -5,10 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Backs title search through the plain catalog.products_view. The expression must match the
- * search predicate exactly or the planner falls back to a sequential scan (ADR-0008).
- */
 return new class extends Migration {
     public function up(): void
     {

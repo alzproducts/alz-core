@@ -13,10 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ProductImage::class)]
 final class ProductImageTest extends TestCase
 {
-    // ========================================================================
-    // Happy Path
-    // ========================================================================
-
     #[Test]
     public function it_creates_valid_image(): void
     {
@@ -46,10 +42,6 @@ final class ProductImageTest extends TestCase
         self::assertNull($image->description);
     }
 
-    // ========================================================================
-    // Primary Image Detection
-    // ========================================================================
-
     #[Test]
     public function is_primary_returns_true_for_sort_order_zero(): void
     {
@@ -75,10 +67,6 @@ final class ProductImageTest extends TestCase
 
         self::assertFalse($image->isPrimary());
     }
-
-    // ========================================================================
-    // Validation
-    // ========================================================================
 
     #[Test]
     public function it_rejects_non_positive_id(): void
@@ -121,10 +109,6 @@ final class ProductImageTest extends TestCase
             sortOrder: -1,
         );
     }
-
-    // ========================================================================
-    // Serialization
-    // ========================================================================
 
     #[Test]
     public function to_array_returns_correct_structure(): void

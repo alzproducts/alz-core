@@ -7,80 +7,26 @@ namespace App\Infrastructure\Catalog\CustomFields\Repositories;
 use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
-use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
-use App\Infrastructure\Repositories\AbstractEloquentRepository;
+use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Shopwired\Models\CustomFieldDefinitionModel;
 
-/**
- * Eloquent implementation of the custom field repository.
- *
- * Two asymmetric roles under one class:
- *   • Write path (shopwired schema): upsert raw {@see CustomFieldDefinition} synced from ShopWired.
- *     Lives in `shopwired.custom_field_definitions`. Local catalog settings are never touched by sync.
- *   • Read path (cross-schema): eager-load the catalog-schema settings relations and return
- *     {@see ConfiguredFieldDefinition} so consumers see a single enriched value object.
- *
- * The model itself is ShopWired-owned (`App\Infrastructure\Shopwired\Models\CustomFieldDefinitionModel`)
- * and defines `hasOne` relations into the catalog-schema settings tables.
- *
- * @extends AbstractEloquentRepository<CustomFieldDefinition>
- */
-final class EloquentCustomFieldRepository extends AbstractEloquentRepository implements CustomFieldRepositoryInterface
+final readonly class EloquentCustomFieldRepository implements CustomFieldRepositoryInterface
 {
     /** @var class-string<CustomFieldDefinitionModel> */
     private const string MODEL_CLASS = CustomFieldDefinitionModel::class;
 
     private const string RESOURCE_TYPE = 'custom_field_definition';
 
-    // ═════════════════════════════════════════════════════════════════════════
-    // Write path — shopwired schema only (sync from ShopWired API)
-    // Implements AbstractEloquentRepository<CustomFieldDefinition>
-    // ═════════════════════════════════════════════════════════════════════════
-
-    protected function getModelClass(): string
-    {
-        return self::MODEL_CLASS;
-    }
-
-    protected function getEntityIdentifier(object $entity): int
-    {
-        /** @var CustomFieldDefinition $entity */
-        return $entity->id;
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @param CustomFieldDefinition $entity
-     */
-    protected function entityToAttributes(object $entity): array
-    {
-        return [
-            'external_id' => $entity->id,
-            ...CustomFieldDefinitionModel::fromDomainAttributes($entity),
-        ];
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    protected function getUpsertKeys(): array
-    {
-        return ['external_id'];
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    // Read path — cross-schema (shopwired definitions + catalog settings)
-    // Eager-loads `generalSettings` and `productSettings` on every query so
-    // ConfiguredFieldDefinition assembly never issues lazy queries.
-    // ═════════════════════════════════════════════════════════════════════════
-
     private const array SETTINGS_RELATIONS = ['generalSettings', 'productSettings'];
+
+    public function __construct(
+        private EloquentGateway $eloquentGateway,
+    ) {}
 
     /**
      * {@inheritDoc}

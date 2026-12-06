@@ -10,22 +10,12 @@ use Illuminate\Notifications\Slack\BlockKit\Blocks\ContextBlock;
 use Illuminate\Notifications\Slack\BlockKit\Blocks\SectionBlock;
 use Illuminate\Notifications\Slack\SlackMessage;
 
-/**
- * Slack notification sent when variant SKUs are generated.
- *
- * Displays product context, creation stats, and up to 8 created SKUs.
- */
 final class VariantSkusGeneratedNotification extends Notification
 {
     private const int MAX_SKUS_SHOWN = 8;
 
     /**
-     * @param int $productId ShopWired product ID
-     * @param string $productTitle Product title
-     * @param int $created SKUs created
-     * @param int $skipped Variations skipped
-     * @param int $failed Variations failed
-     * @param list<string> $createdVariants Created SKU values
+     * @param list<string> $createdVariants
      */
     public function __construct(
         public readonly int $productId,

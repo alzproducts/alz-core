@@ -8,12 +8,9 @@ use App\Application\Contracts\Shopwired\ProductWebhookEventResolverInterface;
 use App\Domain\Catalog\Product\Enums\ProductWebhookIntent;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 
-/**
- * Maps ShopWired-specific product webhook topic strings to generic domain intents.
- */
 final class ShopwiredProductWebhookEventResolver implements ProductWebhookEventResolverInterface
 {
-    /** @throws InvalidApiResponseException When the topic string is not a recognised product webhook topic */
+    /** @throws InvalidApiResponseException */
     public function resolve(string $topic): ProductWebhookIntent
     {
         return match ($topic) {

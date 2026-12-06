@@ -1,20 +1,11 @@
-# ==============================================================================
-# Docker Compose for Production-like Testing
-# ==============================================================================
-# Purpose: Test production Dockerfile locally before Railway deployment
 # Usage: export BASELINE_DB_PASSWORD=$(openssl rand -hex 16) first (Auth puts it in a URL unescaped), then
 #        docker compose -f docker-compose.prod.yml up --build
-# The database is the Supabase baseline (database/baseline/, ADR-0016).
-# ==============================================================================
 
 include:
   - path: database/baseline/compose.yaml
     env_file: database/baseline/versions.env
 
 services:
-  # ----------------------------------------------------------------------------
-  # Laravel Application (Octane + Swoole)
-  # ----------------------------------------------------------------------------
   app:
     build:
       context: .
@@ -24,28 +15,22 @@ services:
     ports:
       - "8000:8000"
     environment:
-      # Application
       APP_NAME: "ALZ Core (Local Production Test)"
       APP_ENV: production
       APP_DEBUG: false
-      # ⚠️ WARNING: For local testing ONLY. Use strong credentials in production.
       APP_KEY: ${APP_KEY:-base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
       APP_URL: http://localhost:8000
 
-      # Railway simulation (dynamic PORT)
       PORT: 8000
 
-      # Octane
       OCTANE_SERVER: swoole
       OCTANE_WORKERS: 2
       OCTANE_TASK_WORKERS: 2
       OCTANE_MAX_REQUESTS: 500
 
-      # Logging
       LOG_CHANNEL: stderr
       LOG_LEVEL: debug
 
-      # Database (PostgreSQL)
       DB_CONNECTION: pgsql
       DB_HOST: pgsql
       DB_PORT: 5432
@@ -55,30 +40,23 @@ services:
       DB_PASSWORD: ${BASELINE_DB_PASSWORD:?}
       DB_SSLMODE: prefer
 
-      # Redis
       REDIS_HOST: redis
       REDIS_PASSWORD: null
       REDIS_PORT: 6379
 
-      # Cache & Queue
       CACHE_DRIVER: redis
       QUEUE_CONNECTION: redis
       SESSION_DRIVER: database
       SESSION_ENCRYPT: true
 
-      # Horizon Dashboard (for testing)
       HORIZON_USER: admin
-      # ⚠️ WARNING: For local testing ONLY. Use strong credentials in production.
       HORIZON_PASSWORD: ${HORIZON_PASSWORD:-secret}
 
-      # Entrypoint script controls
       AUTO_MIGRATE: true
       SKIP_DB_CHECK: false
 
-      # Supabase (not needed for local testing)
       SUPABASE_URL: ${SUPABASE_URL}
 
-      # Telescope (disabled in production)
       TELESCOPE_ENABLED: false
     depends_on:
       pgsql:
@@ -100,9 +78,6 @@ services:
       retries: 3
       start_period: 30s
 
-  # ----------------------------------------------------------------------------
-  # Redis (Cache & Queues)
-  # ----------------------------------------------------------------------------
   redis:
     image: redis:7-alpine
     container_name: alz-core-redis-prod
@@ -118,16 +93,10 @@ services:
       timeout: 5s
       retries: 5
 
-# ==============================================================================
-# Volumes
-# ==============================================================================
 volumes:
   redis_data:
     driver: local
 
-# ==============================================================================
-# Networks
-# ==============================================================================
 networks:
   alz-network:
     driver: bridge

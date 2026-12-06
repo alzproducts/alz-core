@@ -20,10 +20,6 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Override;
 
-/**
- * Reproduces the profile's counts and distributions from one seed. The row factories draw from the container's
- * Faker generator, which this seeds once, so the seed fixes every column the factories fill too.
- */
 final readonly class ProfileSliceGenerator implements SliceGeneratorInterface
 {
     /**

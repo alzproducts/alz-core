@@ -9,17 +9,10 @@ use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\CustomFields\ValueObjects\NullCustomFieldValue;
 
-/**
- * Shared helper for merging populated custom fields with definitions.
- *
- * Ensures every defined field is represented in the result. Populated fields not in
- * definitions are appended for forward compatibility. Result is sorted by sortOrder (null last).
- */
 final class CustomFieldMergerService
 {
     /**
-     * @param CustomFieldValueList $populatedFields Fields with values from the entity
-     * @param list<ConfiguredFieldDefinition> $definitions All configured custom field definitions for the item type
+     * @param list<ConfiguredFieldDefinition> $definitions
      */
     public static function mergeWithDefinitions(CustomFieldValueList $populatedFields, array $definitions): CustomFieldValueList
     {
@@ -31,8 +24,6 @@ final class CustomFieldMergerService
     }
 
     /**
-     * Use populated value where available, fall back to NullCustomFieldValue.
-     *
      * @param array<string, AbstractCustomFieldValue> $populatedByName
      * @param list<ConfiguredFieldDefinition> $definitions
      *
@@ -52,8 +43,6 @@ final class CustomFieldMergerService
     }
 
     /**
-     * Append populated fields not covered by a definition (forward compatibility).
-     *
      * @param list<AbstractCustomFieldValue> $fields
      * @param array<string, AbstractCustomFieldValue> $populatedByName
      * @param array<string, true> $coveredNames
@@ -72,8 +61,6 @@ final class CustomFieldMergerService
     }
 
     /**
-     * Sort by sortOrder ascending, null last.
-     *
      * @param list<AbstractCustomFieldValue> $fields
      *
      * @return list<AbstractCustomFieldValue>

@@ -7,13 +7,10 @@ namespace App\Presentation\Console\Commands;
 use App\Application\QuickBooks\OrderSync\DTOs\DryRunOrderDTO;
 use App\Application\QuickBooks\OrderSync\Results\DryRunTotalsResult;
 use App\Application\QuickBooks\OrderSync\UseCases\ReportDryRunTotalsUseCase;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Presentation\Console\Traits\ParsesDateOptionTrait;
 use Illuminate\Console\Command;
 
-/**
- * Stdout carries only the CSV; everything else goes to stderr.
- */
 final class QuickBooksDryRunTotalsCommand extends Command
 {
     use ParsesDateOptionTrait;
@@ -38,21 +35,26 @@ final class QuickBooksDryRunTotalsCommand extends Command
         }
 
         try {
-            $this->print($report->execute($from, $to));
-        } catch (DomainException $e) {
+            $result = $report->execute($from, $to);
+            $this->writeCsvToStdout($result);
+            $this->writeCountsToStderr($result);
+        } catch (AbstractDomainException $e) {
             return $this->fails('Stopped: ' . \class_basename($e), 'the log, then run the command again');
         }
 
         return self::SUCCESS;
     }
 
-    private function print(DryRunTotalsResult $report): void
+    private function writeCsvToStdout(DryRunTotalsResult $report): void
     {
         $this->line(self::HEADER);
         foreach ($report->orders as $order) {
             $this->line(self::row($order));
         }
+    }
 
+    private function writeCountsToStderr(DryRunTotalsResult $report): void
+    {
         foreach ($report->counts() as $name => $count) {
             $this->output->getErrorStyle()->writeln("{$name}: {$count}");
         }

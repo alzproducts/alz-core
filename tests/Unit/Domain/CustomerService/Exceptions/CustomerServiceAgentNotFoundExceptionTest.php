@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\CustomerService\Exceptions;
 
 use App\Domain\CustomerService\Exceptions\CustomerServiceAgentNotFoundException;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * Tests message formatting logic only.
- * Inheritance and standard PHP behavior are verified by PHPStan.
- */
+#[CoversNothing]
 final class CustomerServiceAgentNotFoundExceptionTest extends TestCase
 {
     #[Test]

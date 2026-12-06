@@ -11,21 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/**
- * ProductSource Enum Unit Tests.
- *
- * Tests the source identification for selected products in contact forms.
- * This indicates whether a product came from browsing history or order history.
- */
 #[CoversClass(ProductSource::class)]
 final class ProductSourceTest extends TestCase
 {
-    /*
-    |--------------------------------------------------------------------------
-    | label() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     #[DataProvider('labelProvider')]
     public function it_returns_correct_label_for_each_case(ProductSource $source, string $expectedLabel): void
@@ -43,12 +31,6 @@ final class ProductSourceTest extends TestCase
             'RecentlyOrdered returns Recently Ordered' => [ProductSource::RecentlyOrdered, 'Recently Ordered'],
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | fromValue() Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     #[DataProvider('validValueProvider')]
@@ -83,12 +65,6 @@ final class ProductSourceTest extends TestCase
 
         ProductSource::fromValue('');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Enum Structure Tests
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function enum_has_exactly_two_cases(): void

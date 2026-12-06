@@ -9,13 +9,10 @@ use App\Domain\QuickBooks\OrderSync\Enums\FixedRefKey;
 use App\Domain\QuickBooks\OrderSync\Enums\PaymentKey;
 use App\Domain\QuickBooks\OrderSync\Enums\TaxKey;
 
-/**
- * An unresolved key reads as null.
- */
 final readonly class ResolvedMappingRefsDTO
 {
     /**
-     * @param array<string, non-empty-string> $refIds keyed by MappingKey value
+     * @param array<string, non-empty-string> $refIds
      */
     public function __construct(private array $refIds) {}
 

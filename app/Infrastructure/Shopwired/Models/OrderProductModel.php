@@ -16,31 +16,26 @@ use JsonException;
 use Override;
 
 /**
- * Eloquent model for shopwired.order_products table.
- *
- * Stores order line items synced from ShopWired API.
- * Pricing fields preserve raw API values (up to 6dp) for accurate invoice generation.
- *
- * @property string $id Internal UUID
- * @property string $order_id Parent order UUID (FK relationship)
- * @property int $order_external_id Parent order's ShopWired ID (stable sync key)
- * @property int $external_id ShopWired product ID (NOT a unique line item ID - multiple line items can share this when ordering variations of the same product)
- * @property string $title Product title at time of purchase
- * @property string $sku Product SKU
- * @property float $price Unit price
- * @property float $price_vat VAT amount per unit
- * @property float $total Line total
- * @property float $total_vat Total VAT
- * @property float $original_price Original price before discounts
- * @property float|null $cost_price Cost price (nullable for older orders)
- * @property int $quantity Quantity ordered
- * @property float $vat_rate VAT rate percentage
- * @property string|null $comments Line item comments
- * @property array<int, array{name: string, value: string}>|null $variation Product variations
- * @property array<string, mixed>|null $custom_fields Dynamic custom fields
- * @property bool $is_preorder Whether this is a pre-order item
- * @property CarbonImmutable|null $preorder_date Expected availability date for pre-order items
- * @property string|null $variation_hash SHA-256 hash (first 32 hex chars) of line item identity fields (price, totalVat, quantity, comments, variation)
+ * @property string $id
+ * @property string $order_id
+ * @property int $order_external_id
+ * @property int $external_id
+ * @property string $title
+ * @property string $sku
+ * @property float $price
+ * @property float $price_vat
+ * @property float $total
+ * @property float $total_vat
+ * @property float $original_price
+ * @property float|null $cost_price
+ * @property int $quantity
+ * @property float $vat_rate
+ * @property string|null $comments
+ * @property array<int, array{name: string, value: string}>|null $variation
+ * @property array<string, mixed>|null $custom_fields
+ * @property bool $is_preorder
+ * @property CarbonImmutable|null $preorder_date
+ * @property string|null $variation_hash
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  *
@@ -49,6 +44,8 @@ use Override;
 final class OrderProductModel extends Model implements EloquentDomainMappableInterface
 {
     use HasUuids;
+
+    public const string RESOLVED_VIEW = 'shopwired.order_products_resolved';
 
     protected $table = 'shopwired.order_products';
 
@@ -65,7 +62,6 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
     protected function casts(): array
     {
         return [
-            // Money fields - cast to float to match Domain types
             'price' => 'float',
             'price_vat' => 'float',
             'total' => 'float',
@@ -73,25 +69,16 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
             'original_price' => 'float',
             'cost_price' => 'float',
             'vat_rate' => 'float',
-            // JSON
             'variation' => 'array',
             'custom_fields' => 'array',
-            // Booleans
             'is_preorder' => 'boolean',
-            // Timestamps
             'preorder_date' => 'immutable_date',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Relationships
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
-     * Get the parent order.
-     *
      * @return BelongsTo<OrderModel, $this>
      */
     public function order(): BelongsTo
@@ -99,17 +86,6 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
         return $this->belongsTo(OrderModel::class, 'order_id', 'id');
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Variation Hash
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Compute a stable hash for a line item's identity fields.
-     *
-     * Hashes price, totalVat, quantity, comments, and sorted variation data
-     * to disambiguate line items that share the same external_id within an order.
-     * Accepts the Eloquent model directly so field selection is centralised.
-     */
     public static function computeLineItemHash(self $product): string
     {
         $variation = $product->variation ?? [];
@@ -130,14 +106,10 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
         return \mb_substr(\hash('sha256', $payload), 0, 32);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Domain Mapping (manual - has complex transformations)
-    // ─────────────────────────────────────────────────────────────────────────
-
     public function toDomain(): OrderProduct
     {
         return new OrderProduct(
-            id: $this->external_id,
+            productId: $this->external_id,
             orderExternalId: $this->order_external_id,
             title: $this->title,
             sku: $this->sku,
@@ -171,7 +143,7 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
 
         $attributes = [
             'order_external_id' => $entity->orderExternalId,
-            'external_id' => $entity->id,
+            'external_id' => $entity->productId,
             'title' => $entity->title,
             'sku' => $entity->sku,
             'price' => $entity->price,
@@ -195,8 +167,6 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
     }
 
     /**
-     * Convert DB variation arrays to ProductVariation objects.
-     *
      * @return array<int, ProductVariation>
      */
     private function buildVariations(): array
@@ -212,11 +182,6 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
     }
 
     /**
-     * Convert DB custom fields (associative) to Domain format (indexed).
-     *
-     * DB stores: {fieldName: fieldValue, ...}
-     * Domain expects: [{name: fieldName, value: fieldValue}, ...]
-     *
      * @return list<array{name: string, value: string}>
      */
     private function buildCustomFields(): array

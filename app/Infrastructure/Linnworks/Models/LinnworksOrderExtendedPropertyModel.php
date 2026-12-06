@@ -12,14 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * Eloquent model for linnworks.order_extended_properties table.
- *
- * Stores extended property key-value pairs synced from the v2 GetOrders API.
- * Sync strategy: upsert by row_id + delete orphans.
- *
- * @property string $id Internal UUID
- * @property string $linnworks_order_id FK to orders.linnworks_order_id
- * @property string $row_id Linnworks EP GUID (upsert key)
+ * @property string $id
+ * @property string $linnworks_order_id
+ * @property string $row_id
  * @property string $name
  * @property string $value
  * @property string $type
@@ -35,7 +30,6 @@ final class LinnworksOrderExtendedPropertyModel extends Model
 
     protected $table = 'linnworks.order_extended_properties';
 
-    /** Disable mass assignment protection (internal sync model, no user input). */
     protected $guarded = [];
 
     /**
@@ -65,11 +59,6 @@ final class LinnworksOrderExtendedPropertyModel extends Model
     }
 
     /**
-     * Convert domain LinnworksOrderExtendedProperty to model attributes for bulk upsert.
-     *
-     * Note: Does NOT include 'linnworks_order_id' — that's set by the repository.
-     * Includes timestamps because bulk upsert bypasses Eloquent's automatic handling.
-     *
      * @return array<string, mixed>
      */
     public static function attributesFromDomain(LinnworksOrderExtendedProperty $ep): array

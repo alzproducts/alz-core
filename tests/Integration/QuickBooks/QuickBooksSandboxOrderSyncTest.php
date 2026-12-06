@@ -38,12 +38,6 @@ use Tests\Feature\Concerns\InsertsSourceOrders;
 use Tests\Fixtures\QuickBooks\FakeQuickBooksOrderPosting;
 use Tests\TestCase;
 
-/**
- * Measures the chunk use case at its largest chunk. The live run posts 100 documents and 100 customers to the sandbox.
- *
- * Seeds order rows only, in the developer's database with no transaction: the connection, mappings and cached token
- * there are the real sandbox ones, and a rollback would lose a rotated refresh token.
- */
 #[CoversNothing]
 #[Group('integration')]
 #[Group('quickbooks-sandbox')]
@@ -55,7 +49,6 @@ final class QuickBooksSandboxOrderSyncTest extends TestCase
 
     private const int REFERENCES = 20;
 
-    // intentional: the run's references sit above ShopWired's, inside the integer column
     private const int FIRST_REFERENCE = 2_000_000_000;
 
     private const int RUNS = 1_000_000;
@@ -126,11 +119,7 @@ final class QuickBooksSandboxOrderSyncTest extends TestCase
         self::assertSame(self::CHUNKS * self::REFERENCES, \array_sum($measured['outcomes']));
     }
 
-    /**
-     * Seeds one order per new customer, then syncs the chunks one after another.
-     *
-     * @return array{seconds: list<float>, outcomes: array<string, int>}
-     */
+    /** @return array{seconds: list<float>, outcomes: array<string, int>} */
     private function measure(string $sku): array
     {
         $this->seedOrders($sku);
@@ -161,7 +150,6 @@ final class QuickBooksSandboxOrderSyncTest extends TestCase
     {
         $first = self::FIRST_REFERENCE + \random_int(0, self::RUNS - 1) * self::CHUNKS * self::REFERENCES;
         $references = \range($first, $first + self::CHUNKS * self::REFERENCES - 1);
-        // intentional: an existing row must never reach the cleanup's references
         self::assertSame([0, 0, 0, 0], self::seededRows($references), 'The chosen references are taken; run again');
 
         $this->references = $references;
@@ -203,9 +191,6 @@ final class QuickBooksSandboxOrderSyncTest extends TestCase
         ];
     }
 
-    /**
-     * Doubles every contract that reaches QuickBooks or the stored sandbox setup; a write to one fails the test.
-     */
     private function fakeQuickBooks(): FakeQuickBooksOrderPosting
     {
         \config([
@@ -241,11 +226,7 @@ final class QuickBooksSandboxOrderSyncTest extends TestCase
         $settings->shouldReceive('runLabels')->andReturn(new DocumentRunLabelsDTO('', ''));
     }
 
-    /**
-     * Stops before the first chunk unless the sandbox can post.
-     *
-     * @return non-empty-string the name of an item the sandbox holds
-     */
+    /** @return non-empty-string the name of an item the sandbox holds */
     private function prepareSandbox(): string
     {
         // intentional: checked before any QuickBooks service is built, so a production realm is never called

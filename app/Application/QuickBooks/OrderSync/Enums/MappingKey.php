@@ -8,9 +8,6 @@ use App\Domain\QuickBooks\OrderSync\Enums\FixedRefKey;
 use App\Domain\QuickBooks\OrderSync\Enums\PaymentKey;
 use App\Domain\QuickBooks\OrderSync\Enums\TaxKey;
 
-/**
- * The factories are the only route from a semantic key to its row (ADR-0018).
- */
 enum MappingKey: string
 {
     case TaxStandard = 'tax.standard';

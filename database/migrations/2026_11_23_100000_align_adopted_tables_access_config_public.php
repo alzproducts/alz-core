@@ -6,11 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Brings alz-admin's adopted tables to production's structure wherever they differ; a no-op on production.
- *
  * intentional: every guard reads catalog identity, never definition text, which renders by search_path.
- *
- * @see database/structure/adopted_tables.sql
  */
 return new class extends Migration {
     private const string NO_ACTION = 'a';
@@ -74,7 +70,7 @@ return new class extends Migration {
     {
         foreach (self::AUTH_FOREIGN_KEYS as $table => $columns) {
             foreach ($columns as $column => $onDelete) {
-                $name = \explode('.', $table)[1] . "_{$column}_fkey";
+                $name = explode('.', $table)[1] . "_{$column}_fkey";
 
                 if ($this->authForeignKeyExists($table, $name, $column, $onDelete)) {
                     continue;

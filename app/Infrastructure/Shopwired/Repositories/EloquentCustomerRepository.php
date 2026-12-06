@@ -17,21 +17,12 @@ use App\Infrastructure\Shopwired\Mappers\CustomerModelMapper;
 use App\Infrastructure\Shopwired\Models\CustomerModel;
 
 /**
- * Eloquent implementation of ShopWired customer repository.
- *
- * Persists Domain Customer entities to PostgreSQL using Eloquent models.
- * Uses upsert strategy based on ShopWired's external ID for idempotent sync.
- *
  * @extends AbstractEloquentRepository<Customer>
  */
 final class EloquentCustomerRepository extends AbstractEloquentRepository implements CustomerRepositoryInterface
 {
     /** @var class-string<CustomerModel> */
     private const string MODEL_CLASS = CustomerModel::class;
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Interface Implementation
-    // ─────────────────────────────────────────────────────────────────────────
 
     /**
      * {@inheritDoc}
@@ -94,10 +85,6 @@ final class EloquentCustomerRepository extends AbstractEloquentRepository implem
         );
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Webhook Partial Update Methods
-    // ─────────────────────────────────────────────────────────────────────────
-
     /**
      * {@inheritDoc}
      *
@@ -118,10 +105,6 @@ final class EloquentCustomerRepository extends AbstractEloquentRepository implem
             throw new RecordNotFoundException($this->getEntityTypeName(), $externalId->value);
         }
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Abstract Method Implementations
-    // ─────────────────────────────────────────────────────────────────────────
 
     protected function getModelClass(): string
     {

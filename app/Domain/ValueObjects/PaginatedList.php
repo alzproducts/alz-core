@@ -5,11 +5,6 @@ declare(strict_types=1);
 namespace App\Domain\ValueObjects;
 
 /**
- * Framework-free paginated result.
- *
- * Decouples Application layer from Illuminate\Pagination (Deptrac boundary).
- * Reconstructed as LengthAwarePaginator in Presentation for Resource compatibility.
- *
  * @template-covariant T
  */
 final readonly class PaginatedList
@@ -26,10 +21,6 @@ final readonly class PaginatedList
     ) {}
 
     /**
-     * Create from paginator values, computing lastPage automatically.
-     *
-     * Preferred over the constructor when lastPage is derivable from total/perPage.
-     *
      * @template TItem
      *
      * @param list<TItem> $items

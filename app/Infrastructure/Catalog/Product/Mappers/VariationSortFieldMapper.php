@@ -6,9 +6,6 @@ namespace App\Infrastructure\Catalog\Product\Mappers;
 
 use App\Domain\Catalog\Product\Enums\VariationSortField;
 
-/**
- * Maps domain VariationSortField cases to catalog.product_variations_view column names.
- */
 final class VariationSortFieldMapper
 {
     /**

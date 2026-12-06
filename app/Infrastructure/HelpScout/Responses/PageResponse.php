@@ -6,9 +6,6 @@ namespace App\Infrastructure\HelpScout\Responses;
 
 use Spatie\LaravelData\Data;
 
-/**
- * Pagination metadata from HelpScout API response.
- */
 final class PageResponse extends Data
 {
     public function __construct(
@@ -18,9 +15,6 @@ final class PageResponse extends Data
         public readonly int $number,
     ) {}
 
-    /**
-     * Check if there are more pages available.
-     */
     public function hasMorePages(): bool
     {
         return $this->number < $this->totalPages;

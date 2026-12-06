@@ -10,10 +10,12 @@ use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\PayloadSerializationException;
+use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Infrastructure\Mixpanel\MixpanelClient;
 use App\Infrastructure\Mixpanel\MixpanelConfig;
 use App\Infrastructure\Mixpanel\MixpanelHttpTransport;
 use App\Infrastructure\Support\TransientLogThrottle;
+use DateTimeImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -55,7 +57,7 @@ final class MixpanelClientTest extends TestCase
             serviceAccountUsername: self::USERNAME,
             serviceAccountPassword: self::PASSWORD,
             projectId: self::PROJECT_ID,
-            analyticsSalt: self::ANALYTICS_SALT,
+            frontendOrderHashSalt: self::ANALYTICS_SALT,
             lookupTableIds: self::LOOKUP_TABLE_IDS,
         );
 
@@ -292,7 +294,7 @@ final class MixpanelClientTest extends TestCase
     public function it_returns_null_retry_after_when_header_is_missing(): void
     {
         Http::fake([
-            '*' => Http::response([], 429), // No Retry-After header
+            '*' => Http::response([], 429),
         ]);
 
         $event = $this->createEvent();
@@ -300,7 +302,7 @@ final class MixpanelClientTest extends TestCase
         try {
             $this->client->importCampaigns([$event], AdSource::Google);
         } catch (ExternalServiceUnavailableException $e) {
-            self::assertNull($e->retryAfter); // Null when API doesn't specify
+            self::assertNull($e->retryAfter);
 
             return;
         }
@@ -320,7 +322,7 @@ final class MixpanelClientTest extends TestCase
         try {
             $this->client->importCampaigns([$event], AdSource::Google);
         } catch (ExternalServiceUnavailableException $e) {
-            self::assertNull($e->retryAfter); // Zero is invalid per RFC 7231
+            self::assertNull($e->retryAfter);
 
             return;
         }
@@ -340,7 +342,7 @@ final class MixpanelClientTest extends TestCase
         try {
             $this->client->importCampaigns([$event], AdSource::Google);
         } catch (ExternalServiceUnavailableException $e) {
-            self::assertNull($e->retryAfter); // Negative is invalid per RFC 7231
+            self::assertNull($e->retryAfter);
 
             return;
         }
@@ -360,12 +362,30 @@ final class MixpanelClientTest extends TestCase
         try {
             $this->client->importCampaigns([$event], AdSource::Google);
         } catch (ExternalServiceUnavailableException $e) {
-            self::assertSame(1, $e->retryAfter); // Boundary: exactly 1 is valid
+            self::assertSame(1, $e->retryAfter);
 
             return;
         }
 
         self::fail('Expected ExternalServiceUnavailableException to be thrown');
+    }
+
+    #[Test]
+    public function an_empty_export_after_frontend_tracking_started_fails_instead_of_skipping_deduplication(): void
+    {
+        Http::fake(['*' => Http::response('', 200)]);
+
+        $this->expectException(UnexpectedApiResultException::class);
+
+        $this->client->getExistingOrderHashes(new DateTimeImmutable('2026-11-01'), new DateTimeImmutable('2026-11-02'));
+    }
+
+    #[Test]
+    public function an_empty_export_before_frontend_tracking_started_has_no_hashes(): void
+    {
+        Http::fake(['*' => Http::response('', 200)]);
+
+        $this->assertSame([], $this->client->getExistingOrderHashes(new DateTimeImmutable('2025-08-01'), new DateTimeImmutable('2025-08-02')));
     }
 
     #[Test]
@@ -424,10 +444,6 @@ final class MixpanelClientTest extends TestCase
 
         self::fail('Expected InvalidApiRequestException to be thrown');
     }
-
-    // ========================================================================
-    // Lookup Table Tests
-    // ========================================================================
 
     #[Test]
     public function it_replaces_lookup_table_with_single_row(): void
@@ -555,10 +571,8 @@ final class MixpanelClientTest extends TestCase
             $body = $request->body();
             self::assertIsString($body);
 
-            // Verify CSV headers
             self::assertStringContainsString('utm_campaign,campaign_name,campaign_status', $body);
 
-            // Verify data row
             self::assertStringContainsString('999,Test Campaign Name,ENABLED', $body);
 
             return true;
@@ -579,7 +593,6 @@ final class MixpanelClientTest extends TestCase
             $body = $request->body();
             self::assertIsString($body);
 
-            // RFC 4180: Fields containing commas or quotes must be quoted
             self::assertStringContainsString('"Campaign with ""quotes"" and, commas"', $body);
 
             return true;
@@ -665,22 +678,16 @@ final class MixpanelClientTest extends TestCase
             $body = $request->body();
             self::assertIsString($body);
 
-            // Verify all three rows are present
             self::assertStringContainsString('111,Campaign One,ENABLED', $body);
             self::assertStringContainsString('222,Campaign Two,PAUSED', $body);
             self::assertStringContainsString('333,Campaign Three,REMOVED', $body);
 
-            // Count lines: 1 header + 3 data rows = 4 total
             $lines = \explode("\n", \mb_trim($body));
             self::assertCount(4, $lines);
 
             return true;
         });
     }
-
-    // ========================================================================
-    // Verify Connectivity Tests
-    // ========================================================================
 
     #[Test]
     public function it_verifies_connectivity_successfully(): void
@@ -689,14 +696,12 @@ final class MixpanelClientTest extends TestCase
             'https://mixpanel.com/api/app/me' => Http::response(['user' => 'test'], 200),
         ]);
 
-        // Should not throw any exception
         $this->client->verifyConnectivity();
 
         Http::assertSent(static function (Request $request): bool {
             self::assertSame('GET', $request->method());
             self::assertSame('https://mixpanel.com/api/app/me', $request->url());
 
-            // Verify Basic Auth header is sent
             $authHeader = $request->header('Authorization');
             self::assertIsArray($authHeader);
             self::assertStringStartsWith('Basic ', $authHeader[0]);
@@ -750,17 +755,12 @@ final class MixpanelClientTest extends TestCase
         self::fail('Expected AuthenticationExpiredException to be thrown');
     }
 
-    // ========================================================================
-    // Payload Serialization Tests
-    // ========================================================================
-
     #[Test]
     public function it_throws_payload_serialization_exception_when_json_encoding_fails(): void
     {
         Http::fake(['*' => Http::response([], 200)]);
 
         // INF passes domain validation (INF >= 0 is true) but fails json_encode
-        // This tests the encodeJson() exception translation path
         $event = $this->createEvent(cost: \INF);
 
         $this->expectException(PayloadSerializationException::class);

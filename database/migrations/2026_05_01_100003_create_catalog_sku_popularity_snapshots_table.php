@@ -7,18 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Creates the catalog.sku_popularity_snapshots table.
- *
- * Append-only history of every weekly SKU ranking run. One row per SKU
- * per snapshot date. Composite PK on (snapshot_date, live_sku) ensures
- * duplicate runs fail loudly.
- *
- * Mirrors catalog.product_popularity_snapshots with SKU-level identity:
- *   - live_sku (VARCHAR) replaces parent_external_id as the primary identity
- *   - parent_external_id kept as reference column
- *   - variation_external_id added (NULL for non-varying product SKUs)
- */
 return new class extends Migration {
     public function up(): void
     {

@@ -12,12 +12,6 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Controllers should not contain try-catch blocks.
- *
- * Exception-to-HTTP mapping belongs in the global exception handler
- * (bootstrap/app.php), not in individual controllers. This keeps
- * controllers thin and exception handling consistent.
- *
  * @implements Rule<TryCatch>
  */
 final class NoTryCatchInControllerRule implements Rule

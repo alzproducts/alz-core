@@ -25,28 +25,10 @@ use App\Infrastructure\Shopwired\Models\OrderModel;
 use App\Infrastructure\Shopwired\Models\OrderProductModel;
 use App\Infrastructure\Shopwired\Models\OrderRefundModel;
 
-/**
- * Maps between OrderModel (Eloquent) and Order (Domain).
- *
- * Handles the complex transformations for Order entities including:
- * - Nested value objects (status, customer, addresses, shipping)
- * - Enum conversions with fallbacks
- * - Lifecycle status derivation
- *
- * Products, discounts, refunds, and adminComments are handled separately via their own model mappings.
- */
 final class OrderModelMapper
 {
     use MapperHelperTrait;
 
-    /**
-     * Convert Eloquent model with loaded relations to Domain Order.
-     *
-     * Preferred entry point - handles relation conversion internally.
-     * Requires 'products', 'discounts', 'refunds', and 'adminComments' relations to be eager-loaded.
-     *
-     * @param OrderModel $model The Eloquent model with loaded relations
-     */
     public static function fromModelWithRelations(OrderModel $model): Order
     {
         $products = $model->products->map(
@@ -55,7 +37,7 @@ final class OrderModelMapper
 
         /** @var list<OrderDiscount> $discounts */
         $discounts = $model->discounts->map(
-            static fn(OrderDiscountModel $m): OrderDiscount => $m->toDomain(), // @phpstan-ignore return.type
+            static fn(OrderDiscountModel $m): OrderDiscount => $m->toDomain(),
         )->all();
 
         /** @var list<OrderRefund> $refunds */
@@ -72,15 +54,10 @@ final class OrderModelMapper
     }
 
     /**
-     * Convert Eloquent model to Domain Order with pre-converted relations.
-     *
-     * Use fromModelWithRelations() unless you need to provide custom relation data.
-     *
-     * @param OrderModel                     $model         The Eloquent model to convert
-     * @param array<int, OrderProduct>       $products      Already-converted product domain objects
-     * @param array<int, OrderDiscount>      $discounts     Already-converted discount domain objects
-     * @param array<int, OrderRefund>        $refunds       Already-converted refund domain objects
-     * @param array<int, OrderAdminComment>  $adminComments Already-converted admin comment domain objects
+     * @param array<int, OrderProduct>       $products
+     * @param array<int, OrderDiscount>      $discounts
+     * @param array<int, OrderRefund>        $refunds
+     * @param array<int, OrderAdminComment>  $adminComments
      */
     public static function toDomain(
         OrderModel $model,
@@ -93,7 +70,7 @@ final class OrderModelMapper
             id: $model->external_id,
             reference: $model->reference,
             orderPlacedAt: $model->order_placed_at->toDateTimeImmutable(),
-            total: $model->total,
+            totalGross: $model->total,
             subTotalNet: $model->sub_total_net,
             shippingTotalNet: $model->shipping_total_net,
             originalShippingTotalNet: $model->original_shipping_total_net,
@@ -140,11 +117,6 @@ final class OrderModelMapper
     }
 
     /**
-     * Convert Domain Order to Eloquent model attributes.
-     *
-     * Does not include primary key or relationship IDs (handled by repository).
-     * Products, discounts, and refunds are synced separately.
-     *
      * @return array<string, mixed>
      */
     public static function toModelAttributes(Order $order): array
@@ -152,7 +124,7 @@ final class OrderModelMapper
         return [
             'reference' => $order->reference,
             'order_placed_at' => $order->orderPlacedAt,
-            'total' => $order->total,
+            'total' => $order->totalGross,
             'sub_total_net' => $order->subTotalNet,
             'shipping_total_net' => $order->shippingTotalNet,
             'original_shipping_total_net' => $order->originalShippingTotalNet,
@@ -197,7 +169,7 @@ final class OrderModelMapper
             'shipping_id' => $order->shipping?->id,
             'shipping_method' => $order->shipping?->name,
             'shipping_charge_net' => $order->shipping !== null ? $order->shipping->chargeNet : 0.0,
-            'shipping_vat_rate' => $order->shipping?->vatRate,
+            'shipping_vat_rate' => $order->shipping?->vatRatePercent,
             'tracking_url' => $order->trackingUrl,
             'invoice_url' => $order->invoiceUrl,
             'payment_method' => $order->paymentMethod->value,
@@ -213,10 +185,6 @@ final class OrderModelMapper
             'customer_reference_number' => $order->customerReferenceNumber,
         ];
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Private Helpers
-    // ─────────────────────────────────────────────────────────────────────────
 
     private static function buildStatus(OrderModel $model): OrderStatus
     {
@@ -256,7 +224,7 @@ final class OrderModelMapper
             id: $model->shipping_id,
             name: $model->shipping_method,
             chargeNet: $model->shipping_charge_net ?? 0.0,
-            vatRate: $model->shipping_vat_rate ?? 0.0,
+            vatRatePercent: $model->shipping_vat_rate ?? 0.0,
         );
     }
 

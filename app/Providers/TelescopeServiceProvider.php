@@ -10,18 +10,12 @@ use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
 use Laravel\Telescope\TelescopeApplicationServiceProvider;
 use Override;
-use RuntimeException;
 
 class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     #[Override]
     public function register(): void
     {
-        // Telescope::night();
-
         $this->hideSensitiveRequestDetails();
 
         $isLocal = $this->app->environment('local');
@@ -34,9 +28,6 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
                    || $entry->hasMonitoredTag());
     }
 
-    /**
-     * Prevent sensitive request details from being logged by Telescope.
-     */
     protected function hideSensitiveRequestDetails(): void
     {
         if ($this->app->environment('local')) {
@@ -52,17 +43,9 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         ]);
     }
 
-    /**
-     * Register the Telescope gate.
-     *
-     * This gate determines who can access Telescope in non-local environments.
-     *
-     * @throws RuntimeException When gate registration fails
-     */
     #[Override]
     protected function gate(): void
     {
-        // Telescope is intentionally closed in non-local environments.
         Gate::define('viewTelescope', static fn(User $user): bool => false);
     }
 }

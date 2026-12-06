@@ -24,8 +24,7 @@ use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 
 /**
- * Owns the QBO token lifecycle. Every refresh runs under the fail-closed token lock because Intuit
- * rotates the refresh token on use (ADR-0021).
+ * Every refresh runs under the fail-closed token lock because Intuit rotates the refresh token on use.
  */
 final readonly class QuickBooksTokenService
 {
@@ -42,9 +41,7 @@ final readonly class QuickBooksTokenService
     ) {}
 
     /**
-     * A cached access token outlives a deleted connection, so a token alone does not prove one.
-     *
-     * @throws AuthenticationExpiredException when there is no connection
+     * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -56,11 +53,8 @@ final readonly class QuickBooksTokenService
     }
 
     /**
-     * The cached access token, refreshed under the lock when none is cached. A cached token is never returned
-     * without a stored connection.
-     *
      * @throws LockAcquisitionException
-     * @throws AuthenticationExpiredException     when there is no connection or Intuit rejects it
+     * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
@@ -70,17 +64,15 @@ final readonly class QuickBooksTokenService
      */
     public function accessToken(): ApiKeyToken
     {
-        // intentional: this read only refuses a deleted connection; a refresh re-reads it under the lock (ADR-0021).
+        // intentional: this read only refuses a deleted connection; a refresh re-reads it under the lock.
         $this->storedConnection();
 
         return $this->accessTokens->get() ?? $this->refreshUnderLock(force: false);
     }
 
     /**
-     * Refreshes even when an access token is cached, so the refresh token's rolling expiry moves on.
-     *
      * @throws LockAcquisitionException
-     * @throws AuthenticationExpiredException     when there is no connection or Intuit rejects it
+     * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
@@ -94,10 +86,8 @@ final readonly class QuickBooksTokenService
     }
 
     /**
-     * Exchanges a consent code and stores the resulting connection, under the same lock as every refresh.
-     *
      * @throws LockAcquisitionException
-     * @throws AuthenticationExpiredException     when Intuit rejects the code
+     * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
@@ -144,14 +134,12 @@ final readonly class QuickBooksTokenService
                 // intentional: a contender that waited on the lock uses the token the holder just cached.
                 $cached = $force ? null : $this->accessTokens->get();
 
-                return $cached ?? $this->refreshStoredConnection();
+                return $cached ?? $this->refreshStoredConnectionHoldingTokenLock();
             },
         );
     }
 
     /**
-     * Must run under the token lock.
-     *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
@@ -160,7 +148,7 @@ final readonly class QuickBooksTokenService
      * @throws CorruptApiKeyException
      * @throws KeyEncryptionFailedException
      */
-    private function refreshStoredConnection(): ApiKeyToken
+    private function refreshStoredConnectionHoldingTokenLock(): ApiKeyToken
     {
         $grant = $this->oauthClient->refresh($this->storedConnection()->refreshToken);
 
@@ -175,7 +163,7 @@ final readonly class QuickBooksTokenService
     }
 
     /**
-     * @throws AuthenticationExpiredException when there is no connection
+     * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

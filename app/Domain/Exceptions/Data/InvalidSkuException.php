@@ -6,12 +6,6 @@ namespace App\Domain\Exceptions\Data;
 
 use Override;
 
-/**
- * SKU validation failed.
- *
- * Thrown when a SKU string fails format validation.
- * Valid SKUs: max 40 characters, alphanumeric with hyphens/underscores.
- */
 final class InvalidSkuException extends AbstractDataException
 {
     public function __construct(

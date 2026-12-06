@@ -17,16 +17,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * LockableCache Unit Tests.
- *
- * Tests the atomic locking cache implementation including:
- * - Basic cache operations (get, put, forget)
- * - Lock acquisition and double-check pattern
- * - Graceful degradation on infrastructure failures
- * - Stale value fallback on factory failures
- * - Custom validator support
- */
 #[CoversClass(LockableCache::class)]
 final class LockableCacheTest extends TestCase
 {
@@ -50,12 +40,6 @@ final class LockableCacheTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | forget() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function forget_deletes_from_cache(): void
     {
@@ -65,7 +49,6 @@ final class LockableCacheTest extends TestCase
 
         $this->lockableCache->forget('test-key');
 
-        // Assertion via mock expectation
         $this->assertTrue(true);
     }
 
@@ -84,16 +67,9 @@ final class LockableCacheTest extends TestCase
                     && $context['exception'] === RuntimeException::class))
             ->once();
 
-        // Should not throw - graceful degradation
         $this->lockableCache->forget('test-key');
         $this->assertTrue(true);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | remember() - Cache Hit
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function remember_returns_cached_value_on_hit(): void
@@ -159,18 +135,12 @@ final class LockableCacheTest extends TestCase
         $this->assertSame(['status' => 'valid'], $result);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | remember() - Cache Miss with Lock
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function remember_acquires_lock_and_calls_factory_on_miss(): void
     {
         $this->mockCache->shouldReceive('get')
             ->with('test-key')
-            ->andReturn(null, null); // Initial miss, miss after lock
+            ->andReturn(null, null);
 
         $this->setupSuccessfulLock();
 
@@ -190,15 +160,12 @@ final class LockableCacheTest extends TestCase
     #[Test]
     public function remember_uses_double_check_after_lock_acquisition(): void
     {
-        // First get: cache miss
-        // Second get (double-check after lock): cache hit
         $this->mockCache->shouldReceive('get')
             ->with('test-key')
             ->andReturn(null, 'another-process-value');
 
         $this->setupSuccessfulLock();
 
-        // put() should NOT be called since double-check found value
         $this->mockCache->shouldNotReceive('put');
 
         $factoryCalled = false;
@@ -216,12 +183,6 @@ final class LockableCacheTest extends TestCase
         $this->assertFalse($factoryCalled);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | remember() - Lock Timeout/Failure
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function remember_logs_and_continues_without_lock_on_timeout(): void
     {
@@ -231,11 +192,11 @@ final class LockableCacheTest extends TestCase
 
         $mockLock = Mockery::mock(Lock::class);
         $mockLock->shouldReceive('block')
-            ->with(10) // LOCK_WAIT_SECONDS
+            ->with(10)
             ->andReturn(false);
 
         $this->mockCache->shouldReceive('lock')
-            ->with('test-key:lock', 30) // LOCK_TIMEOUT_SECONDS
+            ->with('test-key:lock', 30)
             ->andReturn($mockLock);
 
         $this->mockLogger->shouldReceive('warning')
@@ -243,7 +204,6 @@ final class LockableCacheTest extends TestCase
                     && $context['wait_seconds'] === 10))
             ->once();
 
-        // Fallback path without lock
         $this->mockCache->shouldReceive('put')
             ->with('test-key', 'fallback-value', 3600)
             ->once();
@@ -274,7 +234,6 @@ final class LockableCacheTest extends TestCase
                     && $context['exception'] === RuntimeException::class))
             ->once();
 
-        // Fallback without lock
         $this->mockCache->shouldReceive('put')
             ->with('test-key', 'emergency-value', 3600)
             ->once();
@@ -287,12 +246,6 @@ final class LockableCacheTest extends TestCase
 
         $this->assertSame('emergency-value', $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | remember() - Infrastructure Failures
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function remember_continues_on_cache_read_failure(): void
@@ -307,7 +260,7 @@ final class LockableCacheTest extends TestCase
             ->with('test-key', 'fresh', 3600)
             ->once();
 
-        $this->mockLogger->shouldReceive('warning')->times(2); // read failure, lock failure
+        $this->mockLogger->shouldReceive('warning')->times(2);
 
         $result = $this->lockableCache->remember(
             'test-key',
@@ -360,12 +313,6 @@ final class LockableCacheTest extends TestCase
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | rememberOrStale() Tests
-    |--------------------------------------------------------------------------
-    */
-
     #[Test]
     public function remember_or_stale_returns_cached_value_on_hit(): void
     {
@@ -385,8 +332,6 @@ final class LockableCacheTest extends TestCase
     #[Test]
     public function remember_or_stale_returns_stale_value_on_factory_failure(): void
     {
-        // First get: returns stale value (invalid per validator)
-        // After lock fails/factory fails, we should get stale back
         $staleValue = ['status' => 'stale', 'data' => 'old'];
 
         $this->mockCache->shouldReceive('get')
@@ -439,19 +384,16 @@ final class LockableCacheTest extends TestCase
             ->with('test-key')
             ->andReturn($staleValue);
 
-        // Lock fails
         $this->mockCache->shouldReceive('lock')
             ->andThrow(new RuntimeException('Lock broken'));
 
         $this->mockLogger->shouldReceive('warning')
             ->with('test-service lock failed', Mockery::type('array'));
 
-        // Factory called without lock, also fails
         $this->mockLogger->shouldReceive('warning')
             ->with('test-service factory failed, returning stale value', Mockery::type('array'))
             ->once();
 
-        // Use validator to force factory call
         $validator = static fn($value): bool => $value === 'fresh';
 
         $result = $this->lockableCache->rememberOrStale(
@@ -485,12 +427,6 @@ final class LockableCacheTest extends TestCase
 
         $this->assertSame('fresh-data', $result);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | isValid() Tests (via remember)
-    |--------------------------------------------------------------------------
-    */
 
     #[Test]
     public function validator_returning_false_triggers_refresh(): void
@@ -528,7 +464,6 @@ final class LockableCacheTest extends TestCase
         $this->mockCache->shouldReceive('put')
             ->once();
 
-        // Even with a permissive validator, null should trigger refresh
         $validator = static fn(): bool => true;
 
         $result = $this->lockableCache->remember(
@@ -541,11 +476,33 @@ final class LockableCacheTest extends TestCase
         $this->assertSame('new-value', $result);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Service Name in Logs
-    |--------------------------------------------------------------------------
-    */
+    #[Test]
+    public function null_returning_factory_runs_once_under_the_lock(): void
+    {
+        $this->mockCache->shouldReceive('get')
+            ->with('test-key')
+            ->andReturn(null, null);
+
+        $this->setupSuccessfulLock();
+
+        $this->mockCache->shouldReceive('put')
+            ->with('test-key', null, 3600)
+            ->once();
+
+        $factoryCalls = 0;
+        $result = $this->lockableCache->remember(
+            'test-key',
+            static function () use (&$factoryCalls) {
+                $factoryCalls++;
+
+                return null;
+            },
+            3600,
+        );
+
+        $this->assertNull($result);
+        $this->assertSame(1, $factoryCalls);
+    }
 
     #[Test]
     public function uses_service_name_in_log_messages(): void
@@ -566,12 +523,6 @@ final class LockableCacheTest extends TestCase
         $customCache->forget('any-key');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Helper Methods
-    |--------------------------------------------------------------------------
-    */
-
     private function setupSuccessfulLock(): void
     {
         $mockLock = Mockery::mock(Lock::class);
@@ -590,7 +541,6 @@ final class LockableCacheTest extends TestCase
     {
         $this->setupSuccessfulLock();
 
-        // Double-check returns null (cache still empty)
         $this->mockCache->shouldReceive('get')
             ->with('test-key')
             ->andReturn(null);

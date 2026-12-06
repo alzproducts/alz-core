@@ -8,12 +8,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks stock level response DTO.
- *
- * Represents per-location stock levels from GetStockItemsFull endpoint.
- * Each item can have multiple stock levels (one per warehouse location).
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class StockLevelResponse extends Data
 {

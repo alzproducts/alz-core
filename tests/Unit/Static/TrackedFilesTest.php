@@ -11,9 +11,6 @@ use RuntimeException;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\TrackedFiles;
 
-/**
- * The listing the static checks scan fails closed when git does.
- */
 #[CoversNothing]
 #[Group('repo-static')]
 final class TrackedFilesTest extends TestCase

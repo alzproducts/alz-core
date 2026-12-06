@@ -16,11 +16,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
-/**
- * Get a single brand by external ID with conditional includes.
- *
- * @see BrandRepositoryInterface::findBrandForApi()
- */
 final readonly class GetBrandUseCase
 {
     public function __construct(
@@ -29,15 +24,15 @@ final readonly class GetBrandUseCase
     ) {}
 
     /**
-     * @param list<BrandInclude> $includes Embed names to load
+     * @param list<BrandInclude> $includes
      *
-     * @throws ResourceNotFoundException When no brand matches the ID
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws RecordNotFoundException When brand row not found in database
-     * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws MissingRequiredDataException When custom field definitions table is empty
+     * @throws ResourceNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function execute(int $brandId, array $includes = []): GetBrandResult
     {

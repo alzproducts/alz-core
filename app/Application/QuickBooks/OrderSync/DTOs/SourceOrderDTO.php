@@ -9,9 +9,6 @@ use App\Domain\Catalog\Order\ValueObjects\OrderLifecycleStatus;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-/**
- * A sync-source order: the builder's input, or the defect that keeps it from being one.
- */
 final readonly class SourceOrderDTO
 {
     public function __construct(

@@ -5,32 +5,16 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Repositories;
 
 use App\Application\Contracts\Catalog\ProductPopularityRankingSnapshotRepositoryInterface;
+use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
-/**
- * Writes weekly product popularity ranking snapshots into
- * `catalog.product_popularity_snapshots` via a single INSERT...SELECT
- * from the `catalog.product_popularity_ranking` view.
- *
- * Uses the default `pgsql` connection via DatabaseGateway — the `catalog`
- * schema has ALTER DEFAULT PRIVILEGES granting INSERT to `service_role`
- * (see the catalog schema migration), so no special connection routing is needed.
- *
- * Intentionally does NOT extend AbstractEloquentRepository: there is no domain
- * entity to persist here — the write is a single raw INSERT...SELECT from a
- * database view. Precedent: ProductLookupTableProvider.
- *
- * DatabaseGateway (concrete, not the interface) is injected directly because
- * `runSql()` is exposed only on the concrete class, not on DatabaseGatewayInterface.
- */
 final readonly class ProductPopularityRankingSnapshotRepository implements ProductPopularityRankingSnapshotRepositoryInterface
 {
     public function __construct(
-        private DatabaseGateway $databaseGateway,
+        private DatabaseGatewayInterface $databaseGateway,
     ) {}
 
     /**
@@ -46,19 +30,11 @@ final readonly class ProductPopularityRankingSnapshotRepository implements Produ
         return $this->databaseGateway->runSql(self::buildInsertSql());
     }
 
-    /**
-     * Assembles the full INSERT...SELECT SQL from the two focused sub-methods.
-     * Explicit column list (not SELECT v.*) so a view column reorder cannot
-     * silently misalign with the snapshot table.
-     */
     private static function buildInsertSql(): string
     {
         return self::buildInsertHeader() . self::buildSelectFromView();
     }
 
-    /**
-     * INSERT INTO ... target column list.
-     */
     private static function buildInsertHeader(): string
     {
         return <<<'SQL'
@@ -87,9 +63,6 @@ final readonly class ProductPopularityRankingSnapshotRepository implements Produ
             SQL;
     }
 
-    /**
-     * SELECT ... FROM catalog.product_popularity_ranking source column projection.
-     */
     private static function buildSelectFromView(): string
     {
         return <<<'SQL'

@@ -17,9 +17,7 @@ use Spatie\LaravelData\Exceptions\CannotCreateData;
 use TypeError;
 
 /**
- * Row structure for OrderRefundsQuery results, one property per selected column.
- *
- * @internal Implementation detail of OrderRefundsQuery
+ * @internal
  */
 final class OrderRefundsRow extends Data
 {
@@ -57,20 +55,10 @@ final class OrderRefundsRow extends Data
 }
 
 /**
- * Query every column of Linnworks' `[Order_Refund]`, with each row's header actioned flag: every row, or those created
- * or actioned in [from, to).
- *
- * `[Order_Refund]` has no last-modified column, so a window matches either of its two dates.
- *
  * @extends AbstractLinnworksQuery<list<LinnworksOrderRefundDTO>>
- *
- * @template-pattern Query Object
  */
 final readonly class OrderRefundsQuery extends AbstractLinnworksQuery
 {
-    /**
-     * Pass both dates for a window, or neither for every row.
-     */
     public function __construct(
         private ?DateTimeImmutable $from = null,
         private ?DateTimeImmutable $to = null,
@@ -93,11 +81,9 @@ final readonly class OrderRefundsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * Map query results to refund rows, failing the whole response on any malformed row or a truncated result.
-     *
      * @return list<LinnworksOrderRefundDTO>
      *
-     * @throws InvalidApiResponseException When any row is malformed or the result holds fewer rows than its total
+     * @throws InvalidApiResponseException
      */
     public function mapResponse(SqlQueryResponse $response): array
     {
@@ -136,8 +122,8 @@ final readonly class OrderRefundsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * @throws InvalidApiResponseException When a date is malformed
-     * @throws InvalidArgumentException When an id is not a uuid or a required date is absent
+     * @throws InvalidApiResponseException
+     * @throws InvalidArgumentException
      */
     private static function toDomain(OrderRefundsRow $row): LinnworksOrderRefundDTO
     {
@@ -175,7 +161,7 @@ final readonly class OrderRefundsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * @throws InvalidArgumentException When the value is not a uuid
+     * @throws InvalidArgumentException
      */
     private static function guid(string $value): string
     {
@@ -183,7 +169,7 @@ final readonly class OrderRefundsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * @throws InvalidArgumentException When a present value is not a uuid
+     * @throws InvalidArgumentException
      */
     private static function optionalGuid(?string $value): ?string
     {
@@ -201,8 +187,8 @@ final readonly class OrderRefundsQuery extends AbstractLinnworksQuery
     }
 
     /**
-     * @throws InvalidApiResponseException When the date is malformed
-     * @throws InvalidArgumentException When the date is absent
+     * @throws InvalidApiResponseException
+     * @throws InvalidArgumentException
      */
     private static function date(string $value): DateTimeImmutable
     {

@@ -11,13 +11,6 @@ use App\Infrastructure\Linnworks\Support\PascalCaseMapper;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 
-/**
- * Linnworks PurchaseOrder extended property API response DTO.
- *
- * Maps the Get_PurchaseOrderExtendedProperty response items.
- *
- * @template-pattern Infrastructure Response DTO
- */
 #[MapInputName(PascalCaseMapper::class)]
 final class PurchaseOrderExtendedPropertyResponse extends Data implements DomainConvertibleInterface
 {
@@ -37,7 +30,7 @@ final class PurchaseOrderExtendedPropertyResponse extends Data implements Domain
     {
         return new PurchaseOrderExtendedProperty(
             rowId: $this->rowId,
-            purchaseId: $this->purchaseId !== null ? Guid::fromTrusted($this->purchaseId) : null,
+            purchaseId: $this->purchaseId !== null ? new Guid($this->purchaseId) : null,
             addedDateTime: $this->addedDateTime,
             username: $this->username,
             propertyName: $this->propertyName,
