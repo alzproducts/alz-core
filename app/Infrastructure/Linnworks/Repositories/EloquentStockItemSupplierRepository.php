@@ -8,6 +8,7 @@ use App\Application\Contracts\Linnworks\StockItemSupplierRepositoryInterface;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Linnworks\Models\StockItemModel;
 use App\Infrastructure\Linnworks\Models\StockItemSupplierModel;
 use App\Infrastructure\Persistence\EloquentGateway;
@@ -17,6 +18,7 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
 {
     public function __construct(
         private EloquentGateway $eloquentGateway,
+        private DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -39,8 +41,8 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
             return;
         }
 
-        $this->eloquentGateway->query(
-            static fn(): int => StockItemSupplierModel::query()->getConnection()->update(
+        $this->dbGateway->query(
+            fn(): int => $this->dbGateway->connection()->update(
                 "UPDATE linnworks.stock_item_suppliers AS t SET purchase_price = c.price FROM (VALUES {$valuesPairs}) AS c(stock_item_id, price) WHERE t.stock_item_id = c.stock_item_id AND t.supplier_name = ?",
                 $bindings,
             ),

@@ -25,6 +25,7 @@ use App\Infrastructure\Catalog\Product\Mappers\ProductViewAssembler;
 use App\Infrastructure\Catalog\Product\Models\ProductModel;
 use App\Infrastructure\Catalog\Product\Models\ProductVariationModel;
 use App\Infrastructure\Catalog\Product\Models\ProductViewModel;
+use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,6 +52,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
         EloquentGateway $eloquentGateway,
         private readonly ProductModelMapper $mapper,
         private readonly ProductViewAssembler $viewMapper,
+        private readonly DatabaseGateway $dbGateway,
     ) {
         parent::__construct($gateway, $eloquentGateway);
     }
@@ -441,7 +443,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      */
     public function getSkusGroupedByProductId(): array
     {
-        return $this->eloquentGateway->query(static function (): array {
+        return $this->dbGateway->query(function (): array {
             $sql = <<<'SQL'
                 SELECT product_id, json_agg(sku) as skus
                 FROM (
@@ -457,7 +459,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
                 SQL;
 
             /** @var list<object{product_id: int, skus: string}> $rows */
-            $rows = self::MODEL_CLASS::query()->getConnection()->select($sql);
+            $rows = $this->dbGateway->connection()->select($sql);
 
             /** @var array<int, list<string>> $result */
             $result = [];

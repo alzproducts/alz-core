@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Linnworks\Repositories;
 
+use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Contracts\Linnworks\StockItemRepositoryInterface;
 use App\Application\Results\SaveManyResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
@@ -17,11 +18,13 @@ use App\Domain\Inventory\ValueObjects\StockItemExtendedProperty;
 use App\Domain\Inventory\ValueObjects\StockItemFull;
 use App\Domain\Inventory\ValueObjects\StockItemSupplier;
 use App\Domain\ValueObjects\Guid;
+use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Linnworks\Mappers\StockItemExtendedPropertyMapper;
 use App\Infrastructure\Linnworks\Mappers\StockItemModelMapper;
 use App\Infrastructure\Linnworks\Models\StockItemExtendedPropertyModel;
 use App\Infrastructure\Linnworks\Models\StockItemModel;
 use App\Infrastructure\Linnworks\Models\StockItemSupplierModel;
+use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use Override;
 
@@ -30,6 +33,14 @@ use Override;
  */
 final class EloquentStockItemRepository extends AbstractEloquentRepository implements StockItemRepositoryInterface
 {
+    public function __construct(
+        DatabaseGatewayInterface $gateway,
+        EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
+    ) {
+        parent::__construct($gateway, $eloquentGateway);
+    }
+
     /**
      * {@inheritDoc}
      *
@@ -245,10 +256,10 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
         }
 
         /** @var int $totalAffected */
-        $totalAffected = $this->eloquentGateway->transact(static function () use ($valuesByColumn): int {
+        $totalAffected = $this->dbGateway->transact(function () use ($valuesByColumn): int {
             $running = 0;
             foreach ($valuesByColumn as $column => $valuesBySku) {
-                $running += self::executeBulkColumnUpdate($column, $valuesBySku);
+                $running += $this->executeBulkColumnUpdate($column, $valuesBySku);
             }
             return $running;
         });
@@ -259,7 +270,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     /**
      * @param array<string, bool|int> $valuesBySku
      */
-    private static function executeBulkColumnUpdate(string $column, array $valuesBySku): int
+    private function executeBulkColumnUpdate(string $column, array $valuesBySku): int
     {
         if ($valuesBySku === []) {
             return 0;
@@ -274,7 +285,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
 
         $valuesPairs = \implode(', ', \array_fill(0, \count($valuesBySku), "(?::text, ?::{$valueCast})"));
 
-        return StockItemModel::query()->getConnection()->update(
+        return $this->dbGateway->connection()->update(
             "UPDATE linnworks.stock_items AS t SET {$column} = c.value FROM (VALUES {$valuesPairs}) AS c(item_number, value) WHERE t.item_number = c.item_number",
             $bindings,
         );

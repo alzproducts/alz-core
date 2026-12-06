@@ -12,18 +12,14 @@ use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
-use App\Infrastructure\Catalog\Product\Models\ProductModel;
-use App\Infrastructure\Persistence\EloquentGateway;
+use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Shopwired\Enums\FilterGroupOptionNo;
 use Override;
 
 final class VatReliefFilterQueryRepository implements VatReliefFilterQueryRepositoryInterface
 {
-    /** @var class-string<ProductModel> */
-    private const string MODEL_CLASS = ProductModel::class;
-
     public function __construct(
-        private readonly EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -40,8 +36,8 @@ final class VatReliefFilterQueryRepository implements VatReliefFilterQueryReposi
     public function getProductsWithChangedVatReliefFilters(): array
     {
         /** @var list<object{product_id: int, desired_filter_values: string}> $rows */
-        $rows = $this->eloquentGateway->query(static fn(): array => self::MODEL_CLASS::query()
-            ->getConnection()
+        $rows = $this->dbGateway->query(fn(): array => $this->dbGateway
+            ->connection()
             ->select('SELECT product_id, desired_filter_values FROM catalog.products_with_changed_vat_relief_filters'));
 
         return self::mapRowsToCommands($rows, FilterGroupOptionNo::VatRelief->value);

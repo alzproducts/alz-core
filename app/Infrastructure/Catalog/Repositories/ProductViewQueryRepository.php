@@ -17,7 +17,7 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Catalog\Product\Models\ProductViewModel;
-use App\Infrastructure\Persistence\EloquentGateway;
+use App\Infrastructure\Database\DatabaseGateway;
 use Illuminate\Database\Eloquent\Builder;
 use Override;
 use Webmozart\Assert\Assert;
@@ -30,7 +30,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     private const string LABEL_TEXT_PATH = "custom_fields->>'" . CustomLabelField::BestSellers->value . "'";
 
     public function __construct(
-        private readonly EloquentGateway $eloquentGateway,
+        private readonly DatabaseGateway $dbGateway,
     ) {}
 
     /**
@@ -44,7 +44,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     public function getCurrentRelatedProducts(): array
     {
         /** @var list<ProductViewModel> $products */
-        $products = $this->eloquentGateway->query(
+        $products = $this->dbGateway->query(
             static fn(): array => self::MODEL_CLASS::query()
                 ->where('is_active', true)
                 ->whereJsonbIsArray('custom_fields', 'related_products')
@@ -80,9 +80,9 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     public function findMarginTierDrift(): array
     {
         /** @var list<object{external_id: int, target_label: string}> $rows */
-        $rows = $this->eloquentGateway->query(
-            static fn(): array => self::MODEL_CLASS::query()
-                ->getConnection()
+        $rows = $this->dbGateway->query(
+            fn(): array => $this->dbGateway
+                ->connection()
                 ->select(MarginTierDriftSql::SQL),
         );
 
@@ -111,9 +111,9 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     public function findCreditTierChanges(): array
     {
         /** @var list<object{external_id: int, target_label: string|null}> $rows */
-        $rows = $this->eloquentGateway->query(
-            static fn(): array => self::MODEL_CLASS::query()
-                ->getConnection()
+        $rows = $this->dbGateway->query(
+            fn(): array => $this->dbGateway
+                ->connection()
                 ->select(CreditTierDriftSql::SQL),
         );
 
@@ -144,7 +144,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     private function queryProductsNeedingLabel(): array
     {
         /** @var list<ProductViewModel> */
-        return $this->eloquentGateway->query(
+        return $this->dbGateway->query(
             static fn(): array => self::MODEL_CLASS::query()
                 ->whereNotNull('popularity_rank')
                 ->where('popularity_rank', '<=', 2)
@@ -167,7 +167,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     private function queryProductsLosingLabel(): array
     {
         /** @var list<ProductViewModel> */
-        return $this->eloquentGateway->query(
+        return $this->dbGateway->query(
             static fn(): array => self::MODEL_CLASS::query()
                 ->where(static fn(Builder $q): Builder => $q
                     ->whereNull('popularity_rank')
