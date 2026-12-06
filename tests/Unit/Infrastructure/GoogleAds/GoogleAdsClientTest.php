@@ -223,7 +223,7 @@ final class GoogleAdsClientTest extends TestCase
 
         $this->mockTransportSearch($this->createPagedResponse([$row]));
 
-        $result = $this->client->getCampaigns();
+        $result = $this->client->getCampaignsIncludingRemoved();
 
         $this->assertCount(1, $result);
         $this->assertInstanceOf(Campaign::class, $result[0]);
@@ -241,7 +241,7 @@ final class GoogleAdsClientTest extends TestCase
 
         $this->mockTransportSearch($this->createPagedResponse([$row1, $row2, $row3]));
 
-        $result = $this->client->getCampaigns();
+        $result = $this->client->getCampaignsIncludingRemoved();
 
         $this->assertCount(3, $result);
         $this->assertSame(111, $result[0]->id);
@@ -256,7 +256,7 @@ final class GoogleAdsClientTest extends TestCase
     {
         $this->mockTransportSearch($this->createPagedResponse([]));
 
-        $result = $this->client->getCampaigns();
+        $result = $this->client->getCampaignsIncludingRemoved();
 
         $this->assertSame([], $result);
     }
@@ -274,7 +274,7 @@ final class GoogleAdsClientTest extends TestCase
                     && \str_contains($query, 'ORDER BY campaign.id'))
             ->andReturn($this->createPagedResponse([]));
 
-        $this->client->getCampaigns();
+        $this->client->getCampaignsIncludingRemoved();
     }
 
     #[Test]
@@ -288,7 +288,7 @@ final class GoogleAdsClientTest extends TestCase
 
         $this->expectException(ExternalServiceUnavailableException::class);
 
-        $this->client->getCampaigns();
+        $this->client->getCampaignsIncludingRemoved();
     }
 
     #[Test]
@@ -330,7 +330,7 @@ final class GoogleAdsClientTest extends TestCase
                     && \str_contains($context['error'], 'Serialization error'));
 
         try {
-            $this->client->getCampaigns();
+            $this->client->getCampaignsIncludingRemoved();
         } catch (ExternalServiceUnavailableException) {
         }
     }

@@ -33,8 +33,6 @@ use Psr\Log\LoggerInterface;
 
 final readonly class ProcessLeadConversionUseCase
 {
-    private const string COMPLETION_RECEIPT = 'uploaded';
-
     public function __construct(
         private ContactSubmissionRepositoryInterface $submissionRepository,
         private ContactSubmissionActionRepositoryInterface $actionRepository,
@@ -207,7 +205,7 @@ final readonly class ProcessLeadConversionUseCase
      */
     private function complete(string $submissionId, string $actionId, AdPlatform $platform, string $claimToken): void
     {
-        if ($this->actionRepository->completeClaim($actionId, $claimToken, self::COMPLETION_RECEIPT) === ClaimedWrite::ClaimLost) {
+        if ($this->actionRepository->completeClaim($actionId, $claimToken, null) === ClaimedWrite::ClaimLost) {
             $this->logClaimLost($submissionId, $actionId);
 
             return;

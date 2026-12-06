@@ -6,6 +6,7 @@ namespace Tests\Unit\Application\Linnworks\UseCases;
 
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Contracts\Linnworks\StockItemRepositoryInterface;
+use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\UseCases\SyncArchivedStockItemsUseCase;
 use App\Application\Results\SaveManyResult;
 use App\Domain\Inventory\ValueObjects\Dimensions;
@@ -141,9 +142,9 @@ final class SyncArchivedStockItemsUseCaseTest extends TestCase
         $this->useCase->execute();
     }
 
-    private function createStockItem(string $stockItemId, string $sku): StockItemFull
+    private function createStockItem(string $stockItemId, string $sku): ArchivedStockItemDTO
     {
-        return new StockItemFull(
+        return new ArchivedStockItemDTO(new StockItemFull(
             stockItemId: $stockItemId,
             sku: $sku,
             title: "Item {$sku}",
@@ -162,6 +163,6 @@ final class SyncArchivedStockItemsUseCaseTest extends TestCase
             isComposite: false,
             categoryId: '00000000-0000-0000-0000-000000000000',
             categoryName: 'Default',
-        );
+        ), isArchived: true, isLogicallyDeleted: true);
     }
 }

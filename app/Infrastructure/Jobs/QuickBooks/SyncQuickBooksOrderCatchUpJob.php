@@ -30,9 +30,6 @@ final class SyncQuickBooksOrderCatchUpJob extends AbstractJob implements ShouldB
 
     public int $timeout = 300;
 
-    /** @var array<int> */
-    public array $backoff = [];
-
     public int $uniqueFor = 3600;
 
     public readonly string $runId;

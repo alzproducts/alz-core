@@ -727,7 +727,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
         DatabaseOperationFailedException $e,
         Product $product,
     ): void {
-        $conflict = self::extractCrossTableSkuConflict($e->getMessage());
+        $conflict = self::extractCrossTableSkuConflict($e->reason);
 
         if ($conflict === null) {
             return;

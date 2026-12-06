@@ -154,6 +154,20 @@ final class EloquentContactSubmissionActionRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function complete_claim_without_an_external_id_leaves_it_null(): void
+    {
+        $id = $this->insertAction();
+        $claim = $this->repository->claim($id);
+        self::assertNotNull($claim);
+
+        self::assertSame(ClaimedWrite::Written, $this->repository->completeClaim($id, $claim->token, null));
+
+        $row = $this->row($id);
+        self::assertSame('completed', $row->status);
+        self::assertNull($row->external_id);
+    }
+
+    #[Test]
     public function fail_claim_fails_the_held_row_and_clears_the_token(): void
     {
         $id = $this->insertAction();

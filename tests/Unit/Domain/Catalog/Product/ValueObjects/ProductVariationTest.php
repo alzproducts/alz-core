@@ -8,6 +8,7 @@ use App\Domain\Catalog\Product\ValueObjects\Gtin;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariationOption;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Inventory\ValueObjects\Weight;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -32,7 +33,7 @@ final class ProductVariationTest extends TestCase
             'costPrice' => 15.00,
             'salePrice' => null,
             'stock' => 50,
-            'weight' => 0.5,
+            'weight' => Weight::kilogram(0.5),
             'gtin' => null,
             'mpn' => null,
             'imageIndex' => null,
@@ -284,8 +285,9 @@ final class ProductVariationTest extends TestCase
     #[Test]
     public function weight_method_returns_weight(): void
     {
-        $variation = self::createVariation(['weight' => 1.5]);
-        self::assertSame(1.5, $variation->weight());
+        $weight = Weight::kilogram(1.5);
+        $variation = self::createVariation(['weight' => $weight]);
+        self::assertSame($weight, $variation->weight());
     }
 
     #[Test]
