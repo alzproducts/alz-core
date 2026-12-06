@@ -22,16 +22,6 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
 {
     private const string SERVICE_NAME = 'Database';
 
-    /**
-     * @var list<string>
-     */
-    private const array TRANSIENT_ERROR_CODES = [
-        '40001', '40P01',
-        '57014',
-        '57P01', '57P02', '57P03',
-        '08000', '08003', '08006',
-    ];
-
     public function __construct(
         private LoggerInterface $logger,
         private DatabaseManager $db,
@@ -134,7 +124,7 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
 
     private function handleQueryException(QueryException $e): DatabaseOperationFailedException|ExternalServiceUnavailableException
     {
-        $sqlState = $this->extractSqlState($e);
+        $sqlState = self::sqlStateOfQuery($e);
 
         $this->logger->error('Database query failed', [
             'service' => self::SERVICE_NAME,
@@ -143,7 +133,7 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
             'sqlstate' => $sqlState,
         ]);
 
-        if (($sqlState !== null) && self::isTransientError($sqlState)) {
+        if ($sqlState !== null && TransientSqlState::matches($sqlState)) {
             return new ExternalServiceUnavailableException(self::SERVICE_NAME, retryAfter: 10, previous: $e);
         }
 
@@ -154,25 +144,37 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
         );
     }
 
-    private function handlePdoException(PDOException $e): ExternalServiceUnavailableException
+    private function handlePdoException(PDOException $e): DatabaseOperationFailedException|ExternalServiceUnavailableException
     {
+        $sqlState = self::sqlStateOf($e);
+
         $this->logger->error('PDO exception occurred', [
             'service' => self::SERVICE_NAME,
             'message' => $e->getMessage(),
             'code' => $e->getCode(),
+            'sqlstate' => $sqlState,
         ]);
 
-        return new ExternalServiceUnavailableException(self::SERVICE_NAME, retryAfter: 30, previous: $e);
+        if ($sqlState !== null && TransientSqlState::matches($sqlState)) {
+            return new ExternalServiceUnavailableException(self::SERVICE_NAME, retryAfter: 30, previous: $e);
+        }
+
+        return new DatabaseOperationFailedException(
+            operation: 'connection',
+            reason: $e->getMessage(),
+            previous: $e,
+        );
     }
 
-    private function extractSqlState(QueryException $e): ?string
+    private static function sqlStateOfQuery(QueryException $e): ?string
     {
         $previous = $e->getPrevious();
 
-        if (!$previous instanceof PDOException) {
-            return null;
-        }
+        return $previous instanceof PDOException ? self::sqlStateOf($previous) : null;
+    }
 
+    private static function sqlStateOf(PDOException $previous): ?string
+    {
         $code = $previous->getCode();
         if (\is_string($code) && $code !== '' && $code !== '0') {
             return $code;
@@ -186,15 +188,6 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
         }
 
         return null;
-    }
-
-    private static function isTransientError(string $sqlState): bool
-    {
-        if (\in_array($sqlState, self::TRANSIENT_ERROR_CODES, true)) {
-            return true;
-        }
-
-        return \str_starts_with($sqlState, '08');
     }
 
     private static function extractTableName(string $message): string
