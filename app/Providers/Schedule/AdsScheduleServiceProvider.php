@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers\Schedule;
 
+use App\Application\Conversion\Enums\AdPlatform;
+use App\Infrastructure\Jobs\AdSpend\SyncAdProductDailySpendJob;
 use App\Infrastructure\Jobs\Mixpanel\SyncBingAdsToMixpanelJob;
 use App\Infrastructure\Jobs\Mixpanel\SyncCampaignLookupTableJob;
 use App\Infrastructure\Jobs\Mixpanel\SyncGoogleAdsToMixpanelJob;
+use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
@@ -44,6 +47,7 @@ final class AdsScheduleServiceProvider extends ServiceProvider
         $this->scheduleGoogleAdsDailySync();
         $this->scheduleGoogleAdsWeeklySync();
         $this->scheduleGoogleAdsMonthlySync();
+        $this->scheduleGoogleAdsProductSpendRefresh();
     }
 
     /** @throws RuntimeException */
@@ -88,6 +92,25 @@ final class AdsScheduleServiceProvider extends ServiceProvider
             ->timezone('UTC')
             ->onOneServer()
             ->withoutOverlapping(120);
+    }
+
+    /** @throws RuntimeException */
+    private function scheduleGoogleAdsProductSpendRefresh(): void
+    {
+        Schedule::call(static function (): void {
+            $days = \config()->integer('google-ads.product_spend_refresh_days');
+            $today = CarbonImmutable::today();
+            SyncAdProductDailySpendJob::dispatch(
+                AdPlatform::Google,
+                $today->subDays($days)->toDateTimeImmutable(),
+                $today->subDay()->toDateTimeImmutable(),
+            );
+        })
+            ->name('sync-google-ads-product-spend-nightly')
+            ->dailyAt('03:15')
+            ->timezone('Europe/London')
+            ->onOneServer()
+            ->withoutOverlapping(30);
     }
 
     /**

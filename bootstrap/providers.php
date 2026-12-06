@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Providers\AdSpendServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\AuthServiceProvider;
 use App\Providers\BingAdsServiceProvider;
@@ -47,6 +48,7 @@ use App\Providers\TelescopeServiceProvider;
 use Laravel\Telescope\TelescopeApplicationServiceProvider;
 
 return [
+    AdSpendServiceProvider::class,
     AppServiceProvider::class,
     AuthServiceProvider::class,
     BingAdsServiceProvider::class,

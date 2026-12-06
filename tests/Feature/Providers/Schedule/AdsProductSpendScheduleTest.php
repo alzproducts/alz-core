@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Providers\Schedule;
+
+use App\Application\Conversion\Enums\AdPlatform;
+use App\Infrastructure\Jobs\AdSpend\SyncAdProductDailySpendJob;
+use App\Providers\Schedule\AdsScheduleServiceProvider;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+/** @see AdsScheduleServiceProvider */
+#[CoversNothing]
+final class AdsProductSpendScheduleTest extends TestCase
+{
+    #[Test]
+    public function the_nightly_google_product_spend_sync_pulls_the_configured_trailing_window(): void
+    {
+        Queue::fake();
+        \config()->set('google-ads.product_spend_refresh_days', 7);
+        $this->travelTo('2026-12-07 03:15:00');
+
+        $event = \array_find(
+            $this->app->make(Schedule::class)->events(),
+            static fn(Event $e): bool => $e->description === 'sync-google-ads-product-spend-nightly',
+        );
+        $this->assertInstanceOf(Event::class, $event);
+        $this->assertSame('15 3 * * *', $event->expression);
+        $this->assertTrue($event->onOneServer);
+
+        $event->run($this->app);
+
+        $jobs = \array_values(Queue::pushed(SyncAdProductDailySpendJob::class)->all());
+        $this->assertCount(1, $jobs);
+        $this->assertInstanceOf(SyncAdProductDailySpendJob::class, $jobs[0]);
+        $this->assertSame(AdPlatform::Google, $jobs[0]->platform);
+        $this->assertSame('2026-11-30', $jobs[0]->from->format('Y-m-d'));
+        $this->assertSame('2026-12-06', $jobs[0]->to->format('Y-m-d'));
+    }
+}
