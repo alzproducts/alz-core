@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\DevTools\PHPStan\Rules\Jobs;
 
 use PhpParser\Node;
-use PhpParser\Node\Scalar\Int_;
-use PhpParser\Node\Stmt\ClassLike;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
 use PHPStan\Reflection\ClassReflection;
@@ -35,20 +33,18 @@ final class JobRequiredMethodsRule implements Rule
             return [];
         }
 
-        $runsOnce = self::declaresOneTry($node->getOriginalNode()) && ! $classReflection->hasNativeMethod('retryUntil');
-
-        return self::findMissingMethodErrors($classReflection, $runsOnce);
+        return self::findMissingMethodErrors($classReflection);
     }
 
 
     /**
      * @return list<IdentifierRuleError>
      */
-    private static function findMissingMethodErrors(ClassReflection $classReflection, bool $runsOnce): array
+    private static function findMissingMethodErrors(ClassReflection $classReflection): array
     {
         $errors = [];
 
-        if (! $runsOnce && ! $classReflection->hasNativeProperty('backoff') && ! $classReflection->hasNativeMethod('backoff')) {
+        if (! $classReflection->hasNativeProperty('backoff') && ! $classReflection->hasNativeMethod('backoff')) {
             $errors[] = self::buildMethodError('Job must define a $backoff property or backoff() method for retry delay strategy.');
         }
 
@@ -57,19 +53,6 @@ final class JobRequiredMethodsRule implements Rule
         }
 
         return $errors;
-    }
-
-    private static function declaresOneTry(ClassLike $class): bool
-    {
-        foreach ($class->getProperties() as $property) {
-            foreach ($property->props as $declared) {
-                if ($declared->name->toString() === 'tries') {
-                    return $declared->default instanceof Int_ && $declared->default->value === 1;
-                }
-            }
-        }
-
-        return false;
     }
 
     private static function hasMiddleware(ClassReflection $classReflection): bool

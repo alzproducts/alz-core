@@ -17,6 +17,9 @@ final class SyncHistoricalLinnworksOrdersJob extends AbstractJob implements Shou
     public int $tries = 1;
 
     public int $maxExceptions = 1;
+    /** @var array<int> */
+    public array $backoff = [120, 600];
+
     public int $timeout = 43200;
 
     public int $uniqueFor = 50400;

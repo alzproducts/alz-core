@@ -20,6 +20,9 @@ final class SyncQuickBooksOrderRangeJob extends AbstractJob
 
     public int $timeout = 300;
 
+    /** @var array<int> */
+    public array $backoff = [];
+
     public function __construct(
         public readonly OrderRangeRunDTO $run,
     ) {
