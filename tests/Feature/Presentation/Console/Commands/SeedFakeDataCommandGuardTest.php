@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Presentation\Console\Commands;
 
+use App\DevTools\Catalog\LocalSeedTarget;
 use App\Infrastructure\Integrations\IntegrationCredentials;
 use App\Presentation\Console\Commands\Dev\SeedFakeDataCommand;
+use Database\Seeders\ProductSlice\SeedIds;
 use Illuminate\Support\Facades\DB;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -15,6 +17,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 #[CoversClass(SeedFakeDataCommand::class)]
+#[CoversClass(LocalSeedTarget::class)]
 final class SeedFakeDataCommandGuardTest extends TestCase
 {
     private const string SEEDER = 'Database\\Seeders\\ProductSlice\\ProductSliceSeeder';
@@ -30,7 +33,7 @@ final class SeedFakeDataCommandGuardTest extends TestCase
         \config([
             "database.connections.{$connection}.host" => '127.0.0.1',
             "database.connections.{$connection}.url" => null,
-            'shopwired.sale_category_id' => 2_000_000_001,
+            'shopwired.sale_category_id' => SeedIds::SALE_CATEGORY_ID,
         ]);
         DB::listen(function (): void {
             ++$this->queries;
@@ -53,7 +56,7 @@ final class SeedFakeDataCommandGuardTest extends TestCase
     {
         $this->setHost($host);
 
-        $this->assertNull(SeedFakeDataCommand::guardFailure());
+        $this->assertNull(LocalSeedTarget::refusal());
     }
 
     #[Test]
@@ -61,7 +64,7 @@ final class SeedFakeDataCommandGuardTest extends TestCase
     {
         $this->app->detectEnvironment(static fn(): string => 'local');
 
-        $this->assertNull(SeedFakeDataCommand::guardFailure());
+        $this->assertNull(LocalSeedTarget::refusal());
     }
 
     #[Test]
@@ -125,7 +128,7 @@ final class SeedFakeDataCommandGuardTest extends TestCase
     {
         $this->setUrl($url);
 
-        $this->assertNull(SeedFakeDataCommand::guardFailure());
+        $this->assertNull(LocalSeedTarget::refusal());
     }
 
     /**
@@ -155,10 +158,10 @@ final class SeedFakeDataCommandGuardTest extends TestCase
     public function it_accepts_both_ends_of_the_singleton_slots(): void
     {
         \config(['shopwired.sale_category_id' => 2_000_000_000]);
-        $this->assertNull(SeedFakeDataCommand::guardFailure());
+        $this->assertNull(LocalSeedTarget::refusal());
 
         \config(['shopwired.sale_category_id' => 2_000_000_099]);
-        $this->assertNull(SeedFakeDataCommand::guardFailure());
+        $this->assertNull(LocalSeedTarget::refusal());
     }
 
     #[Test]

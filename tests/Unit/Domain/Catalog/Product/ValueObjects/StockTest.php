@@ -93,7 +93,7 @@ final class StockTest extends TestCase
             rrp: null,
             effectivePrice: 10.0,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: $availableStock,
             physicalStock: $physicalStock,
             weight: null,

@@ -61,7 +61,7 @@ final class CallTrackingCallTest extends TestCase
     #[Test]
     public function it_carries_id_and_created_at_when_hydrated(): void
     {
-        $id = Uuid::fromTrusted('11111111-2222-3333-4444-555555555555');
+        $id = new Uuid('11111111-2222-3333-4444-555555555555');
         $createdAt = new DateTimeImmutable('2026-05-26T10:00:00+00:00');
 
         $call = new CallTrackingCall(

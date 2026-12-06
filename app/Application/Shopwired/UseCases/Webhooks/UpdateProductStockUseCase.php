@@ -54,7 +54,7 @@ final readonly class UpdateProductStockUseCase
         }
 
         $this->productRepository->updateStock($data->sku, $data->isVariation, $data->newQuantity);
-        $this->idempotency->record($data->productId, $context->topic, $context->webhookId, $context->eventTime);
+        $this->idempotency->recordProcessed($data->productId, $context->topic, $context->webhookId, $context->eventTime);
 
         $this->dispatcher->dispatchProductSync($data->productId);
 

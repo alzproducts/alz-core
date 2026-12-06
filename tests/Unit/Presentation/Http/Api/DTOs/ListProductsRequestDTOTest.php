@@ -92,7 +92,7 @@ final class ListProductsRequestDTOTest extends TestCase
     #[Test]
     public function to_query_uses_explicit_sort_by_when_provided_with_search(): void
     {
-        $dto = new ListProductsRequestDTO(sort_by: 'price', search: 'lamp');
+        $dto = new ListProductsRequestDTO(sort_by: ProductSortField::Price, search: 'lamp');
         $query = $dto->toQuery();
 
         $this->assertSame(ProductSortField::Price, $query->sortField);

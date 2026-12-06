@@ -361,8 +361,8 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
     private function createOrder(string $orderId, string $lastUpdated): LinnworksOrder
     {
         return new LinnworksOrder(
-            orderId: Guid::fromTrusted($orderId),
-            numOrderId: IntId::fromTrusted(1000 + (int) \mb_substr($orderId, -1)),
+            orderId: new Guid($orderId),
+            numOrderId: IntId::from(1000 + (int) \mb_substr($orderId, -1)),
             processed: true,
             lastUpdated: new DateTimeImmutable($lastUpdated),
             referenceNum: "REF-{$orderId}",
@@ -376,7 +376,7 @@ final class SyncLinnworksOrdersUseCaseTest extends TestCase
             subtotal: 24.99,
             tax: 5.00,
             paymentMethod: 'PayPal',
-            paymentMethodId: Guid::fromTrusted('00000000-0000-0000-0000-000000000099'),
+            paymentMethodId: new Guid('00000000-0000-0000-0000-000000000099'),
             currency: 'GBP',
             postalServiceName: 'Royal Mail',
             vendor: 'Royal Mail',

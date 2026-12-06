@@ -43,7 +43,7 @@ final readonly class EloquentCallTrackingActionRepository implements CallTrackin
             ],
         );
 
-        return Uuid::fromTrusted($id);
+        return new Uuid($id);
     }
 
     /**

@@ -40,4 +40,13 @@ interface DatabaseGatewayInterface
      * @throws DatabaseOperationFailedException
      */
     public function transact(Closure $operation, int $attempts = 1): mixed;
+
+    /**
+     * @param list<scalar|null> $bindings
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
+     * @throws DatabaseOperationFailedException
+     */
+    public function runSql(string $sql, array $bindings = []): int;
 }

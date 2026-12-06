@@ -66,4 +66,16 @@ final class OrderDiscountModel extends Model implements EloquentDomainMappableIn
     {
         return OrderDiscount::class;
     }
+
+    public function toDomain(): OrderDiscount
+    {
+        return new OrderDiscount(
+            name: $this->name,
+            value: $this->value,
+            type: $this->type,
+            code: $this->code,
+            voucherId: $this->voucher_id,
+            offerId: $this->offer_id,
+        );
+    }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\QuickBooks\OrderSync\Services;
 
 use App\Application\Contracts\QuickBooks\OrderSyncRepositoryInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncChunkDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncFailureDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncOutcomeDTO;
@@ -72,7 +73,7 @@ final readonly class OrderSyncRecordService
      */
     private function recordOne(OrderSyncChunkDTO $chunk, OrderSyncOutcomeDTO $outcome): void
     {
-        if (!$this->write($chunk, $outcome)) {
+        if ($this->write($chunk, $outcome) === ClaimedWrite::ClaimLost) {
             $this->logLostLease($outcome);
         }
     }
@@ -82,7 +83,7 @@ final readonly class OrderSyncRecordService
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function write(OrderSyncChunkDTO $chunk, OrderSyncOutcomeDTO $outcome): bool
+    private function write(OrderSyncChunkDTO $chunk, OrderSyncOutcomeDTO $outcome): ClaimedWrite
     {
         $claim = $outcome->order->claim;
         $detail = $outcome->detail;

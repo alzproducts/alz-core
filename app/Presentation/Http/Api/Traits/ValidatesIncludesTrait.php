@@ -13,6 +13,8 @@ trait ValidatesIncludesTrait
      */
     abstract public static function allowedIncludes(): array;
 
+    abstract protected function includeParameter(): ?string;
+
     /**
      * @return list<mixed>
      */
@@ -38,10 +40,12 @@ trait ValidatesIncludesTrait
      */
     public function validatedIncludes(): array
     {
-        if ($this->include === null || $this->include === '') {
+        $include = $this->includeParameter();
+
+        if ($include === null || $include === '') {
             return [];
         }
 
-        return \array_map('trim', \explode(',', $this->include));
+        return \array_map('trim', \explode(',', $include));
     }
 }

@@ -97,7 +97,7 @@ final class CategoryWebhookResponse extends Data
             metaKeywords: $this->metaKeywords,
             metaNoIndex: $this->metaNoIndex,
             image: $this->image?->url !== null ? $this->image->toDomain() : null,
-            parentIds: $parentIds,
+            ancestorIdsNearestFirst: $parentIds,
             customFields: $this->customFields instanceof Optional ? [] : $this->customFields,
         );
     }

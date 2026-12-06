@@ -12,9 +12,9 @@ final readonly class OrderShipping
         public ?int $id,
         public ?string $name,
         public float $chargeNet,
-        public float $vatRate,
+        public float $vatRatePercent,
     ) {
         Assert::greaterThanEq($chargeNet, 0, 'Shipping charge cannot be negative');
-        Assert::greaterThanEq($vatRate, 0, 'VAT rate cannot be negative');
+        Assert::greaterThanEq($vatRatePercent, 0, 'VAT rate cannot be negative');
     }
 }

@@ -70,12 +70,12 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         $request = Http::withBasicAuth(
             $this->config->serviceAccountUsername,
             $this->config->serviceAccountPassword,
-        )->timeout($this->config->timeout);
+        )->timeout($this->config->timeoutSeconds);
 
         if ($retry) {
             $request = $request->retry(
                 times: $this->config->retryTimes,
-                sleepMilliseconds: $this->config->retryDelay,
+                sleepMilliseconds: $this->config->retryDelayMs,
                 when: ApiRetryStrategy::defaultRetry(),
             );
         }

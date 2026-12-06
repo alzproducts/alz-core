@@ -6,9 +6,11 @@ namespace Tests\Unit\Domain\Shared\Validation\Concerns;
 
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Validation\Concerns\ThrowsOnValidationFailureTrait;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+#[CoversTrait(ThrowsOnValidationFailureTrait::class)]
 final class ThrowsOnValidationFailureTraitTest extends TestCase
 {
     #[Test]

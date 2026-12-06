@@ -120,7 +120,7 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
             id: $this->id,
             reference: $this->reference,
             orderPlacedAt: $orderPlacedAt,
-            total: $this->total,
+            totalGross: $this->total,
             subTotalNet: $this->subTotal,
             shippingTotalNet: $this->shippingTotal,
             originalShippingTotalNet: $this->originalShippingTotal,

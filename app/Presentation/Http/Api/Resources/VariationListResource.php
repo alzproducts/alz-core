@@ -69,7 +69,7 @@ final class VariationListResource extends JsonResource
             'sale_price' => $variation->salePrice?->toGross(),
             'rrp' => $variation->rrp?->toGross(),
             'effective_price' => $variation->effectivePrice->toGross(),
-            'profit_margin' => $variation->profitMargin,
+            'profit_margin' => $variation->profitMarginPercent,
             'is_on_sale' => $variation->isOnSale,
         ];
     }

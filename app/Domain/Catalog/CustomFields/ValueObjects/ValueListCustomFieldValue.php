@@ -21,8 +21,6 @@ final readonly class ValueListCustomFieldValue extends AbstractCustomFieldValue
             CustomFieldType::ValueList,
             "ValueListCustomFieldValue requires ValueList type, got '{$definition->base->type->value}'",
         );
-        // @phpstan-ignore staticMethod.alreadyNarrowedType
-        Assert::allString($values, 'ValueList values must all be strings');
 
         parent::__construct($definition);
     }

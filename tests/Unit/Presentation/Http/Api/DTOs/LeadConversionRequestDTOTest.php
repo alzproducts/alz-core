@@ -24,7 +24,7 @@ final class LeadConversionRequestDTOTest extends TestCase
             'is_potential_quote' => true,
         ]);
 
-        self::assertSame(self::VALID_UUID, $dto->id);
+        self::assertSame(self::VALID_UUID, $dto->submissionId);
         self::assertTrue($dto->isPotentialQuote);
     }
 

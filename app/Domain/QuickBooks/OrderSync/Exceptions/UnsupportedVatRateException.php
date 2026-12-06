@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\QuickBooks\OrderSync\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 
-final class UnsupportedVatRateException extends DomainException
+final class UnsupportedVatRateException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $orderReference,

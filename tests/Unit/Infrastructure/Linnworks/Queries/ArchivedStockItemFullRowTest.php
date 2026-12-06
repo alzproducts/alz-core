@@ -7,6 +7,7 @@ namespace Tests\Unit\Infrastructure\Linnworks\Queries;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Inventory\Enums\WeightUnit;
 use App\Domain\Inventory\ValueObjects\StockItemFull;
+use App\Infrastructure\Linnworks\Queries\ArchivedStockItemFullRow;
 use App\Infrastructure\Linnworks\Queries\ArchivedStockItemsFullQuery;
 use App\Infrastructure\Linnworks\Responses\SqlQueryResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -14,8 +15,18 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(ArchivedStockItemsFullQuery::class)]
+#[CoversClass(ArchivedStockItemFullRow::class)]
 final class ArchivedStockItemFullRowTest extends TestCase
 {
+    #[Test]
+    public function the_row_hydrates_from_a_wire_row_without_the_query(): void
+    {
+        $row = ArchivedStockItemFullRow::from($this->validRow());
+
+        $this->assertSame('100376', $row->ItemNumber);
+        $this->assertSame('Signs', $row->CategoryName);
+    }
+
     #[Test]
     public function it_casts_a_fully_populated_archived_row_into_a_domain_vo(): void
     {

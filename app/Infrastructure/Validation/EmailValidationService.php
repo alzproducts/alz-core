@@ -13,7 +13,7 @@ final readonly class EmailValidationService implements EmailValidationServiceInt
     /**
      * @throws RuntimeException If validator cannot be created (should never happen)
      */
-    public function isValid(string $email): bool
+    public function looksDeliverable(string $email): bool
     {
         $validator = Validator::make(
             ['email' => $email],

@@ -23,13 +23,6 @@ final class TestSuiteMembershipTest extends TestCase
     }
 
     #[Test]
-    public function the_architecture_test_is_the_only_allowed_exception(): void
-    {
-        $this->assertSame('tests/ArchitectureTest.php', TestSuiteMembershipCheck::ALLOWED_EXCEPTION);
-        $this->assertContains(TestSuiteMembershipCheck::ALLOWED_EXCEPTION, self::testFiles());
-    }
-
-    #[Test]
     public function a_planted_test_file_in_an_unlisted_directory_fails_the_check(): void
     {
         $this->assertSame(

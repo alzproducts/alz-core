@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
-use LogicException;
 use RuntimeException;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
@@ -99,18 +98,15 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
      * @param array<string, mixed> $data
      * @param array<string, array<mixed>> $rules
      *
-     * @return array<string, mixed>
-     *
      * @throws InvalidApiRequestException When validation fails (pre-flight API request validation)
      * @throws RuntimeException When validator cannot be resolved (container misconfiguration)
      *
      * @noinspection PhpSameParameterValueInspection
      */
-    private function validateInput(array $data, array $rules, string $inputDescription): array
+    private function validateInput(array $data, array $rules, string $inputDescription): void
     {
         try {
-            /** @var array<string, mixed> */
-            return Validator::make($data, $rules)->validate();
+            Validator::make($data, $rules)->validate();
         } catch (ValidationException $e) {
             throw new InvalidApiRequestException(
                 self::SERVICE_NAME,
@@ -132,7 +128,7 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
     {
         $skuArray = \is_array($skus) ? $skus : [$skus];
 
-        $validated = $this->validateInput(
+        $this->validateInput(
             ['skus' => $skuArray],
             [
                 'skus' => ['required', 'array', 'min:1', 'max:' . ReviewsIoConfig::MAX_BATCH_SIZE],
@@ -141,12 +137,7 @@ final readonly class ReviewsIoClient implements ReviewsIoClientInterface
             'SKU(s)',
         );
 
-        if (!\array_key_exists('skus', $validated)) {
-            throw new LogicException('Validated data must contain skus key');
-        }
-
-        /** @var array<string> */
-        return $validated['skus'];
+        return $skuArray;
     }
 
     /**

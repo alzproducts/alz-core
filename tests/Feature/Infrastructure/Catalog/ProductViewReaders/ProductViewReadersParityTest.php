@@ -92,7 +92,7 @@ final class ProductViewReadersParityTest extends TestCase
                 \file_put_contents($path, $json);
             }
 
-            self::assertFileExists($path, "No golden file for {$name}: see this class's docblock");
+            self::assertFileExists($path, "No golden file for {$name}: run make capture-product-view-readers");
             self::assertSame(\file_get_contents($path), $json, "{$name} differs from the starting commit");
         }
     }
@@ -221,7 +221,7 @@ final class ProductViewReadersParityTest extends TestCase
             $definitions[] = new ConfiguredFieldDefinition(
                 internalId: new Uuid(self::uuid(700 + $i)),
                 base: new CustomFieldDefinition(
-                    id: self::BASE + $i,
+                    shopwiredId: self::BASE + $i,
                     name: $name,
                     type: $fields[$name],
                     label: null,

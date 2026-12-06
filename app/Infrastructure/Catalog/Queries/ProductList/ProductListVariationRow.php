@@ -102,7 +102,7 @@ final readonly class ProductListVariationRow
             rrp: $this->rrp,
             effectivePrice: $this->effectivePrice,
             isOnSale: $this->isOnSale,
-            profitMargin: $this->profitMargin,
+            profitMarginPercent: $this->profitMargin,
             availableStock: $this->availableStock,
             physicalStock: $this->physicalStock,
             weight: $this->weight,

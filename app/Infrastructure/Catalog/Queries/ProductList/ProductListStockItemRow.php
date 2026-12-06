@@ -6,6 +6,7 @@ namespace App\Infrastructure\Catalog\Queries\ProductList;
 
 use App\Domain\Catalog\Product\ValueObjects\ProductInventory;
 use App\Domain\Catalog\Product\ValueObjects\ProductStock;
+use App\Infrastructure\Linnworks\Support\LinnworksMinimumLevel;
 
 /**
  * @internal
@@ -70,7 +71,7 @@ final readonly class ProductListStockItemRow
     {
         return new ProductInventory(
             barcode: $this->barcode,
-            minimumLevel: $this->minimumLevel === null || $this->minimumLevel < 0 ? null : $this->minimumLevel,
+            minimumLevel: LinnworksMinimumLevel::decode($this->minimumLevel),
             weight: $this->weight,
             weightUnit: $this->weightUnit,
             height: $this->height,

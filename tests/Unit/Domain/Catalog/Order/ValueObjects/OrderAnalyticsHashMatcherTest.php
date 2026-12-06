@@ -218,10 +218,10 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
             self::TEST_SALT,
         );
 
-        $this->assertSame(64, \mb_strlen($candidates[0]), 'SHA-256 with configured salt should be 64 chars');
-        $this->assertSame(64, \mb_strlen($candidates[1]), 'SHA-256 with fallback salt should be 64 chars');
-        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $candidates[0]);
-        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $candidates[1]);
+        $this->assertSame(64, \mb_strlen($candidates['sha256ConfiguredSalt']), 'SHA-256 with configured salt should be 64 chars');
+        $this->assertSame(64, \mb_strlen($candidates['sha256TimestampFallbackSalt']), 'SHA-256 with fallback salt should be 64 chars');
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $candidates['sha256ConfiguredSalt']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $candidates['sha256TimestampFallbackSalt']);
     }
 
     #[Test]
@@ -235,10 +235,10 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
             self::TEST_SALT,
         );
 
-        $this->assertLessThanOrEqual(32, \mb_strlen($candidates[2]), 'Legacy Base64 with configured salt should be ≤32 chars');
-        $this->assertLessThanOrEqual(32, \mb_strlen($candidates[3]), 'Legacy Base64 with fallback salt should be ≤32 chars');
-        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $candidates[2]);
-        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $candidates[3]);
+        $this->assertLessThanOrEqual(32, \mb_strlen($candidates['legacyBase64ConfiguredSalt']), 'Legacy Base64 with configured salt should be ≤32 chars');
+        $this->assertLessThanOrEqual(32, \mb_strlen($candidates['legacyBase64TimestampFallbackSalt']), 'Legacy Base64 with fallback salt should be ≤32 chars');
+        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $candidates['legacyBase64ConfiguredSalt']);
+        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $candidates['legacyBase64TimestampFallbackSalt']);
     }
 
     #[Test]
@@ -292,7 +292,7 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
 
         $expectedFallbackHash = \hash('sha256', self::TEST_REFERENCE . 'alz-' . $timestamp);
 
-        $this->assertSame($expectedFallbackHash, $candidates[1], 'Fallback salt format should be "alz-{timestamp}"');
+        $this->assertSame($expectedFallbackHash, $candidates['sha256TimestampFallbackSalt'], 'Fallback salt format should be "alz-{timestamp}"');
     }
 
     #[Test]
@@ -374,6 +374,18 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
     }
 
     #[Test]
+    public function it_matches_the_shopwired_theme_checkout_page_data_js_legacy_base64_golden_vector(): void
+    {
+        $candidates = OrderAnalyticsHashMatcher::generateCandidateHashes(
+            12345,
+            new DateTimeImmutable('2026-01-21 09:00:00 UTC'),
+            'test-salt',
+        );
+
+        $this->assertSame('MTIzNDV0ZXN0LXNhbHQ', $candidates['legacyBase64ConfiguredSalt']);
+    }
+
+    #[Test]
     public function it_handles_legacy_base64_with_short_input(): void
     {
         $orderPlacedAt = new DateTimeImmutable('2026-01-21 09:00:00 UTC');
@@ -386,7 +398,7 @@ final class OrderAnalyticsHashMatcherTest extends TestCase
             $shortSalt,
         );
 
-        $this->assertGreaterThan(0, \mb_strlen($candidates[2]), 'Legacy Base64 should handle short input');
-        $this->assertLessThanOrEqual(32, \mb_strlen($candidates[2]), 'Legacy Base64 should be ≤32 chars');
+        $this->assertGreaterThan(0, \mb_strlen($candidates['legacyBase64ConfiguredSalt']), 'Legacy Base64 should handle short input');
+        $this->assertLessThanOrEqual(32, \mb_strlen($candidates['legacyBase64ConfiguredSalt']), 'Legacy Base64 should be ≤32 chars');
     }
 }

@@ -59,6 +59,7 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
     #[Override]
     public function register(): void
     {
+        $this->app->singleton(LinnworksClientFactory::class);
         $this->registerSessionManager();
         $this->registerStockClients();
         $this->registerInventoryClients();
@@ -89,11 +90,11 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
     {
         $this->app->singleton(
             ConnectivityClientInterface::class,
-            static fn(): ConnectivityClientInterface => LinnworksClientFactory::createConnectivityClient(),
+            static fn(Container $app): ConnectivityClientInterface => $app->make(LinnworksClientFactory::class)->createConnectivityClient(),
         );
         $this->app->singleton(
             StockDashboardsClientInterface::class,
-            static fn(Container $app): StockDashboardsClientInterface => LinnworksClientFactory::createStockDashboardsClient($app->make(TransientLogThrottle::class)),
+            static fn(Container $app): StockDashboardsClientInterface => $app->make(LinnworksClientFactory::class)->createStockDashboardsClient($app->make(TransientLogThrottle::class)),
         );
     }
 
@@ -101,15 +102,15 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
     {
         $this->app->singleton(
             InventoryClientInterface::class,
-            static fn(Container $app): InventoryClientInterface => LinnworksClientFactory::createInventoryClient($app->make(TransientLogThrottle::class)),
+            static fn(Container $app): InventoryClientInterface => $app->make(LinnworksClientFactory::class)->createInventoryClient($app->make(TransientLogThrottle::class)),
         );
         $this->app->singleton(
             InventoryUpdateClientInterface::class,
-            static fn(Container $app): InventoryUpdateClientInterface => LinnworksClientFactory::createInventoryUpdateClient($app->make(TransientLogThrottle::class)),
+            static fn(Container $app): InventoryUpdateClientInterface => $app->make(LinnworksClientFactory::class)->createInventoryUpdateClient($app->make(TransientLogThrottle::class)),
         );
         $this->app->singleton(
             InventoryFieldUpdateClientInterface::class,
-            static fn(Container $app): InventoryFieldUpdateClientInterface => LinnworksClientFactory::createInventoryFieldUpdateClient($app->make(TransientLogThrottle::class)),
+            static fn(Container $app): InventoryFieldUpdateClientInterface => $app->make(LinnworksClientFactory::class)->createInventoryFieldUpdateClient($app->make(TransientLogThrottle::class)),
         );
     }
 
@@ -117,11 +118,11 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
     {
         $this->app->singleton(
             OrderDashboardsClientInterface::class,
-            static fn(Container $app): OrderDashboardsClientInterface => LinnworksClientFactory::createOrderDashboardsClient($app->make(TransientLogThrottle::class)),
+            static fn(Container $app): OrderDashboardsClientInterface => $app->make(LinnworksClientFactory::class)->createOrderDashboardsClient($app->make(TransientLogThrottle::class)),
         );
         $this->app->singleton(
             OrderClientInterface::class,
-            static fn(Container $app): OrderClientInterface => LinnworksClientFactory::createOrderClient($app->make(TransientLogThrottle::class)),
+            static fn(Container $app): OrderClientInterface => $app->make(LinnworksClientFactory::class)->createOrderClient($app->make(TransientLogThrottle::class)),
         );
     }
 
@@ -129,11 +130,11 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
     {
         $this->app->singleton(
             PurchaseOrderClientInterface::class,
-            static fn(Container $app): PurchaseOrderClientInterface => LinnworksClientFactory::createPurchaseOrderClient($app->make(TransientLogThrottle::class)),
+            static fn(Container $app): PurchaseOrderClientInterface => $app->make(LinnworksClientFactory::class)->createPurchaseOrderClient($app->make(TransientLogThrottle::class)),
         );
         $this->app->singleton(
             PurchaseDashboardsClientInterface::class,
-            static fn(Container $app): PurchaseDashboardsClientInterface => LinnworksClientFactory::createPurchaseDashboardsClient($app->make(TransientLogThrottle::class)),
+            static fn(Container $app): PurchaseDashboardsClientInterface => $app->make(LinnworksClientFactory::class)->createPurchaseDashboardsClient($app->make(TransientLogThrottle::class)),
         );
     }
 
@@ -238,6 +239,7 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
     public function provides(): array
     {
         return [
+            LinnworksClientFactory::class,
             ConnectivityClientInterface::class,
             CostPriceChangeLogRepositoryInterface::class,
             CostPriceUpdateDispatcherInterface::class,

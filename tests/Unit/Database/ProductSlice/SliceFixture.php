@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Database\ProductSlice;
 
 use Database\Seeders\ProductSlice\ProfileSliceGenerator;
+use Database\Seeders\ProductSlice\SeedIds;
 use Database\Seeders\ProductSlice\SeedProfile;
 use Database\Seeders\ProductSlice\SliceRows;
 
@@ -12,7 +13,7 @@ final class SliceFixture
 {
     public const int SEED = 20_261_030;
 
-    public const int SALE_CATEGORY_ID = 2_000_000_001;
+    public const int SALE_CATEGORY_ID = SeedIds::SALE_CATEGORY_ID;
 
     /** @var array<string, SliceRows> */
     private static array $cache = [];

@@ -79,7 +79,7 @@ final class SyncOrderUseCaseTest extends TestCase
 
         $this->idempotency->shouldNotReceive('isSuperseded');
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchOrderSync');
 
         $this->useCase->execute(
@@ -107,7 +107,7 @@ final class SyncOrderUseCaseTest extends TestCase
             ->with('Discarding already-processed order webhook', Mockery::type('array'));
 
         $this->repository->shouldNotReceive('saveFromWebhook');
-        $this->idempotency->shouldNotReceive('record');
+        $this->idempotency->shouldNotReceive('recordProcessed');
         $this->dispatcher->shouldNotReceive('dispatchOrderSync');
 
         $this->useCase->execute(
@@ -131,7 +131,7 @@ final class SyncOrderUseCaseTest extends TestCase
             ->once()
             ->with($order);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once();
 
         $this->dispatcher->shouldReceive('dispatchOrderSync')
@@ -166,7 +166,7 @@ final class SyncOrderUseCaseTest extends TestCase
             ->once()
             ->with($order);
 
-        $this->idempotency->shouldReceive('record')
+        $this->idempotency->shouldReceive('recordProcessed')
             ->once();
 
         $this->dispatcher->shouldReceive('dispatchOrderSync')
@@ -192,7 +192,7 @@ final class SyncOrderUseCaseTest extends TestCase
             id: $id,
             reference: 10000 + $id,
             orderPlacedAt: new DateTimeImmutable(),
-            total: 100.0,
+            totalGross: 100.0,
             subTotalNet: 90.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,

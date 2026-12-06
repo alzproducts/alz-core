@@ -138,7 +138,7 @@ final class ContactSubmissionTest extends TestCase
     }
 
     #[Test]
-    public function helpScoutSubject_does_not_include_order_number(): void
+    public function helpScoutSubject_leaves_out_the_unvalidated_customer_order_number(): void
     {
         $form = new ContactFormData(
             name: 'Test User',

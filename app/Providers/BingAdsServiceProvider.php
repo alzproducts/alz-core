@@ -20,7 +20,6 @@ use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Support\DeferrableProvider;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
@@ -41,7 +40,7 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
         $this->app->singleton(
             BingAdsSessionManager::class,
             static fn(Container $app): BingAdsSessionManager => new BingAdsSessionManager(
-                self::createConfig(),
+                BingAdsClientFactory::createConfig(),
                 $app->make(LockableCacheInterface::class),
             ),
         );
@@ -133,20 +132,5 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
             BingAdsConversionAdapter::class,
             BingAdsSessionManager::class,
         ];
-    }
-
-    private static function createConfig(): BingAdsConfig
-    {
-        return new BingAdsConfig(
-            clientId: Config::string('bing-ads.client_id', ''),
-            clientSecret: Config::string('bing-ads.client_secret', ''),
-            refreshToken: Config::string('bing-ads.refresh_token', ''),
-            developerToken: Config::string('bing-ads.developer_token', ''),
-            accountId: Config::string('bing-ads.account_id', ''),
-            customerId: Config::string('bing-ads.customer_id', ''),
-            environment: Config::string('bing-ads.environment', 'Production'),
-            reportPollIntervalSeconds: Config::integer('bing-ads.report_poll_interval_seconds', 10),
-            reportPollMaxAttempts: Config::integer('bing-ads.report_poll_max_attempts', 30),
-        );
     }
 }

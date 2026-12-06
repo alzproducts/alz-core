@@ -8,7 +8,7 @@ use Webmozart\Assert\Assert;
 
 final readonly class Tag
 {
-    public function __construct(
+    private function __construct(
         public string $name,
         public ?int $id = null,
     ) {

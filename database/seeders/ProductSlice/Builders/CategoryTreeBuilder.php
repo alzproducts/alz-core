@@ -12,6 +12,8 @@ final readonly class CategoryTreeBuilder
 {
     public const string SALE_CATEGORY_TITLE = 'Sale';
 
+    private const int DOUBLE_PARENT_COUNT = 2;
+
     public function __construct(
         private SeedRandom $random,
     ) {}
@@ -94,11 +96,21 @@ final readonly class CategoryTreeBuilder
             return [];
         }
 
-        if ($depth === 2 && $doubleParentSlot) {
-            return $this->random->sample($levels[0] ?? [], 2);
+        if ($doubleParentSlot && $depth === self::DOUBLE_PARENT_COUNT) {
+            return $this->rootParentsWithAncestorRowsOfDepth($depth, $levels);
         }
 
         return [$this->random->pick($levels[$depth - 1] ?? [])];
+    }
+
+    /**
+     * @param array<int, list<int>> $levels
+     *
+     * @return list<int>
+     */
+    private function rootParentsWithAncestorRowsOfDepth(int $depth, array $levels): array
+    {
+        return $this->random->sample($levels[0] ?? [], $depth);
     }
 
     /**

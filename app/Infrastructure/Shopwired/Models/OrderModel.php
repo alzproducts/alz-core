@@ -125,10 +125,9 @@ final class OrderModel extends Model implements EloquentDomainMappableInterface
      */
     public function products(): HasMany
     {
-        $relation = $this->hasMany(OrderProductModel::class, 'shopwired.order_products_resolved.order_id', 'id');
-        $relation->getBaseQuery()->from('shopwired.order_products_resolved');
+        $resolved = new OrderProductModel()->setTable(OrderProductModel::RESOLVED_VIEW);
 
-        return $relation;
+        return $this->newHasMany($resolved->newQuery(), $this, $resolved->qualifyColumn('order_id'), 'id');
     }
 
     /**

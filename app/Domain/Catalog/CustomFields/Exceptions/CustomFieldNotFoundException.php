@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\CustomFields\Exceptions;
 
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 use Throwable;
 
-final class CustomFieldNotFoundException extends DomainException
+final class CustomFieldNotFoundException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $fieldName,

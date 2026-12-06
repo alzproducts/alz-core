@@ -71,6 +71,10 @@ _Avoid_: reading the product-level `is_on_sale` as "anything on sale" — it cov
 **Has any sale**:
 A product whose master SKU or any of its variation SKUs is **on sale** (`has_any_sale`).
 
+**Variation SKU**:
+The identifier that tracks a ShopWired variation over time, since its numeric variation ID may change when ShopWired regenerates the product's options (unconfirmed with ShopWired).
+_Avoid_: keying long-lived records on the variation ID
+
 **Raw payment method**:
 The exact processor string ShopWired gives an order, stored only when alz-core recognises it; any other value is rejected at ingest.
 _Avoid_: "payment method" alone — it means the grouped **Payment method**

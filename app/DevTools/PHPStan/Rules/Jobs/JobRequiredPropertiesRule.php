@@ -31,19 +31,13 @@ final class JobRequiredPropertiesRule implements Rule
     {
         $classReflection = $node->getClassReflection();
 
-        if (! self::isConcreteJobClass($classReflection)) {
+        if (! ConcreteJobClass::matches($classReflection)) {
             return [];
         }
 
         return self::findMissingPropertyErrors($classReflection);
     }
 
-    private static function isConcreteJobClass(ClassReflection $classReflection): bool
-    {
-        return \str_contains($classReflection->getName(), 'App\\Infrastructure\\Jobs\\')
-            && ! $classReflection->isAbstract()
-            && ! $classReflection->isEnum();
-    }
 
     /**
      * @return list<IdentifierRuleError>

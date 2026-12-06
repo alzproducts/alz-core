@@ -1,0 +1,53 @@
+{
+  "m1": {
+    "per_line": {
+      "orders": 5,
+      "shapes": {
+        "lines=1;qty=f;rates=20;ship=unknown;zero=f;calc=true;base=f": 1
+      },
+      "mismatched": 1,
+      "delta_pence": {
+        "-1": 1
+      }
+    },
+    "per_rate": {
+      "orders": 5,
+      "shapes": {
+        "lines=2;qty=f;rates=20;ship=f;zero=f;calc=true;base=f": 1,
+        "lines=1;qty=f;rates=20;ship=unknown;zero=f;calc=true;base=f": 1
+      },
+      "mismatched": 2,
+      "delta_pence": {
+        "-1": 2
+      }
+    }
+  },
+  "baseline": 0,
+  "excluded": {
+    "ireland_remap": 1,
+    "unmapped_rate": 1,
+    "null_tax_value": 1,
+    "null_shipping_rate": 1,
+    "null_original_shipping": 1
+  },
+  "sql_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "exported_at": "2026-12-05T04:14:47Z",
+  "zap_as_built": {
+    "per_line": {
+      "orders": 4,
+      "shapes": {},
+      "mismatched": 0,
+      "delta_pence": {},
+      "fallback_lines": 2,
+      "fallback_orders": 1
+    },
+    "per_rate": {
+      "orders": 4,
+      "shapes": {},
+      "mismatched": 0,
+      "delta_pence": {},
+      "fallback_lines": 2,
+      "fallback_orders": 1
+    }
+  }
+}

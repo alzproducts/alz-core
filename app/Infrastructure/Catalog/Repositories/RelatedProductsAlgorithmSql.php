@@ -26,9 +26,10 @@ final class RelatedProductsAlgorithmSql
     {
         return <<<'SQL'
         params AS (
-            SELECT ?::numeric AS category_weight, ?::numeric AS title_weight, ?::numeric AS popularity_weight,
-                ?::smallint AS max_results, ?::numeric AS min_content_score,
-                ?::numeric AS default_popularity, ?::boolean AS exclude_compare_list
+            SELECT :category_weight::numeric AS category_weight, :title_weight::numeric AS title_weight,
+                :popularity_weight::numeric AS popularity_weight, :max_results::smallint AS max_results,
+                :min_content_score::numeric AS min_content_score, :default_popularity::numeric AS default_popularity,
+                :exclude_compare_list::boolean AS exclude_compare_list
         ), max_pop AS (
             SELECT COALESCE(MAX(final_score), 1)::numeric AS max_score
             FROM catalog.product_popularity_ranking_latest

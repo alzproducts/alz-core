@@ -40,16 +40,14 @@ final readonly class DoofinderItemTransformer
     }
 
     /**
-     * @return array{0: string, 1: bool}
-     *
      * @throws MalformedFeedDataException When item XML is invalid or cannot be serialized
      */
-    public function transform(string $itemXml): array
+    public function transform(string $itemXml): DoofinderTransformedItem
     {
         $item = self::parseItemXml($itemXml);
-        $wasSubstituted = $this->substituteTitle($item);
+        $titleSubstituted = $this->substituteTitle($item);
 
-        return [$this->serializeItem($item), $wasSubstituted];
+        return new DoofinderTransformedItem($this->serializeItem($item), $titleSubstituted);
     }
 
     /**

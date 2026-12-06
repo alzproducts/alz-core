@@ -45,6 +45,8 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
 {
     use HasUuids;
 
+    public const string RESOLVED_VIEW = 'shopwired.order_products_resolved';
+
     protected $table = 'shopwired.order_products';
 
     protected $guarded = [];
@@ -107,7 +109,7 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
     public function toDomain(): OrderProduct
     {
         return new OrderProduct(
-            id: $this->external_id,
+            productId: $this->external_id,
             orderExternalId: $this->order_external_id,
             title: $this->title,
             sku: $this->sku,
@@ -141,7 +143,7 @@ final class OrderProductModel extends Model implements EloquentDomainMappableInt
 
         $attributes = [
             'order_external_id' => $entity->orderExternalId,
-            'external_id' => $entity->id,
+            'external_id' => $entity->productId,
             'title' => $entity->title,
             'sku' => $entity->sku,
             'price' => $entity->price,

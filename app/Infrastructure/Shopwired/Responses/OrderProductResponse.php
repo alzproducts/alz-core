@@ -49,7 +49,7 @@ final class OrderProductResponse extends Data
         [$isPreorder, $preorderDate] = $this->parsePreorderInfo();
 
         return new OrderProduct(
-            id: $this->id,
+            productId: $this->id,
             orderExternalId: $orderExternalId,
             title: $this->title,
             sku: $this->sku,

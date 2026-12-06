@@ -34,9 +34,9 @@ final class PurchaseOrderDeliveredRecordResponse extends Data implements DomainC
     public function toDomain(): PurchaseOrderDeliveredRecord
     {
         return new PurchaseOrderDeliveredRecord(
-            pkDeliveryRecordId: IntId::fromTrusted($this->pkDeliveryRecordId),
-            fkPurchaseItemId: Guid::fromTrusted($this->fkPurchaseItemId),
-            fkStockLocationId: Guid::fromTrusted($this->fkStockLocationId),
+            pkDeliveryRecordId: IntId::from($this->pkDeliveryRecordId),
+            fkPurchaseItemId: new Guid($this->fkPurchaseItemId),
+            fkStockLocationId: new Guid($this->fkStockLocationId),
             unitCost: $this->unitCost,
             deliveredQuantity: $this->deliveredQuantity,
             createdDateTime: LinnworksDateParser::parse($this->createdDateTime),

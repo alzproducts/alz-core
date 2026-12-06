@@ -47,7 +47,7 @@ final class ProductListSnapshotTest extends TestCase
         $this->gateway->shouldReceive('transact')->once()->andReturnUsing(static fn(Closure $operation): mixed => $operation());
         $this->gateway->shouldNotReceive('query');
 
-        $result = ProductListSnapshot::read($this->gateway, static function () use (&$order): string {
+        $result = ProductListSnapshot::read($this->gateway, static function (ProductListSnapshot $snapshot) use (&$order): string {
             $order[] = 'reads';
 
             return 'page';
@@ -65,6 +65,6 @@ final class ProductListSnapshotTest extends TestCase
         $this->gateway->shouldNotReceive('transact');
         $this->gateway->shouldReceive('query')->once()->andReturnUsing(static fn(Closure $operation): mixed => $operation());
 
-        self::assertSame('page', ProductListSnapshot::read($this->gateway, static fn(): string => 'page'));
+        self::assertSame('page', ProductListSnapshot::read($this->gateway, static fn(ProductListSnapshot $snapshot): string => 'page'));
     }
 }

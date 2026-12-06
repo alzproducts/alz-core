@@ -137,7 +137,7 @@ final class MarkNoQuoteExpectedUseCaseTest extends TestCase
             self::fail('Expected OperationNotSupportedForSourceException');
         } catch (OperationNotSupportedForSourceException $e) {
             self::assertSame(self::SUBMISSION_ID, $e->sourceId);
-            self::assertSame('call', $e->source);
+            self::assertSame(PotentialConversionSource::Call, $e->source);
             self::assertSame('markNoQuoteExpected', $e->operation);
         }
     }

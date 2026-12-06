@@ -22,7 +22,7 @@ final readonly class EmailValidationNoteService
 
     public function addIfInvalid(string $email, int $conversationId): void
     {
-        if ($this->emailValidator->isValid($email)) {
+        if ($this->emailValidator->looksDeliverable($email)) {
             return;
         }
 

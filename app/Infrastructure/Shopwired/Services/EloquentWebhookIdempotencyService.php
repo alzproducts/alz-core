@@ -11,7 +11,7 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Persistence\EloquentGateway;
-use App\Infrastructure\Shopwired\Models\WebhookEventModel;
+use App\Infrastructure\Shopwired\Models\WebhookEventLogModel;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
@@ -31,7 +31,7 @@ final readonly class EloquentWebhookIdempotencyService implements WebhookIdempot
      */
     public function isSuperseded(IntId $subjectId, WebhookTopic $topic, int $webhookId): bool
     {
-        return $this->eloquentGateway->query(static fn(): bool => WebhookEventModel::query()
+        return $this->eloquentGateway->query(static fn(): bool => WebhookEventLogModel::query()
             ->where('subject_id', $subjectId->value)
             ->where('topic', $topic->value)
             ->where('webhook_id', '>=', $webhookId)
@@ -45,11 +45,11 @@ final readonly class EloquentWebhookIdempotencyService implements WebhookIdempot
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function record(IntId $subjectId, WebhookTopic $topic, int $webhookId, DateTimeImmutable $eventTime): void
+    public function recordProcessed(IntId $subjectId, WebhookTopic $topic, int $webhookId, DateTimeImmutable $eventTime): void
     {
         try {
             $this->eloquentGateway->upsertOne(
-                modelClass: WebhookEventModel::class,
+                modelClass: WebhookEventLogModel::class,
                 attributes: [
                     'subject_id' => $subjectId->value,
                     'topic' => $topic->value,
@@ -77,7 +77,7 @@ final readonly class EloquentWebhookIdempotencyService implements WebhookIdempot
     public function cleanup(DateTimeImmutable $before): int
     {
         return $this->eloquentGateway->query(
-            static fn(): int => WebhookEventModel::where('created_at', '<', $before)->toBase()->delete(),
+            static fn(): int => WebhookEventLogModel::where('created_at', '<', $before)->toBase()->delete(),
         );
     }
 }

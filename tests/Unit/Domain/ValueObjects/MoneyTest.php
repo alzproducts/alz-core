@@ -243,6 +243,17 @@ final class MoneyTest extends TestCase
     }
 
     #[Test]
+    public function rounded_net_equals_ignores_differences_below_a_penny(): void
+    {
+        $source = Money::exclusive(10.0049, precision: null);
+        $rounded = Money::exclusive(10.00);
+
+        self::assertFalse($source->amountEquals($rounded));
+        self::assertTrue($source->roundedNetEquals($rounded));
+        self::assertFalse($source->roundedNetEquals(Money::exclusive(10.01)));
+    }
+
+    #[Test]
     public function is_zero_returns_true_for_zero_amount(): void
     {
         $money = Money::inclusive(0.0);
@@ -311,6 +322,20 @@ final class MoneyTest extends TestCase
 
         self::assertFalse(Money::isVatRoundTripSafe(0.03, $rate));
         self::assertFalse(Money::isVatRoundTripSafe(0.09, $rate));
+    }
+
+    #[Test]
+    public function vat_round_trip_safe_matches_the_alz_admin_shared_utils_tax_ts_golden_vectors(): void
+    {
+        $rate = TaxRate::standard();
+
+        foreach ([0.0, 1.2, 2.4, 6.0, 12.0, 24.0, 100.0, 120.0] as $safe) {
+            self::assertTrue(Money::isVatRoundTripSafe($safe, $rate), "{$safe} should round-trip");
+        }
+
+        foreach ([3.99, 9.99, 15.99] as $unsafe) {
+            self::assertFalse(Money::isVatRoundTripSafe($unsafe, $rate), "{$unsafe} should not round-trip");
+        }
     }
 
     #[Test]

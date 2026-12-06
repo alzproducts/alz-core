@@ -57,9 +57,9 @@ final readonly class UpdateCostPriceBySupplierUseCase
         Assert::notEmpty($commands, 'At least one cost price command is required');
         $this->logStart($supplierName, $commands);
         $this->runPreFlightValidation($supplierName, $commands);
-        [$linnworksResult, $skuToGuid, $matchedStatBySku] = $this->performBulkUpdate($supplierName, $commands);
-        $result = $this->updateLocalDatabase($supplierName, $commands, $linnworksResult, $skuToGuid);
-        $this->recordChangeLog($commands, $matchedStatBySku, $linnworksResult);
+        $linnworksWrite = $this->performBulkUpdate($supplierName, $commands);
+        $result = $this->updateLocalDatabase($supplierName, $commands, $linnworksWrite);
+        $this->recordChangeLogBestEffort($commands, $linnworksWrite);
         $this->dispatchReconciliationSyncs($result);
         $this->logResult($result);
 
@@ -69,29 +69,27 @@ final readonly class UpdateCostPriceBySupplierUseCase
     /**
      * @param non-empty-list<UpdateCostPriceCommand> $commands
      *
-     * @return array{CostPriceUpdateResult, array<string, Guid>, array<string, StockItemSupplierStat>}
-     *
      * @throws ResourceNotFoundException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      */
-    private function performBulkUpdate(string $supplierName, array $commands): array
+    private function performBulkUpdate(string $supplierName, array $commands): LinnworksCostPriceWriteDTO
     {
         [$resolved, $mergedStats, $allFailures, $skuToGuid, $matchedStatBySku] = $this->resolveAndMerge($supplierName, $commands);
         if ($resolved === [] || $mergedStats === []) {
-            return [new CostPriceUpdateResult(\count($commands), 0, $allFailures), $skuToGuid, $matchedStatBySku];
+            return new LinnworksCostPriceWriteDTO(new CostPriceUpdateResult(\count($commands), 0, $allFailures), $skuToGuid, $matchedStatBySku);
         }
         $apiError = $this->tryUpdateStats($mergedStats);
         if ($apiError !== null) {
             $this->logBulkApiFailure($supplierName, \count($mergedStats), $apiError);
             $apiFailures = CostPriceBySupplierTransformer::buildApiFailures($resolved, 'Linnworks API error: ' . $apiError->getMessage(), $skuToGuid);
 
-            return [new CostPriceUpdateResult(\count($commands), 0, [...$allFailures, ...$apiFailures], wholeBatchWriteFailed: true), $skuToGuid, $matchedStatBySku];
+            return new LinnworksCostPriceWriteDTO(CostPriceUpdateResult::linnworksBatchWriteFailed(\count($commands), [...$allFailures, ...$apiFailures]), $skuToGuid, $matchedStatBySku);
         }
 
-        return [new CostPriceUpdateResult(\count($commands), \count($mergedStats), $allFailures), $skuToGuid, $matchedStatBySku];
+        return new LinnworksCostPriceWriteDTO(new CostPriceUpdateResult(\count($commands), \count($mergedStats), $allFailures), $skuToGuid, $matchedStatBySku);
     }
 
     /**
@@ -165,14 +163,13 @@ final readonly class UpdateCostPriceBySupplierUseCase
 
     /**
      * @param list<UpdateCostPriceCommand> $commands
-     * @param array<string, Guid> $skuToGuid
      */
     private function updateLocalDatabase(
         string $supplierName,
         array $commands,
-        CostPriceUpdateResult $result,
-        array $skuToGuid,
+        LinnworksCostPriceWriteDTO $linnworksWrite,
     ): CostPriceUpdateResult {
+        $result = $linnworksWrite->result;
         $purchasePricesBySku = CostPriceBySupplierTransformer::buildSucceededPriceMap($commands, $result);
 
         if ($purchasePricesBySku === []) {
@@ -184,7 +181,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
 
             return $result;
         } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
-            return $this->handleDbWriteFailure($commands, $result, $skuToGuid, $e);
+            return $this->handleDbWriteFailure($commands, $result, $linnworksWrite->skuToGuid, $e);
         }
     }
 
@@ -210,11 +207,10 @@ final readonly class UpdateCostPriceBySupplierUseCase
 
     /**
      * @param list<UpdateCostPriceCommand> $commands
-     * @param array<string, StockItemSupplierStat> $matchedStatBySku
      */
-    private function recordChangeLog(array $commands, array $matchedStatBySku, CostPriceUpdateResult $linnworksResult): void
+    private function recordChangeLogBestEffort(array $commands, LinnworksCostPriceWriteDTO $linnworksWrite): void
     {
-        $changes = CostPriceBySupplierTransformer::buildChangeRecords($commands, $matchedStatBySku, $linnworksResult);
+        $changes = CostPriceBySupplierTransformer::buildChangeRecords($commands, $linnworksWrite);
 
         try {
             $this->changeLogRepository->record($changes);

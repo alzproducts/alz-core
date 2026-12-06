@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Static;
 
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\QuickBooks\UpdateQuickBooksConnectionTokenJob;
+use App\Infrastructure\Jobs\QuickBooks\UpdateQuickBooksRefreshTokenBeforeExpiryJob;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -17,7 +17,7 @@ final class QuickBooksPostingJobsRunOnceTest extends TestCase
 {
     private const string JOBS_DIR = __DIR__ . '/../../../app/Infrastructure/Jobs/QuickBooks';
 
-    private const array NON_POSTING = [UpdateQuickBooksConnectionTokenJob::class];
+    private const array NON_POSTING = [UpdateQuickBooksRefreshTokenBeforeExpiryJob::class];
 
     /** @return iterable<string, array{class-string}> */
     public static function postingJobs(): iterable

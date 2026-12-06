@@ -9,6 +9,7 @@ use App\Domain\Catalog\Product\Enums\PopularityBucket;
 use App\Domain\Catalog\Product\Enums\VariationFilterField;
 use App\Domain\Catalog\Product\Enums\VariationInclude;
 use App\Domain\Catalog\Product\Enums\VariationSortField;
+use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Shared\Pagination\Enums\SortDirection;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Presentation\Http\Api\Traits\ValidatesIncludesTrait;
@@ -32,10 +33,10 @@ final class ListVariationsRequestDTO extends Data
         public readonly int $page = 1,
         #[Nullable, StringType]
         public readonly ?string $include = null,
-        #[Nullable, StringType]
-        public readonly ?string $sort_by = null,
-        #[Nullable, StringType]
-        public readonly ?string $sort_direction = null,
+        #[Nullable]
+        public readonly ?VariationSortField $sort_by = null,
+        #[Nullable]
+        public readonly ?SortDirection $sort_direction = null,
         #[Nullable, IntegerType]
         public readonly ?int $category_id = null,
         #[Nullable, BooleanType]
@@ -48,8 +49,8 @@ final class ListVariationsRequestDTO extends Data
         public readonly ?bool $in_stock = null,
         #[Nullable, StringType]
         public readonly ?string $default_supplier = null,
-        #[Nullable, StringType]
-        public readonly ?string $popularity_bucket = null,
+        #[Nullable]
+        public readonly ?PopularityBucket $popularity_bucket = null,
     ) {}
 
     /**
@@ -59,10 +60,7 @@ final class ListVariationsRequestDTO extends Data
     {
         return [
             'include' => self::includeRules(),
-            'sort_by' => ['nullable', 'string', 'in:' . \implode(',', \array_column(VariationSortField::cases(), 'value'))],
-            'sort_direction' => ['nullable', 'string', 'in:' . \implode(',', \array_column(SortDirection::cases(), 'value'))],
             'category_id' => ['nullable', 'integer', 'min:1'],
-            'popularity_bucket' => ['nullable', 'string', 'in:' . \implode(',', \array_column(PopularityBucket::cases(), 'value'))],
         ];
     }
 
@@ -74,13 +72,16 @@ final class ListVariationsRequestDTO extends Data
         return VariationInclude::values();
     }
 
+    /**
+     * @throws InvalidEnumValueException
+     */
     public function toQuery(): VariationListQueryParams
     {
         return new VariationListQueryParams(
             pagination: PageRequest::from(page: $this->page, perPage: $this->per_page),
             includes: \array_map(VariationInclude::fromValue(...), $this->validatedIncludes()),
-            sortField: $this->sort_by !== null ? VariationSortField::from($this->sort_by) : null,
-            sortDirection: $this->sort_direction !== null ? SortDirection::from($this->sort_direction) : SortDirection::Asc,
+            sortField: $this->sort_by,
+            sortDirection: $this->sort_direction ?? SortDirection::Asc,
             filters: $this->buildFilters(),
         );
     }
@@ -99,5 +100,10 @@ final class ListVariationsRequestDTO extends Data
             VariationFilterField::DefaultSupplier->value => $this->default_supplier,
             VariationFilterField::PopularityBucket->value => $this->popularity_bucket,
         ], static fn(mixed $v): bool => $v !== null);
+    }
+
+    protected function includeParameter(): ?string
+    {
+        return $this->include;
     }
 }

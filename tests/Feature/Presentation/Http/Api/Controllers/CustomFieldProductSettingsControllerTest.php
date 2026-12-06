@@ -169,7 +169,7 @@ final class CustomFieldProductSettingsControllerTest extends TestCase
         return new ConfiguredFieldDefinition(
             internalId: $internalId,
             base: new CustomFieldDefinition(
-                id: 42,
+                shopwiredId: 42,
                 name: 'colour',
                 type: CustomFieldType::Text,
                 label: 'Colour',

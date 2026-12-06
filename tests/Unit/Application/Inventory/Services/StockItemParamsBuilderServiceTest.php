@@ -353,7 +353,7 @@ final class StockItemParamsBuilderServiceTest extends TestCase
             id: $id,
             productExternalId: 12345,
             sku: null,
-            price: 29.99,
+            priceOverride: 29.99,
             costPrice: $costPrice,
             salePrice: null,
             stock: 10,

@@ -50,7 +50,7 @@ final readonly class ProductVariationView
         ?float $rrp,
         float $effectivePrice,
         public bool $isOnSale,
-        public ?float $profitMargin,
+        public ?float $profitMarginPercent,
         int $availableStock,
         int $physicalStock,
         ?float $weight,

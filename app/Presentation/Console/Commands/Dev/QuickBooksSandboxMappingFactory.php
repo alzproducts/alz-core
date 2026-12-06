@@ -12,8 +12,8 @@ use App\Application\QuickBooks\Mappings\UseCases\ListUnresolvedMappingsUseCase;
 use App\Application\QuickBooks\Mappings\UseCases\RecordMappingPickUseCase;
 use App\Application\QuickBooks\OrderSync\Enums\MappingKey;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
-use App\Domain\Exceptions\DomainException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use App\Domain\Shared\ValueObjects\Deadline;
 use App\Infrastructure\QuickBooks\QuickBooksCall;
@@ -38,7 +38,7 @@ final readonly class QuickBooksSandboxMappingFactory
     /**
      * @return list<array{MappingKey, string}>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     public function resolveAll(): array
     {
@@ -47,7 +47,7 @@ final readonly class QuickBooksSandboxMappingFactory
         foreach ($this->unresolved->execute() as $key) {
             $entity = $key->entity();
             $candidates[$entity->value] ??= $this->candidates->candidates($entity, Deadline::after(new DateTimeImmutable(), self::CALL_SECONDS));
-            $target = $this->target($key, $candidates[$entity->value]);
+            $target = $this->targetOrReasonLeft($key, $candidates[$entity->value]);
             if (\is_string($target)) {
                 $left[] = [$key, $target];
             } else {
@@ -61,7 +61,7 @@ final readonly class QuickBooksSandboxMappingFactory
     /**
      * @return list<array{MappingKey, string}>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     public function pending(): array
     {
@@ -75,9 +75,9 @@ final readonly class QuickBooksSandboxMappingFactory
      *
      * @return MappingCandidateDTO|string
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
-    private function target(MappingKey $key, array $candidates): MappingCandidateDTO|string
+    private function targetOrReasonLeft(MappingKey $key, array $candidates): MappingCandidateDTO|string
     {
         $name = QuickBooksSandboxMapper::nameFor($key);
         $matches = \array_filter($candidates, static fn(MappingCandidateDTO $candidate): bool => $candidate->name === $name);
@@ -88,14 +88,14 @@ final readonly class QuickBooksSandboxMappingFactory
             $active !== [] => "several active matches for \"{$name}\"",
             $matches !== [] => "the match for \"{$name}\" is inactive",
             QuickBooksSandboxMapper::isMatchOnly($key) => "no active match for \"{$name}\"",
-            default => $this->create($key, $name),
+            default => $this->createdOrReasonLeft($key, $name),
         };
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
-    private function create(MappingKey $key, string $name): MappingCandidateDTO|string
+    private function createdOrReasonLeft(MappingKey $key, string $name): MappingCandidateDTO|string
     {
         try {
             $created = $this->transport->add(
@@ -117,7 +117,7 @@ final readonly class QuickBooksSandboxMappingFactory
     /**
      * @return list<array{MappingKey, string}>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function withoutRow(): array
     {

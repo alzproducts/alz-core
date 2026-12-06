@@ -6,12 +6,12 @@ namespace Tests\Unit\Presentation\Http\Api;
 
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Exceptions\ProductSettingsNotApplicableException;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Data\InvalidSkuException;
-use App\Domain\Exceptions\DomainException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\ValidationFailedException;
@@ -188,7 +188,7 @@ final class InternalApiExceptionMapperTest extends TestCase
     #[Test]
     public function render_maps_generic_domain_exception_to_500_with_exception_message(): void
     {
-        $exception = new class ('Business rule violated') extends DomainException {};
+        $exception = new class ('Business rule violated') extends AbstractDomainException {};
         $request = $this->jsonRequest();
 
         $response = InternalApiExceptionMapper::render($exception, $request);

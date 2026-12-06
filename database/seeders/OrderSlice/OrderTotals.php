@@ -37,7 +37,7 @@ final class OrderTotals
     /**
      * @param list<LineSpec> $lines
      */
-    public static function baseline(array $lines, float $shippingNet): float
+    public static function unrefundedTotal(array $lines, float $shippingNet): float
     {
         return \round(self::subTotalNet($lines) + $shippingNet + self::taxValue($lines, $shippingNet), 3);
     }
@@ -48,7 +48,7 @@ final class OrderTotals
      */
     public static function total(array $lines, float $shippingNet, array $refunds): float
     {
-        return \round(self::baseline($lines, $shippingNet) - \array_sum($refunds), 3);
+        return \round(self::unrefundedTotal($lines, $shippingNet) - \array_sum($refunds), 3);
     }
 
     /**

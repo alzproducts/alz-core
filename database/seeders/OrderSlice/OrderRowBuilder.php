@@ -65,8 +65,6 @@ final class OrderRowBuilder
             OrderSliceTables::ORDER_PRODUCTS => $this->lines,
             OrderSliceTables::ORDER_REFUNDS => $this->refunds,
             OrderSliceTables::ORDER_PRODUCT_EXTRA_DATA => $this->extraData,
-            OrderSliceTables::ORDER_DISCOUNTS => [],
-            OrderSliceTables::ORDER_ADMIN_COMMENTS => [],
         ]);
     }
 

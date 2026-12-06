@@ -123,7 +123,7 @@ final class CallTrackingVisitModel extends Model implements EloquentDomainMappab
             trackingNumberShown: PhoneNumberE164::from($this->tracking_number_shown),
             ipAddress: IpAddress::from($this->ip_address),
             userAgent: $this->user_agent,
-            id: Uuid::fromTrusted($this->id),
+            id: new Uuid($this->id),
             createdAt: $this->created_at->toDateTimeImmutable(),
         );
     }

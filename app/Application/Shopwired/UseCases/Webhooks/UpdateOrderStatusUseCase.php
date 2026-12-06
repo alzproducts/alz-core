@@ -51,7 +51,7 @@ final readonly class UpdateOrderStatusUseCase
             return;
         }
 
-        $this->idempotency->record($orderId, $context->topic, $context->webhookId, $context->eventTime);
+        $this->idempotency->recordProcessed($orderId, $context->topic, $context->webhookId, $context->eventTime);
         $this->dispatcher->dispatchOrderSync($orderId);
         $this->logger->info('Order status webhook processed — sync queued', $logContext);
     }

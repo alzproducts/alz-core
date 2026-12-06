@@ -21,7 +21,7 @@ use Override;
  * @property float|null $cost_price Cost/wholesale price (-1.0 = inherit parent, 0.00 = unknown, >0 = valid)
  * @property float|null $sale_price Discounted price
  * @property int $stock Stock quantity
- * @property float|null $weight Weight in configured unit
+ * @property float|null $weight Weight in kilograms
  * @property string|null $gtin Global Trade Item Number (barcode)
  * @property string|null $mpn Manufacturer Part Number
  * @property int|null $image_index Index into parent product's images array

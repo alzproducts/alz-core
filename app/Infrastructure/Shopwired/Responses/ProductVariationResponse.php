@@ -46,7 +46,7 @@ final class ProductVariationResponse extends Data implements DomainConvertibleCh
             id: $this->id,
             productExternalId: (int) $parentId,
             sku: $this->sku === '' ? null : $this->sku,
-            price: $this->price,
+            priceOverride: $this->price,
             costPrice: $this->costPrice,
             salePrice: $this->salePrice,
             stock: $this->stock,
@@ -63,7 +63,7 @@ final class ProductVariationResponse extends Data implements DomainConvertibleCh
 
     private function parseGtin(): ?Gtin
     {
-        if ($this->gtin === null || $this->gtin === '' || $this->gtin === 'Does not apply') {
+        if ($this->gtin === null || $this->gtin === '' || $this->gtin === ProductResponse::GTIN_NOT_APPLICABLE) {
             return null;
         }
 

@@ -19,6 +19,8 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 #[MapInputName(SnakeCaseMapper::class)]
 final class FormSectionRequestDTO extends Data
 {
+    public const string CUSTOMER_TYPE_PREFER_NOT_TO_SAY = 'prefer_not_to_say';
+
     public function __construct(
         #[Required, StringType, Max(255)]
         public readonly string $name,
@@ -72,7 +74,7 @@ final class FormSectionRequestDTO extends Data
             CustomerType::cases(),
         );
 
-        $types[] = 'prefer_not_to_say';
+        $types[] = self::CUSTOMER_TYPE_PREFER_NOT_TO_SAY;
 
         return $types;
     }

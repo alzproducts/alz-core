@@ -14,11 +14,6 @@ final readonly class Uuid
         Assert::uuid($value, 'Invalid UUID format: %s');
     }
 
-    public static function fromTrusted(string $value): self
-    {
-        return new self($value);
-    }
-
     public function equals(self $other): bool
     {
         return \mb_strtolower($this->value) === \mb_strtolower($other->value);

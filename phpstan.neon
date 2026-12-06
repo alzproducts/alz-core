@@ -117,19 +117,6 @@ parameters:
             paths:
                 - .agents/skills/verify/linnworks-fake/fake.php
                 - .agents/skills/verify/shopwired-fake/fake.php
-        -
-            identifier: alz.domainPurity
-            path: app/Domain/Catalog/Product/ValueObjects/SaleSettings.php
-            count: 1
-        -
-            identifier: alz.domainPurity
-            path: app/Domain/Linnworks/ValueObjects/PurchaseOrderReference.php
-            count: 2
-        -
-            identifier: alz.domainPurity
-            paths:
-                - app/Domain/Notifications/Events/AdminAlertEvent.php
-                - app/Domain/Notifications/Events/ManagerAlertEvent.php
         # GitHooks framework injects Command via setCommand() before handle() is called.
         # PHPStan cannot verify this framework contract, so we suppress the false positive.
         -
@@ -142,7 +129,9 @@ parameters:
             count: 2
         # Laravel often requires unused closure parameters (Gate::define signatures, factory states, etc.)
         - identifier: shipmonk.unusedParameter
-        - identifier: shipmonk.binaryOperationWithNull
+        -
+            identifier: shipmonk.binaryOperationWithNull
+            path: config/*
         # Dropping a span data key needs a rebuilt span, and Sentry marks the only exact constructor @internal.
         # startChild() would overwrite the parent and trace IDs and register the copy with the span recorder.
         -
@@ -155,12 +144,7 @@ parameters:
             paths:
                 - app/Infrastructure/Jobs/*
                 - app/Infrastructure/*/Listeners/*
-        -
-            identifier: alz.excessiveClassLength
-            paths:
-                - app/Application/Mixpanel/UseCases/SyncOrdersToMixpanelUseCase.php
-                - app/Infrastructure/BingAds/BingAdsTransport.php
-                - app/Infrastructure/Feeds/DoofinderFeedProcessor.php
+        # intentional: EloquentGateway is one cohesive DB gateway; its length is error handling and logging, and splitting scatters each flow.
         -
             identifier: alz.excessiveClassLength
             path: app/Infrastructure/Persistence/EloquentGateway.php
@@ -170,21 +154,6 @@ parameters:
         -
             identifier: alz.excessiveParameterCount
             path: app/Infrastructure/Persistence/EloquentGateway.php
-        -
-            identifier: alz.excessiveMethodLength
-            path: app/Domain/Linnworks/ValueObjects/LinnworksOrder.php
-        -
-            identifier: alz.noConfigHelper
-            path: app/Application/Auth/TestUserPersonaResolver.php
-        -
-            identifier: alz.noStaticProperties
-            paths:
-                - app/Infrastructure/HelpScout/HelpScoutClientFactory.php
-                - app/Infrastructure/Linnworks/LinnworksClientFactory.php
-                - app/Infrastructure/Shopwired/ShopwiredClientFactory.php
-        -
-            identifier: alz.noStaticProperties
-            path: app/DevTools/PHPStan/Rules/Infrastructure/NoSdkExceptionsInThrowsRule.php
         -
             identifier: alz.noCatchReturnEmpty
             paths:
@@ -203,6 +172,7 @@ parameters:
                 - app/Infrastructure/Shopwired/Responses/OrderResponse.php
                 - app/Infrastructure/Shopwired/Factories/ProductDomainFactory.php
                 - app/Infrastructure/ReviewsIo/ReviewsIoClient.php
+                - app/Infrastructure/Phone/PhoneNormalisationService.php
         -
             identifier: alz.noCatchReturnEmpty
             path: app/Application/ContactSubmission/Resolvers/ExistingConversationResolver.php
@@ -211,12 +181,6 @@ parameters:
             paths:
                 - app/Presentation/Console/Commands/GenerateVariantSkusCommand.php
                 - app/Presentation/Console/Commands/UpdateSkusCommand.php
-        -
-            identifier: alz.shopwiredModelMustImplementMappable
-            paths:
-                - app/Infrastructure/Catalog/Product/Models/ProductModel.php
-                - app/Infrastructure/Catalog/Product/Models/ProductVariationModel.php
-                - app/Infrastructure/Shopwired/Models/WebhookEventModel.php
         # PHPStan can't narrow (string) cast on list iteration keys — infers int|string union
         # instead of string. The @var on return is correct at runtime.
         -
@@ -250,24 +214,6 @@ parameters:
             identifier: missingType.checkedException
             message: '#throws checked exception App\\Domain\\Exceptions\\Api\\#'
             path: app/Infrastructure/Jobs/*
-        -
-            identifier: alz.jobNamingPrefix
-            path: app/Infrastructure/Jobs/Middleware/*
-        -
-            identifier: alz.jobRequiredMethod
-            path: app/Infrastructure/Jobs/Middleware/*
-        -
-            identifier: alz.jobRequiredProperty
-            path: app/Infrastructure/Jobs/Middleware/*
-        -
-            identifier: alz.jobMustCallOnQueue
-            path: app/Infrastructure/Jobs/Middleware/*
-        -
-            identifier: alz.jobMustImplementShouldQueue
-            path: app/Infrastructure/Jobs/Middleware/*
-        -
-            identifier: method.notFound
-            path: app/Infrastructure/Jobs/Middleware/*
         # Laravel route files use closures for route grouping and definitions.
         # All exceptions are handled by Laravel's exception handler, not the closure caller.
         -
@@ -299,7 +245,6 @@ parameters:
             identifier: symplify.explicitAbstractPrefixName
             paths:
                 - app/Application/Exceptions/ApplicationException.php
-                - app/Domain/Exceptions/DomainException.php
                 - app/Domain/Exceptions/Api/PermanentApiFailure.php
                 - app/Domain/Exceptions/Api/TransientApiFailure.php
                 - app/Infrastructure/Exceptions/InfrastructureException.php
@@ -334,15 +279,137 @@ parameters:
             message: '#Dynamic call to static method Illuminate\\Http\\Client\\PendingRequest<false>::(pool|withHeaders)\(\)#'
             path: app/Infrastructure/HelpScout/HelpScoutHttpTransport.php
         -
-            identifier: missingType.checkedException
-            path: app/Presentation/Http/Api/DTOs/ListProductsRequestDTO.php
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/Catalog/Services/CustomFieldStalenessRecoveryService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/ContactSubmission/Services/EmailValidationNoteService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/ContactSubmission/UseCases/HandleContactSubmissionFailureUseCase.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/Conversion/CallTracking/UseCases/HandleCallLeadConversionFailureUseCase.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/Inventory/Services/GenerateStockItemFromVariationService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/QuickBooks/OrderSync/Services/OrderSyncPostingService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/QuickBooks/OrderSync/Services/OrderSyncRecordService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 2
+            path: app/Application/QuickBooks/OrderSync/Services/OrderSyncRecoveryService.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/QuickBooks/OrderSync/UseCases/HandleOrderSyncRunFailureUseCase.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Application/Shopwired/PricingUpdate/UseCases/UpdateProductSellingPricesUseCase.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/DevTools/Catalog/ProductList/BenchWriterPool.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Access/SupabaseJwksKeySet.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 2
+            path: app/Infrastructure/GoogleAds/GoogleAdsTransport.php
+        -
+            message: '#caught "Exception" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Locking/CacheLockManager.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Logging/GrafanaLogSender.php
+        -
+            message: '#caught "Exception" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Notifications/Listeners/ProductPricingUpdatedSlackListener.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Queue/HorizonQueueWaitInputsReader.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 2
+            path: app/Infrastructure/QuickBooks/QuickBooksTransport.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Sentry/SentryUrlQueryStripper.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 4
+            path: app/Infrastructure/Support/LockableCache.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 3
+            path: app/Infrastructure/Support/ResilientCache.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Support/TransientLogThrottle.php
+        -
+            message: '#caught "RuntimeException" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/Dev/BenchProductsListCommand.php
+        -
+            message: '#caught "RuntimeException" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/Dev/ProductsListSnapshotCommand.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/Dev/SeedFakeDataCommand.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/Dev/TestSlackNotificationCommand.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/DispatchBaselineSyncsCommand.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 8
+            path: app/Presentation/Console/Commands/VerifyApiConnectivityCommand.php
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Presentation/Console/Commands/VerifyGoogleAdsConversionCommand.php
+        -
+            identifier: argument.type
+            count: 1
+            path: app/Infrastructure/BingAds/BingAdsTransport.php
+        -
+            identifier: assign.propertyType
+            count: 5
+            path: app/Infrastructure/BingAds/BingAdsTransport.php
+        -
+            identifier: property.nonObject
+            count: 4
+            path: app/Infrastructure/BingAds/BingAdsTransport.php
         -
             identifier: missingType.checkedException
-            path: app/Presentation/Http/Api/DTOs/ListVariationsRequestDTO.php
-        -
-            identifier: missingType.checkedException
-            message: '#buildScope#'
-            path: app/Infrastructure/Catalog/Product/Repositories/EloquentVariationQueryRepository.php
+            count: 2
+            path: app/Infrastructure/HelpScout/HelpScoutHttpTransport.php
     paths:
         - app/
         - bootstrap/

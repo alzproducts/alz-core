@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Presentation\Http\Auth\Middleware;
 
+use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Presentation\Http\Auth\Middleware\ValidateSupabaseJwtMiddleware;
 use Firebase\JWT\JWT;
 use Illuminate\Http\Request;
@@ -57,7 +58,7 @@ final class ValidateSupabaseJwtTest extends TestCase
         );
 
         Route::get(self::ROUTE, static function (Request $request) {
-            $user = $request->attributes->get('authenticated_user');
+            $user = $request->attributes->get(AuthenticatedUser::REQUEST_ATTRIBUTE);
 
             return \response()->json([
                 'auth_user_id' => $user?->id,

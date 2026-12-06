@@ -10,6 +10,8 @@ use InvalidArgumentException;
 
 final readonly class LinnworksSession
 {
+    private const int DEFAULT_TTL_SECONDS = 24 * 60 * 60;
+
     /**
      * @param string $token
      * @param string $serverUrl
@@ -48,7 +50,7 @@ final readonly class LinnworksSession
         $server = self::requireStringField($response, 'Server');
 
         $ttl = $response['TTL'] ?? null;
-        $ttl = \is_int($ttl) ? $ttl : 86400;
+        $ttl = \is_int($ttl) ? $ttl : self::DEFAULT_TTL_SECONDS;
 
         $effectiveTtl = \max(1, $ttl - $ttlBuffer);
         $expiresAt = new DateTimeImmutable()->modify("+{$effectiveTtl} seconds");

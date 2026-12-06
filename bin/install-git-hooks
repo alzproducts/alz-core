@@ -9,7 +9,6 @@ mkdir -p "$HOOKS_DIR"
 render() {
     cat <<EOF
 #!/bin/sh
-cd "\$(git rev-parse --show-toplevel)" || exit 1
 if sh -c ": >/dev/tty" >/dev/null 2>/dev/null; then
     exec < /dev/tty
 fi
@@ -20,8 +19,10 @@ EOF
 
 for hook in pre-commit pre-push; do
     target="$HOOKS_DIR/$hook"
-    render "$hook" > "$target.tmp"
-    chmod 755 "$target.tmp"
-    mv "$target.tmp" "$target"
+    # intentional: a per-run temp name. Every worktree shares this hooks dir, so a fixed name races between concurrent installs.
+    tmp="$(mktemp "$target.XXXXXX")"
+    render "$hook" > "$tmp"
+    chmod 755 "$tmp"
+    mv "$tmp" "$target"
     echo "Registered $hook in $HOOKS_DIR"
 done

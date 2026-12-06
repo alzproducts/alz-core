@@ -9,11 +9,14 @@ use App\Application\Contracts\ResilientCacheInterface;
 use App\Domain\Access\Exceptions\InvalidAccessTokenException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use Closure;
+use DomainException;
 use Firebase\JWT\JWK;
 use Firebase\JWT\Key;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 use Throwable;
+use UnexpectedValueException;
 
 final readonly class SupabaseJwksKeySet
 {
@@ -157,7 +160,7 @@ final readonly class SupabaseJwksKeySet
     {
         try {
             $key = JWK::parseKey($jwk, self::ALGORITHM);
-        } catch (Throwable) {
+        } catch (UnexpectedValueException|DomainException|InvalidArgumentException) {
             $key = null;
         }
 
@@ -232,7 +235,7 @@ final readonly class SupabaseJwksKeySet
     {
         try {
             $key = JWK::parseKey($jwk, self::ALGORITHM);
-        } catch (Throwable) {
+        } catch (UnexpectedValueException|DomainException|InvalidArgumentException) {
             return false;
         }
 

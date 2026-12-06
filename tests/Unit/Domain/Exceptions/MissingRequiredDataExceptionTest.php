@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Exceptions;
 
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
+#[CoversNothing]
 final class MissingRequiredDataExceptionTest extends TestCase
 {
     #[Test]

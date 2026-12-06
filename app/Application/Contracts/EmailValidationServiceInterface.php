@@ -6,5 +6,5 @@ namespace App\Application\Contracts;
 
 interface EmailValidationServiceInterface
 {
-    public function isValid(string $email): bool;
+    public function looksDeliverable(string $email): bool;
 }

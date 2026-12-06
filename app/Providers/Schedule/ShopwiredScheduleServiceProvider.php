@@ -22,6 +22,12 @@ use RuntimeException;
 
 final class ShopwiredScheduleServiceProvider extends ServiceProvider
 {
+    private const int LAST_DAY_OF_FIRST_WEEK = 7;
+
+    private const int MONTHLY_SYNC_WINDOW_START_HOUR = 1;
+
+    private const int MONTHLY_SYNC_WINDOW_END_HOUR = 8;
+
     /**
      * @throws RuntimeException
      */
@@ -46,10 +52,15 @@ final class ShopwiredScheduleServiceProvider extends ServiceProvider
             $ukTime = Carbon::now('Europe/London');
 
             return $ukTime->isSunday()
-                && $ukTime->day <= 7
-                && $ukTime->hour >= 1
-                && $ukTime->hour < 8;
+                && self::isFirstWeekOfMonth()
+                && $ukTime->hour >= self::MONTHLY_SYNC_WINDOW_START_HOUR
+                && $ukTime->hour < self::MONTHLY_SYNC_WINDOW_END_HOUR;
         };
+    }
+
+    private static function isFirstWeekOfMonth(): bool
+    {
+        return Carbon::now('Europe/London')->day <= self::LAST_DAY_OF_FIRST_WEEK;
     }
 
     /**
@@ -81,9 +92,9 @@ final class ShopwiredScheduleServiceProvider extends ServiceProvider
     {
         Schedule::job(new SyncShopwiredOrdersJob())
             ->name('sync-shopwired-orders-full')
-            ->cron('0 1 * * 0')
+            ->weeklyOn(Carbon::SUNDAY, \sprintf('%02d:00', self::MONTHLY_SYNC_WINDOW_START_HOUR))
             ->timezone('Europe/London')
-            ->when(static fn(): bool => Carbon::now('Europe/London')->day <= 7)
+            ->when(self::isFirstWeekOfMonth(...))
             ->onOneServer()
             ->withoutOverlapping(260);
     }
@@ -154,7 +165,7 @@ final class ShopwiredScheduleServiceProvider extends ServiceProvider
             ->name('sync-shopwired-customers-full')
             ->cron('0 6 * * 0')
             ->timezone('Europe/London')
-            ->when(static fn(): bool => Carbon::now('Europe/London')->day <= 7)
+            ->when(self::isFirstWeekOfMonth(...))
             ->onOneServer()
             ->withoutOverlapping(160);
 
@@ -182,7 +193,7 @@ final class ShopwiredScheduleServiceProvider extends ServiceProvider
             ->name('reconcile-shopwired-products')
             ->cron('30 9 * * 0')
             ->timezone('Europe/London')
-            ->when(static fn(): bool => Carbon::now('Europe/London')->day <= 7)
+            ->when(self::isFirstWeekOfMonth(...))
             ->onOneServer()
             ->withoutOverlapping(10);
     }

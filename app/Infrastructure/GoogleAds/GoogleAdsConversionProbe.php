@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\GoogleAds;
 
 use App\Application\Contracts\Conversion\GoogleAdsConversionProbeInterface;
+use App\Application\Conversion\GoogleAdsProbeResultDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -25,12 +26,11 @@ final readonly class GoogleAdsConversionProbe implements GoogleAdsConversionProb
     ) {}
 
     /**
-     * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      */
     #[Override]
-    public function probeUpload(): void
+    public function probeUpload(): GoogleAdsProbeResultDTO
     {
         $request = new UploadClickConversionsRequest();
         $request->setCustomerId($this->config->customerId);
@@ -38,7 +38,13 @@ final readonly class GoogleAdsConversionProbe implements GoogleAdsConversionProb
         $request->setPartialFailure(true);
         $request->setValidateOnly(true);
 
-        $this->transport->uploadClickConversion($request);
+        try {
+            $this->transport->uploadClickConversion($request);
+        } catch (InvalidApiRequestException $e) {
+            return GoogleAdsProbeResultDTO::rejected($e->detail);
+        }
+
+        return GoogleAdsProbeResultDTO::accepted();
     }
 
     private function buildProbeConversion(): ClickConversion

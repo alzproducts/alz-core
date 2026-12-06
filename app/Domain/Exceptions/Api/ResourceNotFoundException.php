@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Api;
 
+use App\Domain\Exceptions\Contracts\NotFoundExceptionInterface;
 use Override;
 use Throwable;
 
-final class ResourceNotFoundException extends PermanentApiFailure
+final class ResourceNotFoundException extends PermanentApiFailure implements NotFoundExceptionInterface
 {
     public function __construct(
         string $serviceName,

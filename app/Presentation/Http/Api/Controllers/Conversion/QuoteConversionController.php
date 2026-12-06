@@ -11,7 +11,9 @@ use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Presentation\Http\Api\DTOs\QuoteConversionRequestDTO;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -31,7 +33,11 @@ final readonly class QuoteConversionController
      */
     public function __invoke(QuoteConversionRequestDTO $request): JsonResponse
     {
-        $this->useCase->execute($request->submissionId, $request->value, $request->convertedAt);
+        $this->useCase->execute(
+            $request->submissionId,
+            Money::exclusive($request->netValueGbp),
+            CarbonImmutable::parse($request->convertedAt)->toDateTimeImmutable(),
+        );
 
         return new JsonResponse(
             ['message' => 'Quote conversion queued'],

@@ -173,4 +173,33 @@ final class UpdatePriceCommandTest extends TestCase
 
         self::assertTrue($command->hasAnyUpdate());
     }
+
+    #[Test]
+    public function a_zero_sale_price_or_rrp_clears_that_field(): void
+    {
+        $command = new UpdatePriceCommand(
+            sku: Sku::fromTrusted('TEST-001'),
+            salePrice: Money::inclusive(0.00),
+            rrp: Money::inclusive(0.00),
+        );
+
+        self::assertTrue($command->clearsSalePrice());
+        self::assertTrue($command->clearsRrp());
+    }
+
+    #[Test]
+    public function an_omitted_or_non_zero_sale_price_or_rrp_does_not_clear(): void
+    {
+        $omitted = new UpdatePriceCommand(sku: Sku::fromTrusted('TEST-001'));
+        $set = new UpdatePriceCommand(
+            sku: Sku::fromTrusted('TEST-001'),
+            salePrice: Money::inclusive(15.00),
+            rrp: Money::inclusive(25.00),
+        );
+
+        self::assertFalse($omitted->clearsSalePrice());
+        self::assertFalse($omitted->clearsRrp());
+        self::assertFalse($set->clearsSalePrice());
+        self::assertFalse($set->clearsRrp());
+    }
 }

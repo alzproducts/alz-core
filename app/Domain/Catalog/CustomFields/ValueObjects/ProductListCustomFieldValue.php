@@ -21,8 +21,6 @@ final readonly class ProductListCustomFieldValue extends AbstractCustomFieldValu
             CustomFieldType::ProductList,
             "ProductListCustomFieldValue requires ProductList type, got '{$definition->base->type->value}'",
         );
-        // @phpstan-ignore staticMethod.alreadyNarrowedType
-        Assert::allInteger($productIds, 'ProductList values must all be integers');
         Assert::allGreaterThan($productIds, 0, 'ProductList IDs must be positive');
 
         parent::__construct($definition);

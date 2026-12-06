@@ -9,6 +9,7 @@ use App\Domain\Catalog\Product\ValueObjects\ProductStock;
 use App\Domain\Inventory\ValueObjects\StockItemFull;
 use App\Infrastructure\Contracts\EloquentDomainMappableInterface;
 use App\Infrastructure\Linnworks\Mappers\StockItemModelMapper;
+use App\Infrastructure\Linnworks\Support\LinnworksMinimumLevel;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -142,7 +143,7 @@ final class StockItemModel extends Model implements EloquentDomainMappableInterf
     {
         return new ProductInventory(
             barcode: $this->barcode,
-            minimumLevel: $this->minimum_level === null || $this->minimum_level < 0 ? null : $this->minimum_level,
+            minimumLevel: LinnworksMinimumLevel::decode($this->minimum_level),
             weight: $this->weight,
             weightUnit: $this->weight_unit,
             height: $this->height,

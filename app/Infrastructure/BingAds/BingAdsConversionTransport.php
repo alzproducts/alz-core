@@ -101,20 +101,11 @@ final readonly class BingAdsConversionTransport
             return;
         }
 
-        $firstError = $partialErrors[0];
-        $code = $firstError->getCode();
-        $message = $firstError->getMessage() ?? 'Unknown partial error';
+        $errors = new BingAdsPartialErrors($partialErrors);
 
-        Log::error(self::SERVICE_NAME . ' conversion upload partial errors', [
-            'count' => \count($partialErrors),
-            'first_code' => $code,
-            'first_message' => $message,
-        ]);
+        Log::error(self::SERVICE_NAME . ' conversion upload partial errors', $errors->logContext());
 
-        throw new InvalidApiRequestException(
-            self::SERVICE_NAME,
-            \sprintf('Conversion rejected by Bing (code: %s)', $code ?? 'unknown'),
-        );
+        throw new InvalidApiRequestException(self::SERVICE_NAME, $errors->redactedDetail());
     }
 
     private function handleApiException(RestApiException $e): AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiRequestException

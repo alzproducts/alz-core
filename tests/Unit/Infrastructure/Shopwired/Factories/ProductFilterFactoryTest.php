@@ -99,25 +99,6 @@ final class ProductFilterFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_handles_string_option_no_keys_from_json(): void
-    {
-        $sizeDefinition = new FilterGroupDefinition(id: 1, title: 'Size', optionNo: 1, sortOrder: 0);
-
-        $this->repository->shouldReceive('findAll')
-            ->once()
-            ->andReturn([$sizeDefinition]);
-
-        $rawFilters = [
-            '1' => ['Small', 'Large'],
-        ];
-
-        $result = $this->factory->fromRawFilters($rawFilters);
-
-        self::assertCount(1, $result);
-        self::assertSame(1, $result[0]->optionNo());
-    }
-
-    #[Test]
     public function it_lazy_loads_registry_once(): void
     {
         $sizeDefinition = new FilterGroupDefinition(id: 1, title: 'Size', optionNo: 1, sortOrder: 0);

@@ -63,7 +63,7 @@ final class ProductResource extends JsonResource
             'sale_price' => $product->salePrice?->toGross(),
             'rrp' => $product->rrp?->toGross(),
             'effective_price' => $product->effectivePrice->toGross(),
-            'profit_margin' => $product->profitMargin,
+            'profit_margin' => $product->profitMarginPercent,
             'is_active' => $product->isActive,
             'is_on_sale' => $product->isOnSale,
             'has_any_sale' => $product->hasAnySale,

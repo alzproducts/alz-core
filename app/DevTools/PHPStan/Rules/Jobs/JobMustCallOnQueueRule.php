@@ -33,7 +33,7 @@ final class JobMustCallOnQueueRule implements Rule
     {
         $classReflection = $node->getClassReflection();
 
-        if (! self::isConcreteJobClass($classReflection)) {
+        if (! ConcreteJobClass::matches($classReflection)) {
             return [];
         }
 
@@ -69,12 +69,6 @@ final class JobMustCallOnQueueRule implements Rule
             ->build();
     }
 
-    private static function isConcreteJobClass(ClassReflection $classReflection): bool
-    {
-        return \str_contains($classReflection->getName(), 'App\\Infrastructure\\Jobs\\')
-            && ! $classReflection->isAbstract()
-            && ! $classReflection->isEnum();
-    }
 
     private static function findConstructor(InClassNode $node): ?ClassMethod
     {

@@ -8,16 +8,13 @@ use DateTimeImmutable;
 
 final readonly class AdminAlertEvent
 {
-    public DateTimeImmutable $firedAt;
-
     /**
      * @param array<string, mixed> $context
      */
     public function __construct(
         public string $title,
         public string $message,
+        public DateTimeImmutable $firedAt,
         public array $context = [],
-    ) {
-        $this->firedAt = new DateTimeImmutable();
-    }
+    ) {}
 }

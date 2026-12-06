@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\CustomFields\Enums;
 
-enum CustomFieldProductSettingsField: string
+use App\Domain\Shared\Validation\Contracts\ClearableColumnInterface;
+
+enum CustomFieldProductSettingsField: string implements ClearableColumnInterface
 {
     case StockItemUpdateMode = 'stock_item_update_mode';
 

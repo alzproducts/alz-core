@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Middleware;
 
 use App\Domain\Exceptions\Api\TransientApiFailure;
+use App\Infrastructure\Jobs\AbstractJob;
 use Closure;
 use Illuminate\Cache\RateLimiter;
 
@@ -56,7 +57,7 @@ final class ServiceCircuitBreaker
     /**
      * @throws TransientApiFailure
      */
-    public function handle(object $job, Closure $next): void
+    public function handle(AbstractJob $job, Closure $next): void
     {
         $limiter = \app(RateLimiter::class);
         $key = 'service_circuit_breaker:' . $this->serviceKey;

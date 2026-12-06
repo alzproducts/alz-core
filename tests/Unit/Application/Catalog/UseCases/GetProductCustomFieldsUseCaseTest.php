@@ -205,7 +205,7 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         return new ConfiguredFieldDefinition(
             new Uuid('11111111-2222-3333-4444-555555555555'),
             new CustomFieldDefinition(
-                id: ++$idCounter,
+                shopwiredId: ++$idCounter,
                 name: $name,
                 type: $type,
                 label: \ucfirst(\str_replace('_', ' ', $name)),

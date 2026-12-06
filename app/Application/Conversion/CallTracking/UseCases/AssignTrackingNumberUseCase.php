@@ -101,7 +101,7 @@ final readonly class AssignTrackingNumberUseCase
         }
 
         $after = new DateTimeImmutable("-{$this->attributionWindowHours} hours");
-        $existing = $this->visitRepository->findRecentByClickId($clickId, $after);
+        $existing = $this->visitRepository->findRecentByClickIdForUpdate($clickId, $after);
 
         return $existing === null ? null : $this->reuseExistingVisit($existing);
     }
@@ -149,7 +149,7 @@ final readonly class AssignTrackingNumberUseCase
      */
     private function selectFromPool(array $pool): PhoneNumberE164
     {
-        $index = $this->numberRepository->incrementAndGetCounter() % \count($pool);
+        $index = $this->numberRepository->incrementAndGetCounterAtomically() % \count($pool);
 
         return $pool[$index] ?? throw new LogicException('Pool index out of bounds — unreachable given modulo math.');
     }

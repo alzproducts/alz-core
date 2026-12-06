@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Catalog\Product\Exceptions;
 
 use App\Domain\Catalog\Product\Exceptions\ProductIdentifierResolutionException;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
+#[CoversNothing]
 final class ProductIdentifierResolutionExceptionTest extends TestCase
 {
     #[Test]

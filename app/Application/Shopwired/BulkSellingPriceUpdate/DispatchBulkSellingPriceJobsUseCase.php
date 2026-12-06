@@ -53,7 +53,7 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
     private function dispatchJobs(array $grouped, int $skuCount): BulkSellingPriceDispatchResult
     {
         foreach ($grouped as $productId => $productCommands) {
-            $this->dispatcher->dispatchSellingPriceBatch(IntId::fromTrusted($productId), $productCommands);
+            $this->dispatcher->dispatchSellingPriceBatch(IntId::from($productId), $productCommands);
         }
 
         return new BulkSellingPriceDispatchResult(

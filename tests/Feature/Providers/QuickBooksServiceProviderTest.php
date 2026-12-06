@@ -121,4 +121,15 @@ final class QuickBooksServiceProviderTest extends TestCase
 
         $this->app->make(OrderSyncDispatcherInterface::class);
     }
+
+    #[Test]
+    #[DataProvider('invalidConcurrencies')]
+    public function the_chunk_slot_refuses_a_concurrency_no_chunk_could_run_at(mixed $concurrency): void
+    {
+        \config(['quickbooks.order_sync_concurrency' => $concurrency]);
+
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->app->make(QuickBooksOrderChunkSlot::class);
+    }
 }

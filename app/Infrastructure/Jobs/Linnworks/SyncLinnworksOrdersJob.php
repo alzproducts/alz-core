@@ -57,6 +57,6 @@ final class SyncLinnworksOrdersJob extends AbstractJob implements ShouldBeUnique
 
     public function handle(SyncLinnworksOrdersUseCase $useCase): void
     {
-        $useCase->execute($this->tier->fromDate());
+        $useCase->execute($this->tier->fromDate(\now()->toDateTimeImmutable()));
     }
 }

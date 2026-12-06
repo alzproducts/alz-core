@@ -7,6 +7,7 @@ namespace Tests\Unit\Application\HelpScout\Queries;
 use App\Application\HelpScout\Queries\Conversation\Enums\SortField;
 use App\Application\HelpScout\Queries\Conversation\Enums\SortOrder;
 use App\Application\HelpScout\Queries\ConversationQueryParams;
+use App\Application\HelpScout\Queries\QuerySafeEmailParams;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(ConversationQueryParams::class)]
+#[CoversClass(QuerySafeEmailParams::class)]
 final class ConversationQueryParamsTest extends TestCase
 {
     #[Test]
@@ -298,12 +300,11 @@ final class ConversationQueryParamsTest extends TestCase
     public function contact_form_retry_builds_the_email_and_created_at_query(): void
     {
         $params = ConversationQueryParams::contactFormRetry(
-            email: 'jane.doe@example.com',
+            email: self::email('jane.doe@example.com'),
             createdSince: new DateTimeImmutable('2024-01-15T09:59:00Z'),
             mailboxId: 321,
         );
 
-        $this->assertNotNull($params);
         $this->assertSame('(email:"jane.doe@example.com" AND createdAt:[2024-01-15T09:59:00Z TO *])', $params->query);
         $this->assertSame('all', $params->status);
         $this->assertSame(321, $params->mailboxId);
@@ -318,12 +319,11 @@ final class ConversationQueryParamsTest extends TestCase
     public function contact_form_retry_converts_created_since_to_utc(): void
     {
         $params = ConversationQueryParams::contactFormRetry(
-            email: 'jane@example.com',
+            email: self::email('jane@example.com'),
             createdSince: new DateTimeImmutable('2024-07-01 11:00:30', new DateTimeZone('Europe/London')),
             mailboxId: 1,
         );
 
-        $this->assertNotNull($params);
         $this->assertStringContainsString('createdAt:[2024-07-01T10:00:30Z TO *]', $params->query);
     }
 
@@ -331,9 +331,8 @@ final class ConversationQueryParamsTest extends TestCase
     #[DataProvider('allowedEmails')]
     public function contact_form_retry_accepts_dot_atom_emails(string $email): void
     {
-        $params = ConversationQueryParams::contactFormRetry($email, new DateTimeImmutable('2024-01-15T09:59:00Z'), 1);
+        $params = ConversationQueryParams::contactFormRetry(self::email($email), new DateTimeImmutable('2024-01-15T09:59:00Z'), 1);
 
-        $this->assertNotNull($params);
         $this->assertStringStartsWith("(email:\"{$email}\" AND ", $params->query);
     }
 
@@ -352,11 +351,9 @@ final class ConversationQueryParamsTest extends TestCase
 
     #[Test]
     #[DataProvider('rejectedEmails')]
-    public function contact_form_retry_returns_null_for_an_email_outside_the_allowlist(string $email): void
+    public function an_email_outside_the_allowlist_is_not_query_safe(string $email): void
     {
-        $this->assertNull(
-            ConversationQueryParams::contactFormRetry($email, new DateTimeImmutable('2024-01-15T09:59:00Z'), 1),
-        );
+        $this->assertNull(QuerySafeEmailParams::tryFrom($email));
     }
 
     /**
@@ -496,5 +493,13 @@ final class ConversationQueryParamsTest extends TestCase
         $params = ConversationQueryParams::negativeReviews();
 
         $this->assertStringNotContainsString('agent=', $params->getCacheKey());
+    }
+
+    private static function email(string $email): QuerySafeEmailParams
+    {
+        $queryEmail = QuerySafeEmailParams::tryFrom($email);
+        self::assertNotNull($queryEmail);
+
+        return $queryEmail;
     }
 }

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Product\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 
-final class ProductIdentifierResolutionException extends DomainException
+final class ProductIdentifierResolutionException extends AbstractDomainException
 {
     public function __construct(
         public readonly string|int $identifier,

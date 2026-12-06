@@ -205,7 +205,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             id: $reference,
             reference: $reference,
             orderPlacedAt: new DateTimeImmutable('-10 days'),
-            total: 100.0,
+            totalGross: 100.0,
             subTotalNet: 90.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,
@@ -230,7 +230,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
         $products = [];
         for ($i = 1; $i <= $productCount; $i++) {
             $products[] = new OrderProduct(
-                id: $i,
+                productId: $i,
                 orderExternalId: $reference,
                 title: "Product {$i}",
                 sku: "SKU-{$i}",
@@ -251,7 +251,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             id: $reference,
             reference: $reference,
             orderPlacedAt: new DateTimeImmutable('-10 days'),
-            total: 100.0,
+            totalGross: 100.0,
             subTotalNet: 90.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,
@@ -276,7 +276,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
     {
         $products = [
             new OrderProduct(
-                id: 1,
+                productId: 1,
                 orderExternalId: $reference,
                 title: 'Valid Product',
                 sku: 'SKU-1',
@@ -292,7 +292,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
                 isPreorder: false,
             ),
             new OrderProduct(
-                id: 2,
+                productId: 2,
                 orderExternalId: $reference,
                 title: 'Missing SKU Product',
                 sku: '',
@@ -313,7 +313,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             id: $reference,
             reference: $reference,
             orderPlacedAt: new DateTimeImmutable('-10 days'),
-            total: 75.0,
+            totalGross: 75.0,
             subTotalNet: 65.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,
@@ -359,7 +359,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             id: $reference,
             reference: $reference,
             orderPlacedAt: $orderPlacedAt,
-            total: 100.0,
+            totalGross: 100.0,
             subTotalNet: 90.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,

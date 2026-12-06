@@ -21,6 +21,7 @@ use App\Domain\Catalog\CustomFields\ValueObjects\ValueListCustomFieldValue;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Infrastructure\Shopwired\CustomFields\ClearedCustomField;
 use App\Infrastructure\Shopwired\CustomFields\CustomFieldDefinitionRegistry;
 
 final class CustomFieldValueFactory implements CustomFieldValueFactoryInterface
@@ -55,7 +56,7 @@ final class CustomFieldValueFactory implements CustomFieldValueFactoryInterface
                 );
             }
 
-            if ($value === null) {
+            if (ClearedCustomField::isRequestedBy($value)) {
                 continue;
             }
 

@@ -7,16 +7,15 @@ namespace App\Presentation\Http\Api;
 use App\Domain\Catalog\CustomFields\Exceptions\ProductSettingsNotApplicableException;
 use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\ContactSubmission\Exceptions\OperationNotSupportedForSourceException;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\MissingApiKeyException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
-use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Api\TransientApiFailure;
+use App\Domain\Exceptions\Contracts\NotFoundExceptionInterface;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\DomainException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\Inventory\InvalidTemplateException;
@@ -60,13 +59,21 @@ final class InternalApiExceptionMapper
 
     private static function domainStatusCode(Throwable $e): ?int
     {
-        if (self::isValidationException($e)) {
-            return Response::HTTP_UNPROCESSABLE_ENTITY;
-        }
+        return self::requestOutcomeStatusCode($e) ?? self::failureStatusCode($e);
+    }
 
+    private static function requestOutcomeStatusCode(Throwable $e): ?int
+    {
         return match (true) {
-            $e instanceof ResourceNotFoundException,
-            $e instanceof RecordNotFoundException => Response::HTTP_NOT_FOUND,
+            self::isValidationException($e) => Response::HTTP_UNPROCESSABLE_ENTITY,
+            $e instanceof NotFoundExceptionInterface => Response::HTTP_NOT_FOUND,
+            default => null,
+        };
+    }
+
+    private static function failureStatusCode(Throwable $e): ?int
+    {
+        return match (true) {
             $e instanceof InvalidActionStageException,
             $e instanceof OperationNotSupportedForSourceException,
             $e instanceof DuplicateRecordException => Response::HTTP_CONFLICT,
@@ -75,7 +82,7 @@ final class InternalApiExceptionMapper
             $e instanceof MissingApiKeyException,
             $e instanceof CorruptApiKeyException => Response::HTTP_PRECONDITION_FAILED,
             $e instanceof PermanentApiFailure => Response::HTTP_BAD_GATEWAY,
-            $e instanceof DomainException => Response::HTTP_INTERNAL_SERVER_ERROR,
+            $e instanceof AbstractDomainException => Response::HTTP_INTERNAL_SERVER_ERROR,
             default => null,
         };
     }
@@ -103,15 +110,16 @@ final class InternalApiExceptionMapper
             return ApiErrorTypeEnum::ValidationError;
         }
 
+        if ($e instanceof NotFoundExceptionInterface || $e instanceof NotFoundHttpException) {
+            return ApiErrorTypeEnum::NotFound;
+        }
+
         return self::errorTypeFromExceptionInstance($e);
     }
 
     private static function errorTypeFromExceptionInstance(Throwable $e): ?ApiErrorTypeEnum
     {
         return match (true) {
-            $e instanceof ResourceNotFoundException,
-            $e instanceof RecordNotFoundException,
-            $e instanceof NotFoundHttpException => ApiErrorTypeEnum::NotFound,
             $e instanceof InvalidActionStageException,
             $e instanceof OperationNotSupportedForSourceException,
             $e instanceof DuplicateRecordException => ApiErrorTypeEnum::Conflict,
@@ -154,7 +162,7 @@ final class InternalApiExceptionMapper
             return $fixedMessage;
         }
 
-        if ($e instanceof DomainException || $e instanceof HttpException || $e instanceof ValidationException) {
+        if ($e instanceof AbstractDomainException || $e instanceof HttpException || $e instanceof ValidationException) {
             return $e->getMessage();
         }
 
@@ -165,12 +173,16 @@ final class InternalApiExceptionMapper
 
     private static function fixedSafeMessage(Throwable $e): ?string
     {
+        if ($e instanceof NotFoundExceptionInterface) {
+            return null;
+        }
+
         return match (true) {
-            $e instanceof TransientApiFailure && ! $e instanceof RecordNotFoundException,
+            $e instanceof TransientApiFailure,
             $e instanceof LockAcquisitionException => 'The service is temporarily unavailable. Please try again shortly.',
             $e instanceof MissingApiKeyException => null,
             $e instanceof CorruptApiKeyException => 'Your stored API key cannot be read. Please re-paste it in Settings.',
-            $e instanceof PermanentApiFailure && ! $e instanceof ResourceNotFoundException => 'An upstream service encountered an error.',
+            $e instanceof PermanentApiFailure => 'An upstream service encountered an error.',
             $e instanceof DuplicateRecordException => 'A conflicting record already exists.',
             $e instanceof CannotCreateData => 'The request data could not be processed.',
             default => null,

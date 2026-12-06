@@ -143,7 +143,7 @@ final class ShopwiredProductWritersFreshnessTest extends ProductListFreshnessTes
         [$before, $fingerprint] = $this->warm(0);
         $this->mock(CustomFieldClientInterface::class, static function (MockInterface $mock): void {
             $mock->expects('listAll')->andReturn([new CustomFieldDefinition(
-                id: self::productExternalId(80),
+                shopwiredId: self::productExternalId(80),
                 name: 'fresh_swp_probe',
                 type: CustomFieldType::Text,
                 label: null,

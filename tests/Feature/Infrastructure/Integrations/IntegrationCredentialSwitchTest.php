@@ -15,7 +15,6 @@ use App\Infrastructure\BingAds\BingAdsConversionAdapter;
 use App\Infrastructure\Conversion\StandIns\StandInAdPlatformConversionAdapter;
 use App\Infrastructure\GoogleAds\GoogleAdsConversionAdapter;
 use App\Infrastructure\HelpScout\Clients\ConversationWriteClient;
-use App\Infrastructure\HelpScout\HelpScoutClientFactory;
 use App\Infrastructure\HelpScout\StandIns\StandInContactConversationLookup;
 use App\Infrastructure\HelpScout\StandIns\StandInConversationWriteClient;
 use App\Infrastructure\Integrations\IntegrationCredentials;
@@ -57,16 +56,7 @@ final class IntegrationCredentialSwitchTest extends TestCase
     {
         parent::setUp();
 
-        HelpScoutClientFactory::reset();
         \config(self::DUMMY_IDENTIFIERS);
-    }
-
-    #[Override]
-    protected function tearDown(): void
-    {
-        HelpScoutClientFactory::reset();
-
-        parent::tearDown();
     }
 
     /**

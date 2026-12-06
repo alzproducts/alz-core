@@ -31,7 +31,7 @@ use Override;
  * @property bool $is_active Published/visible
  * @property bool $vat_exclusive Price excludes VAT
  * @property bool|null $vat_relief VAT relief eligible
- * @property float|null $weight Weight in configured unit
+ * @property float|null $weight Weight in kilograms
  * @property int|null $sort_order ShopWired sort order
  * @property string|null $meta_title SEO title
  * @property string|null $meta_description SEO description

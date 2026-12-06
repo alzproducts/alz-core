@@ -30,7 +30,7 @@ json_payload() {
     if command -v jq &> /dev/null; then
         jq -n --arg path "$filepath" '{"tool_name":"Edit","tool_input":{"file_path":$path}}'
     else
-        echo "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$filepath\"}}"
+        python3 -c 'import json, sys; print(json.dumps({"tool_name": "Edit", "tool_input": {"file_path": sys.argv[1]}}))' "$filepath"
     fi
 }
 

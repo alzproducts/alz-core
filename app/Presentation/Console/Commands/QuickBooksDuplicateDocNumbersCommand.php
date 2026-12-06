@@ -8,7 +8,7 @@ use App\Application\QuickBooks\OrderSync\DTOs\DuplicateDocNumberDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\ExistingDocumentDTO;
 use App\Application\QuickBooks\OrderSync\Results\DuplicateDocNumbersResult;
 use App\Application\QuickBooks\OrderSync\UseCases\AuditDuplicateDocNumbersUseCase;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Presentation\Console\Traits\ParsesDateOptionTrait;
 use Illuminate\Console\Command;
 
@@ -16,7 +16,11 @@ final class QuickBooksDuplicateDocNumbersCommand extends Command
 {
     use ParsesDateOptionTrait;
 
-    private const string HEADER = 'doc_number,type,qbo_id';
+    private const string DOC_NUMBER_COLUMN = 'doc_number';
+
+    private const string COLUMNS_REPEATED_PER_DOCUMENT = 'type,qbo_id';
+
+    private const string HEADER = self::DOC_NUMBER_COLUMN . ',' . self::COLUMNS_REPEATED_PER_DOCUMENT;
 
     protected $signature = 'quickbooks:duplicate-doc-numbers
                             {--from= : First Europe/London order date (YYYY-MM-DD)}
@@ -36,21 +40,26 @@ final class QuickBooksDuplicateDocNumbersCommand extends Command
         }
 
         try {
-            $this->print($audit->execute($from, $to));
-        } catch (DomainException $e) {
+            $result = $audit->execute($from, $to);
+            $this->writeCsvToStdout($result);
+            $this->writeCountsToStderr($result);
+        } catch (AbstractDomainException $e) {
             return $this->fails('Stopped: ' . \class_basename($e), 'the log, then run the command again');
         }
 
         return self::SUCCESS;
     }
 
-    private function print(DuplicateDocNumbersResult $report): void
+    private function writeCsvToStdout(DuplicateDocNumbersResult $report): void
     {
         $this->line(self::HEADER);
         foreach ($report->duplicates as $duplicate) {
             $this->line(self::row($duplicate));
         }
+    }
 
+    private function writeCountsToStderr(DuplicateDocNumbersResult $report): void
+    {
         foreach ($report->counts() as $name => $count) {
             $this->output->getErrorStyle()->writeln("{$name}: {$count}");
         }
@@ -61,10 +70,15 @@ final class QuickBooksDuplicateDocNumbersCommand extends Command
         return \implode(',', [
             $duplicate->docNumber,
             ...\array_map(
-                static fn(ExistingDocumentDTO $document): string => "{$document->type->value},{$document->qboId}",
+                self::columnsRepeatedPerDocument(...),
                 $duplicate->documents,
             ),
         ]);
+    }
+
+    private static function columnsRepeatedPerDocument(ExistingDocumentDTO $document): string
+    {
+        return "{$document->type->value},{$document->qboId}";
     }
 
     private function fails(string $error, string $check): int

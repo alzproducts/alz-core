@@ -64,7 +64,7 @@ final class AppServiceProvider extends ServiceProvider
 
     private function refuseMfaSwitchOutsideLocal(): void
     {
-        if ((\config('services.supabase.require_mfa') !== false) || $this->app->environment('local', 'testing')) {
+        if (\config()->boolean('services.supabase.require_mfa') || $this->app->environment('local', 'testing')) {
             return;
         }
 

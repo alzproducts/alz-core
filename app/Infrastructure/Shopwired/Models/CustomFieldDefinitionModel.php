@@ -79,7 +79,7 @@ final class CustomFieldDefinitionModel extends Model implements EloquentDomainMa
     public function toDomain(): CustomFieldDefinition
     {
         return new CustomFieldDefinition(
-            id: $this->external_id,
+            shopwiredId: $this->external_id,
             name: $this->name,
             type: $this->type,
             label: $this->label,
@@ -94,7 +94,7 @@ final class CustomFieldDefinitionModel extends Model implements EloquentDomainMa
         $base = $this->toDomain();
 
         return new ConfiguredFieldDefinition(
-            internalId: Uuid::fromTrusted($this->id),
+            internalId: new Uuid($this->id),
             base: $base,
             generalSettings: $this->resolveGeneralSettings(),
             productSettings: $this->resolveProductSettings($base),

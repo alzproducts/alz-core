@@ -12,6 +12,7 @@ use App\Infrastructure\Feeds\DoofinderFeedProcessor;
 use App\Infrastructure\Feeds\DoofinderItemTransformer;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -27,6 +28,7 @@ final class DoofinderFeedProcessorTest extends TestCase
     private LoggerInterface&MockInterface $mockLogger;
     private DoofinderItemTransformer $itemTransformer;
     private DoofinderFeedProcessor $processor;
+    private string $tempDirectory;
 
     #[Override]
     protected function setUp(): void
@@ -39,11 +41,63 @@ final class DoofinderFeedProcessorTest extends TestCase
 
         $this->itemTransformer = new DoofinderItemTransformer($this->mockLogger);
 
-        $this->processor = new DoofinderFeedProcessor(
+        $this->tempDirectory = \sys_get_temp_dir() . '/doofinder-feed-test-' . Str::uuid()->toString();
+        \mkdir($this->tempDirectory);
+
+        $this->processor = $this->processorWithTempDirectory($this->tempDirectory);
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        foreach ($this->tempDirectoryEntries() as $entry) {
+            \unlink($this->tempDirectory . '/' . $entry);
+        }
+        \rmdir($this->tempDirectory);
+
+        parent::tearDown();
+    }
+
+    #[Test]
+    public function it_removes_its_temp_files_after_a_successful_upload(): void
+    {
+        Http::fake(['https://example.com/feed' => Http::response($this->createValidFeedXml())]);
+        $this->mockStorage->shouldReceive('put')->once();
+
+        $this->processor->process('https://example.com/feed', 'feeds/output.xml');
+
+        $this->assertSame([], $this->tempDirectoryEntries());
+    }
+
+    #[Test]
+    public function it_removes_its_temp_files_when_the_feed_is_rejected(): void
+    {
+        Http::fake(['https://example.com/feed' => Http::response('<rss><channel></channel></rss>')]);
+
+        try {
+            $this->processor->process('https://example.com/feed', 'feeds/output.xml');
+            $this->fail('Expected MalformedFeedDataException');
+        } catch (MalformedFeedDataException) {
+            $this->assertSame([], $this->tempDirectoryEntries());
+        }
+    }
+
+    private function processorWithTempDirectory(string $tempDirectory): DoofinderFeedProcessor
+    {
+        return new DoofinderFeedProcessor(
             $this->mockStorage,
             $this->mockLogger,
             $this->itemTransformer,
+            $tempDirectory,
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function tempDirectoryEntries(): array
+    {
+        return \array_values(\array_diff(\scandir($this->tempDirectory) ?: [], ['.', '..']));
     }
 
     #[Test]

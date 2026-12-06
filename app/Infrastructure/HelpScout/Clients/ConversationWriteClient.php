@@ -53,8 +53,8 @@ final readonly class ConversationWriteClient implements ConversationWriteClientI
 
         $customer = $this->customerMapper->toSdk($customerRequest);
         $thread = $command->type === ConversationType::Phone
-            ? $this->buildPhoneThread($customer, $command->body)
-            : $this->buildCustomerThread($customer, $command->body);
+            ? $this->buildPhoneThread($customer, $command->htmlBody)
+            : $this->buildCustomerThread($customer, $command->htmlBody);
         $conversation = $this->buildConversation($command, $customer, $thread);
 
         $conversationId = SdkExceptionTranslator::execute(

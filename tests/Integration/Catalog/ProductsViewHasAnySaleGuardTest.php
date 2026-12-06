@@ -11,6 +11,7 @@ use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Domain\Catalog\Product\Enums\ProductFilterField;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Domain\ValueObjects\IntId;
+use Database\Seeders\ProductSlice\SeedIds;
 use Illuminate\Support\Facades\DB;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -22,11 +23,11 @@ use Tests\TestCase;
 #[Group('integration')]
 final class ProductsViewHasAnySaleGuardTest extends TestCase
 {
-    private const int PRODUCT_EXTERNAL_ID = 2147483001;
+    private const int PRODUCT_EXTERNAL_ID = SeedIds::GUARD_FIXTURE_FIRST_ID;
 
-    private const int VARIATION_EXTERNAL_ID = 2147483002;
+    private const int VARIATION_EXTERNAL_ID = SeedIds::GUARD_FIXTURE_FIRST_ID + 1;
 
-    private const string PRODUCT_SKU = 'GUARD-HAS-ANY-SALE-2147483001';
+    private const string PRODUCT_SKU = 'GUARD-HAS-ANY-SALE-' . self::PRODUCT_EXTERNAL_ID;
 
     private const int NON_DRIFTED_SAMPLE_SIZE = 25;
 

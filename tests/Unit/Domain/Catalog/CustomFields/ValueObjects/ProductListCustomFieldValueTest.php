@@ -150,7 +150,7 @@ final class ProductListCustomFieldValueTest extends TestCase
     public function it_rejects_text_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'notes',
             type: CustomFieldType::Text,
             label: null,
@@ -169,7 +169,7 @@ final class ProductListCustomFieldValueTest extends TestCase
     public function it_rejects_toggle_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'is_featured',
             type: CustomFieldType::Toggle,
             label: null,
@@ -188,7 +188,7 @@ final class ProductListCustomFieldValueTest extends TestCase
     public function it_rejects_value_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'tags',
             type: CustomFieldType::ValueList,
             label: null,
@@ -207,7 +207,7 @@ final class ProductListCustomFieldValueTest extends TestCase
     public function it_rejects_date_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'release_date',
             type: CustomFieldType::Date,
             label: null,
@@ -220,17 +220,6 @@ final class ProductListCustomFieldValueTest extends TestCase
         $this->expectExceptionMessage("ProductListCustomFieldValue requires ProductList type, got 'date'");
 
         new ProductListCustomFieldValue($definition, []);
-    }
-
-    #[Test]
-    public function it_rejects_array_with_non_integer_values(): void
-    {
-        $definition = $this->createProductListDefinition();
-
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('ProductList values must all be integers');
-
-        new ProductListCustomFieldValue($definition, [1, 'two', 3]);
     }
 
     #[Test]
@@ -258,7 +247,7 @@ final class ProductListCustomFieldValueTest extends TestCase
     private function createProductListDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'related_products',
             type: CustomFieldType::ProductList,
             label: 'Related Products',

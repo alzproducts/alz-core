@@ -24,7 +24,7 @@ use App\Application\QuickBooks\OrderSync\Enums\BatchOutcomeKind;
 use App\Application\QuickBooks\OrderSync\Results\ItemLookupResult;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\OrderSync\Enums\FixedRefKey;
 use App\Domain\QuickBooks\OrderSync\Enums\PaymentKey;
@@ -57,7 +57,7 @@ final readonly class QuickBooksSandboxProofFactory
     /**
      * @return array<string, string|null>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     public function run(): array
     {
@@ -82,7 +82,7 @@ final readonly class QuickBooksSandboxProofFactory
      *
      * @return array<string, string|null>
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function proofs(DocType $type, ExistingDocumentDTO|string $document, ?string $itemId, ?string $taxCodeId): array
     {
@@ -108,7 +108,7 @@ final readonly class QuickBooksSandboxProofFactory
     /**
      * @return ExistingDocumentDTO|string
      *
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function create(DocType $type, ResolvedMappingRefsDTO $refs, ItemLookupResult $items): ExistingDocumentDTO|string
     {
@@ -129,7 +129,7 @@ final readonly class QuickBooksSandboxProofFactory
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private function fetch(ExistingDocumentDTO $document): ?object
     {
@@ -143,7 +143,7 @@ final readonly class QuickBooksSandboxProofFactory
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private static function draft(DocType $type, CustomerDraftDTO $customer): InvoiceDraftDTO|SalesReceiptDraftDTO
     {
@@ -157,7 +157,7 @@ final readonly class QuickBooksSandboxProofFactory
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private static function core(DocType $type, CustomerDraftDTO $customer): DocumentCoreDTO
     {
@@ -199,7 +199,7 @@ final readonly class QuickBooksSandboxProofFactory
     }
 
     /**
-     * @throws DomainException
+     * @throws AbstractDomainException
      */
     private static function sku(): Sku
     {

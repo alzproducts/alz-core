@@ -57,7 +57,7 @@ abstract readonly class AbstractSyncEntityWebhookUseCase
         }
 
         $this->saveEntity($entity, $presentEmbeds);
-        $this->idempotency->record($entityId, $context->topic, $context->webhookId, $context->eventTime);
+        $this->idempotency->recordProcessed($entityId, $context->topic, $context->webhookId, $context->eventTime);
 
         $this->dispatchSyncJob($entityId);
 

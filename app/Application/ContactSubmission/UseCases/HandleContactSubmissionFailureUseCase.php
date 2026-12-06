@@ -7,6 +7,7 @@ namespace App\Application\ContactSubmission\UseCases;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
 use App\Application\Contracts\EmailValidationServiceInterface;
+use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Events\ContactFormProcessingFailedEvent;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
@@ -30,7 +31,7 @@ final readonly class HandleContactSubmissionFailureUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function execute(string $submissionId, string $actionId, string $claimToken, string $errorMessage): bool
+    public function execute(string $submissionId, string $actionId, string $claimToken, string $errorMessage): ClaimedWrite
     {
         $this->logger->error('Contact submission processing permanently failed', [
             'submission_id' => $submissionId,
@@ -38,18 +39,18 @@ final readonly class HandleContactSubmissionFailureUseCase
             'exception' => $errorMessage,
         ]);
 
-        if (! $this->actionRepository->failClaim($actionId, $claimToken, $errorMessage)) {
+        if ($this->actionRepository->failClaim($actionId, $claimToken, $errorMessage) === ClaimedWrite::ClaimLost) {
             $this->logger->warning('Contact submission action claim lost', [
                 'submission_id' => $submissionId,
                 'action_id' => $actionId,
             ]);
 
-            return false;
+            return ClaimedWrite::ClaimLost;
         }
 
         $this->notifyFailed($submissionId, $errorMessage);
 
-        return true;
+        return ClaimedWrite::Written;
     }
 
     private function notifyFailed(string $submissionId, string $errorMessage): void
@@ -67,7 +68,7 @@ final readonly class HandleContactSubmissionFailureUseCase
 
         try {
             $submission = $this->submissionRepository->findById($submissionId);
-            $emailValid = $this->emailValidator->isValid($submission->form->email);
+            $emailValid = $this->emailValidator->looksDeliverable($submission->form->email);
         } catch (Throwable $e) {
             $this->logger->warning('Could not validate email for failure notification', [
                 'submission_id' => $submissionId,

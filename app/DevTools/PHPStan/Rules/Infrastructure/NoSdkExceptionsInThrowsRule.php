@@ -17,7 +17,7 @@ use PHPStan\Rules\RuleErrorBuilder;
 final class NoSdkExceptionsInThrowsRule implements Rule
 {
     /** @var array<string, array<string, string>> */
-    private static array $useMapCache = [];
+    private array $useMapCache = [];
 
     /** @var array<string, true> */
     private const array ALLOWED_PHP_EXCEPTIONS = [
@@ -63,7 +63,7 @@ final class NoSdkExceptionsInThrowsRule implements Rule
             return [];
         }
 
-        return self::findViolations($throwsClasses, $scope);
+        return $this->findViolations($throwsClasses, $scope);
     }
 
     private static function isApplicableMethod(ClassMethod $node, Scope $scope): bool
@@ -97,9 +97,9 @@ final class NoSdkExceptionsInThrowsRule implements Rule
      * @param list<string> $throwsClasses
      * @return list<IdentifierRuleError>
      */
-    private static function findViolations(array $throwsClasses, Scope $scope): array
+    private function findViolations(array $throwsClasses, Scope $scope): array
     {
-        $useMap = self::buildUseMap($scope->getFile());
+        $useMap = $this->buildUseMap($scope->getFile());
         $namespace = $scope->getNamespace() ?? '';
         $errors = [];
 
@@ -143,15 +143,15 @@ final class NoSdkExceptionsInThrowsRule implements Rule
     /**
      * @return array<string, string>
      */
-    private static function buildUseMap(string $filePath): array
+    private function buildUseMap(string $filePath): array
     {
-        if (isset(self::$useMapCache[$filePath])) {
-            return self::$useMapCache[$filePath];
+        if (isset($this->useMapCache[$filePath])) {
+            return $this->useMapCache[$filePath];
         }
 
         $content = \file_get_contents($filePath);
         $map = $content !== false ? self::parseUseStatements($content) : [];
-        self::$useMapCache[$filePath] = $map;
+        $this->useMapCache[$filePath] = $map;
 
         return $map;
     }

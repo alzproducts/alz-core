@@ -136,7 +136,7 @@ final class LinnworksOrderModel extends Model
             'folder_names' => $order->folderNames,
 
             'notes' => \array_map(
-                static fn(LinnworksOrderNote $note): array => $note->toArray(),
+                self::noteAttributes(...),
                 $order->notes,
             ),
 
@@ -173,6 +173,21 @@ final class LinnworksOrderModel extends Model
             'bill_town' => $order->billTown,
             'bill_postcode' => $order->billPostcode,
             'bill_country' => $order->billCountry,
+        ];
+    }
+
+    /**
+     * @return array{order_note_id: string, note_date: string, internal: bool, note: string, created_by: string, note_type_id: int|null}
+     */
+    private static function noteAttributes(LinnworksOrderNote $note): array
+    {
+        return [
+            'order_note_id' => $note->orderNoteId->value,
+            'note_date' => $note->noteDate->format('c'),
+            'internal' => $note->internal,
+            'note' => $note->note,
+            'created_by' => $note->createdBy,
+            'note_type_id' => $note->noteTypeId,
         ];
     }
 

@@ -16,8 +16,8 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 
 final class UpdateCostPriceBatchJob extends AbstractJob
@@ -44,7 +44,7 @@ final class UpdateCostPriceBatchJob extends AbstractJob
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
             ServiceCircuitBreaker::linnworks(),
             new HandleApiExceptions(),
         ];
@@ -69,7 +69,7 @@ final class UpdateCostPriceBatchJob extends AbstractJob
             return;
         }
 
-        if ($result->wholeBatchWriteFailed) {
+        if ($result->isRetryableLinnworksOutage()) {
             throw new ExternalServiceUnavailableException('Linnworks');
         }
     }

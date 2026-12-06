@@ -19,6 +19,7 @@ use App\Domain\Catalog\Product\Events\SkuRetailPricingUpdatedEvent;
 use App\Domain\Catalog\Product\ValueObjects\PriceUpdateItemResult;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
+use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Shared\Money\ValueObjects\Money;
@@ -46,6 +47,8 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
 
     private SaleReconciliationDispatcherInterface&MockInterface $saleReconciliationDispatcher;
 
+    private SaleSettingsRepositoryInterface&MockInterface $saleSettingsRepo;
+
     private UpdateProductSellingPricesUseCase $useCase;
 
     #[Override]
@@ -64,14 +67,14 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         $this->saleReconciliationDispatcher = Mockery::mock(SaleReconciliationDispatcherInterface::class)->shouldIgnoreMissing();
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
-        $saleSettingsRepo = Mockery::mock(SaleSettingsRepositoryInterface::class)->shouldIgnoreMissing();
+        $this->saleSettingsRepo = Mockery::mock(SaleSettingsRepositoryInterface::class)->shouldIgnoreMissing();
 
         $this->useCase = new UpdateProductSellingPricesUseCase(
             priceClient: $this->priceClient,
             productRepo: $this->productRepo,
             productSyncService: $this->productSyncService,
             saleReconciliationDispatcher: $this->saleReconciliationDispatcher,
-            saleStatePersistence: new SaleStatePersistenceService($saleSettingsRepo, $this->logger),
+            saleStatePersistence: new SaleStatePersistenceService($this->saleSettingsRepo, $this->logger),
             events: Event::getFacadeRoot(),
             logger: $this->logger,
         );
@@ -89,8 +92,8 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
-                    new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -230,7 +233,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -285,7 +288,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -301,6 +304,32 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
     }
 
     #[Test]
+    public function sale_settings_are_saved_before_the_price_write_reaches_the_api(): void
+    {
+        $product = self::createProduct('MASTER-001', 20.00, null);
+        $this->productRepo->shouldReceive('getProductByAnySku')->once()->andReturn($product);
+        $calls = [];
+
+        $this->saleSettingsRepo->expects('save')->andReturnUsing(static function () use (&$calls): void {
+            $calls[] = 'save sale settings';
+        });
+        $this->priceClient->expects('updatePrices')->andReturnUsing(static function () use (&$calls): PriceUpdateClientResult {
+            $calls[] = 'write prices';
+
+            return new PriceUpdateClientResult(results: [
+                new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+            ]);
+        });
+
+        $this->useCase->execute(
+            [new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(15.00))],
+            new SaleSettings(saleReason: 'Clearance'),
+        );
+
+        self::assertSame(['save sale settings', 'write prices'], $calls);
+    }
+
+    #[Test]
     public function db_sync_called_after_successful_api_update(): void
     {
         $product = self::createProduct('MASTER-001', 20.00, null);
@@ -310,7 +339,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -333,7 +362,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -356,7 +385,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             ->once()
             ->andReturn(new PriceUpdateClientResult(
                 results: [
-                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::fromTrusted(1)),
+                    new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
                 ],
             ));
 
@@ -424,7 +453,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             id: $id,
             productExternalId: 1,
             sku: $sku,
-            price: $price,
+            priceOverride: $price,
             costPrice: null,
             salePrice: $salePrice,
             stock: 50,

@@ -14,7 +14,7 @@ final readonly class ProductVariationOption
         public int $valueId,
         public string $valueName,
     ) {
-        Assert::greaterThanEq($optionId, 0, 'Option ID cannot be negative');
+        Assert::greaterThan($optionId, 0, 'Option ID must be positive');
         Assert::notEmpty($optionName, 'Option name cannot be empty');
         Assert::greaterThanEq($valueId, 0, 'Value ID cannot be negative');
         Assert::notEmpty($valueName, 'Value name cannot be empty');

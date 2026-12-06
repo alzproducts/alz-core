@@ -11,13 +11,6 @@
 >
     <projectFiles>
         <directory name="app/"/>
-        <ignoreFiles>
-            <directory name="vendor/"/>
-            <directory name="bootstrap/cache/"/>
-            <directory name="storage/"/>
-            <directory name="tests/"/>
-            <directory name="database/migrations/"/>
-        </ignoreFiles>
     </projectFiles>
 
     <plugins>

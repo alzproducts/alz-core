@@ -34,7 +34,7 @@ final class OrderTest extends TestCase
             'id' => 98765,
             'reference' => 12345,
             'orderPlacedAt' => new DateTimeImmutable('2024-01-15T10:30:00+00:00'),
-            'total' => 110.50,
+            'totalGross' => 110.50,
             'subTotalNet' => 100.00,
             'shippingTotalNet' => 10.50,
             'originalShippingTotalNet' => 10.50,
@@ -47,7 +47,7 @@ final class OrderTest extends TestCase
             'lineItemVatCalculation' => false,
             'status' => new OrderStatus(1, OrderStatusType::Completed, 'shipped', 0),
             'customer' => new OrderCustomer(99, 1, null, []),
-            'shipping' => new OrderShipping(id: 1, name: 'Standard', chargeNet: 10.50, vatRate: 20.0),
+            'shipping' => new OrderShipping(id: 1, name: 'Standard', chargeNet: 10.50, vatRatePercent: 20.0),
             'billingAddress' => $this->createOrderAddress(),
             'shippingAddress' => $this->createOrderAddress(),
             'preOrderStatus' => PreOrderStatus::None,
@@ -86,27 +86,27 @@ final class OrderTest extends TestCase
     }
 
     #[Test]
-    public function has_products_returns_false_when_products_is_null(): void
+    public function products_loaded_is_false_when_products_is_null(): void
     {
         $order = $this->createOrder(['products' => null]);
 
-        $this->assertFalse($order->hasProducts());
+        $this->assertFalse($order->productsLoaded());
     }
 
     #[Test]
-    public function has_products_returns_true_when_products_is_empty_array(): void
+    public function products_loaded_is_true_when_products_is_empty_array(): void
     {
         $order = $this->createOrder(['products' => []]);
 
-        $this->assertTrue($order->hasProducts());
+        $this->assertTrue($order->productsLoaded());
     }
 
     #[Test]
-    public function has_products_returns_true_when_products_array_has_items(): void
+    public function products_loaded_is_true_when_products_array_has_items(): void
     {
         $products = [
             new OrderProduct(
-                id: 1,
+                productId: 1,
                 orderExternalId: 98765,
                 title: 'Test',
                 sku: 'SKU-1',
@@ -124,7 +124,7 @@ final class OrderTest extends TestCase
         ];
         $order = $this->createOrder(['products' => $products]);
 
-        $this->assertTrue($order->hasProducts());
+        $this->assertTrue($order->productsLoaded());
     }
 
     #[Test]

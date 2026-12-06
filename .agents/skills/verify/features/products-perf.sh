@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
 # Bench journeys for products-perf.md, run against an `up` stack through the verify wrapper's exec verb.
-# Usage (cwd = the repo checkout):
-#   .agents/skills/verify/features/products-perf.sh load    --evidence <dir> [--requests N] [--warmup N] [--rate R]
-#   .agents/skills/verify/features/products-perf.sh writers --evidence <dir> [--runs N] [--baseline <evidence dir>]
 set -euo pipefail
 umask 077
 
@@ -20,7 +17,11 @@ die() {
 }
 
 usage() {
-    sed -n '3,5p' "${BASH_SOURCE[0]}" | sed 's/^# //' >&2
+    cat >&2 <<'USAGE'
+Usage (cwd = the repo checkout):
+  .agents/skills/verify/features/products-perf.sh load    --evidence <dir> [--requests N] [--warmup N] [--rate R]
+  .agents/skills/verify/features/products-perf.sh writers --evidence <dir> [--runs N] [--baseline <evidence dir>]
+USAGE
     exit 64
 }
 

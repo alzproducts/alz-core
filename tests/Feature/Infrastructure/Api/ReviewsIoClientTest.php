@@ -317,22 +317,28 @@ final class ReviewsIoClientTest extends TestCase
         ];
     }
 
+    /**
+     * @param list<mixed> $elementsTheNativeArrayTypeAdmits
+     */
     #[Test]
-    public function it_throws_invalid_argument_exception_for_non_string_integer_sku(): void
+    #[DataProvider('nonStringSkuElementProvider')]
+    public function it_rejects_sku_elements_that_only_the_phpdoc_type_forbids(array $elementsTheNativeArrayTypeAdmits): void
     {
         $this->expectException(InvalidApiRequestException::class);
         $this->expectExceptionMessage('API request validation failed');
 
-        $this->client->getProductRatingBatch([123]);
+        $this->client->getProductRatingBatch($elementsTheNativeArrayTypeAdmits);
     }
 
-    #[Test]
-    public function it_throws_invalid_argument_exception_for_array_containing_null_sku(): void
+    /**
+     * @return array<string, array{list<mixed>}>
+     */
+    public static function nonStringSkuElementProvider(): array
     {
-        $this->expectException(InvalidApiRequestException::class);
-        $this->expectExceptionMessage('API request validation failed');
-
-        $this->client->getProductRatingBatch([null]);
+        return [
+            'integer element fails the string rule' => [[123]],
+            'null element fails the required rule' => [[null]],
+        ];
     }
 
     #[Test]

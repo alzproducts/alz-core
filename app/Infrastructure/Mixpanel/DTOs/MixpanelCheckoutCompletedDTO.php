@@ -8,7 +8,9 @@ use App\Domain\Catalog\Order\Enums\PreOrderStatus;
 use App\Domain\Catalog\Order\ValueObjects\Order;
 use App\Domain\Catalog\Order\ValueObjects\OrderAnalyticsHash;
 use App\Domain\Catalog\Order\ValueObjects\OrderProduct;
+use App\Infrastructure\Mixpanel\MixpanelConfig;
 use App\Infrastructure\Mixpanel\Normalizers\PaymentMethodNormaliser;
+use App\Infrastructure\Mixpanel\Support\FrontendUkAddress;
 use Webmozart\Assert\Assert;
 
 final readonly class MixpanelCheckoutCompletedDTO
@@ -17,17 +19,6 @@ final readonly class MixpanelCheckoutCompletedDTO
     private const string INSERT_ID_PREFIX = 'CC';
     private const string SOURCE = 'backend-sync';
     private const string CURRENCY = 'GBP';
-
-    /**
-     * @var list<string>
-     */
-    private const array UK_COUNTRIES = [
-        'United Kingdom',
-        'Jersey',
-        'Isle of Man',
-        'Guernsey',
-        'Isle of Wight',
-    ];
 
     /**
      * @param array<int, array{sku: string, name: string, price: float, quantity: int, total: float, position: int}> $cart
@@ -53,36 +44,36 @@ final readonly class MixpanelCheckoutCompletedDTO
         public array $cart,
     ) {
         Assert::notEmpty($insertId, 'Insert ID cannot be empty');
-        Assert::lessThanEq(\mb_strlen($insertId), 36, 'Insert ID must be ≤36 characters');
+        Assert::lessThanEq(\mb_strlen($insertId), MixpanelConfig::MAX_INSERT_ID_LENGTH, 'Insert ID must be ≤' . MixpanelConfig::MAX_INSERT_ID_LENGTH . ' characters');
         Assert::notEmpty($userId, 'User ID cannot be empty');
         Assert::greaterThan($timestamp, 0, 'Timestamp must be positive Unix time');
         Assert::notEmpty($orderIdHashed, 'Order ID hash cannot be empty');
         Assert::length($orderIdHashed, 64, 'Order ID hash must be 64 characters (SHA-256)');
     }
 
-    public static function fromOrder(Order $order, string $analyticsSalt, bool $isBusinessUser): self
+    public static function fromOrder(Order $order, string $frontendOrderHashSalt, bool $isBusinessUser): self
     {
         Assert::notNull($order->products, 'Order must have products loaded (detail mode)');
         Assert::notEmpty($order->products, 'Order must have at least one product');
 
-        $orderIdHashed = OrderAnalyticsHash::fromReference($order->reference, $analyticsSalt)->value;
+        $orderIdHashed = OrderAnalyticsHash::fromReference($order->reference, $frontendOrderHashSalt)->value;
 
         return new self(
             insertId: self::generateInsertId($orderIdHashed),
             userId: (string) $order->customer->id,
             timestamp: $order->orderPlacedAt->getTimestamp(),
             orderIdHashed: $orderIdHashed,
-            totalIncVat: $order->total,
+            totalIncVat: $order->totalGross,
             subTotalExclShipping: $order->subTotalNet,
             vat: $order->taxValue,
             shippingTotal: $order->shippingTotalNet,
-            totalExclVat: $order->total - ($order->taxValue ?? 0.0),
+            totalExclVat: $order->totalGross - ($order->taxValue ?? 0.0),
             paymentMethod: PaymentMethodNormaliser::normalise($order->paymentMethod->value),
             isPreOrder: $order->preOrderStatus !== PreOrderStatus::None,
             isBusinessUser: $isBusinessUser,
             shippingCountry: $order->shippingAddress->country,
             billingCountry: $order->billingAddress->country,
-            hasUkShipping: \in_array($order->shippingAddress->country, self::UK_COUNTRIES, true),
+            hasUkShipping: FrontendUkAddress::isUkAddress($order->shippingAddress->country),
             itemCount: \count($order->products),
             totalQuantity: self::sumQuantities($order->products),
             cart: self::buildCart($order->products),
@@ -125,11 +116,6 @@ final readonly class MixpanelCheckoutCompletedDTO
     public function getOrderHash(): string
     {
         return $this->orderIdHashed;
-    }
-
-    public static function hashOrderId(int $reference, string $analyticsSalt): string
-    {
-        return \hash('sha256', $reference . $analyticsSalt);
     }
 
     private static function generateInsertId(string $orderIdHashed): string

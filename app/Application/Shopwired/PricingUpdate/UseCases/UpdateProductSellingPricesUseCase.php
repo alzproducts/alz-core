@@ -71,7 +71,7 @@ final readonly class UpdateProductSellingPricesUseCase
         PriceCommandPreFlightService::validateVatRoundTrip($skuUpdates);
 
         $product = $this->productRepo->getProductByAnySku($skuUpdates[0]->sku);
-        $productId = IntId::fromTrusted($product->id);
+        $productId = IntId::from($product->id);
         $currentPrices = ProductRetailPricingTransformer::fromProduct($product);
 
         $preFlight = PriceCommandPreFlightService::validateCommands($skuUpdates, $product, $currentPrices);
@@ -80,7 +80,7 @@ final readonly class UpdateProductSellingPricesUseCase
             return PriceUpdateResult::fromPhases($total, $preFlight, null);
         }
 
-        $saleSubmissionContext = $this->saleStatePersistence->persistSaleState(
+        $saleSubmissionContext = $this->saleStatePersistence->persistSaleStateBeforePriceWrite(
             $productId,
             $saleSettings,
             $product,

@@ -37,7 +37,7 @@ final readonly class CategoryViewAssembler
     public function toViewDomain(CategoryModel $model, array $includes = []): CategoryView
     {
         return new CategoryView(
-            id: IntId::fromTrusted($model->external_id),
+            id: IntId::from($model->external_id),
             title: $model->title,
             slug: $model->slug,
             links: self::buildLinks($model),
@@ -79,7 +79,7 @@ final readonly class CategoryViewAssembler
             return null;
         }
 
-        return \array_map(static fn(int $id): IntId => IntId::fromTrusted($id), $model->parent_ids);
+        return \array_map(static fn(int $id): IntId => IntId::from($id), $model->parent_ids);
     }
 
     /**

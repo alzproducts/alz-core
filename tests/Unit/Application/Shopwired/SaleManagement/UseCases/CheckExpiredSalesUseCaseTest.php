@@ -22,6 +22,8 @@ use App\Domain\Catalog\Product\ValueObjects\Stock;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
+use DateTimeImmutable;
+use DateTimeZone;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -119,6 +121,20 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         $result = $this->useCase->execute();
 
         self::assertSame(1, $result['checked']);
+        self::assertSame(0, $result['removed']);
+    }
+
+    #[Test]
+    public function keeps_the_sale_through_its_end_date(): void
+    {
+        $view = self::createView(id: 3, sku: 'SKU-003', customFields: [
+            'sale_date_end' => new DateTimeImmutable('today', new DateTimeZone('Europe/London'))->format('Y-m-d'),
+        ]);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+
+        $result = $this->useCase->execute();
+
         self::assertSame(0, $result['removed']);
     }
 
@@ -398,7 +414,7 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
                 definition: new ConfiguredFieldDefinition(
                     new Uuid('11111111-2222-3333-4444-555555555555'),
                     new CustomFieldDefinition(
-                        id: ++$id,
+                        shopwiredId: ++$id,
                         name: $name,
                         type: CustomFieldType::Text,
                         label: $name,

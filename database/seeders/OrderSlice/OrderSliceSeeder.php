@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\OrderSlice;
 
+use App\DevTools\Catalog\LocalSeedTarget;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
@@ -49,10 +50,10 @@ final class OrderSliceSeeder extends Seeder
      */
     public function run(): void
     {
-        $failure = SeedFakeDataCommand::guardFailure();
+        $refusal = LocalSeedTarget::refusal();
 
-        if ($failure !== null) {
-            throw new RuntimeException($failure);
+        if ($refusal !== null) {
+            throw new RuntimeException($refusal);
         }
 
         $settings = \config()->array('local-development.seed');
@@ -98,7 +99,7 @@ final class OrderSliceSeeder extends Seeder
     {
         $this->database->transact(function () use ($rows, $fresh): void {
             if ($fresh) {
-                $this->database->runSql('TRUNCATE TABLE ' . \implode(', ', OrderSliceTables::INSERT_ORDER));
+                $this->database->runSql('TRUNCATE TABLE ' . \implode(', ', OrderSliceTables::ALL));
             }
 
             foreach (self::WRITE_MODELS as $table => $model) {
@@ -112,7 +113,7 @@ final class OrderSliceSeeder extends Seeder
     private function sliceHasRows(): bool
     {
         return \array_any(
-            OrderSliceTables::INSERT_ORDER,
+            OrderSliceTables::ALL,
             fn(string $table): bool => $this->database->connection()->table($table)->exists(),
         );
     }
@@ -124,7 +125,7 @@ final class OrderSliceSeeder extends Seeder
         $command->info($heading);
         $command->table(
             ['Table', 'Rows'],
-            \array_map(static fn(string $table): array => [$table, $rows->count($table)], OrderSliceTables::INSERT_ORDER),
+            \array_map(static fn(string $table): array => [$table, $rows->count($table)], OrderSliceTables::SEEDED),
         );
     }
 }

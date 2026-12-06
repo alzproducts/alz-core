@@ -25,7 +25,7 @@ final class RecordPricePeriodListenerTest extends TestCase
         Queue::fake();
 
         $event = new SkuRetailPricingUpdatedEvent(
-            productId: IntId::fromTrusted(1),
+            productId: IntId::from(1),
             sku: Sku::fromTrusted('TEST-001'),
             previousPrices: new ProductRetailPricing(
                 basePrice: Money::inclusive(20.00),

@@ -72,15 +72,15 @@ final readonly class QuickBooksDocumentPayload
     {
         $value = self::nonBlank($value);
 
-        return $value === null ? null : ['DefinitionId' => self::required($definitionId), 'Type' => 'StringType', 'StringValue' => $value];
+        return $value === null ? null : ['DefinitionId' => self::postableRef($definitionId), 'Type' => 'StringType', 'StringValue' => $value];
     }
 
     public static function fixedRef(ResolvedDocumentRefsDTO $refs, FixedRefKey $key): string
     {
-        return self::required($refs->fixedRefIdFor($key));
+        return self::postableRef($refs->fixedRefIdFor($key));
     }
 
-    public static function required(?string $id): string
+    public static function postableRef(?string $id): string
     {
         return $id ?? throw new LogicException('A postable document lacks a ref its draft names');
     }
@@ -102,7 +102,7 @@ final readonly class QuickBooksDocumentPayload
             'Description' => self::nonBlank($line->description),
             'DetailType' => self::SALES_ITEM_LINE,
             self::SALES_ITEM_LINE => [
-                'ItemRef' => self::ref(self::required($refs->itemIdFor($line->itemSku))),
+                'ItemRef' => self::ref(self::postableRef($refs->itemIdFor($line->itemSku))),
                 'UnitPrice' => $line->unitPrice->toString(),
                 'Qty' => $line->quantity,
                 'TaxCodeRef' => self::ref(self::taxCode($refs, $line->taxKey)),
@@ -127,6 +127,6 @@ final readonly class QuickBooksDocumentPayload
 
     private static function taxCode(ResolvedDocumentRefsDTO $refs, TaxKey $key): string
     {
-        return self::required($refs->taxCodeIdFor($key));
+        return self::postableRef($refs->taxCodeIdFor($key));
     }
 }

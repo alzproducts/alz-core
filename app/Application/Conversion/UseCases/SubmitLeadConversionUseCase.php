@@ -129,7 +129,7 @@ final readonly class SubmitLeadConversionUseCase
 
             $this->dispatcher->dispatchLeadConversion(new LeadConversionCommand(
                 $submissionId,
-                Uuid::fromTrusted($actionId),
+                new Uuid($actionId),
                 $platform,
             ));
         }

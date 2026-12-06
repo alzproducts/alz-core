@@ -21,7 +21,8 @@ use Override;
 /**
  * One statement reads catalog.product_profit_lines once: each reference to the view recomputes its whole cost side.
  *
- * @phpstan-type ReportRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, sku: string|null, title: string, orders: int, units: int, net_sales: string, cost: string, absorbed_delivery_estimate: string, profit: string, margin_pct: string|null, lines_without_cost: int}
+ * @phpstan-type PageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, sku: string, title: string, orders: int, units: int, net_sales: string, cost: string, absorbed_delivery_estimate: string, profit: string, margin_pct: string|null, lines_without_cost: int}
+ * @phpstan-type EmptyPageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, sku: null}
  */
 final class ProductProfitReportQueryRepository implements ProductProfitReportQueryRepositoryInterface
 {
@@ -128,21 +129,14 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     {
         [$sql, $bindings] = self::statement($params);
 
-        /** @var non-empty-list<ReportRow> $rows */
+        /** @var non-empty-list<PageRow>|array{EmptyPageRow} $rows */
         $rows = $this->dbGateway->query(fn(): array => $this->dbGateway
             ->connection()
             ->select($sql, $bindings));
 
-        $items = [];
-        foreach ($rows as $row) {
-            if ($row->sku !== null) {
-                $items[] = self::skuRow($row, $row->sku);
-            }
-        }
-
         return new ProductProfitReportResult(
             rows: PaginatedList::fromPage(
-                items: $items,
+                items: self::items($rows),
                 total: $rows[0]->sku_count,
                 perPage: $params->pagination->perPage,
                 currentPage: $params->pagination->page,
@@ -152,12 +146,39 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     }
 
     /**
-     * @param ReportRow $row
+     * @param non-empty-list<PageRow>|array{EmptyPageRow} $rows
+     *
+     * @return list<ProductProfitReportRowDTO>
      */
-    private static function skuRow(object $row, string $sku): ProductProfitReportRowDTO
+    private static function items(array $rows): array
+    {
+        $items = [];
+        foreach ($rows as $row) {
+            if (self::isPageRow($row)) {
+                $items[] = self::skuRow($row);
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param PageRow|EmptyPageRow $row
+     *
+     * @phpstan-assert-if-true PageRow $row
+     */
+    private static function isPageRow(object $row): bool
+    {
+        return $row->sku !== null;
+    }
+
+    /**
+     * @param PageRow $row
+     */
+    private static function skuRow(object $row): ProductProfitReportRowDTO
     {
         return new ProductProfitReportRowDTO(
-            sku: $sku,
+            sku: $row->sku,
             title: $row->title,
             orders: $row->orders,
             units: $row->units,
@@ -171,7 +192,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     }
 
     /**
-     * @param ReportRow $row
+     * @param PageRow|EmptyPageRow $row
      */
     private static function totals(object $row): ProductProfitReportTotalsDTO
     {
@@ -192,7 +213,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
      */
     private static function statement(ProductProfitReportQueryParams $params): array
     {
-        [$from, $before] = $params->placedBounds();
+        [$from, $before] = $params->placedAtHalfOpenBounds();
         [$filters, $filterBindings] = self::filters($params);
         $order = \sprintf(
             '%s %s NULLS LAST, sku ASC',

@@ -94,7 +94,7 @@ final class CreateCustomerConversationCommandTest extends TestCase
         $body = "  This is my message.\n\nWith multiple lines.  ";
         $command = $this->createCommand(body: $body);
 
-        self::assertSame($body, $command->body);
+        self::assertSame($body, $command->htmlBody);
     }
 
     #[Test]
@@ -124,7 +124,7 @@ final class CreateCustomerConversationCommandTest extends TestCase
     #[Test]
     public function it_preserves_tags(): void
     {
-        $tags = [new Tag('web-form'), new Tag('urgent')];
+        $tags = [Tag::fromName('web-form'), Tag::fromName('urgent')];
         $command = $this->createCommand(tags: $tags);
 
         self::assertCount(2, $command->tags);
@@ -139,7 +139,7 @@ final class CreateCustomerConversationCommandTest extends TestCase
             email: 'test@example.com',
             name: 'Test User',
             subject: 'Test Subject',
-            body: 'Test body',
+            htmlBody: 'Test body',
             mailbox: Mailbox::Support,
             type: ConversationType::Email,
             status: ConversationStatus::Active,
@@ -190,7 +190,7 @@ final class CreateCustomerConversationCommandTest extends TestCase
             email: $email,
             name: $name,
             subject: $subject,
-            body: $body,
+            htmlBody: $body,
             mailbox: $mailbox,
             type: $type,
             status: $status,

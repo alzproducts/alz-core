@@ -57,20 +57,6 @@ final readonly class OrderClient implements OrderClientInterface
         'lineItemVatCalculation',
         'deliveryDate',
         'customerSource',
-        'status',
-        'billingAddress',
-        'shippingAddress',
-        'tax',
-        'customer',
-        'shipping',
-        'discounts',
-        'fees',
-        'refunds',
-        'partialPayments',
-        'adminComments',
-        'fileArchives',
-        'products',
-        'customFields',
     ];
 
     /**
@@ -109,8 +95,8 @@ final readonly class OrderClient implements OrderClientInterface
     public function listOrdersInRange(DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $params = OrderQueryParams::forBulkFetch()
-            ->withFrom($from->getTimestamp())
-            ->withTo($to->getTimestamp())
+            ->withFrom($from)
+            ->withTo($to)
             ->withBaseParams(
                 ShopwiredQueryParams::forBulkFetch()
                     ->withEmbeds(self::EMBEDS)

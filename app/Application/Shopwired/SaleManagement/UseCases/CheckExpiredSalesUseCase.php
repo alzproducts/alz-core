@@ -25,7 +25,6 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeZone;
-use Exception;
 use Psr\Log\LoggerInterface;
 
 final readonly class CheckExpiredSalesUseCase
@@ -80,7 +79,7 @@ final readonly class CheckExpiredSalesUseCase
                     'skus' => \array_map(static fn(Sku $s): string => $s->value, $onSaleSkus),
                     'reason' => $reason->value,
                 ]);
-            } catch (Exception $e) {
+            } catch (ResourceNotFoundException|InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
                 $failed++;
 
                 $this->logger->error('Failed to auto-remove product from sale', [
@@ -111,7 +110,7 @@ final readonly class CheckExpiredSalesUseCase
             return SaleRemovalReason::ProductInactive;
         }
 
-        if ($this->isSaleEndDateReached($view, $today)) {
+        if ($this->hasSaleRunPastItsLastDay($view, $today)) {
             return SaleRemovalReason::EndDateReached;
         }
 
@@ -122,7 +121,7 @@ final readonly class CheckExpiredSalesUseCase
         return $this->evaluateStockThreshold($view);
     }
 
-    private function isSaleEndDateReached(ProductView $view, DateTimeImmutable $today): bool
+    private function hasSaleRunPastItsLastDay(ProductView $view, DateTimeImmutable $today): bool
     {
         $field = $view->getCustomField(SaleCustomField::DateEnd->value);
 
@@ -131,9 +130,9 @@ final readonly class CheckExpiredSalesUseCase
         }
 
         try {
-            $endDate = new DateTimeImmutable($field->value, new DateTimeZone(self::BUSINESS_TIMEZONE));
+            $lastSaleDay = new DateTimeImmutable($field->value, new DateTimeZone(self::BUSINESS_TIMEZONE));
 
-            return $endDate < $today;
+            return $lastSaleDay < $today;
         } catch (DateMalformedStringException) {
             return false;
         }

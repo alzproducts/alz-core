@@ -35,7 +35,7 @@ final readonly class LockableCache implements LockableCacheInterface
     /**
      * @template TValue
      * @param-immediately-invoked-callable $factory
-     * @param Closure(): TValue $factory Must not return null (null signals infrastructure failure internally)
+     * @param Closure(): TValue $factory
      *
      * @return TValue
      * @noinspection PhpDocSignatureInspection*/
@@ -52,7 +52,7 @@ final readonly class LockableCache implements LockableCacheInterface
     /**
      * @template TValue
      * @param-immediately-invoked-callable $factory
-     * @param Closure(): TValue $factory Must not return null (null signals infrastructure failure internally)
+     * @param Closure(): TValue $factory
      *
      * @return TValue
      * @throws Exception When factory fails and no stale value available
@@ -105,34 +105,28 @@ final readonly class LockableCache implements LockableCacheInterface
         int $ttl,
         ?Closure $validator,
     ): mixed {
-        $result = $this->tryRefreshWithLock($key, $factory, $ttl, $validator);
-        if ($result !== null) {
-            return $result;
-        }
-
-        $fresh = $factory();
-        $this->tryPut($key, $fresh, $ttl);
-
-        return $fresh;
-    }
-
-    private function tryRefreshWithLock(string $key, Closure $factory, int $ttl, ?Closure $validator): mixed
-    {
         $lock = $this->acquireLock($key);
         if ($lock === null) {
-            return null;
+            return $this->computeAndStore($key, $factory, $ttl);
         }
         try {
             $cached = $this->tryGet($key);
             if (self::isValid($cached, $validator)) {
                 return $cached;
             }
-            $fresh = $factory();
-            $this->tryPut($key, $fresh, $ttl);
-            return $fresh;
+
+            return $this->computeAndStore($key, $factory, $ttl);
         } finally {
             $lock->release();
         }
+    }
+
+    private function computeAndStore(string $key, Closure $factory, int $ttl): mixed
+    {
+        $fresh = $factory();
+        $this->tryPut($key, $fresh, $ttl);
+
+        return $fresh;
     }
 
     private function acquireLock(string $key): ?Lock

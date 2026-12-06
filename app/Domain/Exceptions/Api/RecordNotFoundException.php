@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Api;
 
+use App\Domain\Exceptions\Contracts\NotFoundExceptionInterface;
 use Throwable;
 
-final class RecordNotFoundException extends TransientApiFailure
+final class RecordNotFoundException extends TransientApiFailure implements NotFoundExceptionInterface
 {
     public function __construct(
         public readonly string $resourceType,

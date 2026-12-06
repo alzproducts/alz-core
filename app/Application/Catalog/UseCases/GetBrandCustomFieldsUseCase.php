@@ -55,7 +55,7 @@ final readonly class GetBrandCustomFieldsUseCase
             $fields = CustomFieldMergerService::mergeWithDefinitions(
                 $brand->customFields ?? CustomFieldValueList::empty(),
                 $definitions,
-            )->withNames($fieldNames);
+            )->withNamesOrAll($fieldNames);
 
             $this->logEnd($brandId, $fields->count());
 

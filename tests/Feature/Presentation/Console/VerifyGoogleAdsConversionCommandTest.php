@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Console;
 
 use App\Application\Contracts\Conversion\GoogleAdsConversionProbeInterface;
+use App\Application\Conversion\GoogleAdsProbeResultDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Presentation\Console\Commands\VerifyGoogleAdsConversionCommand;
 use Illuminate\Console\Command;
@@ -39,10 +39,7 @@ final class VerifyGoogleAdsConversionCommandTest extends TestCase
         $this->probe
             ->shouldReceive('probeUpload')
             ->once()
-            ->andThrow(new InvalidApiRequestException(
-                'Google Ads',
-                'Errors in mutate operation. [UNPARSEABLE_GCLID]',
-            ));
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('Errors in mutate operation. [UNPARSEABLE_GCLID]'));
 
         $this->artisan('verify:googleads-conversions')
             ->expectsOutputToContain('PASS:')
@@ -56,10 +53,7 @@ final class VerifyGoogleAdsConversionCommandTest extends TestCase
         $this->probe
             ->shouldReceive('probeUpload')
             ->once()
-            ->andThrow(new InvalidApiRequestException(
-                'Google Ads',
-                'Errors in mutate operation. [NO_CONVERSION_ACTION_FOUND]',
-            ));
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('Errors in mutate operation. [NO_CONVERSION_ACTION_FOUND]'));
 
         $this->artisan('verify:googleads-conversions')
             ->expectsOutputToContain('FAIL:')
@@ -74,10 +68,7 @@ final class VerifyGoogleAdsConversionCommandTest extends TestCase
         $this->probe
             ->shouldReceive('probeUpload')
             ->once()
-            ->andThrow(new InvalidApiRequestException(
-                'Google Ads',
-                'Errors in mutate operation. [UNPARSEABLE_GCLID, CLICK_NOT_FOUND]',
-            ));
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('Errors in mutate operation. [UNPARSEABLE_GCLID, CLICK_NOT_FOUND]'));
 
         $this->artisan('verify:googleads-conversions')
             ->expectsOutputToContain('PASS:')
@@ -91,10 +82,7 @@ final class VerifyGoogleAdsConversionCommandTest extends TestCase
         $this->probe
             ->shouldReceive('probeUpload')
             ->once()
-            ->andThrow(new InvalidApiRequestException(
-                'Google Ads',
-                'Errors in mutate operation. [UNPARSEABLE_GCLID, NO_CONVERSION_ACTION_FOUND]',
-            ));
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('Errors in mutate operation. [UNPARSEABLE_GCLID, NO_CONVERSION_ACTION_FOUND]'));
 
         $this->artisan('verify:googleads-conversions')
             ->expectsOutputToContain('FAIL:')
@@ -110,13 +98,51 @@ final class VerifyGoogleAdsConversionCommandTest extends TestCase
         $this->probe
             ->shouldReceive('probeUpload')
             ->once()
-            ->andThrow(new InvalidApiRequestException(
-                'Google Ads',
-                'Errors in mutate operation. [CUSTOMER_NOT_ALLOWLISTED_FOR_THIS_FEATURE, UNPARSEABLE_GCLID]',
-            ));
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('Errors in mutate operation. [CUSTOMER_NOT_ALLOWLISTED_FOR_THIS_FEATURE, UNPARSEABLE_GCLID]'));
 
         $this->artisan('verify:googleads-conversions')
             ->expectsOutputToContain('INCONCLUSIVE:')
+            ->doesntExpectOutputToContain('PASS:')
+            ->assertExitCode(Command::FAILURE);
+    }
+
+    #[Test]
+    public function an_allowlist_block_is_inconclusive_even_when_prose_without_a_code_group_names_an_expected_rejection(): void
+    {
+        $this->probe
+            ->shouldReceive('probeUpload')
+            ->once()
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('CUSTOMER_NOT_ALLOWLISTED_FOR_THIS_FEATURE; UNPARSEABLE_GCLID'));
+
+        $this->artisan('verify:googleads-conversions')
+            ->expectsOutputToContain('INCONCLUSIVE:')
+            ->doesntExpectOutputToContain('PASS:')
+            ->assertExitCode(Command::FAILURE);
+    }
+
+    #[Test]
+    public function without_a_trailing_code_group_it_passes_when_the_prose_names_an_expected_rejection(): void
+    {
+        $this->probe
+            ->shouldReceive('probeUpload')
+            ->once()
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('The gclid could not be decoded: UNPARSEABLE_GCLID'));
+
+        $this->artisan('verify:googleads-conversions')
+            ->expectsOutputToContain('PASS:')
+            ->assertExitCode(Command::SUCCESS);
+    }
+
+    #[Test]
+    public function an_empty_trailing_code_group_fails_even_when_the_prose_names_an_expected_rejection(): void
+    {
+        $this->probe
+            ->shouldReceive('probeUpload')
+            ->once()
+            ->andReturn(GoogleAdsProbeResultDTO::rejected('UNPARSEABLE_GCLID was not decoded. []'));
+
+        $this->artisan('verify:googleads-conversions')
+            ->expectsOutputToContain('FAIL:')
             ->doesntExpectOutputToContain('PASS:')
             ->assertExitCode(Command::FAILURE);
     }
@@ -178,7 +204,7 @@ final class VerifyGoogleAdsConversionCommandTest extends TestCase
     #[Test]
     public function it_fails_when_google_unexpectedly_accepts_the_probe(): void
     {
-        $this->probe->shouldReceive('probeUpload')->once();
+        $this->probe->shouldReceive('probeUpload')->once()->andReturn(GoogleAdsProbeResultDTO::accepted());
 
         $this->artisan('verify:googleads-conversions')
             ->expectsOutputToContain('unexpectedly accepted the probe')

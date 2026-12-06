@@ -48,7 +48,7 @@ final class ContactFormFailedNotificationTest extends TestCase
                 orderNumber: self::HERE,
                 deliveryPostcode: self::HERE,
             ),
-            product: new SelectedProduct(productId: IntId::fromTrusted(42), title: self::HERE),
+            product: new SelectedProduct(productId: IntId::from(42), title: self::HERE),
         ));
 
         self::assertNoRawHere($texts);
@@ -66,7 +66,7 @@ final class ContactFormFailedNotificationTest extends TestCase
     {
         $texts = self::allTexts(self::payload(
             form: self::form(),
-            product: new SelectedProduct(productId: IntId::fromTrusted(42), sku: self::HERE),
+            product: new SelectedProduct(productId: IntId::from(42), sku: self::HERE),
             errorMessage: 'HelpScout rejected ' . self::HERE,
         ));
 
@@ -80,7 +80,7 @@ final class ContactFormFailedNotificationTest extends TestCase
     {
         $texts = self::allTexts(self::payload(
             form: self::form(),
-            product: new SelectedProduct(productId: IntId::fromTrusted(42), sku: 'ABC-1', title: 'Oak Table'),
+            product: new SelectedProduct(productId: IntId::from(42), sku: 'ABC-1', title: 'Oak Table'),
             errorMessage: 'Timeout',
         ));
 

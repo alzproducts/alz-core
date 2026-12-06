@@ -202,7 +202,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     public function it_rejects_text_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'notes',
             type: CustomFieldType::Text,
             label: null,
@@ -221,7 +221,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     public function it_rejects_toggle_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'is_featured',
             type: CustomFieldType::Toggle,
             label: null,
@@ -240,7 +240,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     public function it_rejects_choice_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'color',
             type: CustomFieldType::Choice,
             label: null,
@@ -259,7 +259,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     public function it_rejects_value_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'tags',
             type: CustomFieldType::ValueList,
             label: null,
@@ -278,7 +278,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     public function it_rejects_product_list_type(): void
     {
         $definition = self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'related',
             type: CustomFieldType::ProductList,
             label: null,
@@ -296,7 +296,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     private function createDateDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 1,
+            shopwiredId: 1,
             name: 'release_date',
             type: CustomFieldType::Date,
             label: 'Release Date',
@@ -309,7 +309,7 @@ final class DateTimeCustomFieldValueTest extends TestCase
     private function createDateTimeDefinition(): ConfiguredFieldDefinition
     {
         return self::wrap(new CustomFieldDefinition(
-            id: 2,
+            shopwiredId: 2,
             name: 'published_at',
             type: CustomFieldType::DateTime,
             label: 'Published At',

@@ -67,6 +67,18 @@ final class ActionStatusTest extends TestCase
     }
 
     #[Test]
+    public function summary_precedence_ranks_completed_then_failed_then_processing_then_pending(): void
+    {
+        $cases = ActionStatus::cases();
+        \usort($cases, static fn(ActionStatus $a, ActionStatus $b): int => $a->summaryPrecedence() <=> $b->summaryPrecedence());
+
+        self::assertSame(
+            [ActionStatus::Completed, ActionStatus::Failed, ActionStatus::Processing, ActionStatus::Pending],
+            $cases,
+        );
+    }
+
+    #[Test]
     public function enum_has_exactly_four_cases(): void
     {
         self::assertCount(4, ActionStatus::cases());

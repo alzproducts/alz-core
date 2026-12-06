@@ -8,6 +8,13 @@ use Webmozart\Assert\Assert;
 
 final class CsvParser
 {
+    private const string UNSIGNED_PLAIN_DECIMAL = '/^\d+(\.\d+)?$/';
+
+    public static function isUnsignedPlainDecimal(string $value): bool
+    {
+        return \preg_match(self::UNSIGNED_PLAIN_DECIMAL, $value) === 1;
+    }
+
     /**
      * @return array{string, ?string}
      */

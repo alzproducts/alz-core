@@ -55,7 +55,7 @@ final readonly class GetCategoryCustomFieldsUseCase
             $fields = CustomFieldMergerService::mergeWithDefinitions(
                 $category->customFields ?? CustomFieldValueList::empty(),
                 $definitions,
-            )->withNames($fieldNames);
+            )->withNamesOrAll($fieldNames);
 
             $this->logEnd($categoryId, $fields->count());
 

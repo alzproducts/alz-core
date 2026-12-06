@@ -35,7 +35,7 @@ final readonly class ProductView
 
     public Money $effectivePrice;
 
-    public ?float $profitMargin;
+    public ?float $profitMarginPercent;
 
     public bool $hasSingleSellingPrice;
 
@@ -63,7 +63,7 @@ final readonly class ProductView
      * @param list<int> $categoryIds
      * @param list<int> $mainCategoryIds
      * @param list<ProductVariationView>|null $variations
-     * @param list<ProductVariationView>|null $allVariations
+     * @param list<ProductVariationView>|null $derivationVariations
      * @param list<ProductImage> $images
      * @param list<ProductFilter> $filters
      */
@@ -81,7 +81,7 @@ final readonly class ProductView
         ?float $rrp,
         float $effectivePrice,
         public bool $isOnSale,
-        ?float $profitMargin,
+        ?float $profitMarginPercent,
         public bool $isActive,
         public bool $vatExclusive,
         public bool $vatRelief,
@@ -99,7 +99,7 @@ final readonly class ProductView
         bool $hasAnySale,
         int $parentAvailableStock,
         int $parentPhysicalStock,
-        ?array $allVariations = null,
+        ?array $derivationVariations = null,
         public ?SaleSettings $saleSettings = null,
         public ?FreeDeliveryType $freeDelivery = null,
         /** @var list<ProductSupplier>|null */
@@ -118,7 +118,7 @@ final readonly class ProductView
         ?string $otherStockStatus = null,
     ) {
         $taxType = $vatExclusive ? TaxType::ZeroRated : TaxType::Inclusive;
-        $derivationVariations = $allVariations ?? $variations;
+        $derivationVariations ??= $variations;
 
         $this->id = IntId::from($externalId);
         $this->sku = $sku !== null && \mb_trim($sku) !== '' ? Sku::fromTrusted(\mb_trim($sku)) : null;
@@ -139,13 +139,13 @@ final readonly class ProductView
             Money::fromTaxType($price, $taxType),
             Money::fromTaxType($effectivePrice, $taxType),
             Money::nonZeroOrNull($costPrice, TaxType::Exclusive),
-            $profitMargin,
+            $profitMarginPercent,
         );
         $pricing = ProductViewPricing::aggregate($master, $derivationVariations);
         $this->price = $pricing->price;
         $this->effectivePrice = $pricing->effectivePrice;
         $this->costPrice = $pricing->costPrice;
-        $this->profitMargin = $pricing->profitMargin;
+        $this->profitMarginPercent = $pricing->profitMarginPercent;
         $this->hasSingleSellingPrice = ProductViewPricing::hasSingleSellingPrice($pricing->price, $derivationVariations);
         $this->stockLevel = Stock::fromParentAndVariants($parentAvailableStock, $parentPhysicalStock, $derivationVariations);
         $this->stockStatus = new StockStatus($discontinued, $preorderDate, $otherStockStatus);

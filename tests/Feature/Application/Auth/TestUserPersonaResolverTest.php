@@ -35,7 +35,7 @@ beforeEach(function (): void {
 it('returns empty resolver when config is null', function (): void {
     Config::set($this->configKey, null);
 
-    $resolver = TestUserPersonaResolver::fromConfig();
+    $resolver = TestUserPersonaResolver::fromConfigValue(config($this->configKey));
 
     expect(static fn() => $resolver->resolve('any@test.com'))
         ->toThrow(RuntimeException::class, 'not in the allow-list');
@@ -44,7 +44,7 @@ it('returns empty resolver when config is null', function (): void {
 it('normalizes config keys to lowercase', function (): void {
     Config::set($this->configKey, $this->uppercasePersona);
 
-    $resolver = TestUserPersonaResolver::fromConfig();
+    $resolver = TestUserPersonaResolver::fromConfigValue(config($this->configKey));
     $user = $resolver->resolve('dev@alzadmin.test');
 
     expect($user->email)->toBe('tom@real.com');
@@ -53,7 +53,7 @@ it('normalizes config keys to lowercase', function (): void {
 it('returns resolver with personas when config is valid array', function (): void {
     Config::set($this->configKey, $this->simplePersona);
 
-    $resolver = TestUserPersonaResolver::fromConfig();
+    $resolver = TestUserPersonaResolver::fromConfigValue(config($this->configKey));
     $user = $resolver->resolve('test@example.com');
 
     expect($user->email)->toBe('real@example.com')

@@ -134,9 +134,9 @@ final readonly class ProductListBenchService
         }
 
         return [
-            'p50_ms' => BenchStatistics::percentile($durations, 50.0),
-            'p95_ms' => BenchStatistics::percentile($durations, 95.0),
-            'p99_ms' => BenchStatistics::percentile($durations, 99.0),
+            'p50_ms' => BenchStatistics::nearestRankPercentile($durations, 50.0),
+            'p95_ms' => BenchStatistics::nearestRankPercentile($durations, 95.0),
+            'p99_ms' => BenchStatistics::nearestRankPercentile($durations, 99.0),
             'max_ms' => \max($durations),
         ];
     }

@@ -23,7 +23,7 @@ final class BulkUpdateSellingPricesCommand extends Command
     private const int PREVIEW_ROWS = 10;
 
     protected $signature = 'catalog:bulk-update-selling-prices
-                            {file : Path to CSV file (columns: sku,price)}
+                            {file : Path to CSV file (columns: sku,price; price is gross, VAT-inclusive)}
                             {--dry-run : Validate CSV shape and prices without resolving SKUs or dispatching}';
 
     protected $description = 'Bulk update ShopWired selling prices from a CSV via queued jobs';

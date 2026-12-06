@@ -6,7 +6,7 @@ namespace App\Domain\Exceptions;
 
 use Override;
 
-final class ValidationFailedException extends DomainException
+final class ValidationFailedException extends AbstractDomainException
 {
     /**
      * @param array<string, mixed> $context

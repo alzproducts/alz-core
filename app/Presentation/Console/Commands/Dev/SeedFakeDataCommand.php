@@ -4,23 +4,13 @@ declare(strict_types=1);
 
 namespace App\Presentation\Console\Commands\Dev;
 
+use App\DevTools\Catalog\LocalSeedTarget;
 use Illuminate\Console\Command;
-use Illuminate\Support\ConfigurationUrlParser;
-use InvalidArgumentException;
 use Throwable;
 
 final class SeedFakeDataCommand extends Command
 {
     public const int DEFAULT_FAKER_SEED = 252;
-
-    /**
-     * intentional: repeats the seeder's singleton slot bounds — app/ must not import Database\Seeders.
-     */
-    private const int SALE_CATEGORY_SLOT_MIN = 2_000_000_000;
-
-    private const int SALE_CATEGORY_SLOT_MAX = 2_000_000_099;
-
-    private const array LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '::1'];
 
     private const string SEEDER = 'Database\\Seeders\\FakeDataSeeder';
 
@@ -32,76 +22,25 @@ final class SeedFakeDataCommand extends Command
 
     protected $description = 'Seed synthetic production-shaped products and orders slices into the local database';
 
-    public static function guardFailure(): ?string
-    {
-        if (! \app()->environment('local', 'testing')) {
-            return 'Refusing to seed: the environment is not local or testing.';
-        }
-
-        $databaseFailure = self::databaseHostFailure();
-
-        if ($databaseFailure !== null) {
-            return $databaseFailure;
-        }
-
-        $saleCategoryId = \config()->get('shopwired.sale_category_id');
-
-        if (! \is_int($saleCategoryId) || $saleCategoryId < self::SALE_CATEGORY_SLOT_MIN || $saleCategoryId > self::SALE_CATEGORY_SLOT_MAX) {
-            return 'Refusing to seed: the sale category ID is outside the seed\'s reserved slots 2000000000-2000000099.';
-        }
-
-        return null;
-    }
-
-    private static function databaseHostFailure(): ?string
-    {
-        $connection = \config()->array('database.connections.' . \config()->string('database.default'));
-
-        if (! self::isLoopback($connection['host'] ?? null)) {
-            return 'Refusing to seed: the default database connection host is not a loopback address.';
-        }
-
-        if (! self::urlIsLoopback($connection['url'] ?? null)) {
-            return 'Refusing to seed: the default database connection URL does not name a loopback host.';
-        }
-
-        return null;
-    }
-
-    /**
-     * A blank URL passes. Any other URL must name a loopback host, and the host Laravel's connector
-     * resolves from it must be loopback too, since a `?host=` query option overrides the authority.
-     */
-    private static function urlIsLoopback(mixed $url): bool
-    {
-        if ($url === null || $url === '') {
-            return true;
-        }
-
-        if (! \is_string($url) || ! self::isLoopback(\parse_url($url, PHP_URL_HOST))) {
-            return false;
-        }
-
-        try {
-            return self::isLoopback(new ConfigurationUrlParser()->parseConfiguration(['url' => $url])['host'] ?? null);
-        } catch (InvalidArgumentException) {
-            return false;
-        }
-    }
-
-    private static function isLoopback(mixed $host): bool
-    {
-        return \is_string($host) && \in_array(\mb_trim($host, '[]'), self::LOOPBACK_HOSTS, true);
-    }
-
     public function handle(): int
     {
-        $seed = $this->preflightSeed();
+        $refusal = LocalSeedTarget::refusal();
 
-        if ($seed === null) {
-            return self::FAILURE;
+        if ($refusal !== null) {
+            return $this->refuse($refusal);
         }
 
+        $seed = $this->resolveSeed();
+
+        if ($seed === null) {
+            return $this->rejectSeed();
+        }
+
+        return $this->migrateAndSeed($seed);
+    }
+
+    private function migrateAndSeed(int $seed): int
+    {
         $dryRun = $this->option('dry-run') === true;
 
         if (! $dryRun && $this->call('migrate') !== self::SUCCESS) {
@@ -127,25 +66,20 @@ final class SeedFakeDataCommand extends Command
         ]]);
     }
 
-    private function preflightSeed(): ?int
+    private function refuse(string $refusal): int
     {
-        $failure = self::guardFailure();
+        $this->error($refusal);
+        $this->line('  Check: APP_ENV, DB_HOST, DB_URL and SHOPWIRED_SALE_CATEGORY_ID (see .env.example)');
 
-        if ($failure !== null) {
-            $this->error($failure);
-            $this->line('  Check: APP_ENV, DB_HOST, DB_URL and SHOPWIRED_SALE_CATEGORY_ID (see .env.example)');
+        return self::FAILURE;
+    }
 
-            return null;
-        }
+    private function rejectSeed(): int
+    {
+        $this->error('The faker seed must be a non-negative integer.');
+        $this->line('  Check: --seed and SEED_FAKER_SEED');
 
-        $seed = $this->resolveSeed();
-
-        if ($seed === null) {
-            $this->error('The faker seed must be a non-negative integer.');
-            $this->line('  Check: --seed and SEED_FAKER_SEED');
-        }
-
-        return $seed;
+        return self::FAILURE;
     }
 
     private function runSeeder(): int

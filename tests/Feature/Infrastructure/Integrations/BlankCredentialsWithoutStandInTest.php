@@ -9,8 +9,6 @@ use App\Application\Contracts\MixpanelClientInterface;
 use App\Application\Contracts\ReviewsIoClientInterface;
 use App\Application\Contracts\Shopwired\OrderClientInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
-use App\Infrastructure\Linnworks\LinnworksClientFactory;
-use App\Infrastructure\Shopwired\ShopwiredClientFactory;
 use Illuminate\Support\Facades\Http;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -39,20 +37,9 @@ final class BlankCredentialsWithoutStandInTest extends TestCase
     {
         parent::setUp();
 
-        ShopwiredClientFactory::reset();
-        LinnworksClientFactory::reset();
         $this->app->detectEnvironment(static fn(): string => 'local');
         \config(self::BLANK_VENDOR_CREDENTIALS);
         Http::fake();
-    }
-
-    #[Override]
-    protected function tearDown(): void
-    {
-        ShopwiredClientFactory::reset();
-        LinnworksClientFactory::reset();
-
-        parent::tearDown();
     }
 
     /**

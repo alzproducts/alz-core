@@ -96,6 +96,11 @@ final readonly class Money
         return $this->amount === $other->amount && $this->currency === $other->currency;
     }
 
+    public function roundedNetEquals(self $other): bool
+    {
+        return $this->toNet() === $other->toNet();
+    }
+
     public static function nonZeroOrNull(?float $amount, TaxType $taxType, string $currency = 'GBP', ?int $precision = self::DEFAULT_PRECISION): ?self
     {
         if ($amount === null || $amount === 0.0) {

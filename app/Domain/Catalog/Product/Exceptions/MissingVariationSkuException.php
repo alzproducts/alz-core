@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Product\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 
-final class MissingVariationSkuException extends DomainException
+final class MissingVariationSkuException extends AbstractDomainException
 {
     public function __construct(
         public readonly int $variationId,

@@ -16,20 +16,18 @@ interface ResilientCacheInterface
      *
      * @return T
      */
-    public function remember(string $key, int $ttl, Closure $callback, ?string $tag = null): mixed;
+    public function remember(string $key, int $ttl, Closure $callback): mixed;
 
     /**
      * @param-immediately-invoked-callable $callback
      *
      * @param Closure(): ?int $callback
      */
-    public function rememberInt(string $key, int $ttl, Closure $callback, ?string $tag = null): ?int;
+    public function rememberInt(string $key, int $ttl, Closure $callback): ?int;
 
-    public function get(string $key, ?string $tag = null): mixed;
+    public function get(string $key): mixed;
 
-    public function put(string $key, mixed $value, int $ttl, ?string $tag = null): void;
+    public function put(string $key, mixed $value, int $ttl): void;
 
-    public function forget(string $key, ?string $tag = null): void;
-
-    public function flushTag(string $tag): void;
+    public function forget(string $key): void;
 }

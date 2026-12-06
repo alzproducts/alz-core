@@ -380,7 +380,7 @@ final class ProductViewTest extends TestCase
             rrp: null,
             effectivePrice: 30.00,
             isOnSale: true,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 5,
             physicalStock: 5,
             weight: null,
@@ -417,7 +417,7 @@ final class ProductViewTest extends TestCase
             rrp: null,
             effectivePrice: 30.00,
             isOnSale: true,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 5,
             physicalStock: 5,
             weight: null,
@@ -438,7 +438,7 @@ final class ProductViewTest extends TestCase
             rrp: null,
             effectivePrice: 50.00,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: 5,
             physicalStock: 5,
             weight: null,
@@ -480,7 +480,7 @@ final class ProductViewTest extends TestCase
     {
         $view = $this->createView(
             variations: null,
-            allVariations: [
+            derivationVariations: [
                 $this->createVariation(availableStock: 3, physicalStock: 4),
                 $this->createVariation(availableStock: 7, physicalStock: 9),
             ],
@@ -603,7 +603,7 @@ final class ProductViewTest extends TestCase
             ],
         );
 
-        self::assertSame(70.0, $view->profitMargin);
+        self::assertSame(70.0, $view->profitMarginPercent);
     }
 
     #[Test]
@@ -611,14 +611,14 @@ final class ProductViewTest extends TestCase
     {
         $view = $this->createView(
             costPrice: 2.00,
-            profitMargin: 25.0,
+            profitMarginPercent: 25.0,
             variations: [
                 $this->createVariation(costPrice: 3.00, effectivePrice: 12.00),
                 $this->createVariation(costPrice: 3.00, effectivePrice: 12.00),
             ],
         );
 
-        self::assertSame(25.0, $view->profitMargin);
+        self::assertSame(25.0, $view->profitMarginPercent);
     }
 
     #[Test]
@@ -626,7 +626,7 @@ final class ProductViewTest extends TestCase
     {
         $view = $this->createView(
             costPrice: null,
-            profitMargin: null,
+            profitMarginPercent: null,
             effectivePrice: 0.00,
             variations: [
                 $this->createVariation(costPrice: null, effectivePrice: 12.00),
@@ -634,7 +634,7 @@ final class ProductViewTest extends TestCase
             ],
         );
 
-        self::assertNull($view->profitMargin);
+        self::assertNull($view->profitMarginPercent);
     }
 
     #[Test]
@@ -642,11 +642,11 @@ final class ProductViewTest extends TestCase
     {
         $view = $this->createView(
             costPrice: 0.0,
-            profitMargin: 100.0,
+            profitMarginPercent: 100.0,
         );
 
         self::assertNull($view->costPrice);
-        self::assertNull($view->profitMargin);
+        self::assertNull($view->profitMarginPercent);
     }
 
     #[Test]
@@ -783,7 +783,7 @@ final class ProductViewTest extends TestCase
             new ConfiguredFieldDefinition(
                 new Uuid('11111111-2222-3333-4444-555555555555'),
                 new CustomFieldDefinition(
-                    id: 1,
+                    shopwiredId: 1,
                     name: $name,
                     type: CustomFieldType::Text,
                     label: null,
@@ -819,7 +819,7 @@ final class ProductViewTest extends TestCase
             rrp: $rrp,
             effectivePrice: $effectivePrice ?? $price,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: $availableStock,
             physicalStock: $physicalStock,
             weight: null,
@@ -834,7 +834,7 @@ final class ProductViewTest extends TestCase
 
     /**
      * @param list<ProductVariationView>|null $variations
-     * @param list<ProductVariationView>|null $allVariations
+     * @param list<ProductVariationView>|null $derivationVariations
      * @param list<int> $categoryIds
      * @param list<AbstractCustomFieldValue> $customFields
      */
@@ -845,10 +845,10 @@ final class ProductViewTest extends TestCase
         ?float $rrp = null,
         float $effectivePrice = 100.00,
         ?array $variations = null,
-        ?array $allVariations = null,
+        ?array $derivationVariations = null,
         bool $isOnSale = false,
         ?bool $hasAnySale = null,
-        ?float $profitMargin = null,
+        ?float $profitMarginPercent = null,
         ?string $sku = null,
         array $categoryIds = [],
         ?FreeDeliveryType $freeDelivery = null,
@@ -861,7 +861,7 @@ final class ProductViewTest extends TestCase
         ?DateTimeImmutable $preorderDate = null,
         ?string $otherStockStatus = null,
     ): ProductView {
-        $effectiveAllVariations = $allVariations ?? $variations;
+        $effectiveDerivationVariations = $derivationVariations ?? $variations;
 
         return new ProductView(
             externalId: 1,
@@ -880,7 +880,7 @@ final class ProductViewTest extends TestCase
             rrp: $rrp,
             effectivePrice: $effectivePrice,
             isOnSale: $isOnSale,
-            profitMargin: $profitMargin,
+            profitMarginPercent: $profitMarginPercent,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
@@ -894,11 +894,11 @@ final class ProductViewTest extends TestCase
             sortOrder: null,
             createdAt: $createdAt ?? new DateTimeImmutable('2024-01-01'),
             updatedAt: $updatedAt ?? new DateTimeImmutable('2024-01-01'),
-            meta: new ProductViewMeta($effectiveAllVariations, null, null),
+            meta: new ProductViewMeta($effectiveDerivationVariations, null, null),
             hasAnySale: $hasAnySale ?? $isOnSale,
             parentAvailableStock: $parentAvailableStock,
             parentPhysicalStock: $parentPhysicalStock,
-            allVariations: $effectiveAllVariations,
+            derivationVariations: $effectiveDerivationVariations,
             freeDelivery: $freeDelivery,
             discontinued: $discontinued,
             preorderDate: $preorderDate,

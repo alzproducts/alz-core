@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Shopwired;
 
 use App\Infrastructure\Shopwired\Contracts\PaginatableQueryParamsInterface;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -83,7 +84,6 @@ final readonly class ShopwiredQueryParams implements PaginatableQueryParamsInter
         return new self($this->count, $this->offset, $this->embeds, $this->sort, $fields);
     }
 
-    /** @noinspection PhpUnnecessaryStaticReferenceInspection */
     public function nextPage(): static
     {
         return new self($this->count, $this->offset + $this->count, $this->embeds, $this->sort, $this->fields);
@@ -108,10 +108,20 @@ final readonly class ShopwiredQueryParams implements PaginatableQueryParamsInter
         }
 
         if ($this->fields !== []) {
-            $query['fields'] = \implode(',', $this->fields);
+            $query['fields'] = \implode(',', $this->fieldsWithEmbeds());
         }
 
         return $query;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function fieldsWithEmbeds(): array
+    {
+        $embeddedFields = \array_map(Str::camel(...), $this->embeds);
+
+        return \array_values(\array_unique([...$this->fields, ...$embeddedFields]));
     }
 
     public function isFirstPage(): bool

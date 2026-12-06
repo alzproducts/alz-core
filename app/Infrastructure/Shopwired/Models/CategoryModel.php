@@ -85,7 +85,7 @@ final class CategoryModel extends Model implements EloquentDomainMappableInterfa
             metaKeywords: $this->meta_keywords,
             metaNoIndex: $this->meta_no_index,
             image: $this->image_url !== null ? new CategoryImage($this->image_url) : null,
-            parentIds: $this->parent_ids,
+            ancestorIdsNearestFirst: $this->parent_ids,
             customFields: $this->custom_fields,
         );
     }
@@ -114,7 +114,7 @@ final class CategoryModel extends Model implements EloquentDomainMappableInterfa
             'meta_keywords' => $entity->metaKeywords,
             'meta_no_index' => $entity->metaNoIndex,
             'image_url' => $entity->image?->url,
-            'parent_ids' => $entity->parentIds,
+            'parent_ids' => $entity->ancestorIdsNearestFirst,
             'custom_fields' => $entity->customFields,
         ];
     }

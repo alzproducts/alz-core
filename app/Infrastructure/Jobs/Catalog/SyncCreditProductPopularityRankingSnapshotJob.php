@@ -10,7 +10,7 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncCreditProductPopularityRankingSnapshotJob extends AbstractJob implements ShouldBeUnique
@@ -33,7 +33,7 @@ final class SyncCreditProductPopularityRankingSnapshotJob extends AbstractJob im
     {
         return [
             ...parent::middleware(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
         ];
     }
 

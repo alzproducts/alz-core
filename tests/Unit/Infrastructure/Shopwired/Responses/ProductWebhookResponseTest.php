@@ -22,6 +22,18 @@ final class ProductWebhookResponseTest extends TestCase
     }
 
     #[Test]
+    public function it_casts_rfc_2822_and_iso_8601_timestamps(): void
+    {
+        $payload = self::corePayload();
+        $payload['created_at'] = 'Wed, 01 Jan 2025 09:30:00 +0000';
+
+        $response = ProductWebhookResponse::from($payload);
+
+        self::assertSame('2025-01-01T09:30:00+00:00', $response->createdAt->format(\DATE_ATOM));
+        self::assertSame('2025-01-01T00:00:00+00:00', $response->updatedAt->format(\DATE_ATOM));
+    }
+
+    #[Test]
     public function it_detects_vat_relief_when_present(): void
     {
         $payload = self::corePayload();

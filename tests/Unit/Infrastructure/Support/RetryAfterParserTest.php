@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\Support;
 
 use App\Infrastructure\Support\RetryAfterParser;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -104,49 +104,32 @@ final class RetryAfterParserTest extends TestCase
     #[Test]
     public function it_correctly_handles_valid_future_http_date_values(): void
     {
-        $now = Carbon::now();
+        $now = $this->freezeClock();
 
-        $date120s = $now->copy()->addSeconds(120)->toRfc7231String();
-        $result = RetryAfterParser::parse($date120s);
-        $this->assertNotNull($result);
-        $this->assertGreaterThanOrEqual(115, $result);
-        $this->assertLessThanOrEqual(120, $result);
-
-        $date1h = $now->copy()->addHour()->toRfc7231String();
-        $result1h = RetryAfterParser::parse($date1h);
-        $this->assertNotNull($result1h);
-        $this->assertSame(300, $result1h);
+        $this->assertSame(120, RetryAfterParser::parse($now->addSeconds(120)->toRfc7231String()));
+        $this->assertSame(300, RetryAfterParser::parse($now->addHour()->toRfc7231String()));
     }
 
     #[Test]
     public function it_returns_null_for_past_or_present_http_date_values(): void
     {
-        $now = Carbon::now();
+        $now = $this->freezeClock();
 
-        $past1s = $now->copy()->subSecond()->toRfc7231String();
-        $this->assertNull(RetryAfterParser::parse($past1s));
-
-        $past1h = $now->copy()->subHour()->toRfc7231String();
-        $this->assertNull(RetryAfterParser::parse($past1h));
+        $this->assertNull(RetryAfterParser::parse($now->toRfc7231String()));
+        $this->assertNull(RetryAfterParser::parse($now->subSecond()->toRfc7231String()));
+        $this->assertNull(RetryAfterParser::parse($now->subHour()->toRfc7231String()));
     }
 
     #[Test]
     public function it_caps_http_date_values_that_exceed_the_max_seconds_limit(): void
     {
-        $now = Carbon::now();
+        $now = $this->freezeClock();
         $maxSeconds = 60;
 
-        $farFutureDate = $now->copy()->addSeconds(120)->toRfc7231String();
-        $this->assertSame($maxSeconds, RetryAfterParser::parse($farFutureDate, $maxSeconds));
-
-        $oneOverDate = $now->copy()->addSeconds(61)->toRfc7231String();
-        $this->assertSame($maxSeconds, RetryAfterParser::parse($oneOverDate, $maxSeconds));
-
-        $atCapDate = $now->copy()->addSeconds(60)->toRfc7231String();
-        $result = RetryAfterParser::parse($atCapDate, $maxSeconds);
-        $this->assertNotNull($result);
-        $this->assertGreaterThanOrEqual(59, $result);
-        $this->assertLessThanOrEqual(60, $result);
+        $this->assertSame($maxSeconds, RetryAfterParser::parse($now->addSeconds(120)->toRfc7231String(), $maxSeconds));
+        $this->assertSame($maxSeconds, RetryAfterParser::parse($now->addSeconds(61)->toRfc7231String(), $maxSeconds));
+        $this->assertSame(60, RetryAfterParser::parse($now->addSeconds(60)->toRfc7231String(), $maxSeconds));
+        $this->assertSame(59, RetryAfterParser::parse($now->addSeconds(59)->toRfc7231String(), $maxSeconds));
     }
 
     #[Test]
@@ -156,11 +139,15 @@ final class RetryAfterParserTest extends TestCase
 
         $this->assertSame($largeDelay, RetryAfterParser::parse((string) $largeDelay, null));
 
-        $now = Carbon::now();
-        $futureDate = $now->copy()->addSeconds($largeDelay)->toRfc7231String();
-        $result = RetryAfterParser::parse($futureDate, null);
-        $this->assertNotNull($result);
-        $this->assertGreaterThanOrEqual($largeDelay - 5, $result);
-        $this->assertLessThanOrEqual($largeDelay, $result);
+        $now = $this->freezeClock();
+        $this->assertSame($largeDelay, RetryAfterParser::parse($now->addSeconds($largeDelay)->toRfc7231String(), null));
+    }
+
+    private function freezeClock(): CarbonImmutable
+    {
+        $now = CarbonImmutable::parse('2026-03-10 12:00:00', 'UTC');
+        CarbonImmutable::setTestNow($now);
+
+        return $now;
     }
 }

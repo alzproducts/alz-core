@@ -10,8 +10,8 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\HandleDatabaseExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -47,7 +47,7 @@ final class SyncFastPurchaseOrdersJob extends AbstractJob implements ShouldBeUni
             ...parent::middleware(),
             ServiceCircuitBreaker::linnworks(),
             new HandleApiExceptions(),
-            new HandleDatabaseExceptions(),
+            new FailOnPermanentFailures(),
         ];
     }
 
@@ -64,15 +64,18 @@ final class SyncFastPurchaseOrdersJob extends AbstractJob implements ShouldBeUni
         SyncPurchaseOrderCoreUseCase $useCase,
         PurchaseDashboardsClientInterface $dashboardsClient,
     ): void {
-        $createdSince = \now()->startOfMonth()->subMonths(6)->toDateTimeImmutable();
-
         $ids = $dashboardsClient->getFastSyncPurchaseOrderIds(
-            createdSince: $createdSince,
+            createdSince: self::startOfMonthSixMonthsAgo(),
             includeDeliveredToday: true,
         );
 
         if ($ids !== []) {
             $useCase->execute($ids);
         }
+    }
+
+    private static function startOfMonthSixMonthsAgo(): DateTimeImmutable
+    {
+        return \now()->startOfMonth()->subMonths(6)->toDateTimeImmutable();
     }
 }

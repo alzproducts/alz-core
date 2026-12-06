@@ -18,7 +18,7 @@ final readonly class ProductProfitReportQueryParams
      * @param list<string> $skus
      */
     public function __construct(
-        public DateRange $placedOn,
+        public DateRange $placedOnLondonDaysInclusive,
         public PageRequest $pagination,
         public ProductProfitReportPaymentType $paymentType = ProductProfitReportPaymentType::All,
         public bool $includeAbsorbedDeliveryEstimate = true,
@@ -30,8 +30,8 @@ final readonly class ProductProfitReportQueryParams
     /**
      * @return array{DateTimeImmutable, DateTimeImmutable}
      */
-    public function placedBounds(): array
+    public function placedAtHalfOpenBounds(): array
     {
-        return OrderSyncCalendarResolver::rangeBounds($this->placedOn->from, $this->placedOn->to);
+        return OrderSyncCalendarResolver::rangeBounds($this->placedOnLondonDaysInclusive->from, $this->placedOnLondonDaysInclusive->to);
     }
 }

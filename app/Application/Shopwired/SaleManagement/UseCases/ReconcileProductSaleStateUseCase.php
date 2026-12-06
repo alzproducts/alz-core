@@ -70,7 +70,7 @@ final readonly class ReconcileProductSaleStateUseCase
             $dbSettings = $this->saleSettingsRepo->findByProduct($productId);
 
             if ($dbSettings === null) {
-                $dbSettings = self::buildSaleSettingsFromView($view);
+                $dbSettings = self::backfillLegacySaleSettingsFromView($view);
                 $this->saleSettingsRepo->save($productId, $dbSettings);
             }
 
@@ -82,9 +82,8 @@ final readonly class ReconcileProductSaleStateUseCase
         }
     }
 
-    private static function buildSaleSettingsFromView(ProductView $view): SaleSettings
+    private static function backfillLegacySaleSettingsFromView(ProductView $view): SaleSettings
     {
-        return SaleSettings::fromTypedCustomFields($view->customFields)
-            ?? new SaleSettings(saleReason: 'Reconciliation');
+        return SaleSettings::fromTypedCustomFieldsOrReason($view->customFields, 'Reconciliation');
     }
 }

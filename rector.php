@@ -24,9 +24,9 @@ return RectorConfig::configure()
     ])
 
     ->withParallel(
-        120,
-        8,
-        10,
+        timeoutSeconds: 120,
+        maxNumberOfProcess: 8,
+        jobSize: 10,
     )
     ->withCache(__DIR__ . '/.rector-cache')
 

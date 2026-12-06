@@ -127,7 +127,7 @@ final class QuickBooksTokenServiceTest extends TestCase
     }
 
     #[Test]
-    public function a_lock_failure_sends_no_request_and_keeps_the_stored_token(): void
+    public function a_lock_store_outage_fails_closed_with_no_unlocked_refresh_and_keeps_the_stored_token(): void
     {
         $this->lockFails = true;
 

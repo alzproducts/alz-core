@@ -208,7 +208,7 @@ final readonly class MixpanelClient implements MixpanelClientInterface
 
             $checkoutDto = MixpanelCheckoutCompletedDTO::fromOrder(
                 $order,
-                $this->config->analyticsSalt,
+                $this->config->frontendOrderHashSalt,
                 $isBusinessUser,
             );
             $events[] = $checkoutDto->toMixpanelFormat();
@@ -218,7 +218,7 @@ final readonly class MixpanelClient implements MixpanelClientInterface
                     $productDto = MixpanelProductPurchasedDTO::fromOrderProduct(
                         $order,
                         $product,
-                        $this->config->analyticsSalt,
+                        $this->config->frontendOrderHashSalt,
                         $isBusinessUser,
                     );
                     $events[] = $productDto->toMixpanelFormat();

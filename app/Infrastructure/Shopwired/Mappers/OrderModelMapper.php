@@ -70,7 +70,7 @@ final class OrderModelMapper
             id: $model->external_id,
             reference: $model->reference,
             orderPlacedAt: $model->order_placed_at->toDateTimeImmutable(),
-            total: $model->total,
+            totalGross: $model->total,
             subTotalNet: $model->sub_total_net,
             shippingTotalNet: $model->shipping_total_net,
             originalShippingTotalNet: $model->original_shipping_total_net,
@@ -124,7 +124,7 @@ final class OrderModelMapper
         return [
             'reference' => $order->reference,
             'order_placed_at' => $order->orderPlacedAt,
-            'total' => $order->total,
+            'total' => $order->totalGross,
             'sub_total_net' => $order->subTotalNet,
             'shipping_total_net' => $order->shippingTotalNet,
             'original_shipping_total_net' => $order->originalShippingTotalNet,
@@ -169,7 +169,7 @@ final class OrderModelMapper
             'shipping_id' => $order->shipping?->id,
             'shipping_method' => $order->shipping?->name,
             'shipping_charge_net' => $order->shipping !== null ? $order->shipping->chargeNet : 0.0,
-            'shipping_vat_rate' => $order->shipping?->vatRate,
+            'shipping_vat_rate' => $order->shipping?->vatRatePercent,
             'tracking_url' => $order->trackingUrl,
             'invoice_url' => $order->invoiceUrl,
             'payment_method' => $order->paymentMethod->value,
@@ -224,7 +224,7 @@ final class OrderModelMapper
             id: $model->shipping_id,
             name: $model->shipping_method,
             chargeNet: $model->shipping_charge_net ?? 0.0,
-            vatRate: $model->shipping_vat_rate ?? 0.0,
+            vatRatePercent: $model->shipping_vat_rate ?? 0.0,
         );
     }
 

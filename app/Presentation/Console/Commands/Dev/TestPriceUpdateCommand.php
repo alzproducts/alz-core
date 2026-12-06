@@ -6,14 +6,21 @@ namespace App\Presentation\Console\Commands\Dev;
 
 use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesUseCase;
+use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
+use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use Illuminate\Console\Command;
-use Throwable;
 
 final class TestPriceUpdateCommand extends Command
 {
@@ -79,7 +86,7 @@ final class TestPriceUpdateCommand extends Command
             );
 
             return $this->displayPriceUpdateResult($result);
-        } catch (Throwable $e) {
+        } catch (InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|ResourceNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
             $this->error("Failed: {$e->getMessage()}");
 
             return self::FAILURE;

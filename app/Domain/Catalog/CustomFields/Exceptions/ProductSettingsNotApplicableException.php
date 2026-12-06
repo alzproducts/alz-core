@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\CustomFields\Exceptions;
 
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 
-final class ProductSettingsNotApplicableException extends DomainException
+final class ProductSettingsNotApplicableException extends AbstractDomainException
 {
     public const string CODE = 'product_settings_not_applicable';
 

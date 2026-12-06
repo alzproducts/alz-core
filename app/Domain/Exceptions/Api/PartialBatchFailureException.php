@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Api;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 
-final class PartialBatchFailureException extends DomainException
+final class PartialBatchFailureException extends AbstractDomainException
 {
     /**
      * @param list<AbstractApiException> $failures

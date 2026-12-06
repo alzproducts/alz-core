@@ -30,13 +30,13 @@ final class RelatedProductsQueryRepository implements RelatedProductsQueryReposi
     public function computeRelatedProducts(RelatedProductsAlgorithmParams $params): array
     {
         $bindings = [
-            $params->categoryWeight,
-            $params->titleWeight,
-            $params->popularityWeight,
-            $params->maxResults,
-            $params->minContentScore,
-            $params->defaultPopularity,
-            $params->excludeCompareList,
+            'category_weight' => $params->categoryWeight,
+            'title_weight' => $params->titleWeight,
+            'popularity_weight' => $params->popularityWeight,
+            'max_results' => $params->maxResults,
+            'min_content_score' => $params->minContentScore,
+            'default_popularity' => $params->defaultPopularity,
+            'exclude_compare_list' => $params->excludeCompareList,
         ];
 
         /** @var list<object{product_external_id: int, related_external_id: int, position: int}> $rows */
@@ -56,7 +56,7 @@ final class RelatedProductsQueryRepository implements RelatedProductsQueryReposi
         $result = [];
 
         foreach ($rows as $row) {
-            $result[$row->product_external_id][] = IntId::fromTrusted($row->related_external_id);
+            $result[$row->product_external_id][] = IntId::from($row->related_external_id);
         }
 
         return $result;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Console\Traits;
 
+use App\Domain\Exceptions\Contracts\ContextualExceptionInterface;
 use Throwable;
 
 trait FormatsExceptionContextTrait
@@ -12,7 +13,7 @@ trait FormatsExceptionContextTrait
     {
         $message = $e->getMessage();
 
-        if (\method_exists($e, 'context')) {
+        if ($e instanceof ContextualExceptionInterface) {
             $ctx = $e->context();
 
             if ($ctx !== []) {

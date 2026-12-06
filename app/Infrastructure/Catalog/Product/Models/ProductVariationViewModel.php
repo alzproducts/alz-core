@@ -18,7 +18,7 @@ use Override;
  * @property int $external_id ShopWired variation ID
  * @property string|null $sku Variation SKU
  * @property int $stock Stock quantity
- * @property float|null $weight Weight in configured unit
+ * @property float|null $weight Weight in kilograms
  * @property string|null $gtin Global Trade Item Number
  * @property string|null $mpn Manufacturer Part Number
  * @property int|null $image_index Index into parent product's images array

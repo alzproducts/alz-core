@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Linnworks\Exceptions;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Linnworks\Enums\PurchaseOrderStatus;
 use Override;
 
-final class InvalidPurchaseOrderStatusTransitionException extends DomainException
+final class InvalidPurchaseOrderStatusTransitionException extends AbstractDomainException
 {
     public function __construct(
         public readonly PurchaseOrderStatus $from,

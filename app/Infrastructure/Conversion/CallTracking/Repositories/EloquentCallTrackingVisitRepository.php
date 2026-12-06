@@ -25,6 +25,8 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
 {
     private const array CLICK_ID_COLUMNS = ['gclid', 'msclkid'];
 
+    private const int MATCHES_PROVING_AMBIGUITY = 2;
+
     public function __construct(
         private EloquentGateway $gateway,
         private int $attributionWindowHours,
@@ -43,7 +45,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
             CallTrackingVisitModel::fromDomainAttributes($visit),
         );
 
-        return Uuid::fromTrusted($id);
+        return new Uuid($id);
     }
 
     /**
@@ -71,7 +73,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
      * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException If stored data bypasses VO guards
      */
-    public function findRecentByClickId(string $clickId, DateTimeImmutable $after): ?CallTrackingVisit
+    public function findRecentByClickIdForUpdate(string $clickId, DateTimeImmutable $after): ?CallTrackingVisit
     {
         /** @var CallTrackingVisit|null */
         return $this->gateway->query(static function () use ($clickId, $after): ?CallTrackingVisit {
@@ -126,7 +128,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
                     static fn(JoinClause $join) => self::applyTemporalTrackingNumberJoin($join, $windowHours),
                 )
                 ->where('customer_service.call_tracking_calls.id', $callId->value)
-                ->limit(2)
+                ->limit(self::MATCHES_PROVING_AMBIGUITY)
                 ->get()
                 ->all(),
         );
@@ -163,7 +165,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
             throw new RecordNotFoundException('CallTrackingVisit', $callId->value);
         }
 
-        if (\count($matches) > 1) {
+        if (\count($matches) >= self::MATCHES_PROVING_AMBIGUITY) {
             throw new AmbiguousCallAttributionException($callId->value);
         }
 

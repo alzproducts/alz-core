@@ -218,6 +218,24 @@ final class ProductControllerTest extends TestCase
     }
 
     #[Test]
+    public function unknown_sort_by_returns_422(): void
+    {
+        $response = $this->asApprovedUser()->getJson('/api/products?sort_by=colour');
+
+        $response->assertStatus(422);
+        $this->assertSame('validation_error', $response->json('error.type'));
+    }
+
+    #[Test]
+    public function unknown_sort_direction_returns_422(): void
+    {
+        $response = $this->asApprovedUser()->getJson('/api/products?sort_direction=sideways');
+
+        $response->assertStatus(422);
+        $this->assertSame('validation_error', $response->json('error.type'));
+    }
+
+    #[Test]
     public function per_page_below_minimum_returns_422(): void
     {
         $response = $this->asApprovedUser()->getJson('/api/products?per_page=0');
@@ -910,7 +928,7 @@ final class ProductControllerTest extends TestCase
             rrp: null,
             effectivePrice: 5.99,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             availableStock: -4,
             physicalStock: 0,
             weight: null,
@@ -939,7 +957,7 @@ final class ProductControllerTest extends TestCase
             rrp: null,
             effectivePrice: 9.99,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
@@ -957,7 +975,7 @@ final class ProductControllerTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: -4,
             parentPhysicalStock: 0,
-            allVariations: [$variation],
+            derivationVariations: [$variation],
         );
 
         $dto = self::listPage(items: [$product], total: 1, perPage: 500, currentPage: 1);
@@ -1237,7 +1255,7 @@ final class ProductControllerTest extends TestCase
             new ConfiguredFieldDefinition(
                 internalId: new Uuid('11111111-2222-3333-4444-555555555555'),
                 base: new CustomFieldDefinition(
-                    id: 1,
+                    shopwiredId: 1,
                     name: $name,
                     type: CustomFieldType::Text,
                     label: \ucfirst($name),
@@ -1264,7 +1282,7 @@ final class ProductControllerTest extends TestCase
             rrp: null,
             effectivePrice: 5.99,
             isOnSale: false,
-            profitMargin: 58.26,
+            profitMarginPercent: 58.26,
             availableStock: 5,
             physicalStock: 5,
             weight: null,
@@ -1293,7 +1311,7 @@ final class ProductControllerTest extends TestCase
             rrp: null,
             effectivePrice: 9.99,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
@@ -1311,7 +1329,7 @@ final class ProductControllerTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: [$variation],
+            derivationVariations: [$variation],
         );
     }
 
@@ -1341,7 +1359,7 @@ final class ProductControllerTest extends TestCase
             rrp: null,
             effectivePrice: 9.99,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
@@ -1359,7 +1377,7 @@ final class ProductControllerTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: null,
+            derivationVariations: null,
             popularity: $popularity,
             discontinued: $discontinued,
             preorderDate: $preorderDate,
@@ -1383,7 +1401,7 @@ final class ProductControllerTest extends TestCase
                 rrp: null,
                 effectivePrice: $price,
                 isOnSale: false,
-                profitMargin: null,
+                profitMarginPercent: null,
                 availableStock: $stockPerVariation,
                 physicalStock: $stockPerVariation,
                 weight: null,
@@ -1417,7 +1435,7 @@ final class ProductControllerTest extends TestCase
             rrp: null,
             effectivePrice: 0.00,
             isOnSale: false,
-            profitMargin: null,
+            profitMarginPercent: null,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
@@ -1435,7 +1453,7 @@ final class ProductControllerTest extends TestCase
             hasAnySale: false,
             parentAvailableStock: 0,
             parentPhysicalStock: 0,
-            allVariations: $variations,
+            derivationVariations: $variations,
             stock: new ProductStock(
                 quantity: null,
                 available: null,

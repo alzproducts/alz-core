@@ -6,11 +6,11 @@ namespace App\Domain\Catalog\CustomFields\Exceptions;
 
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 use Throwable;
 
-final class InvalidCustomFieldValueException extends DomainException
+final class InvalidCustomFieldValueException extends AbstractDomainException
 {
     public readonly string $rawValueType;
 

@@ -8,10 +8,14 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 
 final readonly class MasterPricing
 {
+    public ?float $profitMarginPercent;
+
     public function __construct(
         public Money $price,
         public Money $effectivePrice,
         public ?Money $costPrice,
-        public ?float $profitMargin,
-    ) {}
+        ?float $profitMarginPercent,
+    ) {
+        $this->profitMarginPercent = $costPrice === null ? null : $profitMarginPercent;
+    }
 }

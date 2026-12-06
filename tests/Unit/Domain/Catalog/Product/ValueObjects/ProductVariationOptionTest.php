@@ -30,16 +30,15 @@ final class ProductVariationOptionTest extends TestCase
     }
 
     #[Test]
-    public function it_allows_zero_ids_for_shopwired_edge_cases(): void
+    public function it_accepts_value_id_zero_that_shopwired_sends_for_a_catch_all_value(): void
     {
         $option = new ProductVariationOption(
-            optionId: 0,
-            optionName: 'Size',
+            optionId: 442222,
+            optionName: 'Number',
             valueId: 0,
-            valueName: 'Large',
+            valueName: 'All',
         );
 
-        self::assertSame(0, $option->optionId);
         self::assertSame(0, $option->valueId);
     }
 
@@ -70,13 +69,13 @@ final class ProductVariationOptionTest extends TestCase
     }
 
     #[Test]
-    public function it_rejects_negative_option_id(): void
+    public function it_rejects_zero_option_id(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Option ID cannot be negative');
+        $this->expectExceptionMessage('Option ID must be positive');
 
         new ProductVariationOption(
-            optionId: -1,
+            optionId: 0,
             optionName: 'Color',
             valueId: 10,
             valueName: 'Red',

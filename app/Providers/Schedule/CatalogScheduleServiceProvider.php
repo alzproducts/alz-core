@@ -22,6 +22,8 @@ use RuntimeException;
 
 final class CatalogScheduleServiceProvider extends ServiceProvider
 {
+    private const string EVERY_TEN_MINUTES_BETWEEN_FULL_STOCK_SYNCS = '5-59/10 * * * *';
+
     /**
      * @throws RuntimeException
      */
@@ -100,7 +102,7 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     {
         Schedule::job(new SyncShippingOptionsFiltersJob())
             ->name('sync-shipping-options-filters')
-            ->cron('5-59/10 * * * *')
+            ->cron(self::EVERY_TEN_MINUTES_BETWEEN_FULL_STOCK_SYNCS)
             ->timezone('Europe/London')
             ->onOneServer()
             ->withoutOverlapping(10);

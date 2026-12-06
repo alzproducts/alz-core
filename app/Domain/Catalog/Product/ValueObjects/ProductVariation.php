@@ -17,7 +17,7 @@ final readonly class ProductVariation
         public int $id,
         public int $productExternalId,
         ?string $sku,
-        public ?float $price,
+        public ?float $priceOverride,
         public ?float $costPrice,
         public ?float $salePrice,
         public int $stock,
@@ -29,7 +29,7 @@ final readonly class ProductVariation
     ) {
         Assert::greaterThan($id, 0, 'Variation ID must be positive');
         Assert::greaterThan($productExternalId, 0, 'Product external ID must be positive');
-        Assert::nullOrGreaterThanEq($price, 0, 'Price cannot be negative');
+        Assert::nullOrGreaterThanEq($priceOverride, 0, 'Price cannot be negative');
 
         $this->sku = $sku !== null && \mb_trim($sku) !== '' ? \mb_trim($sku) : null;
     }
@@ -39,9 +39,9 @@ final readonly class ProductVariation
         return $this->sku;
     }
 
-    public function price(): ?float
+    public function priceOverride(): ?float
     {
-        return $this->price;
+        return $this->priceOverride;
     }
 
     public function costPrice(): ?float
@@ -61,7 +61,7 @@ final readonly class ProductVariation
 
     public function isSaleActive(float $parentPrice): bool
     {
-        return Product::isSaleActive($this->salePrice, $this->price ?? $parentPrice);
+        return Product::isSaleActive($this->salePrice, $this->priceOverride ?? $parentPrice);
     }
 
     /**

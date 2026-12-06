@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Inventory;
 
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Exceptions\AbstractDomainException;
 use Override;
 
-final class InvalidTemplateException extends DomainException
+final class InvalidTemplateException extends AbstractDomainException
 {
     public function __construct(
         public readonly string $templateSku,

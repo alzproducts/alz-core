@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Product\ValueObjects;
 
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
-use App\Domain\Shared\Money\ValueObjects\Money;
 
 final readonly class ResolvedPriceUpdate
 {
@@ -34,23 +33,14 @@ final readonly class ResolvedPriceUpdate
     ): ProductRetailPricing {
         $effectiveBase = $command->price ?? $current->basePrice;
 
-        $effectiveSale = self::resolveNullablePrice($command->salePrice, $current->salePrice);
+        $effectiveSale = $command->clearsSalePrice() ? null : $command->salePrice ?? $current->salePrice;
 
-        $effectiveRrp = self::resolveNullablePrice($command->rrp, $current->rrp);
+        $effectiveRrp = $command->clearsRrp() ? null : $command->rrp ?? $current->rrp;
 
         return new ProductRetailPricing(
             basePrice: $effectiveBase,
             salePrice: $effectiveSale,
             rrp: $effectiveRrp,
         );
-    }
-
-    private static function resolveNullablePrice(?Money $commanded, ?Money $current): ?Money
-    {
-        if ($commanded === null) {
-            return $current;
-        }
-
-        return $commanded->isZero() ? null : $commanded;
     }
 }

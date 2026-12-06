@@ -61,7 +61,7 @@ final readonly class ProcessCallLeadConversionUseCase
         $this->actionRepository->incrementAttempts($actionId);
         $this->actionRepository->markProcessing($actionId);
 
-        $visit = $this->visitRepository->findById(Uuid::fromTrusted($visitId));
+        $visit = $this->visitRepository->findById(new Uuid($visitId));
         $phone = PhoneNumberE164::from($callerPhone);
         $adapter = $this->adapterResolver->adapterFor($platform);
 
@@ -133,7 +133,7 @@ final readonly class ProcessCallLeadConversionUseCase
         CallTrackingVisit $visit,
         PhoneNumberE164 $phone,
     ): ConversionUploadDTO {
-        $clickId = $adapter->extractClickId($visit->attribution);
+        $clickId = $adapter->extractUnvalidatedClickId($visit->attribution);
         if ($clickId === null) {
             throw new InsufficientDataException('CallTrackingVisit', 'a click ID for the ad platform conversion upload');
         }

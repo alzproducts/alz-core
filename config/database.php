@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Infrastructure\Database\Enums\ConnectionSessionGuard;
 use Illuminate\Support\Str;
 
 $basePostgres = [
@@ -26,9 +27,9 @@ return [
 
         'pgsql' => ['driver' => 'pgsql', ...$basePostgres],
 
-        'pgsql_rls' => ['driver' => 'pgsql', ...$basePostgres],
+        'pgsql_rls' => ['driver' => 'pgsql', ...$basePostgres, ConnectionSessionGuard::CONFIG_KEY => ConnectionSessionGuard::RequireRlsUser],
 
-        'pgsql_admin' => ['driver' => 'pgsql', ...$basePostgres],
+        'pgsql_admin' => ['driver' => 'pgsql', ...$basePostgres, ConnectionSessionGuard::CONFIG_KEY => ConnectionSessionGuard::ResetJwtClaims],
 
     ],
 
@@ -55,7 +56,6 @@ return [
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
             'database' => env('REDIS_DB', '0'),
-            'read_timeout' => 0,
             'max_retries' => env('REDIS_MAX_RETRIES', 3),
             'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
             'backoff_base' => env('REDIS_BACKOFF_BASE', 100),
@@ -82,7 +82,6 @@ return [
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
             'database' => env('REDIS_QUEUE_DB', '2'),
-            'read_timeout' => 0,
             'max_retries' => env('REDIS_MAX_RETRIES', 3),
             'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
             'backoff_base' => env('REDIS_BACKOFF_BASE', 100),
