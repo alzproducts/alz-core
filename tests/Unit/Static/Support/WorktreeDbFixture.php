@@ -279,7 +279,7 @@ final readonly class WorktreeDbFixture
 
         $repo = \dirname(__DIR__, 4);
 
-        foreach (['Makefile', 'database/baseline/versions.env'] as $file) {
+        foreach (['Makefile', 'database/baseline/versions.env', 'database/baseline/compose.yaml', 'database/baseline/roles.sql', 'database/baseline/realtime-migrate.sh'] as $file) {
             \copy("{$repo}/{$file}", "{$root}/main/{$file}");
         }
 
