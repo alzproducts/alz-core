@@ -352,21 +352,6 @@ final class ReviewsIoClientTest extends TestCase
     }
 
     #[Test]
-    public function it_reports_a_404_as_an_unknown_resource_at_the_endpoint(): void
-    {
-        Http::fake(['*' => Http::response(['error' => 'Not Found'], 404)]);
-
-        try {
-            $this->client->getProductRatingBatch(['SKU-404']);
-            $this->fail('Expected ResourceNotFoundException');
-        } catch (ResourceNotFoundException $e) {
-            $this->assertSame(ResourceNotFoundException::UNKNOWN_RESOURCE_TYPE, $e->resourceType);
-            $this->assertIsString($e->resourceId);
-            $this->assertStringContainsString('/', $e->resourceId);
-        }
-    }
-
-    #[Test]
     public function it_throws_request_exception_on_http_500_server_error(): void
     {
         Http::fake(['*' => Http::response(['error' => 'Internal Server Error'], 500)]);

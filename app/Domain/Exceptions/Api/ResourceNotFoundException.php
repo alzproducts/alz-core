@@ -10,8 +10,6 @@ use Throwable;
 
 final class ResourceNotFoundException extends PermanentApiFailure implements NotFoundExceptionInterface
 {
-    public const string UNKNOWN_RESOURCE_TYPE = 'unknown';
-
     public function __construct(
         string $serviceName,
         public readonly string $resourceType,
@@ -23,11 +21,6 @@ final class ResourceNotFoundException extends PermanentApiFailure implements Not
             'Resource not found in external service',
             $previous,
         );
-    }
-
-    public static function atEndpoint(string $serviceName, string $endpoint, ?Throwable $previous = null): self
-    {
-        return new self($serviceName, self::UNKNOWN_RESOURCE_TYPE, $endpoint, $previous);
     }
 
     #[Override]

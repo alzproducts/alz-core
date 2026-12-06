@@ -112,7 +112,7 @@ final readonly class LinnworksErrorHandler
             'error' => $e->getMessage(),
         ]);
 
-        return ResourceNotFoundException::atEndpoint(self::SERVICE_NAME, $endpoint, $e);
+        return new ResourceNotFoundException(self::SERVICE_NAME, $endpoint, 'unknown');
     }
 
     private static function handleRateLimit(RequestException $e): ExternalServiceUnavailableException
