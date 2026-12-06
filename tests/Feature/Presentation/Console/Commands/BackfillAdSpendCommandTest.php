@@ -75,6 +75,30 @@ final class BackfillAdSpendCommandTest extends TestCase
     }
 
     #[Test]
+    public function bing_jobs_are_dispatched_per_month_alongside_google_ones(): void
+    {
+        $google = Mockery::mock(ProductSpendClientInterface::class);
+        $google->shouldReceive('platform')->andReturn(AdPlatform::Google);
+        $bing = Mockery::mock(ProductSpendClientInterface::class);
+        $bing->shouldReceive('platform')->andReturn(AdPlatform::Bing);
+        $this->app->instance(ProductSpendClientResolverService::class, new ProductSpendClientResolverService([$google, $bing]));
+
+        $this->artisan('ads:backfill-spend', ['--months' => 2])->assertSuccessful();
+
+        $ranges = Queue::pushed(SyncAdProductDailySpendJob::class)
+            ->map(static fn(SyncAdProductDailySpendJob $job): string => $job->platform->value . ' ' . $job->from->format('Y-m-d') . '..' . $job->to->format('Y-m-d'))
+            ->values()
+            ->all();
+
+        $this->assertSame([
+            'google 2026-03-01..2026-03-15',
+            'google 2026-02-01..2026-02-28',
+            'bing 2026-03-01..2026-03-15',
+            'bing 2026-02-01..2026-02-28',
+        ], $ranges);
+    }
+
+    #[Test]
     public function a_platform_without_credentials_is_refused(): void
     {
         $this->artisan('ads:backfill-spend', ['--platform' => ['bing']])->assertFailed();

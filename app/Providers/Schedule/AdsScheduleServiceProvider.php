@@ -121,6 +121,7 @@ final class AdsScheduleServiceProvider extends ServiceProvider
         $this->scheduleBingAdsDailySync();
         $this->scheduleBingAdsWeeklySync();
         $this->scheduleBingAdsMonthlySync();
+        $this->scheduleBingAdsProductSpendRefresh();
     }
 
     /** @throws RuntimeException */
@@ -165,5 +166,24 @@ final class AdsScheduleServiceProvider extends ServiceProvider
             ->timezone('UTC')
             ->onOneServer()
             ->withoutOverlapping(180);
+    }
+
+    /** @throws RuntimeException */
+    private function scheduleBingAdsProductSpendRefresh(): void
+    {
+        Schedule::call(static function (): void {
+            $days = \config()->integer('bing-ads.product_spend_refresh_days');
+            $today = CarbonImmutable::today();
+            SyncAdProductDailySpendJob::dispatch(
+                AdPlatform::Bing,
+                $today->subDays($days)->toDateTimeImmutable(),
+                $today->subDay()->toDateTimeImmutable(),
+            );
+        })
+            ->name('sync-bing-ads-product-spend-nightly')
+            ->dailyAt('03:20')
+            ->timezone('Europe/London')
+            ->onOneServer()
+            ->withoutOverlapping(30);
     }
 }
