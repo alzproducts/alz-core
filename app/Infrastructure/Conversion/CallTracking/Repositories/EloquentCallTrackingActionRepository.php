@@ -71,7 +71,7 @@ final readonly class EloquentCallTrackingActionRepository implements CallTrackin
      * @throws ExternalServiceUnavailableException
      */
     #[Override]
-    public function markCompleted(string $actionId, ?string $externalId): void
+    public function markCompleted(string $actionId, string $externalId): void
     {
         $this->gateway->updateWhere(
             CallTrackingActionModel::class,

@@ -154,7 +154,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
             });
         $this->bingAdapter->shouldNotReceive('upload');
 
-        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, null)->andReturn(ClaimedWrite::Written);
+        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, 'uploaded')->andReturn(ClaimedWrite::Written);
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID, AdPlatform::Google);
 
@@ -174,7 +174,7 @@ final class ProcessLeadConversionUseCaseTest extends TestCase
         $this->expectSubmission(new DateTimeImmutable('2026-05-16 10:30:00+00:00'));
         $this->googleAdapter->expects('upload');
 
-        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, null)->andReturn(ClaimedWrite::Written);
+        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, 'uploaded')->andReturn(ClaimedWrite::Written);
         $this->actionRepository->shouldNotReceive('failClaim');
         $this->actionRepository->shouldNotReceive('returnToPending');
 
