@@ -161,13 +161,18 @@ trait SeedsRelatedLinnworksOrders
         return $lineId;
     }
 
-    /** A despatched Linnworks order line of the SKU at the despatch unit cost. */
-    private function linnworksItem(string $linnworksOrderId, string $sku, string $cost, int $quantity = 1): void
+    /**
+     * A despatched Linnworks order line of the SKU at the despatch unit cost.
+     *
+     * @return string its row id
+     */
+    private function linnworksItem(string $linnworksOrderId, string $sku, string $cost, int $quantity = 1): string
     {
+        $rowId = (string) Str::uuid();
         DB::table('linnworks.order_items')->insert([
             'id' => (string) Str::uuid(),
             'linnworks_order_id' => $linnworksOrderId,
-            'row_id' => (string) Str::uuid(),
+            'row_id' => $rowId,
             'parent_item_id' => null,
             'stock_item_id' => (string) Str::uuid(),
             'item_number' => 'N',
@@ -187,6 +192,74 @@ trait SeedsRelatedLinnworksOrders
             'is_service' => false, 'is_unlinked' => false,
             'added_date' => '2026-11-01 10:00:00+00',
             'created_at' => '2026-11-01 10:00:00+00', 'updated_at' => '2026-11-01 10:00:00+00',
+        ]);
+
+        return $rowId;
+    }
+
+    /**
+     * A linnworks.order_refunds row of the amount (VAT inclusive) on the Linnworks line, or on none.
+     *
+     * @return string its pk_refund_row_id
+     */
+    private function itemRefund(
+        string $linnworksOrderId,
+        ?string $rowId,
+        string $amount,
+        bool $actioned = true,
+        string $createDate = '2026-11-01 12:00:00+00',
+    ): string {
+        $refundRowId = (string) Str::uuid();
+        DB::table('linnworks.order_refunds')->insert([
+            'id' => (string) Str::uuid(),
+            'pk_refund_row_id' => $refundRowId,
+            'fk_order_id' => $linnworksOrderId,
+            'amount' => $amount,
+            'fk_bank_id' => (string) Str::uuid(),
+            'fk_order_item_id' => $rowId,
+            'actioned' => $actioned,
+            'accounting_exported' => false,
+            'create_date' => $createDate,
+            'action_date' => $actioned ? $createDate : null,
+            'retry_count' => 0,
+            'is_channel_initiated' => false,
+            'refunded_unit' => 0,
+            'created_at' => $createDate,
+            'updated_at' => $createDate,
+        ]);
+
+        return $refundRowId;
+    }
+
+    /** An actioned linnworks.order_returns row of the units on the Linnworks line, linked to the refund if given. */
+    private function itemReturn(
+        string $linnworksOrderId,
+        string $rowId,
+        string $rowType,
+        int $quantity = 1,
+        ?string $refundRowId = null,
+    ): void {
+        DB::table('linnworks.order_returns')->insert([
+            'id' => (string) Str::uuid(),
+            'pk_return_id' => $this->nextNumOrderId++,
+            'row_type' => $rowType,
+            'return_reference' => '',
+            'fk_order_id' => $linnworksOrderId,
+            'fk_order_item_row_id' => $rowId,
+            'reason' => '',
+            'category' => '',
+            'return_qty' => $quantity,
+            'scrapped' => false,
+            'last_date' => '2026-11-02 10:00:00+00',
+            'fk_refund_row_id' => $refundRowId,
+            'return_date' => '2026-11-02 10:00:00+00',
+            'b_logical_delete' => false,
+            'rma_header_id' => 0,
+            'status_header' => 0,
+            'actioned' => true,
+            'actioned_date' => '2026-11-02 10:00:00+00',
+            'created_at' => '2026-11-02 10:00:00+00',
+            'updated_at' => '2026-11-02 10:00:00+00',
         ]);
     }
 
