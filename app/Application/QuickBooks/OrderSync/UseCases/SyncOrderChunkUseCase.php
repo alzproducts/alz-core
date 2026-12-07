@@ -41,8 +41,9 @@ final readonly class SyncOrderChunkUseCase
      */
     public function execute(#[SensitiveParameter] ApiKeyToken $accessToken, OrderChunkRunDTO $run, Deadline $deadline): OrderSyncResultsResult
     {
+        $this->logger->info('Syncing QuickBooks order chunk', ['references' => $run->chunk->references]);
+
         $chunk = $run->chunk;
-        $this->logger->info('Syncing QuickBooks order chunk', ['references' => $chunk->references]);
 
         // intentional: the attempt reads the labels it uses; this read makes a misconfigured one throw before any claim.
         $this->settings->runLabels();

@@ -16,6 +16,7 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Data\InvalidSkuException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
@@ -42,6 +43,7 @@ final readonly class ProductPricingUpdateController
      * @throws RecordNotFoundException When product row not found in database
      * @throws InvalidCustomFieldValueException When custom field mapping fails
      * @throws ValidationFailedException When any submitted price fails VAT round-trip check
+     * @throws MissingRequiredDataException
      */
     public function updatePrices(UpdateProductPricesDTO $data, string $productId): PriceUpdateResponseDTO
     {

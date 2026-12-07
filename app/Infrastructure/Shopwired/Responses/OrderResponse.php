@@ -19,7 +19,6 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
-use TypeError;
 
 /**
  * @see https://shopwired.readme.io/reference/listorders
@@ -93,7 +92,6 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
 
     /**
      * @throws InvalidApiResponseException
-     * @throws TypeError
      */
     public function toDomain(): Order
     {

@@ -15,6 +15,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Inventory\Commands\AddInventoryItemCommand;
 use App\Domain\Inventory\ValueObjects\SupplierLinkParams;
@@ -42,6 +43,7 @@ final readonly class LinnworksStockItemCreatorService
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidSkuException
      */
     public function create(CreateStockItemParams $params): array
     {

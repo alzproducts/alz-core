@@ -33,19 +33,6 @@ final readonly class SubmitContactFormUseCase
      */
     public function execute(ContactSubmission $submission): SubmitContactFormResult
     {
-        $this->logSubmissionReceived($submission);
-
-        $result = $this->persistAndCreateAction($submission);
-
-        $this->dispatcher->dispatchContactSubmissionProcessing($result->submissionId, $result->actionId);
-
-        $this->logSubmissionDispatched($result);
-
-        return $result;
-    }
-
-    private function logSubmissionReceived(ContactSubmission $submission): void
-    {
         $this->logger->info('Contact submission received', [
             'reason' => $submission->form->reason->value,
             'email_hash' => \hash('sha256', $submission->form->email),
@@ -54,6 +41,14 @@ final readonly class SubmitContactFormUseCase
             'has_product_context' => $submission->product !== null,
             'has_shopwired_customer_id' => $submission->shopwiredCustomerId !== null,
         ]);
+
+        $result = $this->persistAndCreateAction($submission);
+
+        $this->dispatcher->dispatchContactSubmissionProcessing($result->submissionId, $result->actionId);
+
+        $this->logSubmissionDispatched($result);
+
+        return $result;
     }
 
     /**

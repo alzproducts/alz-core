@@ -19,10 +19,12 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
+use Psr\Log\LoggerInterface;
 
 final readonly class AddProductToSaleUseCase
 {
@@ -32,6 +34,7 @@ final readonly class AddProductToSaleUseCase
         private ProductUpdateClientInterface $productUpdateClient,
         private SaleSettingsRepositoryInterface $saleSettingsRepo,
         private int $saleCategoryId,
+        private LoggerInterface $logger,
     ) {}
 
     /**
@@ -45,9 +48,12 @@ final readonly class AddProductToSaleUseCase
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws MissingRequiredDataException
      */
     public function execute(IntId $productId): void
     {
+        $this->logger->info('Adding product to sale', ['product_id' => $productId->value]);
+
         $view = $this->productRepo->findDetailedProductView($productId);
         $saleSettings = $this->saleSettingsRepo->findByProduct($productId);
 

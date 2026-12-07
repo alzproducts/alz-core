@@ -27,12 +27,11 @@ final readonly class CleanupWebhookEventsUseCase
      */
     public function execute(): void
     {
-        $cutoff = new DateTimeImmutable(\sprintf('-%d days', self::RETENTION_DAYS));
-
         $this->logger->info('Starting webhook events cleanup', [
             'retention_days' => self::RETENTION_DAYS,
-            'cutoff' => $cutoff->format('Y-m-d H:i:s'),
         ]);
+
+        $cutoff = new DateTimeImmutable(\sprintf('-%d days', self::RETENTION_DAYS));
 
         $deleted = $this->idempotency->cleanup($cutoff);
 

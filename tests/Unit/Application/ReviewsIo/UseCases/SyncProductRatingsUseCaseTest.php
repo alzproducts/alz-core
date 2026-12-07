@@ -39,6 +39,7 @@ final class SyncProductRatingsUseCaseTest extends TestCase
         $this->reviewsIoClient = Mockery::mock(ReviewsIoClientInterface::class);
         $this->ratingRepository = Mockery::mock(ProductRatingRepositoryInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class);
+        $this->logger->shouldReceive('info')->once()->with('Syncing Reviews.io product ratings');
 
         $this->reviewsIoClient
             ->shouldReceive('acceptsSku')

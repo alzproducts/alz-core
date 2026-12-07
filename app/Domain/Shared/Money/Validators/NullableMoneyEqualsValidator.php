@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Shared\Money\Validators;
 
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 
@@ -22,6 +25,11 @@ final readonly class NullableMoneyEqualsValidator implements ValidatorInterface
         return new NullableMoneyEqualsResult($this->resolveEquality(), $proposedGross, $currentGross);
     }
 
+    /**
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
     private function resolveEquality(): bool
     {
         if ($this->proposed === null && $this->current === null) {

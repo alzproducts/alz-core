@@ -12,6 +12,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
@@ -62,6 +63,7 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
      * @throws DuplicateRecordException
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function handle(UpdateProductSellingPricesUseCase $useCase, LoggerInterface $logger): void
     {

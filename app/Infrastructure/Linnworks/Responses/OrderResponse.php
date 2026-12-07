@@ -159,6 +159,8 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
 
     /**
      * @return list<LinnworksOrderNote>
+     *
+     * @throws InvalidApiResponseException
      */
     private function mapNotes(): array
     {

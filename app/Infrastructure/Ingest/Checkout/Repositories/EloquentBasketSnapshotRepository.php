@@ -12,7 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Ingest\Checkout\Mappers\BasketSnapshotMapper;
 use App\Infrastructure\Ingest\Checkout\Models\BasketSnapshotModel;
 use App\Infrastructure\Persistence\EloquentGateway;
-use RuntimeException;
 
 final readonly class EloquentBasketSnapshotRepository implements BasketSnapshotRepositoryInterface
 {
@@ -24,7 +23,6 @@ final readonly class EloquentBasketSnapshotRepository implements BasketSnapshotR
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RuntimeException
      */
     public function save(BasketSnapshotCommand $snapshot): string
     {

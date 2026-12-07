@@ -52,7 +52,7 @@ final readonly class ProcessLeadConversionUseCase
      */
     public function execute(string $submissionId, string $actionId, AdPlatform $platform): void
     {
-        $this->logProcessing($submissionId, $actionId, $platform);
+        $this->logger->info('Processing lead conversion', $this->logContext($submissionId, $actionId, $platform));
 
         $claim = $this->claimDueAction($submissionId, $actionId);
         if ($claim === null) {
@@ -68,15 +68,6 @@ final readonly class ProcessLeadConversionUseCase
         }
 
         $this->complete($submissionId, $actionId, $platform, $claim->token);
-    }
-
-    private function logProcessing(string $submissionId, string $actionId, AdPlatform $platform): void
-    {
-        $this->logger->info('Processing lead conversion', [
-            'submission_id' => $submissionId,
-            'action_id' => $actionId,
-            'platform' => $platform->value,
-        ]);
     }
 
     /**
@@ -211,11 +202,19 @@ final readonly class ProcessLeadConversionUseCase
             return;
         }
 
-        $this->logger->info('Lead conversion uploaded', [
+        $this->logger->info('Lead conversion uploaded', $this->logContext($submissionId, $actionId, $platform));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function logContext(string $submissionId, string $actionId, AdPlatform $platform): array
+    {
+        return [
             'submission_id' => $submissionId,
             'action_id' => $actionId,
             'platform' => $platform->value,
-        ]);
+        ];
     }
 
     private function logClaimLost(string $submissionId, string $actionId): void

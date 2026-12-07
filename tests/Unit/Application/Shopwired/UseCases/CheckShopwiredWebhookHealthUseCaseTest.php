@@ -34,6 +34,7 @@ final class CheckShopwiredWebhookHealthUseCaseTest extends TestCase
 
         $this->webhookClient = Mockery::mock(WebhookClientInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class);
+        $this->logger->shouldReceive('info')->once()->with('Checking ShopWired webhook health');
 
         $this->useCase = new CheckShopwiredWebhookHealthUseCase(
             webhookClient: $this->webhookClient,

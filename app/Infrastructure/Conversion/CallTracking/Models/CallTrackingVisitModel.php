@@ -10,7 +10,6 @@ use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
 use App\Domain\Exceptions\Data\InvalidFormatException;
 use App\Domain\ValueObjects\IpAddress;
 use App\Domain\ValueObjects\Uuid;
-use App\Infrastructure\Contracts\EloquentDomainMappableInterface;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -34,10 +33,8 @@ use Override;
  * @property string $ip_address
  * @property string|null $user_agent
  * @property CarbonImmutable $created_at
- *
- * @implements EloquentDomainMappableInterface<CallTrackingVisit>
  */
-final class CallTrackingVisitModel extends Model implements EloquentDomainMappableInterface
+final class CallTrackingVisitModel extends Model
 {
     use HasUuids;
 
@@ -66,12 +63,9 @@ final class CallTrackingVisitModel extends Model implements EloquentDomainMappab
     }
 
     /**
-     * @param CallTrackingVisit $entity
-     *
      * @return array<string, mixed>
      */
-    #[Override]
-    public static function fromDomainAttributes(object $entity): array
+    public static function fromDomainAttributes(CallTrackingVisit $entity): array
     {
         return [
             ...self::attributionAttributes($entity->attribution),

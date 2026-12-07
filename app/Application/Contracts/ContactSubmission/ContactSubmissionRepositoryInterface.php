@@ -24,6 +24,8 @@ interface ContactSubmissionRepositoryInterface
      * @throws RecordNotFoundException
      * @throws MalformedStoredDataException
      * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function findById(string $id): ContactSubmission;
 

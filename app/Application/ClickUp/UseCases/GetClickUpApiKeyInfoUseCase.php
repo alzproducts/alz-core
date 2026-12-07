@@ -32,6 +32,8 @@ final readonly class GetClickUpApiKeyInfoUseCase
      */
     public function execute(Guid $userId): ClickUpApiKeyMetaDTO
     {
+        $this->logger->info('Getting ClickUp API key info', ['user_id' => $userId->value]);
+
         $meta = $this->repository->metaForUser($userId, ThirdPartyService::ClickUp);
 
         if (! $meta->hasKey) {

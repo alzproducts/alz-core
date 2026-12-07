@@ -29,6 +29,7 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Api\TransientApiFailure;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
@@ -61,9 +62,15 @@ final readonly class UpdateProductSellingPricesUseCase
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws ValidationFailedException
+     * @throws MissingRequiredDataException
      */
     public function execute(array $skuUpdates, ?SaleSettings $saleSettings = null): PriceUpdateResult
     {
+        $this->logger->info('Updating product selling prices', [
+            'sku_update_count' => \count($skuUpdates),
+            'has_sale_settings' => $saleSettings !== null,
+        ]);
+
         Assert::notEmpty($skuUpdates, 'At least one SKU update is required');
 
         $total = \count($skuUpdates);

@@ -36,7 +36,7 @@ final readonly class GetBrandUseCase
      */
     public function execute(int $brandId, array $includes = []): GetBrandResult
     {
-        $this->logStart($brandId, $includes);
+        $this->logger->info('Getting brand', $this->startLogContext($brandId, $includes));
 
         $brand = $this->brandRepository->findBrandForApi(
             IntId::from($brandId),
@@ -56,12 +56,14 @@ final readonly class GetBrandUseCase
 
     /**
      * @param list<BrandInclude> $includes
+     *
+     * @return array<string, mixed>
      */
-    private function logStart(int $brandId, array $includes): void
+    private function startLogContext(int $brandId, array $includes): array
     {
-        $this->logger->info('Getting brand', [
+        return [
             'brand_id' => $brandId,
             'includes' => \array_map(static fn(BrandInclude $i): string => $i->value, $includes),
-        ]);
+        ];
     }
 }

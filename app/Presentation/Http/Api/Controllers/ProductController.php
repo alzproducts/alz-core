@@ -71,6 +71,7 @@ final readonly class ProductController
      * @throws ExternalServiceUnavailableException When database temporarily unavailable
      * @throws RecordNotFoundException When product row not found in database
      * @throws InvalidEnumValueException
+     * @throws MissingRequiredDataException
      */
     public function show(int $productId, ShowProductRequestDTO $data): ProductDetailResource
     {
@@ -91,6 +92,7 @@ final readonly class ProductController
      * @throws DuplicateRecordException On constraint violation
      * @throws ExternalServiceUnavailableException When database temporarily unavailable
      * @throws RecordNotFoundException When product row not found in database
+     * @throws MissingRequiredDataException
      */
     public function customFields(int $productId, GetProductCustomFieldsRequestDTO $data): ResourceCollection
     {

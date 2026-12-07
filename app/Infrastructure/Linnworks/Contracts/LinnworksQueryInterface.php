@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Linnworks\Contracts;
 
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Infrastructure\Linnworks\Responses\SqlQueryResponse;
 
 /**
@@ -15,6 +16,8 @@ interface LinnworksQueryInterface
 
     /**
      * @return TResult
+     *
+     * @throws InvalidApiResponseException
      */
     public function mapResponse(SqlQueryResponse $response): mixed;
 }

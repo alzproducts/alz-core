@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\Persistence\Repositories;
 
 use App\Domain\CustomerService\ValueObjects\EscalationsConfig;
+use App\Domain\Exceptions\Data\MalformedStoredDataException;
 use App\Domain\Exceptions\Infrastructure\ConfigurationNotFoundException;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Persistence\Repositories\EscalationsConfigRepository;
 use Closure;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
-use JsonException;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -152,12 +152,12 @@ final class EscalationsConfigRepositoryTest extends TestCase
     }
 
     #[Test]
-    public function get_throws_json_exception_for_invalid_json(): void
+    public function get_throws_malformed_stored_data_exception_for_invalid_json(): void
     {
         $this->mockGateway->expects('query')
             ->andReturnUsing(static fn(Closure $operation): string => 'invalid json');
 
-        $this->expectException(JsonException::class);
+        $this->expectException(MalformedStoredDataException::class);
 
         $this->repository->get();
     }

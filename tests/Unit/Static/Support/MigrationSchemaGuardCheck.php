@@ -6,15 +6,7 @@ namespace Tests\Unit\Static\Support;
 
 final class MigrationSchemaGuardCheck
 {
-    // intentional: these predate the check and have run everywhere; migrations are never edited once run
-    public const array UNREVOKED_DROPS = [
-        '2025_12_23_190001_adopt_utils_schema.php',
-        '2025_12_23_190002_adopt_access_schema.php',
-        '2025_12_23_190004_adopt_config_schema.php',
-        '2026_01_11_033927_create_shopwired_schema.php',
-    ];
-
-    // intentional: Laravel's framework tables and sync_cursors predate the check and have run everywhere
+    // intentional: these migrations have run everywhere; qualifying them risks a fresh database differing from production
     public const array UNQUALIFIED_TABLES = [
         '0001_01_01_000001_create_cache_table.php',
         '0001_01_01_000002_create_jobs_table.php',
@@ -49,7 +41,7 @@ final class MigrationSchemaGuardCheck
                 $violations[] = \sprintf('%s: %s', $path, self::CREATE_FIX);
             }
 
-            if (\preg_match('/\bDROP\s+SCHEMA\b/i', $content) === 1 && \preg_match('/\bREVOKE\b/i', $content) !== 1 && ! \in_array(\basename($path), self::UNREVOKED_DROPS, true)) {
+            if (\preg_match('/\bDROP\s+SCHEMA\b/i', $content) === 1 && \preg_match('/\bREVOKE\b/i', $content) !== 1) {
                 $violations[] = \sprintf('%s: %s', $path, self::DROP_FIX);
             }
         }

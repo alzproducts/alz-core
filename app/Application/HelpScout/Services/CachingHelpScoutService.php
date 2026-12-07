@@ -18,8 +18,11 @@ use App\Domain\CustomerService\ValueObjects\Conversation;
 use App\Domain\CustomerService\ValueObjects\EscalationsConfig;
 use App\Domain\CustomerService\ValueObjects\Mailbox;
 use App\Domain\CustomerService\ValueObjects\SupportAgent;
+use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
+use App\Domain\Exceptions\Data\MalformedStoredDataException;
 use App\Domain\Exceptions\Infrastructure\ConfigurationNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
@@ -51,6 +54,8 @@ final readonly class CachingHelpScoutService
      * @throws CustomerServiceAgentNotFoundException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function getAgentProfile(string $email): SupportAgent
     {
@@ -75,6 +80,8 @@ final readonly class CachingHelpScoutService
      *
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function getConversations(ConversationQueryParams $params): array
     {
@@ -94,6 +101,8 @@ final readonly class CachingHelpScoutService
      *
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function getConversationsBatch(array $queries): array
     {
@@ -149,6 +158,8 @@ final readonly class CachingHelpScoutService
      *
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     private function processFetchedBatch(
         array $fetched,
@@ -175,6 +186,8 @@ final readonly class CachingHelpScoutService
      *
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     private function enrichAndCache(array $conversations, ConversationQueryParams $params): array
     {
@@ -194,6 +207,8 @@ final readonly class CachingHelpScoutService
      *
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function getMailboxes(): array
     {
@@ -209,6 +224,7 @@ final readonly class CachingHelpScoutService
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
+     * @throws MalformedStoredDataException
      */
     public function getEscalationsConfig(): EscalationsConfig
     {

@@ -11,9 +11,10 @@ use App\Domain\Shared\ValueObjects\DateFormat;
 use App\Domain\ValueObjects\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use RuntimeException;
 
 /**
- * Dispatches one queued product spend sync per platform per calendar month, like `shopwired:backfill-orders`.
+ * Queues one product spend sync per platform per calendar month, each platform's months as one chain, oldest first.
  */
 final class BackfillAdSpendCommand extends Command
 {
@@ -23,8 +24,11 @@ final class BackfillAdSpendCommand extends Command
                             {--offset=0 : Month offset (0 = include current partial month up to today, 1 = start from last complete month)}
                             {--dry-run : Show what would be dispatched without dispatching}';
 
-    protected $description = 'Backfill ad platform spend per product per day, one queued job per month';
+    protected $description = 'Backfill ad platform spend per product per day, one queued job per month, one at a time per platform';
 
+    /**
+     * @throws RuntimeException
+     */
     public function handle(BackfillAdProductDailySpendUseCase $useCase, ProductSpendClientResolverService $clients): int
     {
         $months = (int) $this->option('months');
@@ -116,13 +120,13 @@ final class BackfillAdSpendCommand extends Command
     }
 
     /**
-     * @return list<DateRange>
+     * @return list<DateRange> oldest first
      */
     private function buildRanges(CarbonImmutable $today, int $months, int $offset): array
     {
         $ranges = [];
 
-        for ($monthsAgo = $offset; $monthsAgo < $offset + $months; $monthsAgo++) {
+        for ($monthsAgo = $offset + $months - 1; $monthsAgo >= $offset; $monthsAgo--) {
             $from = $today->startOfMonth()->subMonthsNoOverflow($monthsAgo);
             $to = $monthsAgo === 0 ? $today : $from->endOfMonth()->startOfDay();
             $ranges[] = new DateRange($from->toDateTimeImmutable(), $to->toDateTimeImmutable());

@@ -35,6 +35,8 @@ final readonly class CheckShopwiredWebhookHealthUseCase
      */
     public function execute(): void
     {
+        $this->logger->info('Checking ShopWired webhook health');
+
         $webhooks = $this->webhookClient->listWebhooks();
 
         $unhealthy = \array_filter($webhooks, static fn(WebhookDTO $w): bool => ! $w->isHealthy());
@@ -47,12 +49,17 @@ final readonly class CheckShopwiredWebhookHealthUseCase
             return;
         }
 
-        $this->logger->warning('ShopWired webhook health check failed — unhealthy webhooks detected', [
-            'unhealthy_count' => \count($unhealthy),
-            'total_count' => \count($webhooks),
-        ]);
+        $this->logUnhealthy(\count($unhealthy), \count($webhooks));
 
         $this->alertManager($unhealthy, \count($webhooks));
+    }
+
+    private function logUnhealthy(int $unhealthyCount, int $totalCount): void
+    {
+        $this->logger->warning('ShopWired webhook health check failed — unhealthy webhooks detected', [
+            'unhealthy_count' => $unhealthyCount,
+            'total_count' => $totalCount,
+        ]);
     }
 
     /**

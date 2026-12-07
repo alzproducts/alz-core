@@ -36,8 +36,7 @@ final readonly class SyncOrdersUseCase
      */
     public function execute(?int $maxPages = null): SyncResult
     {
-        $syncType = $maxPages === null ? 'full' : "limited ({$maxPages} pages)";
-        $this->logger->info("Starting {$syncType} order sync from ShopWired");
+        $this->logger->info('Starting ' . ($maxPages === null ? 'full' : "limited ({$maxPages} pages)") . ' order sync from ShopWired');
 
         $totalFetched = 0;
         $totalSaved = 0;

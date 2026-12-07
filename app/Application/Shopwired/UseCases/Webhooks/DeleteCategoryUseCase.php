@@ -26,8 +26,8 @@ final readonly class DeleteCategoryUseCase
      */
     public function execute(int $webhookId, IntId $categoryId): void
     {
+        $this->logger->info('Processing category delete webhook', ['webhook_id' => $webhookId, 'subject_id' => $categoryId->value]);
         $context = ['webhook_id' => $webhookId, 'subject_id' => $categoryId->value];
-        $this->logger->info('Processing category delete webhook', $context);
 
         try {
             $this->categoryRepository->deleteByExternalId($categoryId);

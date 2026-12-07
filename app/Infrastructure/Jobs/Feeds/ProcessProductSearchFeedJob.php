@@ -12,6 +12,7 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use RuntimeException;
 
 final class ProcessProductSearchFeedJob extends AbstractJob implements ShouldBeUnique
 {
@@ -50,6 +51,7 @@ final class ProcessProductSearchFeedJob extends AbstractJob implements ShouldBeU
 
     /**
      * @throws StorageOperationFailedException
+     * @throws RuntimeException
      */
     public function handle(ProcessProductSearchFeedUseCase $useCase): void
     {

@@ -43,6 +43,8 @@ final readonly class SyncStockItemWithCursorUseCase
      */
     public function execute(): void
     {
+        $this->logger->info('Syncing Linnworks stock items by cursor');
+
         $storedCursor = $this->cursorRepository->getLastSyncDate(SyncCursorType::LinnworksStockItemFull);
         $since = $this->resolveSince($storedCursor);
         $this->logStart($storedCursor, $since);

@@ -9,6 +9,7 @@ use App\Application\Contracts\AdSpend\ProductSpendClientInterface;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\AdSpend\AdApiRateLimiter;
 use App\Infrastructure\GoogleAds\Exceptions\InvalidGoogleAdsResponseException;
@@ -48,7 +49,7 @@ final readonly class GoogleAdsProductSpendClient implements ProductSpendClientIn
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
-     * @throws InvalidGoogleAdsResponseException
+     * @throws InvalidApiResponseException
      */
     #[Override]
     public function getProductDailySpend(DateRange $range): array
@@ -79,7 +80,7 @@ final readonly class GoogleAdsProductSpendClient implements ProductSpendClientIn
      * @return list<ProductDailySpendDTO>
      *
      * @throws ExternalServiceUnavailableException
-     * @throws InvalidGoogleAdsResponseException
+     * @throws InvalidApiResponseException
      */
     private function transformRows(PagedListResponse $response): array
     {
@@ -92,6 +93,8 @@ final readonly class GoogleAdsProductSpendClient implements ProductSpendClientIn
             }
 
             return $rows;
+        } catch (InvalidGoogleAdsResponseException $e) {
+            throw new InvalidApiResponseException('Google Ads', $e->summary(), $e);
         } catch (ValidationException $e) {
             throw new ExternalServiceUnavailableException('Google Ads', previous: $e);
         }

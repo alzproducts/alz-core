@@ -15,6 +15,7 @@ use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\NullLogger;
 use Tests\TestCase;
 
 #[CoversClass(GetEscalationsUseCase::class)]
@@ -37,6 +38,7 @@ final class GetEscalationsUseCaseTest extends TestCase
             $this->mockService,
             self::SUPPORT_MAILBOX_ID,
             self::PURCHASE_ORDERS_MAILBOX_ID,
+            new NullLogger(),
         );
     }
 

@@ -21,6 +21,7 @@ use App\Domain\Exceptions\Api\PayloadSerializationException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
@@ -57,9 +58,15 @@ final readonly class SyncOrdersToMixpanelUseCase
      * @throws PayloadSerializationException
      * @throws DatabaseOperationFailedException
      * @throws MissingRequiredDataException
+     * @throws DuplicateRecordException
      */
     public function execute(DateTimeImmutable $from, DateTimeImmutable $to): SyncOrdersToMixpanelResult
     {
+        $this->logger->info('Syncing orders to Mixpanel', [
+            'from' => $from->format('Y-m-d H:i:s'),
+            'to' => $to->format('Y-m-d H:i:s'),
+        ]);
+
         $now = new DateTimeImmutable();
         $bufferCutoff = $now->modify('-' . self::INGESTION_BUFFER_HOURS . ' hours');
         $adjustedTo = ($to > $bufferCutoff) ? $bufferCutoff : $to;
@@ -187,6 +194,8 @@ final readonly class SyncOrdersToMixpanelUseCase
      *
      * @throws MissingRequiredDataException
      * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     private function getCustomerTradeMap(array $orders): array
     {

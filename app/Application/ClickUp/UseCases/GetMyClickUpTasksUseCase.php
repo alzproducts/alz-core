@@ -45,6 +45,8 @@ final readonly class GetMyClickUpTasksUseCase
      */
     public function execute(Guid $userId, ClickUpTaskQueryParams $params): array
     {
+        $this->logger->info('Fetching ClickUp tasks', ['user_id' => $userId->value, 'list_id' => $this->listId]);
+
         $token = $this->repository->tokenForUser($userId, ThirdPartyService::ClickUp);
         if ($token === null) {
             throw new MissingApiKeyException(ThirdPartyService::ClickUp);

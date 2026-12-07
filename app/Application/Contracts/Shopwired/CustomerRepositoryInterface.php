@@ -24,6 +24,8 @@ interface CustomerRepositoryInterface extends RepositoryWriteInterface
      * @return array<int, bool>
      *
      * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function getTradeStatusByIds(array $customerIds): array;
 

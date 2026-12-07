@@ -9,6 +9,7 @@ use App\Application\Contracts\HelpScout\ConversationWriteClientInterface;
 use App\Application\HelpScout\Config\HelpScoutSystemUserId;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Throwable;
 
 final readonly class EmailValidationNoteService
@@ -20,6 +21,9 @@ final readonly class EmailValidationNoteService
         private LoggerInterface $logger,
     ) {}
 
+    /**
+     * @throws RuntimeException
+     */
     public function addIfInvalid(string $email, int $conversationId): void
     {
         if ($this->emailValidator->looksDeliverable($email)) {

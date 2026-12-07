@@ -43,19 +43,10 @@ final readonly class GetBrandCustomFieldsUseCase
      */
     public function execute(int $brandId, array $fieldNames = []): CustomFieldValueList
     {
+        $this->logger->info('Getting brand custom fields', ['brand_id' => $brandId, 'field_filter' => $fieldNames]);
+
         return $this->recovery->withRecovery(function () use ($brandId, $fieldNames): CustomFieldValueList {
-            $this->logStart($brandId, $fieldNames);
-
-            $brand = $this->brandRepository->findBrandForApi(
-                IntId::from($brandId),
-                [BrandInclude::CustomFields],
-            );
-
-            $definitions = $this->customFieldRepository->findByItemType(CustomFieldItemType::Brand);
-            $fields = CustomFieldMergerService::mergeWithDefinitions(
-                $brand->customFields ?? CustomFieldValueList::empty(),
-                $definitions,
-            )->withNamesOrAll($fieldNames);
+            $fields = $this->loadFields($brandId, $fieldNames);
 
             $this->logEnd($brandId, $fields->count());
 
@@ -65,13 +56,28 @@ final readonly class GetBrandCustomFieldsUseCase
 
     /**
      * @param list<string> $fieldNames
+     *
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws RecordNotFoundException
+     * @throws MissingRequiredDataException
      */
-    private function logStart(int $brandId, array $fieldNames): void
+    private function loadFields(int $brandId, array $fieldNames): CustomFieldValueList
     {
-        $this->logger->info('Getting brand custom fields', [
-            'brand_id' => $brandId,
-            'field_filter' => $fieldNames,
-        ]);
+        $brand = $this->brandRepository->findBrandForApi(
+            IntId::from($brandId),
+            [BrandInclude::CustomFields],
+        );
+
+        $definitions = $this->customFieldRepository->findByItemType(CustomFieldItemType::Brand);
+
+        return CustomFieldMergerService::mergeWithDefinitions(
+            $brand->customFields ?? CustomFieldValueList::empty(),
+            $definitions,
+        )->withNamesOrAll($fieldNames);
     }
 
     private function logEnd(int $brandId, int $fieldCount): void

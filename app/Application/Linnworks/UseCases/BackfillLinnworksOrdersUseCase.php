@@ -41,15 +41,15 @@ final readonly class BackfillLinnworksOrdersUseCase
      */
     public function execute(array $orderIds): SyncResult
     {
+        $this->logger->info('Linnworks order backfill starting', [
+            'total_ids' => \count($orderIds),
+        ]);
+
         if ($orderIds === []) {
             $this->logger->info('Linnworks order backfill skipped: no order IDs provided');
 
             return SyncResult::empty();
         }
-
-        $this->logger->info('Linnworks order backfill starting', [
-            'total_ids' => \count($orderIds),
-        ]);
 
         return $this->fetchAndSaveOrders($orderIds);
     }

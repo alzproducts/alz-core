@@ -43,8 +43,9 @@ final readonly class SubmitCallLeadConversionUseCase
      */
     public function execute(CallTrackingVisit $visit, Uuid $callId, PhoneNumberE164 $callerPhone, bool $isPotentialQuote): void
     {
+        $this->logger->info('Submitting call lead conversion', $this->startLogContext($visit, $callId, $isPotentialQuote));
+
         $visitId = self::requireId($visit);
-        $this->logSubmitting($visitId, $callId, $isPotentialQuote);
 
         $platforms = $this->eligiblePlatformsToDispatch(
             $visit->attribution,
@@ -61,13 +62,16 @@ final readonly class SubmitCallLeadConversionUseCase
         $this->logDispatched($visitId, $actionIds);
     }
 
-    private function logSubmitting(Uuid $visitId, Uuid $callId, bool $isPotentialQuote): void
+    /**
+     * @return array<string, mixed>
+     */
+    private function startLogContext(CallTrackingVisit $visit, Uuid $callId, bool $isPotentialQuote): array
     {
-        $this->logger->info('Submitting call lead conversion', [
-            'visit_id' => $visitId->value,
+        return [
+            'visit_id' => $visit->id?->value,
             'call_id' => $callId->value,
             'is_potential_quote' => $isPotentialQuote,
-        ]);
+        ];
     }
 
     /**

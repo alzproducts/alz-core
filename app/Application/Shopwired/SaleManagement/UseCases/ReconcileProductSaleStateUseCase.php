@@ -15,6 +15,7 @@ use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
@@ -38,9 +39,12 @@ final readonly class ReconcileProductSaleStateUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws RecordNotFoundException
+     * @throws MissingRequiredDataException
      */
     public function execute(IntId $productId): void
     {
+        $this->logger->info('Reconciling product sale state', ['product_id' => $productId->value]);
+
         if (! $this->productRepo->hasSaleStateDrift($productId, $this->saleCategoryId)) {
             $this->logger->debug('No sale state drift detected', [
                 'product_id' => $productId->value,

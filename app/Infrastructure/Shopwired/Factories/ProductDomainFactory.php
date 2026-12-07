@@ -9,6 +9,7 @@ use App\Domain\Catalog\Product\ValueObjects\Gtin;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Data\InvalidGtinException;
 use App\Domain\Inventory\ValueObjects\Weight;
 use App\Infrastructure\Shopwired\Responses\ProductImageResponse;
@@ -21,6 +22,9 @@ use Spatie\LaravelData\Optional;
 
 final class ProductDomainFactory
 {
+    /**
+     * @throws InvalidApiResponseException
+     */
     public function fromResponse(ProductResponse $response): Product
     {
         return new Product(
@@ -55,6 +59,9 @@ final class ProductDomainFactory
         );
     }
 
+    /**
+     * @throws InvalidApiResponseException
+     */
     public function fromWebhookResponse(ProductWebhookResponse $response): Product
     {
         return new Product(
@@ -97,6 +104,8 @@ final class ProductDomainFactory
      * @param list<ProductVariationResponse> $variations
      *
      * @return list<ProductVariation>
+     *
+     * @throws InvalidApiResponseException
      */
     private function buildVariations(int $productExternalId, array $variations): array
     {
@@ -135,6 +144,8 @@ final class ProductDomainFactory
      * @param list<ProductImageResponse> $images
      *
      * @return list<ProductImage>
+     *
+     * @throws InvalidApiResponseException
      */
     private function buildImages(array $images): array
     {

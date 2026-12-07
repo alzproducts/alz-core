@@ -121,10 +121,12 @@ final class UpdateProductCustomFieldsUseCaseTest extends TestCase
         $this->productUpdateClient->shouldNotReceive('updateCustomFields');
         $this->productSync->shouldNotReceive('refreshById');
 
-        $this->expectException(ValidationFailedException::class);
-        $this->expectExceptionMessage("Unknown custom field 'nonexistent' for item type 'product'");
-
-        $this->useCase->execute($productId, $rawFields);
+        try {
+            $this->useCase->execute($productId, $rawFields);
+            self::fail('Expected ValidationFailedException');
+        } catch (ValidationFailedException $e) {
+            self::assertSame("Unknown custom field 'nonexistent' for item type 'product'", $e->reason);
+        }
     }
 
     #[Test]

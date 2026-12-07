@@ -57,7 +57,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 55 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 61 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Inventory/UseCases/UpdateSkuUseCase.php
@@ -85,14 +85,14 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 41 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 43 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Mixpanel/UseCases/SyncLookupTableUseCase.php
 
 
 		-
-			rawMessage: 'Method execute() is 94 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 99 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Mixpanel/UseCases/SyncOrdersToMixpanelUseCase.php
@@ -127,7 +127,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 57 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 62 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/PricingUpdate/UseCases/UpdateProductSellingPricesUseCase.php
@@ -155,14 +155,14 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 57 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 59 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/SaleManagement/UseCases/CheckExpiredSalesUseCase.php
 
 
 		-
-			rawMessage: 'Method execute() is 41 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 43 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/SaleManagement/UseCases/ReconcileProductSaleStateUseCase.php
@@ -183,7 +183,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 23 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 22 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/UseCases/CleanupWebhookEventsUseCase.php
@@ -218,7 +218,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 77 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 76 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/UseCases/SyncCustomersUseCase.php
@@ -239,14 +239,14 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 37 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 42 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/UseCases/SyncOrdersRangeUseCase.php
 
 
 		-
-			rawMessage: 'Method execute() is 77 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 76 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/UseCases/SyncOrdersUseCase.php
@@ -274,7 +274,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Method process() is 34 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method process() is 32 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/UseCases/Webhooks/AbstractSyncEntityWebhookUseCase.php
@@ -441,12 +441,6 @@ parameters:
 			count: 1
 			path: app/Infrastructure/Mixpanel/LookupTables/OrderLookupTableProvider.php
 
-
-		-
-			rawMessage: 'Method fetchRows() is 27 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Infrastructure/Mixpanel/LookupTables/OrderLookupTableProvider.php
 
 
 		-

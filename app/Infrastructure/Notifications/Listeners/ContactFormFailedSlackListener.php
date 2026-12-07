@@ -10,6 +10,8 @@ use App\Domain\ContactSubmission\Events\ContactFormProcessingFailedEvent;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
@@ -32,6 +34,8 @@ final class ContactFormFailedSlackListener implements ShouldQueue
      * @throws MalformedStoredDataException When stored data is corrupted
      * @throws InvalidConfigurationException When Slack channel is not configured
      * @throws ExternalServiceUnavailableException On transient database or Slack delivery failure
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(ContactFormProcessingFailedEvent $event): void
     {

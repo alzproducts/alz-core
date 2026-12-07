@@ -10,6 +10,7 @@ use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
@@ -28,6 +29,7 @@ final readonly class GetProductUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws RecordNotFoundException
+     * @throws MissingRequiredDataException
      */
     public function execute(ProductDetailQueryParams $query): GetProductResult
     {

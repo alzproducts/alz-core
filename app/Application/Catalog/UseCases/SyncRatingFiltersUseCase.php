@@ -35,6 +35,8 @@ final readonly class SyncRatingFiltersUseCase extends AbstractDriftSyncUseCase
      */
     public function execute(): void
     {
+        $this->logger->info("{$this->syncName()}: checking for drift");
+
         $this->process();
     }
 

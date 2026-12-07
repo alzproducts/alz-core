@@ -17,6 +17,7 @@ use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Data\InvalidSkuException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
@@ -38,6 +39,8 @@ final class GenerateVariantSkusCommand extends Command
     /**
      * @throws InvalidCustomFieldValueException
      * @throws ResourceNotAvailableException
+     * @throws MissingRequiredDataException
+     * @throws InvalidSkuException
      */
     public function handle(GenerateVariantSkusUseCase $useCase): int
     {

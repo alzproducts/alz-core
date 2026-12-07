@@ -26,8 +26,8 @@ final readonly class DeleteCustomerUseCase
      */
     public function execute(int $webhookId, IntId $customerId): void
     {
+        $this->logger->info('Processing customer delete webhook', ['webhook_id' => $webhookId, 'subject_id' => $customerId->value]);
         $context = ['webhook_id' => $webhookId, 'subject_id' => $customerId->value];
-        $this->logger->info('Processing customer delete webhook', $context);
 
         try {
             $this->customerRepository->deleteByExternalId($customerId);

@@ -10,6 +10,7 @@ use App\Application\Contracts\LockManagerInterface;
 use App\Application\Contracts\Operations\SkuChangeRepositoryInterface;
 use App\Application\Contracts\Shopwired\BasicProductUpdateClientInterface;
 use App\Application\Inventory\Enums\LockName;
+use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Commands\UpdateBasicProductCommand;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
@@ -20,6 +21,7 @@ use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Data\InvalidSkuException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
@@ -56,9 +58,17 @@ final readonly class UpdateSkuUseCase
      * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function execute(UpdateSkuCommand $command): void
     {
+        $this->logger->info('Updating SKU', [
+            'old_sku' => $command->oldSku,
+            'type' => $command->type->value,
+            'reason' => $command->reason->value,
+        ]);
+
         $oldSkuValue = Sku::fromTrusted($command->oldSku);
 
         [$newSku, $auditId] = $this->lockManager->withLock(
@@ -117,6 +127,8 @@ final readonly class UpdateSkuUseCase
     /**
      * @throws InvalidSkuException
      * @throws SkuGenerationFailedException
+     * @throws InvalidApiRequestException
+     * @throws ResourceNotFoundException
      */
     private function resolveNewSku(UpdateSkuCommand $command): Sku
     {
@@ -141,6 +153,7 @@ final readonly class UpdateSkuUseCase
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     private function compensateAndRethrow(
         string $auditId,

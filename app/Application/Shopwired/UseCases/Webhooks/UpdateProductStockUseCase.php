@@ -36,8 +36,8 @@ final readonly class UpdateProductStockUseCase
      */
     public function execute(WebhookContextDTO $context, StockChangeDataDTO $data): void
     {
+        $this->logger->info('Processing product stock webhook', ['webhook_id' => $context->webhookId, 'subject_id' => $data->productId->value, 'sku' => $data->sku->value]);
         $logContext = ['webhook_id' => $context->webhookId, 'subject_id' => $data->productId->value, 'sku' => $data->sku->value];
-        $this->logger->info('Processing product stock webhook', $logContext);
 
         $cutoff = (new DateTimeImmutable())->setTimestamp(\time() - ($this->webhookStalenessHours * 3600));
 

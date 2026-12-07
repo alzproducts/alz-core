@@ -9,6 +9,7 @@ use App\Application\Contracts\MixpanelClientInterface;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\PayloadSerializationException;
 use App\Domain\ValueObjects\DateRange;
 use Psr\Log\LoggerInterface;
@@ -26,18 +27,19 @@ final readonly class SyncAdSpendUseCase
      * @throws InvalidApiRequestException
      * @throws ExternalServiceUnavailableException
      * @throws PayloadSerializationException
+     * @throws InvalidApiResponseException
      */
     public function execute(DateRange $dateRange): void
     {
+        $this->logger->info('Starting ad spend sync', [
+            'from' => $dateRange->from->format('Y-m-d'),
+            'to' => $dateRange->to->format('Y-m-d'),
+            'source' => $this->adClient->getSource()->value,
+        ]);
+
         $source = $this->adClient->getSource();
         $fromDate = $dateRange->from->format('Y-m-d');
         $toDate = $dateRange->to->format('Y-m-d');
-
-        $this->logger->info('Starting ad spend sync', [
-            'from' => $fromDate,
-            'to' => $toDate,
-            'source' => $source->value,
-        ]);
 
         $campaigns = $this->adClient->getCampaignMetricsByDateRange($dateRange);
 

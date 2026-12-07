@@ -14,6 +14,7 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
@@ -40,9 +41,12 @@ final readonly class UpdateProductCategoryMembershipUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws RecordNotFoundException
+     * @throws MissingRequiredDataException
      */
     public function execute(IntId $productId, array $addCategoryIds, array $removeCategoryIds): void
     {
+        $this->logger->info('Updating product category membership', $this->startLogContext($productId, $addCategoryIds, $removeCategoryIds));
+
         $view = $this->productRepo->findDetailedProductView($productId);
         $currentInts = \array_map(static fn(IntId $id): int => $id->value, $view->categoryIds);
         $addInts = \array_map(static fn(IntId $id): int => $id->value, $addCategoryIds);
@@ -58,6 +62,21 @@ final readonly class UpdateProductCategoryMembershipUseCase
         }
 
         $this->applyUpdate($productId, $currentInts, $effectiveAdds, $effectiveRemoves);
+    }
+
+    /**
+     * @param  list<IntId>  $addCategoryIds
+     * @param  list<IntId>  $removeCategoryIds
+     *
+     * @return array<string, mixed>
+     */
+    private function startLogContext(IntId $productId, array $addCategoryIds, array $removeCategoryIds): array
+    {
+        return [
+            'product_id' => $productId->value,
+            'add_count' => \count($addCategoryIds),
+            'remove_count' => \count($removeCategoryIds),
+        ];
     }
 
     /**

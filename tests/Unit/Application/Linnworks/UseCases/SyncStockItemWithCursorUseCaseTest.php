@@ -138,7 +138,7 @@ final class SyncStockItemWithCursorUseCaseTest extends TestCase
 
         $this->logger->shouldReceive('info')
             ->once()
-            ->withArgs(static fn(string $msg, array $ctx): bool => \str_contains($msg, 'completed')
+            ->withArgs(static fn(string $msg, array $ctx = []): bool => \str_contains($msg, 'completed')
                 && $ctx['dispatched'] === 2);
 
         $this->useCase->execute();

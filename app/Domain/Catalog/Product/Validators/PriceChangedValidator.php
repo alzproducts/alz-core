@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Product\Validators;
 
 use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Shared\Money\Validators\MoneyEqualsValidator;
 use App\Domain\Shared\Money\Validators\NullableMoneyEqualsValidator;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
@@ -26,6 +29,11 @@ final readonly class PriceChangedValidator implements ValidatorInterface
         );
     }
 
+    /**
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
     private function detectChange(): bool
     {
         $basePriceEqual = (new MoneyEqualsValidator(

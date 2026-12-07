@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Linnworks\Responses;
 
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Inventory\Enums\WeightUnit;
 use App\Domain\Inventory\ValueObjects\Dimensions;
 use App\Domain\Inventory\ValueObjects\StockItemExtendedProperty;
@@ -94,6 +95,8 @@ final class StockItemFullResponse extends Data implements DomainConvertibleInter
 
     /**
      * @return list<StockItemExtendedProperty>
+     *
+     * @throws InvalidApiResponseException
      */
     private function mapExtendedProperties(): array
     {
@@ -105,6 +108,8 @@ final class StockItemFullResponse extends Data implements DomainConvertibleInter
 
     /**
      * @return list<StockItemSupplier>
+     *
+     * @throws InvalidApiResponseException
      */
     private function mapSuppliers(): array
     {

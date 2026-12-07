@@ -39,9 +39,11 @@ final readonly class UpdateInventoryFieldsUseCase
      */
     public function execute(array $commands): BatchUpdateResult
     {
-        Assert::notEmpty($commands, 'At least one inventory update command is required');
+        $this->logger->info('Bulk updating Linnworks inventory fields', [
+            'count' => \count($commands),
+        ]);
 
-        $this->logStart(\count($commands));
+        Assert::notEmpty($commands, 'At least one inventory update command is required');
 
         [$succeeded, $permanentFailures, $temporaryFailures] = $this->performApiUpdates($commands);
 
@@ -199,13 +201,6 @@ final readonly class UpdateInventoryFieldsUseCase
         $this->logger->error('Local DB write failed for Linnworks-updated inventory — frontend will show stale data until reconciliation sync', [
             'count' => $count,
             'error' => $e->getMessage(),
-        ]);
-    }
-
-    private function logStart(int $count): void
-    {
-        $this->logger->info('Bulk updating Linnworks inventory fields', [
-            'count' => $count,
         ]);
     }
 

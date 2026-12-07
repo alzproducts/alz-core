@@ -36,7 +36,7 @@ final readonly class GetCategoryUseCase
      */
     public function execute(int $categoryId, array $includes = []): GetCategoryResult
     {
-        $this->logStart($categoryId, $includes);
+        $this->logger->info('Getting category', $this->startLogContext($categoryId, $includes));
 
         $category = $this->categoryRepository->findCategoryForApi(
             IntId::from($categoryId),
@@ -56,12 +56,14 @@ final readonly class GetCategoryUseCase
 
     /**
      * @param list<CategoryInclude> $includes
+     *
+     * @return array<string, mixed>
      */
-    private function logStart(int $categoryId, array $includes): void
+    private function startLogContext(int $categoryId, array $includes): array
     {
-        $this->logger->info('Getting category', [
+        return [
             'category_id' => $categoryId,
             'includes' => \array_map(static fn(CategoryInclude $i): string => $i->value, $includes),
-        ]);
+        ];
     }
 }

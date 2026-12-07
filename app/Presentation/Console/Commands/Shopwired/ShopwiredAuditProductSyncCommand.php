@@ -14,6 +14,7 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Illuminate\Console\Command;
 
 final class ShopwiredAuditProductSyncCommand extends Command
@@ -32,6 +33,7 @@ final class ShopwiredAuditProductSyncCommand extends Command
      * @throws InvalidApiResponseException
      * @throws ResourceNotAvailableException
      * @throws ResourceNotFoundException
+     * @throws DuplicateRecordException
      */
     public function handle(
         ProductClientInterface $productClient,
@@ -80,6 +82,7 @@ final class ShopwiredAuditProductSyncCommand extends Command
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     private function getDbIds(ProductRepositoryInterface $productRepository): array
     {

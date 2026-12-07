@@ -97,7 +97,7 @@ final class SkuBelongsToProductValidatorTest extends TestCase
             self::fail('Expected ValidationFailedException was not thrown');
         } catch (ValidationFailedException $e) {
             self::assertStringContainsString('1 SKU(s) do not belong to the product', $e->reason());
-            self::assertSame(['missing_skus' => ['NOPE']], $e->context());
+            self::assertSame(['missing_skus' => ['NOPE']], $e->context);
         }
     }
 

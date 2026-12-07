@@ -50,12 +50,11 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      */
     public function execute(): void
     {
+        $this->logger->info('Syncing delta stock to ShopWired');
+
         $storedCursor = $this->cursorRepository->getLastSyncDate(SyncCursorType::LinnworksStockDelta);
         $since = $this->resolveSince($storedCursor);
-        $this->logger->info('Delta stock sync: starting', [
-            'stored_cursor' => $storedCursor?->format('Y-m-d H:i:s.v'),
-            'since' => $since->format('Y-m-d H:i:s.v'),
-        ]);
+        $this->logStarting($storedCursor, $since);
 
         $batch = $this->linnworksClient->getStockLevelsSince($since);
         $newCursor = $batch->latestUpdateDate();
@@ -67,6 +66,14 @@ final readonly class SyncDeltaStockToShopwiredUseCase
         }
 
         $this->syncBatch($batch, $since, $newCursor);
+    }
+
+    private function logStarting(?DateTimeImmutable $storedCursor, DateTimeImmutable $since): void
+    {
+        $this->logger->info('Delta stock sync: starting', [
+            'stored_cursor' => $storedCursor?->format('Y-m-d H:i:s.v'),
+            'since' => $since->format('Y-m-d H:i:s.v'),
+        ]);
     }
 
     /**

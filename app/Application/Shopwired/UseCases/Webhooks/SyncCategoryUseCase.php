@@ -37,6 +37,8 @@ final readonly class SyncCategoryUseCase extends AbstractSyncEntityWebhookUseCas
      */
     public function execute(WebhookContextDTO $context, Category $category, array $presentEmbeds = []): void
     {
+        $this->logger->info('Processing ' . \mb_strtolower($this->entityLabel()) . ' webhook', ['webhook_id' => $context->webhookId, 'subject_id' => $category->id]);
+
         $this->process($context, $category->id, $category, $presentEmbeds);
     }
 

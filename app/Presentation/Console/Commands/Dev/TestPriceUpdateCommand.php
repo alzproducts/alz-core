@@ -14,6 +14,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
@@ -31,6 +32,9 @@ final class TestPriceUpdateCommand extends Command
 
     protected $description = 'Set a sale price on the test product to trigger the full pricing event chain';
 
+    /**
+     * @throws MissingRequiredDataException
+     */
     public function handle(UpdateProductSellingPricesUseCase $useCase): int
     {
         $salePrice = (float) $this->argument('sale-price');
@@ -77,6 +81,9 @@ final class TestPriceUpdateCommand extends Command
         );
     }
 
+    /**
+     * @throws MissingRequiredDataException
+     */
     private function executePriceUpdate(UpdateProductSellingPricesUseCase $useCase, Sku $sku, float $salePrice, SaleSettings $saleSettings): int
     {
         try {
@@ -86,7 +93,11 @@ final class TestPriceUpdateCommand extends Command
             );
 
             return $this->displayPriceUpdateResult($result);
-        } catch (InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|ResourceNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
+        } catch (ValidationFailedException $e) {
+            $this->error("Failed: {$e->reason}");
+
+            return self::FAILURE;
+        } catch (InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|ResourceNotFoundException|InvalidCustomFieldValueException $e) {
             $this->error("Failed: {$e->getMessage()}");
 
             return self::FAILURE;
