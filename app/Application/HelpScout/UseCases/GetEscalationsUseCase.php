@@ -9,11 +9,15 @@ use App\Application\HelpScout\Services\CachingHelpScoutService;
 use App\Application\HelpScout\Support\ConversationSorter;
 use App\Domain\CustomerService\ValueObjects\Conversation;
 use App\Domain\CustomerService\ValueObjects\EscalationsConfig;
+use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
+use App\Domain\Exceptions\Data\MalformedStoredDataException;
 use App\Domain\Exceptions\Infrastructure\ConfigurationNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use Psr\Log\LoggerInterface;
 
 final readonly class GetEscalationsUseCase
 {
@@ -21,6 +25,7 @@ final readonly class GetEscalationsUseCase
         private CachingHelpScoutService $helpScout,
         private int $supportMailboxId,
         private int $purchaseOrdersMailboxId,
+        private LoggerInterface $logger,
     ) {}
 
     /**
@@ -31,9 +36,14 @@ final readonly class GetEscalationsUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws MalformedStoredDataException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function execute(bool $forceRefresh = false): array
     {
+        $this->logger->info('Getting HelpScout escalations', ['force_refresh' => $forceRefresh]);
+
         $config = $this->helpScout->getEscalationsConfig();
         $queries = $this->buildQueries($config);
 
@@ -95,6 +105,8 @@ final readonly class GetEscalationsUseCase
      *
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     private function executeAndProcess(array $queries, EscalationsConfig $config): array
     {

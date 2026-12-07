@@ -15,6 +15,7 @@ use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
@@ -38,20 +39,17 @@ final readonly class GetProductCustomFieldsUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws RecordNotFoundException
+     * @throws MissingRequiredDataException
      */
     public function execute(int $productId, array $fieldNames = []): CustomFieldValueList
     {
+        $this->logger->info('Getting product custom fields', [
+            'product_id' => $productId,
+            'field_filter' => $fieldNames,
+        ]);
+
         return $this->recovery->withRecovery(function () use ($productId, $fieldNames): CustomFieldValueList {
-            $this->logStart($productId, $fieldNames);
-
-            $product = $this->productRepository->findDetailedProductView(
-                IntId::from($productId),
-                [ProductInclude::CustomFields],
-            );
-
-            $definitions = $this->customFieldRepository->findByItemType(CustomFieldItemType::Product);
-            $fields = CustomFieldMergerService::mergeWithDefinitions($product->customFields, $definitions)
-                ->withNamesOrAll($fieldNames);
+            $fields = $this->loadFields($productId, $fieldNames);
 
             $this->logEnd($productId, $fields->count());
 
@@ -61,13 +59,26 @@ final readonly class GetProductCustomFieldsUseCase
 
     /**
      * @param list<string> $fieldNames
+     *
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws RecordNotFoundException
+     * @throws MissingRequiredDataException
      */
-    private function logStart(int $productId, array $fieldNames): void
+    private function loadFields(int $productId, array $fieldNames): CustomFieldValueList
     {
-        $this->logger->info('Getting product custom fields', [
-            'product_id' => $productId,
-            'field_filter' => $fieldNames,
-        ]);
+        $product = $this->productRepository->findDetailedProductView(
+            IntId::from($productId),
+            [ProductInclude::CustomFields],
+        );
+
+        $definitions = $this->customFieldRepository->findByItemType(CustomFieldItemType::Product);
+
+        return CustomFieldMergerService::mergeWithDefinitions($product->customFields, $definitions)
+            ->withNamesOrAll($fieldNames);
     }
 
     private function logEnd(int $productId, int $fieldCount): void

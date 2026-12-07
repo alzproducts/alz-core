@@ -50,7 +50,7 @@ final readonly class ProcessCallLeadConversionUseCase
      */
     public function execute(string $visitId, string $actionId, string $callerPhone, AdPlatform $platform): void
     {
-        $this->logProcessing($visitId, $actionId, $platform);
+        $this->logger->info('Processing call lead conversion', $this->logContext($visitId, $actionId, $platform));
 
         if ($this->isAlreadyTerminal($visitId, $actionId, $platform)) {
             return;
@@ -67,13 +67,16 @@ final readonly class ProcessCallLeadConversionUseCase
         $this->uploadAndMarkComplete($adapter, $visitId, $actionId, $data);
     }
 
-    private function logProcessing(string $visitId, string $actionId, AdPlatform $platform): void
+    /**
+     * @return array<string, mixed>
+     */
+    private function logContext(string $visitId, string $actionId, AdPlatform $platform): array
     {
-        $this->logger->info('Processing call lead conversion', [
+        return [
             'visit_id' => $visitId,
             'action_id' => $actionId,
             'platform' => $platform->value,
-        ]);
+        ];
     }
 
     /**

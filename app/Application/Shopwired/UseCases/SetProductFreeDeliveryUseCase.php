@@ -11,6 +11,7 @@ use App\Domain\Catalog\Product\Exceptions\ProductIdentifierResolutionException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\TransientApiFailure;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use Psr\Log\LoggerInterface;
 
 final readonly class SetProductFreeDeliveryUseCase
 {
@@ -19,6 +20,7 @@ final readonly class SetProductFreeDeliveryUseCase
     public function __construct(
         private ProductIdentifierResolverInterface $resolver,
         private ProductUpdateClientInterface $updateClient,
+        private LoggerInterface $logger,
     ) {}
 
     /**
@@ -29,6 +31,11 @@ final readonly class SetProductFreeDeliveryUseCase
      */
     public function execute(SetFreeDeliveryCommand $command): void
     {
+        $this->logger->info('Setting product free delivery', [
+            'identifier' => $command->identifier,
+            'free_delivery_type' => $command->freeDeliveryType->value,
+        ]);
+
         $productId = $this->resolver->resolveToParentProductId($command->identifier);
 
         $this->updateClient->updateCustomFields($productId, [

@@ -31,6 +31,11 @@ final class InvalidBingAdsResponseException extends ApiException
         return new self('', $reason);
     }
 
+    public function summary(): string
+    {
+        return $this->field === '' ? $this->detail : "{$this->field}: {$this->detail}";
+    }
+
     #[Override]
     public function context(): array
     {

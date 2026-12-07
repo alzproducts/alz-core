@@ -9,7 +9,11 @@ use App\Application\Contracts\MixpanelClientInterface;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
+use App\Domain\Exceptions\Data\MalformedStoredDataException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
 final readonly class SyncLookupTableUseCase
@@ -25,9 +29,15 @@ final readonly class SyncLookupTableUseCase
      * @throws InvalidApiRequestException
      * @throws ExternalServiceUnavailableException
      * @throws UnexpectedApiResultException
+     * @throws MalformedStoredDataException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws InvalidApiResponseException
      */
     public function execute(): void
     {
+        $this->logger->info('Syncing Mixpanel lookup table');
+
         $tableKey = $this->provider->getTableKey();
         $sourceName = $this->provider->getSourceName();
 

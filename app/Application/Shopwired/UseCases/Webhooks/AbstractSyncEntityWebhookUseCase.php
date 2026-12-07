@@ -17,7 +17,7 @@ abstract readonly class AbstractSyncEntityWebhookUseCase
 {
     public function __construct(
         private WebhookIdempotencyServiceInterface $idempotency,
-        private LoggerInterface $logger,
+        protected LoggerInterface $logger,
         private int $webhookStalenessHours,
     ) {}
 
@@ -37,8 +37,6 @@ abstract readonly class AbstractSyncEntityWebhookUseCase
         $label = $this->entityLabel();
         $labelLower = \mb_strtolower($label);
         $logContext = ['webhook_id' => $context->webhookId, 'subject_id' => $entityExternalId];
-
-        $this->logger->info("Processing {$labelLower} webhook", $logContext);
 
         $cutoff = (new DateTimeImmutable())->setTimestamp(\time() - ($this->webhookStalenessHours * 3600));
 

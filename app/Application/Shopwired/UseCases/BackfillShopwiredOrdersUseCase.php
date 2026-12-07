@@ -6,11 +6,13 @@ namespace App\Application\Shopwired\UseCases;
 
 use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
 use DateTimeImmutable;
+use Psr\Log\LoggerInterface;
 
 final readonly class BackfillShopwiredOrdersUseCase
 {
     public function __construct(
         private ShopwiredSyncDispatcherInterface $dispatcher,
+        private LoggerInterface $logger,
     ) {}
 
     /**
@@ -18,6 +20,8 @@ final readonly class BackfillShopwiredOrdersUseCase
      */
     public function execute(array $ranges): int
     {
+        $this->logger->info('Dispatching ShopWired orders backfill', ['range_count' => \count($ranges)]);
+
         foreach ($ranges as $range) {
             $this->dispatcher->dispatchOrdersRangeSync($range['from'], $range['to']);
         }

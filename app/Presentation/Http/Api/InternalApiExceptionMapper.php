@@ -162,6 +162,10 @@ final class InternalApiExceptionMapper
             return $fixedMessage;
         }
 
+        if ($e instanceof ValidationFailedException) {
+            return $e->reason;
+        }
+
         if ($e instanceof AbstractDomainException || $e instanceof HttpException || $e instanceof ValidationException) {
             return $e->getMessage();
         }

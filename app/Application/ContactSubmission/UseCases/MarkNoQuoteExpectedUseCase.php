@@ -35,11 +35,11 @@ final readonly class MarkNoQuoteExpectedUseCase
      */
     public function execute(Guid $submissionId): void
     {
-        $id = $submissionId->value;
-
         $this->logger->info('Marking contact submission no-quote-expected', [
-            'source_id' => $id,
+            'source_id' => $submissionId->value,
         ]);
+
+        $id = $submissionId->value;
 
         $this->ensureFormRowAwaitingQuote($id);
 

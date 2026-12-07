@@ -35,6 +35,8 @@ final readonly class SyncShippingOffersFiltersUseCase extends AbstractDriftSyncU
      */
     public function execute(): void
     {
+        $this->logger->info("{$this->syncName()}: checking for drift");
+
         $this->process();
     }
 

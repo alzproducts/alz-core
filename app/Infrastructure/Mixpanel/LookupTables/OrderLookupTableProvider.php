@@ -7,6 +7,7 @@ namespace App\Infrastructure\Mixpanel\LookupTables;
 use App\Application\Contracts\LookupTableProviderInterface;
 use App\Domain\Catalog\Order\ValueObjects\OrderAnalyticsHash;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Data\MalformedStoredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Database\DatabaseGateway;
@@ -61,7 +62,7 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
      * @throws ExternalServiceUnavailableException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws DateMalformedStringException
+     * @throws MalformedStoredDataException
      */
     public function fetchRows(): array
     {
@@ -70,6 +71,22 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
             fn(): array => $this->database->connection()->select($this->buildQuery()),
         );
 
+        try {
+            return $this->rowsFor($results);
+        } catch (DateMalformedStringException $e) {
+            throw new MalformedStoredDataException('mixpanel order lookup', 'order_placed_at is not a valid timestamp', $e);
+        }
+    }
+
+    /**
+     * @param list<object{reference: string, order_placed_at: string, user_is_credit: bool, user_account_created_at: string|null, user_company_name: string|null, user_is_trade: bool, order_is_first_order: bool, user_total_orders: string, user_lifetime_value: string}> $results
+     *
+     * @return list<list<string>>
+     *
+     * @throws DateMalformedStringException
+     */
+    private function rowsFor(array $results): array
+    {
         $rows = [];
         $fallbackPeriodStart = new DateTimeImmutable(self::FALLBACK_HASH_PERIOD_START);
         $fallbackPeriodEndExclusive = new DateTimeImmutable(self::FALLBACK_HASH_PERIOD_END_EXCLUSIVE);
@@ -77,12 +94,8 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
         foreach ($results as $row) {
             $orderPlacedAt = new DateTimeImmutable($row->order_placed_at);
 
-            $standardHash = OrderAnalyticsHash::fromReference(
-                (int) $row->reference,
-                $this->config->frontendOrderHashSalt,
-            )->value;
-
-            $rows[] = $this->buildRow($standardHash, $row);
+            $standardHash = OrderAnalyticsHash::fromReference((int) $row->reference, $this->config->frontendOrderHashSalt);
+            $rows[] = $this->buildRow($standardHash->value, $row);
 
             if ($orderPlacedAt >= $fallbackPeriodStart && $orderPlacedAt < $fallbackPeriodEndExclusive) {
                 $rows[] = $this->buildRow(self::frontendFallbackHash($row->reference, $orderPlacedAt), $row);

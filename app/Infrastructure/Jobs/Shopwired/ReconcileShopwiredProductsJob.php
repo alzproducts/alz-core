@@ -6,6 +6,7 @@ namespace App\Infrastructure\Jobs\Shopwired;
 
 use App\Application\Shopwired\UseCases\ReconcileProductsUseCase;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
@@ -56,6 +57,7 @@ final class ReconcileShopwiredProductsJob extends AbstractJob implements ShouldB
 
     /**
      * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(ReconcileProductsUseCase $useCase): void
     {

@@ -6,7 +6,9 @@ namespace App\Application\Contracts\HelpScout;
 
 use App\Application\HelpScout\Queries\ConversationQueryParams;
 use App\Domain\CustomerService\ValueObjects\Conversation;
+use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 
 interface ConversationsClientInterface
@@ -16,6 +18,8 @@ interface ConversationsClientInterface
      *
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function getConversations(ConversationQueryParams $params): array;
 
@@ -26,6 +30,8 @@ interface ConversationsClientInterface
      *
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function getConversationsBatch(array $queries): array;
 }

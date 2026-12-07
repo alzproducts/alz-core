@@ -24,7 +24,7 @@ final class MigrationFileNameCheck
         'public', 'public_ingest', 'quickbooks', 'realtime', 'reporting', 'reviews_io', 'shopwired', 'utils',
     ];
 
-    // intentional: migrations before this timestamp predate the schema check; migrations are never renamed once run
+    // intentional: renaming migrations that have run breaks the migrations table, so names before this cutoff are exempt
     public const string SCHEMA_REQUIRED_FROM = '2026_12_08_000000';
 
     public const string FIX = 'name it {YYYY_MM_DD_HHMMSS}_{action}_{schema}_{table}.php with an action from MigrationFileNameCheck::ACTIONS and a schema from MigrationFileNameCheck::SCHEMAS';

@@ -8,7 +8,10 @@ use App\Application\Shopwired\PricingUpdate\PriceCommandPreFlightService;
 use App\Application\Support\CsvParser;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Data\InvalidSkuException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 
@@ -19,6 +22,10 @@ final class SellingPriceCsvParser
 
     /**
      * @return array{list<UpdatePriceCommand>, list<string>}
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function parse(string $file): array
     {
@@ -39,6 +46,10 @@ final class SellingPriceCsvParser
      * @param list<array{int, list<string>}> $rows
      *
      * @return array{list<UpdatePriceCommand>, list<string>}
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     private function collectCommands(array $rows): array
     {
@@ -64,6 +75,10 @@ final class SellingPriceCsvParser
      * @param list<string> $row
      *
      * @return UpdatePriceCommand|string
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     private function parseRow(array $row, int $lineNumber): UpdatePriceCommand|string
     {
@@ -81,6 +96,11 @@ final class SellingPriceCsvParser
         return $this->buildCommand($sku, $price, $lineNumber);
     }
 
+    /**
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
     private function buildCommand(string $sku, string $price, int $lineNumber): UpdatePriceCommand|string
     {
         try {

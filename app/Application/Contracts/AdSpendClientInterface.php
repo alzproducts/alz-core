@@ -8,6 +8,7 @@ use App\Domain\AdSpend\Enums\AdSource;
 use App\Domain\AdSpend\ValueObjects\CampaignMetrics;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\ValueObjects\DateRange;
 
 interface AdSpendClientInterface
@@ -19,6 +20,7 @@ interface AdSpendClientInterface
      *
      * @throws ExternalServiceUnavailableException
      * @throws AuthenticationExpiredException
+     * @throws InvalidApiResponseException
      */
     public function getCampaignMetricsByDateRange(DateRange $range): array;
 }

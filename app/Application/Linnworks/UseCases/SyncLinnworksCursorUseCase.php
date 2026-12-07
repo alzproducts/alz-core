@@ -40,6 +40,8 @@ final readonly class SyncLinnworksCursorUseCase
      */
     public function execute(): SyncResult
     {
+        $this->logger->info('Syncing Linnworks orders by cursor');
+
         $storedCursor = $this->cursorRepository->getLastSyncDate(SyncCursorType::LinnworksOrdersCursor);
         $fromDate = $this->resolveFromDate($storedCursor);
 

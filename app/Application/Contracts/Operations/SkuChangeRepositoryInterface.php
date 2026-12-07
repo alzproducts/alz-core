@@ -32,6 +32,8 @@ interface SkuChangeRepositoryInterface
 
     /**
      * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function recordError(string $id, string $errorMessage): void;
 }

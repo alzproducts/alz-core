@@ -8,7 +8,9 @@ use App\Application\Contracts\HelpScout\MailboxesClientInterface;
 use App\Application\Contracts\ResilientCacheInterface;
 use App\Application\Support\CacheTimesTrait;
 use App\Domain\CustomerService\ValueObjects\Conversation;
+use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 
 final readonly class MailboxEnrichmentService
@@ -29,6 +31,8 @@ final readonly class MailboxEnrichmentService
      *
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function enrich(array $conversations): array
     {
@@ -49,6 +53,8 @@ final readonly class MailboxEnrichmentService
      *
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     private function getMailboxNameMap(): array
     {

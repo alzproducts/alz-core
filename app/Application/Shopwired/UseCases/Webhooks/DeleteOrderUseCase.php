@@ -30,8 +30,8 @@ final readonly class DeleteOrderUseCase
      */
     public function execute(int $webhookId, IntId $orderId): void
     {
+        $this->logger->info('Processing order delete webhook', ['webhook_id' => $webhookId, 'subject_id' => $orderId->value]);
         $context = ['webhook_id' => $webhookId, 'subject_id' => $orderId->value];
-        $this->logger->info('Processing order delete webhook', $context);
 
         try {
             $this->orderRepository->deleteByExternalId($orderId);

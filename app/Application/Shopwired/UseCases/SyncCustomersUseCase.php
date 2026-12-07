@@ -38,11 +38,10 @@ final readonly class SyncCustomersUseCase
         ?int $maxTradePages = null,
         ?int $maxNonTradePages = null,
     ): SyncResult {
-        $syncType = match (true) {
+        $this->logger->info('Starting ' . match (true) {
             $maxTradePages === null && $maxNonTradePages === null => 'full',
             default => \sprintf('quick (%s trade, %s non-trade pages)', $maxTradePages ?? 'all', $maxNonTradePages ?? 'all'),
-        };
-        $this->logger->info("Starting {$syncType} customer sync from ShopWired");
+        } . ' customer sync from ShopWired');
 
         $totalFetched = 0;
         $totalSaved = 0;

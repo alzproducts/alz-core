@@ -32,8 +32,8 @@ final readonly class DeleteOrderRefundUseCase
      */
     public function execute(int $webhookId, IntId $orderId, IntId $refundExternalId): void
     {
+        $this->logger->info('Processing order refund delete webhook', ['webhook_id' => $webhookId, 'order_id' => $orderId->value, 'refund_id' => $refundExternalId->value]);
         $context = ['webhook_id' => $webhookId, 'order_id' => $orderId->value, 'refund_id' => $refundExternalId->value];
-        $this->logger->info('Processing order refund delete webhook', $context);
 
         try {
             $this->orderRepository->deleteRefund($orderId, $refundExternalId);

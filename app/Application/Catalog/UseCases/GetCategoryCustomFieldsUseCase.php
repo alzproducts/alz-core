@@ -43,19 +43,13 @@ final readonly class GetCategoryCustomFieldsUseCase
      */
     public function execute(int $categoryId, array $fieldNames = []): CustomFieldValueList
     {
+        $this->logger->info('Getting category custom fields', [
+            'category_id' => $categoryId,
+            'field_filter' => $fieldNames,
+        ]);
+
         return $this->recovery->withRecovery(function () use ($categoryId, $fieldNames): CustomFieldValueList {
-            $this->logStart($categoryId, $fieldNames);
-
-            $category = $this->categoryRepository->findCategoryForApi(
-                IntId::from($categoryId),
-                [CategoryInclude::CustomFields],
-            );
-
-            $definitions = $this->customFieldRepository->findByItemType(CustomFieldItemType::Category);
-            $fields = CustomFieldMergerService::mergeWithDefinitions(
-                $category->customFields ?? CustomFieldValueList::empty(),
-                $definitions,
-            )->withNamesOrAll($fieldNames);
+            $fields = $this->loadFields($categoryId, $fieldNames);
 
             $this->logEnd($categoryId, $fields->count());
 
@@ -65,13 +59,28 @@ final readonly class GetCategoryCustomFieldsUseCase
 
     /**
      * @param list<string> $fieldNames
+     *
+     * @throws ResourceNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws RecordNotFoundException
+     * @throws MissingRequiredDataException
      */
-    private function logStart(int $categoryId, array $fieldNames): void
+    private function loadFields(int $categoryId, array $fieldNames): CustomFieldValueList
     {
-        $this->logger->info('Getting category custom fields', [
-            'category_id' => $categoryId,
-            'field_filter' => $fieldNames,
-        ]);
+        $category = $this->categoryRepository->findCategoryForApi(
+            IntId::from($categoryId),
+            [CategoryInclude::CustomFields],
+        );
+
+        $definitions = $this->customFieldRepository->findByItemType(CustomFieldItemType::Category);
+
+        return CustomFieldMergerService::mergeWithDefinitions(
+            $category->customFields ?? CustomFieldValueList::empty(),
+            $definitions,
+        )->withNamesOrAll($fieldNames);
     }
 
     private function logEnd(int $categoryId, int $fieldCount): void

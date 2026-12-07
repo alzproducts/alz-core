@@ -30,6 +30,7 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 final readonly class ProcessContactSubmissionUseCase
 {
@@ -54,6 +55,7 @@ final readonly class ProcessContactSubmissionUseCase
      * @throws ExternalServiceUnavailableException
      * @throws PermanentApiFailure
      * @throws AbstractDataException
+     * @throws RuntimeException
      */
     public function execute(string $submissionId, string $actionId): void
     {
@@ -127,6 +129,7 @@ final readonly class ProcessContactSubmissionUseCase
      * @throws ExternalServiceUnavailableException
      * @throws PermanentApiFailure
      * @throws AbstractDataException
+     * @throws RuntimeException
      */
     private function processClaim(string $submissionId, string $actionId, ActionClaimDTO $claim): void
     {
@@ -215,6 +218,9 @@ final readonly class ProcessContactSubmissionUseCase
         return $write === ClaimedWrite::Written;
     }
 
+    /**
+     * @throws RuntimeException
+     */
     private function notifyProcessed(
         ContactSubmission $submission,
         string $submissionId,

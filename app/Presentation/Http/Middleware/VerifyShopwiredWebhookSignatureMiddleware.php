@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Presentation\Http\Middleware;
 
+use App\Presentation\Http\Api\Responses\ApiErrorResponseDTO;
+use App\Presentation\Http\Api\Responses\ApiErrorTypeEnum;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +21,11 @@ final readonly class VerifyShopwiredWebhookSignatureMiddleware
     {
         $secret = $this->resolveWebhookSecret();
         if ($secret === null) {
-            return new JsonResponse(['error' => 'Webhook secret not configured'], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return new ApiErrorResponseDTO(
+                type: ApiErrorTypeEnum::ServerError,
+                message: 'Webhook secret not configured',
+                status: Response::HTTP_INTERNAL_SERVER_ERROR,
+            )->toJsonResponse();
         }
 
         $signatureError = $this->validateSignature($request, $secret);
@@ -48,17 +54,26 @@ final readonly class VerifyShopwiredWebhookSignatureMiddleware
         if (! \is_string($signature) || $signature === '') {
             Log::warning('ShopWired webhook missing signature header', ['ip' => $request->ip()]);
 
-            return new JsonResponse(['error' => 'Missing signature'], Response::HTTP_FORBIDDEN);
+            return self::forbidden('Missing signature');
         }
 
         $expectedSignature = \hash_hmac('sha256', $request->getContent(), $secret);
         if (! \hash_equals($expectedSignature, $signature)) {
             Log::warning('ShopWired webhook signature mismatch', ['ip' => $request->ip()]);
 
-            return new JsonResponse(['error' => 'Invalid signature'], Response::HTTP_FORBIDDEN);
+            return self::forbidden('Invalid signature');
         }
 
         return null;
+    }
+
+    private static function forbidden(string $message): JsonResponse
+    {
+        return new ApiErrorResponseDTO(
+            type: ApiErrorTypeEnum::Forbidden,
+            message: $message,
+            status: Response::HTTP_FORBIDDEN,
+        )->toJsonResponse();
     }
 
     /**

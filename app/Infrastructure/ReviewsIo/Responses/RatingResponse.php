@@ -6,6 +6,7 @@ namespace App\Infrastructure\ReviewsIo\Responses;
 
 use App\Domain\Catalog\Product\ValueObjects\ProductRating;
 use App\Infrastructure\Contracts\DomainConvertibleInterface;
+use InvalidArgumentException;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Attributes\Validation\Required;
 use Spatie\LaravelData\Data;
@@ -23,6 +24,9 @@ final class RatingResponse extends Data implements DomainConvertibleInterface
         public readonly int $numRatings,
     ) {}
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function toDomain(): ProductRating
     {
         return new ProductRating(

@@ -19,6 +19,12 @@ final readonly class HandleCallLeadConversionFailureUseCase
 
     public function execute(string $visitId, string $actionId, string $exceptionMessage, int $attempts): void
     {
+        $this->logger->info('Handling call lead conversion failure', [
+            'visit_id' => $visitId,
+            'action_id' => $actionId,
+            'attempts' => $attempts,
+        ]);
+
         $this->logger->error('Call lead conversion permanently failed', [
             'visit_id' => $visitId,
             'action_id' => $actionId,

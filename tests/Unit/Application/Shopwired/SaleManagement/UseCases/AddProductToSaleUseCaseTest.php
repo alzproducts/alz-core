@@ -23,6 +23,7 @@ use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\NullLogger;
 use Tests\TestCase;
 
 #[CoversClass(AddProductToSaleUseCase::class)]
@@ -57,6 +58,7 @@ final class AddProductToSaleUseCaseTest extends TestCase
             productUpdateClient: $this->productUpdateClient,
             saleSettingsRepo: $this->saleSettingsRepo,
             saleCategoryId: self::SALE_CATEGORY_ID,
+            logger: new NullLogger(),
         );
     }
 

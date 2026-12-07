@@ -32,6 +32,11 @@ final readonly class SyncOrdersRangeUseCase
      */
     public function execute(DateTimeImmutable $from, DateTimeImmutable $to): SyncResult
     {
+        $this->logger->info('Syncing ShopWired orders in date range', [
+            'from' => $from->format('Y-m-d H:i:s'),
+            'to' => $to->format('Y-m-d H:i:s'),
+        ]);
+
         $orders = $this->orderClient->listOrdersInRange($from, $to);
 
         if ($orders === []) {

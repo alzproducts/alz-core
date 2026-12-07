@@ -15,6 +15,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\IntId;
@@ -37,6 +38,7 @@ final readonly class GenerateStockItemFromVariationService
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidSkuException
      */
     public function generate(CreateStockItemParams $params, int $variationId): Sku
     {

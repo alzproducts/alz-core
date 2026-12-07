@@ -9,6 +9,8 @@ use App\Application\Contracts\AdSpend\AdProductDailySpendRepositoryInterface;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\DateRange;
@@ -30,16 +32,12 @@ final readonly class SyncAdProductDailySpendUseCase
      * @throws ExternalServiceUnavailableException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function execute(AdPlatform $platform, DateRange $range): void
     {
-        $context = [
-            'platform' => $platform->value,
-            'from' => $range->from->format('Y-m-d'),
-            'to' => $range->to->format('Y-m-d'),
-        ];
-
-        $this->logger->info('Starting ad product daily spend sync', $context);
+        $this->logger->info('Starting ad product daily spend sync', self::logContext($platform, $range));
 
         $client = $this->clients->clientFor($platform);
         $rowCount = 0;
@@ -50,6 +48,21 @@ final readonly class SyncAdProductDailySpendUseCase
             $rowCount += \count($rows);
         }
 
-        $this->logger->info('Ad product daily spend sync completed', [...$context, 'rows' => $rowCount]);
+        $this->logger->info(
+            'Ad product daily spend sync completed',
+            [...self::logContext($platform, $range), 'rows' => $rowCount],
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function logContext(AdPlatform $platform, DateRange $range): array
+    {
+        return [
+            'platform' => $platform->value,
+            'from' => $range->from->format('Y-m-d'),
+            'to' => $range->to->format('Y-m-d'),
+        ];
     }
 }

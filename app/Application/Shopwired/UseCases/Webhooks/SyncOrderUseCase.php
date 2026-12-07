@@ -35,6 +35,8 @@ final readonly class SyncOrderUseCase extends AbstractSyncEntityWebhookUseCase
      */
     public function execute(WebhookContextDTO $context, Order $order): void
     {
+        $this->logger->info('Processing ' . \mb_strtolower($this->entityLabel()) . ' webhook', ['webhook_id' => $context->webhookId, 'subject_id' => $order->id]);
+
         $this->process($context, $order->id, $order);
     }
 

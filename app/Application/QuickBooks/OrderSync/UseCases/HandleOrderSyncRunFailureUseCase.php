@@ -22,6 +22,8 @@ final readonly class HandleOrderSyncRunFailureUseCase
 
     public function execute(OrderRangeRunDTO|OrderChunkRunDTO|OrderCatchUpRunDTO $run, Throwable $exception): void
     {
+        $this->logger->info('Handling QuickBooks order sync run failure', ['run' => $run::class, 'exception' => $exception::class]);
+
         if ($run instanceof OrderCatchUpRunDTO) {
             $this->logger->error('QuickBooks order catch-up run failed', ['run_id' => $run->runId, 'exception' => $exception::class]);
             $this->endFailed($run->runId);

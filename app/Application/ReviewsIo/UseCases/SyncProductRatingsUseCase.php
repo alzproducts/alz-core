@@ -43,6 +43,8 @@ final readonly class SyncProductRatingsUseCase
      */
     public function execute(): SyncResult
     {
+        $this->logger->info('Syncing Reviews.io product ratings');
+
         $allSkus = $this->productRepository->getAllSkus();
 
         if ($allSkus === []) {
@@ -52,14 +54,19 @@ final readonly class SyncProductRatingsUseCase
         $this->logger->info('Starting Reviews.io ratings sync', ['total_skus' => \count($allSkus)]);
         $result = $this->processRatingBatches($this->filterAcceptedSkus($allSkus));
 
+        $this->logCompleted($result, \count($allSkus));
+
+        return $result;
+    }
+
+    private function logCompleted(SyncResult $result, int $totalSkus): void
+    {
         $this->logger->info('Ratings sync completed', [
             'skus_queried' => $result->fetched,
-            'skus_skipped' => \count($allSkus) - $result->fetched,
+            'skus_skipped' => $totalSkus - $result->fetched,
             'ratings_saved' => $result->saved,
             'failed' => $result->failed,
         ]);
-
-        return $result;
     }
 
     /**
@@ -108,6 +115,7 @@ final readonly class SyncProductRatingsUseCase
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws RuntimeException
      */
     private function processRatingBatches(array $allSkus): SyncResult
     {

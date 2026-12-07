@@ -6,6 +6,7 @@ namespace App\Presentation\Console\Commands;
 
 use App\Application\Contracts\Shopwired\BasicProductUpdateClientInterface;
 use App\Application\Shopwired\Services\ProductSyncService;
+use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Commands\UpdateBasicProductCommand;
 use App\Domain\Catalog\Product\Enums\ProductType;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
@@ -16,6 +17,7 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Shared\Money\ValueObjects\Money;
@@ -46,6 +48,8 @@ final class TestShopwiredCostPriceCommand extends Command
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function handle(
         ProductSyncService $syncService,
@@ -98,6 +102,8 @@ final class TestShopwiredCostPriceCommand extends Command
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     private function sendCostPriceUpdate(BasicProductUpdateClientInterface $updateClient, ProductVariation $variation, float $value): void
     {

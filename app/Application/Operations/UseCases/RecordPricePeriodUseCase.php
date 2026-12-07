@@ -11,11 +11,13 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Operations\ValueObjects\PriceSnapshot;
+use Psr\Log\LoggerInterface;
 
 final readonly class RecordPricePeriodUseCase
 {
     public function __construct(
         private PricePeriodRepositoryInterface $repo,
+        private LoggerInterface $logger,
     ) {}
 
     /**
@@ -25,6 +27,8 @@ final readonly class RecordPricePeriodUseCase
      */
     public function execute(Sku $sku, ProductRetailPricing $newPrices): void
     {
+        $this->logger->info('Recording price period', ['sku' => $sku->value]);
+
         $this->repo->recordPriceChange(new PriceSnapshot(
             sku: $sku,
             basePriceGross: $newPrices->basePrice->toGross(),

@@ -15,6 +15,7 @@ use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\NullLogger;
 use Tests\TestCase;
 
 #[CoversClass(RecordPricePeriodUseCase::class)]
@@ -29,7 +30,7 @@ final class RecordPricePeriodUseCaseTest extends TestCase
         parent::setUp();
 
         $this->repo = Mockery::mock(PricePeriodRepositoryInterface::class);
-        $this->useCase = new RecordPricePeriodUseCase($this->repo);
+        $this->useCase = new RecordPricePeriodUseCase($this->repo, new NullLogger());
     }
 
     #[Test]

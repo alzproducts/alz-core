@@ -7,6 +7,7 @@ namespace App\Infrastructure\Jobs\Mixpanel;
 use App\Application\Mixpanel\UseCases\SyncOrdersToMixpanelUseCase;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
@@ -52,6 +53,7 @@ final class SyncOrdersToMixpanelJob extends AbstractJob
 
     /**
      * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(SyncOrdersToMixpanelUseCase $useCase): void
     {

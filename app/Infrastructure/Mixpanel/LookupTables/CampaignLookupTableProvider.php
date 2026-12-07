@@ -9,6 +9,7 @@ use App\Application\Contracts\LookupTableProviderInterface;
 use App\Domain\AdSpend\ValueObjects\Campaign;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 
 final readonly class CampaignLookupTableProvider implements LookupTableProviderInterface
 {
@@ -39,6 +40,7 @@ final readonly class CampaignLookupTableProvider implements LookupTableProviderI
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function fetchRows(): array
     {

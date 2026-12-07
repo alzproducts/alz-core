@@ -15,7 +15,9 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Inventory\Enums\ExtendedPropertyName;
 use App\Domain\Inventory\ValueObjects\ExtendedPropertyWrite;
 use App\Domain\ValueObjects\IntId;
@@ -68,6 +70,8 @@ final class UpdateLinnworksSellingPriceEpsJob extends AbstractJob
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
+     * @throws MissingRequiredDataException
+     * @throws DuplicateRecordException
      */
     public function handle(
         ProductRepositoryInterface $productRepo,

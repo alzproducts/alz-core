@@ -69,10 +69,12 @@ final class CustomFieldSubmissionResultTest extends TestCase
     {
         $result = CustomFieldSubmissionResult::unknownField('status', CustomFieldItemType::Product);
 
-        $this->expectException(ValidationFailedException::class);
-        $this->expectExceptionMessage("Unknown custom field 'status' for item type 'product'");
-
-        $result->orFail();
+        try {
+            $result->orFail();
+            self::fail('Expected ValidationFailedException');
+        } catch (ValidationFailedException $e) {
+            self::assertSame("Unknown custom field 'status' for item type 'product'", $e->reason);
+        }
     }
 
     #[Test]

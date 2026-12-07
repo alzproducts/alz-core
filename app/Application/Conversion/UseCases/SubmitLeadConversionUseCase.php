@@ -47,8 +47,9 @@ final readonly class SubmitLeadConversionUseCase
      */
     public function execute(Uuid $submissionId, bool $isPotentialQuote): void
     {
+        $this->logger->info('Submitting lead conversion', $this->startLogContext($submissionId, $isPotentialQuote));
+
         $id = $submissionId->value;
-        $this->logSubmitting($id, $isPotentialQuote);
 
         $submission = $this->submissionRepository->findById($id);
 
@@ -64,12 +65,15 @@ final readonly class SubmitLeadConversionUseCase
         $this->logDispatched($id, $actionIds);
     }
 
-    private function logSubmitting(string $submissionId, bool $isPotentialQuote): void
+    /**
+     * @return array<string, mixed>
+     */
+    private function startLogContext(Uuid $submissionId, bool $isPotentialQuote): array
     {
-        $this->logger->info('Submitting lead conversion', [
-            'submission_id' => $submissionId,
+        return [
+            'submission_id' => $submissionId->value,
             'is_potential_quote' => $isPotentialQuote,
-        ]);
+        ];
     }
 
     /**

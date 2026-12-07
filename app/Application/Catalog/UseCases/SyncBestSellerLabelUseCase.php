@@ -37,6 +37,8 @@ final readonly class SyncBestSellerLabelUseCase extends AbstractDriftSyncUseCase
      */
     public function execute(): void
     {
+        $this->logger->info("{$this->syncName()}: checking for drift");
+
         $this->process();
     }
 

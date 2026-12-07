@@ -14,7 +14,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Ingest\ContactSubmission\Mappers\ContactSubmissionMapper;
 use App\Infrastructure\Ingest\ContactSubmission\Models\ContactSubmissionModel;
 use App\Infrastructure\Persistence\EloquentGateway;
-use RuntimeException;
 
 final readonly class EloquentContactSubmissionRepository implements ContactSubmissionRepositoryInterface
 {
@@ -26,7 +25,6 @@ final readonly class EloquentContactSubmissionRepository implements ContactSubmi
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RuntimeException
      */
     public function save(ContactSubmission $submission): string
     {

@@ -36,8 +36,9 @@ final class ThrowsOnValidationFailureTraitTest extends TestCase
             self::fail('Expected ValidationFailedException was not thrown');
         } catch (ValidationFailedException $e) {
             self::assertSame('Validation failed: 3 items missing', $e->reason());
-            self::assertSame(['missing' => ['a', 'b', 'c']], $e->context());
-            self::assertSame('Validation failed: 3 items missing', $e->getMessage());
+            self::assertSame(['missing' => ['a', 'b', 'c']], $e->context);
+            self::assertSame(['reason' => 'Validation failed: 3 items missing', 'missing' => ['a', 'b', 'c']], $e->context());
+            self::assertSame('Validation failed.', $e->getMessage());
         }
     }
 

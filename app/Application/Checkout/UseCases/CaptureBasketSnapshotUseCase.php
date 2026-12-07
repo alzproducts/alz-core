@@ -25,15 +25,6 @@ final readonly class CaptureBasketSnapshotUseCase
      */
     public function execute(BasketSnapshotCommand $snapshot): void
     {
-        $this->logSnapshotReceived($snapshot);
-
-        $id = $this->repository->save($snapshot);
-
-        $this->logSnapshotPersisted($id);
-    }
-
-    private function logSnapshotReceived(BasketSnapshotCommand $snapshot): void
-    {
         $this->logger->info('Basket snapshot received', [
             'ip_hash' => \hash('sha256', $snapshot->ipAddress),
             'basket_total' => $snapshot->basketTotal->formatGross(),
@@ -42,6 +33,10 @@ final readonly class CaptureBasketSnapshotUseCase
             'has_gift_note' => $snapshot->giftNote !== null,
             'has_vat_relief' => $snapshot->vatRelief !== null,
         ]);
+
+        $id = $this->repository->save($snapshot);
+
+        $this->logSnapshotPersisted($id);
     }
 
     private function logSnapshotPersisted(string $id): void
