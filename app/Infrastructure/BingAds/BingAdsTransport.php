@@ -38,7 +38,6 @@ use RuntimeException;
 use SoapClient;
 use SoapFault;
 use SoapVar;
-use ZipArchive;
 
 final class BingAdsTransport
 {
@@ -129,7 +128,7 @@ final class BingAdsTransport
 
             $zipContent = $this->downloadReport($downloadUrl);
 
-            return self::extractCsvFromZip($zipContent);
+            return BingAdsReportArchive::extractCsv($zipContent);
         } /** @noinspection PhpRedundantCatchClauseInspection */ catch (SoapFault $e) {
             throw $this->handleSoapFault($e);
         } catch (AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
@@ -278,55 +277,6 @@ final class BingAdsTransport
         ]);
 
         return $content;
-    }
-
-    /**
-     * @throws RuntimeException
-     * @noinspection PhpInconsistentReturnPointsInspection
-     */
-    private static function extractCsvFromZip(string $zipContent): string
-    {
-        // ZipArchive requires file path, can't read from string directly
-        $tempFile = \tempnam(\sys_get_temp_dir(), 'bing_report_');
-
-        if ($tempFile === false) {
-            throw new RuntimeException('Failed to create temporary file');
-        }
-
-        try {
-            if (\file_put_contents($tempFile, $zipContent) === false) {
-                throw new RuntimeException('Failed to write ZIP content');
-            }
-
-            $zip = new ZipArchive();
-            $result = $zip->open($tempFile);
-
-            if ($result !== true) {
-                throw new RuntimeException("Failed to open ZIP (error: {$result})");
-            }
-
-            try {
-                for ($i = 0; $i < $zip->numFiles; $i++) {
-                    $filename = $zip->getNameIndex($i);
-
-                    if (($filename !== false) && \str_ends_with(\mb_strtolower($filename), '.csv')) {
-                        $csv = $zip->getFromName($filename);
-
-                        if ($csv === false) {
-                            throw new RuntimeException("Failed to read CSV: {$filename}");
-                        }
-
-                        return $csv;
-                    }
-                }
-
-                throw new RuntimeException('No CSV file found in ZIP');
-            } finally {
-                $zip->close();
-            }
-        } finally {
-            \unlink($tempFile);
-        }
     }
 
     /**

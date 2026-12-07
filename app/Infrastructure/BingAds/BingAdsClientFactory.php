@@ -10,6 +10,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Support\TransientLogThrottle;
+use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Microsoft\BingAds\V13\CustomerManagement\CurrencyCode;
 
 final class BingAdsClientFactory
@@ -28,6 +29,23 @@ final class BingAdsClientFactory
         self::validateCurrency($transport);
 
         return new BingAdsClient($transport);
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    public static function createProductSpendClient(
+        BingAdsSessionManager $sessionManager,
+        TransientLogThrottle $logThrottle,
+        RedisFactory $redis,
+    ): BingAdsProductSpendClient {
+        $config = self::createConfig();
+
+        return new BingAdsProductSpendClient(
+            new BingAdsReportingTransport($sessionManager, $config, $logThrottle),
+            new BingAdsReportRateLimiter($redis),
+            $config->accountId,
+        );
     }
 
     public static function createConversionClient(

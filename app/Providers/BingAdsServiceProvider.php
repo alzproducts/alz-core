@@ -13,12 +13,14 @@ use App\Infrastructure\BingAds\BingAdsConfig;
 use App\Infrastructure\BingAds\BingAdsConversionAdapter;
 use App\Infrastructure\BingAds\BingAdsConversionClient;
 use App\Infrastructure\BingAds\BingAdsConversionService;
+use App\Infrastructure\BingAds\BingAdsProductSpendClient;
 use App\Infrastructure\BingAds\BingAdsSessionManager;
 use App\Infrastructure\Jobs\Mixpanel\SyncBingAdsToMixpanelJob;
 use App\Infrastructure\Phone\PhoneNormalisationService;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -31,6 +33,7 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
     {
         $this->registerSessionManager();
         $this->registerClient();
+        $this->registerProductSpendClient();
         $this->registerConversionClient();
         $this->registerContextualBindings();
     }
@@ -53,6 +56,18 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
             static fn(Container $app): BingAdsClientInterface => BingAdsClientFactory::create(
                 $app->make(BingAdsSessionManager::class),
                 $app->make(TransientLogThrottle::class),
+            ),
+        );
+    }
+
+    private function registerProductSpendClient(): void
+    {
+        $this->app->singleton(
+            BingAdsProductSpendClient::class,
+            static fn(Container $app): BingAdsProductSpendClient => BingAdsClientFactory::createProductSpendClient(
+                $app->make(BingAdsSessionManager::class),
+                $app->make(TransientLogThrottle::class),
+                $app->make(RedisFactory::class),
             ),
         );
     }
@@ -127,6 +142,7 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
     {
         return [
             BingAdsClientInterface::class,
+            BingAdsProductSpendClient::class,
             BingAdsConversionClient::class,
             BingAdsConversionService::class,
             BingAdsConversionAdapter::class,
