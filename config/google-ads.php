@@ -11,4 +11,6 @@ return [
     'login_customer_id' => env('GOOGLE_ADS_LOGIN_CUSTOMER_ID'),
     'lead_conversion_action_id' => env('GOOGLE_ADS_LEAD_CONVERSION_ID'),
     'quote_conversion_action_id' => env('GOOGLE_ADS_QUOTE_CONVERSION_ID'),
+    // Google restates recent days; the nightly product spend sync re-pulls this many trailing days.
+    'product_spend_refresh_days' => (int) env('GOOGLE_ADS_PRODUCT_SPEND_REFRESH_DAYS', 30),
 ];

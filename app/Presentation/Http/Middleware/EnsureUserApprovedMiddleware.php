@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * MUST run AFTER ValidateSupabaseJwtMiddleware (requires authenticated_user).
  */
-final class EnsureUserApprovedMiddleware
+final readonly class EnsureUserApprovedMiddleware
 {
     /**
      * @param Closure(Request): Response $next

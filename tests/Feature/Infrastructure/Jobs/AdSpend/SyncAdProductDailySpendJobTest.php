@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Infrastructure\Jobs\AdSpend;
+
+use App\Application\AdSpend\Services\ProductSpendClientResolverService;
+use App\Application\Conversion\Enums\AdPlatform;
+use App\Infrastructure\AdSpend\AdApiRateLimiter;
+use App\Infrastructure\AdSpend\Models\AdProductDailySpendModel;
+use App\Infrastructure\GoogleAds\GoogleAdsProductSpendClient;
+use App\Infrastructure\GoogleAds\GoogleAdsTransport;
+use App\Infrastructure\Jobs\AdSpend\SyncAdProductDailySpendJob;
+use DateTimeImmutable;
+use Google\Ads\GoogleAds\V25\Common\Metrics;
+use Google\Ads\GoogleAds\V25\Common\Segments;
+use Google\Ads\GoogleAds\V25\Resources\Campaign;
+use Google\Ads\GoogleAds\V25\Services\GoogleAdsRow;
+use Google\ApiCore\PagedListResponse;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Mockery;
+use Mockery\MockInterface;
+use Override;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+/**
+ * Real protobuf rows through the real Google client, use case and repository; only the transport and limiter are doubles.
+ */
+#[CoversClass(SyncAdProductDailySpendJob::class)]
+#[CoversClass(GoogleAdsProductSpendClient::class)]
+final class SyncAdProductDailySpendJobTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private const string TABLE = 'marketing.ad_product_daily_spend';
+
+    private GoogleAdsTransport&MockInterface $transport;
+
+    #[Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->transport = Mockery::mock(GoogleAdsTransport::class);
+        $limiter = Mockery::mock(AdApiRateLimiter::class);
+        $limiter->shouldReceive('acquire');
+
+        $this->app->instance(
+            ProductSpendClientResolverService::class,
+            new ProductSpendClientResolverService([new GoogleAdsProductSpendClient($this->transport, $limiter)]),
+        );
+    }
+
+    #[Test]
+    public function a_google_row_is_stored_with_its_product_item_id_unchanged_and_cost_in_currency_units(): void
+    {
+        $this->googleReturns([self::row(111, 'abc-1', '2026-11-03', 2_500_000)]);
+
+        $this->runJob('2026-11-01', '2026-11-30');
+
+        $this->assertDatabaseHas(self::TABLE, [
+            'platform' => 'google',
+            'date' => '2026-11-03',
+            'campaign_id' => 111,
+            'product_item_id' => 'abc-1',
+            'cost' => '2.50',
+            'clicks' => 4,
+            'impressions' => 90,
+        ]);
+    }
+
+    #[Test]
+    public function the_query_reads_product_rows_for_the_range_from_the_shopping_view(): void
+    {
+        $this->transport->shouldReceive('search')->once()
+            ->withArgs(static fn(string $query): bool => \str_contains($query, 'FROM shopping_performance_view')
+                && \str_contains($query, 'segments.product_item_id')
+                && \str_contains($query, "BETWEEN '2026-11-01' AND '2026-11-30'"))
+            ->andReturn(self::paged([]));
+
+        $this->runJob('2026-11-01', '2026-11-30');
+
+        $this->assertDatabaseCount(self::TABLE, 0);
+    }
+
+    #[Test]
+    public function re_running_a_range_replaces_a_restated_cost_rather_than_adding_to_it(): void
+    {
+        $this->googleReturns([self::row(111, 'abc-1', '2026-11-03', 2_500_000)]);
+        $this->runJob('2026-11-01', '2026-11-30');
+
+        $this->googleReturns([self::row(111, 'abc-1', '2026-11-03', 1_750_000)]);
+        $this->runJob('2026-11-01', '2026-11-30');
+
+        $this->assertSame(['1.750000'], $this->storedCosts('abc-1'));
+    }
+
+    #[Test]
+    public function a_rerun_drops_rows_google_no_longer_returns_and_leaves_other_dates_and_platforms_alone(): void
+    {
+        $this->googleReturns([self::row(111, 'gone-1', '2026-11-03', 1_000_000), self::row(111, 'kept-1', '2026-10-31', 1_000_000)]);
+        $this->runJob('2026-10-31', '2026-11-03');
+        DB::table(self::TABLE)->insert([
+            'platform' => 'bing', 'date' => '2026-11-03', 'campaign_id' => 9, 'product_item_id' => 'gone-1',
+            'cost' => '1', 'clicks' => 0, 'impressions' => 0,
+        ]);
+
+        $this->googleReturns([]);
+        $this->runJob('2026-11-01', '2026-11-30');
+
+        $this->assertSame([], $this->storedCosts('gone-1', 'google'));
+        $this->assertSame(['1.000000'], $this->storedCosts('gone-1', 'bing'));
+        $this->assertSame(['1.000000'], $this->storedCosts('kept-1'));
+    }
+
+    #[Test]
+    public function a_product_item_id_that_matches_no_product_or_sku_is_stored(): void
+    {
+        $this->assertFalse(DB::table('shopwired.products')->where('sku', 'ilike', 'no-such-sku-xyz')->exists());
+        $this->googleReturns([self::row(222, 'no-such-sku-xyz', '2026-11-04', 10_000)]);
+
+        $this->runJob('2026-11-01', '2026-11-30');
+
+        $this->assertSame(['0.010000'], $this->storedCosts('no-such-sku-xyz'));
+    }
+
+    /**
+     * @param list<GoogleAdsRow> $rows
+     */
+    private function googleReturns(array $rows): void
+    {
+        $this->transport->shouldReceive('search')->once()->andReturn(self::paged($rows));
+    }
+
+    private function runJob(string $from, string $to): void
+    {
+        $this->app->call([new SyncAdProductDailySpendJob(AdPlatform::Google, new DateTimeImmutable($from), new DateTimeImmutable($to)), 'handle']);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function storedCosts(string $productItemId, string $platform = 'google'): array
+    {
+        /** @var list<string> */
+        return AdProductDailySpendModel::query()
+            ->where('platform', $platform)
+            ->where('product_item_id', $productItemId)
+            ->pluck('cost')
+            ->map(static fn(mixed $cost): string => (string) $cost)
+            ->all();
+    }
+
+    /**
+     * @param list<GoogleAdsRow> $rows
+     */
+    private static function paged(array $rows): PagedListResponse&MockInterface
+    {
+        $response = Mockery::mock(PagedListResponse::class);
+        $response->shouldReceive('iterateAllElements')->andReturn($rows);
+
+        return $response;
+    }
+
+    private static function row(int $campaignId, string $productItemId, string $date, int $costMicros): GoogleAdsRow
+    {
+        $campaign = new Campaign();
+        $campaign->setId($campaignId);
+
+        $metrics = new Metrics();
+        $metrics->setCostMicros($costMicros);
+        $metrics->setClicks(4);
+        $metrics->setImpressions(90);
+
+        $segments = new Segments();
+        $segments->setDate($date);
+        $segments->setProductItemId($productItemId);
+
+        $row = new GoogleAdsRow();
+        $row->setCampaign($campaign);
+        $row->setMetrics($metrics);
+        $row->setSegments($segments);
+
+        return $row;
+    }
+}

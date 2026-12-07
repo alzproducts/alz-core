@@ -91,7 +91,7 @@ final class ProductProfitReportRouteTest extends TestCase
     #[Test]
     public function a_to_date_before_the_from_date_is_refused(): void
     {
-        $this->asRole('standard')->getJson(self::URL . '?from=2026-11-02&to=2026-11-01')->assertStatus(422);
+        $this->asRole('admin')->getJson(self::URL . '?from=2026-11-02&to=2026-11-01')->assertStatus(422);
     }
 
     #[Test]
@@ -123,7 +123,7 @@ final class ProductProfitReportRouteTest extends TestCase
     }
 
     #[Test]
-    public function every_page_carries_the_totals_over_every_matched_line(): void
+    public function every_page_carries_the_row_totals_over_every_matched_line(): void
     {
         $this->order([['sku' => 'PPR-A'], ['sku' => 'PPR-B'], ['sku' => 'PPR-C']]);
         $skus = ['PPR-A', 'PPR-B', 'PPR-C'];
@@ -133,8 +133,8 @@ final class ProductProfitReportRouteTest extends TestCase
 
         self::assertCount(2, $first->json('data'));
         self::assertCount(1, $second->json('data'));
-        self::assertSame('30.00', $first->json('totals.net_sales'));
-        self::assertSame($first->json('totals'), $second->json('totals'));
+        self::assertSame('30.00', $first->json('row_totals.net_sales'));
+        self::assertSame($first->json('row_totals'), $second->json('row_totals'));
         $first->assertJsonPath('meta.total', 3)->assertJsonPath('meta.last_page', 2);
     }
 
@@ -165,13 +165,13 @@ final class ProductProfitReportRouteTest extends TestCase
     #[Test]
     public function a_page_size_over_one_thousand_is_refused(): void
     {
-        $this->asRole('standard')->getJson(self::URL . '?' . self::DAY . '&per_page=1001')->assertStatus(422);
+        $this->asRole('admin')->getJson(self::URL . '?' . self::DAY . '&per_page=1001')->assertStatus(422);
     }
 
     #[Test]
     public function an_unknown_sort_field_is_refused(): void
     {
-        $this->asRole('standard')->getJson(self::URL . '?' . self::DAY . '&sort_by=title')->assertStatus(422);
+        $this->asRole('admin')->getJson(self::URL . '?' . self::DAY . '&sort_by=title')->assertStatus(422);
     }
 
     #[Test]
@@ -180,17 +180,17 @@ final class ProductProfitReportRouteTest extends TestCase
         $this->order([['sku' => 'PPR-A', 'title' => 'New']], ['order_placed_at' => '2026-11-01 10:00:00+00']);
         $this->order([['sku' => 'PPR-A', 'title' => 'Old']], ['order_placed_at' => '2026-10-01 10:00:00+00']);
 
-        $response = $this->asRole('standard')->getJson(self::URL . '?from=2026-10-01&to=2026-11-01&skus[]=PPR-A')->assertOk();
+        $response = $this->asRole('admin')->getJson(self::URL . '?from=2026-10-01&to=2026-11-01&skus[]=PPR-A')->assertOk();
 
         self::assertSame('New', $response->json('data.0.title'));
     }
 
     #[Test]
-    public function the_totals_count_an_order_holding_two_skus_once(): void
+    public function the_row_totals_count_an_order_holding_two_skus_once(): void
     {
         $this->order([['sku' => 'PPR-A', 'total' => '30.000000'], ['sku' => 'PPR-B', 'total' => '10.000000']]);
 
-        $totals = $this->report(['PPR-A', 'PPR-B'])->json('totals');
+        $totals = $this->report(['PPR-A', 'PPR-B'])->json('row_totals');
 
         self::assertSame(1, $totals['orders']);
         self::assertSame('40.00', $totals['net_sales']);
@@ -225,8 +225,8 @@ final class ProductProfitReportRouteTest extends TestCase
     {
         $this->order([['sku' => 'PPR-A']], ['order_placed_at' => '2026-05-31 23:30:00+00']);
 
-        $june = $this->asRole('standard')->getJson(self::URL . '?from=2026-06-01&to=2026-06-01&skus[]=PPR-A')->assertOk();
-        $may = $this->asRole('standard')->getJson(self::URL . '?from=2026-05-31&to=2026-05-31&skus[]=PPR-A')->assertOk();
+        $june = $this->asRole('admin')->getJson(self::URL . '?from=2026-06-01&to=2026-06-01&skus[]=PPR-A')->assertOk();
+        $may = $this->asRole('admin')->getJson(self::URL . '?from=2026-05-31&to=2026-05-31&skus[]=PPR-A')->assertOk();
 
         self::assertSame(['PPR-A'], \array_column($june->json('data'), 'sku'));
         self::assertSame([], $may->json('data'));
@@ -273,6 +273,135 @@ final class ProductProfitReportRouteTest extends TestCase
         self::assertStringContainsString('catalog.order_line_costs_between', $reading[0]);
     }
 
+    #[Test]
+    public function a_line_refund_without_a_return_is_deducted_net_of_vat(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '50.000000', 1, '30.0000');
+        $without = $this->report(['PPR-R'])->json('data.0');
+
+        $this->itemRefund($order, $item, '12.00');
+        $row = $this->report(['PPR-R'])->json('data.0');
+
+        self::assertSame('10.00', $row['refunds']);
+        self::assertSame('10.00', \bcsub($without['profit'], $row['profit'], 2));
+        self::assertSame($without['units'], $row['units']);
+        self::assertSame($without['net_sales'], $row['net_sales']);
+    }
+
+    #[Test]
+    public function a_returned_unit_drops_out_and_its_linked_refund_is_not_deducted(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '100.000000', 2, '20.0000');
+        $this->itemReturn($order, $item, 'RETURN', refundRowId: $this->itemRefund($order, $item, '60.00'));
+
+        $row = $this->report(['PPR-R'])->json('data.0');
+
+        self::assertSame(1, $row['units']);
+        self::assertSame('50.00', $row['net_sales']);
+        self::assertSame('20.00', $row['cost']);
+        self::assertSame('0.00', $row['refunds']);
+    }
+
+    #[Test]
+    public function an_exchange_coded_one_drops_its_unit_net_sales_and_cost(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '50.000000', 1, '20.0000');
+        $this->itemReturn($order, $item, '1');
+
+        $row = $this->report(['PPR-R'])->json('data.0');
+
+        self::assertSame(0, $row['units']);
+        self::assertSame('0.00', $row['net_sales']);
+        self::assertSame('0.00', $row['cost']);
+        self::assertSame('0.00', $row['profit']);
+    }
+
+    #[Test]
+    public function resends_bookings_unactioned_refunds_and_refunds_without_an_item_change_nothing(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '50.000000', 1, '20.0000');
+        $without = $this->report(['PPR-R'])->json('data.0');
+
+        $this->itemReturn($order, $item, 'RESEND');
+        $this->itemReturn($order, $item, 'RETURNBOOKING');
+        $this->itemRefund($order, $item, '12.00', actioned: false);
+        $this->itemRefund($order, null, '6.00');
+        $row = $this->report(['PPR-R'])->json('data.0');
+
+        foreach (['units', 'net_sales', 'cost', 'profit'] as $field) {
+            self::assertSame($without[$field], $row[$field], $field);
+        }
+        self::assertSame('0.00', $row['refunds']);
+    }
+
+    #[Test]
+    public function returned_units_on_a_linnworks_line_fill_its_shopwired_lines_in_turn(): void
+    {
+        [$externalId] = $this->order([['sku' => 'PPR-R', 'quantity' => 1], ['sku' => 'PPR-R', 'quantity' => 2]]);
+        $order = $this->linnworksOrder((string) $externalId, 'LW' . $externalId);
+        $this->itemReturn($order, $this->linnworksItem($order, 'PPR-R', '5.0000', 3), 'RETURN', 2);
+
+        $row = $this->report(['PPR-R'])->json('data.0');
+
+        self::assertSame(1, $row['units']);
+        self::assertSame('5.00', $row['cost']);
+    }
+
+    #[Test]
+    public function a_refund_created_after_the_range_counts_in_its_orders_range(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '50.000000', 1, '20.0000');
+        $this->itemRefund($order, $item, '12.00', createDate: '2026-12-15 10:00:00+00');
+
+        self::assertSame('10.00', $this->report(['PPR-R'])->json('data.0.refunds'));
+    }
+
+    #[Test]
+    public function the_row_totals_refunds_are_the_sum_of_the_rows_refunds(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '50.000000', 1, '20.0000');
+        $this->itemRefund($order, $item, '12.00');
+        [$otherOrder, $otherItem] = $this->linnworksLine('PPR-S', '30.000000', 1, '10.0000');
+        $this->itemRefund($otherOrder, $otherItem, '6.00');
+
+        $response = $this->report(['PPR-R', 'PPR-S']);
+
+        self::assertSame(['10.00', '5.00'], \array_column($response->json('data'), 'refunds'));
+        self::assertSame('15.00', $response->json('row_totals.refunds'));
+        self::assertSame('35.00', $response->json('row_totals.profit'));
+    }
+
+    #[Test]
+    public function returns_and_refunds_on_an_order_already_excluded_as_refunded_change_nothing(): void
+    {
+        $this->linnworksLine('PPR-R', '50.000000', 1, '20.0000');
+        [$order, $item] = $this->linnworksLine('PPR-R', '40.000000', 1, '15.0000', ['lifecycle_status' => 'refunded']);
+        $without = $this->report(['PPR-R']);
+
+        $this->itemReturn($order, $item, 'RETURN', refundRowId: $this->itemRefund($order, $item, '48.00'));
+        $this->itemRefund($order, $item, '6.00');
+        $with = $this->report(['PPR-R']);
+
+        self::assertSame('30.00', $without->json('data.0.profit'));
+        self::assertSame($without->json('data'), $with->json('data'));
+        self::assertSame($without->json('row_totals'), $with->json('row_totals'));
+    }
+
+    /**
+     * A ShopWired order of one line of the SKU and its direct Linnworks order's line at the despatch unit cost.
+     *
+     * @param array<string, string|null> $overrides shopwired.orders columns
+     *
+     * @return array{string, string} the Linnworks order id and its line's row id
+     */
+    private function linnworksLine(string $sku, string $total, int $quantity, string $unitCost, array $overrides = []): array
+    {
+        [$externalId] = $this->order([['sku' => $sku, 'total' => $total, 'quantity' => $quantity]], $overrides);
+        $order = $this->linnworksOrder((string) $externalId, 'LW' . $externalId);
+
+        return [$order, $this->linnworksItem($order, $sku, $unitCost, $quantity)];
+    }
+
     /**
      * @param list<string> $skus
      *
@@ -282,7 +411,7 @@ final class ProductProfitReportRouteTest extends TestCase
     {
         $skuQuery = \implode('&', \array_map(static fn(string $sku): string => 'skus[]=' . \rawurlencode($sku), $skus));
 
-        return $this->asRole('standard')
+        return $this->asRole('admin')
             ->getJson(self::URL . '?' . self::DAY . '&' . $skuQuery . ($query === '' ? '' : '&' . $query))
             ->assertOk();
     }

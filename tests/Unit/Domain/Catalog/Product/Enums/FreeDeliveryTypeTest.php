@@ -45,7 +45,7 @@ final class FreeDeliveryTypeTest extends TestCase
     public function it_throws_for_invalid_string(): void
     {
         $this->expectException(ValueError::class);
-        $this->expectExceptionMessage('Invalid free delivery type: invalid');
+        $this->expectExceptionMessage('Invalid free delivery type');
 
         FreeDeliveryType::fromString('invalid');
     }

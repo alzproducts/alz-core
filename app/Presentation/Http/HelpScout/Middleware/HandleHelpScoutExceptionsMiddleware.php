@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
-final class HandleHelpScoutExceptionsMiddleware
+final readonly class HandleHelpScoutExceptionsMiddleware
 {
     /**
      * @param  Closure(Request): Response  $next

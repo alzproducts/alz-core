@@ -7,6 +7,8 @@ parameters:
             allowExceptIn:
                 - app/Domain/*
                 - app/Application/*
+                # The factory validates config and hands the transport a typed config VO.
+                - app/Infrastructure/*Transport.php
 
         # A discarded Faker generator reseeds the global mt_rand state, breaking seeded runs.
         -
@@ -22,6 +24,8 @@ parameters:
             allowExceptIn:
                 - app/Domain/*
                 - app/Application/*
+                # The factory validates config and hands the transport a typed config VO.
+                - app/Infrastructure/*Transport.php
 
 rules:
     # Larastan's facade resolution breaks spaze/phpstan-disallowed-calls for these three.
@@ -48,6 +52,20 @@ rules:
     - App\DevTools\PHPStan\Rules\Jobs\JobTimestampInConstructorRule
     - App\DevTools\PHPStan\Rules\Exceptions\DomainExceptionMustExtendBaseRule
     - App\DevTools\PHPStan\Rules\Exceptions\NoCatchReturnEmptyRule
+    - App\DevTools\PHPStan\Rules\Exceptions\DomainExceptionStaticMessageRule
+    - App\DevTools\PHPStan\Rules\Exceptions\DomainExceptionShapeRule
+    - App\DevTools\PHPStan\Rules\Exceptions\DomainExceptionContextRule
+    - App\DevTools\PHPStan\Rules\Exceptions\ImplementationThrowsSubsetOfInterfaceRule
+    - App\DevTools\PHPStan\Rules\Application\MergePatchCommandAssertsColumnsRule
+    - App\DevTools\PHPStan\Rules\Application\UseCaseExecuteOpensWithInfoLogRule
+    - App\DevTools\PHPStan\Rules\Domain\ValueObjectConstructionPathRule
+    - App\DevTools\PHPStan\Rules\Infrastructure\NoViewModelWriteRule
+    - App\DevTools\PHPStan\Rules\Infrastructure\NoCatchLogRethrowInTransportRule
+    - App\DevTools\PHPStan\Rules\Presentation\DispatchingCommandHasDryRunRule
+    - App\DevTools\PHPStan\Rules\Presentation\MiddlewareReadonlyClassRule
+    - App\DevTools\PHPStan\Rules\Presentation\MiddlewareNoRawJsonResponseRule
+    - App\DevTools\PHPStan\Rules\Presentation\MiddlewareSecretComparisonRule
+    - App\DevTools\PHPStan\Rules\Presentation\SecurityLogContextRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoSdkExceptionsInThrowsRule
     - App\DevTools\PHPStan\Rules\Architecture\SchemaQualifiedTableNameRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ShopwiredModelMustImplementMappableRule

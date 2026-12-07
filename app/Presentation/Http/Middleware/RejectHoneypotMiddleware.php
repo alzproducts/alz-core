@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-final class RejectHoneypotMiddleware
+final readonly class RejectHoneypotMiddleware
 {
     private const string DEFAULT_FIELD = 'spam.honeypot_value';
 

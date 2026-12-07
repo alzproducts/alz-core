@@ -150,7 +150,11 @@ Route::middleware([
         Route::put('products/cost-prices', [ProductPricingUpdateController::class, 'updateCostPrices']);
         Route::put('products/inventory', [ProductInventoryUpdateController::class, 'update']);
 
-        Route::get('reports/product-profit', ProductProfitReportController::class);
+        Route::prefix('reports/product-profit')
+            ->middleware(EnsureRoleTierMiddleware::using(RoleTier::AdminOnly))
+            ->group(static function (): void {
+                Route::get('/', ProductProfitReportController::class);
+            });
 
         Route::get('products/variations', [VariationController::class, 'index']);
 

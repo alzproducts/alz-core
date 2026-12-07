@@ -380,6 +380,16 @@ return static function (Config $config): void {
                    ->because('Infrastructure request DTOs are closed to inheritance.');
 
     $rules[] = Rule::allClasses()
+                   ->that(new ResideInOneOfTheseNamespaces('App\Infrastructure\*\Requests'))
+                   ->should(new NotDependsOnTheseNamespaces([
+                       $application,
+                       'Illuminate\Support\Facades',
+                       'Illuminate\Container',
+                       'Illuminate\Contracts\Container',
+                   ]))
+                   ->because('a Request is structural mapping: lookups and name-to-ID resolution belong in the UseCase.');
+
+    $rules[] = Rule::allClasses()
                    ->that(new ResideInOneOfTheseNamespaces('App\Infrastructure\*\Responses', 'App\Infrastructure\*\Responses\*'))
                    ->andThat(new NotHaveNameMatching('*Interface'))
                    ->should(new IsFinal())

@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * MUST run AFTER ValidateSupabaseJwtMiddleware (requires authenticated_user).
  */
-final class SetRlsContextMiddleware
+final readonly class SetRlsContextMiddleware
 {
     /**
      * @param Closure(Request): Response $next

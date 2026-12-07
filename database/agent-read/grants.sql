@@ -86,6 +86,10 @@ GRANT SELECT (
     absorbed_delivery_estimate, payment_type
 ) ON TABLE catalog.product_profit_lines TO agent_readonly;
 GRANT SELECT (
+    shopwired_order_line_id, order_external_id, placed_at, sku, title, quantity, net_sales, absorbed_delivery_estimate,
+    payment_type
+) ON TABLE catalog.product_profit_sale_lines TO agent_readonly;
+GRANT SELECT (
     id, external_id, placed_at, total, status_id, status_name, status_type, status_sort_order, lifecycle_status,
     customer_id, payment_type, absorbed_delivery_estimate
 ) ON TABLE catalog.orders_view TO agent_readonly;
@@ -287,6 +291,9 @@ GRANT SELECT (
     id, pk_supplier_id, supplier_name, country, web_page, currency, created_at, updated_at
 ) ON TABLE linnworks.suppliers TO agent_readonly;
 GRANT SELECT (
+    id, platform, date, campaign_id, product_item_id, cost, clicks, impressions, created_at, updated_at
+) ON TABLE marketing.ad_product_daily_spend TO agent_readonly;
+GRANT SELECT (
     id, source_id, is_potential_quote, quoted_at, dismissed_at, created_at, updated_at
 ) ON TABLE marketing.potential_conversion_annotations TO agent_readonly;
 GRANT SELECT (
@@ -394,7 +401,9 @@ GRANT SELECT (
 
 GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_related_orders_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_lines_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.order_line_costs_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_line_adjustments_between(timestamptz, timestamptz) TO agent_readonly;
 
 GRANT SELECT (options, parent_main_category_ids) ON TABLE catalog.product_variations_view TO agent_readonly;
 GRANT SELECT (category_ids, images, custom_fields, filters, main_category_ids) ON TABLE catalog.products_view TO agent_readonly;

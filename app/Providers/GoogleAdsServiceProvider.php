@@ -13,6 +13,7 @@ use App\Infrastructure\GoogleAds\GoogleAdsClientFactory;
 use App\Infrastructure\GoogleAds\GoogleAdsConversionAdapter;
 use App\Infrastructure\GoogleAds\GoogleAdsConversionClient;
 use App\Infrastructure\GoogleAds\GoogleAdsConversionService;
+use App\Infrastructure\GoogleAds\GoogleAdsProductSpendClient;
 use App\Infrastructure\Jobs\Mixpanel\SyncCampaignLookupTableJob;
 use App\Infrastructure\Jobs\Mixpanel\SyncGoogleAdsToMixpanelJob;
 use App\Infrastructure\Mixpanel\LookupTables\CampaignLookupTableProvider;
@@ -20,6 +21,7 @@ use App\Infrastructure\Phone\PhoneNormalisationService;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -31,6 +33,7 @@ final class GoogleAdsServiceProvider extends ServiceProvider implements Deferrab
     public function register(): void
     {
         $this->registerClient();
+        $this->registerProductSpendClient();
         $this->registerConversionClient();
         $this->registerConversionProbe();
         $this->registerConversionAdapter();
@@ -43,6 +46,17 @@ final class GoogleAdsServiceProvider extends ServiceProvider implements Deferrab
         $this->app->singleton(
             GoogleAdsClientInterface::class,
             static fn(Container $app): GoogleAdsClientInterface => GoogleAdsClientFactory::create($app->make(TransientLogThrottle::class)),
+        );
+    }
+
+    private function registerProductSpendClient(): void
+    {
+        $this->app->singleton(
+            GoogleAdsProductSpendClient::class,
+            static fn(Container $app): GoogleAdsProductSpendClient => GoogleAdsClientFactory::createProductSpendClient(
+                $app->make(TransientLogThrottle::class),
+                $app->make(RedisFactory::class),
+            ),
         );
     }
 
@@ -123,6 +137,7 @@ final class GoogleAdsServiceProvider extends ServiceProvider implements Deferrab
     {
         return [
             GoogleAdsClientInterface::class,
+            GoogleAdsProductSpendClient::class,
             GoogleAdsConversionClient::class,
             GoogleAdsConversionService::class,
             GoogleAdsConversionProbeInterface::class,

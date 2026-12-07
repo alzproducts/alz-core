@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
-final class VerifyShopwiredWebhookSignatureMiddleware
+final readonly class VerifyShopwiredWebhookSignatureMiddleware
 {
     /**
      * @param Closure(Request): Response $next

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Catalog\Results;
 
+use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
+
 final readonly class ProductProfitReportRowDTO
 {
     public function __construct(
@@ -11,11 +13,13 @@ final readonly class ProductProfitReportRowDTO
         public string $title,
         public int $orders,
         public int $units,
-        public string $netSales,
-        public string $cost,
-        public string $absorbedDeliveryEstimate,
-        public string $profit,
-        public ?string $marginPct,
+        public DecimalMoney $netSales,
+        public DecimalMoney $cost,
+        public DecimalMoney $absorbedDeliveryEstimate,
+        public DecimalMoney $refunds,
+        public DecimalMoney $adSpend,
+        public DecimalMoney $profit,
+        public ?float $marginPct,
         public int $linesWithoutCost,
     ) {}
 }

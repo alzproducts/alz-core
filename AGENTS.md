@@ -5,6 +5,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 ## Production
 
 - Production operations (commands, shells, deploys, variables, data) are human-only, except reads the Read allowlist (`database/agent-read/grants.sql`) permits; Railway CLI and MCP are denied.
+- Hand the user a production command as the bare command (`php artisan …`) to paste into the named service's Railway web terminal, never wrapped in `railway ssh` or `railway run`.
 - Production logs are in Grafana: `{app="alz-core",env="production"}`, labels `service` and `level` (`debug`, `info`, `warn`, `error`). Application log records only, `info` and above by default, sensitive context keys redacted. Boot, Swoole and crash output stays in Railway: ask the user for it.
 - Prod database reads the Read allowlist permits: run `bin/agent-db -c '<SQL>'` yourself, naming columns (`SELECT *` is denied; `bin/agent-db help`).
 - Every other prod database query: hand over paste-ready SQL for the Supabase dashboard SQL editor, never a `psql` or connection-string command, unless the user agrees another route for that query.
@@ -33,9 +34,10 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 - A merged feature runs in production once deployed. Env vars for real configuration (credentials, endpoints, tuning) are fine; add none whose job is to switch a feature off or hold back its start, such as an off-by-default flag or a go-live date, and put a one-time value in code. An exception needs the user's own words in chat: a Captain or agent decision, or "safer off by default", never counts.
 - Add no artisan command whose only use is a one-off or ad hoc run of a job: dispatching the job from `php artisan tinker` does the same.
 
-## Linting
+## Testing and linting
 
-- Run tools through `make` (`make help`). With several worktrees active run `make lint-sequential`: `make lint` shares `/tmp/alz-lint` across checkouts.
+- Pre-commit, pre-push and CI cover every test and lint this repo needs and spread their load across concurrent sessions: never run lint by hand (fix what the hooks report; `make fix` auto-formats), and run tests only as the narrowest selection you are iterating on (one test file or one test), never a folder or suite.
+- Run tools through `make` (`make help`).
 - Before any suppression work through `docs/guides/common-linting-errors.md`. If one is still needed, make it a scoped `phpstan.neon` entry rather than an inline ignore, and flag it in the PR for review.
 - `phpstan-complexity-baseline.neon`: adjust existing entries only; new code is decomposed to fit.
 - Never add an assertion to satisfy PHPStan.
