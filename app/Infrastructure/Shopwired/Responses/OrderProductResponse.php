@@ -6,7 +6,6 @@ namespace App\Infrastructure\Shopwired\Responses;
 
 use App\Domain\Catalog\Order\ValueObjects\OrderProduct;
 use App\Domain\Catalog\Order\ValueObjects\ProductVariation;
-use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Infrastructure\Shopwired\PreorderInfo;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
@@ -39,12 +38,9 @@ final class OrderProductResponse extends Data
         public readonly array $customFields = [],
     ) {}
 
-    /**
-     * @throws InvalidApiResponseException
-     */
     public function toDomain(int $orderExternalId): OrderProduct
     {
-        $preorder = PreorderInfo::fromComments($this->comments);
+        $preorder = PreorderInfo::fromComments($this->comments, $orderExternalId, $this->id);
 
         return new OrderProduct(
             productId: $this->id,

@@ -15,6 +15,13 @@ interface ProductSpendClientInterface
     public function platform(): AdPlatform;
 
     /**
+     * The most days one fetch may span, so a sync holds at most one window's rows in memory at a time.
+     *
+     * @return positive-int
+     */
+    public function fetchWindowDays(): int;
+
+    /**
      * @return list<ProductDailySpendDTO>
      *
      * @throws AuthenticationExpiredException

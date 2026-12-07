@@ -19,7 +19,8 @@ final readonly class AdApiRateLimiter
 
     private const int CALLS_PER_MINUTE = 10;
 
-    private const int WAIT_SECONDS = 30;
+    // One whole window, so a day-by-day sync past CALLS_PER_MINUTE waits for the next window instead of failing and restarting.
+    private const int WAIT_SECONDS = 60;
 
     public function __construct(
         private RedisFactory $redis,

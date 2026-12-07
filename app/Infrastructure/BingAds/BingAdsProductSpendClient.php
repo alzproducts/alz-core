@@ -42,6 +42,15 @@ final readonly class BingAdsProductSpendClient implements ProductSpendClientInte
     }
 
     /**
+     * A month: one report download, a month of rows is small, and each report costs a submit and a poll.
+     */
+    #[Override]
+    public function fetchWindowDays(): int
+    {
+        return 31;
+    }
+
+    /**
      * @return list<ProductDailySpendDTO>
      *
      * @throws AuthenticationExpiredException
