@@ -27,6 +27,24 @@ parameters:
 			path: app/Infrastructure/BingAds/BingAdsClient.php
 
 		-
+			rawMessage: 'Implementation @throws App\Domain\Exceptions\Api\InvalidApiRequestException is not declared on App\Application\Contracts\AdSpend\ProductSpendClientInterface::getProductDailySpend().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/BingAds/BingAdsProductSpendClient.php
+
+		-
+			rawMessage: 'Implementation @throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Application\Contracts\AdSpend\ProductSpendClientInterface::getProductDailySpend().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/BingAds/BingAdsProductSpendClient.php
+
+		-
+			rawMessage: 'Implementation @throws App\Infrastructure\BingAds\Exceptions\InvalidBingAdsResponseException is not declared on App\Application\Contracts\AdSpend\ProductSpendClientInterface::getProductDailySpend().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/BingAds/BingAdsProductSpendClient.php
+
+		-
 			rawMessage: 'Implementation @throws App\Domain\Exceptions\Data\InvalidFormatException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
 			identifier: alz.implementationThrowsSubsetOfInterface
 			count: 1
