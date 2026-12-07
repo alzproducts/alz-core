@@ -15,7 +15,7 @@ use App\Domain\ValueObjects\DateRange;
 use Psr\Log\LoggerInterface;
 
 /**
- * Stores the platform's product spend rows for the range unchanged, replacing what was stored for it.
+ * Stores the platform's product spend rows for the range unchanged, replacing what was stored for it one fetch window at a time.
  */
 final readonly class SyncAdProductDailySpendUseCase
 {
@@ -41,9 +41,15 @@ final readonly class SyncAdProductDailySpendUseCase
 
         $this->logger->info('Starting ad product daily spend sync', $context);
 
-        $rows = $this->clients->clientFor($platform)->getProductDailySpend($range);
-        $this->repository->replaceRange($platform, $range, $rows);
+        $client = $this->clients->clientFor($platform);
+        $rowCount = 0;
 
-        $this->logger->info('Ad product daily spend sync completed', [...$context, 'rows' => \count($rows)]);
+        foreach ($range->chunk($client->fetchWindowDays()) as $window) {
+            $rows = $client->getProductDailySpend($window);
+            $this->repository->replaceRange($platform, $window, $rows);
+            $rowCount += \count($rows);
+        }
+
+        $this->logger->info('Ad product daily spend sync completed', [...$context, 'rows' => $rowCount]);
     }
 }

@@ -35,6 +35,15 @@ final readonly class GoogleAdsProductSpendClient implements ProductSpendClientIn
     }
 
     /**
+     * One day: each decoded row costs about 145 KB under the pure-PHP protobuf runtime, and a search page holds up to 10,000 rows.
+     */
+    #[Override]
+    public function fetchWindowDays(): int
+    {
+        return 1;
+    }
+
+    /**
      * @return list<ProductDailySpendDTO>
      *
      * @throws AuthenticationExpiredException
