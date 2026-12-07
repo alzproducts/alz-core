@@ -17,7 +17,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
-use RuntimeException;
 
 final readonly class EloquentGateway
 {
@@ -587,7 +586,6 @@ final readonly class EloquentGateway
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RuntimeException
      */
     public function insertOne(string $modelClass, array $attributes): string
     {
@@ -599,11 +597,11 @@ final readonly class EloquentGateway
                 $preparedRow = \array_shift($preparedRows);
 
                 if ($preparedRow === null) {
-                    throw new RuntimeException('fillForInsert returned empty array');
+                    throw new DatabaseOperationFailedException('insertOne', 'fillForInsert returned no row');
                 }
 
                 if (!isset($preparedRow['id']) || !\is_string($preparedRow['id'])) {
-                    throw new RuntimeException('Prepared row missing string id key');
+                    throw new DatabaseOperationFailedException('insertOne', 'prepared row has no string id');
                 }
 
                 $modelClass::insert([$preparedRow]);

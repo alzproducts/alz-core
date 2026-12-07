@@ -15,6 +15,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
@@ -40,6 +41,7 @@ final readonly class UpdateProductPricesUseCase
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws ValidationFailedException
+     * @throws MissingRequiredDataException
      */
     public function execute(
         IntId $productId,

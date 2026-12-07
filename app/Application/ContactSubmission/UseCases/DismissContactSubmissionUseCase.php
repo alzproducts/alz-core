@@ -32,11 +32,11 @@ final readonly class DismissContactSubmissionUseCase
      */
     public function execute(Guid $sourceId): void
     {
-        $id = $sourceId->value;
-
         $this->logger->info('Dismissing contact submission', [
-            'source_id' => $id,
+            'source_id' => $sourceId->value,
         ]);
+
+        $id = $sourceId->value;
 
         $this->ensureInTriageStage($id);
 

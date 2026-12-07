@@ -53,7 +53,7 @@ final readonly class ProcessQuoteConversionUseCase
      */
     public function execute(string $submissionId, string $actionId, QuoteConversionDetailsDTO $details, AdPlatform $platform): void
     {
-        $this->logProcessing($submissionId, $actionId, $details, $platform);
+        $this->logger->info('Processing quote conversion', $this->startLogContext($submissionId, $actionId, $details, $platform));
 
         $claim = $this->claimDueAction($submissionId, $actionId);
         if ($claim === null) {
@@ -71,15 +71,22 @@ final readonly class ProcessQuoteConversionUseCase
         $this->complete($submissionId, $actionId, $platform, $claim->token);
     }
 
-    private function logProcessing(string $submissionId, string $actionId, QuoteConversionDetailsDTO $details, AdPlatform $platform): void
-    {
-        $this->logger->info('Processing quote conversion', [
+    /**
+     * @return array<string, mixed>
+     */
+    private function startLogContext(
+        string $submissionId,
+        string $actionId,
+        QuoteConversionDetailsDTO $details,
+        AdPlatform $platform,
+    ): array {
+        return [
             'submission_id' => $submissionId,
             'action_id' => $actionId,
             'value' => $details->valueGbpExVat,
             'converted_at' => $details->rawConvertedAt,
             'platform' => $platform->value,
-        ]);
+        ];
     }
 
     /**

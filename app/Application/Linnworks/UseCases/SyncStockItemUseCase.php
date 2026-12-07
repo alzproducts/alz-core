@@ -35,6 +35,8 @@ final readonly class SyncStockItemUseCase
      */
     public function execute(Guid $stockItemId): void
     {
+        $this->logger->info('Syncing Linnworks stock item', ['stock_item_id' => $stockItemId->value]);
+
         $stockItem = $this->inventoryClient->getStockItemFull($stockItemId);
         $this->stockItemRepository->save($stockItem);
 

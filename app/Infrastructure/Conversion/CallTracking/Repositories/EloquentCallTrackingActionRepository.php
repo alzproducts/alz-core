@@ -16,7 +16,6 @@ use App\Infrastructure\Persistence\EloquentGateway;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Override;
-use RuntimeException;
 
 final readonly class EloquentCallTrackingActionRepository implements CallTrackingActionRepositoryInterface
 {
@@ -28,7 +27,6 @@ final readonly class EloquentCallTrackingActionRepository implements CallTrackin
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RuntimeException
      */
     #[Override]
     public function create(Uuid $visitId, AdPlatform $platform): Uuid

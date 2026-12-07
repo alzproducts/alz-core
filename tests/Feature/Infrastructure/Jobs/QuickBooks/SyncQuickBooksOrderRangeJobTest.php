@@ -142,7 +142,10 @@ final class SyncQuickBooksOrderRangeJobTest extends TestCase
 
     private function assertLoggedFailureAndNothingQueued(string $exception): void
     {
-        self::assertSame([['QuickBooks order range run failed', [
+        self::assertSame([['Handling QuickBooks order sync run failure', [
+            'run' => OrderRangeRunDTO::class,
+            'exception' => $exception,
+        ]], ['QuickBooks order range run failed', [
             'run_id' => self::RUN_ID,
             'from' => '2031-07-15',
             'to' => '2031-07-15',

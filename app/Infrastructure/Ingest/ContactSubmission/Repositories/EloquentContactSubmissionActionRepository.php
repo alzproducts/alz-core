@@ -23,7 +23,6 @@ use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 final readonly class EloquentContactSubmissionActionRepository implements ContactSubmissionActionRepositoryInterface
 {
@@ -37,7 +36,6 @@ final readonly class EloquentContactSubmissionActionRepository implements Contac
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RuntimeException
      */
     public function create(string $submissionId, ActionType $actionType, ?AdPlatform $adPlatform = null): string
     {
@@ -57,7 +55,6 @@ final readonly class EloquentContactSubmissionActionRepository implements Contac
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RuntimeException
      */
     public function createQuoteAction(string $submissionId, AdPlatform $platform, Money $value, DateTimeImmutable $convertedAt): string
     {

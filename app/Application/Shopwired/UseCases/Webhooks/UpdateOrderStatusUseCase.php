@@ -36,8 +36,8 @@ final readonly class UpdateOrderStatusUseCase
      */
     public function execute(WebhookContextDTO $context, IntId $orderId, OrderStatus $status): void
     {
+        $this->logger->info('Processing order status webhook', ['webhook_id' => $context->webhookId, 'subject_id' => $orderId->value]);
         $logContext = ['webhook_id' => $context->webhookId, 'subject_id' => $orderId->value];
-        $this->logger->info('Processing order status webhook', $logContext);
 
         if (! $this->shouldProcess($context, $orderId, $logContext)) {
             return;

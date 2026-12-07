@@ -10,6 +10,7 @@ use App\Application\Shopwired\BulkSellingPriceUpdate\Results\BulkSellingPriceDis
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
@@ -28,6 +29,7 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
      * @throws ValidationFailedException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function execute(array $commands): BulkSellingPriceDispatchResult
     {
@@ -71,6 +73,7 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
      * @throws ValidationFailedException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     private function groupByProduct(array $commands): array
     {
@@ -113,6 +116,7 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     private function buildSkuToProductMap(): array
     {

@@ -10,6 +10,7 @@ use App\Domain\AdSpend\ValueObjects\Campaign;
 use App\Domain\AdSpend\ValueObjects\CampaignMetrics;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\GoogleAds\Exceptions\InvalidGoogleAdsResponseException;
 use App\Infrastructure\GoogleAds\Transformers\CampaignRowTransformer;
@@ -50,7 +51,7 @@ final readonly class GoogleAdsClient implements GoogleAdsClientInterface
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
-     * @throws InvalidGoogleAdsResponseException
+     * @throws InvalidApiResponseException
      */
     public function getCampaignMetricsByDateRange(DateRange $range): array
     {
@@ -71,7 +72,11 @@ final readonly class GoogleAdsClient implements GoogleAdsClientInterface
 
         $response = $this->transport->search($query);
 
-        return $this->transformRows($response, GoogleAdsRowTransformer::toCampaignMetrics(...));
+        try {
+            return $this->transformRows($response, GoogleAdsRowTransformer::toCampaignMetrics(...));
+        } catch (InvalidGoogleAdsResponseException $e) {
+            throw new InvalidApiResponseException('Google Ads', $e->summary(), $e);
+        }
     }
 
     /**
@@ -79,7 +84,7 @@ final readonly class GoogleAdsClient implements GoogleAdsClientInterface
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
-     * @throws InvalidGoogleAdsResponseException
+     * @throws InvalidApiResponseException
      */
     public function getCampaignsIncludingRemoved(): array
     {
@@ -93,7 +98,11 @@ final readonly class GoogleAdsClient implements GoogleAdsClientInterface
 
         $response = $this->transport->search($query);
 
-        return $this->transformRows($response, CampaignRowTransformer::toCampaign(...));
+        try {
+            return $this->transformRows($response, CampaignRowTransformer::toCampaign(...));
+        } catch (InvalidGoogleAdsResponseException $e) {
+            throw new InvalidApiResponseException('Google Ads', $e->summary(), $e);
+        }
     }
 
     /**
@@ -105,7 +114,6 @@ final readonly class GoogleAdsClient implements GoogleAdsClientInterface
      * @return list<T>
      *
      * @throws ExternalServiceUnavailableException
-     * @throws InvalidGoogleAdsResponseException
      */
     private function transformRows(PagedListResponse $response, callable $transformer): array
     {

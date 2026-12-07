@@ -54,8 +54,12 @@ final readonly class UpdateCostPriceBySupplierUseCase
      */
     public function execute(string $supplierName, array $commands): CostPriceUpdateResult
     {
+        $this->logger->info('Bulk updating cost prices', [
+            'count' => \count($commands),
+            'supplier_name' => $supplierName,
+        ]);
+
         Assert::notEmpty($commands, 'At least one cost price command is required');
-        $this->logStart($supplierName, $commands);
         $this->runPreFlightValidation($supplierName, $commands);
         $linnworksWrite = $this->performBulkUpdate($supplierName, $commands);
         $result = $this->updateLocalDatabase($supplierName, $commands, $linnworksWrite);
@@ -226,17 +230,6 @@ final readonly class UpdateCostPriceBySupplierUseCase
                 $this->syncDispatcher->dispatchStockItemSync($failure->stockItemId);
             }
         }
-    }
-
-    /**
-     * @param non-empty-list<UpdateCostPriceCommand> $commands
-     */
-    private function logStart(string $supplierName, array $commands): void
-    {
-        $this->logger->info('Bulk updating cost prices', [
-            'count' => \count($commands),
-            'supplier_name' => $supplierName,
-        ]);
     }
 
     private function logResult(CostPriceUpdateResult $result): void

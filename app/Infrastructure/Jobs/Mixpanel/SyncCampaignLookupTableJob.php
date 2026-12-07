@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Mixpanel;
 
 use App\Application\Mixpanel\UseCases\SyncLookupTableUseCase;
+use App\Domain\Exceptions\Data\MalformedStoredDataException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
@@ -54,6 +57,11 @@ final class SyncCampaignLookupTableJob extends AbstractJob implements ShouldBeUn
         return \now()->addHours(24)->toDateTimeImmutable();
     }
 
+    /**
+     * @throws MalformedStoredDataException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
     public function handle(SyncLookupTableUseCase $useCase): void
     {
         $useCase->execute();

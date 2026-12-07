@@ -19,7 +19,6 @@ use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Override;
-use RuntimeException;
 
 final readonly class EloquentCallTrackingVisitRepository implements CallTrackingVisitRepositoryInterface
 {
@@ -36,7 +35,6 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RuntimeException If fillForInsert returns unexpected result (programming error)
      */
     public function save(CallTrackingVisit $visit): Uuid
     {

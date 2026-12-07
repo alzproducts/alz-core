@@ -41,7 +41,7 @@ final class VerifyShopwiredWebhookSignatureMiddlewareTest extends TestCase
         $response = $this->postWebhook(self::BODY, signature: 'any-value');
 
         $response->assertInternalServerError();
-        $response->assertJson(['error' => 'Webhook secret not configured']);
+        $response->assertExactJson(['error' => ['type' => 'server_error', 'message' => 'Webhook secret not configured']]);
     }
 
     #[Test]
@@ -52,7 +52,7 @@ final class VerifyShopwiredWebhookSignatureMiddlewareTest extends TestCase
         $response = $this->postWebhook(self::BODY, signature: 'any-value');
 
         $response->assertInternalServerError();
-        $response->assertJson(['error' => 'Webhook secret not configured']);
+        $response->assertExactJson(['error' => ['type' => 'server_error', 'message' => 'Webhook secret not configured']]);
     }
 
     #[Test]
@@ -61,7 +61,7 @@ final class VerifyShopwiredWebhookSignatureMiddlewareTest extends TestCase
         $response = $this->postWebhook(self::BODY, signature: null);
 
         $response->assertForbidden();
-        $response->assertJson(['error' => 'Missing signature']);
+        $response->assertExactJson(['error' => ['type' => 'forbidden', 'message' => 'Missing signature']]);
     }
 
     #[Test]
@@ -70,7 +70,7 @@ final class VerifyShopwiredWebhookSignatureMiddlewareTest extends TestCase
         $response = $this->postWebhook(self::BODY, signature: 'wrong-signature');
 
         $response->assertForbidden();
-        $response->assertJson(['error' => 'Invalid signature']);
+        $response->assertExactJson(['error' => ['type' => 'forbidden', 'message' => 'Invalid signature']]);
     }
 
     #[Test]

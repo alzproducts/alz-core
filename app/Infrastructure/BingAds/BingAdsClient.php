@@ -9,6 +9,7 @@ use App\Domain\AdSpend\Enums\AdSource;
 use App\Domain\AdSpend\ValueObjects\CampaignMetrics;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\BingAds\Transformers\BingAdsCsvTransformer;
 
@@ -37,7 +38,7 @@ final readonly class BingAdsClient implements BingAdsClientInterface
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
-     * @throws Exceptions\InvalidBingAdsResponseException
+     * @throws InvalidApiResponseException
      */
     public function getCampaignMetricsByDateRange(DateRange $range): array
     {
@@ -47,6 +48,10 @@ final readonly class BingAdsClient implements BingAdsClientInterface
             return [];
         }
 
-        return BingAdsCsvTransformer::toCampaignMetrics($csv);
+        try {
+            return BingAdsCsvTransformer::toCampaignMetrics($csv);
+        } catch (Exceptions\InvalidBingAdsResponseException $e) {
+            throw new InvalidApiResponseException('Bing Ads', $e->summary(), $e);
+        }
     }
 }

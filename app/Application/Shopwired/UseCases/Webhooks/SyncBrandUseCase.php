@@ -37,6 +37,8 @@ final readonly class SyncBrandUseCase extends AbstractSyncEntityWebhookUseCase
      */
     public function execute(WebhookContextDTO $context, Brand $brand, array $presentEmbeds = []): void
     {
+        $this->logger->info('Processing ' . \mb_strtolower($this->entityLabel()) . ' webhook', ['webhook_id' => $context->webhookId, 'subject_id' => $brand->id]);
+
         $this->process($context, $brand->id, $brand, $presentEmbeds);
     }
 

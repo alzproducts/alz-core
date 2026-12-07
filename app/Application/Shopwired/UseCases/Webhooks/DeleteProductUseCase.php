@@ -26,8 +26,8 @@ final readonly class DeleteProductUseCase
      */
     public function execute(int $webhookId, IntId $productId): void
     {
+        $this->logger->info('Processing product delete webhook', ['webhook_id' => $webhookId, 'subject_id' => $productId->value]);
         $context = ['webhook_id' => $webhookId, 'subject_id' => $productId->value];
-        $this->logger->info('Processing product delete webhook', $context);
 
         try {
             $this->productRepository->deleteByExternalId($productId);

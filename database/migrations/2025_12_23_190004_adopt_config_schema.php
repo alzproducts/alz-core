@@ -26,7 +26,22 @@ return new class extends Migration {
         );
 
         if (! $hasTables->exists) {
+            $this->safeRevoke('ALTER DEFAULT PRIVILEGES IN SCHEMA config REVOKE ALL ON TABLES FROM service_role');
+            $this->safeRevoke('ALTER DEFAULT PRIVILEGES IN SCHEMA config REVOKE ALL ON TABLES FROM authenticated');
+            $this->safeRevoke('ALTER DEFAULT PRIVILEGES IN SCHEMA config REVOKE ALL ON SEQUENCES FROM service_role');
+            $this->safeRevoke('ALTER DEFAULT PRIVILEGES IN SCHEMA config REVOKE ALL ON SEQUENCES FROM authenticated');
+
+            $this->safeRevoke('REVOKE USAGE ON SCHEMA config FROM authenticated, service_role');
+
             DB::statement('DROP SCHEMA IF EXISTS config');
+        }
+    }
+
+    private function safeRevoke(string $sql): void
+    {
+        try {
+            DB::statement($sql);
+        } catch (Exception) {
         }
     }
 };

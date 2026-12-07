@@ -9,6 +9,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Data\MalformedFeedDataException;
 use App\Domain\Exceptions\Infrastructure\StorageOperationFailedException;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 final readonly class ProcessProductSearchFeedUseCase
 {
@@ -23,6 +24,7 @@ final readonly class ProcessProductSearchFeedUseCase
      * @throws ExternalServiceUnavailableException
      * @throws MalformedFeedDataException
      * @throws StorageOperationFailedException
+     * @throws RuntimeException
      */
     public function execute(): void
     {

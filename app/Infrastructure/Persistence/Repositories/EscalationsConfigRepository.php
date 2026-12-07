@@ -7,6 +7,7 @@ namespace App\Infrastructure\Persistence\Repositories;
 use App\Application\Contracts\EscalationsConfigRepositoryInterface;
 use App\Domain\CustomerService\ValueObjects\EscalationsConfig;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Data\MalformedStoredDataException;
 use App\Domain\Exceptions\Infrastructure\ConfigurationNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
@@ -26,7 +27,7 @@ final readonly class EscalationsConfigRepository implements EscalationsConfigRep
 
     /**
      * @throws ConfigurationNotFoundException
-     * @throws JsonException
+     * @throws MalformedStoredDataException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
@@ -46,6 +47,10 @@ final readonly class EscalationsConfigRepository implements EscalationsConfigRep
             throw new ConfigurationNotFoundException(self::CONFIG_NAME);
         }
 
-        return EscalationsSettingsResponse::fromJson($settingsJson)->toDomain();
+        try {
+            return EscalationsSettingsResponse::fromJson($settingsJson)->toDomain();
+        } catch (JsonException $e) {
+            throw new MalformedStoredDataException(self::TABLE, 'escalations settings are not valid JSON', $e);
+        }
     }
 }

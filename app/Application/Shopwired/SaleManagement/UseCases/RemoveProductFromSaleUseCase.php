@@ -19,9 +19,11 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
+use Psr\Log\LoggerInterface;
 
 final readonly class RemoveProductFromSaleUseCase
 {
@@ -31,6 +33,7 @@ final readonly class RemoveProductFromSaleUseCase
         private ProductUpdateClientInterface $productUpdateClient,
         private SaleSettingsRepositoryInterface $saleSettingsRepo,
         private int $saleCategoryId,
+        private LoggerInterface $logger,
     ) {}
 
     /**
@@ -44,9 +47,12 @@ final readonly class RemoveProductFromSaleUseCase
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
+     * @throws MissingRequiredDataException
      */
     public function execute(IntId $productId): void
     {
+        $this->logger->info('Removing product from sale', ['product_id' => $productId->value]);
+
         $view = $this->productRepo->findDetailedProductView($productId);
         $fieldUpdates = self::buildRemovalFieldUpdates($view, $this->saleCategoryId);
 

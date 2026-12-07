@@ -349,8 +349,9 @@ final class SyncQuickBooksOrderChunkJobTest extends TestCase
      */
     private function assertLoggedFailure(string $exception, array $references): void
     {
-        self::assertCount(1, $this->failureLog->records);
-        [$message, $context] = $this->failureLog->records[0];
+        self::assertCount(2, $this->failureLog->records);
+        self::assertSame('Handling QuickBooks order sync run failure', $this->failureLog->records[0][0]);
+        [$message, $context] = $this->failureLog->records[1];
         self::assertSame('QuickBooks order chunk failed', $message);
         self::assertSame([self::RUN_ID, $references, $exception], [$context['run_id'] ?? null, $context['references'] ?? null, $context['exception'] ?? null]);
     }

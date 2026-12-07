@@ -50,6 +50,7 @@ final class CustomFieldProductSettingsModel extends Model implements DomainConve
         return $this->belongsTo(CustomFieldDefinitionModel::class, 'custom_field_definition_id', 'id');
     }
 
+    /** @throws void Mapping a stored row needs no API data, so it cannot fail. */
     public function toDomain(): ProductFieldSettings
     {
         return new ProductFieldSettings(stockItemUpdateMode: $this->stock_item_update_mode);

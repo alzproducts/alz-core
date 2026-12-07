@@ -24,6 +24,8 @@ interface OrderRepositoryInterface extends RepositoryWriteInterface
     /**
      * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function getByReference(int $reference): Order;
 
@@ -32,6 +34,7 @@ interface OrderRepositoryInterface extends RepositoryWriteInterface
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function getOrdersInDateRange(DateTimeImmutable $from, DateTimeImmutable $to, OrderQueryMode $mode): array;
 

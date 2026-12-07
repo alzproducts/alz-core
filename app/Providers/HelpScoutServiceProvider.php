@@ -23,6 +23,7 @@ use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use Override;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 final class HelpScoutServiceProvider extends ServiceProvider implements DeferrableProvider
@@ -101,6 +102,7 @@ final class HelpScoutServiceProvider extends ServiceProvider implements Deferrab
                 $app->make(CachingHelpScoutService::class),
                 Config::integer('helpscout.mailboxes.support'),
                 Config::integer('helpscout.mailboxes.purchase_orders'),
+                $app->make(LoggerInterface::class),
             ),
         );
 

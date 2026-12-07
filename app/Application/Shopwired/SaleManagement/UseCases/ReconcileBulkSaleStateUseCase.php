@@ -28,6 +28,8 @@ final readonly class ReconcileBulkSaleStateUseCase
      */
     public function execute(): void
     {
+        $this->logger->info('Reconciling bulk sale state');
+
         $driftedIds = $this->productRepo->getAllProductsWithSaleStateDrift($this->saleCategoryId);
         $count = \count($driftedIds);
 

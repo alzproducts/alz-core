@@ -9,6 +9,7 @@ use App\Application\Shopwired\BulkSellingPriceUpdate\Results\BulkSellingPriceDis
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Presentation\Console\Parsers\SellingPriceCsvParser;
 use Illuminate\Console\Command;
@@ -31,6 +32,7 @@ final class BulkUpdateSellingPricesCommand extends Command
     /**
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function handle(DispatchBulkSellingPriceJobsUseCase $useCase, SellingPriceCsvParser $parser): int
     {
@@ -66,6 +68,7 @@ final class BulkUpdateSellingPricesCommand extends Command
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     private function dispatchOrPreview(DispatchBulkSellingPriceJobsUseCase $useCase, array $commands): int
     {

@@ -8,6 +8,8 @@ use App\Application\AdSpend\DTOs\ProductDailySpendDTO;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\ValueObjects\DateRange;
 
 interface ProductSpendClientInterface
@@ -26,6 +28,8 @@ interface ProductSpendClientInterface
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public function getProductDailySpend(DateRange $range): array;
 }

@@ -26,8 +26,8 @@ final readonly class DeleteBrandUseCase
      */
     public function execute(int $webhookId, IntId $brandId): void
     {
+        $this->logger->info('Processing brand delete webhook', ['webhook_id' => $webhookId, 'subject_id' => $brandId->value]);
         $context = ['webhook_id' => $webhookId, 'subject_id' => $brandId->value];
-        $this->logger->info('Processing brand delete webhook', $context);
 
         try {
             $this->brandRepository->deleteByExternalId($brandId);

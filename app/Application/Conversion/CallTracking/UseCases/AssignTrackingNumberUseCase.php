@@ -45,7 +45,7 @@ final readonly class AssignTrackingNumberUseCase
      */
     public function execute(AssignTrackingNumberCommand $command): AssignTrackingNumberResult
     {
-        $this->logRequest($command);
+        $this->logger->info('Tracking number assignment requested', $this->requestLogContext($command));
 
         if (! $command->marketingConsentGranted) {
             return $this->defaultResult('Marketing consent denied, returning default tracking number');
@@ -64,6 +64,18 @@ final readonly class AssignTrackingNumberUseCase
         return $this->rotateAndPersist($command, $pool);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function requestLogContext(AssignTrackingNumberCommand $command): array
+    {
+        return [
+            'has_consent' => $command->marketingConsentGranted,
+            'has_gclid' => $command->attribution->gclid !== null,
+            'has_msclkid' => $command->attribution->msclkid !== null,
+        ];
+    }
+
     private function poolEmptyResult(AssignTrackingNumberCommand $command): AssignTrackingNumberResult
     {
         $exception = new CallTrackingNumberPoolEmptyException(
@@ -75,15 +87,6 @@ final readonly class AssignTrackingNumberUseCase
         \report($exception);
 
         return new AssignTrackingNumberResult($this->defaultBusinessPhoneNumber, null);
-    }
-
-    private function logRequest(AssignTrackingNumberCommand $command): void
-    {
-        $this->logger->info('Tracking number assignment requested', [
-            'has_consent' => $command->marketingConsentGranted,
-            'has_gclid' => $command->attribution->gclid !== null,
-            'has_msclkid' => $command->attribution->msclkid !== null,
-        ]);
     }
 
     /**

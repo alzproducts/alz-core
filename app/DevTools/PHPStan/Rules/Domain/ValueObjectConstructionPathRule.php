@@ -19,7 +19,7 @@ use PHPStan\Rules\RuleErrorBuilder;
  */
 final class ValueObjectConstructionPathRule implements Rule
 {
-    /** Values validated upstream; every other value object always validates. */
+    /** intentional: synced data holds legacy values that today's validation rejects; every other value object always validates. */
     private const array TRUSTED_FACTORIES = [
         'App\\Domain\\Catalog\\Product\\ValueObjects\\Sku::fromtrusted',
         'App\\Domain\\Catalog\\Product\\ValueObjects\\Gtin::fromtrusted',

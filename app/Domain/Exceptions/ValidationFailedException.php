@@ -15,7 +15,7 @@ final class ValidationFailedException extends AbstractDomainException
         public readonly string $reason,
         public readonly array $context = [],
     ) {
-        parent::__construct($reason);
+        parent::__construct('Validation failed.');
     }
 
     public function reason(): string
@@ -29,6 +29,6 @@ final class ValidationFailedException extends AbstractDomainException
     #[Override]
     public function context(): array
     {
-        return $this->context;
+        return [...parent::context(), 'reason' => $this->reason, ...$this->context];
     }
 }

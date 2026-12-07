@@ -10,8 +10,11 @@ use App\Application\HelpScout\UseCases\GetConversationsUseCase;
 use App\Application\HelpScout\UseCases\GetEscalationsUseCase;
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\CustomerService\Exceptions\CustomerServiceAgentNotFoundException;
+use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
+use App\Domain\Exceptions\Data\MalformedStoredDataException;
 use App\Domain\Exceptions\Infrastructure\ConfigurationNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
@@ -30,6 +33,8 @@ final readonly class ConversationsController
      * @throws CustomerServiceAgentNotFoundException When agent email not found in HelpScout
      * @throws ExternalServiceUnavailableException When HelpScout API unavailable
      * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function assigned(Request $request, AuthenticatedUser $user): ResourceCollection
     {
@@ -44,6 +49,8 @@ final readonly class ConversationsController
      * @throws CustomerServiceAgentNotFoundException When agent email not found in HelpScout
      * @throws ExternalServiceUnavailableException When HelpScout API unavailable
      * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function todos(Request $request, AuthenticatedUser $user): ResourceCollection
     {
@@ -57,6 +64,8 @@ final readonly class ConversationsController
     /**
      * @throws ExternalServiceUnavailableException When HelpScout API unavailable
      * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function negativeReviews(Request $request): ResourceCollection
     {
@@ -73,6 +82,9 @@ final readonly class ConversationsController
      * @throws DuplicateRecordException On constraint violation
      * @throws ExternalServiceUnavailableException When HelpScout API or database unavailable
      * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws MalformedStoredDataException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     public function escalations(Request $request, GetEscalationsUseCase $useCase): ResourceCollection
     {
@@ -86,6 +98,8 @@ final readonly class ConversationsController
      * @throws CustomerServiceAgentNotFoundException When agent email not found in HelpScout
      * @throws ExternalServiceUnavailableException When HelpScout API unavailable
      * @throws InvalidApiResponseException When API response structure is invalid
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
      */
     private function resolveAgentId(AuthenticatedUser $user): int
     {

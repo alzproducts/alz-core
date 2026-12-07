@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
 abstract readonly class AbstractDriftSyncUseCase
 {
     public function __construct(
-        private LoggerInterface $logger,
+        protected LoggerInterface $logger,
     ) {}
 
     /**
@@ -28,8 +28,6 @@ abstract readonly class AbstractDriftSyncUseCase
     protected function process(): void
     {
         $name = $this->syncName();
-
-        $this->logger->info("{$name}: checking for drift");
 
         $drift = $this->fetchDrift();
 

@@ -14,6 +14,7 @@ use App\Domain\Catalog\Product\ValueObjects\ProductView;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
@@ -29,6 +30,7 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
+     * @throws MissingRequiredDataException
      */
     public function findProductView(ProductDetailQueryParams $query): ProductView;
 
@@ -40,6 +42,7 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
+     * @throws MissingRequiredDataException
      */
     public function findDetailedProductView(IntId $productId, array $includes = []): ProductView;
 
@@ -48,6 +51,7 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function getAllExternalIds(): array;
 
@@ -56,6 +60,7 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function getAllVariationExternalIds(): array;
 
@@ -64,6 +69,7 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function deleteByExternalIds(array $externalIds): int;
 
@@ -71,6 +77,9 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
+     * @throws DuplicateRecordException
      */
     public function getBasicProduct(Sku|IntId $identifier): Product|ProductVariation;
 
@@ -79,6 +88,8 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      * @throws InvalidCustomFieldValueException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws MissingRequiredDataException
+     * @throws DuplicateRecordException
      */
     public function getProduct(Sku|IntId $identifier): Product;
 
@@ -86,6 +97,7 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function getVariation(Sku|IntId $identifier): ProductVariation;
 
@@ -94,6 +106,7 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function getAllSkus(): array;
 
@@ -102,6 +115,7 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      *
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function getSkusGroupedByProductId(): array;
 
@@ -109,6 +123,7 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      * @throws RecordNotFoundException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws DuplicateRecordException
      */
     public function updateStock(Sku $sku, bool $isVariation, int $newQuantity): void;
 
@@ -126,6 +141,8 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      * @throws InvalidCustomFieldValueException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
+     * @throws MissingRequiredDataException
+     * @throws DuplicateRecordException
      */
     public function getProductByAnySku(Sku $sku): Product;
 
@@ -144,6 +161,7 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
+     * @throws MissingRequiredDataException
      */
     public function findProductViewsOnSale(): array;
 

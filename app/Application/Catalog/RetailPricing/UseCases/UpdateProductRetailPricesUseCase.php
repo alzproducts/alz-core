@@ -31,14 +31,15 @@ final readonly class UpdateProductRetailPricesUseCase
      */
     public function execute(IntId $productId, array $commands): PriceUpdateResult
     {
+        $this->logger->info('Starting retail price update', [
+            'product_id' => $productId->value, 'command_count' => \count($commands),
+        ]);
+
+        $count = \count($commands);
+
         if ($commands === []) {
             return new PriceUpdateResult(total: 0, succeeded: 0);
         }
-
-        $count = \count($commands);
-        $this->logger->info('Starting retail price update', [
-            'product_id' => $productId->value, 'command_count' => $count,
-        ]);
 
         $this->extraDataRepo->upsertRrpBulk($commands);
         $this->syncDispatcher->dispatchReconcileComparePrice($productId);

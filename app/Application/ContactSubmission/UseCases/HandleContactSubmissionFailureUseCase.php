@@ -33,17 +33,15 @@ final readonly class HandleContactSubmissionFailureUseCase
      */
     public function execute(string $submissionId, string $actionId, string $claimToken, string $errorMessage): ClaimedWrite
     {
+        $this->logger->info('Handling contact submission failure', $this->logContext($submissionId, $actionId));
+
         $this->logger->error('Contact submission processing permanently failed', [
-            'submission_id' => $submissionId,
-            'action_id' => $actionId,
+            ...$this->logContext($submissionId, $actionId),
             'exception' => $errorMessage,
         ]);
 
         if ($this->actionRepository->failClaim($actionId, $claimToken, $errorMessage) === ClaimedWrite::ClaimLost) {
-            $this->logger->warning('Contact submission action claim lost', [
-                'submission_id' => $submissionId,
-                'action_id' => $actionId,
-            ]);
+            $this->logger->warning('Contact submission action claim lost', $this->logContext($submissionId, $actionId));
 
             return ClaimedWrite::ClaimLost;
         }
@@ -51,6 +49,17 @@ final readonly class HandleContactSubmissionFailureUseCase
         $this->notifyFailed($submissionId, $errorMessage);
 
         return ClaimedWrite::Written;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function logContext(string $submissionId, string $actionId): array
+    {
+        return [
+            'submission_id' => $submissionId,
+            'action_id' => $actionId,
+        ];
     }
 
     private function notifyFailed(string $submissionId, string $errorMessage): void

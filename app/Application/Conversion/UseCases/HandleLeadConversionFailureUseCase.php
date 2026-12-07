@@ -25,9 +25,9 @@ final readonly class HandleLeadConversionFailureUseCase
      */
     public function execute(string $submissionId, string $actionId, string $claimToken, string $message): ClaimedWrite
     {
-        $context = ['submission_id' => $submissionId, 'action_id' => $actionId];
+        $this->logger->info('Failing lead conversion action', ['submission_id' => $submissionId, 'action_id' => $actionId]);
 
-        $this->logger->info('Failing lead conversion action', $context);
+        $context = ['submission_id' => $submissionId, 'action_id' => $actionId];
 
         if ($this->actionRepository->failClaim($actionId, $claimToken, $message) === ClaimedWrite::ClaimLost) {
             $this->logger->warning('Lead conversion action claim lost — failure not recorded', $context);

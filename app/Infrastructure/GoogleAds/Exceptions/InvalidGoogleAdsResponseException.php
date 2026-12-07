@@ -26,6 +26,11 @@ final class InvalidGoogleAdsResponseException extends ApiException
         return new self($field, $reason);
     }
 
+    public function summary(): string
+    {
+        return $this->field === '' ? $this->detail : "{$this->field}: {$this->detail}";
+    }
+
     #[Override]
     public function context(): array
     {

@@ -13,6 +13,7 @@ use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\NullLogger;
 use Tests\TestCase;
 
 #[CoversClass(GetConversationsUseCase::class)]
@@ -27,7 +28,7 @@ final class GetConversationsUseCaseTest extends TestCase
         parent::setUp();
 
         $this->mockService = Mockery::mock(CachingHelpScoutService::class);
-        $this->useCase = new GetConversationsUseCase($this->mockService);
+        $this->useCase = new GetConversationsUseCase($this->mockService, new NullLogger());
     }
 
     #[Test]

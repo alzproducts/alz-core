@@ -41,6 +41,7 @@ final class SyncOrdersRangeUseCaseTest extends TestCase
         $this->orderClient = Mockery::mock(OrderClientInterface::class);
         $this->orderRepository = Mockery::mock(OrderRepositoryInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class);
+        $this->logger->shouldReceive('info')->once()->with('Syncing ShopWired orders in date range', Mockery::type('array'));
 
         $this->useCase = new SyncOrdersRangeUseCase(
             $this->orderClient,

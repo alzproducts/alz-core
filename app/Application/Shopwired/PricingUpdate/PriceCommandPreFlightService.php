@@ -16,6 +16,9 @@ use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
 use App\Domain\Catalog\Product\ValueObjects\ResolvedPriceUpdate;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\TaxRate;
 use Webmozart\Assert\Assert;
@@ -26,6 +29,9 @@ final class PriceCommandPreFlightService
      * @param list<UpdatePriceCommand> $commands
      *
      * @throws ValidationFailedException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public static function validateVatRoundTrip(array $commands): void
     {
@@ -38,6 +44,10 @@ final class PriceCommandPreFlightService
     /**
      * @param list<UpdatePriceCommand> $skuUpdates
      * @param array<string, ProductRetailPricing> $currentPrices
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public static function validateCommands(
         array $skuUpdates,
@@ -96,6 +106,11 @@ final class PriceCommandPreFlightService
         );
     }
 
+    /**
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
     private static function validateSingleCommand(
         UpdatePriceCommand $command,
         ProductRetailPricing $currentPricing,

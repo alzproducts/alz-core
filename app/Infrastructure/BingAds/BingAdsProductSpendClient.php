@@ -57,7 +57,6 @@ final readonly class BingAdsProductSpendClient implements ProductSpendClientInte
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
-     * @throws InvalidBingAdsResponseException
      */
     #[Override]
     public function getProductDailySpend(DateRange $range): array
@@ -72,7 +71,13 @@ final readonly class BingAdsProductSpendClient implements ProductSpendClientInte
 
         $this->rateLimiter->acquire();
 
-        return BingAdsProductSpendCsvTransformer::toProductDailySpend($this->transport->downloadReportCsv($url));
+        $csv = $this->transport->downloadReportCsv($url);
+
+        try {
+            return BingAdsProductSpendCsvTransformer::toProductDailySpend($csv);
+        } catch (InvalidBingAdsResponseException $e) {
+            throw new InvalidApiResponseException('Bing Ads', $e->summary(), $e);
+        }
     }
 
     /**

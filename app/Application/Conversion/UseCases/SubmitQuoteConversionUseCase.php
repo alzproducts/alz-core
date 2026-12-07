@@ -44,7 +44,11 @@ final readonly class SubmitQuoteConversionUseCase
      */
     public function execute(string $submissionId, Money $value, DateTimeImmutable $convertedAt): void
     {
-        $this->logSubmitting($submissionId, $value, $convertedAt);
+        $this->logger->info('Submitting quote conversion', [
+            'submission_id' => $submissionId,
+            'value' => $value->toNet(),
+            'converted_at' => $convertedAt->format(DateTimeImmutable::ATOM),
+        ]);
 
         $submission = $this->submissionRepository->findById($submissionId);
 
@@ -58,15 +62,6 @@ final readonly class SubmitQuoteConversionUseCase
         foreach ($platforms as $platform) {
             $this->dispatchForPlatform($submissionId, $value, $convertedAt, $platform);
         }
-    }
-
-    private function logSubmitting(string $submissionId, Money $value, DateTimeImmutable $convertedAt): void
-    {
-        $this->logger->info('Submitting quote conversion', [
-            'submission_id' => $submissionId,
-            'value' => $value->toNet(),
-            'converted_at' => $convertedAt->format(DateTimeImmutable::ATOM),
-        ]);
     }
 
     /**

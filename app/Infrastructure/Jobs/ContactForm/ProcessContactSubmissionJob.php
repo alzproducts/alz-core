@@ -15,6 +15,7 @@ use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use RuntimeException;
 
 final class ProcessContactSubmissionJob extends AbstractJob implements ShouldBeUnique
 {
@@ -64,6 +65,7 @@ final class ProcessContactSubmissionJob extends AbstractJob implements ShouldBeU
     /**
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
+     * @throws RuntimeException
      */
     public function handle(ProcessContactSubmissionUseCase $useCase): void
     {

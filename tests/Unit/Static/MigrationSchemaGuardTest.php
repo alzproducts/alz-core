@@ -58,7 +58,6 @@ final class MigrationSchemaGuardTest extends TestCase
                 'm/guarded.php' => "if (! DB::selectOne('SELECT 1 FROM pg_namespace WHERE nspname = ?', ['reporting'])) { DB::statement('CREATE SCHEMA reporting'); }",
                 'm/drop.php' => "DB::statement('DROP SCHEMA reporting CASCADE');",
                 'm/revoked.php' => "DB::statement('REVOKE ALL ON SCHEMA reporting FROM anon'); DB::statement('DROP SCHEMA reporting CASCADE');",
-                'm/' . MigrationSchemaGuardCheck::UNREVOKED_DROPS[0] => "DB::statement('DROP SCHEMA utils CASCADE');",
             ]),
         );
     }

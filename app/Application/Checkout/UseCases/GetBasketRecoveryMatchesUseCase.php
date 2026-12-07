@@ -10,11 +10,13 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use Psr\Log\LoggerInterface;
 
 final readonly class GetBasketRecoveryMatchesUseCase
 {
     public function __construct(
         private BasketRecoveryQueryInterface $recoveryQuery,
+        private LoggerInterface $logger,
     ) {}
 
     /**
@@ -27,6 +29,11 @@ final readonly class GetBasketRecoveryMatchesUseCase
      */
     public function execute(int $scopeWindowDays, bool $onlyNeedsUpdate): array
     {
+        $this->logger->info('Getting basket recovery matches', [
+            'scope_window_days' => $scopeWindowDays,
+            'only_needs_update' => $onlyNeedsUpdate,
+        ]);
+
         return $this->recoveryQuery->getMatches($scopeWindowDays, $onlyNeedsUpdate);
     }
 }

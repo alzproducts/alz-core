@@ -18,6 +18,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
@@ -44,9 +45,12 @@ final readonly class CheckExpiredSalesUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
+     * @throws MissingRequiredDataException
      */
     public function execute(): array
     {
+        $this->logger->info('Checking for expired sales');
+
         $views = $this->productRepository->findProductViewsOnSale();
         $removed = 0;
         $failed = 0;
@@ -86,7 +90,7 @@ final readonly class CheckExpiredSalesUseCase
                     'product_id' => $view->id->value,
                     'skus' => \array_map(static fn(Sku $s): string => $s->value, $onSaleSkus),
                     'reason' => $reason->value,
-                    'exception' => $e->getMessage(),
+                    'exception' => $e instanceof ValidationFailedException ? $e->reason : $e->getMessage(),
                 ]);
             }
         }
@@ -162,6 +166,7 @@ final readonly class CheckExpiredSalesUseCase
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws ValidationFailedException
+     * @throws MissingRequiredDataException
      */
     private function removeSale(array $skus, SaleRemovalReason $reason): void
     {

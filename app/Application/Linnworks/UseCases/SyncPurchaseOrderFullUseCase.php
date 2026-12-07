@@ -43,15 +43,15 @@ final readonly class SyncPurchaseOrderFullUseCase
      */
     public function execute(array $purchaseOrderIds): SyncResult
     {
+        $this->logger->info('Purchase order full sync starting', [
+            'total_ids' => \count($purchaseOrderIds),
+        ]);
+
         if ($purchaseOrderIds === []) {
             $this->logger->info('Purchase order full sync skipped: no IDs provided');
 
             return SyncResult::empty();
         }
-
-        $this->logger->info('Purchase order full sync starting', [
-            'total_ids' => \count($purchaseOrderIds),
-        ]);
 
         return $this->fetchAndSave($purchaseOrderIds);
     }
