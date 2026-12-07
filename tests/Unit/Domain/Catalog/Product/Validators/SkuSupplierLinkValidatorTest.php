@@ -243,7 +243,7 @@ final class SkuSupplierLinkValidatorTest extends TestCase
             self::fail('Expected ValidationFailedException was not thrown');
         } catch (ValidationFailedException $e) {
             self::assertSame($result->reason(), $e->reason());
-            self::assertSame($result->context(), $e->context());
+            self::assertSame($result->context(), $e->context);
         }
     }
 

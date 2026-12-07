@@ -107,7 +107,7 @@ final class AggregatesChildResultsTraitTest extends TestCase
             self::assertSame([
                 'check_a' => ['a_detail' => 1],
                 'check_b' => ['b_detail' => 2],
-            ], $e->context());
+            ], $e->context);
         }
     }
 
