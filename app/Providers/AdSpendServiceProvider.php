@@ -9,6 +9,7 @@ use App\Application\Contracts\AdSpend\AdProductDailySpendRepositoryInterface;
 use App\Application\Contracts\AdSpend\AdProductSpendSyncDispatcherInterface;
 use App\Infrastructure\AdSpend\Dispatchers\QueuedAdProductSpendSyncDispatcher;
 use App\Infrastructure\AdSpend\Repositories\EloquentAdProductDailySpendRepository;
+use App\Infrastructure\BingAds\BingAdsProductSpendClient;
 use App\Infrastructure\GoogleAds\GoogleAdsProductSpendClient;
 use App\Infrastructure\Integrations\IntegrationCredentials;
 use Illuminate\Contracts\Container\Container;
@@ -28,6 +29,7 @@ final class AdSpendServiceProvider extends ServiceProvider implements Deferrable
             ProductSpendClientResolverService::class,
             static fn(Container $app): ProductSpendClientResolverService => new ProductSpendClientResolverService([
                 ...IntegrationCredentials::areSet(IntegrationCredentials::GOOGLE_ADS) ? [$app->make(GoogleAdsProductSpendClient::class)] : [],
+                ...IntegrationCredentials::areSet(IntegrationCredentials::BING_ADS) ? [$app->make(BingAdsProductSpendClient::class)] : [],
             ]),
         );
     }

@@ -27,7 +27,8 @@ enum DocType: string
             RawPaymentMethod::SagepayDirect,
             RawPaymentMethod::SagepayForm,
             RawPaymentMethod::SagepayHosted,
-            RawPaymentMethod::ShopWiredPayments => self::SalesReceipt,
+            RawPaymentMethod::ShopWiredPayments,
+            RawPaymentMethod::EBay => self::SalesReceipt,
         };
     }
 }

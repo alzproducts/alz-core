@@ -43,6 +43,16 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
     }
 
     #[Test]
+    public function it_parses_an_ebay_order(): void
+    {
+        $order = $this->parser->parseOrder(['object' => ShopwiredOrderPayload::order(9003, 'eBay')]);
+
+        self::assertNotNull($order);
+        self::assertSame(RawPaymentMethod::EBay, $order->rawPaymentMethod);
+        self::assertSame(PaymentMethod::Unknown, $order->paymentMethod);
+    }
+
+    #[Test]
     public function it_rejects_an_order_whose_payment_method_is_not_a_known_processor(): void
     {
         try {
@@ -50,6 +60,7 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
             self::fail('Expected InvalidApiResponseException');
         } catch (InvalidApiResponseException $e) {
             self::assertSame('Unknown payment method: Klarna', $e->detail);
+            self::assertSame('Unknown payment method: Klarna', $e->context()['detail']);
         }
     }
 

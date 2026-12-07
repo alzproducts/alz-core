@@ -26,7 +26,8 @@ final class EdgeCaseOrders
         $synced = ExpectedOutcome::Synced;
 
         foreach (RawPaymentMethod::cases() as $method) {
-            if ($method === RawPaymentMethod::Credit || $method === RawPaymentMethod::Offline) {
+            // intentional: eBay gets no seeded order, which would shift the fixed ids of every later slot.
+            if (\in_array($method, [RawPaymentMethod::Credit, RawPaymentMethod::Offline, RawPaymentMethod::EBay], true)) {
                 continue;
             }
 
