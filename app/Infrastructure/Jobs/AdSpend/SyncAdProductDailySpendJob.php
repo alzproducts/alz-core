@@ -14,6 +14,7 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 
 final class SyncAdProductDailySpendJob extends AbstractJob
 {
@@ -27,6 +28,11 @@ final class SyncAdProductDailySpendJob extends AbstractJob
     public array $backoff = [60, 300, 3600];
 
     public int $timeout = 600;
+
+    private const int OVERLAP_RELEASE_SECONDS = 60;
+
+    // A worker killed on timeout never releases its lock, so the lock must expire by itself.
+    private const int OVERLAP_LOCK_SECONDS = 660;
 
     public function __construct(
         public readonly AdPlatform $platform,
@@ -43,6 +49,8 @@ final class SyncAdProductDailySpendJob extends AbstractJob
     {
         return [
             ...parent::middleware(),
+            // One job per platform at a time: concurrent ranges share the platform's rate limit and time out.
+            new WithoutOverlapping("ad-product-daily-spend-{$this->platform->value}", self::OVERLAP_RELEASE_SECONDS, self::OVERLAP_LOCK_SECONDS),
             match ($this->platform) {
                 AdPlatform::Google => ServiceCircuitBreaker::googleAds(),
                 AdPlatform::Bing => ServiceCircuitBreaker::bingAdsRest(),
