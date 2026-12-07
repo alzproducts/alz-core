@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Shopwired;
 
-use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use Carbon\CarbonImmutable;
-use Carbon\Exceptions\InvalidFormatException;
+use Illuminate\Support\Facades\Log;
 
 final readonly class PreorderInfo
 {
@@ -16,15 +15,14 @@ final readonly class PreorderInfo
 
     private const string DATE_FORMAT = 'd/m/Y';
 
+    private const string LEADING_DATE_PATTERN = '#^\d{1,2}/\d{1,2}/\d{4}(?!\d)#';
+
     public function __construct(
         public bool $isPreorder,
         public ?CarbonImmutable $date = null,
     ) {}
 
-    /**
-     * @throws InvalidApiResponseException
-     */
-    public static function fromComments(?string $comments): self
+    public static function fromComments(?string $comments, int $orderExternalId, int $productId): self
     {
         if ($comments === null || $comments === '') {
             return new self(false);
@@ -39,27 +37,33 @@ final readonly class PreorderInfo
 
         $dateStr = \mb_trim(\mb_substr($comments, $pos + \mb_strlen(self::DATED_MARKER)));
 
+        return self::fromDateText($dateStr, $orderExternalId, $productId);
+    }
+
+    private static function fromDateText(string $dateStr, int $orderExternalId, int $productId): self
+    {
         if ($dateStr === '') {
             return new self(true);
         }
 
-        return new self(true, self::parseDate($dateStr));
+        $date = self::parseLeadingDate($dateStr);
+
+        if ($date === null) {
+            Log::warning('Unreadable preorder date on ShopWired order line, stored as an undated preorder', [
+                'order_external_id' => $orderExternalId,
+                'product_id' => $productId,
+            ]);
+        }
+
+        return new self(true, $date);
     }
 
-    /**
-     * @throws InvalidApiResponseException
-     */
-    private static function parseDate(string $dateStr): CarbonImmutable
+    private static function parseLeadingDate(string $text): ?CarbonImmutable
     {
-        try {
-            return CarbonImmutable::createFromFormat('!' . self::DATE_FORMAT, $dateStr)
-                ?? throw new InvalidFormatException($dateStr);
-        } catch (InvalidFormatException $e) {
-            throw new InvalidApiResponseException(
-                'ShopWired',
-                "Invalid preorder date format '{$dateStr}' in product comments. Expected DD/MM/YYYY.",
-                previous: $e,
-            );
+        if (\preg_match(self::LEADING_DATE_PATTERN, $text, $matches) !== 1) {
+            return null;
         }
+
+        return CarbonImmutable::createFromFormat('!' . self::DATE_FORMAT, $matches[0]);
     }
 }
