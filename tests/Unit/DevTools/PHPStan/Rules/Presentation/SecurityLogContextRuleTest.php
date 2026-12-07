@@ -28,6 +28,11 @@ final class SecurityLogContextRuleTest extends RuleTestCase
                 19,
                 'Pass a literal context array with event, path, ip and, where known, user_id and email.',
             ],
+            [
+                'Security log context lacks event.',
+                24,
+                'Pass a literal context array with event, path, ip and, where known, user_id and email.',
+            ],
         ]);
     }
 }

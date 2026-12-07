@@ -19,6 +19,11 @@ final readonly class SecurityLogger
         Log::channel('security')->warning('Rejected', ['event' => 'auth.rejected']); // error
     }
 
+    public function missingEvent(Request $request): void
+    {
+        Log::channel('security')->warning('Rejected', ['path' => $request->path(), 'ip' => $request->ip()]); // error
+    }
+
     public function otherChannel(): void
     {
         Log::channel('stack')->warning('Rejected', ['event' => 'auth.rejected']);
