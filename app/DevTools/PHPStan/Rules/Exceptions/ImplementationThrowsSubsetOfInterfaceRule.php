@@ -105,7 +105,7 @@ final readonly class ImplementationThrowsSubsetOfInterfaceRule implements Rule
     private static function error(string $exception, ClassReflection $interface, string $methodName): IdentifierRuleError
     {
         return RuleErrorBuilder::message(\sprintf(
-            '@throws %s is not declared on %s::%s().',
+            'Implementation @throws %s is not declared on %s::%s().',
             $exception,
             $interface->getDisplayName(),
             $methodName,

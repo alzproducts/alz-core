@@ -37,12 +37,12 @@ final class ImplementationThrowsSubsetOfInterfaceRuleTest extends RuleTestCase
     {
         $this->analyse([self::FIXTURES . '/Implementations.php'], [
             [
-                '@throws App\RuleFixture\ThrowsSubset\StoreRefused is not declared on App\RuleFixture\ThrowsSubset\OrderStore::save().',
+                'Implementation @throws App\RuleFixture\ThrowsSubset\StoreRefused is not declared on App\RuleFixture\ThrowsSubset\OrderStore::save().',
                 47,
                 self::TIP,
             ],
             [
-                '@throws App\RuleFixture\ThrowsSubset\StoreRefused is not declared on App\RuleFixture\ThrowsSubset\OrderStore::count().',
+                'Implementation @throws App\RuleFixture\ThrowsSubset\StoreRefused is not declared on App\RuleFixture\ThrowsSubset\OrderStore::count().',
                 55,
                 self::TIP,
             ],
