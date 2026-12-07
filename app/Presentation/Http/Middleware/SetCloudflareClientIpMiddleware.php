@@ -8,7 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-final class SetCloudflareClientIpMiddleware
+final readonly class SetCloudflareClientIpMiddleware
 {
     /**
      * @param  Closure(Request): Response  $next

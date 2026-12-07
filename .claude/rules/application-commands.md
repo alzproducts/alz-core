@@ -12,6 +12,5 @@ paths:
 
 - DO model the change set with `array<value-of<{Field}Enum>, scalar> $valuesToSet` and `list<{Field}Enum> $columnsToClear`; DO NOT use nullable per-property fields plus a `$touchedKeys` list. **Why:** that shape overloads `null` and leaks column names across layers.
 - DO add one field enum per write-target table, backed by DB column names, implementing `ClearableColumnInterface`.
-- DO assert in the constructor, via `AssertsMergePatchColumnsTrait`, that no column is in both maps and every cleared column is clearable.
 
 Canonical: `SaveCustomFieldGeneralSettingsCommand`.

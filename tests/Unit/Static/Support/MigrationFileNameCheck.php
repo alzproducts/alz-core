@@ -18,7 +18,16 @@ final class MigrationFileNameCheck
         '2025_12_23_1900115_adopt_utils_helper_functions.php',
     ];
 
-    public const string FIX = 'name it {YYYY_MM_DD_HHMMSS}_{action}_{schema}_{table}.php with an action from MigrationFileNameCheck::ACTIONS';
+    /** Schema resets clear migration records by matching the schema name, so a migration must carry its schema. */
+    public const array SCHEMAS = [
+        'access', 'auth', 'catalog', 'checkout', 'config', 'customer_service', 'linnworks', 'marketing', 'operations',
+        'public', 'public_ingest', 'quickbooks', 'realtime', 'reporting', 'reviews_io', 'shopwired', 'utils',
+    ];
+
+    // intentional: migrations before this timestamp predate the schema check; migrations are never renamed once run
+    public const string SCHEMA_REQUIRED_FROM = '2026_12_08_000000';
+
+    public const string FIX = 'name it {YYYY_MM_DD_HHMMSS}_{action}_{schema}_{table}.php with an action from MigrationFileNameCheck::ACTIONS and a schema from MigrationFileNameCheck::SCHEMAS';
 
     /**
      * @param list<string> $paths repo-relative paths to scan
@@ -33,13 +42,17 @@ final class MigrationFileNameCheck
             return ['the file listing is empty'];
         }
 
-        $pattern = '~^\d{4}_\d{2}_\d{2}_\d{6}_(?:' . \implode('|', self::ACTIONS) . ')_[a-z0-9]+(?:_[a-z0-9]+)*\.php$~';
+        $actions = '(?:' . \implode('|', self::ACTIONS) . ')';
+        $pattern = '~^\d{4}_\d{2}_\d{2}_\d{6}_' . $actions . '_[a-z0-9]+(?:_[a-z0-9]+)*\.php$~';
+        $schemaPattern = '~^\d{4}_\d{2}_\d{2}_\d{6}_' . $actions . '_(?:' . \implode('|', self::SCHEMAS) . ')_~';
         $violations = [];
 
         foreach ($migrations as $path) {
             $name = \basename($path);
+            $needsSchema = \strcmp(\mb_substr($name, 0, \mb_strlen(self::SCHEMA_REQUIRED_FROM)), self::SCHEMA_REQUIRED_FROM) >= 0;
+            $conforms = \preg_match($pattern, $name) === 1 && (! $needsSchema || \preg_match($schemaPattern, $name) === 1);
 
-            if (\preg_match($pattern, $name) !== 1 && !\in_array($name, self::NONCONFORMING, true)) {
+            if (! $conforms && !\in_array($name, self::NONCONFORMING, true)) {
                 $violations[] = \sprintf('%s does not match the migration naming; %s', $path, self::FIX);
             }
         }

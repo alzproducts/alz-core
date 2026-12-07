@@ -109,6 +109,9 @@
         <server name="LARAVEL_PARALLEL_TESTING_WITHOUT_DATABASES" value="1"/>
     </php>
     <extensions>
-        <bootstrap class="DG\BypassFinals\PHPUnitExtension"/>
+        <!-- PHPStan rule fixtures are analysed as source, so their final and readonly keywords must survive -->
+        <bootstrap class="DG\BypassFinals\PHPUnitExtension">
+            <parameter name="denyPaths" value="*/tests/Unit/DevTools/PHPStan/Rules/*/Fixtures/*"/>
+        </bootstrap>
     </extensions>
 </phpunit>

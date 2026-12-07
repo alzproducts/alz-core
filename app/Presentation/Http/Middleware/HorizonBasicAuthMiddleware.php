@@ -11,7 +11,7 @@ use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-final class HorizonBasicAuthMiddleware
+final readonly class HorizonBasicAuthMiddleware
 {
     /**
      * @throws HttpResponseException When authentication fails

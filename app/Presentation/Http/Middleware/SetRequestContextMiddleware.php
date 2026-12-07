@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
-final class SetRequestContextMiddleware
+final readonly class SetRequestContextMiddleware
 {
     /**
      * @param  Closure(Request): Response  $next

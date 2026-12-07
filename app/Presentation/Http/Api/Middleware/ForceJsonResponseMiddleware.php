@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  * MUST run BEFORE route resolution so `expectsJson()` is already true
  * when Laravel throws NotFoundHttpException for unmatched URLs.
  */
-final class ForceJsonResponseMiddleware
+final readonly class ForceJsonResponseMiddleware
 {
     /**
      * @param  Closure(Request): Response  $next

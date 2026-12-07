@@ -19,7 +19,7 @@ use ValueError;
  * MUST run AFTER EnsureUserApprovedMiddleware, declared later in the same middleware
  * array: it is not on the priority list, so Laravel runs it in declared order.
  */
-final class EnsureRoleTierMiddleware
+final readonly class EnsureRoleTierMiddleware
 {
     public static function using(RoleTier $tier): string
     {

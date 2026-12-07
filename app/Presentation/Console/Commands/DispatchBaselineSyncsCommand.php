@@ -10,11 +10,23 @@ use Throwable;
 
 final class DispatchBaselineSyncsCommand extends Command
 {
-    protected $signature = 'app:dispatch-baseline-syncs';
+    protected $signature = 'app:dispatch-baseline-syncs
+                            {--dry-run : List the sync jobs without dispatching them}';
 
     protected $description = 'Dispatch baseline definition sync jobs (custom fields + filter groups)';
 
     public function handle(ShopwiredSyncDispatcherInterface $dispatcher): int
+    {
+        if ($this->option('dry-run') === true) {
+            $this->info('Dry run: would dispatch the custom field definitions sync and the filter groups sync');
+
+            return self::SUCCESS;
+        }
+
+        return $this->dispatchSyncs($dispatcher);
+    }
+
+    private function dispatchSyncs(ShopwiredSyncDispatcherInterface $dispatcher): int
     {
         try {
             $this->info('Dispatching baseline sync jobs...');
