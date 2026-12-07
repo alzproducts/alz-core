@@ -7,16 +7,20 @@ namespace Tests\Feature\Presentation\Console\Commands;
 use App\Application\AdSpend\Services\ProductSpendClientResolverService;
 use App\Application\Contracts\AdSpend\ProductSpendClientInterface;
 use App\Application\Conversion\Enums\AdPlatform;
+use App\Infrastructure\AdSpend\Dispatchers\QueuedAdProductSpendSyncDispatcher;
 use App\Infrastructure\Jobs\AdSpend\SyncAdProductDailySpendJob;
 use App\Presentation\Console\Commands\BackfillAdSpendCommand;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Tests\TestCase;
 
 #[CoversClass(BackfillAdSpendCommand::class)]
+#[CoversClass(QueuedAdProductSpendSyncDispatcher::class)]
 final class BackfillAdSpendCommandTest extends TestCase
 {
     #[Override]
@@ -34,20 +38,15 @@ final class BackfillAdSpendCommandTest extends TestCase
     }
 
     #[Test]
-    public function three_months_dispatch_three_jobs_one_per_calendar_month(): void
+    public function three_months_queue_one_chain_of_calendar_months_oldest_first(): void
     {
         $this->artisan('ads:backfill-spend', ['--months' => 3])->assertSuccessful();
 
-        $ranges = Queue::pushed(SyncAdProductDailySpendJob::class)
-            ->map(static fn(SyncAdProductDailySpendJob $job): string => $job->platform->value . ' ' . $job->from->format('Y-m-d') . '..' . $job->to->format('Y-m-d'))
-            ->values()
-            ->all();
-
-        $this->assertSame([
-            'google 2026-03-01..2026-03-15',
-            'google 2026-02-01..2026-02-28',
+        $this->assertSame([[
             'google 2026-01-01..2026-01-31',
-        ], $ranges);
+            'google 2026-02-01..2026-02-28',
+            'google 2026-03-01..2026-03-15',
+        ]], $this->queuedChains());
     }
 
     #[Test]
@@ -66,8 +65,8 @@ final class BackfillAdSpendCommandTest extends TestCase
     {
         $this->artisan('ads:backfill-spend', ['--months' => 2, '--dry-run' => true])
             ->expectsTable(['#', 'Platform', 'From', 'To'], [
-                [1, 'google', '01/03/2026', '15/03/2026'],
-                [2, 'google', '01/02/2026', '28/02/2026'],
+                [1, 'google', '01/02/2026', '28/02/2026'],
+                [2, 'google', '01/03/2026', '15/03/2026'],
             ])
             ->assertSuccessful();
 
@@ -75,7 +74,7 @@ final class BackfillAdSpendCommandTest extends TestCase
     }
 
     #[Test]
-    public function bing_jobs_are_dispatched_per_month_alongside_google_ones(): void
+    public function google_and_bing_queue_separate_chains(): void
     {
         $google = Mockery::mock(ProductSpendClientInterface::class);
         $google->shouldReceive('platform')->andReturn(AdPlatform::Google);
@@ -85,17 +84,24 @@ final class BackfillAdSpendCommandTest extends TestCase
 
         $this->artisan('ads:backfill-spend', ['--months' => 2])->assertSuccessful();
 
-        $ranges = Queue::pushed(SyncAdProductDailySpendJob::class)
-            ->map(static fn(SyncAdProductDailySpendJob $job): string => $job->platform->value . ' ' . $job->from->format('Y-m-d') . '..' . $job->to->format('Y-m-d'))
-            ->values()
-            ->all();
-
         $this->assertSame([
-            'google 2026-03-01..2026-03-15',
-            'google 2026-02-01..2026-02-28',
-            'bing 2026-03-01..2026-03-15',
-            'bing 2026-02-01..2026-02-28',
-        ], $ranges);
+            ['google 2026-02-01..2026-02-28', 'google 2026-03-01..2026-03-15'],
+            ['bing 2026-02-01..2026-02-28', 'bing 2026-03-01..2026-03-15'],
+        ], $this->queuedChains());
+    }
+
+    #[Test]
+    public function a_permanent_failure_in_a_chain_logs_the_platform_and_date_range(): void
+    {
+        $this->artisan('ads:backfill-spend', ['--months' => 2])->assertSuccessful();
+        $log = Log::spy();
+
+        Queue::pushed(SyncAdProductDailySpendJob::class)->sole()->invokeChainCatchCallbacks(new RuntimeException());
+
+        $log->shouldHaveReceived('error')->once()->with(
+            'Ad product spend backfill chain stopped, any later months not synced',
+            ['platform' => 'google', 'from' => '01/02/2026', 'to' => '15/03/2026', 'exception' => RuntimeException::class],
+        );
     }
 
     #[Test]
@@ -104,5 +110,18 @@ final class BackfillAdSpendCommandTest extends TestCase
         $this->artisan('ads:backfill-spend', ['--platform' => ['bing']])->assertFailed();
 
         Queue::assertNothingPushed();
+    }
+
+    /**
+     * @return list<list<string>> each queued chain's jobs in running order
+     */
+    private function queuedChains(): array
+    {
+        return \array_values(Queue::pushed(SyncAdProductDailySpendJob::class)
+            ->map(static fn(SyncAdProductDailySpendJob $head): array => \array_map(
+                static fn(SyncAdProductDailySpendJob $job): string => $job->platform->value . ' ' . $job->from->format('Y-m-d') . '..' . $job->to->format('Y-m-d'),
+                [$head, ...\array_map(\unserialize(...), $head->chained)],
+            ))
+            ->all());
     }
 }

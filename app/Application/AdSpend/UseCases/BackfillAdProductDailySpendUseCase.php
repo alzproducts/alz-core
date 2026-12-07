@@ -8,6 +8,7 @@ use App\Application\Contracts\AdSpend\AdProductSpendSyncDispatcherInterface;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\ValueObjects\DateRange;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 final readonly class BackfillAdProductDailySpendUseCase
 {
@@ -18,9 +19,11 @@ final readonly class BackfillAdProductDailySpendUseCase
 
     /**
      * @param list<AdPlatform> $platforms
-     * @param list<DateRange> $ranges
+     * @param list<DateRange> $ranges oldest first
      *
      * @return int jobs dispatched
+     *
+     * @throws RuntimeException
      */
     public function execute(array $platforms, array $ranges): int
     {
@@ -30,9 +33,7 @@ final readonly class BackfillAdProductDailySpendUseCase
         ]);
 
         foreach ($platforms as $platform) {
-            foreach ($ranges as $range) {
-                $this->dispatcher->dispatchRangeSync($platform, $range);
-            }
+            $this->dispatcher->dispatchSequentialSyncs($platform, $ranges);
         }
 
         $dispatched = \count($platforms) * \count($ranges);
