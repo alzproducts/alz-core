@@ -6,7 +6,7 @@ namespace App\Application\Catalog\Results;
 
 use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 
-final readonly class ProductProfitReportTotalsDTO
+final readonly class ProductProfitReportRowTotalsDTO
 {
     public function __construct(
         public int $orders,
@@ -15,6 +15,7 @@ final readonly class ProductProfitReportTotalsDTO
         public DecimalMoney $cost,
         public DecimalMoney $absorbedDeliveryEstimate,
         public DecimalMoney $refunds,
+        public DecimalMoney $adSpend,
         public DecimalMoney $profit,
         public ?float $marginPct,
         public int $linesWithoutCost,

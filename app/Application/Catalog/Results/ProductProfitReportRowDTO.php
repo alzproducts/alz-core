@@ -17,6 +17,7 @@ final readonly class ProductProfitReportRowDTO
         public DecimalMoney $cost,
         public DecimalMoney $absorbedDeliveryEstimate,
         public DecimalMoney $refunds,
+        public DecimalMoney $adSpend,
         public DecimalMoney $profit,
         public ?float $marginPct,
         public int $linesWithoutCost,
