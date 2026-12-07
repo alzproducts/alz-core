@@ -34,8 +34,9 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 - A merged feature runs in production once deployed. Env vars for real configuration (credentials, endpoints, tuning) are fine; add none whose job is to switch a feature off or hold back its start, such as an off-by-default flag or a go-live date, and put a one-time value in code. An exception needs the user's own words in chat: a Captain or agent decision, or "safer off by default", never counts.
 - Add no artisan command whose only use is a one-off or ad hoc run of a job: dispatching the job from `php artisan tinker` does the same.
 
-## Linting
+## Testing and linting
 
+- Pre-commit, pre-push and CI cover every test and lint this repo needs and spread their load across concurrent sessions: leave tests and lints to those gates, or run only the narrowest selection you are iterating on (one test file or one test), never a folder or suite.
 - Run tools through `make` (`make help`). With several worktrees active run `make lint-sequential`: `make lint` shares `/tmp/alz-lint` across checkouts.
 - Before any suppression work through `docs/guides/common-linting-errors.md`. If one is still needed, make it a scoped `phpstan.neon` entry rather than an inline ignore, and flag it in the PR for review.
 - `phpstan-complexity-baseline.neon`: adjust existing entries only; new code is decomposed to fit.
