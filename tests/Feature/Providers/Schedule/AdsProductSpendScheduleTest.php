@@ -46,16 +46,37 @@ final class AdsProductSpendScheduleTest extends TestCase
     #[Test]
     public function the_nightly_bing_product_spend_sync_pulls_the_configured_trailing_window(): void
     {
-        Queue::fake();
         \config()->set('bing-ads.product_spend_refresh_days', 7);
+
+        $job = $this->runBingEvent('sync-bing-ads-product-spend-nightly', '20 3 * * *');
+
+        $this->assertSame('2026-11-30', $job->from->format('Y-m-d'));
+        $this->assertSame('2026-12-06', $job->to->format('Y-m-d'));
+    }
+
+    #[Test]
+    public function the_nightly_bing_window_defaults_to_ten_days(): void
+    {
+        $this->assertSame(10, \config()->integer('bing-ads.product_spend_refresh_days'));
+    }
+
+    #[Test]
+    public function the_weekly_bing_product_spend_sync_pulls_the_trailing_thirty_days(): void
+    {
+        $job = $this->runBingEvent('sync-bing-ads-product-spend-weekly', '20 5 * * 0');
+
+        $this->assertSame('2026-11-07', $job->from->format('Y-m-d'));
+        $this->assertSame('2026-12-06', $job->to->format('Y-m-d'));
+    }
+
+    private function runBingEvent(string $name, string $expression): SyncAdProductDailySpendJob
+    {
+        Queue::fake();
         $this->travelTo('2026-12-07 03:20:00');
 
-        $event = \array_find(
-            $this->app->make(Schedule::class)->events(),
-            static fn(Event $e): bool => $e->description === 'sync-bing-ads-product-spend-nightly',
-        );
+        $event = \array_find($this->app->make(Schedule::class)->events(), static fn(Event $e): bool => $e->description === $name);
         $this->assertInstanceOf(Event::class, $event);
-        $this->assertSame('20 3 * * *', $event->expression);
+        $this->assertSame($expression, $event->expression);
         $this->assertTrue($event->onOneServer);
 
         $event->run($this->app);
@@ -64,7 +85,7 @@ final class AdsProductSpendScheduleTest extends TestCase
         $this->assertCount(1, $jobs);
         $this->assertInstanceOf(SyncAdProductDailySpendJob::class, $jobs[0]);
         $this->assertSame(AdPlatform::Bing, $jobs[0]->platform);
-        $this->assertSame('2026-11-30', $jobs[0]->from->format('Y-m-d'));
-        $this->assertSame('2026-12-06', $jobs[0]->to->format('Y-m-d'));
+
+        return $jobs[0];
     }
 }

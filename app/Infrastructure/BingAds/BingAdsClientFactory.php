@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Infrastructure\BingAds;
 
 use App\Application\Contracts\BingAdsClientInterface;
-use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Domain\Exceptions\InvalidConfigurationException;
-use App\Infrastructure\AdSpend\AdApiRateLimiter;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Microsoft\BingAds\V13\CustomerManagement\CurrencyCode;
@@ -45,7 +43,7 @@ final class BingAdsClientFactory
 
         return new BingAdsProductSpendClient(
             new BingAdsReportingTransport($sessionManager, $config, $logThrottle),
-            new AdApiRateLimiter($redis, AdPlatform::Bing, 'Bing Ads REST'),
+            new BingAdsReportRateLimiter($redis),
             $config->accountId,
         );
     }

@@ -17,6 +17,8 @@ use RuntimeException;
 
 final class AdsScheduleServiceProvider extends ServiceProvider
 {
+    private const int BING_PRODUCT_SPEND_WEEKLY_REFRESH_DAYS = 30;
+
     /**
      * @throws RuntimeException
      */
@@ -121,7 +123,8 @@ final class AdsScheduleServiceProvider extends ServiceProvider
         $this->scheduleBingAdsDailySync();
         $this->scheduleBingAdsWeeklySync();
         $this->scheduleBingAdsMonthlySync();
-        $this->scheduleBingAdsProductSpendRefresh();
+        $this->scheduleBingAdsProductSpendNightlyRefresh();
+        $this->scheduleBingAdsProductSpendWeeklyRefresh();
     }
 
     /** @throws RuntimeException */
@@ -169,21 +172,34 @@ final class AdsScheduleServiceProvider extends ServiceProvider
     }
 
     /** @throws RuntimeException */
-    private function scheduleBingAdsProductSpendRefresh(): void
+    private function scheduleBingAdsProductSpendNightlyRefresh(): void
     {
-        Schedule::call(static function (): void {
-            $days = \config()->integer('bing-ads.product_spend_refresh_days');
-            $today = CarbonImmutable::today();
-            SyncAdProductDailySpendJob::dispatch(
-                AdPlatform::Bing,
-                $today->subDays($days)->toDateTimeImmutable(),
-                $today->subDay()->toDateTimeImmutable(),
-            );
-        })
+        Schedule::call(static fn() => self::dispatchBingProductSpendSync(\config()->integer('bing-ads.product_spend_refresh_days')))
             ->name('sync-bing-ads-product-spend-nightly')
             ->dailyAt('03:20')
             ->timezone('Europe/London')
             ->onOneServer()
             ->withoutOverlapping(30);
+    }
+
+    /** @throws RuntimeException */
+    private function scheduleBingAdsProductSpendWeeklyRefresh(): void
+    {
+        Schedule::call(static fn() => self::dispatchBingProductSpendSync(self::BING_PRODUCT_SPEND_WEEKLY_REFRESH_DAYS))
+            ->name('sync-bing-ads-product-spend-weekly')
+            ->weeklyOn(0, '05:20')
+            ->timezone('Europe/London')
+            ->onOneServer()
+            ->withoutOverlapping(60);
+    }
+
+    private static function dispatchBingProductSpendSync(int $days): void
+    {
+        $today = CarbonImmutable::today();
+        SyncAdProductDailySpendJob::dispatch(
+            AdPlatform::Bing,
+            $today->subDays($days)->toDateTimeImmutable(),
+            $today->subDay()->toDateTimeImmutable(),
+        );
     }
 }

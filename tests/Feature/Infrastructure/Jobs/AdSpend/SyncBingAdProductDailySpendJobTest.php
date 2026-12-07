@@ -6,10 +6,10 @@ namespace Tests\Feature\Infrastructure\Jobs\AdSpend;
 
 use App\Application\AdSpend\Services\ProductSpendClientResolverService;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Infrastructure\AdSpend\AdApiRateLimiter;
 use App\Infrastructure\AdSpend\Models\AdProductDailySpendModel;
 use App\Infrastructure\BingAds\BingAdsProductSpendClient;
 use App\Infrastructure\BingAds\BingAdsReportingTransport;
+use App\Infrastructure\BingAds\BingAdsReportRateLimiter;
 use App\Infrastructure\BingAds\Transformers\BingAdsProductSpendCsvTransformer;
 use App\Infrastructure\Jobs\AdSpend\SyncAdProductDailySpendJob;
 use DateTimeImmutable;
@@ -39,7 +39,7 @@ final class SyncBingAdProductDailySpendJobTest extends TestCase
 
     private BingAdsReportingTransport&MockInterface $transport;
 
-    private AdApiRateLimiter&MockInterface $limiter;
+    private BingAdsReportRateLimiter&MockInterface $limiter;
 
     #[Override]
     protected function setUp(): void
@@ -47,7 +47,7 @@ final class SyncBingAdProductDailySpendJobTest extends TestCase
         parent::setUp();
 
         $this->transport = Mockery::mock(BingAdsReportingTransport::class);
-        $this->limiter = Mockery::mock(AdApiRateLimiter::class);
+        $this->limiter = Mockery::mock(BingAdsReportRateLimiter::class);
 
         $this->app->instance(
             ProductSpendClientResolverService::class,

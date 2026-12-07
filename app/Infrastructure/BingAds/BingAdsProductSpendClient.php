@@ -12,7 +12,6 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\ValueObjects\DateRange;
-use App\Infrastructure\AdSpend\AdApiRateLimiter;
 use App\Infrastructure\BingAds\Exceptions\InvalidBingAdsResponseException;
 use App\Infrastructure\BingAds\Transformers\BingAdsProductSpendCsvTransformer;
 use DateTimeImmutable;
@@ -32,7 +31,7 @@ final readonly class BingAdsProductSpendClient implements ProductSpendClientInte
 {
     public function __construct(
         private BingAdsReportingTransport $transport,
-        private AdApiRateLimiter $rateLimiter,
+        private BingAdsReportRateLimiter $rateLimiter,
         private string $accountId,
     ) {}
 
