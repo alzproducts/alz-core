@@ -90,6 +90,20 @@ final class ProductProfitReportAdSpendTest extends TestCase
     }
 
     #[Test]
+    public function a_sku_with_only_zero_cost_spend_and_no_sales_gets_no_row(): void
+    {
+        $this->order([['sku' => 'PPR-A']]);
+        $this->product('PPR-SEEN', 'Seen product');
+        $this->adSpend('ppr-seen', '0.000000');
+        $this->adSpend('ppr-seen', '0.000000', platform: 'bing');
+
+        $response = $this->report(['PPR-A', 'PPR-SEEN']);
+
+        self::assertSame(['PPR-A'], \array_column($response->json('data'), 'sku'));
+        self::assertSame(1, $response->json('meta.total'));
+    }
+
+    #[Test]
     public function the_report_level_figures_are_under_row_totals_with_no_totals_key(): void
     {
         $this->order([['sku' => 'PPR-A']]);

@@ -26,8 +26,8 @@ use Override;
  *
  * Ad spend in marketing.ad_product_daily_spend over the same London days is matched to a SKU case-insensitively, since
  * Google stores its product ids lowercased. A known SKU is one sold in the range or held by a ShopWired product or
- * variation; each lowercased id resolves to one of them, so spend is never counted twice. A known SKU with spend and
- * no sales gets a row of its own; spend matching no known SKU is summed apart and kept out of profit.
+ * variation; each lowercased id resolves to one of them, so spend is never counted twice. A known SKU with spend above
+ * zero and no sales gets a row of its own; spend matching no known SKU is summed apart and kept out of profit.
  *
  * @phpstan-type PageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_refunds: string, total_ad_spend: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, unattributed_ad_spend: string, sku: string, title: string, orders: int, units: int, net_sales: string, cost: string, absorbed_delivery_estimate: string, refunds: string, ad_spend: string, profit: string, margin_pct: string|null, lines_without_cost: int}
  * @phpstan-type EmptyPageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_refunds: string, total_ad_spend: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, unattributed_ad_spend: string, sku: null}
@@ -129,6 +129,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
                 coalesce(s.lines_without_cost, 0) AS lines_without_cost
             FROM per_sku s
             FULL JOIN sku_spend a ON a.sku = s.sku
+            WHERE s.sku IS NOT NULL OR a.ad_spend > 0
         ),
         sku_row AS (
             SELECT s.*, p.profit, round(p.profit * 100 / nullif(s.net_sales, 0), 2) AS margin_pct
