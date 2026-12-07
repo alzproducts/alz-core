@@ -25,10 +25,10 @@ return new class extends Migration {
                 billing_name,
                 customer_id,
                 CASE
-                    WHEN payment_method_raw IN ('Admin Order', 'Offline', 'Credit', 'eBay') THEN 'ACCOUNT'
+                    WHEN payment_method_raw IN ('Admin Order', 'Offline', 'Credit') THEN 'ACCOUNT'
                     WHEN payment_method_raw IN (
                         'PayPal', 'Opayo Hosted', 'Opayo Direct', 'Opayo Form',
-                        'Sagepay Direct', 'Sagepay Form', 'Sagepay Hosted', 'ShopWired Payments'
+                        'Sagepay Direct', 'Sagepay Form', 'Sagepay Hosted', 'ShopWired Payments', 'eBay'
                     ) THEN 'CHECKOUT'
                     WHEN payment_method_raw IS NULL AND payment_method IN ('admin', 'credit', 'unknown') THEN 'ACCOUNT'
                     WHEN payment_method_raw IS NULL AND payment_method IN ('card', 'paypal') THEN 'CHECKOUT'

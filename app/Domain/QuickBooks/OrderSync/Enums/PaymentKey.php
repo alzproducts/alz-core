@@ -27,6 +27,7 @@ enum PaymentKey: string
             RawPaymentMethod::AdminOrder,
             RawPaymentMethod::Offline,
             RawPaymentMethod::Credit,
+            // intentional: eBay gets no key, as Sagepay does.
             RawPaymentMethod::EBay => null,
         };
     }

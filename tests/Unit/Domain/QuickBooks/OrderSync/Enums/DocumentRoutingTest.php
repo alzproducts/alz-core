@@ -36,7 +36,7 @@ final class DocumentRoutingTest extends TestCase
             DocType::SalesReceipt,
             PaymentKey::ShopWiredPayments,
         ];
-        yield 'eBay' => [RawPaymentMethod::EBay, DocType::Invoice, null];
+        yield 'eBay' => [RawPaymentMethod::EBay, DocType::SalesReceipt, null];
     }
 
     #[Test]

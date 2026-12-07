@@ -19,8 +19,7 @@ enum DocType: string
         return match ($method) {
             RawPaymentMethod::AdminOrder,
             RawPaymentMethod::Offline,
-            RawPaymentMethod::Credit,
-            RawPaymentMethod::EBay => self::Invoice,
+            RawPaymentMethod::Credit => self::Invoice,
             RawPaymentMethod::PayPal,
             RawPaymentMethod::OpayoHosted,
             RawPaymentMethod::OpayoDirect,
@@ -28,7 +27,8 @@ enum DocType: string
             RawPaymentMethod::SagepayDirect,
             RawPaymentMethod::SagepayForm,
             RawPaymentMethod::SagepayHosted,
-            RawPaymentMethod::ShopWiredPayments => self::SalesReceipt,
+            RawPaymentMethod::ShopWiredPayments,
+            RawPaymentMethod::EBay => self::SalesReceipt,
         };
     }
 }
