@@ -30,6 +30,7 @@ final class RawPaymentMethodTest extends TestCase
         yield 'Sagepay Form' => [RawPaymentMethod::SagepayForm, PaymentMethod::Card];
         yield 'Sagepay Hosted' => [RawPaymentMethod::SagepayHosted, PaymentMethod::Card];
         yield 'ShopWired Payments' => [RawPaymentMethod::ShopWiredPayments, PaymentMethod::Card];
+        yield 'eBay' => [RawPaymentMethod::EBay, PaymentMethod::Unknown];
     }
 
     #[Test]
