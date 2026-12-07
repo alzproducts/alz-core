@@ -34,6 +34,7 @@ final class MigrationFileNameTest extends TestCase
                 "{$directory}/2026_12_05_12000_create_catalog_things_table.php does not match the migration naming; " . MigrationFileNameCheck::FIX,
                 "{$directory}/2026_12_05_120000_Create_catalog_things_table.php does not match the migration naming; " . MigrationFileNameCheck::FIX,
                 "{$directory}/2026_12_05_120000_catalog_things_table.php does not match the migration naming; " . MigrationFileNameCheck::FIX,
+                "{$directory}/2026_12_08_120000_create_things_table_catalog.php does not match the migration naming; " . MigrationFileNameCheck::FIX,
             ],
             MigrationFileNameCheck::violations([
                 "{$directory}/2026_12_05_120000_create_catalog_things_table.php",
@@ -41,6 +42,9 @@ final class MigrationFileNameTest extends TestCase
                 "{$directory}/2026_12_05_12000_create_catalog_things_table.php",
                 "{$directory}/2026_12_05_120000_Create_catalog_things_table.php",
                 "{$directory}/2026_12_05_120000_catalog_things_table.php",
+                "{$directory}/2026_12_08_120000_create_things_table_catalog.php",
+                "{$directory}/2026_12_08_120000_create_catalog_things_table.php",
+                "{$directory}/2026_12_05_120000_create_things_table_catalog.php",
                 "{$directory}/" . MigrationFileNameCheck::NONCONFORMING[0],
             ]),
         );

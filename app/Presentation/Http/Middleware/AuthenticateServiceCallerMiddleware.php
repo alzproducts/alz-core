@@ -15,7 +15,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 /**
  * MUST be declared AFTER the route's throttle, so a refused request is still rate limited.
  */
-final class AuthenticateServiceCallerMiddleware
+final readonly class AuthenticateServiceCallerMiddleware
 {
     /**
      * @param string $caller Key in config/service-callers.php

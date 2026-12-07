@@ -1,0 +1,604 @@
+# Grandfathered by COR-454: implementations whose @throws were wider than their interface when the rule landed.
+# Burn down by adding each exception to the interface method's @throws; never add entries.
+parameters:
+	ignoreErrors:
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\ExternalServiceUnavailableException is not declared on App\Domain\Shared\Validation\Contracts\ValidatorInterface::validate().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Application/Catalog/Validators/CustomFieldSubmissionValidator.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException is not declared on App\Domain\Shared\Validation\Contracts\ValidatorInterface::validate().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Application/Catalog/Validators/CustomFieldSubmissionValidator.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Domain\Shared\Validation\Contracts\ValidatorInterface::validate().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Application/Catalog/Validators/CustomFieldSubmissionValidator.php
+
+		-
+			rawMessage: '@@throws App\Infrastructure\BingAds\Exceptions\InvalidBingAdsResponseException is not declared on App\Application\Contracts\AdSpendClientInterface::getCampaignMetricsByDateRange().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/BingAds/BingAdsClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Data\InvalidFormatException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Models/CallTrackingVisitModel.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException is not declared on App\Application\Contracts\AsyncActionRepositoryInterface<App\Domain\Conversion\CallTracking\Enums\CallTrackingActionStatus>::findStaleProcessing().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Repositories/EloquentCallTrackingActionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException is not declared on App\Application\Contracts\AsyncActionRepositoryInterface<App\Domain\Conversion\CallTracking\Enums\CallTrackingActionStatus>::getStatus().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Repositories/EloquentCallTrackingActionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\AsyncActionRepositoryInterface<App\Domain\Conversion\CallTracking\Enums\CallTrackingActionStatus>::findStaleProcessing().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Repositories/EloquentCallTrackingActionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\AsyncActionRepositoryInterface<App\Domain\Conversion\CallTracking\Enums\CallTrackingActionStatus>::getStatus().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Repositories/EloquentCallTrackingActionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\AsyncActionRepositoryInterface<App\Domain\Conversion\CallTracking\Enums\CallTrackingActionStatus>::incrementAttempts().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Repositories/EloquentCallTrackingActionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\AsyncActionRepositoryInterface<App\Domain\Conversion\CallTracking\Enums\CallTrackingActionStatus>::markCompleted().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Repositories/EloquentCallTrackingActionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\AsyncActionRepositoryInterface<App\Domain\Conversion\CallTracking\Enums\CallTrackingActionStatus>::markFailed().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Repositories/EloquentCallTrackingActionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\AsyncActionRepositoryInterface<App\Domain\Conversion\CallTracking\Enums\CallTrackingActionStatus>::markProcessing().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Repositories/EloquentCallTrackingActionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\AsyncActionRepositoryInterface<App\Domain\Conversion\CallTracking\Enums\CallTrackingActionStatus>::resetToPending().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Repositories/EloquentCallTrackingActionRepository.php
+
+		-
+			rawMessage: '@@throws RuntimeException is not declared on App\Application\Contracts\Conversion\CallTracking\CallTrackingActionRepositoryInterface::create().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Conversion/CallTracking/Repositories/EloquentCallTrackingActionRepository.php
+
+		-
+			rawMessage: '@@throws RuntimeException is not declared on App\Application\Contracts\ProductSearchFeedProcessorInterface::process().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Feeds/DoofinderFeedProcessor.php
+
+		-
+			rawMessage: '@@throws App\Infrastructure\GoogleAds\Exceptions\InvalidGoogleAdsResponseException is not declared on App\Application\Contracts\AdSpendClientInterface::getCampaignMetricsByDateRange().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/GoogleAds/GoogleAdsClient.php
+
+		-
+			rawMessage: '@@throws App\Infrastructure\GoogleAds\Exceptions\InvalidGoogleAdsResponseException is not declared on App\Application\Contracts\GoogleAdsClientInterface::getCampaignsIncludingRemoved().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/GoogleAds/GoogleAdsClient.php
+
+		-
+			rawMessage: '@@throws App\Infrastructure\GoogleAds\Exceptions\InvalidGoogleAdsResponseException is not declared on App\Application\Contracts\AdSpend\ProductSpendClientInterface::getProductDailySpend().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/GoogleAds/GoogleAdsProductSpendClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\AuthenticationExpiredException is not declared on App\Application\Contracts\HelpScout\ConversationsClientInterface::getConversations().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Clients/ConversationsClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\AuthenticationExpiredException is not declared on App\Application\Contracts\HelpScout\ConversationsClientInterface::getConversationsBatch().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Clients/ConversationsClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiRequestException is not declared on App\Application\Contracts\HelpScout\ConversationsClientInterface::getConversations().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Clients/ConversationsClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiRequestException is not declared on App\Application\Contracts\HelpScout\ConversationsClientInterface::getConversationsBatch().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Clients/ConversationsClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\AuthenticationExpiredException is not declared on App\Application\Contracts\HelpScout\MailboxesClientInterface::list().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Clients/MailboxesClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiRequestException is not declared on App\Application\Contracts\HelpScout\MailboxesClientInterface::list().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Clients/MailboxesClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\AuthenticationExpiredException is not declared on App\Application\Contracts\HelpScout\AgentsClientInterface::findByEmail().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Clients/UsersClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\AuthenticationExpiredException is not declared on App\Application\Contracts\HelpScout\AgentsClientInterface::list().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Clients/UsersClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiRequestException is not declared on App\Application\Contracts\HelpScout\AgentsClientInterface::findByEmail().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Clients/UsersClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiRequestException is not declared on App\Application\Contracts\HelpScout\AgentsClientInterface::list().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Clients/UsersClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/HelpScout/Responses/ConversationResponse.php
+
+		-
+			rawMessage: '@@throws RuntimeException is not declared on App\Application\Contracts\Checkout\BasketSnapshotRepositoryInterface::save().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Ingest/Checkout/Repositories/EloquentBasketSnapshotRepository.php
+
+		-
+			rawMessage: '@@throws RuntimeException is not declared on App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface::create().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Ingest/ContactSubmission/Repositories/EloquentContactSubmissionActionRepository.php
+
+		-
+			rawMessage: '@@throws RuntimeException is not declared on App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface::createQuoteAction().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Ingest/ContactSubmission/Repositories/EloquentContactSubmissionActionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException is not declared on App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface::findById().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Ingest/ContactSubmission/Repositories/EloquentContactSubmissionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface::findById().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Ingest/ContactSubmission/Repositories/EloquentContactSubmissionRepository.php
+
+		-
+			rawMessage: '@@throws RuntimeException is not declared on App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface::save().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Ingest/ContactSubmission/Repositories/EloquentContactSubmissionRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiRequestException is not declared on App\Application\Contracts\Linnworks\InventoryClientInterface::getNewItemNumber().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Clients/InventoryClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\ResourceNotFoundException is not declared on App\Application\Contracts\Linnworks\InventoryClientInterface::getNewItemNumber().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Clients/InventoryClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Data\InvalidSkuException is not declared on App\Application\Contracts\Linnworks\InventoryClientInterface::getNewItemNumber().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Clients/InventoryClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Linnworks\Contracts\LinnworksQueryInterface<list<App\Application\Linnworks\DTOs\ArchivedStockItemDTO>>::mapResponse().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Queries/ArchivedStockItemsFullQuery.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Linnworks\Contracts\LinnworksQueryInterface<list<App\Application\Linnworks\DTOs\LinnworksOrderRefundHeaderDTO>>::mapResponse().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Queries/OrderRefundHeadersQuery.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Linnworks\Contracts\LinnworksQueryInterface<list<App\Application\Linnworks\DTOs\LinnworksOrderRefundDTO>>::mapResponse().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Queries/OrderRefundsQuery.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Linnworks\Contracts\LinnworksQueryInterface<list<App\Application\Linnworks\DTOs\LinnworksOrderRelationDTO>>::mapResponse().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Queries/OrderRelationsQuery.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Linnworks\Contracts\LinnworksQueryInterface<list<App\Application\Linnworks\DTOs\LinnworksOrderReturnDTO>>::mapResponse().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Queries/OrderReturnsQuery.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Linnworks\Contracts\LinnworksQueryInterface<array<string, array<string, App\Domain\Linnworks\ValueObjects\PurchaseOrderHeader|int>>>::mapResponse().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Queries/PurchaseOrderHeadersBatchQuery.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Responses/OrderExtendedPropertyResponse.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Responses/OrderResponse.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Responses/PurchaseOrder/PurchaseOrderCoreResponse.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Responses/PurchaseOrder/PurchaseOrderDeliveredRecordResponse.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Responses/PurchaseOrder/PurchaseOrderHeaderResponse.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Linnworks/Responses/PurchaseOrder/PurchaseOrderNoteResponse.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException is not declared on App\Application\Contracts\LookupTableProviderInterface::fetchRows().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Mixpanel/LookupTables/OrderLookupTableProvider.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\LookupTableProviderInterface::fetchRows().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Mixpanel/LookupTables/OrderLookupTableProvider.php
+
+		-
+			rawMessage: '@@throws DateMalformedStringException is not declared on App\Application\Contracts\LookupTableProviderInterface::fetchRows().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Mixpanel/LookupTables/OrderLookupTableProvider.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException is not declared on App\Application\Contracts\LookupTableProviderInterface::fetchRows().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Mixpanel/LookupTables/ProductLookupTableProvider.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\LookupTableProviderInterface::fetchRows().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Mixpanel/LookupTables/ProductLookupTableProvider.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\ExternalServiceUnavailableException is not declared on App\Application\Contracts\Operations\SkuChangeRepositoryInterface::recordError().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Operations/Repositories/EloquentSkuChangeRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Operations\SkuChangeRepositoryInterface::recordError().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Operations/Repositories/EloquentSkuChangeRepository.php
+
+		-
+			rawMessage: '@@throws JsonException is not declared on App\Application\Contracts\EscalationsConfigRepositoryInterface::get().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Persistence/Repositories/EscalationsConfigRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\ExternalServiceUnavailableException is not declared on App\Application\Contracts\QuickBooks\OrderSyncDispatcherInterface::dispatchChunk().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/QuickBooks/Dispatchers/QueuedOrderSyncDispatcher.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\ExternalServiceUnavailableException is not declared on App\Application\Contracts\QuickBooks\OrderSyncDispatcherInterface::dispatchRange().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/QuickBooks/Dispatchers/QueuedOrderSyncDispatcher.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException is not declared on App\Application\Contracts\QuickBooks\OrderSyncDispatcherInterface::dispatchChunk().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/QuickBooks/Dispatchers/QueuedOrderSyncDispatcher.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException is not declared on App\Application\Contracts\QuickBooks\OrderSyncDispatcherInterface::dispatchRange().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/QuickBooks/Dispatchers/QueuedOrderSyncDispatcher.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\QuickBooks\OrderSyncDispatcherInterface::dispatchChunk().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/QuickBooks/Dispatchers/QueuedOrderSyncDispatcher.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\QuickBooks\OrderSyncDispatcherInterface::dispatchRange().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/QuickBooks/Dispatchers/QueuedOrderSyncDispatcher.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\AuthenticationExpiredException is not declared on App\Application\Contracts\ReviewsIoClientInterface::verifyConnectivity().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/ReviewsIo/ReviewsIoClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiRequestException is not declared on App\Application\Contracts\ReviewsIoClientInterface::verifyConnectivity().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/ReviewsIo/ReviewsIoClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\ResourceNotFoundException is not declared on App\Application\Contracts\ReviewsIoClientInterface::verifyConnectivity().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/ReviewsIo/ReviewsIoClient.php
+
+		-
+			rawMessage: '@@throws RuntimeException is not declared on App\Application\Contracts\ReviewsIoClientInterface::getProductRatingBatch().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/ReviewsIo/ReviewsIoClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException is not declared on App\Application\Contracts\Shopwired\BasicProductUpdateClientInterface::update().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Clients/BasicProductUpdateClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException is not declared on App\Application\Contracts\Shopwired\BasicProductUpdateClientInterface::update().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Clients/BasicProductUpdateClient.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\ExternalServiceUnavailableException is not declared on App\Application\Contracts\Shopwired\CustomerRepositoryInterface::getTradeStatusByIds().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentCustomerRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\CustomerRepositoryInterface::getTradeStatusByIds().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentCustomerRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\ExternalServiceUnavailableException is not declared on App\Application\Contracts\Shopwired\OrderRepositoryInterface::getByReference().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentOrderRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\OrderRepositoryInterface::getByReference().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentOrderRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\OrderRepositoryInterface::getOrdersInDateRange().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentOrderRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getBasicProduct().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Data\MissingRequiredDataException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::findDetailedProductView().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Data\MissingRequiredDataException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::findProductView().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Data\MissingRequiredDataException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::findProductViewsOnSale().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Data\MissingRequiredDataException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getBasicProduct().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Data\MissingRequiredDataException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getProduct().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Data\MissingRequiredDataException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getProductByAnySku().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::deleteByExternalIds().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getAllExternalIds().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getAllSkus().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getAllVariationExternalIds().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getBasicProduct().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getProduct().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getProductByAnySku().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getSkusGroupedByProductId().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::getVariation().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Infrastructure\DuplicateRecordException is not declared on App\Application\Contracts\Shopwired\ProductRepositoryInterface::updateStock().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Responses/BrandResponse.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Responses/CategoryResponse.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Responses/CustomFieldDefinitionResponse.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Responses/CustomerResponse.php
+
+		-
+			rawMessage: '@@throws App\Domain\Exceptions\Api\InvalidApiResponseException is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Responses/OrderResponse.php
+
+		-
+			rawMessage: '@@throws TypeError is not declared on App\Infrastructure\Contracts\DomainConvertibleInterface::toDomain().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Shopwired/Responses/OrderResponse.php
+
+		-
+			rawMessage: '@@throws RuntimeException is not declared on App\Application\Contracts\EmailValidationServiceInterface::looksDeliverable().'
+			identifier: alz.implementationThrowsSubsetOfInterface
+			count: 1
+			path: app/Infrastructure/Validation/EmailValidationService.php
+

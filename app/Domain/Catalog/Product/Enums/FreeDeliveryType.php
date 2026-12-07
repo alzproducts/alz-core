@@ -25,7 +25,7 @@ enum FreeDeliveryType: string
             'none', '' => self::None,
             'standard' => self::Standard,
             'express' => self::Express,
-            default => throw new ValueError("Invalid free delivery type: {$value}"),
+            default => throw new ValueError('Invalid free delivery type'),
         };
     }
 

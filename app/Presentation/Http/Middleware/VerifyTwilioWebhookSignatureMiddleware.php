@@ -15,14 +15,14 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * @see https://www.twilio.com/docs/usage/webhooks/webhooks-security
  */
-final class VerifyTwilioWebhookSignatureMiddleware
+final readonly class VerifyTwilioWebhookSignatureMiddleware
 {
     /**
      * @param Closure(Request): Response $next
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $authToken = $this->resolveAuthToken();
+        $authToken = $this->resolveAuthToken($request);
         if ($authToken === null) {
             return new ApiErrorResponseDTO(
                 type: ApiErrorTypeEnum::ServerError,
@@ -39,12 +39,14 @@ final class VerifyTwilioWebhookSignatureMiddleware
         return $next($request);
     }
 
-    private function resolveAuthToken(): ?string
+    private function resolveAuthToken(Request $request): ?string
     {
         $token = \config('call-tracking.twilio_auth_token');
         if (!\is_string($token) || $token === '') {
             Log::channel('security')->critical('Twilio auth token not configured', [
                 'event' => 'webhook.twilio.missing_auth_token',
+                'ip' => $request->ip(),
+                'path' => $request->path(),
             ]);
 
             return null;

@@ -21,6 +21,8 @@ includes:
     - vendor/symplify/phpstan-rules/config/naming-rules.neon
     - phpstan-custom-rules.neon
     - phpstan-complexity-baseline.neon
+    - phpstan-baseline-throws-subset.neon
+    - phpstan-baseline-use-case-log.neon
 
 parameters:
     level: max
@@ -410,6 +412,26 @@ parameters:
             identifier: missingType.checkedException
             count: 2
             path: app/Infrastructure/HelpScout/HelpScoutHttpTransport.php
+        # intentional: jsonSerialize() masks the token so a serialised key can never leak it.
+        -
+            identifier: alz.valueObjectWireFormat
+            count: 2
+            path: app/Domain/Access/ValueObjects/ApiKeyToken.php
+        # intentional: the reason is the client-facing 422 message, so it varies by design.
+        -
+            identifier: alz.domainExceptionStaticMessage
+            count: 1
+            path: app/Domain/Exceptions/ValidationFailedException.php
+        # intentional: alz-admin reads error: agent_not_found from this 403 body.
+        -
+            identifier: alz.middlewareNoRawJsonResponse
+            count: 1
+            path: app/Presentation/Http/HelpScout/Middleware/HandleHelpScoutExceptionsMiddleware.php
+        # Grandfathered: ShopWired webhook rejections predate ApiErrorResponseDTO; changing the body shape is out of scope.
+        -
+            identifier: alz.middlewareNoRawJsonResponse
+            count: 3
+            path: app/Presentation/Http/Middleware/VerifyShopwiredWebhookSignatureMiddleware.php
     paths:
         - app/
         - bootstrap/
