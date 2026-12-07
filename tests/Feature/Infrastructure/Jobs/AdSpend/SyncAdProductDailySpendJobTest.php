@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Infrastructure\Jobs\AdSpend;
 
 use App\Application\AdSpend\Services\ProductSpendClientResolverService;
+use App\Application\AdSpend\UseCases\SyncAdProductDailySpendUseCase;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Infrastructure\AdSpend\AdApiRateLimiter;
 use App\Infrastructure\AdSpend\Models\AdProductDailySpendModel;
@@ -17,6 +18,7 @@ use Google\Ads\GoogleAds\V25\Common\Segments;
 use Google\Ads\GoogleAds\V25\Resources\Campaign;
 use Google\Ads\GoogleAds\V25\Services\GoogleAdsRow;
 use Google\ApiCore\PagedListResponse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Mockery;
@@ -30,6 +32,7 @@ use Tests\TestCase;
  * Real protobuf rows through the real Google client, use case and repository; only the transport and limiter are doubles.
  */
 #[CoversClass(SyncAdProductDailySpendJob::class)]
+#[CoversClass(SyncAdProductDailySpendUseCase::class)]
 #[CoversClass(GoogleAdsProductSpendClient::class)]
 final class SyncAdProductDailySpendJobTest extends TestCase
 {
@@ -38,6 +41,11 @@ final class SyncAdProductDailySpendJobTest extends TestCase
     private const string TABLE = 'marketing.ad_product_daily_spend';
 
     private GoogleAdsTransport&MockInterface $transport;
+
+    /**
+     * @var list<array{range: string, storedBefore: int}>
+     */
+    private array $searches = [];
 
     #[Override]
     protected function setUp(): void
@@ -73,29 +81,72 @@ final class SyncAdProductDailySpendJobTest extends TestCase
     }
 
     #[Test]
-    public function the_query_reads_product_rows_for_the_range_from_the_shopping_view(): void
+    public function the_query_reads_product_rows_for_one_day_from_the_shopping_view(): void
     {
         $this->transport->shouldReceive('search')->once()
             ->withArgs(static fn(string $query): bool => \str_contains($query, 'FROM shopping_performance_view')
                 && \str_contains($query, 'segments.product_item_id')
-                && \str_contains($query, "BETWEEN '2026-11-01' AND '2026-11-30'"))
+                && \str_contains($query, "BETWEEN '2026-11-03' AND '2026-11-03'"))
             ->andReturn(self::paged([]));
 
-        $this->runJob('2026-11-01', '2026-11-30');
+        $this->runJob('2026-11-03', '2026-11-03');
 
         $this->assertDatabaseCount(self::TABLE, 0);
     }
 
     #[Test]
-    public function re_running_a_range_replaces_a_restated_cost_rather_than_adding_to_it(): void
+    public function a_range_of_n_days_runs_one_search_per_day(): void
     {
-        $this->googleReturns([self::row(111, 'abc-1', '2026-11-03', 2_500_000)]);
+        $this->googleReturns([]);
+
+        $this->runJob('2026-10-30', '2026-11-02');
+
+        $this->assertSame(
+            ['2026-10-30..2026-10-30', '2026-10-31..2026-10-31', '2026-11-01..2026-11-01', '2026-11-02..2026-11-02'],
+            \array_column($this->searches, 'range'),
+        );
+    }
+
+    #[Test]
+    public function each_days_rows_are_stored_before_the_next_days_search_runs(): void
+    {
+        $this->googleReturns([
+            self::row(111, 'day-1', '2026-11-01', 1_000_000),
+            self::row(111, 'day-2', '2026-11-02', 1_000_000),
+            self::row(111, 'day-3', '2026-11-03', 1_000_000),
+        ]);
+
+        $this->runJob('2026-11-01', '2026-11-03');
+
+        $this->assertSame([0, 1, 2], \array_column($this->searches, 'storedBefore'));
+        $this->assertSame(3, $this->googleRowCount());
+    }
+
+    #[Test]
+    public function re_running_a_range_leaves_one_row_per_key_with_the_second_runs_values(): void
+    {
+        $this->googleReturns([self::row(111, 'abc-1', '2026-11-03', 2_500_000), self::row(111, 'abc-2', '2026-11-04', 1_000_000)]);
         $this->runJob('2026-11-01', '2026-11-30');
 
-        $this->googleReturns([self::row(111, 'abc-1', '2026-11-03', 1_750_000)]);
+        $this->googleReturns([self::row(111, 'abc-1', '2026-11-03', 1_750_000), self::row(111, 'abc-2', '2026-11-04', 500_000)]);
         $this->runJob('2026-11-01', '2026-11-30');
 
         $this->assertSame(['1.750000'], $this->storedCosts('abc-1'));
+        $this->assertSame(['0.500000'], $this->storedCosts('abc-2'));
+        $this->assertSame(2, $this->googleRowCount());
+    }
+
+    #[Test]
+    public function re_syncing_one_restated_day_overwrites_that_day_and_leaves_other_days_alone(): void
+    {
+        $this->googleReturns([self::row(111, 'abc-1', '2026-11-03', 2_500_000), self::row(111, 'abc-1', '2026-11-04', 3_000_000)]);
+        $this->runJob('2026-11-01', '2026-11-30');
+
+        $this->googleReturns([self::row(111, 'abc-1', '2026-11-03', 1_250_000)]);
+        $this->runJob('2026-11-03', '2026-11-03');
+
+        $this->assertSame(['1.250000'], $this->storedCosts('abc-1', date: '2026-11-03'));
+        $this->assertSame(['3.000000'], $this->storedCosts('abc-1', date: '2026-11-04'));
     }
 
     #[Test]
@@ -128,11 +179,30 @@ final class SyncAdProductDailySpendJobTest extends TestCase
     }
 
     /**
+     * Answers every search with the given rows dated within its range, recording the range and how many google rows were stored when it ran.
+     *
      * @param list<GoogleAdsRow> $rows
      */
     private function googleReturns(array $rows): void
     {
-        $this->transport->shouldReceive('search')->once()->andReturn(self::paged($rows));
+        $this->searches = [];
+        $this->transport = Mockery::mock(GoogleAdsTransport::class);
+        $this->transport->shouldReceive('search')->andReturnUsing(function (string $query) use ($rows): PagedListResponse {
+            $this->assertSame(1, \preg_match("/BETWEEN '([0-9-]+)' AND '([0-9-]+)'/", $query, $range));
+            $this->searches[] = ['range' => $range[1] . '..' . $range[2], 'storedBefore' => $this->googleRowCount()];
+
+            return self::paged(\array_values(\array_filter(
+                $rows,
+                static fn(GoogleAdsRow $row): bool => self::dateOf($row) >= $range[1] && self::dateOf($row) <= $range[2],
+            )));
+        });
+
+        $limiter = Mockery::mock(AdApiRateLimiter::class);
+        $limiter->shouldReceive('acquire');
+        $this->app->instance(
+            ProductSpendClientResolverService::class,
+            new ProductSpendClientResolverService([new GoogleAdsProductSpendClient($this->transport, $limiter)]),
+        );
     }
 
     private function runJob(string $from, string $to): void
@@ -140,18 +210,29 @@ final class SyncAdProductDailySpendJobTest extends TestCase
         $this->app->call([new SyncAdProductDailySpendJob(AdPlatform::Google, new DateTimeImmutable($from), new DateTimeImmutable($to)), 'handle']);
     }
 
+    private function googleRowCount(): int
+    {
+        return DB::table(self::TABLE)->where('platform', 'google')->count();
+    }
+
     /**
      * @return list<string>
      */
-    private function storedCosts(string $productItemId, string $platform = 'google'): array
+    private function storedCosts(string $productItemId, string $platform = 'google', ?string $date = null): array
     {
         /** @var list<string> */
         return AdProductDailySpendModel::query()
             ->where('platform', $platform)
             ->where('product_item_id', $productItemId)
+            ->when($date !== null, static fn(Builder $query): Builder => $query->whereDate('date', (string) $date))
             ->pluck('cost')
             ->map(static fn(mixed $cost): string => (string) $cost)
             ->all();
+    }
+
+    private static function dateOf(GoogleAdsRow $row): string
+    {
+        return $row->getSegments()?->getDate() ?? '';
     }
 
     /**
