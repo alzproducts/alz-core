@@ -123,7 +123,7 @@ final class ProductProfitReportRouteTest extends TestCase
     }
 
     #[Test]
-    public function every_page_carries_the_totals_over_every_matched_line(): void
+    public function every_page_carries_the_row_totals_over_every_matched_line(): void
     {
         $this->order([['sku' => 'PPR-A'], ['sku' => 'PPR-B'], ['sku' => 'PPR-C']]);
         $skus = ['PPR-A', 'PPR-B', 'PPR-C'];
@@ -133,8 +133,8 @@ final class ProductProfitReportRouteTest extends TestCase
 
         self::assertCount(2, $first->json('data'));
         self::assertCount(1, $second->json('data'));
-        self::assertSame('30.00', $first->json('totals.net_sales'));
-        self::assertSame($first->json('totals'), $second->json('totals'));
+        self::assertSame('30.00', $first->json('row_totals.net_sales'));
+        self::assertSame($first->json('row_totals'), $second->json('row_totals'));
         $first->assertJsonPath('meta.total', 3)->assertJsonPath('meta.last_page', 2);
     }
 
@@ -186,11 +186,11 @@ final class ProductProfitReportRouteTest extends TestCase
     }
 
     #[Test]
-    public function the_totals_count_an_order_holding_two_skus_once(): void
+    public function the_row_totals_count_an_order_holding_two_skus_once(): void
     {
         $this->order([['sku' => 'PPR-A', 'total' => '30.000000'], ['sku' => 'PPR-B', 'total' => '10.000000']]);
 
-        $totals = $this->report(['PPR-A', 'PPR-B'])->json('totals');
+        $totals = $this->report(['PPR-A', 'PPR-B'])->json('row_totals');
 
         self::assertSame(1, $totals['orders']);
         self::assertSame('40.00', $totals['net_sales']);
@@ -357,7 +357,7 @@ final class ProductProfitReportRouteTest extends TestCase
     }
 
     #[Test]
-    public function the_totals_refunds_are_the_sum_of_the_rows_refunds(): void
+    public function the_row_totals_refunds_are_the_sum_of_the_rows_refunds(): void
     {
         [$order, $item] = $this->linnworksLine('PPR-R', '50.000000', 1, '20.0000');
         $this->itemRefund($order, $item, '12.00');
@@ -367,8 +367,8 @@ final class ProductProfitReportRouteTest extends TestCase
         $response = $this->report(['PPR-R', 'PPR-S']);
 
         self::assertSame(['10.00', '5.00'], \array_column($response->json('data'), 'refunds'));
-        self::assertSame('15.00', $response->json('totals.refunds'));
-        self::assertSame('35.00', $response->json('totals.profit'));
+        self::assertSame('15.00', $response->json('row_totals.refunds'));
+        self::assertSame('35.00', $response->json('row_totals.profit'));
     }
 
     #[Test]
@@ -384,7 +384,7 @@ final class ProductProfitReportRouteTest extends TestCase
 
         self::assertSame('30.00', $without->json('data.0.profit'));
         self::assertSame($without->json('data'), $with->json('data'));
-        self::assertSame($without->json('totals'), $with->json('totals'));
+        self::assertSame($without->json('row_totals'), $with->json('row_totals'));
     }
 
     /**
