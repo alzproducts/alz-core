@@ -19,18 +19,10 @@ Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every ve
 - ShopWired, Linnworks and ClickUp calls always go to the run's vendor fake with placeholder keys, base runs included. The stack also owns ClickUp's task list id.
 - Single-quote an env-file value that holds `$`, or `up` refuses it. Only a human edits that file.
 
-## Long builds
-
-A first `up` or `baseline` build takes several minutes. Never end your turn, or reply with text alone, while one runs.
-
-1. Start it in the background with `; echo "exit: $?"` appended. Its exit code is the number on that line, not the background task's own.
-2. Block on it in a Bash call with timeout 600000, never with `sleep`, `Monitor` or a polling loop: `~/.agents/bin/issue-verification wait --file <the background task's output file> --until '^exit: [0-9]+$' --timeout 590`.
-3. On `wait` exit 75, run the same `wait` again. `baseline` ends itself at its `--time-limit`; stop an `up` still running after 30 minutes and run `down`.
-
 ## Workflow
 
 1. **Up.** `.agents/skills/verify/verify up --evidence <abs dir> [--env-override KEY=VALUE]...`
-   - Run it per §Long builds.
+   - Start it in the background, then run `verify wait --evidence <dir>` until it exits other than 75.
    - The evidence dir sits outside every git work tree and holds no `.verify/` from an earlier run.
    - A credential key may only be blanked (`KEY=`), never set.
    - Exit 75 with a run already up: run `down` on it; with its evidence dir lost, `down --evidence <any new dir>` still removes it by project label.
@@ -60,7 +52,7 @@ A first `up` or `baseline` build takes several minutes. Never end your turn, or 
 
 `baseline` builds an ancestor commit on its own project, `<project>-base`, with its own Postgres and Redis and the env file the head run recorded; `parity` compares GET responses of both runs. The journey and what a criterion must name: [`features/parity.md`](features/parity.md).
 
-- Needs `jq` on the host. Run it per §Long builds.
+- Needs `jq` on the host. Start it in the background, then run `verify wait --evidence <dir>` until it exits other than 75.
 - Drive the base run's other verbs through the printed `baseline.entry`, with `baseline.cwd` as cwd and `baseline.evidence` as evidence.
 - `parity` ignores only the fields passed with `--ignore` (a path like `.data[].title`); there is no built-in list.
 - `down` on the head run's evidence dir removes both runs; on `baseline.evidence` only the base run.

@@ -9,6 +9,10 @@ SERVICES='app worker seed pgsql redis auth-migrate realtime-migrate personas tes
 TRUNK=develop
 
 BASE_LIMIT=900
+UP_WAIT_LIMIT=1800
+BASE_WAIT_LIMIT=1200
+WAIT_MAX=590
+WAIT_START_GRACE=5
 SEED_PATHS='database/seeders database/factories database/seed-profile app/Presentation/Console/Commands/Dev/SeedFakeDataCommand.php'
 
 STACK_KEYS='DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_SSLMODE DB_URL
@@ -60,6 +64,7 @@ die() {
     local code="$1"
     shift
     echo "verify: $*" >&2
+    [ -z "${BUILD_RECORD:-}" ] || printf '%s\n' "$*" >"$BUILD_RECORD.message" 2>/dev/null || true
     exit "$code"
 }
 
@@ -73,6 +78,7 @@ db --evidence <dir> <sql>   read-only SQL against the run Postgres (in caller-su
 test --evidence <dir> [--all-groups] <paths>...   Pest in the test sidecar, excluding the groups CI excludes (integration, seed-command, list-parity, docker) and repo-static; --all-groups excludes only repo-static and docker (the sidecar has no Docker); --group/--exclude-group exit 64; an excluded file beside selected ones is omitted silently (exit 69 in caller-supabase mode)
 baseline --evidence <dir> [--ref <SHA>] [--time-limit <seconds>]   boot one base run beside the head run, built from an ancestor commit (default: the merge base with origin/develop); prints baseline.sha=, baseline.evidence=, baseline.entry=, baseline.cwd= (exit 69 in caller-supabase mode)
 parity --evidence <dir> [--ignore <field path>]... [--expect <code>] GET <path> [GET <path>]...   send each GET to the head run and the base run and compare status and body (exit 69 in caller-supabase mode)
+wait --evidence <dir> [--timeout <seconds>]   block until the up or baseline last started on this evidence dir ends, at most --timeout seconds (1 to 590, default 590); exit 75 while it still runs (run wait again); past its limit (up 1800s, baseline 1200s) stops it, runs down (baseline: only the base run) and exits 1; otherwise prints its result lines and exits with its code, its own 75 relayed as 1
 note --evidence <dir> <text>   append a line to run-notes.md
 browser   not supported (exit 69)'
 
@@ -481,6 +487,11 @@ boot_gap() {
 
 cmd_up() {
     local overrides=() kv key value url_given=no db_url_given=no
+    set_evidence "$EVIDENCE_ARG" create
+    begin_build up
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'exit 129' HUP
     set -- ${ARGS[@]+"${ARGS[@]}"}
     while [ "$#" -gt 0 ]; do
         case "$1" in
@@ -529,7 +540,6 @@ cmd_up() {
     if [ -n "$(project_containers)" ] || [ -n "$(project_containers "$BASE_PROJECT")" ]; then
         die 75 "a run is already up for this worktree (project $PROJECT); run down first"
     fi
-    set_evidence "$EVIDENCE_ARG" create
     [ ! -e "$STATE" ] || die 64 "--evidence dir already holds a run (.verify/); use a fresh dir: $EVIDENCE"
 
     command -v docker >/dev/null 2>&1 || die 75 "docker not found"
@@ -576,7 +586,7 @@ cmd_up() {
         note "env-override ${kv%%=*}"
     done
 
-    trap 'rm -rf "$STATE/src"' EXIT
+    CLEAN_SRC=yes
     extract_source HEAD || die 1 "$SOURCE_ERROR"
     write_compose_env "$env_file"
 
@@ -623,8 +633,12 @@ cmd_up() {
     base_url="http://$hostport"
     echo "base_url=$base_url" >>"$STATE/state.env"
     note "up ready in $(($(date +%s) - t0))s base_url=$base_url"
-    echo "run_id=$PROJECT"
-    echo "base_url=$base_url"
+    print_up
+}
+
+print_up() {
+    echo "run_id=$(state_get project)"
+    echo "base_url=$(state_get base_url)"
     echo "evidence=$EVIDENCE"
 }
 
@@ -1081,6 +1095,8 @@ finish_base() {
 
 cmd_baseline() {
     local ref='' limit="$BASE_LIMIT" head sha gap live t0 rc=0 stage
+    set_evidence "$EVIDENCE_ARG" existing
+    begin_build baseline
     set -- ${ARGS[@]+"${ARGS[@]}"}
     while [ "$#" -gt 0 ]; do
         case "$1" in
@@ -1098,7 +1114,6 @@ cmd_baseline() {
             *) die 64 "baseline: unknown argument: $1" ;;
         esac
     done
-    set_evidence "$EVIDENCE_ARG" existing
     require_head baseline
     command -v jq >/dev/null 2>&1 || die 75 "baseline needs jq"
 
@@ -1212,6 +1227,138 @@ cmd_parity() {
     return "$rc"
 }
 
+BUILD_RECORD=''
+CLEAN_SRC=no
+begin_build() {
+    BUILD_RECORD="$EVIDENCE/build/status.env"
+    mkdir -p "$EVIDENCE/build"
+    rm -f "$BUILD_RECORD.message"
+    printf 'verb=%s\npid=%s\nstarted=%s\n' "$1" "$$" "$(date +%s)" >"$BUILD_RECORD.tmp"
+    mv -f "$BUILD_RECORD.tmp" "$BUILD_RECORD"
+    trap end_build EXIT
+}
+
+end_build() {
+    local rc=$? message=''
+    [ "$CLEAN_SRC" = no ] || rm -rf "$STATE/src"
+    [ ! -f "$BUILD_RECORD.message" ] || message="$(tr '\n' ' ' <"$BUILD_RECORD.message")"
+    finish_record "$BUILD_RECORD" "$rc" "${message% }"
+    rm -f "$BUILD_RECORD.message"
+}
+
+finish_record() {
+    {
+        grep -E '^(verb|pid|started)=' "$1"
+        echo "exit=$2"
+        echo "ended=$(date +%s)"
+        echo "message=$3"
+    } >"$1.tmp" && mv -f "$1.tmp" "$1"
+}
+
+record_get() { sed -n "s/^$2=//p" "$1" | tail -1; }
+
+alive() {
+    local stat
+    stat="$(ps -o stat= -p "$1" 2>/dev/null)" || return 1
+    case "$stat" in Z* | '') return 1 ;; esac
+}
+
+process_tree() {
+    local child
+    echo "$1"
+    for child in $(pgrep -P "$1" 2>/dev/null); do process_tree "$child"; done
+}
+
+stop_build() {
+    local pid="$1" verb="$2" tree n down_rc=0
+    tree="$(process_tree "$pid")"
+    kill -TERM $tree 2>/dev/null || true
+    for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+        alive "$pid" || break
+        sleep 1
+    done
+    kill -KILL $tree 2>/dev/null || true
+    if [ "$verb" = up ]; then
+        ARGS=()
+        cmd_down >&2 || down_rc=$?
+    else
+        n="$(with_base remove_base)"
+        [ -z "$n" ] || { echo "baseline residue: $n" >&2; down_rc=1; }
+    fi
+    return "$down_rc"
+}
+
+cmd_wait() {
+    local timeout="$WAIT_MAX" record t0 now verb pid started limit rc message
+    set -- ${ARGS[@]+"${ARGS[@]}"}
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --timeout)
+                [ "$#" -ge 2 ] && [[ "$2" =~ ^[1-9][0-9]{0,2}$ ]] && [ "$2" -le "$WAIT_MAX" ] ||
+                    die 64 "--timeout wants 1 to $WAIT_MAX seconds"
+                timeout="$2"
+                shift 2
+                ;;
+            *) die 64 "wait: unknown argument: $1" ;;
+        esac
+    done
+    case "$EVIDENCE_ARG" in
+        /*) ;;
+        *) die 64 "--evidence must be an absolute path: $EVIDENCE_ARG" ;;
+    esac
+    t0="$(date +%s)"
+    record="$EVIDENCE_ARG/build/status.env"
+    while [ ! -f "$record" ]; do
+        [ $(($(date +%s) - t0)) -lt "$WAIT_START_GRACE" ] ||
+            die 1 "wait: no up or baseline has started on $EVIDENCE_ARG; its refusal is in the background command's own output"
+        sleep 1
+    done
+    set_evidence "$EVIDENCE_ARG" existing
+    record="$EVIDENCE/build/status.env"
+    verb="$(record_get "$record" verb)"
+    pid="$(record_get "$record" pid)"
+    started="$(record_get "$record" started)"
+    limit="$UP_WAIT_LIMIT"
+    [ "$verb" = up ] || limit="$BASE_WAIT_LIMIT"
+    while [ -z "$(record_get "$record" exit)" ]; do
+        now="$(date +%s)"
+        if ! alive "$pid"; then
+            sleep 1
+            [ -n "$(record_get "$record" exit)" ] ||
+                finish_record "$record" 1 "$verb ended without recording an exit code (killed with SIGKILL?); run down on $EVIDENCE"
+        elif [ $((now - started)) -ge "$limit" ]; then
+            if stop_build "$pid" "$verb"; then
+                finish_record "$record" 1 "$verb passed its ${limit}s limit; wait stopped it and ran down"
+            else
+                finish_record "$record" 1 "$verb passed its ${limit}s limit; wait stopped it, but down left residue: run down on $EVIDENCE"
+            fi
+        elif [ $((now - t0)) -ge "$timeout" ]; then
+            {
+                echo "verify: wait: $verb is still running ($((now - started))s of its ${limit}s limit)"
+                echo "action: retry: run $SKILL_DIR/verify wait --evidence $EVIDENCE"
+            } >&2
+            exit 75
+        else
+            sleep 1
+        fi
+    done
+    rc="$(record_get "$record" exit)"
+    message="$(record_get "$record" message)"
+    echo "build=$verb"
+    echo "exit=$rc"
+    echo "elapsed=$(($(record_get "$record" ended) - started))s"
+    if [ "$rc" -eq 0 ]; then
+        if [ "$verb" = up ]; then print_up; else print_base; fi
+        return 0
+    fi
+    echo "verify: $verb exited $rc: ${message:-no message; see $EVIDENCE/run-notes.md and $EVIDENCE/build/}" >&2
+    if [ "$rc" -eq 75 ]; then
+        echo "action: fix what the message names, then start $verb again (its own exit 75, relayed as 1)" >&2
+        exit 1
+    fi
+    exit "$rc"
+}
+
 cmd_note() {
     [ "${#ARGS[@]}" -ge 1 ] || die 64 "note wants <text>"
     set_evidence "$EVIDENCE_ARG" existing
@@ -1223,7 +1370,7 @@ verb="$1"
 shift
 case "$verb" in
     browser) echo "verify: browser is not supported" >&2; exit 69 ;;
-    up | down | doctor | http | exec | logs | db | test | baseline | parity | note) ;;
+    up | down | doctor | http | exec | logs | db | test | baseline | parity | wait | note) ;;
     -h | --help) usage ;;
     *) echo "verify: unknown verb: $verb" >&2; usage ;;
 esac
@@ -1250,5 +1397,6 @@ case "$verb" in
     test) cmd_test ;;
     baseline) cmd_baseline ;;
     parity) cmd_parity ;;
+    wait) cmd_wait ;;
     note) cmd_note ;;
 esac
