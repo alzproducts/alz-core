@@ -66,7 +66,7 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
      */
     public function fetchRows(): array
     {
-        /** @var list<object{reference: string, order_placed_at: string, user_is_credit: bool, user_account_created_at: string|null, user_company_name: string|null, user_is_trade: bool, order_is_first_order: bool, user_total_orders: string, user_lifetime_value: string}> $results */
+        /** @var list<object{reference: int, order_placed_at: string, user_is_credit: bool, user_account_created_at: string|null, user_company_name: string|null, user_is_trade: bool, order_is_first_order: bool, user_total_orders: string, user_lifetime_value: string}> $results */
         $results = $this->database->query(
             fn(): array => $this->database->connection()->select($this->buildQuery()),
         );
@@ -79,7 +79,7 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
     }
 
     /**
-     * @param list<object{reference: string, order_placed_at: string, user_is_credit: bool, user_account_created_at: string|null, user_company_name: string|null, user_is_trade: bool, order_is_first_order: bool, user_total_orders: string, user_lifetime_value: string}> $results
+     * @param list<object{reference: int, order_placed_at: string, user_is_credit: bool, user_account_created_at: string|null, user_company_name: string|null, user_is_trade: bool, order_is_first_order: bool, user_total_orders: string, user_lifetime_value: string}> $results
      *
      * @return list<list<string>>
      *
@@ -94,7 +94,7 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
         foreach ($results as $row) {
             $orderPlacedAt = new DateTimeImmutable($row->order_placed_at);
 
-            $standardHash = OrderAnalyticsHash::fromReference((int) $row->reference, $this->config->frontendOrderHashSalt);
+            $standardHash = OrderAnalyticsHash::fromReference($row->reference, $this->config->frontendOrderHashSalt);
             $rows[] = $this->buildRow($standardHash->value, $row);
 
             if ($orderPlacedAt >= $fallbackPeriodStart && $orderPlacedAt < $fallbackPeriodEndExclusive) {
@@ -105,7 +105,7 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
         return $rows;
     }
 
-    private static function frontendFallbackHash(string $reference, DateTimeImmutable $orderPlacedAt): string
+    private static function frontendFallbackHash(int $reference, DateTimeImmutable $orderPlacedAt): string
     {
         return \hash('sha256', $reference . self::FALLBACK_SALT_PREFIX . $orderPlacedAt->getTimestamp());
     }

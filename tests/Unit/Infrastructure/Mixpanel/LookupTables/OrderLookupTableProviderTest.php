@@ -88,7 +88,7 @@ final class OrderLookupTableProviderTest extends TestCase
     public function it_transforms_single_order_to_row_outside_bug_period(): void
     {
         $dbRow = $this->createDbRow(
-            reference: '12345',
+            reference: 12345,
             orderPlacedAt: '2024-06-15 10:30:00',
             userIsCredit: true,
             userAccountCreatedAt: '2024-01-01 00:00:00',
@@ -122,7 +122,7 @@ final class OrderLookupTableProviderTest extends TestCase
     {
         $orderPlacedAt = '2025-10-15 14:30:00';
         $dbRow = $this->createDbRow(
-            reference: '99999',
+            reference: 99999,
             orderPlacedAt: $orderPlacedAt,
             userIsCredit: false,
             userAccountCreatedAt: null,
@@ -155,7 +155,7 @@ final class OrderLookupTableProviderTest extends TestCase
     public function it_handles_bug_period_boundary_start(): void
     {
         $dbRow = $this->createDbRow(
-            reference: '1111',
+            reference: 1111,
             orderPlacedAt: '2025-09-01 00:00:00',
         );
 
@@ -170,7 +170,7 @@ final class OrderLookupTableProviderTest extends TestCase
     public function it_handles_bug_period_boundary_end(): void
     {
         $dbRow = $this->createDbRow(
-            reference: '2222',
+            reference: 2222,
             orderPlacedAt: '2026-01-26 23:59:59',
         );
 
@@ -185,7 +185,7 @@ final class OrderLookupTableProviderTest extends TestCase
     public function it_does_not_duplicate_order_after_bug_period(): void
     {
         $dbRow = $this->createDbRow(
-            reference: '3333',
+            reference: 3333,
             orderPlacedAt: '2026-01-27 00:00:00',
         );
 
@@ -200,7 +200,7 @@ final class OrderLookupTableProviderTest extends TestCase
     public function it_does_not_duplicate_order_before_bug_period(): void
     {
         $dbRow = $this->createDbRow(
-            reference: '4444',
+            reference: 4444,
             orderPlacedAt: '2025-08-31 23:59:59',
         );
 
@@ -313,12 +313,12 @@ final class OrderLookupTableProviderTest extends TestCase
     public function it_handles_mixed_bug_period_and_normal_orders(): void
     {
         $normalOrder = $this->createDbRow(
-            reference: '100',
+            reference: 100,
             orderPlacedAt: '2024-06-15 10:00:00',
         );
 
         $bugPeriodOrder = $this->createDbRow(
-            reference: '200',
+            reference: 200,
             orderPlacedAt: '2025-10-15 10:00:00',
         );
 
@@ -370,7 +370,7 @@ final class OrderLookupTableProviderTest extends TestCase
     }
 
     private function createDbRow(
-        string $reference = '12345',
+        int $reference = 12345,
         string $orderPlacedAt = '2024-06-15 10:30:00',
         bool $userIsCredit = false,
         ?string $userAccountCreatedAt = '2024-01-01 00:00:00',
