@@ -22,7 +22,7 @@ Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every ve
 ## Workflow
 
 1. **Up.** `.agents/skills/verify/verify up --evidence <abs dir> [--env-override KEY=VALUE]...`
-   - A first build takes several minutes: run it in the background.
+   - Start it in the background, then run `verify wait --evidence <dir>` until it exits other than 75.
    - The evidence dir sits outside every git work tree and holds no `.verify/` from an earlier run.
    - A credential key may only be blanked (`KEY=`), never set.
    - Exit 75 with a run already up: run `down` on it; with its evidence dir lost, `down --evidence <any new dir>` still removes it by project label.
@@ -52,7 +52,7 @@ Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every ve
 
 `baseline` builds an ancestor commit on its own project, `<project>-base`, with its own Postgres and Redis and the env file the head run recorded; `parity` compares GET responses of both runs. The journey and what a criterion must name: [`features/parity.md`](features/parity.md).
 
-- Needs `jq` on the host. A first build takes several minutes: run it in the background.
+- Needs `jq` on the host. Start it in the background, then run `verify wait --evidence <dir>` until it exits other than 75.
 - Drive the base run's other verbs through the printed `baseline.entry`, with `baseline.cwd` as cwd and `baseline.evidence` as evidence.
 - `parity` ignores only the fields passed with `--ignore` (a path like `.data[].title`); there is no built-in list.
 - `down` on the head run's evidence dir removes both runs; on `baseline.evidence` only the base run.
