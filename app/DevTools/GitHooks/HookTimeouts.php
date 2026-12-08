@@ -13,4 +13,6 @@ final class HookTimeouts
     public const int DEPTRAC_SECONDS = 120;
 
     public const int PHPARKITECT_SECONDS = 90;
+
+    public const int PHPSTAN_SECONDS = 600;
 }
