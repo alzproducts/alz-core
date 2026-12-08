@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\DevTools\GitHooks\DeptracPrePushHook;
 use App\DevTools\GitHooks\PestPrePushHook;
 use App\DevTools\GitHooks\PHPArkitectPreCommitHook;
+use App\DevTools\GitHooks\PHPStanPrePushHook;
 use App\DevTools\GitHooks\TLintPrePushHook;
 use Igorsgm\GitHooks\Console\Commands\Hooks\LarastanPreCommitHook;
 use Igorsgm\GitHooks\Console\Commands\Hooks\PintPreCommitHook;
@@ -21,6 +22,7 @@ return [
         PestPrePushHook::class,
         DeptracPrePushHook::class,
         TLintPrePushHook::class,
+        PHPStanPrePushHook::class,
     ],
 
     'prepare-commit-msg' => [],
