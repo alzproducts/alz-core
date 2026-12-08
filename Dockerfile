@@ -37,7 +37,7 @@ RUN pecl install swoole-6.1.2 && \
 
 # The pure-PHP protobuf runtime costs about 145 KB per decoded Google Ads row; the extension decodes the same rows natively.
 # Pinned to composer.lock's google/protobuf version (ProtobufExtensionPinTest).
-RUN pecl install protobuf-5.35.1 && \
+RUN pecl install protobuf-5.36.2 && \
     docker-php-ext-enable protobuf
 
 RUN php -m | grep redis || (echo "ERROR: Redis extension not found in base image!" && exit 1)
