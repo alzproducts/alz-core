@@ -449,7 +449,7 @@ return new class extends Migration {
             'ShopWired order, not proven to hold its lines; line ownership comes from line matching. '
             'link_type: direct, split, merged (candidate orders that may hold the sale''s despatched lines), '
             'merge_source (merged away), resend, exchange. depth: fewest relation hops from a root original, '
-            'NULL when the path back passes through an order not yet synced. See ADR 0025.'
+            'NULL when the path back passes through an order not yet synced.'
             SQL);
 
         DB::statement('DROP FUNCTION ' . self::FUNCTION);
