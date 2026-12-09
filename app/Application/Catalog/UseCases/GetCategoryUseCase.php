@@ -6,6 +6,7 @@ namespace App\Application\Catalog\UseCases;
 
 use App\Application\Contracts\Shopwired\CategoryRepositoryInterface;
 use App\Domain\Catalog\Category\Enums\CategoryInclude;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
@@ -34,7 +35,7 @@ final readonly class GetCategoryUseCase
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
-    public function execute(int $categoryId, array $includes = []): GetCategoryResult
+    public function execute(int $categoryId, FieldAccess $access, array $includes = []): GetCategoryResult
     {
         $this->logger->info('Getting category', $this->startLogContext($categoryId, $includes));
 
@@ -51,6 +52,7 @@ final readonly class GetCategoryUseCase
         return new GetCategoryResult(
             category: $category,
             includes: $includes,
+            customFields: $category->customFields?->visibleTo($access),
         );
     }
 

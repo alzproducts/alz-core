@@ -9,6 +9,8 @@ use App\Application\Catalog\UseCases\GetProductCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\GetProductUseCase;
 use App\Application\Catalog\UseCases\ListProductsUseCase;
 use App\Application\Catalog\UseCases\StoreProductListFragmentsUseCase;
+use App\Domain\Access\ValueObjects\AuthenticatedUser;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -73,13 +75,14 @@ final readonly class ProductController
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
-    public function show(int $productId, ShowProductRequestDTO $data): ProductDetailResource
+    public function show(int $productId, ShowProductRequestDTO $data, AuthenticatedUser $user): ProductDetailResource
     {
         $result = $this->getProductUseCase->execute(
             new ProductDetailQueryParams(
                 productId: IntId::from($productId),
                 includes: \array_map(ProductInclude::fromValue(...), $data->validatedIncludes()),
             ),
+            FieldAccess::forRoleName($user->roleName),
         );
 
         return new ProductDetailResource($result);
@@ -94,10 +97,11 @@ final readonly class ProductController
      * @throws RecordNotFoundException When product row not found in database
      * @throws MissingRequiredDataException
      */
-    public function customFields(int $productId, GetProductCustomFieldsRequestDTO $data): ResourceCollection
+    public function customFields(int $productId, GetProductCustomFieldsRequestDTO $data, AuthenticatedUser $user): ResourceCollection
     {
         $fields = $this->getProductCustomFieldsUseCase->execute(
             productId: $productId,
+            access: FieldAccess::forRoleName($user->roleName),
             fieldNames: $data->fieldNames(),
         );
 

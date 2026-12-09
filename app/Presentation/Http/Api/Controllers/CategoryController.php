@@ -8,7 +8,9 @@ use App\Application\Catalog\Queries\CategoryListQueryParams;
 use App\Application\Catalog\UseCases\GetCategoryCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\GetCategoryUseCase;
 use App\Application\Catalog\UseCases\ListCategoriesUseCase;
+use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\Catalog\Category\Enums\CategoryInclude;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
@@ -75,10 +77,11 @@ final readonly class CategoryController
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
-    public function show(int $categoryId, ShowCategoryRequestDTO $data): CategoryDetailResource
+    public function show(int $categoryId, ShowCategoryRequestDTO $data, AuthenticatedUser $user): CategoryDetailResource
     {
         $result = $this->getCategoryUseCase->execute(
             categoryId: $categoryId,
+            access: FieldAccess::forRoleName($user->roleName),
             includes: \array_map(CategoryInclude::fromValue(...), $data->validatedIncludes()),
         );
 
@@ -94,10 +97,11 @@ final readonly class CategoryController
      * @throws RecordNotFoundException When category row not found in database
      * @throws MissingRequiredDataException When custom field definitions table is empty
      */
-    public function customFields(int $categoryId, GetCategoryCustomFieldsRequestDTO $data): ResourceCollection
+    public function customFields(int $categoryId, GetCategoryCustomFieldsRequestDTO $data, AuthenticatedUser $user): ResourceCollection
     {
         $fields = $this->getCategoryCustomFieldsUseCase->execute(
             categoryId: $categoryId,
+            access: FieldAccess::forRoleName($user->roleName),
             fieldNames: $data->fieldNames(),
         );
 

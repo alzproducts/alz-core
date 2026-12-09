@@ -29,11 +29,13 @@ final class BrandDetailResource extends JsonResource
 
         if ($result->hasInclude(BrandInclude::Description)) {
             $data['description'] = $brand->description;
-            $data['description2'] = $brand->description2;
+            if ($result->description2Visible) {
+                $data['description2'] = $brand->description2;
+            }
         }
 
-        if ($result->hasInclude(BrandInclude::CustomFields) && $brand->customFields !== null) {
-            $data['custom_fields'] = CustomFieldValueResource::collection($brand->customFields->toList())->resolve($request);
+        if ($result->hasInclude(BrandInclude::CustomFields) && $result->customFields !== null) {
+            $data['custom_fields'] = CustomFieldValueResource::collection($result->customFields->toList())->resolve($request);
         }
 
         return $data;

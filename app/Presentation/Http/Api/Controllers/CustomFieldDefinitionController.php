@@ -6,6 +6,8 @@ namespace App\Presentation\Http\Api\Controllers;
 
 use App\Application\Catalog\UseCases\GetConfiguredFieldDefinitionUseCase;
 use App\Application\Catalog\UseCases\ListConfiguredFieldDefinitionsUseCase;
+use App\Domain\Access\ValueObjects\AuthenticatedUser;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
@@ -27,10 +29,10 @@ final readonly class CustomFieldDefinitionController
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function index(): ResourceCollection
+    public function index(AuthenticatedUser $user): ResourceCollection
     {
         /** @var list<ConfiguredFieldDefinition> $definitions */
-        $definitions = $this->listUseCase->execute();
+        $definitions = $this->listUseCase->execute(FieldAccess::forRoleName($user->roleName));
 
         return ConfiguredFieldDefinitionResource::collection($definitions);
     }
@@ -41,10 +43,10 @@ final readonly class CustomFieldDefinitionController
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function show(int $definitionId): ConfiguredFieldDefinitionResource
+    public function show(int $definitionId, AuthenticatedUser $user): ConfiguredFieldDefinitionResource
     {
         return new ConfiguredFieldDefinitionResource(
-            $this->getUseCase->execute(IntId::from($definitionId)),
+            $this->getUseCase->execute(IntId::from($definitionId), FieldAccess::forRoleName($user->roleName)),
         );
     }
 }

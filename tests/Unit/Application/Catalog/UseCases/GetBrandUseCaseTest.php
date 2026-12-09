@@ -6,10 +6,12 @@ namespace Tests\Unit\Application\Catalog\UseCases;
 
 use App\Application\Catalog\UseCases\GetBrandResult;
 use App\Application\Catalog\UseCases\GetBrandUseCase;
+use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Application\Contracts\Shopwired\BrandRepositoryInterface;
 use App\Domain\Catalog\Brand\Enums\BrandInclude;
 use App\Domain\Catalog\Brand\ValueObjects\BrandLinks;
 use App\Domain\Catalog\Brand\ValueObjects\BrandView;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Mockery;
@@ -24,6 +26,8 @@ final class GetBrandUseCaseTest extends TestCase
 {
     private BrandRepositoryInterface&MockInterface $brandRepository;
 
+    private CustomFieldRepositoryInterface&MockInterface $customFieldRepository;
+
     private LoggerInterface&MockInterface $logger;
 
     private GetBrandUseCase $useCase;
@@ -33,10 +37,12 @@ final class GetBrandUseCaseTest extends TestCase
         parent::setUp();
 
         $this->brandRepository = Mockery::mock(BrandRepositoryInterface::class);
+        $this->customFieldRepository = Mockery::mock(CustomFieldRepositoryInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class);
 
         $this->useCase = new GetBrandUseCase(
             $this->brandRepository,
+            $this->customFieldRepository,
             $this->logger,
         );
     }
@@ -55,7 +61,7 @@ final class GetBrandUseCaseTest extends TestCase
         $this->logger->shouldReceive('info')->once()->with('Getting brand', ['brand_id' => 42, 'includes' => []]);
         $this->logger->shouldReceive('info')->once()->with('Got brand', ['brand_id' => 42, 'title' => 'Test Brand']);
 
-        $result = $this->useCase->execute(brandId: 42);
+        $result = $this->useCase->execute(brandId: 42, access: FieldAccess::Unrestricted);
 
         self::assertInstanceOf(GetBrandResult::class, $result);
         self::assertSame($brand, $result->brand);
@@ -77,7 +83,7 @@ final class GetBrandUseCaseTest extends TestCase
         $this->logger->shouldReceive('info')->once()->with('Getting brand', ['brand_id' => 42, 'includes' => ['custom_fields', 'description']]);
         $this->logger->shouldReceive('info')->once()->with('Got brand', ['brand_id' => 42, 'title' => 'Test Brand']);
 
-        $result = $this->useCase->execute(brandId: 42, includes: $includes);
+        $result = $this->useCase->execute(brandId: 42, access: FieldAccess::Unrestricted, includes: $includes);
 
         self::assertSame($includes, $result->includes);
     }
@@ -102,7 +108,7 @@ final class GetBrandUseCaseTest extends TestCase
             ->once()
             ->with('Got brand', ['brand_id' => 42, 'title' => 'Test Brand']);
 
-        $this->useCase->execute(brandId: 42);
+        $this->useCase->execute(brandId: 42, access: FieldAccess::Unrestricted);
     }
 
     private static function buildBrandView(): BrandView

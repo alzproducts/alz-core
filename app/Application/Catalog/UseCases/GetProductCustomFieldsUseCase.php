@@ -9,6 +9,7 @@ use App\Application\Catalog\Services\CustomFieldStalenessRecoveryService;
 use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
@@ -41,15 +42,15 @@ final readonly class GetProductCustomFieldsUseCase
      * @throws RecordNotFoundException
      * @throws MissingRequiredDataException
      */
-    public function execute(int $productId, array $fieldNames = []): CustomFieldValueList
+    public function execute(int $productId, FieldAccess $access, array $fieldNames = []): CustomFieldValueList
     {
         $this->logger->info('Getting product custom fields', [
             'product_id' => $productId,
             'field_filter' => $fieldNames,
         ]);
 
-        return $this->recovery->withRecovery(function () use ($productId, $fieldNames): CustomFieldValueList {
-            $fields = $this->loadFields($productId, $fieldNames);
+        return $this->recovery->withRecovery(function () use ($productId, $access, $fieldNames): CustomFieldValueList {
+            $fields = $this->loadFields($productId, $access, $fieldNames);
 
             $this->logEnd($productId, $fields->count());
 
@@ -68,7 +69,7 @@ final readonly class GetProductCustomFieldsUseCase
      * @throws RecordNotFoundException
      * @throws MissingRequiredDataException
      */
-    private function loadFields(int $productId, array $fieldNames): CustomFieldValueList
+    private function loadFields(int $productId, FieldAccess $access, array $fieldNames): CustomFieldValueList
     {
         $product = $this->productRepository->findDetailedProductView(
             IntId::from($productId),
@@ -78,6 +79,7 @@ final readonly class GetProductCustomFieldsUseCase
         $definitions = $this->customFieldRepository->findByItemType(CustomFieldItemType::Product);
 
         return CustomFieldMergerService::mergeWithDefinitions($product->customFields, $definitions)
+            ->visibleTo($access)
             ->withNamesOrAll($fieldNames);
     }
 

@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Catalog\UseCases;
 
+use App\Application\Catalog\Services\CustomFieldWriteAccessService;
 use App\Application\Catalog\UseCases\UpdateProductCustomFieldsUseCase;
+use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Application\Contracts\Shopwired\CustomFieldValueFactoryInterface;
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\CustomFieldNotFoundException;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
@@ -32,6 +35,8 @@ final class UpdateProductCustomFieldsUseCaseTest extends TestCase
 
     private ProductSyncService&MockInterface $productSync;
 
+    private CustomFieldRepositoryInterface&MockInterface $customFieldRepository;
+
     private LoggerInterface&MockInterface $logger;
 
     private UpdateProductCustomFieldsUseCase $useCase;
@@ -43,11 +48,13 @@ final class UpdateProductCustomFieldsUseCaseTest extends TestCase
         $this->valueFactory = Mockery::mock(CustomFieldValueFactoryInterface::class);
         $this->productUpdateClient = Mockery::mock(ProductUpdateClientInterface::class);
         $this->productSync = Mockery::mock(ProductSyncService::class);
+        $this->customFieldRepository = Mockery::mock(CustomFieldRepositoryInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class);
         $this->logger->shouldReceive('info')->byDefault();
 
         $this->useCase = new UpdateProductCustomFieldsUseCase(
             $this->valueFactory,
+            new CustomFieldWriteAccessService($this->customFieldRepository),
             $this->productUpdateClient,
             $this->productSync,
             $this->logger,
@@ -78,7 +85,7 @@ final class UpdateProductCustomFieldsUseCaseTest extends TestCase
             ->with(99)
             ->ordered();
 
-        $this->useCase->execute($productId, $rawFields);
+        $this->useCase->execute($productId, $rawFields, FieldAccess::Unrestricted);
     }
 
     #[Test]
@@ -103,7 +110,7 @@ final class UpdateProductCustomFieldsUseCaseTest extends TestCase
 
         $this->expectException(ResourceNotAvailableException::class);
 
-        $this->useCase->execute($productId, $rawFields);
+        $this->useCase->execute($productId, $rawFields, FieldAccess::Unrestricted);
     }
 
     #[Test]
@@ -122,7 +129,7 @@ final class UpdateProductCustomFieldsUseCaseTest extends TestCase
         $this->productSync->shouldNotReceive('refreshById');
 
         try {
-            $this->useCase->execute($productId, $rawFields);
+            $this->useCase->execute($productId, $rawFields, FieldAccess::Unrestricted);
             self::fail('Expected ValidationFailedException');
         } catch (ValidationFailedException $e) {
             self::assertSame("Unknown custom field 'nonexistent' for item type 'product'", $e->reason);
@@ -150,7 +157,7 @@ final class UpdateProductCustomFieldsUseCaseTest extends TestCase
         $this->productSync->shouldNotReceive('refreshById');
 
         try {
-            $this->useCase->execute($productId, $rawFields);
+            $this->useCase->execute($productId, $rawFields, FieldAccess::Unrestricted);
             self::fail('Expected ValidationFailedException');
         } catch (ValidationFailedException $e) {
             self::assertSame(

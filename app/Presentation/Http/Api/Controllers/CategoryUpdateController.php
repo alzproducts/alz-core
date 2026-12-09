@@ -8,6 +8,9 @@ use App\Application\Catalog\UseCases\RefreshCategoryViewUseCase;
 use App\Application\Catalog\UseCases\UpdateCategoryCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\UpdateCategoryFieldsUseCase;
 use App\Application\Shopwired\UseCases\SyncCategoriesUseCase;
+use App\Domain\Access\ValueObjects\AuthenticatedUser;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
+use App\Domain\Catalog\CustomFields\Exceptions\AdminOnlyCustomFieldWriteException;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -49,6 +52,7 @@ final readonly class CategoryUpdateController
     }
 
     /**
+     * @throws AdminOnlyCustomFieldWriteException When a field is hidden from the caller's role (403)
      * @throws ValidationFailedException When fields fail validation
      * @throws ResourceNotAvailableException When category not found (404)
      * @throws InvalidApiRequestException When request parameters are invalid (400)
@@ -58,11 +62,12 @@ final readonly class CategoryUpdateController
      * @throws DatabaseOperationFailedException When custom field registry fails to load
      * @throws DuplicateRecordException On constraint violation
      */
-    public function updateCustomFields(int $categoryId, UpdateCustomFieldsRequestDTO $data): JsonResponse
+    public function updateCustomFields(int $categoryId, UpdateCustomFieldsRequestDTO $data, AuthenticatedUser $user): JsonResponse
     {
         $this->customFieldsUseCase->execute(
             categoryId: IntId::from($categoryId),
             rawFields: $data->custom_fields,
+            access: FieldAccess::forRoleName($user->roleName),
         );
 
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);

@@ -23,7 +23,7 @@ final class BrandDetailResourceTest extends TestCase
     public function it_includes_description2_when_description_include_is_present(): void
     {
         $brand = self::buildBrandView(description: 'Primary', description2: '<p>Secondary</p>');
-        $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description]);
+        $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description], customFields: null, description2Visible: true);
 
         $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
 
@@ -35,7 +35,7 @@ final class BrandDetailResourceTest extends TestCase
     public function it_includes_null_description2_when_brand_has_no_secondary_description(): void
     {
         $brand = self::buildBrandView(description: 'Primary', description2: null);
-        $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description]);
+        $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description], customFields: null, description2Visible: true);
 
         $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
 
@@ -47,11 +47,23 @@ final class BrandDetailResourceTest extends TestCase
     public function it_excludes_description2_when_description_include_is_absent(): void
     {
         $brand = self::buildBrandView(description2: '<p>Secondary</p>');
-        $result = new GetBrandResult(brand: $brand, includes: []);
+        $result = new GetBrandResult(brand: $brand, includes: [], customFields: null, description2Visible: true);
 
         $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
 
         self::assertArrayNotHasKey('description', $data);
+        self::assertArrayNotHasKey('description2', $data);
+    }
+
+    #[Test]
+    public function it_omits_description2_key_when_it_is_hidden_from_the_caller(): void
+    {
+        $brand = self::buildBrandView(description: 'Primary', description2: '<p>Secondary</p>');
+        $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description], customFields: null, description2Visible: false);
+
+        $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
+
+        self::assertSame('Primary', $data['description']);
         self::assertArrayNotHasKey('description2', $data);
     }
 

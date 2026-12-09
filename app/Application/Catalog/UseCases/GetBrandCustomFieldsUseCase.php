@@ -10,6 +10,7 @@ use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Application\Contracts\Shopwired\BrandRepositoryInterface;
 use App\Domain\Catalog\Brand\Enums\BrandInclude;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -41,12 +42,12 @@ final readonly class GetBrandCustomFieldsUseCase
      * @throws RecordNotFoundException
      * @throws MissingRequiredDataException
      */
-    public function execute(int $brandId, array $fieldNames = []): CustomFieldValueList
+    public function execute(int $brandId, FieldAccess $access, array $fieldNames = []): CustomFieldValueList
     {
         $this->logger->info('Getting brand custom fields', ['brand_id' => $brandId, 'field_filter' => $fieldNames]);
 
-        return $this->recovery->withRecovery(function () use ($brandId, $fieldNames): CustomFieldValueList {
-            $fields = $this->loadFields($brandId, $fieldNames);
+        return $this->recovery->withRecovery(function () use ($brandId, $access, $fieldNames): CustomFieldValueList {
+            $fields = $this->loadFields($brandId, $access, $fieldNames);
 
             $this->logEnd($brandId, $fields->count());
 
@@ -65,7 +66,7 @@ final readonly class GetBrandCustomFieldsUseCase
      * @throws RecordNotFoundException
      * @throws MissingRequiredDataException
      */
-    private function loadFields(int $brandId, array $fieldNames): CustomFieldValueList
+    private function loadFields(int $brandId, FieldAccess $access, array $fieldNames): CustomFieldValueList
     {
         $brand = $this->brandRepository->findBrandForApi(
             IntId::from($brandId),
@@ -77,7 +78,9 @@ final readonly class GetBrandCustomFieldsUseCase
         return CustomFieldMergerService::mergeWithDefinitions(
             $brand->customFields ?? CustomFieldValueList::empty(),
             $definitions,
-        )->withNamesOrAll($fieldNames);
+        )
+            ->visibleTo($access)
+            ->withNamesOrAll($fieldNames);
     }
 
     private function logEnd(int $brandId, int $fieldCount): void

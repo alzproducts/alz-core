@@ -23,7 +23,7 @@ final class GetCategoryResultTest extends TestCase
         $category = self::buildCategoryView();
         $includes = [CategoryInclude::CustomFields, CategoryInclude::Description];
 
-        $result = new GetCategoryResult(category: $category, includes: $includes);
+        $result = new GetCategoryResult(category: $category, includes: $includes, customFields: null);
 
         self::assertSame($category, $result->category);
         self::assertSame($includes, $result->includes);
@@ -35,6 +35,7 @@ final class GetCategoryResultTest extends TestCase
         $result = new GetCategoryResult(
             category: self::buildCategoryView(),
             includes: [CategoryInclude::CustomFields, CategoryInclude::Description],
+            customFields: null,
         );
 
         self::assertTrue($result->hasInclude(CategoryInclude::CustomFields));
@@ -47,6 +48,7 @@ final class GetCategoryResultTest extends TestCase
         $result = new GetCategoryResult(
             category: self::buildCategoryView(),
             includes: [CategoryInclude::CustomFields],
+            customFields: null,
         );
 
         self::assertFalse($result->hasInclude(CategoryInclude::Description));
@@ -58,6 +60,7 @@ final class GetCategoryResultTest extends TestCase
         $result = new GetCategoryResult(
             category: self::buildCategoryView(),
             includes: [],
+            customFields: null,
         );
 
         self::assertFalse($result->hasInclude(CategoryInclude::CustomFields));

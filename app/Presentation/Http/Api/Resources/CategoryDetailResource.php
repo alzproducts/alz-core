@@ -45,8 +45,8 @@ final class CategoryDetailResource extends JsonResource
         if ($result->hasInclude(CategoryInclude::ParentIds) && $category->parentIds !== null) {
             $data['parent_ids'] = \array_map(static fn(IntId $id): int => $id->value, $category->parentIds);
         }
-        if ($result->hasInclude(CategoryInclude::CustomFields) && $category->customFields !== null) {
-            $data['custom_fields'] = CustomFieldValueResource::collection($category->customFields->toList())->resolve($request);
+        if ($result->hasInclude(CategoryInclude::CustomFields) && $result->customFields !== null) {
+            $data['custom_fields'] = CustomFieldValueResource::collection($result->customFields->toList())->resolve($request);
         }
         return $data;
     }

@@ -23,7 +23,7 @@ final class GetBrandResultTest extends TestCase
         $brand = self::buildBrandView();
         $includes = [BrandInclude::CustomFields, BrandInclude::Description];
 
-        $result = new GetBrandResult(brand: $brand, includes: $includes);
+        $result = new GetBrandResult(brand: $brand, includes: $includes, customFields: null, description2Visible: true);
 
         self::assertSame($brand, $result->brand);
         self::assertSame($includes, $result->includes);
@@ -35,6 +35,8 @@ final class GetBrandResultTest extends TestCase
         $result = new GetBrandResult(
             brand: self::buildBrandView(),
             includes: [BrandInclude::CustomFields, BrandInclude::Description],
+            customFields: null,
+            description2Visible: true,
         );
 
         self::assertTrue($result->hasInclude(BrandInclude::CustomFields));
@@ -47,6 +49,8 @@ final class GetBrandResultTest extends TestCase
         $result = new GetBrandResult(
             brand: self::buildBrandView(),
             includes: [BrandInclude::CustomFields],
+            customFields: null,
+            description2Visible: true,
         );
 
         self::assertFalse($result->hasInclude(BrandInclude::Description));
@@ -58,6 +62,8 @@ final class GetBrandResultTest extends TestCase
         $result = new GetBrandResult(
             brand: self::buildBrandView(),
             includes: [],
+            customFields: null,
+            description2Visible: true,
         );
 
         self::assertFalse($result->hasInclude(BrandInclude::CustomFields));

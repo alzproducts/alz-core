@@ -8,6 +8,9 @@ use App\Application\Catalog\UseCases\RefreshBrandViewUseCase;
 use App\Application\Catalog\UseCases\UpdateBrandCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\UpdateBrandFieldsUseCase;
 use App\Application\Shopwired\UseCases\SyncBrandsUseCase;
+use App\Domain\Access\ValueObjects\AuthenticatedUser;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
+use App\Domain\Catalog\CustomFields\Exceptions\AdminOnlyCustomFieldWriteException;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -49,6 +52,7 @@ final readonly class BrandUpdateController
     }
 
     /**
+     * @throws AdminOnlyCustomFieldWriteException When a field is hidden from the caller's role (403)
      * @throws ValidationFailedException When fields fail validation
      * @throws ResourceNotAvailableException When brand not found (404)
      * @throws InvalidApiRequestException When request parameters are invalid (400)
@@ -58,11 +62,12 @@ final readonly class BrandUpdateController
      * @throws DatabaseOperationFailedException When custom field registry fails to load
      * @throws DuplicateRecordException On constraint violation
      */
-    public function updateCustomFields(int $brandId, UpdateCustomFieldsRequestDTO $data): JsonResponse
+    public function updateCustomFields(int $brandId, UpdateCustomFieldsRequestDTO $data, AuthenticatedUser $user): JsonResponse
     {
         $this->customFieldsUseCase->execute(
             brandId: IntId::from($brandId),
             rawFields: $data->custom_fields,
+            access: FieldAccess::forRoleName($user->roleName),
         );
 
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);

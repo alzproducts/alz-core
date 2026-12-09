@@ -7,7 +7,9 @@ namespace App\Presentation\Http\Api\Controllers;
 use App\Application\Catalog\UseCases\GetBrandCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\GetBrandUseCase;
 use App\Application\Catalog\UseCases\ListBrandsUseCase;
+use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\Catalog\Brand\Enums\BrandInclude;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
@@ -72,10 +74,11 @@ final readonly class BrandController
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
-    public function show(int $brandId, ShowBrandRequestDTO $data): BrandDetailResource
+    public function show(int $brandId, ShowBrandRequestDTO $data, AuthenticatedUser $user): BrandDetailResource
     {
         $result = $this->getBrandUseCase->execute(
             brandId: $brandId,
+            access: FieldAccess::forRoleName($user->roleName),
             includes: \array_map(BrandInclude::fromValue(...), $data->validatedIncludes()),
         );
 
@@ -91,10 +94,11 @@ final readonly class BrandController
      * @throws RecordNotFoundException When brand row not found in database
      * @throws MissingRequiredDataException When custom field definitions table is empty
      */
-    public function customFields(int $brandId, GetBrandCustomFieldsRequestDTO $data): ResourceCollection
+    public function customFields(int $brandId, GetBrandCustomFieldsRequestDTO $data, AuthenticatedUser $user): ResourceCollection
     {
         $fields = $this->getBrandCustomFieldsUseCase->execute(
             brandId: $brandId,
+            access: FieldAccess::forRoleName($user->roleName),
             fieldNames: $data->fieldNames(),
         );
 

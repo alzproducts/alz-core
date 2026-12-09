@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Shopwired;
 
 use App\Application\Catalog\UseCases\UpdateProductCustomFieldsUseCase;
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
+use App\Domain\Catalog\CustomFields\Exceptions\AdminOnlyCustomFieldWriteException;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -58,6 +60,7 @@ final class UpdateProductCustomFieldsJob extends AbstractJob
     }
 
     /**
+     * @throws AdminOnlyCustomFieldWriteException Never raised: the job passes unrestricted field access
      * @throws ValidationFailedException
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
@@ -69,6 +72,6 @@ final class UpdateProductCustomFieldsJob extends AbstractJob
      */
     public function handle(UpdateProductCustomFieldsUseCase $useCase): void
     {
-        $useCase->execute($this->productId, $this->customFields);
+        $useCase->execute($this->productId, $this->customFields, FieldAccess::Unrestricted);
     }
 }
