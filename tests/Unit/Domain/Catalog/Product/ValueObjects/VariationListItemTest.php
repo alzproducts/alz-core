@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Catalog\Product\ValueObjects;
 
+use App\Domain\Catalog\Product\Enums\FreeDeliveryType;
+use App\Domain\Catalog\Product\ValueObjects\ProductVariationView;
+use App\Domain\Catalog\Product\ValueObjects\VariationLinks;
 use App\Domain\Catalog\Product\ValueObjects\VariationListItem;
+use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -91,6 +97,76 @@ final class VariationListItemTest extends TestCase
         $result = VariationListItem::resolveImage(5, self::createImages(3));
 
         self::assertNull($result);
+    }
+
+    /**
+     * @return iterable<string, array{?FreeDeliveryType, bool}>
+     */
+    public static function freeDeliveryCases(): iterable
+    {
+        yield 'standard' => [FreeDeliveryType::Standard, true];
+        yield 'express' => [FreeDeliveryType::Express, true];
+        yield 'none' => [FreeDeliveryType::None, false];
+        yield 'null' => [null, false];
+    }
+
+    #[Test]
+    #[DataProvider('freeDeliveryCases')]
+    public function it_derives_has_free_delivery_from_the_free_delivery_type(
+        ?FreeDeliveryType $freeDelivery,
+        bool $expected,
+    ): void {
+        $item = self::createItem(freeDelivery: $freeDelivery);
+
+        self::assertSame($expected, $item->hasFreeDelivery);
+    }
+
+    #[Test]
+    public function it_wraps_main_category_ids_as_int_ids_in_order(): void
+    {
+        $item = self::createItem(mainCategoryIds: [7, 3]);
+
+        self::assertEquals([IntId::from(7), IntId::from(3)], $item->mainCategoryIds);
+    }
+
+    /**
+     * @param list<int> $mainCategoryIds
+     */
+    private static function createItem(
+        ?FreeDeliveryType $freeDelivery = null,
+        array $mainCategoryIds = [],
+    ): VariationListItem {
+        return new VariationListItem(
+            variation: new ProductVariationView(
+                externalId: 100,
+                sku: null,
+                gtin: null,
+                price: 50.00,
+                costPrice: null,
+                salePrice: null,
+                rrp: null,
+                effectivePrice: 50.00,
+                isOnSale: false,
+                profitMarginPercent: null,
+                availableStock: 5,
+                physicalStock: 5,
+                weight: null,
+                vatExclusive: false,
+                mpn: null,
+                imageIndex: null,
+                options: [],
+                createdAt: new DateTimeImmutable('2024-01-01'),
+                updatedAt: new DateTimeImmutable('2024-01-01'),
+            ),
+            parentExternalId: 10,
+            variationTitle: 'Red',
+            links: new VariationLinks('https://example.com/product', 'https://admin.example.com/product/10', null),
+            isActive: true,
+            vatExclusive: false,
+            vatRelief: false,
+            freeDelivery: $freeDelivery,
+            mainCategoryIds: $mainCategoryIds,
+        );
     }
 
     /**
