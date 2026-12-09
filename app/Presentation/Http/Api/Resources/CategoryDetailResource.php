@@ -7,6 +7,7 @@ namespace App\Presentation\Http\Api\Resources;
 use App\Application\Catalog\UseCases\GetCategoryResult;
 use App\Domain\Catalog\Category\Enums\CategoryInclude;
 use App\Domain\ValueObjects\IntId;
+use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
@@ -46,7 +47,9 @@ final class CategoryDetailResource extends JsonResource
             $data['parent_ids'] = \array_map(static fn(IntId $id): int => $id->value, $category->parentIds);
         }
         if ($result->hasInclude(CategoryInclude::CustomFields) && $category->customFields !== null) {
-            $data['custom_fields'] = CustomFieldValueResource::collection($category->customFields->toList())->resolve($request);
+            $data['custom_fields'] = CustomFieldValueResource::collection(
+                $category->customFields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+            )->resolve($request);
         }
         return $data;
     }

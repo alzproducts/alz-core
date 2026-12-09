@@ -20,4 +20,9 @@ final readonly class ConfiguredFieldDefinition
             'ProductFieldSettings can only be attached to Product-type custom fields',
         );
     }
+
+    public function isAdminOnly(): bool
+    {
+        return $this->generalSettings->adminOnly ?? false;
+    }
 }

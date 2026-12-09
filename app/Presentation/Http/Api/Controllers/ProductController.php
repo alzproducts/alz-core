@@ -25,6 +25,7 @@ use App\Presentation\Http\Api\DTOs\ShowProductRequestDTO;
 use App\Presentation\Http\Api\Resources\CustomFieldValueResource;
 use App\Presentation\Http\Api\Resources\ProductDetailResource;
 use App\Presentation\Http\Api\Responses\ProductListResponseFactory;
+use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
@@ -94,13 +95,15 @@ final readonly class ProductController
      * @throws RecordNotFoundException When product row not found in database
      * @throws MissingRequiredDataException
      */
-    public function customFields(int $productId, GetProductCustomFieldsRequestDTO $data): ResourceCollection
+    public function customFields(int $productId, GetProductCustomFieldsRequestDTO $data, Request $request): ResourceCollection
     {
         $fields = $this->getProductCustomFieldsUseCase->execute(
             productId: $productId,
             fieldNames: $data->fieldNames(),
         );
 
-        return CustomFieldValueResource::collection($fields->toList());
+        return CustomFieldValueResource::collection(
+            $fields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+        );
     }
 }

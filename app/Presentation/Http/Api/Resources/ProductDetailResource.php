@@ -9,6 +9,7 @@ use App\Domain\Catalog\Filters\ValueObjects\ProductFilter;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\ValueObjects\ProductSupplier;
 use App\Domain\ValueObjects\IntId;
+use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
@@ -92,7 +93,9 @@ final class ProductDetailResource extends JsonResource
             $data['category_ids'] = \array_map(static fn(IntId $id): int => $id->value, $product->categoryIds);
         }
         if ($result->hasInclude(ProductInclude::CustomFields)) {
-            $data['custom_fields'] = CustomFieldValueResource::collection($product->customFields->toList())->resolve($request);
+            $data['custom_fields'] = CustomFieldValueResource::collection(
+                $product->customFields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+            )->resolve($request);
         }
         if ($result->hasInclude(ProductInclude::Filters)) {
             $data['filters'] = \array_map(static fn(ProductFilter $filter): array => $filter->toArray(), $product->filters);

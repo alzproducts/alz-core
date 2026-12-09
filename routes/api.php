@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Access\Enums\RoleTier;
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
+use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Infrastructure\Sentry\SentryUserContextMiddleware;
 use App\Presentation\Http\Api\Controllers\BrandController;
 use App\Presentation\Http\Api\Controllers\BrandUpdateController;
@@ -42,6 +43,7 @@ use App\Presentation\Http\HelpScout\Controllers\ProfileController;
 use App\Presentation\Http\HelpScout\Middleware\DetectRefreshMiddleware;
 use App\Presentation\Http\HelpScout\Middleware\HandleHelpScoutExceptionsMiddleware;
 use App\Presentation\Http\Middleware\AuthenticateServiceCallerMiddleware;
+use App\Presentation\Http\Middleware\EnsureCustomFieldsWritableMiddleware;
 use App\Presentation\Http\Middleware\EnsureRoleTierMiddleware;
 use App\Presentation\Http\Middleware\EnsureUserApprovedMiddleware;
 use App\Presentation\Http\Middleware\RejectHoneypotMiddleware;
@@ -144,7 +146,8 @@ Route::middleware([
         Route::get('products/{productId}/custom-fields', [ProductController::class, 'customFields'])
             ->whereNumber('productId');
         Route::put('products/{productId}/custom-fields', [ProductUpdateController::class, 'updateCustomFields'])
-            ->whereNumber('productId');
+            ->whereNumber('productId')
+            ->middleware(EnsureCustomFieldsWritableMiddleware::using(CustomFieldItemType::Product));
         Route::put('products/{productId}/prices', [ProductPricingUpdateController::class, 'updatePrices'])
             ->whereNumber('productId');
         Route::post('products/refresh', [ProductRefreshController::class, 'refreshAll']);
@@ -172,7 +175,8 @@ Route::middleware([
         Route::get('categories/{categoryId}/custom-fields', [CategoryController::class, 'customFields'])
             ->whereNumber('categoryId');
         Route::put('categories/{categoryId}/custom-fields', [CategoryUpdateController::class, 'updateCustomFields'])
-            ->whereNumber('categoryId');
+            ->whereNumber('categoryId')
+            ->middleware(EnsureCustomFieldsWritableMiddleware::using(CustomFieldItemType::Category));
         Route::post('categories/refresh', [CategoryUpdateController::class, 'refreshAll']);
         Route::post('categories/{categoryId}/refresh', [CategoryUpdateController::class, 'refresh'])
             ->whereNumber('categoryId');
@@ -185,7 +189,8 @@ Route::middleware([
         Route::get('brands/{brandId}/custom-fields', [BrandController::class, 'customFields'])
             ->whereNumber('brandId');
         Route::put('brands/{brandId}/custom-fields', [BrandUpdateController::class, 'updateCustomFields'])
-            ->whereNumber('brandId');
+            ->whereNumber('brandId')
+            ->middleware(EnsureCustomFieldsWritableMiddleware::using(CustomFieldItemType::Brand));
         Route::post('brands/refresh', [BrandUpdateController::class, 'refreshAll']);
         Route::post('brands/{brandId}/refresh', [BrandUpdateController::class, 'refresh'])
             ->whereNumber('brandId');

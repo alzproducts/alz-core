@@ -22,7 +22,9 @@ use App\Presentation\Http\Api\DTOs\ShowBrandRequestDTO;
 use App\Presentation\Http\Api\Resources\BrandDetailResource;
 use App\Presentation\Http\Api\Resources\BrandResource;
 use App\Presentation\Http\Api\Resources\CustomFieldValueResource;
+use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
@@ -91,13 +93,15 @@ final readonly class BrandController
      * @throws RecordNotFoundException When brand row not found in database
      * @throws MissingRequiredDataException When custom field definitions table is empty
      */
-    public function customFields(int $brandId, GetBrandCustomFieldsRequestDTO $data): ResourceCollection
+    public function customFields(int $brandId, GetBrandCustomFieldsRequestDTO $data, Request $request): ResourceCollection
     {
         $fields = $this->getBrandCustomFieldsUseCase->execute(
             brandId: $brandId,
             fieldNames: $data->fieldNames(),
         );
 
-        return CustomFieldValueResource::collection($fields->toList());
+        return CustomFieldValueResource::collection(
+            $fields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+        );
     }
 }

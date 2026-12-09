@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Application\Catalog\UseCases;
 
+use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Application\Contracts\Shopwired\BrandRepositoryInterface;
 use App\Domain\Catalog\Brand\Enums\BrandInclude;
+use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
+use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
@@ -18,8 +21,11 @@ use Psr\Log\LoggerInterface;
 
 final readonly class GetBrandUseCase
 {
+    private const string DESCRIPTION_2_FIELD = 'description_2';
+
     public function __construct(
         private BrandRepositoryInterface $brandRepository,
+        private CustomFieldRepositoryInterface $customFieldRepository,
         private LoggerInterface $logger,
     ) {}
 
@@ -51,6 +57,24 @@ final readonly class GetBrandUseCase
         return new GetBrandResult(
             brand: $brand,
             includes: $includes,
+            description2AdminOnly: \in_array(BrandInclude::Description, $includes, true) && $this->isDescription2AdminOnly(),
+        );
+    }
+
+    /**
+     * `description_2` is a brand custom field served as `description2` outside `custom_fields`.
+     * Any same-name admin-only definition counts: a field recreated in ShopWired leaves its old row behind.
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function isDescription2AdminOnly(): bool
+    {
+        return \array_any(
+            $this->customFieldRepository->findByItemType(CustomFieldItemType::Brand),
+            static fn(ConfiguredFieldDefinition $definition): bool => $definition->base->name === self::DESCRIPTION_2_FIELD
+                && $definition->isAdminOnly(),
         );
     }
 
