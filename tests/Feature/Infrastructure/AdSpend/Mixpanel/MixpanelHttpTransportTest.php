@@ -240,6 +240,23 @@ final class MixpanelHttpTransportTest extends TestCase
     }
 
     #[Test]
+    public function it_logs_host_and_path_without_query_for_401_unauthorized(): void
+    {
+        Http::fake(['*' => Http::response(['error' => 'unauthorized'], 401)]);
+        Log::shouldReceive('error')
+            ->once()
+            ->withArgs(static fn(string $message, array $context): bool => \str_contains($message, 'authentication failed')
+                    && $context['host'] === \parse_url(self::TEST_DATA_API_BASE_URL, PHP_URL_HOST)
+                    && $context['path'] === '/export'
+                    && $context['status'] === 401);
+
+        try {
+            $this->transport->request('GET', self::TEST_DATA_API_BASE_URL . '/export?project_id=123&from_date=2026-01-01');
+        } catch (AuthenticationExpiredException) {
+        }
+    }
+
+    #[Test]
     public function it_throws_exception_on_403_forbidden(): void
     {
         Http::fake(['*' => Http::response(['error' => 'forbidden'], 403)]);

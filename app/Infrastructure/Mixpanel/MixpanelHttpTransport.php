@@ -89,7 +89,7 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
     ): InvalidApiRequestException|AuthenticationExpiredException|ExternalServiceUnavailableException {
         return match ($e->response->status()) {
             400, 422 => $this->handleBadRequest($e),
-            401, 403 => $this->handleAuthenticationFailure($e),
+            401, 403 => $this->handleAuthenticationFailure($e, $url),
             404 => $this->handleNotFound($e, $url),
             429 => $this->handleRateLimit($e),
             default => $this->handleServerError($e),
@@ -115,11 +115,13 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
         );
     }
 
-    private function handleAuthenticationFailure(RequestException $e): AuthenticationExpiredException
+    private function handleAuthenticationFailure(RequestException $e, string $url): AuthenticationExpiredException
     {
         $status = $e->response->status();
 
         Log::error(self::SERVICE_NAME . ' API authentication failed', [
+            'host' => \parse_url($url, PHP_URL_HOST),
+            'path' => \parse_url($url, PHP_URL_PATH),
             'status' => $status,
             'error' => $e->getMessage(),
         ]);
