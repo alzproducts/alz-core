@@ -126,7 +126,8 @@ final class VariationListItemTest extends TestCase
     {
         $item = self::createItem(mainCategoryIds: [7, 3]);
 
-        self::assertEquals([IntId::from(7), IntId::from(3)], $item->mainCategoryIds);
+        self::assertContainsOnlyInstancesOf(IntId::class, $item->mainCategoryIds);
+        self::assertSame([7, 3], \array_map(static fn(IntId $id): int => $id->value, $item->mainCategoryIds));
     }
 
     /**
