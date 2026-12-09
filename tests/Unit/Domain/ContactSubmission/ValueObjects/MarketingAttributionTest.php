@@ -197,4 +197,28 @@ final class MarketingAttributionTest extends TestCase
 
         self::assertTrue($attribution->hasAnyAttribution());
     }
+
+    #[Test]
+    public function primary_click_id_prefers_gclid_over_msclkid(): void
+    {
+        $attribution = new MarketingAttribution(gclid: self::VALID_GCLID, msclkid: self::VALID_MSCLKID);
+
+        self::assertSame(self::VALID_GCLID, $attribution->primaryClickId());
+    }
+
+    #[Test]
+    public function primary_click_id_falls_back_to_msclkid_without_gclid(): void
+    {
+        $attribution = new MarketingAttribution(msclkid: self::VALID_MSCLKID);
+
+        self::assertSame(self::VALID_MSCLKID, $attribution->primaryClickId());
+    }
+
+    #[Test]
+    public function primary_click_id_is_null_without_a_click_id(): void
+    {
+        $attribution = new MarketingAttribution(utmSource: 'google');
+
+        self::assertNull($attribution->primaryClickId());
+    }
 }
