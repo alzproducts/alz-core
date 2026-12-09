@@ -143,7 +143,7 @@ final class ApiRateLimitTest extends TestCase
             self::assertGreaterThan($jwt, $api, "{$route->uri()} throttles per user before the JWT");
 
             $approval = \array_search(EnsureUserApprovedMiddleware::class, $middleware, true);
-            if (\is_int($approval) && \str_starts_with($route->uri(), 'api/helpscout') === false) {
+            if (\is_int($approval)) {
                 self::assertGreaterThan($approval, $api, "{$route->uri()} throttles per user before approval");
             }
 

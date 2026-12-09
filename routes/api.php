@@ -94,22 +94,23 @@ Route::middleware([
 });
 
 // User routes throttle twice: 'global' per IP before the JWT is verified, so an unauthenticated
-// flood never reaches the check; 'api' per signed-in user once it is (ThrottleSignedInUserMiddleware).
+// flood never reaches the check; 'api' per signed-in user once it and any approval check pass
+// (ThrottleSignedInUserMiddleware).
 Route::middleware([
     'throttle:global',
     ValidateSupabaseJwtMiddleware::class,
-    ThrottleSignedInUserMiddleware::class,
     SentryUserContextMiddleware::class,
 ])->group(static function (): void {
 
     Route::get('user', static fn(AuthenticatedUser $user): array => [
         'user_id' => $user->id,
         'email' => $user->email,
-    ]);
+    ])->middleware(ThrottleSignedInUserMiddleware::class);
 
     Route::prefix('helpscout')->middleware([
         HandleHelpScoutExceptionsMiddleware::class,
         EnsureUserApprovedMiddleware::class,
+        ThrottleSignedInUserMiddleware::class,
         EnsureRoleTierMiddleware::using(RoleTier::Staff),
     ])->group(static function (): void {
         Route::prefix('conversations')->middleware(DetectRefreshMiddleware::class)->group(static function (): void {
