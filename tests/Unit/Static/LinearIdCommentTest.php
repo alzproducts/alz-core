@@ -60,7 +60,8 @@ final class LinearIdCommentTest extends TestCase
             'scripts/planted.sh' => "  # AGN-139\n",
             'compose.yaml' => "services: … # AGN-140\n  app: 'quoted # AGN-3'\n",
             'database/planted.jq' => "# AGN-141\n.a\n",
-            'Makefile' => "lint: ## AGN-142\n\t@echo \"AGN-4\"\n",
+            'Makefile' => "lint: ## AGN-142\n\t@echo \"AGN-4\"\n\t@# AGN-143\n",
+            'artisan' => "#!/usr/bin/env php\n<?php\n// AGN-144\n\$a = 'AGN-5';\n",
         ];
 
         $this->assertSame(
@@ -72,6 +73,8 @@ final class LinearIdCommentTest extends TestCase
                 $this->violation('compose.yaml', 1, 'AGN-140'),
                 $this->violation('database/planted.jq', 1, 'AGN-141'),
                 $this->violation('Makefile', 1, 'AGN-142'),
+                $this->violation('Makefile', 3, 'AGN-143'),
+                $this->violation('artisan', 3, 'AGN-144'),
             ],
             $this->violations($files),
         );

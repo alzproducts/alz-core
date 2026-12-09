@@ -42,7 +42,11 @@ final class LinearIdCommentCheck
 
             $contents = $read($path);
 
-            if ($language === 'hash-or-none' && !self::hasShellShebang($contents)) {
+            if ($language === 'extensionless') {
+                $language = self::shebangLanguage($contents);
+            }
+
+            if ($language === null) {
                 continue;
             }
 
@@ -65,14 +69,18 @@ final class LinearIdCommentCheck
             $extension === 'php' => 'php',
             $extension === 'sql' => 'sql',
             $name === 'Makefile', \in_array($extension, self::HASH_COMMENT_EXTENSIONS, true) => 'hash',
-            $extension === '' => 'hash-or-none',
+            $extension === '' => 'extensionless',
             default => null,
         };
     }
 
-    private static function hasShellShebang(string $contents): bool
+    private static function shebangLanguage(string $contents): ?string
     {
-        return \preg_match('~\A#![^\n]*\b(?:ba|z|da)?sh\b~', $contents) === 1;
+        return match (true) {
+            \preg_match('~\A#![^\n]*\bphp\b~', $contents) === 1 => 'php',
+            \preg_match('~\A#![^\n]*\b(?:ba|z|da)?sh\b~', $contents) === 1 => 'hash',
+            default => null,
+        };
     }
 
     /**
@@ -169,7 +177,8 @@ final class LinearIdCommentCheck
     }
 
     /**
-     * Finds `#` comments line by line: a `#` at the start of a line or after whitespace, outside quotes.
+     * Finds `#` comments line by line, outside quotes: a `#` after whitespace or at the start of a line,
+     * where a Makefile recipe's `@`, `-` or `+` prefix still counts as the start.
      *
      * @return list<array{int, string}>
      */
@@ -212,12 +221,20 @@ final class LinearIdCommentCheck
 
             if ($char === "'" || $char === '"') {
                 $quote = $char;
-            } elseif ($char === '#' && ($index === 0 || \ctype_space($chars[$index - 1]))) {
+            } elseif ($char === '#' && ($index === 0 || \ctype_space($chars[$index - 1]) || self::onlyRecipePrefix($chars, $index))) {
                 return $index;
             }
         }
 
         return null;
+    }
+
+    /**
+     * @param list<string> $chars
+     */
+    private static function onlyRecipePrefix(array $chars, int $index): bool
+    {
+        return \preg_match('~\A\s*[@+-]+\z~u', \implode('', \array_slice($chars, 0, $index))) === 1;
     }
 
     /**
