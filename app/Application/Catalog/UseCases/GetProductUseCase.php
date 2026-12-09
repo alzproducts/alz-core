@@ -6,7 +6,6 @@ namespace App\Application\Catalog\UseCases;
 
 use App\Application\Catalog\Queries\ProductDetailQueryParams;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
-use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
@@ -32,7 +31,7 @@ final readonly class GetProductUseCase
      * @throws RecordNotFoundException
      * @throws MissingRequiredDataException
      */
-    public function execute(ProductDetailQueryParams $query, FieldAccess $access): GetProductResult
+    public function execute(ProductDetailQueryParams $query): GetProductResult
     {
         $this->logger->info('Getting product', [
             'product_id' => $query->productId->value,
@@ -49,7 +48,6 @@ final readonly class GetProductUseCase
         return new GetProductResult(
             product: $product,
             includes: $query->includes,
-            customFields: $product->customFields->visibleTo($access),
         );
     }
 }

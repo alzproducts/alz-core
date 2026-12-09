@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Presentation\Http\Api\Resources;
 
 use App\Application\Catalog\UseCases\GetBrandResult;
+use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\Catalog\Brand\Enums\BrandInclude;
 use App\Domain\Catalog\Brand\ValueObjects\BrandLinks;
 use App\Domain\Catalog\Brand\ValueObjects\BrandView;
@@ -23,7 +24,7 @@ final class BrandDetailResourceTest extends TestCase
     public function it_includes_description2_when_description_include_is_present(): void
     {
         $brand = self::buildBrandView(description: 'Primary', description2: '<p>Secondary</p>');
-        $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description], customFields: null, description2Visible: true);
+        $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description], description2AdminOnly: false);
 
         $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
 
@@ -35,7 +36,7 @@ final class BrandDetailResourceTest extends TestCase
     public function it_includes_null_description2_when_brand_has_no_secondary_description(): void
     {
         $brand = self::buildBrandView(description: 'Primary', description2: null);
-        $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description], customFields: null, description2Visible: true);
+        $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description], description2AdminOnly: false);
 
         $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
 
@@ -47,7 +48,7 @@ final class BrandDetailResourceTest extends TestCase
     public function it_excludes_description2_when_description_include_is_absent(): void
     {
         $brand = self::buildBrandView(description2: '<p>Secondary</p>');
-        $result = new GetBrandResult(brand: $brand, includes: [], customFields: null, description2Visible: true);
+        $result = new GetBrandResult(brand: $brand, includes: [], description2AdminOnly: false);
 
         $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
 
@@ -56,15 +57,35 @@ final class BrandDetailResourceTest extends TestCase
     }
 
     #[Test]
-    public function it_omits_description2_key_when_it_is_hidden_from_the_caller(): void
+    public function it_hides_an_admin_only_description2_from_a_caller_outside_the_admin_area_tier(): void
     {
-        $brand = self::buildBrandView(description: 'Primary', description2: '<p>Secondary</p>');
-        $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description], customFields: null, description2Visible: false);
+        $result = new GetBrandResult(
+            brand: self::buildBrandView(description: 'Primary', description2: '<p>Secondary</p>'),
+            includes: [BrandInclude::Description],
+            description2AdminOnly: true,
+        );
 
-        $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
+        $standard = (new BrandDetailResource($result))->toArray(self::requestAs('standard'));
+        $anonymous = (new BrandDetailResource($result))->toArray(Request::create('/'));
+        $manager = (new BrandDetailResource($result))->toArray(self::requestAs('manager'));
 
-        self::assertSame('Primary', $data['description']);
-        self::assertArrayNotHasKey('description2', $data);
+        self::assertSame('Primary', $standard['description']);
+        self::assertArrayNotHasKey('description2', $standard);
+        self::assertArrayNotHasKey('description2', $anonymous);
+        self::assertSame('<p>Secondary</p>', $manager['description2']);
+    }
+
+    private static function requestAs(string $roleName): Request
+    {
+        $request = Request::create('/');
+        $request->attributes->set(AuthenticatedUser::REQUEST_ATTRIBUTE, new AuthenticatedUser(
+            id: '00000000-0000-4000-8000-000000000001',
+            email: 'user@example.com',
+            isApproved: true,
+            roleName: $roleName,
+        ));
+
+        return $request;
     }
 
     private static function buildBrandView(

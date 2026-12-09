@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Http\Api\Controllers;
 
 use App\Application\Catalog\Queries\ProductDetailQueryParams;
-use App\Application\Catalog\Services\CustomFieldWriteAccessService;
+use App\Application\Catalog\Services\AdminOnlyFieldLookupService;
 use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Application\Contracts\Shopwired\BrandRepositoryInterface;
 use App\Application\Contracts\Shopwired\BrandUpdateClientInterface;
@@ -32,7 +32,9 @@ use App\Domain\Catalog\Product\ValueObjects\ProductViewMeta;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
-use App\Presentation\Http\Api\AdminOnlyCustomFieldWriteExceptionMapper;
+use App\Presentation\Http\Api\Controllers\CustomFieldDefinitionController;
+use App\Presentation\Http\Api\Support\RequestCallerMapper;
+use App\Presentation\Http\Middleware\EnsureCustomFieldsWritableMiddleware;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Log;
 use Mockery;
@@ -45,8 +47,10 @@ use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\TestCase;
 
 #[CoversClass(FieldAccess::class)]
-#[CoversClass(CustomFieldWriteAccessService::class)]
-#[CoversClass(AdminOnlyCustomFieldWriteExceptionMapper::class)]
+#[CoversClass(AdminOnlyFieldLookupService::class)]
+#[CoversClass(EnsureCustomFieldsWritableMiddleware::class)]
+#[CoversClass(RequestCallerMapper::class)]
+#[CoversClass(CustomFieldDefinitionController::class)]
 final class AdminOnlyCustomFieldsTest extends TestCase
 {
     use SendsRoleTokens;
@@ -60,6 +64,11 @@ final class AdminOnlyCustomFieldsTest extends TestCase
     private const string PUBLIC_FIELD = 'public_note';
 
     private const string DESCRIPTION_2_FIELD = 'description_2';
+
+    /** PHP casts this array key to int; the write check must still match it. */
+    private const string NUMERIC_ADMIN_ONLY_FIELD = '2024';
+
+    private const int MISSING_DEFINITION_ID = 12345;
 
     private const array ITEM_TYPES = [
         'products' => CustomFieldItemType::Product,
@@ -181,9 +190,14 @@ final class AdminOnlyCustomFieldsTest extends TestCase
         self::assertNotContains(self::ADMIN_ONLY_FIELD, self::names($list->json('data')));
         self::assertContains(self::PUBLIC_FIELD, self::names($list->json('data')));
 
-        $this->asRole('standard')
+        $hidden = $this->asRole('standard')
             ->getJson('/api/catalog/custom-field-definitions/' . self::definitionId(CustomFieldItemType::Product, adminOnly: true))
             ->assertNotFound();
+        $missing = $this->asRole('standard')
+            ->getJson('/api/catalog/custom-field-definitions/' . self::MISSING_DEFINITION_ID)
+            ->assertNotFound();
+
+        self::assertSame($missing->json(), $hidden->json());
     }
 
     #[Test]
@@ -246,6 +260,36 @@ final class AdminOnlyCustomFieldsTest extends TestCase
                 && \array_key_exists('ip', $context)
                 && $context['field'] === self::ADMIN_ONLY_FIELD),
         );
+    }
+
+    #[Test]
+    public function standard_role_writing_a_numeric_named_admin_only_field_gets_403(): void
+    {
+        $this->productUpdateClient->shouldNotReceive('updateCustomFields');
+
+        $this->asRole('standard')
+            ->putJson('/api/products/' . self::ITEM_WITH_VALUE . '/custom-fields', [
+                'custom_fields' => [self::NUMERIC_ADMIN_ONLY_FIELD => 'classified'],
+            ])
+            ->assertForbidden();
+
+        $this->securityLogger->shouldHaveReceived('warning')->once()->with(
+            'User role outside the route role tier',
+            Mockery::on(static fn(array $context): bool => $context['field'] === self::NUMERIC_ADMIN_ONLY_FIELD),
+        );
+    }
+
+    #[Test]
+    public function standard_role_writing_only_visible_fields_gets_204(): void
+    {
+        $body = [self::PUBLIC_FIELD => 'fine'];
+        $this->productUpdateClient->shouldReceive('updateCustomFields')->once()->with(self::ITEM_WITH_VALUE, $body);
+
+        $this->asRole('standard')
+            ->putJson('/api/products/' . self::ITEM_WITH_VALUE . '/custom-fields', ['custom_fields' => $body])
+            ->assertNoContent();
+
+        $this->securityLogger->shouldNotHaveReceived('warning');
     }
 
     #[Test]
@@ -357,6 +401,7 @@ final class AdminOnlyCustomFieldsTest extends TestCase
             $definitions[] = self::definition($type, self::PUBLIC_FIELD, adminOnly: false);
         }
         $definitions[] = self::definition(CustomFieldItemType::Brand, self::DESCRIPTION_2_FIELD, adminOnly: true);
+        $definitions[] = self::definition(CustomFieldItemType::Product, self::NUMERIC_ADMIN_ONLY_FIELD, adminOnly: true);
 
         return $definitions;
     }
@@ -367,6 +412,7 @@ final class AdminOnlyCustomFieldsTest extends TestCase
 
         return match (true) {
             $name === self::DESCRIPTION_2_FIELD => 99,
+            $name === self::NUMERIC_ADMIN_ONLY_FIELD => 98,
             default => 10 + ((int) $typeOffset * 10) + ($adminOnly ? 1 : 2),
         };
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Presentation\Http\Api;
 
-use App\Domain\Catalog\CustomFields\Exceptions\AdminOnlyCustomFieldWriteException;
 use App\Domain\Catalog\CustomFields\Exceptions\ProductSettingsNotApplicableException;
 use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\ContactSubmission\Exceptions\OperationNotSupportedForSourceException;
@@ -75,7 +74,6 @@ final class InternalApiExceptionMapper
     private static function failureStatusCode(Throwable $e): ?int
     {
         return match (true) {
-            $e instanceof AdminOnlyCustomFieldWriteException => Response::HTTP_FORBIDDEN,
             $e instanceof InvalidActionStageException,
             $e instanceof OperationNotSupportedForSourceException,
             $e instanceof DuplicateRecordException => Response::HTTP_CONFLICT,

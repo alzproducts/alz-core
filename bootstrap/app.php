@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domain\Catalog\CustomFields\Exceptions\AdminOnlyCustomFieldWriteException;
 use App\Domain\Exceptions\ValidationFailedException;
-use App\Presentation\Http\Api\AdminOnlyCustomFieldWriteExceptionMapper;
 use App\Presentation\Http\Api\InternalApiExceptionMapper;
 use App\Presentation\Http\Api\Middleware\ForceJsonResponseMiddleware;
 use App\Presentation\Http\Api\RateLimitExceededExceptionMapper;
@@ -54,13 +52,9 @@ return Application::configure(basePath: dirname(__DIR__))
             $exceptions->dontReport(ValidationFailedException::class);
         }
 
-        // An expected 403: AdminOnlyCustomFieldWriteExceptionMapper writes its security-channel event.
-        $exceptions->dontReport(AdminOnlyCustomFieldWriteException::class);
-
         Integration::handles($exceptions);
 
         $exceptions->render(RateLimitExceededExceptionMapper::logThenRenderDefault(...));
-        $exceptions->render(AdminOnlyCustomFieldWriteExceptionMapper::logThenRenderDefault(...));
 
         $exceptions->render(QuickBooksCallbackExceptionMapper::render(...));
         $exceptions->render(QuickBooksOrderSyncExceptionMapper::render(...));

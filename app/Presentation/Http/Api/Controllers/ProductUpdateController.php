@@ -8,9 +8,6 @@ use App\Application\Catalog\UseCases\UpdateProductCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\UpdateProductFieldsUseCase;
 use App\Application\Inventory\UseCases\GenerateVariantSkusUseCase;
 use App\Application\Shopwired\UseCases\DispatchProductFreeDeliveryJobsUseCase;
-use App\Domain\Access\ValueObjects\AuthenticatedUser;
-use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
-use App\Domain\Catalog\CustomFields\Exceptions\AdminOnlyCustomFieldWriteException;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Commands\SetFreeDeliveryCommand;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
@@ -63,7 +60,6 @@ final readonly class ProductUpdateController
     }
 
     /**
-     * @throws AdminOnlyCustomFieldWriteException When a field is hidden from the caller's role (403)
      * @throws ValidationFailedException When fields fail validation
      * @throws ResourceNotAvailableException When product not found (404)
      * @throws InvalidApiRequestException When request parameters are invalid (400)
@@ -73,12 +69,11 @@ final readonly class ProductUpdateController
      * @throws DatabaseOperationFailedException When custom field registry fails to load or the mirror upsert fails
      * @throws DuplicateRecordException On constraint violation
      */
-    public function updateCustomFields(int $productId, UpdateCustomFieldsRequestDTO $data, AuthenticatedUser $user): JsonResponse
+    public function updateCustomFields(int $productId, UpdateCustomFieldsRequestDTO $data): JsonResponse
     {
         $this->customFieldsUseCase->execute(
             productId: IntId::from($productId),
             rawFields: $data->custom_fields,
-            access: FieldAccess::forRoleName($user->roleName),
         );
 
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);

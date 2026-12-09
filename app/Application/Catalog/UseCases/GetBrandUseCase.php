@@ -8,7 +8,6 @@ use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Application\Contracts\Shopwired\BrandRepositoryInterface;
 use App\Domain\Catalog\Brand\Enums\BrandInclude;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
-use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -41,7 +40,7 @@ final readonly class GetBrandUseCase
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
-    public function execute(int $brandId, FieldAccess $access, array $includes = []): GetBrandResult
+    public function execute(int $brandId, array $includes = []): GetBrandResult
     {
         $this->logger->info('Getting brand', $this->startLogContext($brandId, $includes));
 
@@ -58,31 +57,24 @@ final readonly class GetBrandUseCase
         return new GetBrandResult(
             brand: $brand,
             includes: $includes,
-            customFields: $brand->customFields?->visibleTo($access),
-            description2Visible: $this->isDescription2Visible($access, $includes),
+            description2AdminOnly: \in_array(BrandInclude::Description, $includes, true) && $this->isDescription2AdminOnly(),
         );
     }
 
     /**
      * `description_2` is a brand custom field served as `description2` outside `custom_fields`.
-     *
-     * @param list<BrandInclude> $includes
+     * Any same-name admin-only definition counts: a field recreated in ShopWired leaves its old row behind.
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function isDescription2Visible(FieldAccess $access, array $includes): bool
+    private function isDescription2AdminOnly(): bool
     {
-        if ($access === FieldAccess::Unrestricted || ! \in_array(BrandInclude::Description, $includes, true)) {
-            return true;
-        }
-
-        // Every same-name definition must allow access: a field recreated in ShopWired leaves its old row behind.
-        return \array_all(
+        return \array_any(
             $this->customFieldRepository->findByItemType(CustomFieldItemType::Brand),
-            static fn(ConfiguredFieldDefinition $definition): bool => $definition->base->name !== self::DESCRIPTION_2_FIELD
-                || $access->allows($definition),
+            static fn(ConfiguredFieldDefinition $definition): bool => $definition->base->name === self::DESCRIPTION_2_FIELD
+                && $definition->isAdminOnly(),
         );
     }
 

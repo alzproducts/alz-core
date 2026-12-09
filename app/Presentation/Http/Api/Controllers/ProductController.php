@@ -9,8 +9,6 @@ use App\Application\Catalog\UseCases\GetProductCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\GetProductUseCase;
 use App\Application\Catalog\UseCases\ListProductsUseCase;
 use App\Application\Catalog\UseCases\StoreProductListFragmentsUseCase;
-use App\Domain\Access\ValueObjects\AuthenticatedUser;
-use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -27,6 +25,7 @@ use App\Presentation\Http\Api\DTOs\ShowProductRequestDTO;
 use App\Presentation\Http\Api\Resources\CustomFieldValueResource;
 use App\Presentation\Http\Api\Resources\ProductDetailResource;
 use App\Presentation\Http\Api\Responses\ProductListResponseFactory;
+use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
@@ -75,14 +74,13 @@ final readonly class ProductController
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
-    public function show(int $productId, ShowProductRequestDTO $data, AuthenticatedUser $user): ProductDetailResource
+    public function show(int $productId, ShowProductRequestDTO $data): ProductDetailResource
     {
         $result = $this->getProductUseCase->execute(
             new ProductDetailQueryParams(
                 productId: IntId::from($productId),
                 includes: \array_map(ProductInclude::fromValue(...), $data->validatedIncludes()),
             ),
-            FieldAccess::forRoleName($user->roleName),
         );
 
         return new ProductDetailResource($result);
@@ -97,14 +95,15 @@ final readonly class ProductController
      * @throws RecordNotFoundException When product row not found in database
      * @throws MissingRequiredDataException
      */
-    public function customFields(int $productId, GetProductCustomFieldsRequestDTO $data, AuthenticatedUser $user): ResourceCollection
+    public function customFields(int $productId, GetProductCustomFieldsRequestDTO $data, Request $request): ResourceCollection
     {
         $fields = $this->getProductCustomFieldsUseCase->execute(
             productId: $productId,
-            access: FieldAccess::forRoleName($user->roleName),
             fieldNames: $data->fieldNames(),
         );
 
-        return CustomFieldValueResource::collection($fields->toList());
+        return CustomFieldValueResource::collection(
+            $fields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+        );
     }
 }

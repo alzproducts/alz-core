@@ -13,7 +13,6 @@ use App\Domain\Catalog\Brand\ValueObjects\BrandLinks;
 use App\Domain\Catalog\Brand\ValueObjects\BrandView;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
-use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldGeneralSettings;
@@ -44,6 +43,7 @@ final class GetBrandUseCaseTest extends TestCase
 
         $this->brandRepository = Mockery::mock(BrandRepositoryInterface::class);
         $this->customFieldRepository = Mockery::mock(CustomFieldRepositoryInterface::class);
+        $this->customFieldRepository->shouldReceive('findByItemType')->with(CustomFieldItemType::Brand)->andReturn([])->byDefault();
         $this->logger = Mockery::mock(LoggerInterface::class);
 
         $this->useCase = new GetBrandUseCase(
@@ -67,7 +67,7 @@ final class GetBrandUseCaseTest extends TestCase
         $this->logger->shouldReceive('info')->once()->with('Getting brand', ['brand_id' => 42, 'includes' => []]);
         $this->logger->shouldReceive('info')->once()->with('Got brand', ['brand_id' => 42, 'title' => 'Test Brand']);
 
-        $result = $this->useCase->execute(brandId: 42, access: FieldAccess::Unrestricted);
+        $result = $this->useCase->execute(brandId: 42);
 
         self::assertInstanceOf(GetBrandResult::class, $result);
         self::assertSame($brand, $result->brand);
@@ -89,7 +89,7 @@ final class GetBrandUseCaseTest extends TestCase
         $this->logger->shouldReceive('info')->once()->with('Getting brand', ['brand_id' => 42, 'includes' => ['custom_fields', 'description']]);
         $this->logger->shouldReceive('info')->once()->with('Got brand', ['brand_id' => 42, 'title' => 'Test Brand']);
 
-        $result = $this->useCase->execute(brandId: 42, access: FieldAccess::Unrestricted, includes: $includes);
+        $result = $this->useCase->execute(brandId: 42, includes: $includes);
 
         self::assertSame($includes, $result->includes);
     }
@@ -114,48 +114,63 @@ final class GetBrandUseCaseTest extends TestCase
             ->once()
             ->with('Got brand', ['brand_id' => 42, 'title' => 'Test Brand']);
 
-        $this->useCase->execute(brandId: 42, access: FieldAccess::Unrestricted);
+        $this->useCase->execute(brandId: 42);
     }
 
     #[Test]
-    public function execute_hides_description2_when_any_same_name_definition_is_admin_only(): void
+    public function description2_is_admin_only_when_any_same_name_definition_is(): void
     {
-        $this->brandRepository->shouldReceive('findBrandForApi')->once()->andReturn(self::buildBrandView());
-        $this->customFieldRepository->shouldReceive('findByItemType')->once()->with(CustomFieldItemType::Brand)->andReturn([
-            self::description2Definition(id: 1, adminOnly: false),
-            self::description2Definition(id: 2, adminOnly: true),
+        $this->givenBrand();
+        $this->customFieldRepository->shouldReceive('findByItemType')->with(CustomFieldItemType::Brand)->andReturn([
+            self::brandDefinition(1, 'description_2', adminOnly: false),
+            self::brandDefinition(2, 'description_2', adminOnly: true),
         ]);
-        $this->logger->shouldReceive('info')->twice();
 
-        $result = $this->useCase->execute(brandId: 42, access: FieldAccess::ExcludeAdminOnly, includes: [BrandInclude::Description]);
+        $result = $this->useCase->execute(brandId: 42, includes: [BrandInclude::Description]);
 
-        self::assertFalse($result->description2Visible);
+        self::assertTrue($result->description2AdminOnly);
     }
 
     #[Test]
-    public function execute_shows_description2_when_every_same_name_definition_is_public(): void
+    public function description2_is_not_admin_only_when_only_another_field_is(): void
     {
-        $this->brandRepository->shouldReceive('findBrandForApi')->once()->andReturn(self::buildBrandView());
-        $this->customFieldRepository->shouldReceive('findByItemType')->once()->with(CustomFieldItemType::Brand)->andReturn([
-            self::description2Definition(id: 1, adminOnly: false),
-            self::description2Definition(id: 2, adminOnly: false),
+        $this->givenBrand();
+        $this->customFieldRepository->shouldReceive('findByItemType')->with(CustomFieldItemType::Brand)->andReturn([
+            self::brandDefinition(1, 'description_2', adminOnly: false),
+            self::brandDefinition(2, 'secret', adminOnly: true),
         ]);
-        $this->logger->shouldReceive('info')->twice();
 
-        $result = $this->useCase->execute(brandId: 42, access: FieldAccess::ExcludeAdminOnly, includes: [BrandInclude::Description]);
+        $result = $this->useCase->execute(brandId: 42, includes: [BrandInclude::Description]);
 
-        self::assertTrue($result->description2Visible);
+        self::assertFalse($result->description2AdminOnly);
     }
 
-    private static function description2Definition(int $id, bool $adminOnly): ConfiguredFieldDefinition
+    #[Test]
+    public function description2_lookup_is_skipped_without_the_description_include(): void
+    {
+        $this->givenBrand();
+        $this->customFieldRepository->shouldNotReceive('findByItemType');
+
+        $result = $this->useCase->execute(brandId: 42, includes: [BrandInclude::CustomFields]);
+
+        self::assertFalse($result->description2AdminOnly);
+    }
+
+    private function givenBrand(): void
+    {
+        $this->brandRepository->shouldReceive('findBrandForApi')->andReturn(self::buildBrandView());
+        $this->logger->shouldReceive('info');
+    }
+
+    private static function brandDefinition(int $id, string $name, bool $adminOnly): ConfiguredFieldDefinition
     {
         return new ConfiguredFieldDefinition(
             internalId: new Uuid(\sprintf('00000000-0000-4000-8000-%012d', $id)),
             base: new CustomFieldDefinition(
                 shopwiredId: $id,
-                name: 'description_2',
+                name: $name,
                 type: CustomFieldType::Text,
-                label: 'description_2',
+                label: $name,
                 itemType: CustomFieldItemType::Brand,
                 sortOrder: $id,
                 allowedValues: null,

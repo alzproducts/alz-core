@@ -8,9 +8,7 @@ use App\Application\Catalog\Queries\CategoryListQueryParams;
 use App\Application\Catalog\UseCases\GetCategoryCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\GetCategoryUseCase;
 use App\Application\Catalog\UseCases\ListCategoriesUseCase;
-use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\Catalog\Category\Enums\CategoryInclude;
-use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
@@ -25,7 +23,9 @@ use App\Presentation\Http\Api\DTOs\ShowCategoryRequestDTO;
 use App\Presentation\Http\Api\Resources\CategoryDetailResource;
 use App\Presentation\Http\Api\Resources\CategoryResource;
 use App\Presentation\Http\Api\Resources\CustomFieldValueResource;
+use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
@@ -77,11 +77,10 @@ final readonly class CategoryController
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
-    public function show(int $categoryId, ShowCategoryRequestDTO $data, AuthenticatedUser $user): CategoryDetailResource
+    public function show(int $categoryId, ShowCategoryRequestDTO $data): CategoryDetailResource
     {
         $result = $this->getCategoryUseCase->execute(
             categoryId: $categoryId,
-            access: FieldAccess::forRoleName($user->roleName),
             includes: \array_map(CategoryInclude::fromValue(...), $data->validatedIncludes()),
         );
 
@@ -97,14 +96,15 @@ final readonly class CategoryController
      * @throws RecordNotFoundException When category row not found in database
      * @throws MissingRequiredDataException When custom field definitions table is empty
      */
-    public function customFields(int $categoryId, GetCategoryCustomFieldsRequestDTO $data, AuthenticatedUser $user): ResourceCollection
+    public function customFields(int $categoryId, GetCategoryCustomFieldsRequestDTO $data, Request $request): ResourceCollection
     {
         $fields = $this->getCategoryCustomFieldsUseCase->execute(
             categoryId: $categoryId,
-            access: FieldAccess::forRoleName($user->roleName),
             fieldNames: $data->fieldNames(),
         );
 
-        return CustomFieldValueResource::collection($fields->toList());
+        return CustomFieldValueResource::collection(
+            $fields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+        );
     }
 }

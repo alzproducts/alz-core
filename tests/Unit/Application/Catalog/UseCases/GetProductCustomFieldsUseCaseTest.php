@@ -11,7 +11,6 @@ use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
-use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\ValueObjects\AbstractCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
@@ -73,7 +72,7 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         $this->stubProduct([$colourField]);
         $this->stubDefinitions([$colourDef, $notesDef, $sizeDef]);
 
-        $result = $this->useCase->execute(42, FieldAccess::Unrestricted)->toList();
+        $result = $this->useCase->execute(42)->toList();
 
         self::assertCount(3, $result);
 
@@ -99,7 +98,7 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         $this->stubProduct([]);
         $this->stubDefinitions([$fieldC, $fieldA, $fieldNull, $fieldB]);
 
-        $result = $this->useCase->execute(42, FieldAccess::Unrestricted)->toList();
+        $result = $this->useCase->execute(42)->toList();
 
         self::assertCount(4, $result);
         self::assertSame('field_a', $result[0]->name());
@@ -119,7 +118,7 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         $this->stubProduct([$colourField]);
         $this->stubDefinitions([$colourDef, $notesDef, $sizeDef]);
 
-        $result = $this->useCase->execute(42, FieldAccess::Unrestricted, ['colour', 'size'])->toList();
+        $result = $this->useCase->execute(42, ['colour', 'size'])->toList();
 
         self::assertCount(2, $result);
         self::assertSame('colour', $result[0]->name());
@@ -137,7 +136,7 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         $this->stubProduct([$colourField]);
         $this->stubDefinitions([$colourDef]);
 
-        $result = $this->useCase->execute(42, FieldAccess::Unrestricted, ['nonexistent_field']);
+        $result = $this->useCase->execute(42, ['nonexistent_field']);
 
         self::assertSame([], $result->toList());
     }
@@ -154,7 +153,7 @@ final class GetProductCustomFieldsUseCaseTest extends TestCase
         $this->stubProduct([$knownField, $unknownField]);
         $this->stubDefinitions([$knownDef]);
 
-        $result = $this->useCase->execute(42, FieldAccess::Unrestricted)->toList();
+        $result = $this->useCase->execute(42)->toList();
 
         self::assertCount(2, $result);
         self::assertSame('known', $result[0]->name());

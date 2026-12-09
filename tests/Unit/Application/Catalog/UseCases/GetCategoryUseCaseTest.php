@@ -10,7 +10,6 @@ use App\Application\Contracts\Shopwired\CategoryRepositoryInterface;
 use App\Domain\Catalog\Category\Enums\CategoryInclude;
 use App\Domain\Catalog\Category\ValueObjects\CategoryLinks;
 use App\Domain\Catalog\Category\ValueObjects\CategoryView;
-use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Mockery;
@@ -56,7 +55,7 @@ final class GetCategoryUseCaseTest extends TestCase
         $this->logger->shouldReceive('info')->once()->with('Getting category', ['category_id' => 99, 'includes' => []]);
         $this->logger->shouldReceive('info')->once()->with('Got category', ['category_id' => 99, 'title' => 'Test Category']);
 
-        $result = $this->useCase->execute(categoryId: 99, access: FieldAccess::Unrestricted);
+        $result = $this->useCase->execute(categoryId: 99);
 
         self::assertInstanceOf(GetCategoryResult::class, $result);
         self::assertSame($category, $result->category);
@@ -78,7 +77,7 @@ final class GetCategoryUseCaseTest extends TestCase
         $this->logger->shouldReceive('info')->once()->with('Getting category', ['category_id' => 99, 'includes' => ['custom_fields', 'description']]);
         $this->logger->shouldReceive('info')->once()->with('Got category', ['category_id' => 99, 'title' => 'Test Category']);
 
-        $result = $this->useCase->execute(categoryId: 99, access: FieldAccess::Unrestricted, includes: $includes);
+        $result = $this->useCase->execute(categoryId: 99, includes: $includes);
 
         self::assertSame($includes, $result->includes);
     }
@@ -103,7 +102,7 @@ final class GetCategoryUseCaseTest extends TestCase
             ->once()
             ->with('Got category', ['category_id' => 99, 'title' => 'Test Category']);
 
-        $this->useCase->execute(categoryId: 99, access: FieldAccess::Unrestricted);
+        $this->useCase->execute(categoryId: 99);
     }
 
     private static function buildCategoryView(): CategoryView
