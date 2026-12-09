@@ -55,10 +55,10 @@ final class LinearIdCommentTest extends TestCase
     public function sql_shell_yaml_jq_and_makefile_comments_are_reported(): void
     {
         $files = [
-            'database/reports/planted.sql' => "SELECT 1; -- dash AGN-136\n/* block\n AGN-137 */ SELECT 'AGN-1 -- in a string';\n",
+            'database/reports/planted.sql' => "SELECT '…'; -- dash AGN-136\n/* block\n AGN-137 */ SELECT 'AGN-1 -- in a string';\n",
             'bin/planted' => "#!/usr/bin/env bash\necho \"no # AGN-2 here\" # AGN-138\n",
             'scripts/planted.sh' => "  # AGN-139\n",
-            'compose.yaml' => "services: # AGN-140\n  app: 'quoted # AGN-3'\n",
+            'compose.yaml' => "services: … # AGN-140\n  app: 'quoted # AGN-3'\n",
             'database/planted.jq' => "# AGN-141\n.a\n",
             'Makefile' => "lint: ## AGN-142\n\t@echo \"AGN-4\"\n",
         ];

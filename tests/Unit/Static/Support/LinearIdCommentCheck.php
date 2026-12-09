@@ -110,19 +110,21 @@ final class LinearIdCommentCheck
      */
     private static function sqlComments(string $contents): array
     {
+        $chars = \mb_str_split($contents);
+        $length = \count($chars);
         $comments = [];
-        $length = \mb_strlen($contents);
         $line = 1;
         $index = 0;
 
         while ($index < $length) {
-            $char = $contents[$index];
-            $pair = \mb_substr($contents, $index, 2);
+            $char = $chars[$index];
+            $pair = $char . ($chars[$index + 1] ?? '');
 
             if ($pair === '--' || $pair === '/*') {
-                $end = $pair === '--' ? \mb_strpos($contents, "\n", $index) : \mb_strpos($contents, '*/', $index + 2);
-                $end = $end === false ? $length : $end + ($pair === '/*' ? 2 : 0);
-                $text = \mb_substr($contents, $index, $end - $index);
+                $close = $pair === '--' ? ["\n"] : ['*', '/'];
+                $end = self::indexOf($chars, $close, $index + 2);
+                $end = $end === null ? $length : $end + ($pair === '/*' ? 2 : 0);
+                $text = \implode('', \array_slice($chars, $index, $end - $index));
                 $comments[] = [$line, $text];
                 $line += \mb_substr_count($text, "\n");
                 $index = $end;
@@ -131,9 +133,9 @@ final class LinearIdCommentCheck
             }
 
             if ($char === "'" || $char === '"') {
-                $end = \mb_strpos($contents, $char, $index + 1);
-                $end = $end === false ? $length : $end + 1;
-                $line += \mb_substr_count($contents, "\n", $index, $end - $index);
+                $end = self::indexOf($chars, [$char], $index + 1);
+                $end = $end === null ? $length : $end + 1;
+                $line += \mb_substr_count(\implode('', \array_slice($chars, $index, $end - $index)), "\n");
                 $index = $end;
 
                 continue;
@@ -150,6 +152,23 @@ final class LinearIdCommentCheck
     }
 
     /**
+     * @param list<string> $chars
+     * @param list<string> $needle
+     */
+    private static function indexOf(array $chars, array $needle, int $from): ?int
+    {
+        $last = \count($chars) - \count($needle);
+
+        for ($index = $from; $index <= $last; $index++) {
+            if (\array_slice($chars, $index, \count($needle)) === $needle) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Finds `#` comments line by line: a `#` at the start of a line or after whitespace, outside quotes.
      *
      * @return list<array{int, string}>
@@ -159,23 +178,27 @@ final class LinearIdCommentCheck
         $comments = [];
 
         foreach (\explode("\n", $contents) as $index => $text) {
-            $start = self::hashCommentStart($text);
+            $chars = \mb_str_split($text);
+            $start = self::hashCommentStart($chars);
 
             if ($start !== null) {
-                $comments[] = [$index + 1, \mb_substr($text, $start)];
+                $comments[] = [$index + 1, \implode('', \array_slice($chars, $start))];
             }
         }
 
         return $comments;
     }
 
-    private static function hashCommentStart(string $line): ?int
+    /**
+     * @param list<string> $chars one line's characters
+     */
+    private static function hashCommentStart(array $chars): ?int
     {
         $quote = null;
-        $length = \mb_strlen($line);
+        $length = \count($chars);
 
         for ($index = 0; $index < $length; $index++) {
-            $char = $line[$index];
+            $char = $chars[$index];
 
             if ($quote !== null) {
                 if ($char === '\\' && $quote === '"') {
@@ -189,7 +212,7 @@ final class LinearIdCommentCheck
 
             if ($char === "'" || $char === '"') {
                 $quote = $char;
-            } elseif ($char === '#' && ($index === 0 || \ctype_space($line[$index - 1]))) {
+            } elseif ($char === '#' && ($index === 0 || \ctype_space($chars[$index - 1]))) {
                 return $index;
             }
         }
@@ -203,14 +226,16 @@ final class LinearIdCommentCheck
     private static function ids(string $text): array
     {
         $pattern = '~(?<![A-Za-z0-9_])(?:' . \implode('|', self::TEAM_KEYS) . ')-\d+(?![A-Za-z0-9_])~';
+        $ids = [];
 
-        if (\preg_match_all($pattern, $text, $matches, \PREG_OFFSET_CAPTURE) === 0) {
-            return [];
+        foreach (\explode("\n", $text) as $offset => $line) {
+            \preg_match_all($pattern, $line, $matches);
+
+            foreach ($matches[0] as $id) {
+                $ids[] = [$offset, $id];
+            }
         }
 
-        return \array_map(
-            static fn(array $match): array => [\mb_substr_count($text, "\n", 0, $match[1]), $match[0]],
-            $matches[0],
-        );
+        return $ids;
     }
 }
