@@ -42,8 +42,11 @@ final class CustomFieldWriteRoutesRequireWritableCheckTest extends TestCase
     public function the_writable_check_runs_after_the_approval_middleware(): void
     {
         foreach ($this->customFieldWriteRoutes() as $key => $middleware) {
+            $approvalIndex = \array_search(EnsureUserApprovedMiddleware::class, $middleware, true);
+            self::assertIsInt($approvalIndex, "Route [{$key}] lacks the approval middleware.");
+
             self::assertGreaterThan(
-                \array_search(EnsureUserApprovedMiddleware::class, $middleware, true),
+                $approvalIndex,
                 \array_search(EnsureCustomFieldsWritableMiddleware::using(self::EXPECTED[$key]), $middleware, true),
                 "Route [{$key}] runs the admin-only write check before the approval middleware.",
             );
