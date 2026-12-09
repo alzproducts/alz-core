@@ -45,6 +45,7 @@ use App\Presentation\Http\Middleware\AuthenticateServiceCallerMiddleware;
 use App\Presentation\Http\Middleware\EnsureRoleTierMiddleware;
 use App\Presentation\Http\Middleware\EnsureUserApprovedMiddleware;
 use App\Presentation\Http\Middleware\RejectHoneypotMiddleware;
+use App\Presentation\Http\Middleware\ThrottleSignedInUserMiddleware;
 use App\Presentation\Http\Middleware\VerifyShopwiredWebhookSignatureMiddleware;
 use App\Presentation\Http\Middleware\VerifyTwilioWebhookSignatureMiddleware;
 use App\Presentation\Http\Shopwired\Webhooks\Controllers\ShopwiredWebhookBrandController;
@@ -92,8 +93,11 @@ Route::middleware([
     Route::get('orders/status-summary', OrderStatusSummaryController::class);
 });
 
+// User routes throttle twice: 'global' per IP before the JWT is verified, so an unauthenticated
+// flood never reaches the check; 'api' per signed-in user once it and any approval check pass
+// (ThrottleSignedInUserMiddleware).
 Route::middleware([
-    'throttle:api',
+    'throttle:global',
     ValidateSupabaseJwtMiddleware::class,
     SentryUserContextMiddleware::class,
 ])->group(static function (): void {
@@ -101,11 +105,12 @@ Route::middleware([
     Route::get('user', static fn(AuthenticatedUser $user): array => [
         'user_id' => $user->id,
         'email' => $user->email,
-    ]);
+    ])->middleware(ThrottleSignedInUserMiddleware::class);
 
     Route::prefix('helpscout')->middleware([
         HandleHelpScoutExceptionsMiddleware::class,
         EnsureUserApprovedMiddleware::class,
+        ThrottleSignedInUserMiddleware::class,
         EnsureRoleTierMiddleware::using(RoleTier::Staff),
     ])->group(static function (): void {
         Route::prefix('conversations')->middleware(DetectRefreshMiddleware::class)->group(static function (): void {
@@ -123,9 +128,10 @@ Route::middleware([
 });
 
 Route::middleware([
+    'throttle:global',
     ValidateSupabaseJwtMiddleware::class,
     EnsureUserApprovedMiddleware::class,
-    'throttle:api',
+    ThrottleSignedInUserMiddleware::class,
     EnsureRoleTierMiddleware::using(RoleTier::Staff),
     SentryUserContextMiddleware::class,
 ])
