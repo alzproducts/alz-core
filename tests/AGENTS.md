@@ -28,7 +28,7 @@ When the pre-push hook reports "Tests failed!" but every test looks to pass:
 - A "not a valid target for code coverage" warning means `#[CoversClass]` names a class that `phpunit.xml` excludes; use `#[CoversNothing]`.
 - A skipped test (`markTestSkipped()`) under `--parallel` may exit 1; investigate the skip or exclude the test from parallel runs.
 - `make test-changed` reproduces the pre-push run.
-- `GITHOOKS_DEBUG_OUTPUT`, `GITHOOKS_DEBUG_COMMANDS` and `GITHOOKS_OUTPUT_ERRORS` in `.env` debug the `igorsgm/laravel-git-hooks` package's own analyzers only; the custom `AbstractProcessHook` hooks (Pest, Deptrac, TLint pre-push) ignore them.
+- `GITHOOKS_DEBUG_OUTPUT`, `GITHOOKS_DEBUG_COMMANDS` and `GITHOOKS_OUTPUT_ERRORS` in `.env` debug the `igorsgm/laravel-git-hooks` package's own analyzers only; the custom `AbstractProcessHook` hooks (Pest, PHPStan, Deptrac, TLint pre-push) ignore them.
 
 ## Mocking third-party SDKs
 
