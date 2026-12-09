@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Catalog\CustomFields\Exceptions\AdminOnlyCustomFieldWriteException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Presentation\Http\Api\AdminOnlyCustomFieldWriteExceptionMapper;
 use App\Presentation\Http\Api\InternalApiExceptionMapper;
@@ -52,6 +53,9 @@ return Application::configure(basePath: dirname(__DIR__))
         if (config('app.sentry_report_validation_failures') !== true) {
             $exceptions->dontReport(ValidationFailedException::class);
         }
+
+        // An expected 403: AdminOnlyCustomFieldWriteExceptionMapper writes its security-channel event.
+        $exceptions->dontReport(AdminOnlyCustomFieldWriteException::class);
 
         Integration::handles($exceptions);
 

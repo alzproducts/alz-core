@@ -78,12 +78,12 @@ final readonly class GetBrandUseCase
             return true;
         }
 
-        $definition = \array_find(
+        // Every same-name definition must allow access: a field recreated in ShopWired leaves its old row behind.
+        return \array_all(
             $this->customFieldRepository->findByItemType(CustomFieldItemType::Brand),
-            static fn(ConfiguredFieldDefinition $definition): bool => $definition->base->name === self::DESCRIPTION_2_FIELD,
+            static fn(ConfiguredFieldDefinition $definition): bool => $definition->base->name !== self::DESCRIPTION_2_FIELD
+                || $access->allows($definition),
         );
-
-        return $definition === null || $access->allows($definition);
     }
 
     /**
