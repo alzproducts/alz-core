@@ -23,7 +23,9 @@ use App\Presentation\Http\Api\DTOs\ShowCategoryRequestDTO;
 use App\Presentation\Http\Api\Resources\CategoryDetailResource;
 use App\Presentation\Http\Api\Resources\CategoryResource;
 use App\Presentation\Http\Api\Resources\CustomFieldValueResource;
+use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
@@ -94,13 +96,15 @@ final readonly class CategoryController
      * @throws RecordNotFoundException When category row not found in database
      * @throws MissingRequiredDataException When custom field definitions table is empty
      */
-    public function customFields(int $categoryId, GetCategoryCustomFieldsRequestDTO $data): ResourceCollection
+    public function customFields(int $categoryId, GetCategoryCustomFieldsRequestDTO $data, Request $request): ResourceCollection
     {
         $fields = $this->getCategoryCustomFieldsUseCase->execute(
             categoryId: $categoryId,
             fieldNames: $data->fieldNames(),
         );
 
-        return CustomFieldValueResource::collection($fields->toList());
+        return CustomFieldValueResource::collection(
+            $fields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+        );
     }
 }
