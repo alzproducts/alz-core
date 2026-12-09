@@ -92,6 +92,13 @@ Route::middleware([
     Route::get('orders/status-summary', OrderStatusSummaryController::class);
 });
 
+Route::prefix('agent')->middleware([
+    'throttle:api',
+    AuthenticateServiceCallerMiddleware::using('agent_reports'),
+])->group(static function (): void {
+    Route::get('reports/product-profit', ProductProfitReportController::class);
+});
+
 Route::middleware([
     'throttle:api',
     ValidateSupabaseJwtMiddleware::class,
