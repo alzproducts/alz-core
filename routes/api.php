@@ -95,6 +95,13 @@ Route::middleware([
     Route::get('orders/status-summary', OrderStatusSummaryController::class);
 });
 
+Route::prefix('agent')->middleware([
+    'throttle:api',
+    AuthenticateServiceCallerMiddleware::using('agent_reports'),
+])->group(static function (): void {
+    Route::get('reports/product-profit', ProductProfitReportController::class);
+});
+
 // User routes throttle twice: 'global' per IP before the JWT is verified, so an unauthenticated
 // flood never reaches the check; 'api' per signed-in user once it and any approval check pass
 // (ThrottleSignedInUserMiddleware).

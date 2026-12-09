@@ -14,6 +14,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * MUST be declared AFTER the route's throttle, so a refused request is still rate limited.
+ *
+ * The IP allowlist applies unless the caller's config sets `allow_any_ip` to true; a blank allowlist refuses every IP.
  */
 final readonly class AuthenticateServiceCallerMiddleware
 {
@@ -41,14 +43,23 @@ final readonly class AuthenticateServiceCallerMiddleware
             \abort(Response::HTTP_UNAUTHORIZED, 'Unauthorized.');
         }
 
-        $allowedIps = \array_map(\trim(...), \explode(',', self::configValue($caller, 'allowed_ips')));
-
-        if (!IpUtils::checkIp($request->ip() ?? '', $allowedIps)) {
+        if (!self::ipAllowed($request, $caller)) {
             self::logRefusal($request, $caller, 'ip_not_allowed');
             \abort(Response::HTTP_FORBIDDEN, 'Forbidden.');
         }
 
         return $next($request);
+    }
+
+    private static function ipAllowed(Request $request, string $caller): bool
+    {
+        if (\config("service-callers.{$caller}.allow_any_ip") === true) {
+            return true;
+        }
+
+        $allowedIps = \array_map(\trim(...), \explode(',', self::configValue($caller, 'allowed_ips')));
+
+        return IpUtils::checkIp($request->ip() ?? '', $allowedIps);
     }
 
     private static function configValue(string $caller, string $key): string
