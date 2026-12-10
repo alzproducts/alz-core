@@ -7,6 +7,12 @@
 - In a worktree the reset touches only its own compose Postgres (needs `make db-up`), or when paired the paired alz-admin worktree's stack (needs `make supabase-start`); never the shared Supabase.
 - Do not use `make db-reset-full` for an incremental schema change on a feature branch; run the SQL directly or `php artisan migrate:rollback --step=1` then `php artisan migrate`.
 
+## Connections
+
+- alz-core has one application connection, `pgsql` (`config/database.php`), and it is the default; no other connection exists for a model or repository to pin to.
+- Local, CI, the verify stack and production all connect as role `postgres`, which has BYPASSRLS. No alz-core query is RLS-scoped: restrict user-owned rows in application code, as `EloquentUserApiKeyRepository` filters on the verified JWT's user id.
+- The RLS policies and grants in the migrations govern clients that connect as `authenticated` or `anon`, such as alz-admin through Supabase. Never drop or loosen them when changing alz-core code.
+
 ## Supabase baseline
 
 - Every database alz-core migrates runs Supabase's images, migrated as role `postgres` (not a superuser, as in production): local dev uses the Supabase CLI stack in `${FRONTEND_APP}`; CI, `docker-compose.prod.yml` and the dev image use `database/baseline/compose.yaml`, which `bin/stack` bakes into one shared image; the verify skill builds its own from the same images, unless a dependent's run supplies its own Supabase (`up --supabase-url … --supabase-db-url …`).

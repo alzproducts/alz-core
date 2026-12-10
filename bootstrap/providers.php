@@ -27,7 +27,6 @@ use App\Providers\QueueObservabilityServiceProvider;
 use App\Providers\QuickBooksServiceProvider;
 use App\Providers\RateLimitServiceProvider;
 use App\Providers\ReviewsIoServiceProvider;
-use App\Providers\RlsDatabaseServiceProvider;
 use App\Providers\Schedule\AdsScheduleServiceProvider;
 use App\Providers\Schedule\CallTrackingScheduleServiceProvider;
 use App\Providers\Schedule\CatalogScheduleServiceProvider;
@@ -69,7 +68,6 @@ return [
     QuickBooksServiceProvider::class,
     RateLimitServiceProvider::class,
     ReviewsIoServiceProvider::class,
-    RlsDatabaseServiceProvider::class,
     ShopwiredServiceProvider::class,
     StorageServiceProvider::class,
     DatabaseServiceProvider::class,
