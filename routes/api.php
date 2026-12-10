@@ -44,8 +44,10 @@ use App\Presentation\Http\HelpScout\Middleware\DetectRefreshMiddleware;
 use App\Presentation\Http\HelpScout\Middleware\HandleHelpScoutExceptionsMiddleware;
 use App\Presentation\Http\Middleware\AuthenticateServiceCallerMiddleware;
 use App\Presentation\Http\Middleware\EnsureCustomFieldsWritableMiddleware;
+use App\Presentation\Http\Middleware\EnsureQueuedCustomFieldsWritableMiddleware;
 use App\Presentation\Http\Middleware\EnsureRoleTierMiddleware;
 use App\Presentation\Http\Middleware\EnsureUserApprovedMiddleware;
+use App\Presentation\Http\Middleware\QueuedCustomFieldWriteEnum;
 use App\Presentation\Http\Middleware\RejectHoneypotMiddleware;
 use App\Presentation\Http\Middleware\ThrottleSignedInUserMiddleware;
 use App\Presentation\Http\Middleware\VerifyShopwiredWebhookSignatureMiddleware;
@@ -156,13 +158,15 @@ Route::middleware([
             ->whereNumber('productId')
             ->middleware(EnsureCustomFieldsWritableMiddleware::using(CustomFieldItemType::Product));
         Route::put('products/{productId}/prices', [ProductPricingUpdateController::class, 'updatePrices'])
-            ->whereNumber('productId');
+            ->whereNumber('productId')
+            ->middleware(EnsureQueuedCustomFieldsWritableMiddleware::using(QueuedCustomFieldWriteEnum::SaleSettings));
         Route::post('products/refresh', [ProductRefreshController::class, 'refreshAll']);
         Route::post('products/{productId}/refresh', [ProductRefreshController::class, 'refresh'])
             ->whereNumber('productId');
         Route::post('products/{productId}/generate-variant-skus', [ProductUpdateController::class, 'generateVariantSkus'])
             ->whereNumber('productId');
-        Route::post('products/free-delivery', [ProductUpdateController::class, 'updateFreeDelivery']);
+        Route::post('products/free-delivery', [ProductUpdateController::class, 'updateFreeDelivery'])
+            ->middleware(EnsureQueuedCustomFieldsWritableMiddleware::using(QueuedCustomFieldWriteEnum::FreeDelivery));
         Route::put('products/cost-prices', [ProductPricingUpdateController::class, 'updateCostPrices']);
         Route::put('products/inventory', [ProductInventoryUpdateController::class, 'update']);
 
