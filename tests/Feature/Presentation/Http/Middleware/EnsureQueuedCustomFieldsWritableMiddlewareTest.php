@@ -38,6 +38,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\TestCase;
@@ -141,7 +142,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
         $this->saleReconciliationDispatcher->shouldNotReceive('dispatchRemoveFromSale');
 
         $this->asRole('standard')
-            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', self::pricesBody(withSaleSettings: true))
+            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', self::saleSettingsBody())
             ->assertForbidden()
             ->assertExactJson(['error' => ['type' => 'forbidden', 'message' => 'Insufficient role.']]);
 
@@ -160,19 +161,63 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === self::PRODUCT_ID));
 
         $this->asRole('manager')
-            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', self::pricesBody(withSaleSettings: true))
+            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', self::saleSettingsBody())
             ->assertSuccessful();
 
         $this->securityLogger->shouldNotHaveReceived('warning');
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function saleWritingBodyProvider(): iterable
+    {
+        $saleSettings = ['sale_reason' => 'Clearance'];
+
+        yield 'camelCase saleSettings' => [['sku_updates' => [['sku' => self::MASTER_SKU, 'price' => 25.00]], 'saleSettings' => $saleSettings]];
+        yield 'sale price set without sale_settings' => [['sku_updates' => [['sku' => self::MASTER_SKU, 'sale_price' => 15.00]]]];
+        yield 'sale price cleared without sale_settings' => [['sku_updates' => [['sku' => self::MASTER_SKU, 'sale_price' => null]]]];
+        yield 'camelCase salePrice' => [['skuUpdates' => [['sku' => self::MASTER_SKU, 'salePrice' => 15.00]]]];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
     #[Test]
-    public function standard_role_changing_prices_without_sale_settings_is_accepted(): void
+    #[DataProvider('saleWritingBodyProvider')]
+    public function standard_role_reaching_the_sale_write_path_another_way_gets_403(array $body): void
+    {
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchReconciliation');
+
+        $this->asRole('standard')
+            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', $body)
+            ->assertForbidden();
+
+        Queue::assertNothingPushed();
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function priceOnlyBodyProvider(): iterable
+    {
+        $skuUpdates = [['sku' => self::MASTER_SKU, 'price' => 25.00]];
+
+        yield 'no sale_settings key' => [['sku_updates' => $skuUpdates]];
+        yield 'explicit null sale_settings' => [['sku_updates' => $skuUpdates, 'sale_settings' => null]];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[Test]
+    #[DataProvider('priceOnlyBodyProvider')]
+    public function standard_role_changing_only_the_price_is_accepted(array $body): void
     {
         $this->saleReconciliationDispatcher->expects('dispatchReconciliation')->once();
 
         $this->asRole('standard')
-            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', self::pricesBody(withSaleSettings: false))
+            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', $body)
             ->assertSuccessful();
 
         $this->securityLogger->shouldNotHaveReceived('warning');
@@ -189,15 +234,12 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private static function pricesBody(bool $withSaleSettings): array
+    private static function saleSettingsBody(): array
     {
-        $body = ['sku_updates' => [['sku' => self::MASTER_SKU, 'sale_price' => 15.00]]];
-
-        if ($withSaleSettings) {
-            $body['sale_settings'] = ['sale_reason' => 'Clearance'];
-        }
-
-        return $body;
+        return [
+            'sku_updates' => [['sku' => self::MASTER_SKU, 'sale_price' => 15.00]],
+            'sale_settings' => ['sale_reason' => 'Clearance'],
+        ];
     }
 
     private function bindAdminOnlyDefinitions(): void
