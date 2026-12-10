@@ -7,14 +7,17 @@
 # Resolving a thread fires no Actions event, so a clearing agent resolves
 # first and then replies, and the reply's event recounts.
 # Comment events run this file from the default branch, so it acts only once
-# it is on the default branch.
+# it is on the default branch. Push and review-request events use
+# pull_request_target, so they too run the base branch's copy: a PR branch
+# cannot edit this file into one that posts `issue-verification` with this
+# token on its pushes (AGN-430). Review events have no _target form.
 name: review-blocking
 
 on:
   pull_request_review_comment:
   pull_request_review:
   issue_comment:
-  pull_request:
+  pull_request_target:
     types: [synchronize, ready_for_review, review_requested]
   workflow_dispatch:
     inputs:
