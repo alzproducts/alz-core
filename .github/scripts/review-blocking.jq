@@ -1,4 +1,4 @@
-# Blocking-label rules for PR review comments (AGN-395), in one home:
+# Blocking-label rules for PR review comments, in one home:
 # bin/pr-comments and the vendored review-blocking.sh both include this file,
 # and `bin/review-blocking sync` copies it into each repo beside the script.
 
