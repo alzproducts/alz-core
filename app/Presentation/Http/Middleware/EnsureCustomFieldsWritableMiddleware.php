@@ -71,7 +71,7 @@ final readonly class EnsureCustomFieldsWritableMiddleware
         return $this->adminOnlyFieldLookup->firstAdminOnlyName($itemType, \array_map(\strval(...), \array_keys($fields)));
     }
 
-    private static function reject(Request $request, string $adminOnlyField): Response
+    public static function reject(Request $request, string $adminOnlyField): Response
     {
         EnsureRoleTierMiddleware::logRejection($request, RequestCallerMapper::user($request), ['field' => $adminOnlyField]);
 

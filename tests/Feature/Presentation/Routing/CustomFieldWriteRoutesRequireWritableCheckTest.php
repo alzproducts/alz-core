@@ -6,7 +6,10 @@ namespace Tests\Feature\Presentation\Routing;
 
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Presentation\Http\Middleware\EnsureCustomFieldsWritableMiddleware;
+use App\Presentation\Http\Middleware\EnsureQueuedCustomFieldsWritableMiddleware;
 use App\Presentation\Http\Middleware\EnsureUserApprovedMiddleware;
+use App\Presentation\Http\Middleware\QueuedCustomFieldWriteEnum;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -50,6 +53,32 @@ final class CustomFieldWriteRoutesRequireWritableCheckTest extends TestCase
                 \array_search(EnsureCustomFieldsWritableMiddleware::using(self::EXPECTED[$key]), $middleware, true),
                 "Route [{$key}] runs the admin-only write check before the approval middleware.",
             );
+        }
+    }
+
+    #[Test]
+    public function queued_custom_field_write_routes_carry_their_check_after_the_approval_middleware(): void
+    {
+        $router = $this->app->make(Router::class);
+        $expected = [
+            'PUT api/products/{productId}/prices' => QueuedCustomFieldWriteEnum::SaleSettings,
+            'POST api/products/free-delivery' => QueuedCustomFieldWriteEnum::FreeDelivery,
+        ];
+
+        foreach ($expected as $key => $write) {
+            [$method, $uri] = \explode(' ', $key, 2);
+            $route = $router->getRoutes()->match(Request::create('/' . \str_replace('{productId}', '1', $uri), $method));
+            $middleware = \array_values(\array_filter(
+                $router->gatherRouteMiddleware($route),
+                static fn(mixed $entry): bool => \is_string($entry),
+            ));
+
+            $approvalIndex = \array_search(EnsureUserApprovedMiddleware::class, $middleware, true);
+            $checkIndex = \array_search(EnsureQueuedCustomFieldsWritableMiddleware::using($write), $middleware, true);
+
+            self::assertIsInt($approvalIndex, "Route [{$key}] lacks the approval middleware.");
+            self::assertIsInt($checkIndex, "Route [{$key}] lacks the queued admin-only write check.");
+            self::assertGreaterThan($approvalIndex, $checkIndex, "Route [{$key}] runs the check before the approval middleware.");
         }
     }
 
