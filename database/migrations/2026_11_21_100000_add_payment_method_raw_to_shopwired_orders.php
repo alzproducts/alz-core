@@ -14,7 +14,7 @@ return new class extends Migration {
             $table->string('payment_method_raw', 100)->nullable();
         });
 
-        // intentional: CREATE OR REPLACE, never DROP … CASCADE — the catalog views depend on this view (COR-298 Pitfall 1)
+        // intentional: CREATE OR REPLACE, never DROP … CASCADE — the catalog views depend on this view
         DB::statement(<<<'SQL'
             CREATE OR REPLACE VIEW shopwired.orders_deduplicated AS
             SELECT DISTINCT ON (reference) *
@@ -27,7 +27,7 @@ return new class extends Migration {
 
     public function down(): void
     {
-        // intentional: forward-only (COR-298 plan D3)
+        // intentional: forward-only, for the reason the exception gives
         throw new RuntimeException(
             'Migration 2026_11_21_100000 is irreversible: CREATE OR REPLACE VIEW cannot drop the column from shopwired.orders_deduplicated, and DROP VIEW would cascade through the catalog views.',
         );
