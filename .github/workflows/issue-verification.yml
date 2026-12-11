@@ -1,4 +1,4 @@
-# Vendored by ~/.agents/bin/issue-verification sync (AGN-430); edit the harness
+# Vendored by ~/.agents/bin/issue-verification sync; edit the harness
 # copy in ~/.agents/bin/lib/issue-verification/ and re-sync, never this file.
 #
 # Posts the `issue-verification` commit status, so no session writes it:

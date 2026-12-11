@@ -2,7 +2,7 @@
 #
 # review-blocking.sh — recount one PR's blocking review comments, post the
 # `review-blocking` commit status on its head, and move its Linear issue
-# between In Review and Changes Requested (AGN-395).
+# between In Review and Changes Requested.
 #
 # Vendored: `~/.agents/bin/review-blocking sync` copies this file, its jq
 # module (review-blocking.jq, beside it) and the workflow into each repo;
