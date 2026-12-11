@@ -70,7 +70,7 @@ return new class extends Migration {
             )
         SQL);
 
-        // intentional: no sync-status join and no eligibility filter; the builder decides skips (COR-301 D7).
+        // intentional: no sync-status join and no eligibility filter; the builder decides skips.
         DB::statement(<<<'SQL'
             CREATE VIEW quickbooks.order_sync_source AS
             SELECT
@@ -133,7 +133,7 @@ return new class extends Migration {
     }
 
     /**
-     * intentional: service_role bypasses RLS, so only the REVOKE keeps accounting state out of the Data API (COR-280 D22).
+     * intentional: service_role bypasses RLS, so only the REVOKE keeps accounting state out of the Data API.
      * Skipping current_user keeps the migrating role's own access.
      */
     private function revokeSupabaseAccess(): void

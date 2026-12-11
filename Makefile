@@ -1,4 +1,4 @@
-.PHONY: git-hooks-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker capture-product-view-readers test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve serve-admin db-up stack-down stack-logs pail
+.PHONY: git-hooks-check linear-id-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker capture-product-view-readers test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve serve-admin db-up stack-down stack-logs pail
 
 SHELL := bash
 # intentional: macOS make 3.81 ignores .SHELLFLAGS (no -e, no pipefail), so join a step that must not run after a failure with &&, never ;
@@ -27,6 +27,7 @@ IN_WORKTREE = { in_worktree="$$($(DB_RUN) --is-worktree)" || exit 75; [ "$$in_wo
 REQUIRE_ALZ_ADMIN = [ -n "$(ALZ_ADMIN)" ] || { echo "ALZ_ADMIN not set: point it at a local alz-admin checkout, which owns the shared Supabase (a worktree needs none). Add to ~/.zshrc: export ALZ_ADMIN=/path/to/alz-admin" >&2; exit 1; }
 PAIR := bin/supabase-pair
 GIT_HOOKS_TEST := tests/Unit/Static/GitHooksInstalledTest.php
+LINEAR_ID_TEST := tests/Unit/Static/LinearIdCommentTest.php
 # intentional: the empty-suite flag is added only when TEST_ARGS is set (the offline dev image's `--exclude-group=repo-static`), so a missing guard file still fails a plain `make lint`.
 GIT_HOOKS_ARGS := $(TEST_ARGS)$(if $(TEST_ARGS), --do-not-fail-on-empty-test-suite)
 
@@ -79,7 +80,7 @@ pint-test: ## Test code style (dry-run)
 	@echo "$(MODE)"
 	$(EXEC) vendor/bin/pint --test --parallel
 
-lint: ## Run parallel lint (Pint + PHPStan + PHPArkitect + Deptrac + TLint-fast)
+lint: ## Run parallel lint (Pint + PHPStan + PHPArkitect + Deptrac + TLint-fast + Linear-ID comments)
 	@echo "$(MODE)"
 	@rm -rf /tmp/alz-lint && mkdir -p /tmp/alz-lint
 	@$(EXEC) vendor/bin/pint --test --parallel > /tmp/alz-lint/1-pint.txt 2>&1 & P1=$$!; \
@@ -88,22 +89,28 @@ lint: ## Run parallel lint (Pint + PHPStan + PHPArkitect + Deptrac + TLint-fast)
 	 $(EXEC) -d xdebug.mode=off vendor/bin/deptrac analyse --fail-on-uncovered --report-uncovered > /tmp/alz-lint/4-deptrac.txt 2>&1 & P4=$$!; \
 	 (vendor/bin/tlint lint app/ && vendor/bin/tlint lint routes/) > /tmp/alz-lint/5-tlint.txt 2>&1 & P5=$$!; \
 	 $(EXEC) vendor/bin/pest $(GIT_HOOKS_TEST) --no-coverage $(GIT_HOOKS_ARGS) > /tmp/alz-lint/6-git-hooks.txt 2>&1 & P6=$$!; \
-	 E1=0; E2=0; E3=0; E4=0; E5=0; E6=0; \
-	 wait $$P1 || E1=$$?; wait $$P2 || E2=$$?; wait $$P3 || E3=$$?; wait $$P4 || E4=$$?; wait $$P5 || E5=$$?; wait $$P6 || E6=$$?; \
+	 $(EXEC) vendor/bin/pest $(LINEAR_ID_TEST) --no-coverage $(GIT_HOOKS_ARGS) > /tmp/alz-lint/7-linear-ids.txt 2>&1 & P7=$$!; \
+	 E1=0; E2=0; E3=0; E4=0; E5=0; E6=0; E7=0; \
+	 wait $$P1 || E1=$$?; wait $$P2 || E2=$$?; wait $$P3 || E3=$$?; wait $$P4 || E4=$$?; wait $$P5 || E5=$$?; wait $$P6 || E6=$$?; wait $$P7 || E7=$$?; \
 	 echo "=== Pint ===" && cat /tmp/alz-lint/1-pint.txt; \
 	 echo "=== PHPStan ===" && cat /tmp/alz-lint/2-phpstan.txt; \
 	 echo "=== PHPArkitect ===" && cat /tmp/alz-lint/3-phparkitect.txt; \
 	 echo "=== Deptrac ===" && cat /tmp/alz-lint/4-deptrac.txt; \
 	 echo "=== TLint ===" && cat /tmp/alz-lint/5-tlint.txt; \
 	 echo "=== Git hooks ===" && cat /tmp/alz-lint/6-git-hooks.txt; \
+	 echo "=== Linear-ID comments ===" && cat /tmp/alz-lint/7-linear-ids.txt; \
 	 rm -rf /tmp/alz-lint; \
-	 [ $$E1 -eq 0 ] && [ $$E2 -eq 0 ] && [ $$E3 -eq 0 ] && [ $$E4 -eq 0 ] && [ $$E5 -eq 0 ] && [ $$E6 -eq 0 ]
+	 [ $$E1 -eq 0 ] && [ $$E2 -eq 0 ] && [ $$E3 -eq 0 ] && [ $$E4 -eq 0 ] && [ $$E5 -eq 0 ] && [ $$E6 -eq 0 ] && [ $$E7 -eq 0 ]
 
 git-hooks-check: ## Fail unless the pre-commit and pre-push hooks are registered (fix: make install)
 	@echo "$(MODE)"
 	$(EXEC) vendor/bin/pest $(GIT_HOOKS_TEST) --no-coverage $(GIT_HOOKS_ARGS)
 
-lint-sequential: ## Run sequential lint (Pint + PHPStan + PHPArkitect + Deptrac + TLint)
+linear-id-check: ## Fail when a code comment holds a Linear issue ID (fix: delete the ID or reword the comment)
+	@echo "$(MODE)"
+	$(EXEC) vendor/bin/pest $(LINEAR_ID_TEST) --no-coverage $(GIT_HOOKS_ARGS)
+
+lint-sequential: ## Run sequential lint (Pint + PHPStan + PHPArkitect + Deptrac + TLint + Linear-ID comments)
 	@echo "$(MODE)"
 	@$(MAKE) pint-test
 	@$(MAKE) analyse
@@ -111,6 +118,7 @@ lint-sequential: ## Run sequential lint (Pint + PHPStan + PHPArkitect + Deptrac 
 	@$(MAKE) deptrac
 	@$(MAKE) tlint
 	@$(MAKE) git-hooks-check
+	@$(MAKE) linear-id-check
 
 lint-full: ## Run full linting (Pint + PHPStan + PHPArkitect + Deptrac + TLint + Psalm)
 	@echo "$(MODE)"
@@ -120,6 +128,7 @@ lint-full: ## Run full linting (Pint + PHPStan + PHPArkitect + Deptrac + TLint +
 	@$(MAKE) deptrac
 	@$(MAKE) tlint-full
 	@$(MAKE) git-hooks-check
+	@$(MAKE) linear-id-check
 	@$(MAKE) psalm
 
 fix: ## Auto-fix code style with Pint

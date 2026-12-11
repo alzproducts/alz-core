@@ -26,7 +26,7 @@ final class MakefileDbTargetsTest extends TestCase
     private const array RECURSIVE_TARGETS = ['test-ai' => 2, 'test-mutate' => 2, 'test-coverage' => 1];
 
     private const array NO_DB_TARGETS = [
-        'lint', 'lint-sequential', 'lint-full', 'git-hooks-check', 'test-quick', 'test-domain', 'test-domain-coverage',
+        'lint', 'lint-sequential', 'lint-full', 'git-hooks-check', 'linear-id-check', 'test-quick', 'test-domain', 'test-domain-coverage',
         'mutate-domain', 'test-docker', 'pail',
     ];
 
