@@ -129,13 +129,7 @@ final class BingAdsSessionManager
      */
     private function refreshTokenToSend(string $seedHash): string
     {
-        $stored = $this->connections->find();
-
-        if (($stored !== null) && \hash_equals($stored->seedTokenHash, $seedHash)) {
-            return $stored->refreshToken->value;
-        }
-
-        return $this->config->refreshToken;
+        return $this->connections->findForSeed($seedHash)?->refreshToken->value ?? $this->config->refreshToken;
     }
 
     /**

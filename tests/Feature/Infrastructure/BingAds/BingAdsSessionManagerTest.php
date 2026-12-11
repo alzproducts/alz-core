@@ -69,7 +69,7 @@ final class BingAdsSessionManagerTest extends TestCase
         $this->assertSame('access-token', $session->accessToken);
         $this->assertSame(['env-refresh-token'], $this->sentRefreshTokens());
 
-        $stored = $this->connections->find();
+        $stored = $this->connections->findForSeed(\hash('sha256', 'env-refresh-token'));
         $this->assertNotNull($stored);
         $this->assertSame('rotated-token-one', $stored->refreshToken->value);
         $this->assertSame(\hash('sha256', 'env-refresh-token'), $stored->seedTokenHash);
@@ -113,7 +113,7 @@ final class BingAdsSessionManagerTest extends TestCase
             $this->assertSame(['stored-token'], $this->sentRefreshTokens());
         }
 
-        $stored = $this->connections->find();
+        $stored = $this->connections->findForSeed(\hash('sha256', 'env-refresh-token'));
         $this->assertNotNull($stored);
         $this->assertSame('stored-token', $stored->refreshToken->value);
         $this->assertSame(\hash('sha256', 'env-refresh-token'), $stored->seedTokenHash);
@@ -132,11 +132,30 @@ final class BingAdsSessionManagerTest extends TestCase
 
         $this->assertSame(['new-env-refresh-token'], $this->sentRefreshTokens());
 
-        $stored = $this->repository($this->config('new-env-refresh-token'))->find();
+        $stored = $this->connections->findForSeed(\hash('sha256', 'new-env-refresh-token'));
         $this->assertNotNull($stored);
         $this->assertSame('reconsented-rotated-token', $stored->refreshToken->value);
         $this->assertSame(\hash('sha256', 'new-env-refresh-token'), $stored->seedTokenHash);
         $this->assertSame(1, DB::table(self::TABLE)->where('environment', 'Production')->count());
+    }
+
+    #[Test]
+    public function a_reconsent_is_not_blocked_by_an_undecryptable_row_from_the_old_chain(): void
+    {
+        DB::table(self::TABLE)->insert([
+            'environment' => 'Production',
+            'encrypted_refresh_token' => 'ciphertext-from-a-retired-key',
+            'seed_token_hash' => \hash('sha256', 'old-env-refresh-token'),
+        ]);
+        Http::fake([BingAdsConfig::TOKEN_URL => Http::response($this->tokenResponse('reconsented-rotated-token'))]);
+
+        $this->manager($this->config('new-env-refresh-token'))->getSession();
+
+        $this->assertSame(['new-env-refresh-token'], $this->sentRefreshTokens());
+        $this->assertSame(
+            'reconsented-rotated-token',
+            $this->connections->findForSeed(\hash('sha256', 'new-env-refresh-token'))?->refreshToken->value,
+        );
     }
 
     #[Test]
@@ -146,7 +165,7 @@ final class BingAdsSessionManagerTest extends TestCase
 
         $this->manager($this->config('env-refresh-token'))->getSession();
 
-        $this->assertNull($this->connections->find());
+        $this->assertNull($this->connections->findForSeed(\hash('sha256', 'env-refresh-token')));
     }
 
     /**

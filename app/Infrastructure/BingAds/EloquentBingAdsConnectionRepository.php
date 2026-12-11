@@ -29,9 +29,12 @@ final readonly class EloquentBingAdsConnectionRepository implements BingAdsConne
      * @throws ExternalServiceUnavailableException
      * @throws CorruptApiKeyException
      */
-    public function find(): ?BingAdsConnection
+    public function findForSeed(string $seedTokenHash): ?BingAdsConnection
     {
-        $model = $this->eloquentGateway->firstWhereAll(BingAdsConnectionModel::class, $this->scope());
+        $model = $this->eloquentGateway->firstWhereAll(
+            BingAdsConnectionModel::class,
+            [...$this->scope(), 'seed_token_hash' => $seedTokenHash],
+        );
 
         if ($model === null) {
             return null;

@@ -14,12 +14,14 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface BingAdsConnectionRepositoryInterface
 {
     /**
+     * The stored connection only when it descends from this seed token hash; a row from another chain is never decrypted.
+     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws CorruptApiKeyException
      */
-    public function find(): ?BingAdsConnection;
+    public function findForSeed(string $seedTokenHash): ?BingAdsConnection;
 
     /**
      * @throws DatabaseOperationFailedException

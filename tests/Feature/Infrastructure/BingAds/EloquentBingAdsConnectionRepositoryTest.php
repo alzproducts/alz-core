@@ -50,7 +50,7 @@ final class EloquentBingAdsConnectionRepositoryTest extends TestCase
             $this->app->make(ApiKeyCipherInterface::class)->decrypt($row->encrypted_refresh_token)->value,
         );
 
-        $found = $this->repository->find();
+        $found = $this->repository->findForSeed('seed-hash-one');
 
         $this->assertNotNull($found);
         $this->assertSame('refresh-token-one', $found->refreshToken->value);
@@ -65,7 +65,7 @@ final class EloquentBingAdsConnectionRepositoryTest extends TestCase
 
         $this->assertSame(1, DB::table(self::TABLE)->where('environment', 'Production')->count());
 
-        $found = $this->repository->find();
+        $found = $this->repository->findForSeed('seed-hash-two');
         $this->assertNotNull($found);
         $this->assertSame('refresh-token-two', $found->refreshToken->value);
         $this->assertSame('seed-hash-two', $found->seedTokenHash);
@@ -74,7 +74,7 @@ final class EloquentBingAdsConnectionRepositoryTest extends TestCase
     #[Test]
     public function it_returns_null_when_no_connection_is_stored(): void
     {
-        $this->assertNull($this->repository->find());
+        $this->assertNull($this->repository->findForSeed('seed-hash-one'));
     }
 
     #[Test]
@@ -86,7 +86,19 @@ final class EloquentBingAdsConnectionRepositoryTest extends TestCase
             'seed_token_hash' => 'sandbox-seed-hash',
         ]);
 
-        $this->assertNull($this->repository->find());
+        $this->assertNull($this->repository->findForSeed('sandbox-seed-hash'));
+    }
+
+    #[Test]
+    public function it_returns_null_without_decrypting_a_row_from_another_seed_chain(): void
+    {
+        DB::table(self::TABLE)->insert([
+            'environment' => 'Production',
+            'encrypted_refresh_token' => 'ciphertext-from-a-retired-key',
+            'seed_token_hash' => 'old-seed-hash',
+        ]);
+
+        $this->assertNull($this->repository->findForSeed('new-seed-hash'));
     }
 
     #[Test]
