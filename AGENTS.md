@@ -41,3 +41,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 - Before any suppression work through `docs/guides/common-linting-errors.md`. If one is still needed, make it a scoped `phpstan.neon` entry rather than an inline ignore, and flag it in the PR for review.
 - `phpstan-complexity-baseline.neon`: adjust existing entries only; new code is decomposed to fit.
 - Never add an assertion to satisfy PHPStan.
+
+## Git
+
+- **Never skip git hooks or merge a PR.** No `--no-verify` or its `-n` short form, no `core.hooksPath` override: fix what a hook refuses. Never merge a pull request; the user merges.
