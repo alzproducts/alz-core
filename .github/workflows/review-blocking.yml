@@ -1,4 +1,4 @@
-# Vendored by ~/.agents/bin/review-blocking sync (AGN-395); edit the harness
+# Vendored by ~/.agents/bin/review-blocking sync; edit the harness
 # copy in ~/.agents/bin/lib/review-blocking/ and re-sync, never this file.
 #
 # Recounts a PR's blocking review comments on every comment, review, push and
@@ -10,7 +10,7 @@
 # it is on the default branch. Push and review-request events use
 # pull_request_target, so they too run the base branch's copy: a PR branch
 # cannot edit this file into one that posts `issue-verification` with this
-# token on its pushes (AGN-430). Review events have no _target form.
+# token on its pushes. Review events have no _target form.
 name: review-blocking
 
 on:
