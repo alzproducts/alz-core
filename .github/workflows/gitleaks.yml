@@ -9,6 +9,7 @@ name: gitleaks
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened]
   push:
     branches: [develop]
   workflow_dispatch:
@@ -55,15 +56,18 @@ jobs:
         run: |
           set -euo pipefail
           zero=0000000000000000000000000000000000000000
+          from="" to=HEAD
           case "$EVENT" in
-            pull_request) range="$PR_BASE..$PR_HEAD" ;;
+            pull_request) from="$PR_BASE" to="$PR_HEAD" ;;
             push)
-              if [[ -z "$PUSH_BEFORE" || "$PUSH_BEFORE" == "$zero" ]]; then
-                range="$PUSH_AFTER^!"
-              else
-                range="$PUSH_BEFORE..$PUSH_AFTER"
-              fi ;;
-            *) range="HEAD^!" ;;
+              to="$PUSH_AFTER"
+              [[ -z "$PUSH_BEFORE" || "$PUSH_BEFORE" == "$zero" ]] || from="$PUSH_BEFORE" ;;
           esac
+          # gitleaks exits 0 when git rejects the range, so check each end first.
+          for rev in $from $to; do
+            git rev-parse -q --verify "$rev^{commit}" >/dev/null || { echo "::error::cannot resolve $rev"; exit 1; }
+          done
+          if [[ -n "$from" ]]; then range="$from..$to"; else range="$to^!"; fi
           echo "Scanning $range"
-          gitleaks git --log-opts="$range" --redact --no-banner -v .
+          # remerge: a merge commit's own resolution changes, which a plain log -p omits.
+          gitleaks git --log-opts="--diff-merges=remerge $range" --redact --no-banner -v .
