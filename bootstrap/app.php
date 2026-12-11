@@ -10,7 +10,6 @@ use App\Presentation\Http\Auth\Middleware\ValidateSupabaseJwtMiddleware;
 use App\Presentation\Http\Middleware\EnsureUserApprovedMiddleware;
 use App\Presentation\Http\Middleware\SetCloudflareClientIpMiddleware;
 use App\Presentation\Http\Middleware\SetRequestContextMiddleware;
-use App\Presentation\Http\Middleware\SetRlsContextMiddleware;
 use App\Presentation\Http\QuickBooks\QuickBooksCallbackExceptionMapper;
 use App\Presentation\Http\QuickBooks\QuickBooksOrderSyncExceptionMapper;
 use Illuminate\Foundation\Application;
@@ -44,7 +43,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('auth.supabase', [
             ValidateSupabaseJwtMiddleware::class,
             EnsureUserApprovedMiddleware::class,
-            SetRlsContextMiddleware::class,
         ]);
     })
     ->withExceptions(static function (Exceptions $exceptions): void {

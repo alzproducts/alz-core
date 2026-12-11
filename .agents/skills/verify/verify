@@ -30,7 +30,7 @@ GUARD_PHP='$p = new \Illuminate\Support\ConfigurationUrlParser();
 $hp = static function ($c) use ($p): string { $c = $p->parseConfiguration(is_array($c) ? $c : []); return ($c["host"] ?? "") . ":" . ($c["port"] ?? ""); };
 $def = (string) config("database.default");
 $out = ["db default:" . $def => $hp(config("database.connections." . $def))];
-foreach (["pgsql", "pgsql_rls", "pgsql_admin"] as $n) { $out["db " . $n] = $hp(config("database.connections." . $n)); }
+foreach (["pgsql"] as $n) { $out["db " . $n] = $hp(config("database.connections." . $n)); }
 foreach (["default", "cache", "queue"] as $n) { $out["redis " . $n] = config()->has("database.redis." . $n) ? $hp(config("database.redis." . $n)) : "missing"; }
 $out["driver queue.default"] = (string) config("queue.default");
 $out["driver cache.default"] = (string) config("cache.default");
