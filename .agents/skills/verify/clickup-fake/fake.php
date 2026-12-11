@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Verify\ClickUpFake;
 
 /**
- * The verify stack's ClickUp vendor fake (ADR-0020), the router script of `php -S` in the clickup-fake service.
+ * The verify stack's ClickUp vendor fake, the router script of `php -S` in the clickup-fake service.
  *
  * Stateless, with no database: it serves one fixed user and a fixed task set, and acknowledges task updates without
  * keeping them. Each request except /health appends one JSON line (method, path, query, body, status; never headers)
