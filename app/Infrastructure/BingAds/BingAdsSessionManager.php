@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\BingAds;
 
+use App\Application\Contracts\BingAds\BingAdsConnectionRepositoryInterface;
 use App\Application\Contracts\LockableCacheInterface;
+use App\Domain\Access\ValueObjects\ApiKeyToken;
+use App\Domain\BingAds\ValueObjects\BingAdsConnection;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
+use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
+use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use Exception;
@@ -27,6 +34,7 @@ final class BingAdsSessionManager
     public function __construct(
         private readonly BingAdsConfig $config,
         private readonly LockableCacheInterface $cache,
+        private readonly BingAdsConnectionRepositoryInterface $connections,
     ) {}
 
     /**
@@ -58,22 +66,13 @@ final class BingAdsSessionManager
     private function refreshToken(): BingAdsSession
     {
         try {
-            $response = Http::timeout(self::REQUEST_TIMEOUT_SECONDS)
-                ->send('POST', BingAdsConfig::TOKEN_URL, [
-                    'form_params' => [
-                        'client_id' => $this->config->clientId,
-                        'client_secret' => $this->config->clientSecret,
-                        'refresh_token' => $this->config->refreshToken,
-                        'grant_type' => 'refresh_token',
-                        'scope' => 'https://ads.microsoft.com/msads.manage offline_access',
-                    ],
-                ])
-                ->throw();
+            $seedHash = \hash('sha256', $this->config->refreshToken);
+            $data = $this->requestTokens($seedHash);
 
-            /** @var array<string, mixed> $data */
-            $data = $response->json();
+            $session = self::createSessionFromOAuth($data);
+            $this->storeRotatedRefreshToken($data, $seedHash);
 
-            return self::createSessionFromOAuth($data);
+            return $session;
         } catch (RequestException $e) {
             $this->handleOAuthRequestException($e);
         } catch (ConnectionException $e) {
@@ -89,6 +88,74 @@ final class BingAdsSessionManager
             ]);
 
             throw new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws RequestException
+     * @throws ConnectionException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws CorruptApiKeyException
+     */
+    private function requestTokens(string $seedHash): array
+    {
+        $response = Http::timeout(self::REQUEST_TIMEOUT_SECONDS)
+            ->send('POST', BingAdsConfig::TOKEN_URL, [
+                'form_params' => [
+                    'client_id' => $this->config->clientId,
+                    'client_secret' => $this->config->clientSecret,
+                    'refresh_token' => $this->refreshTokenToSend($seedHash),
+                    'grant_type' => 'refresh_token',
+                    'scope' => 'https://ads.microsoft.com/msads.manage offline_access',
+                ],
+            ])
+            ->throw();
+
+        /** @var array<string, mixed> */
+        return $response->json();
+    }
+
+    /**
+     * The stored token is only trusted while it descends from the env token it was seeded with: a re-consent changes the env token, so the stored chain is dropped.
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws CorruptApiKeyException
+     */
+    private function refreshTokenToSend(string $seedHash): string
+    {
+        $stored = $this->connections->find();
+
+        if (($stored !== null) && \hash_equals($stored->seedTokenHash, $seedHash)) {
+            return $stored->refreshToken->value;
+        }
+
+        return $this->config->refreshToken;
+    }
+
+    /**
+     * @param array<string, mixed> $response
+     */
+    private function storeRotatedRefreshToken(array $response, string $seedHash): void
+    {
+        $refreshToken = $response['refresh_token'] ?? null;
+
+        if (!\is_string($refreshToken) || ($refreshToken === '')) {
+            return;
+        }
+
+        try {
+            $this->connections->save(new BingAdsConnection(new ApiKeyToken($refreshToken), $seedHash));
+        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException|KeyEncryptionFailedException $e) {
+            // intentional: the access token is valid and Microsoft keeps the previous refresh token usable for a while, so a lost write must not fail the session.
+            Log::critical(self::SERVICE_NAME . ' rotated refresh token was not stored; the next refresh reuses the previous token', [
+                'exception' => $e::class,
+            ]);
         }
     }
 

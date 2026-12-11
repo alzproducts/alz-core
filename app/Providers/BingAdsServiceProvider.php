@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Application\AdSpend\UseCases\SyncAdSpendUseCase;
+use App\Application\Contracts\Access\ApiKeyCipherInterface;
+use App\Application\Contracts\BingAds\BingAdsConnectionRepositoryInterface;
 use App\Application\Contracts\BingAdsClientInterface;
 use App\Application\Contracts\LockableCacheInterface;
 use App\Application\Contracts\MixpanelClientInterface;
@@ -15,7 +17,9 @@ use App\Infrastructure\BingAds\BingAdsConversionClient;
 use App\Infrastructure\BingAds\BingAdsConversionService;
 use App\Infrastructure\BingAds\BingAdsProductSpendClient;
 use App\Infrastructure\BingAds\BingAdsSessionManager;
+use App\Infrastructure\BingAds\EloquentBingAdsConnectionRepository;
 use App\Infrastructure\Jobs\Mixpanel\SyncBingAdsToMixpanelJob;
+use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Phone\PhoneNormalisationService;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -31,11 +35,25 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
     #[Override]
     public function register(): void
     {
+        $this->registerConnectionRepository();
         $this->registerSessionManager();
         $this->registerClient();
         $this->registerProductSpendClient();
         $this->registerConversionClient();
         $this->registerContextualBindings();
+    }
+
+    private function registerConnectionRepository(): void
+    {
+        // intentional: built from createConfig(), not the conversion config singleton, so spend sync never needs the conversion goal name.
+        $this->app->bind(
+            BingAdsConnectionRepositoryInterface::class,
+            static fn(Container $app): BingAdsConnectionRepositoryInterface => new EloquentBingAdsConnectionRepository(
+                $app->make(EloquentGateway::class),
+                $app->make(ApiKeyCipherInterface::class),
+                BingAdsClientFactory::createConfig(),
+            ),
+        );
     }
 
     private function registerSessionManager(): void
@@ -45,6 +63,7 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
             static fn(Container $app): BingAdsSessionManager => new BingAdsSessionManager(
                 BingAdsClientFactory::createConfig(),
                 $app->make(LockableCacheInterface::class),
+                $app->make(BingAdsConnectionRepositoryInterface::class),
             ),
         );
     }
@@ -147,6 +166,7 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
             BingAdsConversionService::class,
             BingAdsConversionAdapter::class,
             BingAdsSessionManager::class,
+            BingAdsConnectionRepositoryInterface::class,
         ];
     }
 }
