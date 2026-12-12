@@ -8,6 +8,7 @@ use App\Application\Contracts\BingAds\BingAdsStateStoreInterface;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Infrastructure\BingAds\BingAdsConfig;
 use App\Presentation\Console\Commands\BingAdsConnectCommand;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Artisan;
 use Mockery;
 use Override;
@@ -81,6 +82,28 @@ final class BingAdsConnectCommandTest extends TestCase
         $this->artisan('bingads:connect')
             ->expectsOutputToContain('CACHE_STORE')
             ->assertFailed();
+    }
+
+    #[Test]
+    public function a_rejected_state_write_fails_with_a_hint(): void
+    {
+        $cache = Mockery::mock(Repository::class);
+        $cache->shouldReceive('put')->andReturnFalse();
+        $this->app->instance(Repository::class, $cache);
+
+        $this->artisan('bingads:connect')
+            ->expectsOutputToContain('CACHE_STORE')
+            ->assertFailed();
+    }
+
+    #[Test]
+    public function the_cache_key_holds_a_digest_of_the_state_not_the_state(): void
+    {
+        $state = $this->consentQuery()['state'] ?? null;
+        $this->assertIsString($state);
+
+        $this->assertFalse(\cache()->has('bingads:oauth-state:Sandbox:' . $state));
+        $this->assertTrue(\cache()->has('bingads:oauth-state:Sandbox:' . \hash('sha256', $state)));
     }
 
     /**

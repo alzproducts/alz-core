@@ -11,6 +11,8 @@ use Illuminate\Contracts\Cache\Repository;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheException;
 use Random\RandomException;
+use RuntimeException;
+use SensitiveParameter;
 use Throwable;
 
 final readonly class CacheBingAdsStateStore implements BingAdsStateStoreInterface
@@ -32,7 +34,9 @@ final readonly class CacheBingAdsStateStore implements BingAdsStateStoreInterfac
     {
         try {
             $state = \bin2hex(\random_bytes(32));
-            $this->store->put($this->key($state), true, self::TTL_SECONDS);
+            if (!$this->store->put($this->key($state), true, self::TTL_SECONDS)) {
+                throw new RuntimeException('The cache store rejected the state write');
+            }
         } catch (Exception|RandomException $e) {
             throw $this->unavailable($e);
         }
@@ -43,7 +47,7 @@ final readonly class CacheBingAdsStateStore implements BingAdsStateStoreInterfac
     /**
      * @throws ExternalServiceUnavailableException
      */
-    public function consume(string $state): bool
+    public function consume(#[SensitiveParameter] string $state): bool
     {
         $key = $this->key($state);
 
@@ -65,9 +69,12 @@ final readonly class CacheBingAdsStateStore implements BingAdsStateStoreInterfac
         return true;
     }
 
-    private function key(string $state): string
+    /**
+     * The key holds a digest, never the state: cache breadcrumbs and spans record keys.
+     */
+    private function key(#[SensitiveParameter] string $state): string
     {
-        return 'bingads:oauth-state:' . $this->environment . ':' . $state;
+        return 'bingads:oauth-state:' . $this->environment . ':' . \hash('sha256', $state);
     }
 
     private function unavailable(Throwable $e): ExternalServiceUnavailableException
