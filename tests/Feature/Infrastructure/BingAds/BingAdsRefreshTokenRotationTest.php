@@ -184,9 +184,6 @@ final class BingAdsRefreshTokenRotationTest extends TestCase
         );
     }
 
-    /**
-     * Forces a token refresh by dropping the cached session first.
-     */
     private function refresh(BingAdsSessionManager $manager): string
     {
         $manager->invalidate();
