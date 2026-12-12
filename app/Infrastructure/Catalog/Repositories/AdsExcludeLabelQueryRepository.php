@@ -146,7 +146,22 @@ final class AdsExcludeLabelQueryRepository implements AdsExcludeLabelQueryReposi
     #[Override]
     public function findChanges(DateTimeImmutable $today): array
     {
-        $bindings = [
+        /** @var list<object{external_id: int, target_label: string|null}> $rows */
+        $rows = $this->dbGateway->query(
+            fn(): array => $this->dbGateway
+                ->connection()
+                ->select(self::SQL, self::bindings($today)),
+        );
+
+        return \array_map(self::change(...), $rows);
+    }
+
+    /**
+     * @return list<int|string>
+     */
+    private static function bindings(DateTimeImmutable $today): array
+    {
+        return [
             $today->modify('-' . AdsExcludeRuleParams::WINDOW_MONTHS . ' months')->format('Y-m-d'),
             $today->modify('-' . AdsExcludeRuleParams::RECENT_MONTHS . ' months')->format('Y-m-d'),
             $today->format('Y-m-d'),
@@ -158,27 +173,21 @@ final class AdsExcludeLabelQueryRepository implements AdsExcludeLabelQueryReposi
             CreditTier::Tier2->value,
             AdsExcludeRuleParams::LABEL,
         ];
+    }
 
-        /** @var list<object{external_id: int, target_label: string|null}> $rows */
-        $rows = $this->dbGateway->query(
-            fn(): array => $this->dbGateway
-                ->connection()
-                ->select(self::SQL, $bindings),
+    /**
+     * @param object{external_id: int, target_label: string|null} $row
+     */
+    private static function change(object $row): AdsExcludeLabelChangeDTO
+    {
+        Assert::true(
+            $row->target_label === null || $row->target_label === AdsExcludeRuleParams::LABEL,
+            'SQL returned an unrecognised Ads Exclude label',
         );
 
-        return \array_map(
-            static function (object $row): AdsExcludeLabelChangeDTO {
-                Assert::true(
-                    $row->target_label === null || $row->target_label === AdsExcludeRuleParams::LABEL,
-                    'SQL returned an unrecognised Ads Exclude label',
-                );
-
-                return new AdsExcludeLabelChangeDTO(
-                    productId: IntId::from($row->external_id),
-                    exclude: $row->target_label !== null,
-                );
-            },
-            $rows,
+        return new AdsExcludeLabelChangeDTO(
+            productId: IntId::from($row->external_id),
+            exclude: $row->target_label !== null,
         );
     }
 }
