@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Application\Catalog\UseCases\SyncBestSellersCategoryUseCase;
+use App\Application\Contracts\Catalog\AdsExcludeLabelQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\BestSellersRankingStateQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Application\Contracts\Catalog\CreditProductPopularityRankingSnapshotRepositoryInterface;
@@ -16,7 +17,6 @@ use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\Catalog\ProductPopularityRankingSnapshotRepositoryInterface;
-use App\Application\Contracts\Catalog\AdsExcludeLabelQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductProfitReportQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductSortOrderQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductViewQueryRepositoryInterface;
@@ -37,11 +37,11 @@ use App\Infrastructure\Catalog\Product\Repositories\EloquentProductExtraDataRepo
 use App\Infrastructure\Catalog\Product\Repositories\EloquentVariationQueryRepository;
 use App\Infrastructure\Catalog\Queries\ProductList\PostgresProductListFragmentStore;
 use App\Infrastructure\Catalog\Queries\ProductList\ProductListQueryRepository;
+use App\Infrastructure\Catalog\Repositories\AdsExcludeLabelQueryRepository;
 use App\Infrastructure\Catalog\Repositories\BestSellersRankingStateQueryRepository;
 use App\Infrastructure\Catalog\Repositories\CreditProductPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\OffersFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductPopularityRankingSnapshotRepository;
-use App\Infrastructure\Catalog\Repositories\AdsExcludeLabelQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductProfitReportQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductSortOrderQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductViewQueryRepository;

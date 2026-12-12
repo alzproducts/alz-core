@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Application\Catalog\AdsExclude;
 
 /**
- * The monthly Ads Exclude rule (COR-474), judged per ShopWired parent product over rolling London days. A product is
+ * The monthly Ads Exclude rule, judged per ShopWired parent product over rolling London days. A product is
  * excluded when its PMax spend reaches MIN_PMAX_SPEND and at least its web gross profit, over the window and over the
  * recent months alike, while it sells little on account and is not a credit tier 1 or 2 product.
  */
-final class AdsExcludeRule
+final class AdsExcludeRuleParams
 {
     public const string LABEL = 'Ads Exclude';
 

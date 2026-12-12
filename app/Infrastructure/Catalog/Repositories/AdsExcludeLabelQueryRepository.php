@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Repositories;
 
 use App\Application\Catalog\AdsExclude\AdsExcludeLabelChangeDTO;
-use App\Application\Catalog\AdsExclude\AdsExcludeRule;
+use App\Application\Catalog\AdsExclude\AdsExcludeRuleParams;
 use App\Application\Catalog\Enums\CreditTier;
 use App\Application\Contracts\Catalog\AdsExcludeLabelQueryRepositoryInterface;
 use App\Domain\ValueObjects\IntId;
@@ -147,16 +147,16 @@ final class AdsExcludeLabelQueryRepository implements AdsExcludeLabelQueryReposi
     public function findChanges(DateTimeImmutable $today): array
     {
         $bindings = [
-            $today->modify('-' . AdsExcludeRule::WINDOW_MONTHS . ' months')->format('Y-m-d'),
-            $today->modify('-' . AdsExcludeRule::RECENT_MONTHS . ' months')->format('Y-m-d'),
+            $today->modify('-' . AdsExcludeRuleParams::WINDOW_MONTHS . ' months')->format('Y-m-d'),
+            $today->modify('-' . AdsExcludeRuleParams::RECENT_MONTHS . ' months')->format('Y-m-d'),
             $today->format('Y-m-d'),
-            AdsExcludeRule::PMAX_CAMPAIGN_ID,
-            AdsExcludeRule::LABEL,
-            AdsExcludeRule::MIN_PMAX_SPEND,
-            AdsExcludeRule::MAX_ACCOUNT_NET_SALES,
+            AdsExcludeRuleParams::PMAX_CAMPAIGN_ID,
+            AdsExcludeRuleParams::LABEL,
+            AdsExcludeRuleParams::MIN_PMAX_SPEND,
+            AdsExcludeRuleParams::MAX_ACCOUNT_NET_SALES,
             CreditTier::Tier1->value,
             CreditTier::Tier2->value,
-            AdsExcludeRule::LABEL,
+            AdsExcludeRuleParams::LABEL,
         ];
 
         /** @var list<object{external_id: int, target_label: string|null}> $rows */
@@ -169,7 +169,7 @@ final class AdsExcludeLabelQueryRepository implements AdsExcludeLabelQueryReposi
         return \array_map(
             static function (object $row): AdsExcludeLabelChangeDTO {
                 Assert::true(
-                    $row->target_label === null || $row->target_label === AdsExcludeRule::LABEL,
+                    $row->target_label === null || $row->target_label === AdsExcludeRuleParams::LABEL,
                     'SQL returned an unrecognised Ads Exclude label',
                 );
 

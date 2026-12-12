@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Catalog\UseCases;
 
 use App\Application\Catalog\AdsExclude\AdsExcludeLabelChangeDTO;
-use App\Application\Catalog\AdsExclude\AdsExcludeRule;
+use App\Application\Catalog\AdsExclude\AdsExcludeRuleParams;
 use App\Application\Catalog\Enums\CustomLabelField;
 use App\Application\Contracts\Catalog\AdsExcludeLabelQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
@@ -20,7 +20,10 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Sets custom_label_3 to Ads Exclude on products that lose money on PMax, and clears it on every other active product,
- * so a product that recovers is released on the next run. The theme feed turns the label into excluded_destination.
+ * so a product that recovers is released. The theme feed turns the label into excluded_destination.
+ *
+ * The rule is judged over the London months before the first of the current month, so its decision changes monthly;
+ * the job runs daily only so that a lost or overwritten label write is corrected the next morning.
  *
  * @extends AbstractDriftSyncUseCase<AdsExcludeLabelChangeDTO>
  */
@@ -53,7 +56,7 @@ final readonly class SyncAdsExcludeLabelUseCase extends AbstractDriftSyncUseCase
     #[Override]
     protected function fetchDrift(): array
     {
-        return $this->queryRepo->findChanges(new DateTimeImmutable('today', new DateTimeZone(self::BUSINESS_TIMEZONE)));
+        return $this->queryRepo->findChanges(new DateTimeImmutable('midnight first day of this month', new DateTimeZone(self::BUSINESS_TIMEZONE)));
     }
 
     #[Override]
@@ -63,7 +66,7 @@ final readonly class SyncAdsExcludeLabelUseCase extends AbstractDriftSyncUseCase
         $this->dispatcher->dispatchLabelUpdate(
             $item->productId,
             CustomLabelField::AdsExclude,
-            $item->exclude ? AdsExcludeRule::LABEL : null,
+            $item->exclude ? AdsExcludeRuleParams::LABEL : null,
         );
     }
 

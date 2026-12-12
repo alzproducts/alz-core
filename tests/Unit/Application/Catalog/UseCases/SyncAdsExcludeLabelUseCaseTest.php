@@ -42,9 +42,9 @@ final class SyncAdsExcludeLabelUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function it_judges_up_to_the_start_of_today_in_london(): void
+    public function it_judges_up_to_the_first_of_the_current_london_month(): void
     {
-        $today = (new DateTimeImmutable('today', new DateTimeZone('Europe/London')))->format(DATE_ATOM);
+        $today = (new DateTimeImmutable('midnight first day of this month', new DateTimeZone('Europe/London')))->format(DATE_ATOM);
 
         $this->queryRepo->shouldReceive('findChanges')
             ->once()

@@ -169,7 +169,7 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     {
         Schedule::job(new SyncAdsExcludeLabelJob())
             ->name('sync-ads-exclude-label')
-            ->monthlyOn(1, '05:15')
+            ->dailyAt('05:15')
             ->timezone('Europe/London')
             ->onOneServer()
             ->withoutOverlapping(30);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure\Catalog\Repositories;
 
-use App\Application\Catalog\AdsExclude\AdsExcludeRule;
+use App\Application\Catalog\AdsExclude\AdsExcludeRuleParams;
 use App\Application\Catalog\Enums\CreditTier;
 use App\Infrastructure\Catalog\Repositories\AdsExcludeLabelQueryRepository;
 use DateTimeImmutable;
@@ -59,7 +59,7 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
         $otherCampaign = $this->product('AEX-OTHER');
         $this->spend('AEX-OTHER', '50.000000', campaignId: 123, platform: 'google');
         $bing = $this->product('AEX-BING');
-        $this->spend('AEX-BING', '50.000000', campaignId: AdsExcludeRule::PMAX_CAMPAIGN_ID, platform: 'bing');
+        $this->spend('AEX-BING', '50.000000', campaignId: AdsExcludeRuleParams::PMAX_CAMPAIGN_ID, platform: 'bing');
 
         self::assertSame([], $this->changes([$small, $otherCampaign, $bing]));
     }
@@ -131,9 +131,9 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
     #[Test]
     public function a_tagged_product_that_stops_meeting_the_rule_is_released_and_other_label_values_are_cleared(): void
     {
-        $recovered = $this->product('AEX-BACK', ['custom_label_3' => AdsExcludeRule::LABEL]);
+        $recovered = $this->product('AEX-BACK', ['custom_label_3' => AdsExcludeRuleParams::LABEL]);
         $legacy = $this->product('AEX-LEGACY', ['custom_label_3' => 'High Converters']);
-        $stillLosing = $this->product('AEX-STILL', ['custom_label_3' => AdsExcludeRule::LABEL]);
+        $stillLosing = $this->product('AEX-STILL', ['custom_label_3' => AdsExcludeRuleParams::LABEL]);
         $this->pmaxSpend('AEX-STILL', '25.000000');
 
         self::assertSame([$recovered => false, $legacy => false], $this->changes([$recovered, $legacy, $stillLosing]));
@@ -151,7 +151,7 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
         $this->variation($forced, 'AEX-FORCED-V');
         $this->override('AEX-FORCED-V', 'force_exclude');
 
-        $both = $this->product('AEX-BOTH', ['custom_label_3' => AdsExcludeRule::LABEL]);
+        $both = $this->product('AEX-BOTH', ['custom_label_3' => AdsExcludeRuleParams::LABEL]);
         $this->override('AEX-BOTH', 'force_exclude');
         $this->variation($both, 'AEX-BOTH-V');
         $this->override('AEX-BOTH-V', 'never_exclude');
@@ -201,7 +201,7 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
 
     private function pmaxSpend(string $productItemId, string $cost, string $date = '2026-11-01'): void
     {
-        $this->spend($productItemId, $cost, AdsExcludeRule::PMAX_CAMPAIGN_ID, 'google', $date);
+        $this->spend($productItemId, $cost, AdsExcludeRuleParams::PMAX_CAMPAIGN_ID, 'google', $date);
     }
 
     private function spend(string $productItemId, string $cost, int $campaignId, string $platform, string $date = '2026-11-01'): void

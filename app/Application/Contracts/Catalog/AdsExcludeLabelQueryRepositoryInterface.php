@@ -14,7 +14,7 @@ interface AdsExcludeLabelQueryRepositoryInterface
 {
     /**
      * Active products whose custom_label_3 differs from what the Ads Exclude rule and its overrides decide, over the
-     * London days before $today.
+     * London days before $today, which the caller pins to the first of a month.
      *
      * @return list<AdsExcludeLabelChangeDTO>
      *
