@@ -1,0 +1,124 @@
+# Vendored by ~/.agents/bin/issue-verification sync; edit the harness
+# copy in ~/.agents/bin/lib/issue-verification/ and re-sync, never this file.
+#
+# Posts the `issue-verification` commit status, so no session writes it:
+# issue-verification post, confirm, override, carry and exempt write a marker
+# line into the PR body, and this run posts the state and description the
+# marker names once every check in the script holds. A chore/* head with no
+# closing line gets the exempt status.
+# pull_request_target runs this file as the base branch holds it. It never
+# checks out or runs PR code, and PR text reaches the script only through the
+# REST API, never through ${{ }} in a run block.
+name: issue-verification
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  statuses: write
+  pull-requests: read
+
+concurrency:
+  group: issue-verification-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  status:
+    # Not named issue-verification: a check run by that name would satisfy the
+    # required check without the status.
+    name: iv-status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post the status the PR body's marker asks for
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          set -euo pipefail
+          CTX=issue-verification
+          WORDS='close[sd]?|closing|fix(e[sd])?|fixing|resolve[sd]?|resolving|complete[sd]?|completing'
+          say() { echo "issue-verification: $*"; }
+          skip() { say "nothing posted: $*"; exit 0; }
+          lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+          cut140() { local d; d=$(printf '%s' "$1" | tr '\t\r\n' '   '); printf '%s' "${d:0:140}"; }
+          post() {
+              gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f "state=$1" -f "context=$CTX" \
+                  -f "description=$2" >/dev/null
+              say "posted $1 on $HEAD_SHA: $2"
+          }
+          # closes_issue: 0 when a body line opens with a closing word and an
+          # issue reference (lib/issue-verification.sh iv_closes_issue).
+          closes_issue() {
+              local lead='^[[:space:]]*(([-+*>]|[0-9]+[.)]|\[[ xX]\])[[:space:]]+)*[*_]*'
+              local sep='[*_]*(:[*_]*[[:space:]]*|[[:space:]]+)[[*_<]*'
+              local ref='(([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+|[A-Za-z][A-Za-z0-9]*-[0-9]+($|[^A-Za-z0-9_-])|https?://[^[:space:]]+/issues?/[A-Za-z0-9])'
+              grep -iE "$lead($WORDS)$sep$ref" >/dev/null
+          }
+          # would_close <id> <text>: 0 when a line holds a closing word, then the
+          # issue key or a GitHub number (lib/autoclose-guard.sh acg_scan).
+          would_close() {
+              printf '%s\n' "$2" | ACG_ID="$1" ACG_WORDS="$WORDS" perl -ne '
+                  BEGIN { $id = quotemeta $ENV{ACG_ID}; $w = $ENV{ACG_WORDS}; $hit = 0 }
+                  $hit = 1 if /(?<![A-Za-z0-9_])(?:$w)(?![A-Za-z0-9_]).*?(?:(?<![A-Za-z0-9])$id(?![0-9])|#[0-9]|\/issues\/[0-9])/i;
+                  END { exit($hit ? 0 : 1) }'
+          }
+
+          PR=$(gh api "repos/$REPO/pulls/$PR_NUMBER")
+          HEAD_SHA=$(jq -r '.head.sha' <<<"$PR")
+          HEAD_REF=$(jq -r '.head.ref' <<<"$PR")
+          HEAD_REPO=$(jq -r '.head.repo.full_name // ""' <<<"$PR")
+          BASE_REPO=$(jq -r '.base.repo.full_name // ""' <<<"$PR")
+          TITLE=$(jq -r '.title // ""' <<<"$PR")
+          BODY=$(jq -r '.body // ""' <<<"$PR" | tr -d '\r')
+          [[ "$(jq -r '.state' <<<"$PR")" == open ]] || skip "PR #$PR_NUMBER is not open"
+          [[ "$(lower "$HEAD_REPO")" == "$(lower "$BASE_REPO")" ]] \
+              || skip "head repo ${HEAD_REPO:-<none>} is not the base repo $BASE_REPO"
+          PERM=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq '.permission') || PERM=none
+          [[ "$PERM" == admin || "$PERM" == write ]] \
+              || skip "sender $SENDER has $PERM permission, not write or admin"
+
+          # Markers count only inside the region the CLI writes, so a quoted
+          # example elsewhere in the body never blocks the status.
+          REGION=$(printf '%s\n' "$BODY" | sed -n '/^<!-- issue-verification:start -->/,/^<!-- issue-verification:end -->/p')
+          MARKS=$(printf '%s\n' "$REGION" | grep -E '^<!-- iv: ' || true)
+          M_SHA="" M_STATE="" M_DESC=""
+          RE='^<!-- iv: sha=([0-9a-f]{40}) state=(success|failure|error|pending) desc=(.*) at=([0-9TZ:.-]+) -->[[:space:]]*$'
+          if [[ -n "$MARKS" && "$(printf '%s\n' "$MARKS" | wc -l | tr -d ' ')" -eq 1 && "$MARKS" =~ $RE ]]; then
+              M_SHA="${BASH_REMATCH[1]}" M_STATE="${BASH_REMATCH[2]}" M_DESC="${BASH_REMATCH[3]}"
+          fi
+
+          REF=$(lower "$HEAD_REF")
+          case "$REF" in
+              chore/*)
+                  ! closes_issue <<<"$BODY" || skip "chore head $HEAD_REF: the PR body closes an issue"
+                  DESC=$(cut140 "exempt: chore — $TITLE")
+                  if [[ "$M_SHA" == "$HEAD_SHA" && "$M_STATE" == success && "$M_DESC" == "exempt: "* ]]; then
+                      DESC=$(cut140 "$M_DESC")
+                  fi
+                  post success "$DESC"
+                  exit 0
+                  ;;
+              release/*) skip "release head $HEAD_REF needs no issue-verification status" ;;
+              *) ;;
+          esac
+          IDRE='^[^/]+/(([a-z]+-)?[0-9]+)-'
+          [[ "$REF" =~ $IDRE ]] || skip "head $HEAD_REF names no issue"
+          ID=$(printf '%s' "${BASH_REMATCH[1]}" | tr '[:lower:]' '[:upper:]')
+          [[ -n "$M_SHA" ]] || skip "the PR body holds no single well-formed marker"
+          [[ "$M_SHA" == "$HEAD_SHA" ]] || skip "the marker names $M_SHA, not the head $HEAD_SHA"
+
+          # The auto-close guard, read from the region the verifier wrote: while
+          # it lists deferred post-merge ACs, nothing may close the issue on merge.
+          if grep -q '^Deferred ACs (post-merge' <<<"$REGION"; then
+              MSGS=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits?per_page=100" --jq '.[].commit.message')
+              for text in "$TITLE" "$BODY" "$MSGS"; do
+                  ! would_close "$ID" "$text" || skip "$ID has deferred post-merge ACs, and the title, body or a commit would close it on merge"
+              done
+              grep -iqE "^[[:space:]]*part of[[:space:]]+${ID}[[:space:]]*$" <<<"$BODY" \
+                  || skip "$ID has deferred post-merge ACs, and the PR body has no 'Part of $ID' line"
+          fi
+          post "$M_STATE" "$(cut140 "$M_DESC")"

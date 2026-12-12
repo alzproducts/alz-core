@@ -22,7 +22,7 @@ return new class extends Migration {
 
         DB::statement('ALTER TABLE public.quickbooks_connections ENABLE ROW LEVEL SECURITY');
 
-        // intentional: service_role bypasses RLS, so only the REVOKE keeps the token out of the Data API (COR-280 D22).
+        // intentional: service_role bypasses RLS, so only the REVOKE keeps the token out of the Data API.
         // Skipping current_user keeps the migrating role's own access.
         DB::statement(<<<'SQL'
             DO $$

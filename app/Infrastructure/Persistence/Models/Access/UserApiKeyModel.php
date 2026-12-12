@@ -26,8 +26,6 @@ final class UserApiKeyModel extends Model
 {
     protected $table = 'public.user_api_keys';
 
-    protected $connection = 'pgsql';
-
     protected $fillable = [
         'user_id',
         'service',

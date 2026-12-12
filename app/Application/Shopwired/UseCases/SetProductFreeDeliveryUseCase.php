@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
 
 final readonly class SetProductFreeDeliveryUseCase
 {
-    private const string CUSTOM_FIELD_NAME = 'free_delivery';
+    public const string CUSTOM_FIELD_NAME = 'free_delivery';
 
     public function __construct(
         private ProductIdentifierResolverInterface $resolver,

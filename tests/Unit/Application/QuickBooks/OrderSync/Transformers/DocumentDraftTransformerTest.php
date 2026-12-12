@@ -21,7 +21,6 @@ use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\OrderSync\Enums\FixedRefKey;
 use App\Domain\QuickBooks\OrderSync\Enums\PaymentKey;
-use App\Domain\QuickBooks\OrderSync\Enums\SupportedVatRate;
 use App\Domain\QuickBooks\OrderSync\Enums\TaxKey;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -34,10 +33,6 @@ use Tests\Unit\Application\QuickBooks\OrderSync\SyncOrderFixture;
 #[CoversClass(CustomerDraftTransformer::class)]
 #[CoversClass(InvoiceDraftTransformer::class)]
 #[CoversClass(SalesReceiptDraftTransformer::class)]
-#[CoversClass(DocType::class)]
-#[CoversClass(PaymentKey::class)]
-#[CoversClass(TaxKey::class)]
-#[CoversClass(SupportedVatRate::class)]
 #[CoversClass(DocumentBuildResult::class)]
 #[CoversClass(InvoiceDraftDTO::class)]
 #[CoversClass(SalesReceiptDraftDTO::class)]

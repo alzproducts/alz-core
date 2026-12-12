@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\CustomFields\ValueObjects;
 
+use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use Countable;
 use DateTimeImmutable;
 use Generator;
@@ -68,6 +69,14 @@ final readonly class CustomFieldValueList implements Countable, IteratorAggregat
         return new self(\array_values(\array_filter(
             $this->fields,
             static fn(AbstractCustomFieldValue $field): bool => \in_array($field->name(), $names, true),
+        )));
+    }
+
+    public function visibleTo(FieldAccess $access): self
+    {
+        return new self(\array_values(\array_filter(
+            $this->fields,
+            static fn(AbstractCustomFieldValue $field): bool => $access->allows($field->definition),
         )));
     }
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Application\AdSpend\UseCases\SyncAdSpendUseCase;
+use App\Application\Contracts\Access\ApiKeyCipherInterface;
+use App\Application\Contracts\BingAds\BingAdsConnectionRepositoryInterface;
 use App\Application\Contracts\BingAdsClientInterface;
 use App\Application\Contracts\LockableCacheInterface;
 use App\Application\Contracts\MixpanelClientInterface;
@@ -15,7 +17,9 @@ use App\Infrastructure\BingAds\BingAdsConversionClient;
 use App\Infrastructure\BingAds\BingAdsConversionService;
 use App\Infrastructure\BingAds\BingAdsProductSpendClient;
 use App\Infrastructure\BingAds\BingAdsSessionManager;
+use App\Infrastructure\BingAds\EloquentBingAdsConnectionRepository;
 use App\Infrastructure\Jobs\Mixpanel\SyncBingAdsToMixpanelJob;
+use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Phone\PhoneNormalisationService;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -40,11 +44,21 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
 
     private function registerSessionManager(): void
     {
+        $this->app->bind(
+            BingAdsConnectionRepositoryInterface::class,
+            static fn(Container $app): BingAdsConnectionRepositoryInterface => new EloquentBingAdsConnectionRepository(
+                $app->make(EloquentGateway::class),
+                $app->make(ApiKeyCipherInterface::class),
+                BingAdsClientFactory::createConfig()->environment,
+            ),
+        );
+
         $this->app->singleton(
             BingAdsSessionManager::class,
             static fn(Container $app): BingAdsSessionManager => new BingAdsSessionManager(
                 BingAdsClientFactory::createConfig(),
                 $app->make(LockableCacheInterface::class),
+                $app->make(BingAdsConnectionRepositoryInterface::class),
             ),
         );
     }
@@ -147,6 +161,7 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
             BingAdsConversionService::class,
             BingAdsConversionAdapter::class,
             BingAdsSessionManager::class,
+            BingAdsConnectionRepositoryInterface::class,
         ];
     }
 }

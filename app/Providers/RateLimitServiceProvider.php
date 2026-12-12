@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -13,6 +14,11 @@ use Override;
 
 final class RateLimitServiceProvider extends ServiceProvider
 {
+    public const int API_PER_MINUTE = 60;
+
+    /** Sized so one server-side egress IP carrying every staff member's traffic stays under it. */
+    public const int GLOBAL_PER_MINUTE = 600;
+
     #[Override]
     public function register(): void {}
 
@@ -29,7 +35,7 @@ final class RateLimitServiceProvider extends ServiceProvider
         $this->registerApiLimiter($isLocal);
 
         RateLimiter::for('webhooks', static fn(Request $request): Limit => $isLocal ? Limit::none() : Limit::perMinute(300)->by($request->ip()));
-        RateLimiter::for('global', static fn(Request $request): Limit => $isLocal ? Limit::none() : Limit::perMinute(120)->by($request->ip()));
+        RateLimiter::for('global', static fn(Request $request): Limit => $isLocal ? Limit::none() : Limit::perMinute(self::GLOBAL_PER_MINUTE)->by($request->ip()));
         RateLimiter::for('public-default', static fn(Request $request): Limit => $isLocal ? Limit::none() : Limit::perMinute(5)->by($request->ip()));
     }
 
@@ -40,18 +46,10 @@ final class RateLimitServiceProvider extends ServiceProvider
                 return Limit::none();
             }
 
-            $user = $request->user();
+            $user = $request->attributes->get(AuthenticatedUser::REQUEST_ATTRIBUTE);
+            $rateLimitKey = $user instanceof AuthenticatedUser ? 'user:' . $user->id : 'ip:' . ($request->ip() ?? 'unknown');
 
-            if ($user !== null) {
-                $identifier = $user->getAuthIdentifier();
-                $rateLimitKey = \is_string($identifier) || \is_int($identifier)
-                    ? (string) $identifier
-                    : $request->ip();
-            } else {
-                $rateLimitKey = $request->ip();
-            }
-
-            return Limit::perMinute(60)->by($rateLimitKey);
+            return Limit::perMinute(self::API_PER_MINUTE)->by($rateLimitKey);
         });
     }
 

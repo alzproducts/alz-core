@@ -37,6 +37,6 @@ final class UserApiKeyModelAccessTest extends TestCase
             }
         }
 
-        $this->assertSame([], $users, 'user_api_keys is read on the admin connection with no RLS; go through EloquentUserApiKeyRepository.');
+        $this->assertSame([], $users, 'alz-core reads user_api_keys as a BYPASSRLS role, so only the owner filter protects it; go through EloquentUserApiKeyRepository.');
     }
 }
