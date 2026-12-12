@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\QuickBooks\OrderSync\Enums;
 
 use App\Domain\QuickBooks\OrderSync\Enums\SupportedVatRate;
 use App\Domain\QuickBooks\OrderSync\Exceptions\UnsupportedVatRateException;
+use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 use App\Domain\ValueObjects\TaxRate;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -61,5 +62,29 @@ final class SupportedVatRateTest extends TestCase
         }
 
         self::fail('Expected an unsupported VAT rate exception');
+    }
+
+    #[Test]
+    public function it_computes_standard_vat_rounded_half_away_from_zero_to_pence(): void
+    {
+        // 10.03 × 20% = 2.006, which rounds up to 2.01 at two decimal places.
+        $vat = SupportedVatRate::Standard->vatOn(DecimalMoney::fromString('10.03'));
+
+        self::assertSame('2.01', $vat->toString());
+    }
+
+    #[Test]
+    public function it_computes_no_vat_at_the_zero_rate(): void
+    {
+        $vat = SupportedVatRate::Zero->vatOn(DecimalMoney::fromString('10.03'));
+
+        self::assertSame(0, $vat->compare(DecimalMoney::fromString('0')));
+    }
+
+    #[Test]
+    public function it_gives_the_gross_multiplier_for_each_rate(): void
+    {
+        self::assertSame('1.20', SupportedVatRate::Standard->multiplier()->toString());
+        self::assertSame('1.00', SupportedVatRate::Zero->multiplier()->toString());
     }
 }

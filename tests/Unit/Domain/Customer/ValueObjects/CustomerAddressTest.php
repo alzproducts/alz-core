@@ -53,6 +53,22 @@ final class CustomerAddressTest extends TestCase
     }
 
     #[Test]
+    public function from_nullable_fields_returns_null_when_every_field_is_null(): void
+    {
+        self::assertNull(CustomerAddress::fromNullableFields(null, null, null, null, null, null));
+    }
+
+    #[Test]
+    public function from_nullable_fields_returns_the_address_when_any_field_is_set(): void
+    {
+        $address = CustomerAddress::fromNullableFields(null, null, null, null, null, 'SW1A 1AA');
+
+        self::assertInstanceOf(CustomerAddress::class, $address);
+        self::assertSame('SW1A 1AA', $address->postcode);
+        self::assertNull($address->line1);
+    }
+
+    #[Test]
     public function is_shippable_returns_true_with_minimum_required_fields(): void
     {
         $address = new CustomerAddress(
