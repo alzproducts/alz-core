@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Schedule;
 
+use App\Infrastructure\Jobs\Catalog\SyncAdsExcludeLabelJob;
 use App\Infrastructure\Jobs\Catalog\SyncBestSellerLabelJob;
 use App\Infrastructure\Jobs\Catalog\SyncBestSellersCategoryJob;
 use App\Infrastructure\Jobs\Catalog\SyncCreditTierLabelJob;
@@ -40,6 +41,7 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
         $this->registerRelatedProductsSyncSchedule();
         $this->registerMarginTierLabelSchedule();
         $this->registerCreditTierLabelSchedule();
+        $this->registerAdsExcludeLabelSchedule();
         $this->registerProductListFragmentDriftSchedule();
     }
 
@@ -158,6 +160,19 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
             ->timezone('Europe/London')
             ->onOneServer()
             ->withoutOverlapping(60);
+    }
+
+    /**
+     * @throws RuntimeException
+     */
+    private function registerAdsExcludeLabelSchedule(): void
+    {
+        Schedule::job(new SyncAdsExcludeLabelJob())
+            ->name('sync-ads-exclude-label')
+            ->monthlyOn(1, '05:15')
+            ->timezone('Europe/London')
+            ->onOneServer()
+            ->withoutOverlapping(30);
     }
 
     /**
