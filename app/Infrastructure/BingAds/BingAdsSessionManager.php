@@ -62,7 +62,8 @@ final class BingAdsSessionManager
     /**
      * Microsoft rotates the refresh token on every refresh and expires each one, so the
      * newest is stored and sent next time; the configured token is sent only to start a
-     * chain, or to restart it after a re-consent changes the configured token.
+     * chain, or to restart it after an operator changes the configured token. A
+     * `bingads:connect` consent stores its token keyed to the configured token, so it is sent next.
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
@@ -143,7 +144,7 @@ final class BingAdsSessionManager
                     'client_secret' => $this->config->clientSecret,
                     'refresh_token' => $refreshToken->value,
                     'grant_type' => 'refresh_token',
-                    'scope' => 'https://ads.microsoft.com/msads.manage offline_access',
+                    'scope' => BingAdsConfig::SCOPE,
                 ],
             ])
             ->throw()
@@ -235,7 +236,7 @@ final class BingAdsSessionManager
 
             throw new AuthenticationExpiredException(
                 self::SERVICE_NAME,
-                'Invalid credentials or refresh token expired. Re-authorize the application.',
+                'Invalid credentials or refresh token expired. Re-consent with php artisan bingads:connect.',
                 $e,
             );
         }
