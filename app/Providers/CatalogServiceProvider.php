@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Application\Catalog\UseCases\SyncBestSellersCategoryUseCase;
+use App\Application\Contracts\Catalog\AdsExcludeLabelQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\BestSellersRankingStateQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Application\Contracts\Catalog\CreditProductPopularityRankingSnapshotRepositoryInterface;
@@ -36,6 +37,7 @@ use App\Infrastructure\Catalog\Product\Repositories\EloquentProductExtraDataRepo
 use App\Infrastructure\Catalog\Product\Repositories\EloquentVariationQueryRepository;
 use App\Infrastructure\Catalog\Queries\ProductList\PostgresProductListFragmentStore;
 use App\Infrastructure\Catalog\Queries\ProductList\ProductListQueryRepository;
+use App\Infrastructure\Catalog\Repositories\AdsExcludeLabelQueryRepository;
 use App\Infrastructure\Catalog\Repositories\BestSellersRankingStateQueryRepository;
 use App\Infrastructure\Catalog\Repositories\CreditProductPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\OffersFilterQueryRepository;
@@ -66,6 +68,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->registerCustomFieldSettingsRepositories();
         $this->registerProductListBindings();
         $this->app->scoped(ProductProfitReportQueryRepositoryInterface::class, ProductProfitReportQueryRepository::class);
+        $this->app->scoped(AdsExcludeLabelQueryRepositoryInterface::class, AdsExcludeLabelQueryRepository::class);
 
         $this->app->scoped(
             CatalogSyncDispatcherInterface::class,
@@ -101,6 +104,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductListFragmentStoreInterface::class,
             ProductListFragmentBodyRendererInterface::class,
             ProductProfitReportQueryRepositoryInterface::class,
+            AdsExcludeLabelQueryRepositoryInterface::class,
         ];
     }
 
