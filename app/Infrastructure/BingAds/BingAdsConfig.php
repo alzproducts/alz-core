@@ -9,7 +9,11 @@ use InvalidArgumentException;
 
 final readonly class BingAdsConfig
 {
+    public const string AUTHORIZE_URL = 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize';
+
     public const string TOKEN_URL = 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
+
+    public const string SCOPE = 'https://ads.microsoft.com/msads.manage offline_access';
 
     private const int MAX_POLL_INTERVAL_SECONDS = 120;
 

@@ -7,6 +7,7 @@ use App\Presentation\Http\Api\InternalApiExceptionMapper;
 use App\Presentation\Http\Api\Middleware\ForceJsonResponseMiddleware;
 use App\Presentation\Http\Api\RateLimitExceededExceptionMapper;
 use App\Presentation\Http\Auth\Middleware\ValidateSupabaseJwtMiddleware;
+use App\Presentation\Http\BingAds\BingAdsCallbackExceptionMapper;
 use App\Presentation\Http\Middleware\EnsureUserApprovedMiddleware;
 use App\Presentation\Http\Middleware\SetCloudflareClientIpMiddleware;
 use App\Presentation\Http\Middleware\SetRequestContextMiddleware;
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(RateLimitExceededExceptionMapper::logThenRenderDefault(...));
 
+        $exceptions->render(BingAdsCallbackExceptionMapper::render(...));
         $exceptions->render(QuickBooksCallbackExceptionMapper::render(...));
         $exceptions->render(QuickBooksOrderSyncExceptionMapper::render(...));
 

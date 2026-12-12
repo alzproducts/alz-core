@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Presentation\Http\BingAds\Controllers\BingAdsCallbackController;
 use App\Presentation\Http\Controllers\FeedController;
 use App\Presentation\Http\Controllers\QueueHealthController;
 use App\Presentation\Http\Middleware\HorizonBasicAuthMiddleware;
@@ -19,3 +20,7 @@ Route::get('ops/queue-health', QueueHealthController::class)
 Route::get('quickbooks/callback', QuickBooksCallbackController::class)
     ->middleware('throttle:public-default')
     ->name('quickbooks.callback');
+
+Route::get('bingads/callback', BingAdsCallbackController::class)
+    ->middleware('throttle:public-default')
+    ->name('bingads.callback');

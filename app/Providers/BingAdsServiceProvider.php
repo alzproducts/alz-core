@@ -7,6 +7,8 @@ namespace App\Providers;
 use App\Application\AdSpend\UseCases\SyncAdSpendUseCase;
 use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\BingAds\BingAdsConnectionRepositoryInterface;
+use App\Application\Contracts\BingAds\BingAdsOAuthClientInterface;
+use App\Application\Contracts\BingAds\BingAdsStateStoreInterface;
 use App\Application\Contracts\BingAdsClientInterface;
 use App\Application\Contracts\LockableCacheInterface;
 use App\Application\Contracts\MixpanelClientInterface;
@@ -15,16 +17,20 @@ use App\Infrastructure\BingAds\BingAdsConfig;
 use App\Infrastructure\BingAds\BingAdsConversionAdapter;
 use App\Infrastructure\BingAds\BingAdsConversionClient;
 use App\Infrastructure\BingAds\BingAdsConversionService;
+use App\Infrastructure\BingAds\BingAdsOAuthClient;
 use App\Infrastructure\BingAds\BingAdsProductSpendClient;
 use App\Infrastructure\BingAds\BingAdsSessionManager;
+use App\Infrastructure\BingAds\CacheBingAdsStateStore;
 use App\Infrastructure\BingAds\EloquentBingAdsConnectionRepository;
 use App\Infrastructure\Jobs\Mixpanel\SyncBingAdsToMixpanelJob;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Phone\PhoneNormalisationService;
 use App\Infrastructure\Support\TransientLogThrottle;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -36,6 +42,7 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
     public function register(): void
     {
         $this->registerSessionManager();
+        $this->registerConnect();
         $this->registerClient();
         $this->registerProductSpendClient();
         $this->registerConversionClient();
@@ -61,6 +68,38 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
                 $app->make(BingAdsConnectionRepositoryInterface::class),
             ),
         );
+    }
+
+    private function registerConnect(): void
+    {
+        $this->app->bind(
+            BingAdsStateStoreInterface::class,
+            static fn(Container $app): BingAdsStateStoreInterface => new CacheBingAdsStateStore(
+                $app->make(CacheRepository::class),
+                BingAdsClientFactory::createConfig()->environment,
+                $app->make(LoggerInterface::class),
+            ),
+        );
+
+        $this->app->bind(
+            BingAdsOAuthClientInterface::class,
+            static fn(Container $app): BingAdsOAuthClientInterface => new BingAdsOAuthClient(
+                BingAdsClientFactory::createConfig(),
+                self::callbackUri($app),
+            ),
+        );
+    }
+
+    /**
+     * Built from APP_URL, never the incoming request: the consent URL and the code exchange
+     * must send the same redirect_uri, and the consent URL is printed from the console.
+     */
+    private static function callbackUri(Container $app): string
+    {
+        $appUrl = \config('app.url');
+
+        return \mb_rtrim(\is_string($appUrl) ? $appUrl : '', '/')
+            . $app->make(UrlGenerator::class)->route('bingads.callback', [], false);
     }
 
     private function registerClient(): void
@@ -162,6 +201,8 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
             BingAdsConversionAdapter::class,
             BingAdsSessionManager::class,
             BingAdsConnectionRepositoryInterface::class,
+            BingAdsStateStoreInterface::class,
+            BingAdsOAuthClientInterface::class,
         ];
     }
 }
