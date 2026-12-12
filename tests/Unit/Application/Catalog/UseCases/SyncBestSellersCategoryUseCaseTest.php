@@ -249,9 +249,6 @@ final class SyncBestSellersCategoryUseCaseTest extends TestCase
             ));
     }
 
-    /**
-     * Records each membership dispatch as plain ints, in call order.
-     */
     private function captureDispatches(): object
     {
         $calls = new class {

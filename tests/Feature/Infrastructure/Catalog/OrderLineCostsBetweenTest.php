@@ -21,7 +21,6 @@ final class OrderLineCostsBetweenTest extends TestCase
 
     private const string BEFORE = '2026-11-01 00:00:00+00';
 
-    /** Placements just inside and just outside [FROM, BEFORE). */
     private const array INSIDE = ['2026-10-01 00:00:00+01', '2026-10-31 23:59:59+00'];
 
     private const array OUTSIDE = ['2026-09-30 23:59:59+01', '2026-11-01 00:00:00+00'];
