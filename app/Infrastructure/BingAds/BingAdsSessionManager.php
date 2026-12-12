@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\BingAds;
 
+use App\Application\Contracts\BingAds\BingAdsConnectionRepositoryInterface;
 use App\Application\Contracts\LockableCacheInterface;
+use App\Domain\Access\ValueObjects\ApiKeyToken;
+use App\Domain\BingAds\ValueObjects\BingAdsConnection;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
+use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
+use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use Exception;
@@ -19,6 +26,7 @@ use Illuminate\Support\Facades\Log;
 final class BingAdsSessionManager
 {
     private const string SERVICE_NAME = 'Bing Ads';
+    private const string TOKEN_STORE_NAME = 'Bing Ads token store';
     private const string CACHE_KEY = 'bingads:session';
     private const int DEFAULT_TTL_SECONDS = 3600;
     private const int REQUEST_TIMEOUT_SECONDS = 30;
@@ -27,6 +35,7 @@ final class BingAdsSessionManager
     public function __construct(
         private readonly BingAdsConfig $config,
         private readonly LockableCacheInterface $cache,
+        private readonly BingAdsConnectionRepositoryInterface $connections,
     ) {}
 
     /**
@@ -51,45 +60,130 @@ final class BingAdsSessionManager
     }
 
     /**
+     * Microsoft rotates the refresh token on every refresh and expires each one, so the
+     * newest is stored and sent next time; the configured token is sent only to start a
+     * chain, or to restart it after a re-consent changes the configured token.
+     *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
     private function refreshToken(): BingAdsSession
     {
+        $seedToken = new ApiKeyToken($this->config->refreshToken);
+
+        [$session, $rotatedToken] = $this->requestToken($this->chooseRefreshToken($seedToken));
+
+        if ($rotatedToken !== null) {
+            $this->storeConnection(BingAdsConnection::seededFrom($seedToken, $rotatedToken));
+        }
+
+        return $session;
+    }
+
+    /**
+     * A stored token that no longer decrypts falls back to the configured token, so a
+     * re-consent still recovers the connection, as it does for an expired grant.
+     *
+     * @throws ExternalServiceUnavailableException
+     */
+    private function chooseRefreshToken(ApiKeyToken $seedToken): ApiKeyToken
+    {
         try {
-            $response = Http::timeout(self::REQUEST_TIMEOUT_SECONDS)
-                ->send('POST', BingAdsConfig::TOKEN_URL, [
-                    'form_params' => [
-                        'client_id' => $this->config->clientId,
-                        'client_secret' => $this->config->clientSecret,
-                        'refresh_token' => $this->config->refreshToken,
-                        'grant_type' => 'refresh_token',
-                        'scope' => 'https://ads.microsoft.com/msads.manage offline_access',
-                    ],
-                ])
-                ->throw();
-
-            /** @var array<string, mixed> $data */
-            $data = $response->json();
-
-            return self::createSessionFromOAuth($data);
-        } catch (RequestException $e) {
-            $this->handleOAuthRequestException($e);
-        } catch (ConnectionException $e) {
-            Log::error(self::SERVICE_NAME . ' OAuth connection failed', [
+            $stored = $this->connections->find();
+        } catch (CorruptApiKeyException $e) {
+            Log::error(self::SERVICE_NAME . ' stored refresh token cannot be decrypted; sending the configured token', [
                 'error' => $e->getMessage(),
             ]);
 
-            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
+            return $seedToken;
+        } catch (DatabaseOperationFailedException|DuplicateRecordException $e) {
+            throw self::tokenStoreUnavailable($e);
+        }
+
+        return (($stored !== null) && $stored->isSeededFrom($seedToken)) ? $stored->refreshToken : $seedToken;
+    }
+
+    /**
+     * @return array{BingAdsSession, ApiKeyToken|null} the session and the rotated refresh token, when one was returned
+     *
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function requestToken(ApiKeyToken $refreshToken): array
+    {
+        try {
+            $data = $this->postRefreshGrant($refreshToken);
+            $rotated = $data['refresh_token'] ?? null;
+
+            return [
+                self::createSessionFromOAuth($data),
+                (\is_string($rotated) && ($rotated !== '')) ? new ApiKeyToken($rotated) : null,
+            ];
+        } catch (RequestException $e) {
+            $this->handleOAuthRequestException($e);
         } catch (Exception $e) {
+            throw self::tokenRequestUnavailable($e);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws ConnectionException
+     * @throws RequestException
+     */
+    private function postRefreshGrant(ApiKeyToken $refreshToken): array
+    {
+        /** @var array<string, mixed> */
+        return Http::timeout(self::REQUEST_TIMEOUT_SECONDS)
+            ->send('POST', BingAdsConfig::TOKEN_URL, [
+                'form_params' => [
+                    'client_id' => $this->config->clientId,
+                    'client_secret' => $this->config->clientSecret,
+                    'refresh_token' => $refreshToken->value,
+                    'grant_type' => 'refresh_token',
+                    'scope' => 'https://ads.microsoft.com/msads.manage offline_access',
+                ],
+            ])
+            ->throw()
+            ->json();
+    }
+
+    private static function tokenRequestUnavailable(Exception $e): ExternalServiceUnavailableException
+    {
+        if ($e instanceof ConnectionException) {
+            Log::error(self::SERVICE_NAME . ' OAuth connection failed', ['error' => $e->getMessage()]);
+        } else {
             Log::error(self::SERVICE_NAME . ' OAuth unexpected error', [
                 'exception' => $e::class,
                 'error' => $e->getMessage(),
             ]);
-
-            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
         }
+
+        return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
+    }
+
+    /**
+     * @throws ExternalServiceUnavailableException
+     */
+    private function storeConnection(BingAdsConnection $connection): void
+    {
+        try {
+            $this->connections->save($connection);
+        } catch (DatabaseOperationFailedException|DuplicateRecordException|KeyEncryptionFailedException $e) {
+            throw self::tokenStoreUnavailable($e);
+        }
+    }
+
+    private static function tokenStoreUnavailable(Exception $e): ExternalServiceUnavailableException
+    {
+        Log::error(self::TOKEN_STORE_NAME . ' failed', [
+            'exception' => $e::class,
+            'error' => $e->getMessage(),
+        ]);
+
+        return new ExternalServiceUnavailableException(self::TOKEN_STORE_NAME, previous: $e);
     }
 
     /**
