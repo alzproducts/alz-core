@@ -17,6 +17,7 @@ return [
         'window_months' => (int) env('ADS_EXCLUDE_WINDOW_MONTHS', 12),
         'recent_months' => (int) env('ADS_EXCLUDE_RECENT_MONTHS', 3),
         'min_pmax_spend' => (string) env('ADS_EXCLUDE_MIN_PMAX_SPEND', '20.00'),
-        'max_account_net_sales' => (string) env('ADS_EXCLUDE_MAX_ACCOUNT_NET_SALES', '200.00'),
+        // All Signage & Orientation: signage sells through account customers Google cannot see.
+        'skipped_category_id' => (int) env('ADS_EXCLUDE_SKIPPED_CATEGORY_ID', 64912),
     ],
 ];

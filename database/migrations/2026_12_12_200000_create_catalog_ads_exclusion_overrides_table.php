@@ -14,13 +14,11 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration {
     /**
-     * Tom approved these item IDs for exclusion on 10/12/2026. LMX-407.1E is left out: it is a variation of the Lifemax
-     * Talking Atomic Watch, whose LMX-407.3E he kept, and the label covers the whole product. DO-100W is left out too.
+     * Products approved for exclusion that the rule cannot tag, because each has a small account sale in the window:
+     * the Decades Reminiscence Book, the Jelly Switch and the Percy B&W cat. The rule tags the other approved item IDs
+     * itself, so they need no override.
      */
-    private const array FORCE_EXCLUDE_SKUS = [
-        '1005385', '1005744', 'LI-DECBOOK', '100380', '1005737', 'TT-S8', '1005274', '1005275',
-        '100364', '1005654', '100466', '1005210', '100508', 'SOL-C500', '100164', '100158',
-    ];
+    private const array FORCE_EXCLUDE_SKUS = ['LI-DECBOOK', '1005210', '1005755'];
 
     public function up(): void
     {
@@ -44,15 +42,15 @@ return new class extends Migration {
         DB::table('catalog.ads_exclusion_overrides')->insert([
             'sku' => '1005585',
             'mode' => 'never_exclude',
-            'reason' => 'Kick Plates: credit customers view it even when they do not buy, and it is possibly a common Custom Product base (Tom, 10/12/2026)',
+            'reason' => 'Kick Plates: credit customers view it even when they do not buy, and it is possibly a common Custom Product base (10/12/2026)',
             'added_by' => 'Tom',
         ]);
 
-        DB::table('catalog.ads_exclusion_overrides')->insert(\array_map(
+        DB::table('catalog.ads_exclusion_overrides')->insert(array_map(
             static fn(string $sku): array => [
                 'sku' => $sku,
                 'mode' => 'force_exclude',
-                'reason' => 'PMax item-ID exclusion approved by Tom on 10/12/2026',
+                'reason' => 'Approved PMax exclusion the rule cannot tag: it has account sales (13/12/2026)',
                 'added_by' => 'Tom',
             ],
             self::FORCE_EXCLUDE_SKUS,

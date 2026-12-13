@@ -12,16 +12,16 @@ use Illuminate\Support\Facades\DB;
  * report: web gross profit is CHECKOUT net sales less cost, absorbed delivery and refunds, with returned units taken
  * out of their line. PMax spend is Google spend on the given campaign, matched to a SKU case-insensitively.
  *
- * A product with any sale line in the window missing its cost price is never excluded by the rule, since its profit is
- * unreliable, and a credit tier 1 or 2 product is protected whether the ranking or its published custom_label_0 says
- * so. A SKU shared by two parent products is matched to neither. An override names a SKU and holds for that SKU's
+ * The rule never excludes a product with any account sale line in the window, any sale line missing its cost price
+ * (its profit is unreliable), no PMax spend in the recent months, or the skipped category, and a credit tier 1 or 2
+ * product is protected whether the ranking or its published custom_label_0 says so. A SKU shared by two parent products is matched to neither. An override names a SKU and holds for that SKU's
  * whole product; never_exclude beats force_exclude.
  *
  * @see 2026_12_05_300000_create_catalog_order_lines_and_line_costs_between_functions
  * @see 2026_12_12_200000_create_catalog_ads_exclusion_overrides_table
  */
 return new class extends Migration {
-    private const string FUNCTION = 'catalog.ads_exclude_decisions(date, date, date, bigint, numeric, numeric, text[])';
+    private const string FUNCTION = 'catalog.ads_exclude_decisions(date, date, date, bigint, numeric, bigint, text[])';
 
     public function up(): void
     {
@@ -32,7 +32,7 @@ return new class extends Migration {
                 window_end date,
                 pmax_campaign_id bigint,
                 min_pmax_spend numeric,
-                max_account_net_sales numeric,
+                skipped_category_id bigint,
                 protected_credit_tiers text[]
             )
             RETURNS TABLE (
@@ -104,10 +104,9 @@ return new class extends Migration {
                 GROUP BY line.parent_id
             ),
             account AS (
-                SELECT line.parent_id, sum(line.net_sales) AS net_sales
+                SELECT DISTINCT line.parent_id
                 FROM line
                 WHERE line.payment_type = 'ACCOUNT'
-                GROUP BY line.parent_id
             ),
             uncosted AS (
                 SELECT DISTINCT line.parent_id
@@ -144,8 +143,14 @@ return new class extends Migration {
                     ELSE coalesce(
                         s.spend >= min_pmax_spend
                             AND s.spend >= coalesce(w.gross_profit, 0)
+                            AND s.recent_spend > 0
                             AND s.recent_spend >= coalesce(w.recent_gross_profit, 0)
-                            AND coalesce(a.net_sales, 0) < max_account_net_sales
+                            AND a.parent_id IS NULL
+                            AND NOT EXISTS (
+                                SELECT 1
+                                FROM jsonb_array_elements_text(coalesce(pv.category_ids, '[]'::jsonb)) c(category_id)
+                                WHERE c.category_id = skipped_category_id::text
+                            )
                             AND u.parent_id IS NULL
                             AND NOT (coalesce(cr.credit_tier, '') = ANY (protected_credit_tiers))
                             AND NOT (coalesce(pv.custom_fields->>'custom_label_0', '') = ANY (protected_credit_tiers)),

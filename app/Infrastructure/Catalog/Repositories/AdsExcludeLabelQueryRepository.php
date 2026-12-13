@@ -22,7 +22,7 @@ final class AdsExcludeLabelQueryRepository implements AdsExcludeLabelQueryReposi
 {
     private const string SQL = <<<'SQL'
         SELECT d.external_id, d.exclude
-        FROM catalog.ads_exclude_decisions(?::date, ?::date, ?::date, ?::bigint, ?::numeric, ?::numeric, ARRAY[?, ?]::text[]) d
+        FROM catalog.ads_exclude_decisions(?::date, ?::date, ?::date, ?::bigint, ?::numeric, ?::bigint, ARRAY[?, ?]::text[]) d
         JOIN catalog.products_view pv ON pv.external_id = d.external_id
         WHERE NULLIF(pv.custom_fields->>'custom_label_3', '') IS DISTINCT FROM CASE WHEN d.exclude THEN ? END
         ORDER BY d.external_id
@@ -65,7 +65,7 @@ final class AdsExcludeLabelQueryRepository implements AdsExcludeLabelQueryReposi
             $today->format('Y-m-d'),
             $this->params->pmaxCampaignId,
             $this->params->minPmaxSpend,
-            $this->params->maxAccountNetSales,
+            $this->params->skippedCategoryId,
             CreditTier::Tier1->value,
             CreditTier::Tier2->value,
             AdsExcludeRuleParams::LABEL,

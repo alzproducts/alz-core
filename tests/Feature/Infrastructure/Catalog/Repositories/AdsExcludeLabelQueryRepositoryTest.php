@@ -24,6 +24,8 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
 
     private const int PMAX_CAMPAIGN_ID = 17595493561;
 
+    private const int SKIPPED_CATEGORY_ID = 64912;
+
     private const string TODAY = '2026-12-01';
 
     private const string PLACED = '2026-11-01 10:00:00+00';
@@ -44,7 +46,7 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
             windowMonths: 12,
             recentMonths: 3,
             minPmaxSpend: '20.00',
-            maxAccountNetSales: '200.00',
+            skippedCategoryId: self::SKIPPED_CATEGORY_ID,
         ));
     }
 
@@ -82,11 +84,32 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
     }
 
     #[Test]
-    public function two_hundred_pounds_of_account_sales_keeps_a_loss_maker_untagged(): void
+    public function any_account_sale_in_the_window_keeps_a_loss_maker_untagged(): void
     {
         $product = $this->product('AEX-ACCT');
         $this->pmaxSpend('AEX-ACCT', '25.000000');
-        $this->order([['sku' => 'AEX-ACCT', 'total' => '200.000000']], ['payment_method_raw' => 'Admin Order', 'order_placed_at' => self::PLACED]);
+        $this->order([['sku' => 'AEX-ACCT', 'total' => '1.000000']], ['payment_method_raw' => 'Admin Order', 'order_placed_at' => '2026-01-05 10:00:00+00']);
+        $this->supplierCost('AEX-ACCT', '0.5000');
+
+        self::assertSame([], $this->changes([$product]));
+    }
+
+    #[Test]
+    public function a_product_in_the_skipped_category_is_never_tagged(): void
+    {
+        $signage = $this->product('AEX-SIGN', categoryIds: [123, self::SKIPPED_CATEGORY_ID]);
+        $this->pmaxSpend('AEX-SIGN', '25.000000');
+        $other = $this->product('AEX-NOSIGN', categoryIds: [123]);
+        $this->pmaxSpend('AEX-NOSIGN', '25.000000');
+
+        self::assertSame([$other => true], $this->changes([$signage, $other]));
+    }
+
+    #[Test]
+    public function a_product_with_no_recent_pmax_spend_is_never_tagged(): void
+    {
+        $product = $this->product('AEX-OLD');
+        $this->pmaxSpend('AEX-OLD', '60.000000', date: '2026-03-01');
 
         self::assertSame([], $this->changes([$product]));
     }
@@ -218,11 +241,12 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
             ->pluck('mode', 'sku')
             ->all();
 
-        $expected = ['1005585' => 'never_exclude'];
-        foreach (['1005385', '1005744', 'LI-DECBOOK', '100380', '1005737', 'TT-S8', '1005274', '1005275', '100364', '1005654', '100466', '1005210', '100508', 'SOL-C500', '100164', '100158'] as $sku) {
-            $expected[$sku] = 'force_exclude';
-        }
-        \ksort($expected, \SORT_STRING);
+        $expected = [
+            '1005210' => 'force_exclude',
+            '1005585' => 'never_exclude',
+            '1005755' => 'force_exclude',
+            'LI-DECBOOK' => 'force_exclude',
+        ];
         \ksort($seeded, \SORT_STRING);
 
         self::assertSame($expected, $seeded);
@@ -281,8 +305,9 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
 
     /**
      * @param array<string, string> $customFields
+     * @param list<int> $categoryIds
      */
-    private function product(string $sku, array $customFields = []): int
+    private function product(string $sku, array $customFields = [], array $categoryIds = []): int
     {
         $externalId = $this->nextProductExternalId++;
 
@@ -298,7 +323,7 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
             'stock' => 5,
             'is_active' => true,
             'vat_exclusive' => false,
-            'category_ids' => '[]',
+            'category_ids' => \json_encode($categoryIds, \JSON_THROW_ON_ERROR),
             'images' => '[]',
             'custom_fields' => \json_encode((object) $customFields, \JSON_THROW_ON_ERROR),
             'filters' => '{}',

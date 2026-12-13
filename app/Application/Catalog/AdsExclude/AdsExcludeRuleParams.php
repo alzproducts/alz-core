@@ -8,8 +8,9 @@ use App\Domain\Exceptions\InvalidConfigurationException;
 
 /**
  * The monthly Ads Exclude rule's tuning values, from catalog.ads_exclude in config. A parent product is excluded when its
- * PMax spend reaches minPmaxSpend and at least its web gross profit, over the window and over the recent months alike,
- * while its account net sales stay under maxAccountNetSales and it is not a credit tier 1 or 2 product.
+ * PMax spend reaches minPmaxSpend and at least its web gross profit, over the window and over the recent months alike
+ * (with some recent spend), it has no account sale in the window, it is not in skippedCategoryId and it is not a credit
+ * tier 1 or 2 product.
  */
 final readonly class AdsExcludeRuleParams
 {
@@ -23,14 +24,14 @@ final readonly class AdsExcludeRuleParams
      * @param positive-int $windowMonths
      * @param positive-int $recentMonths
      * @param numeric-string $minPmaxSpend
-     * @param numeric-string $maxAccountNetSales
+     * @param positive-int $skippedCategoryId
      */
     public function __construct(
         public int $pmaxCampaignId,
         public int $windowMonths,
         public int $recentMonths,
         public string $minPmaxSpend,
-        public string $maxAccountNetSales,
+        public int $skippedCategoryId,
     ) {}
 
     /**
@@ -49,7 +50,7 @@ final readonly class AdsExcludeRuleParams
             windowMonths: $windowMonths,
             recentMonths: self::recentMonths($config, $windowMonths),
             minPmaxSpend: self::amount($config, 'min_pmax_spend'),
-            maxAccountNetSales: self::amount($config, 'max_account_net_sales'),
+            skippedCategoryId: self::positiveInt($config, 'skipped_category_id'),
         );
     }
 

@@ -24,7 +24,7 @@ final class CatalogServiceProviderAdsExcludeTest extends TestCase
             'window_months' => 6,
             'recent_months' => 2,
             'min_pmax_spend' => '35.50',
-            'max_account_net_sales' => '150',
+            'skipped_category_id' => 7,
         ]);
 
         $params = $this->app->make(AdsExcludeRuleParams::class);
@@ -33,7 +33,7 @@ final class CatalogServiceProviderAdsExcludeTest extends TestCase
         $this->assertSame(6, $params->windowMonths);
         $this->assertSame(2, $params->recentMonths);
         $this->assertSame('35.50', $params->minPmaxSpend);
-        $this->assertSame('150', $params->maxAccountNetSales);
+        $this->assertSame(7, $params->skippedCategoryId);
     }
 
     #[Test]
@@ -45,7 +45,7 @@ final class CatalogServiceProviderAdsExcludeTest extends TestCase
         $this->assertSame(12, $params->windowMonths);
         $this->assertSame(3, $params->recentMonths);
         $this->assertSame('20.00', $params->minPmaxSpend);
-        $this->assertSame('200.00', $params->maxAccountNetSales);
+        $this->assertSame(64912, $params->skippedCategoryId);
     }
 
     /** @return array<string, array{string, int|string}> */
@@ -56,7 +56,7 @@ final class CatalogServiceProviderAdsExcludeTest extends TestCase
             'zero window' => ['window_months', 0],
             'recent months beyond the window' => ['recent_months', 13],
             'non-numeric spend' => ['min_pmax_spend', 'twenty'],
-            'negative account sales' => ['max_account_net_sales', '-1'],
+            'zero skipped category' => ['skipped_category_id', 0],
         ];
     }
 
