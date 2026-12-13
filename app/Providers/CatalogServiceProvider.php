@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Application\Catalog\AdsExclude\AdsExcludeRuleParams;
 use App\Application\Catalog\UseCases\SyncBestSellersCategoryUseCase;
 use App\Application\Contracts\Catalog\AdsExcludeLabelQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\BestSellersRankingStateQueryRepositoryInterface;
@@ -69,6 +70,10 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->registerProductListBindings();
         $this->app->scoped(ProductProfitReportQueryRepositoryInterface::class, ProductProfitReportQueryRepository::class);
         $this->app->scoped(AdsExcludeLabelQueryRepositoryInterface::class, AdsExcludeLabelQueryRepository::class);
+        $this->app->scoped(
+            AdsExcludeRuleParams::class,
+            static fn(): AdsExcludeRuleParams => AdsExcludeRuleParams::fromConfig(\config('catalog.ads_exclude')),
+        );
 
         $this->app->scoped(
             CatalogSyncDispatcherInterface::class,
@@ -105,6 +110,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductListFragmentBodyRendererInterface::class,
             ProductProfitReportQueryRepositoryInterface::class,
             AdsExcludeLabelQueryRepositoryInterface::class,
+            AdsExcludeRuleParams::class,
         ];
     }
 

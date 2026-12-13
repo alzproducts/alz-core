@@ -10,6 +10,7 @@ use App\Infrastructure\Catalog\Repositories\AdsExcludeLabelQueryRepository;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SeedsProductProfitOrders;
@@ -21,6 +22,8 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
     use DatabaseTransactions;
     use SeedsProductProfitOrders;
 
+    private const int PMAX_CAMPAIGN_ID = 17595493561;
+
     private const string TODAY = '2026-12-01';
 
     private const string PLACED = '2026-11-01 10:00:00+00';
@@ -30,6 +33,20 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
     private int $nextShopwiredExternalId = 2_144_000_000;
 
     private int $nextProductExternalId = 2_145_000_000;
+
+    #[Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->app->instance(AdsExcludeRuleParams::class, new AdsExcludeRuleParams(
+            pmaxCampaignId: self::PMAX_CAMPAIGN_ID,
+            windowMonths: 12,
+            recentMonths: 3,
+            minPmaxSpend: '20.00',
+            maxAccountNetSales: '200.00',
+        ));
+    }
 
     #[Test]
     public function a_product_whose_pmax_spend_is_at_least_its_web_gross_profit_is_tagged(): void
@@ -59,7 +76,7 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
         $otherCampaign = $this->product('AEX-OTHER');
         $this->spend('AEX-OTHER', '50.000000', campaignId: 123, platform: 'google');
         $bing = $this->product('AEX-BING');
-        $this->spend('AEX-BING', '50.000000', campaignId: AdsExcludeRuleParams::PMAX_CAMPAIGN_ID, platform: 'bing');
+        $this->spend('AEX-BING', '50.000000', campaignId: self::PMAX_CAMPAIGN_ID, platform: 'bing');
 
         self::assertSame([], $this->changes([$small, $otherCampaign, $bing]));
     }
@@ -201,7 +218,7 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
 
     private function pmaxSpend(string $productItemId, string $cost, string $date = '2026-11-01'): void
     {
-        $this->spend($productItemId, $cost, AdsExcludeRuleParams::PMAX_CAMPAIGN_ID, 'google', $date);
+        $this->spend($productItemId, $cost, self::PMAX_CAMPAIGN_ID, 'google', $date);
     }
 
     private function spend(string $productItemId, string $cost, int $campaignId, string $platform, string $date = '2026-11-01'): void

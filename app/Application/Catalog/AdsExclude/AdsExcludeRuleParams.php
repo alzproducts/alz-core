@@ -4,23 +4,109 @@ declare(strict_types=1);
 
 namespace App\Application\Catalog\AdsExclude;
 
+use App\Domain\Exceptions\InvalidConfigurationException;
+
 /**
- * The monthly Ads Exclude rule, judged per ShopWired parent product over rolling London days. A product is
- * excluded when its PMax spend reaches MIN_PMAX_SPEND and at least its web gross profit, over the window and over the
- * recent months alike, while it sells little on account and is not a credit tier 1 or 2 product.
+ * The monthly Ads Exclude rule's tuning values, from catalog.ads_exclude in config. A parent product is excluded when its
+ * PMax spend reaches minPmaxSpend and at least its web gross profit, over the window and over the recent months alike,
+ * while its account net sales stay under maxAccountNetSales and it is not a credit tier 1 or 2 product.
  */
-final class AdsExcludeRuleParams
+final readonly class AdsExcludeRuleParams
 {
+    /** The custom_label_3 value the theme feed turns into excluded_destination; it stays in code to match the feed. */
     public const string LABEL = 'Ads Exclude';
 
-    /** [02] Performance Max - All Products. */
-    public const int PMAX_CAMPAIGN_ID = 17595493561;
+    private const string CONFIG_KEY = 'catalog.ads_exclude';
 
-    public const int WINDOW_MONTHS = 12;
+    /**
+     * @param positive-int $pmaxCampaignId
+     * @param positive-int $windowMonths
+     * @param positive-int $recentMonths
+     * @param numeric-string $minPmaxSpend
+     * @param numeric-string $maxAccountNetSales
+     */
+    public function __construct(
+        public int $pmaxCampaignId,
+        public int $windowMonths,
+        public int $recentMonths,
+        public string $minPmaxSpend,
+        public string $maxAccountNetSales,
+    ) {}
 
-    public const int RECENT_MONTHS = 3;
+    /**
+     * @throws InvalidConfigurationException
+     */
+    public static function fromConfig(mixed $config): self
+    {
+        if (! \is_array($config)) {
+            throw new InvalidConfigurationException(self::CONFIG_KEY, self::CONFIG_KEY . ' must be an array');
+        }
 
-    public const string MIN_PMAX_SPEND = '20.00';
+        $windowMonths = self::positiveInt($config, 'window_months');
 
-    public const string MAX_ACCOUNT_NET_SALES = '200.00';
+        return new self(
+            pmaxCampaignId: self::positiveInt($config, 'pmax_campaign_id'),
+            windowMonths: $windowMonths,
+            recentMonths: self::recentMonths($config, $windowMonths),
+            minPmaxSpend: self::amount($config, 'min_pmax_spend'),
+            maxAccountNetSales: self::amount($config, 'max_account_net_sales'),
+        );
+    }
+
+    /**
+     * @param array<array-key, mixed> $config
+     *
+     * @return positive-int
+     *
+     * @throws InvalidConfigurationException
+     */
+    private static function positiveInt(array $config, string $key): int
+    {
+        $value = $config[$key] ?? null;
+
+        if (! \is_int($value) || $value < 1) {
+            throw new InvalidConfigurationException(self::CONFIG_KEY . ".{$key}", self::CONFIG_KEY . ".{$key} must be a positive integer");
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<array-key, mixed> $config
+     *
+     * @return positive-int
+     *
+     * @throws InvalidConfigurationException
+     */
+    private static function recentMonths(array $config, int $windowMonths): int
+    {
+        $recentMonths = self::positiveInt($config, 'recent_months');
+
+        if ($recentMonths > $windowMonths) {
+            throw new InvalidConfigurationException(
+                self::CONFIG_KEY . '.recent_months',
+                self::CONFIG_KEY . '.recent_months must not exceed ' . self::CONFIG_KEY . '.window_months',
+            );
+        }
+
+        return $recentMonths;
+    }
+
+    /**
+     * @param array<array-key, mixed> $config
+     *
+     * @return numeric-string
+     *
+     * @throws InvalidConfigurationException
+     */
+    private static function amount(array $config, string $key): string
+    {
+        $value = $config[$key] ?? null;
+
+        if (! \is_string($value) || ! \is_numeric($value) || \preg_match('/^\d+(\.\d{1,2})?$/', $value) !== 1) {
+            throw new InvalidConfigurationException(self::CONFIG_KEY . ".{$key}", self::CONFIG_KEY . ".{$key} must be a non-negative amount such as 20.00");
+        }
+
+        return $value;
+    }
 }
