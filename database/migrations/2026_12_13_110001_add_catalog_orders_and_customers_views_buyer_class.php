@@ -87,7 +87,7 @@ return new class extends Migration {
     {
         // intentional: forward-only, as 2026_12_07_200000; CREATE OR REPLACE VIEW cannot drop the appended column
         throw new RuntimeException(
-            'Migration 2026_12_13_100001 is irreversible: roll back by shipping a new migration that recreates the views.',
+            'Migration 2026_12_13_110001 is irreversible: roll back by shipping a new migration that recreates the views.',
         );
     }
 };
