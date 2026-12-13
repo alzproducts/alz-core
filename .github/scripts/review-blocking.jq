@@ -34,13 +34,25 @@ def severity: own | if has_label("blocking") then "blocking"
 def blocking($owner): ((.author.login // "") | ascii_downcase) == ($owner | ascii_downcase)
     and ((.body // "") | (agent | not) and severity == "blocking");
 
+# The node ids cleared by clear markers, '<!-- review-blocking: clear <id> -->',
+# in the top-level comments of {comments}: only a body by $owner that opens
+# with an agent marker counts, read without quotes and code, so another
+# login's marker or Tom quoting an agent reply clears nothing.
+def clear_marks($owner): [(.comments // [])[]
+    | select(((.author.login // "") | ascii_downcase) == ($owner | ascii_downcase) and ((.body // "") | agent))
+    | .body | own | match("<!--[ \\t]*review-blocking:[ \\t]*clear[ \\t]+([A-Za-z0-9_-]+)[ \\t]*-->"; "g")
+    | .captures[0].string] | unique;
+
 # The blocking items of {threads: [{id, isResolved, comments}], comments,
 # reviews}: an unresolved thread holding a blocking comment by $owner, and a
-# top-level comment or review body by $owner that is not hidden.
+# top-level comment or review body by $owner that is neither hidden nor named
+# by a clear marker.
 def blocking_items($owner):
     def item($kind; $id): {kind: $kind, id: $id, url: (.url // null), body: (.body // "")};
+    clear_marks($owner) as $cleared
+    | def open: (.isMinimized | not) and (.id as $i | any($cleared[]; . == $i) | not);
     [((.threads // [])[] | select(.isResolved | not) | . as $t
         | [(.comments // [])[] | select(blocking($owner))] | select(length > 0)
         | .[0] | item("thread"; $t.id)),
-     ((.comments // [])[] | select((.isMinimized | not) and blocking($owner)) | item("comment"; .id)),
-     ((.reviews // [])[] | select((.isMinimized | not) and blocking($owner)) | item("review"; .id))];
+     ((.comments // [])[] | select(open and blocking($owner)) | item("comment"; .id)),
+     ((.reviews // [])[] | select(open and blocking($owner)) | item("review"; .id))];
