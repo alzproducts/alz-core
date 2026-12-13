@@ -42,6 +42,7 @@ final class BuyerClassViewTest extends TestCase
             'gov.uk lookalike' => ['buyer@notgov.uk', 'business'],
             'nhs.uk lookalike' => ['buyer@fakenhs.uk', 'business'],
             'mixed case and padding' => ['  Ward@NHS.NET ', 'nhs'],
+            'bare llyw.cymru' => ['enquiries@llyw.cymru', 'government'],
         ];
     }
 
@@ -61,6 +62,14 @@ final class BuyerClassViewTest extends TestCase
 
         $this->assertSame('government', $this->orderClass($this->order('sales@alzproducts.co.uk', $customer)));
         $this->assertSame('staff', $this->orderClass($this->order('sales@alzproducts.co.uk', self::GUEST)));
+    }
+
+    #[Test]
+    public function an_unusable_billing_email_takes_its_linked_customers_class(): void
+    {
+        $customer = $this->customer('procurement@hackney.gov.uk');
+
+        $this->assertSame('government', $this->orderClass($this->order('', $customer)));
     }
 
     #[Test]
@@ -143,6 +152,19 @@ final class BuyerClassViewTest extends TestCase
         $this->assertSame(['government', 'government'], [$orderClass, $customerClass]);
         $this->assertSame([], $this->readableColumns('orders_view', ['billing_email', 'billing_name', 'reference']));
         $this->assertSame([], $this->readableColumns('customers_view', ['email', 'first_name', 'last_name']));
+    }
+
+    #[Test]
+    public function execute_on_the_classifier_is_held_by_the_owner_the_api_roles_and_the_agent_read_role_only(): void
+    {
+        $grantees = \array_column($this->db()->select(
+            "SELECT DISTINCT CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee
+             FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+             WHERE p.oid = 'catalog.buyer_class_for_email(text)'::regprocedure AND a.privilege_type = 'EXECUTE'
+             ORDER BY 1",
+        ), 'grantee');
+
+        $this->assertSame(['agent_readonly', 'authenticated', 'postgres', 'service_role'], $grantees);
     }
 
     /**

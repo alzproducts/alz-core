@@ -17,7 +17,7 @@ return new class extends Migration {
         10 => ['staff', 'exact', ['alzproducts.co.uk', 'alzstoreuk.com']],
         20 => ['nhs', 'exact', ['nhs.net', 'nhs.uk', 'nhs.scot', 'hscni.net']],
         21 => ['nhs', 'subdomain', ['nhs.uk', 'nhs.scot', 'hscni.net']],
-        30 => ['government', 'exact', ['gov.uk', 'gov.scot', 'gov.wales', 'police.uk']],
+        30 => ['government', 'exact', ['gov.uk', 'gov.scot', 'gov.wales', 'llyw.cymru', 'police.uk', 'mod.uk']],
         31 => ['government', 'subdomain', ['gov.uk', 'gov.scot', 'gov.wales', 'llyw.cymru', 'police.uk', 'mod.uk']],
         40 => ['school', 'subdomain', ['sch.uk', 'ac.uk']],
         50 => ['care_home', 'exact', [

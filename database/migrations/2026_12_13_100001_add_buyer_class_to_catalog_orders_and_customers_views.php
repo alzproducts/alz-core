@@ -62,7 +62,7 @@ return new class extends Migration {
                         ), b.buyer_class)
                         ELSE b.buyer_class
                     END
-                    FROM (SELECT catalog.buyer_class_for_email(billing_email) AS buyer_class) b
+                    FROM (SELECT catalog.buyer_class_for_email(billing_email) AS buyer_class OFFSET 0) b
                 ) AS buyer_class
             FROM shopwired.orders_deduplicated
             SQL);
