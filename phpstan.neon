@@ -113,10 +113,16 @@ parameters:
         # Long SQL heredocs written before the rule; moving them into views or functions is tracked separately.
         -
             identifier: alz.longSqlHeredoc
-            paths:
-                - app/Infrastructure/Catalog/Queries/ProductList/ProductListSql.php
-                - app/Infrastructure/Catalog/Repositories/ProductProfitReportQueryRepository.php
-                - app/Infrastructure/Mixpanel/LookupTables/ProductLookupTableProvider.php
+            path: app/Infrastructure/Catalog/Queries/ProductList/ProductListSql.php
+            count: 1
+        -
+            identifier: alz.longSqlHeredoc
+            path: app/Infrastructure/Catalog/Repositories/ProductProfitReportQueryRepository.php
+            count: 1
+        -
+            identifier: alz.longSqlHeredoc
+            path: app/Infrastructure/Mixpanel/LookupTables/ProductLookupTableProvider.php
+            count: 1
         # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.
         -
             identifier: alz.noEcho

@@ -15,7 +15,8 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Fails a SQL heredoc or nowdoc longer than MAX_LINES outside database/, where migrations define views and functions.
+ * Fails a SQL heredoc or nowdoc longer than MAX_LINES outside the repository's database/ directory, where migrations
+ * define views and functions.
  * A heredoc is SQL when its label is SQL or its body starts with SELECT or WITH; a GAQL-labelled heredoc never is.
  *
  * @implements Rule<Scalar>
@@ -24,9 +25,15 @@ final class LongSqlHeredocRule implements Rule
 {
     public const int MAX_LINES = 30;
 
-    private const string DATABASE_PATH_PATTERN = '#/database/#';
-
     private const string SQL_START_PATTERN = '/^\s*(SELECT|WITH)\b/i';
+
+    private readonly string $databaseDir;
+
+    /** @param string|null $rootDir the repository root; defaults to the one this rule lives in */
+    public function __construct(?string $rootDir = null)
+    {
+        $this->databaseDir = \mb_rtrim(\str_replace('\\', '/', $rootDir ?? \dirname(__DIR__, 5)), '/') . '/database/';
+    }
 
     public function getNodeType(): string
     {
@@ -36,7 +43,7 @@ final class LongSqlHeredocRule implements Rule
     /** @return list<IdentifierRuleError> */
     public function processNode(Node $node, Scope $scope): array
     {
-        if (! self::isHeredoc($node) || \preg_match(self::DATABASE_PATH_PATTERN, \str_replace('\\', '/', $scope->getFile())) === 1) {
+        if (! self::isHeredoc($node) || \str_starts_with(\str_replace('\\', '/', $scope->getFile()), $this->databaseDir)) {
             return [];
         }
 

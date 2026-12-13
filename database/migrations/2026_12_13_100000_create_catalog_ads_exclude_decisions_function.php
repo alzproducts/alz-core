@@ -12,8 +12,10 @@ use Illuminate\Support\Facades\DB;
  * report: web gross profit is CHECKOUT net sales less cost, absorbed delivery and refunds, with returned units taken
  * out of their line. PMax spend is Google spend on the given campaign, matched to a SKU case-insensitively.
  *
- * A product with a web line missing its cost price is never excluded by the rule, since its profit is unreliable. An
- * override names a SKU and holds for that SKU's whole product; never_exclude beats force_exclude.
+ * A product with any sale line in the window missing its cost price is never excluded by the rule, since its profit is
+ * unreliable, and a credit tier 1 or 2 product is protected whether the ranking or its published custom_label_0 says
+ * so. A SKU shared by two parent products is matched to neither. An override names a SKU and holds for that SKU's
+ * whole product; never_exclude beats force_exclude.
  *
  * @see 2026_12_05_300000_create_catalog_order_lines_and_line_costs_between_functions
  * @see 2026_12_12_200000_create_catalog_ads_exclusion_overrides_table
@@ -50,13 +52,18 @@ return new class extends Migration {
                     window_end::timestamp AT TIME ZONE 'Europe/London' AS placed_before
             ),
             sku_parent AS MATERIALIZED (
-                SELECT lower(p.sku) AS sku_key, p.external_id AS parent_id
-                FROM shopwired.products p
-                WHERE p.sku IS NOT NULL
-                UNION
-                SELECT lower(v.sku), v.product_external_id
-                FROM shopwired.product_variations v
-                WHERE v.sku IS NOT NULL
+                SELECT k.sku_key, min(k.parent_id) AS parent_id
+                FROM (
+                    SELECT lower(p.sku) AS sku_key, p.external_id AS parent_id
+                    FROM shopwired.products p
+                    WHERE p.sku IS NOT NULL
+                    UNION
+                    SELECT lower(v.sku), v.product_external_id
+                    FROM shopwired.product_variations v
+                    WHERE v.sku IS NOT NULL
+                ) k
+                GROUP BY k.sku_key
+                HAVING count(DISTINCT k.parent_id) = 1
             ),
             line_cost AS MATERIALIZED (
                 SELECT c.shopwired_order_line_id, c.unit_cost
@@ -87,8 +94,7 @@ return new class extends Migration {
                 SELECT
                     line.parent_id,
                     sum(g.gross_profit) AS gross_profit,
-                    coalesce(sum(g.gross_profit) FILTER (WHERE line.recent), 0) AS recent_gross_profit,
-                    count(*) FILTER (WHERE line.cost IS NULL) AS lines_without_cost
+                    coalesce(sum(g.gross_profit) FILTER (WHERE line.recent), 0) AS recent_gross_profit
                 FROM line
                 CROSS JOIN LATERAL (
                     SELECT line.net_sales - coalesce(line.cost, 0) - line.absorbed_delivery_estimate - line.refunds
@@ -102,6 +108,11 @@ return new class extends Migration {
                 FROM line
                 WHERE line.payment_type = 'ACCOUNT'
                 GROUP BY line.parent_id
+            ),
+            uncosted AS (
+                SELECT DISTINCT line.parent_id
+                FROM line
+                WHERE line.cost IS NULL
             ),
             spend AS (
                 SELECT
@@ -135,8 +146,9 @@ return new class extends Migration {
                             AND s.spend >= coalesce(w.gross_profit, 0)
                             AND s.recent_spend >= coalesce(w.recent_gross_profit, 0)
                             AND coalesce(a.net_sales, 0) < max_account_net_sales
-                            AND coalesce(w.lines_without_cost, 0) = 0
-                            AND NOT (coalesce(cr.credit_tier, '') = ANY (protected_credit_tiers)),
+                            AND u.parent_id IS NULL
+                            AND NOT (coalesce(cr.credit_tier, '') = ANY (protected_credit_tiers))
+                            AND NOT (coalesce(pv.custom_fields->>'custom_label_0', '') = ANY (protected_credit_tiers)),
                         false
                     )
                 END AS exclude
@@ -144,6 +156,7 @@ return new class extends Migration {
             LEFT JOIN spend s ON s.parent_id = pv.external_id
             LEFT JOIN web w ON w.parent_id = pv.external_id
             LEFT JOIN account a ON a.parent_id = pv.external_id
+            LEFT JOIN uncosted u ON u.parent_id = pv.external_id
             LEFT JOIN override o ON o.parent_id = pv.external_id
             LEFT JOIN catalog.credit_product_popularity_ranking_latest cr ON cr.parent_external_id = pv.external_id
             WHERE pv.is_active = true

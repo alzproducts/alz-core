@@ -118,6 +118,40 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function an_account_line_missing_its_cost_price_keeps_the_product_untagged(): void
+    {
+        $product = $this->product('AEX-ACCT-NOCOST');
+        $this->order([['sku' => 'AEX-ACCT-NOCOST', 'total' => '10.000000']], ['payment_method_raw' => 'Admin Order', 'order_placed_at' => self::PLACED]);
+        $this->pmaxSpend('AEX-ACCT-NOCOST', '50.000000');
+
+        self::assertSame([], $this->changes([$product]));
+    }
+
+    #[Test]
+    public function a_published_credit_tier_1_or_2_label_protects_a_product_the_ranking_no_longer_tiers(): void
+    {
+        $tier1 = $this->product('AEX-LBL1', ['custom_label_0' => CreditTier::Tier1->value]);
+        $this->pmaxSpend('AEX-LBL1', '25.000000');
+        $tier2 = $this->product('AEX-LBL2', ['custom_label_0' => CreditTier::Tier2->value]);
+        $this->pmaxSpend('AEX-LBL2', '25.000000');
+        $tier3 = $this->product('AEX-LBL3', ['custom_label_0' => CreditTier::Tier3->value]);
+        $this->pmaxSpend('AEX-LBL3', '25.000000');
+
+        self::assertSame([$tier3 => true], $this->changes([$tier1, $tier2, $tier3]));
+    }
+
+    #[Test]
+    public function spend_on_a_sku_shared_by_two_products_counts_for_neither(): void
+    {
+        $first = $this->product('AEX-SHARED');
+        $second = $this->product('AEX-OWNER');
+        $this->variation($second, 'aex-shared');
+        $this->pmaxSpend('AEX-SHARED', '25.000000');
+
+        self::assertSame([], $this->changes([$first, $second]));
+    }
+
+    #[Test]
     public function a_product_profitable_in_the_last_three_months_is_not_tagged_after_an_earlier_loss(): void
     {
         $product = $this->product('AEX-SEASON');
@@ -179,18 +213,19 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
     #[Test]
     public function the_migration_seeds_the_approved_overrides(): void
     {
-        $modes = DB::table('catalog.ads_exclusion_overrides')
-            ->whereIn('sku', ['1005585', '1005385', 'TT-S8', '100158', 'LMX-407.1E', 'DO-100W'])
+        $seeded = DB::table('catalog.ads_exclusion_overrides')
+            ->orderBy('sku')
             ->pluck('mode', 'sku')
             ->all();
 
-        self::assertSame(16, DB::table('catalog.ads_exclusion_overrides')->where('mode', 'force_exclude')->where('reason', 'like', 'PMax item-ID exclusion approved by Tom%')->count());
-        self::assertSame(
-            ['1005585' => 'never_exclude', '1005385' => 'force_exclude', 'TT-S8' => 'force_exclude', '100158' => 'force_exclude'],
-            \array_intersect_key($modes, \array_flip(['1005585', '1005385', 'TT-S8', '100158'])),
-        );
-        self::assertArrayNotHasKey('LMX-407.1E', $modes);
-        self::assertArrayNotHasKey('DO-100W', $modes);
+        $expected = ['1005585' => 'never_exclude'];
+        foreach (['1005385', '1005744', 'LI-DECBOOK', '100380', '1005737', 'TT-S8', '1005274', '1005275', '100364', '1005654', '100466', '1005210', '100508', 'SOL-C500', '100164', '100158'] as $sku) {
+            $expected[$sku] = 'force_exclude';
+        }
+        \ksort($expected, \SORT_STRING);
+        \ksort($seeded, \SORT_STRING);
+
+        self::assertSame($expected, $seeded);
     }
 
     /**
