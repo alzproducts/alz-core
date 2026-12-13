@@ -185,11 +185,11 @@ class HorizonBasicAuthTest extends TestCase
         $response->assertOk();
     }
 
-    #[DataProvider('guardedPathProvider')]
+    #[DataProvider('guardedRouteProvider')]
     #[Test]
-    public function failed_logins_beyond_the_limit_from_one_ip_return_429(string $path): void
+    public function failed_logins_beyond_the_limit_from_one_ip_return_429(string $routeName): void
     {
-        $this->configureCredentials();
+        $path = $this->configureCredentials($routeName);
 
         for ($attempt = 1; $attempt <= RateLimitServiceProvider::HORIZON_AUTH_FAILURES_PER_MINUTE; ++$attempt) {
             $this->withBasicAuth(self::USER, 'wrong-password')->get($path)->assertUnauthorized();
@@ -199,11 +199,11 @@ class HorizonBasicAuthTest extends TestCase
         $this->withBasicAuth(self::USER, self::PASS)->get($path)->assertTooManyRequests();
     }
 
-    #[DataProvider('guardedPathProvider')]
+    #[DataProvider('guardedRouteProvider')]
     #[Test]
-    public function successful_logins_do_not_count_towards_the_failure_limit(string $path): void
+    public function successful_logins_do_not_count_towards_the_failure_limit(string $routeName): void
     {
-        $this->configureCredentials();
+        $path = $this->configureCredentials($routeName);
 
         for ($attempt = 1; $attempt <= RateLimitServiceProvider::HORIZON_AUTH_FAILURES_PER_MINUTE + 1; ++$attempt) {
             $this->withBasicAuth(self::USER, self::PASS)->get($path)->assertOk();
@@ -212,11 +212,11 @@ class HorizonBasicAuthTest extends TestCase
         $this->withBasicAuth(self::USER, 'wrong-password')->get($path)->assertUnauthorized();
     }
 
-    #[DataProvider('guardedPathProvider')]
+    #[DataProvider('guardedRouteProvider')]
     #[Test]
-    public function each_failed_login_writes_one_security_log_entry_without_the_password(string $path): void
+    public function each_failed_login_writes_one_security_log_entry_without_the_password(string $routeName): void
     {
-        $this->configureCredentials();
+        $path = $this->configureCredentials($routeName);
         $securityLogger = $this->spySecurityLog();
         $submittedPassword = 'guessed-p4ssw0rd';
 
@@ -227,17 +227,17 @@ class HorizonBasicAuthTest extends TestCase
             'Horizon Basic Auth refused',
             Mockery::on(static fn(array $context): bool => $context === [
                 'event' => 'horizon.basic_auth.failed',
-                'path' => \mb_ltrim($path, '/'),
+                'path' => \mb_ltrim((string) \parse_url($path, \PHP_URL_PATH), '/'),
                 'ip' => '127.0.0.1',
             ] && ! \str_contains((string) \json_encode($context), $submittedPassword)),
         );
     }
 
-    #[DataProvider('guardedPathProvider')]
+    #[DataProvider('guardedRouteProvider')]
     #[Test]
-    public function correct_credentials_reach_the_page_and_log_no_failure(string $path): void
+    public function correct_credentials_reach_the_page_and_log_no_failure(string $routeName): void
     {
-        $this->configureCredentials();
+        $path = $this->configureCredentials($routeName);
         $securityLogger = $this->spySecurityLog();
 
         $this->withBasicAuth(self::USER, self::PASS)->get($path)->assertOk();
@@ -246,20 +246,23 @@ class HorizonBasicAuthTest extends TestCase
     }
 
     /** @return array<string, array{string}> */
-    public static function guardedPathProvider(): array
+    public static function guardedRouteProvider(): array
     {
         return [
-            'horizon dashboard' => ['/horizon'],
-            'queue health' => ['/ops/queue-health'],
+            'horizon dashboard' => ['horizon.index'],
+            'queue health' => ['ops.queue-health'],
         ];
     }
 
-    private function configureCredentials(): void
+    /** Returns the guarded route's URL, resolved so a custom HORIZON_PATH or HORIZON_DOMAIN still reaches it. */
+    private function configureCredentials(string $routeName): string
     {
         \config([
             'horizon.auth.username' => self::USER,
             'horizon.auth.password' => self::PASS,
         ]);
+
+        return \route($routeName);
     }
 
     private function spySecurityLog(): MockInterface
