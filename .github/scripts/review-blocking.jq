@@ -1,6 +1,19 @@
-# Blocking-label rules for PR review comments, in one home:
-# bin/pr-comments and the vendored review-blocking.sh both include this file,
-# and `bin/review-blocking sync` copies it into each repo beside the script.
+# Blocking-label rules for PR review comments, and the one
+# branch-to-issue mapping, in one home: bin/pr-comments,
+# bin/pr-state, iv_issue_id (bin/lib/issue-verification.sh) and the vendored
+# review-blocking.sh all include this file, and `bin/review-blocking sync`
+# copies it into each repo beside the script.
+
+# The issue ID a head branch names, upper-cased, or null. chore/* and
+# release/* name none. Otherwise the branch is `<type>/<id>-...` (one prefix
+# segment, as references/branching.md builds it; <id> is a Linear ID such as
+# agn-12 or a GitHub issue number) or bare `<team>-<n>-...` (as in
+# con-39-...); the ID ends the branch or is followed by `-`.
+def branch_issue: ascii_downcase as $b
+    | if ($b | test("^(chore|release)/")) then null
+      else [$b | match("^(?:[^/]+/((?:[a-z]+-)?[0-9]+)|([a-z]+-[0-9]+))(?:-|$)").captures[].string
+            | select(. != null)] | first // null | if . == null then null else ascii_upcase end
+      end;
 
 # A body opening with an agent marker: '<Name> (agent)' or 'Agent merge'.
 # Agents post as the user's own login, so the marker is what tells them apart.
