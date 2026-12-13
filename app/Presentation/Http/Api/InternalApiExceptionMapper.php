@@ -25,6 +25,7 @@ use App\Presentation\Http\Api\Responses\ApiErrorTypeEnum;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Spatie\LaravelData\Exceptions\CannotCastDate;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -142,7 +143,8 @@ final class InternalApiExceptionMapper
             || $e instanceof InsufficientDataException
             || $e instanceof ProductSettingsNotApplicableException
             || $e instanceof ValidationException
-            || $e instanceof CannotCreateData;
+            || $e instanceof CannotCreateData
+            || $e instanceof CannotCastDate;
     }
 
     private static function errorTypeFromStatus(int $status): ApiErrorTypeEnum
@@ -188,7 +190,8 @@ final class InternalApiExceptionMapper
             $e instanceof CorruptApiKeyException => 'Your stored API key cannot be read. Please re-paste it in Settings.',
             $e instanceof PermanentApiFailure => 'An upstream service encountered an error.',
             $e instanceof DuplicateRecordException => 'A conflicting record already exists.',
-            $e instanceof CannotCreateData => 'The request data could not be processed.',
+            $e instanceof CannotCreateData,
+            $e instanceof CannotCastDate => 'The request data could not be processed.',
             default => null,
         };
     }
