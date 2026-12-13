@@ -7,10 +7,14 @@ namespace App\Presentation\Http\Middleware;
 use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
+/**
+ * MUST be declared AFTER the route's `throttle:horizon-auth`, which counts the 401s this middleware returns.
+ */
 final readonly class HorizonBasicAuthMiddleware
 {
     /**
@@ -51,6 +55,12 @@ final readonly class HorizonBasicAuthMiddleware
         $password = self::getConfigValue('password');
 
         if (! $this->credentialsMatch($username, $password, $request)) {
+            Log::channel('security')->warning('Horizon Basic Auth refused', [
+                'event' => 'horizon.basic_auth.failed',
+                'path' => $request->path(),
+                'ip' => $request->ip(),
+            ]);
+
             \abort(401, 'Unauthorized', [
                 'WWW-Authenticate' => 'Basic realm="Horizon Dashboard"',
             ]);

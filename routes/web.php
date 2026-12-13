@@ -14,7 +14,7 @@ Route::get('feeds/{prefix}-{guid}.xml', [FeedController::class, 'show'])
     ->where(['prefix' => '[a-z0-9]+', 'guid' => '[a-f0-9]{32}']);
 
 Route::get('ops/queue-health', QueueHealthController::class)
-    ->middleware(HorizonBasicAuthMiddleware::class)
+    ->middleware(['throttle:horizon-auth', HorizonBasicAuthMiddleware::class])
     ->name('ops.queue-health');
 
 Route::get('quickbooks/callback', QuickBooksCallbackController::class)

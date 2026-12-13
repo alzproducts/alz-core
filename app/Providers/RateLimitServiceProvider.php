@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Override;
+use Symfony\Component\HttpFoundation\Response;
 
 final class RateLimitServiceProvider extends ServiceProvider
 {
@@ -18,6 +19,9 @@ final class RateLimitServiceProvider extends ServiceProvider
 
     /** Sized so one server-side egress IP carrying every staff member's traffic stays under it. */
     public const int GLOBAL_PER_MINUTE = 600;
+
+    /** Failed Basic Auth attempts one IP may make per minute on Horizon and ops/queue-health; successful requests do not count. */
+    public const int HORIZON_AUTH_FAILURES_PER_MINUTE = 5;
 
     #[Override]
     public function register(): void {}
@@ -37,6 +41,11 @@ final class RateLimitServiceProvider extends ServiceProvider
         RateLimiter::for('webhooks', static fn(Request $request): Limit => $isLocal ? Limit::none() : Limit::perMinute(300)->by($request->ip()));
         RateLimiter::for('global', static fn(Request $request): Limit => $isLocal ? Limit::none() : Limit::perMinute(self::GLOBAL_PER_MINUTE)->by($request->ip()));
         RateLimiter::for('public-default', static fn(Request $request): Limit => $isLocal ? Limit::none() : Limit::perMinute(5)->by($request->ip()));
+        RateLimiter::for('horizon-auth', static fn(Request $request): Limit => $isLocal
+            ? Limit::none()
+            : Limit::perMinute(self::HORIZON_AUTH_FAILURES_PER_MINUTE)
+                ->by('horizon-auth:' . ($request->ip() ?? 'unknown'))
+                ->after(static fn(Response $response): bool => $response->getStatusCode() === Response::HTTP_UNAUTHORIZED));
     }
 
     private function registerApiLimiter(bool $isLocal): void
