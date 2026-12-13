@@ -16,12 +16,14 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Presentation\Http\Api\InternalApiExceptionMapper;
+use DateTimeImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
+use Spatie\LaravelData\Exceptions\CannotCastDate;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
@@ -269,6 +271,20 @@ final class InternalApiExceptionMapperTest extends TestCase
         $request = $this->jsonRequest();
 
         $response = InternalApiExceptionMapper::render($exception, $request);
+
+        $this->assertNotNull($response);
+        $this->assertSame(422, $response->getStatusCode());
+        $body = $response->getData(assoc: true);
+        $this->assertSame('validation_error', $body['error']['type']);
+        $this->assertSame('The request data could not be processed.', $body['error']['message']);
+    }
+
+    #[Test]
+    public function render_maps_cannot_cast_date_to_422_without_echoing_the_input(): void
+    {
+        $exception = CannotCastDate::create(['Y-m-d'], DateTimeImmutable::class, 'not-a-date');
+
+        $response = InternalApiExceptionMapper::render($exception, $this->jsonRequest());
 
         $this->assertNotNull($response);
         $this->assertSame(422, $response->getStatusCode());
