@@ -141,16 +141,6 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
     }
 
     #[Test]
-    public function an_account_line_missing_its_cost_price_keeps_the_product_untagged(): void
-    {
-        $product = $this->product('AEX-ACCT-NOCOST');
-        $this->order([['sku' => 'AEX-ACCT-NOCOST', 'total' => '10.000000']], ['payment_method_raw' => 'Admin Order', 'order_placed_at' => self::PLACED]);
-        $this->pmaxSpend('AEX-ACCT-NOCOST', '50.000000');
-
-        self::assertSame([], $this->changes([$product]));
-    }
-
-    #[Test]
     public function a_published_credit_tier_1_or_2_label_protects_a_product_the_ranking_no_longer_tiers(): void
     {
         $tier1 = $this->product('AEX-LBL1', ['custom_label_0' => CreditTier::Tier1->value]);

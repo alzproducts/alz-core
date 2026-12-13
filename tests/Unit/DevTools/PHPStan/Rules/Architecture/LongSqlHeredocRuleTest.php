@@ -22,19 +22,19 @@ final class LongSqlHeredocRuleTest extends RuleTestCase
 
     public function testErrorForSqlHeredocsOverTheLimit(): void
     {
-        $this->analyse([__DIR__ . '/Fixtures/LongSqlHeredocRule/Queries.php'], [
+        $this->analyse([__DIR__ . '/Fixtures/LongSqlHeredocRule/app/Queries.php'], [
             ['SQL heredoc is 31 lines long, over the 30-line limit.', 9, self::TIP],
             ['SQL heredoc is 31 lines long, over the 30-line limit.', 76, self::TIP],
             ['SQL heredoc is 31 lines long, over the 30-line limit.', 180, self::TIP],
         ]);
     }
 
-    public function testNoErrorUnderTheRootDatabaseDirectory(): void
+    public function testNoErrorOutsideTheRootAppDirectory(): void
     {
         $this->analyse([__DIR__ . '/Fixtures/LongSqlHeredocRule/database/Migration.php'], []);
     }
 
-    public function testADatabaseDirectoryOutsideTheRootIsNotExempt(): void
+    public function testADatabaseDirectoryInsideAppIsNotExempt(): void
     {
         $this->analyse([__DIR__ . '/Fixtures/LongSqlHeredocRule/app/database/Queries.php'], [
             ['SQL heredoc is 31 lines long, over the 30-line limit.', 9, self::TIP],
@@ -45,6 +45,6 @@ final class LongSqlHeredocRuleTest extends RuleTestCase
 
     public function testTheDefaultRootIsTheRepository(): void
     {
-        $this->assertSame(\dirname(__DIR__, 6) . '/database/', (fn(): string => $this->databaseDir)->call(new LongSqlHeredocRule()));
+        $this->assertSame(\dirname(__DIR__, 6) . '/app/', (fn(): string => $this->appDir)->call(new LongSqlHeredocRule()));
     }
 }
