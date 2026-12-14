@@ -327,6 +327,16 @@ return static function (Config $config): void {
                        . 'and end with Exception suffix for clarity and consistency.',
                    );
 
+    foreach (['RateLimitException', 'HttpTimeoutException', 'SyncFailedException', 'ApiErrorException'] as $genericException) {
+        $rules[] = Rule::allClasses()
+                       ->that(new ResideInOneOfTheseNamespaces($domain))
+                       ->should(new NotHaveNameMatching($genericException))
+                       ->because(
+                           'Domain exceptions name a business state: report a failed external service as '
+                           . 'ExternalServiceUnavailableException with retryAfter and an API contract violation as InvalidApiResponseException.',
+                       );
+    }
+
     $rules[] = Rule::allClasses()
                    ->that(new HaveNameMatching('*Event'))
                    ->should(new ResideInOneOfTheseNamespaces(
