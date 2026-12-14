@@ -14,10 +14,6 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 
 - Add an exclusion to the layer config (`phpunit-domain.xml` or `phpunit-app.xml`), to `phpunit.xml` and to `codecov.yml`; use `@codeCoverageIgnore` in source only for one-offs.
 
-## ShouldBeUnique jobs
-
-- `UniqueJobAssertionTest` refuses a push assertion on a `ShouldBeUnique` job; verify the happy path with a Mockery expectation (the dispatcher contract or a logger mock) instead.
-
 ## Debugging test failures
 
 When the pre-push hook reports "Tests failed!" but every test looks to pass:
