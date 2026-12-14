@@ -168,6 +168,56 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function acceptedSaleDateProvider(): iterable
+    {
+        yield 'ATOM, as alz-core returns it' => ['2026-11-30T00:00:00+00:00'];
+        yield 'Y-m-d' => ['2026-11-30'];
+    }
+
+    #[Test]
+    #[DataProvider('acceptedSaleDateProvider')]
+    public function manager_sending_a_sale_date_in_either_supported_format_is_accepted(string $saleStartDate): void
+    {
+        $this->saleReconciliationDispatcher->expects('dispatchReconciliation')->once();
+        $body = self::saleSettingsBody();
+        $body['sale_settings']['sale_start_date'] = $saleStartDate;
+
+        $this->asRole('manager')
+            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', $body)
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function manager_sending_a_malformed_sale_date_gets_422_on_that_field(): void
+    {
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchReconciliation');
+        $body = self::saleSettingsBody();
+        $body['sale_settings']['sale_start_date'] = 'not-a-date';
+
+        $this->asRole('manager')
+            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', $body)
+            ->assertUnprocessable()
+            ->assertJsonPath('error.type', 'validation_error')
+            ->assertJsonValidationErrors(['sale_settings.sale_start_date'], 'error.errors');
+    }
+
+    #[Test]
+    public function manager_sending_a_malformed_camel_case_sale_date_gets_422_not_500(): void
+    {
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchReconciliation');
+
+        $this->asRole('manager')
+            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', [
+                'sku_updates' => [['sku' => self::MASTER_SKU, 'sale_price' => 15.00]],
+                'saleSettings' => ['saleReason' => 'Clearance', 'saleStartDate' => 'not-a-date'],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.type', 'validation_error');
+    }
+
+    /**
      * @return iterable<string, array{array<string, mixed>}>
      */
     public static function saleWritingBodyProvider(): iterable

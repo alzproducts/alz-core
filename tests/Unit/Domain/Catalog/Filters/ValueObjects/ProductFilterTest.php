@@ -144,4 +144,12 @@ final class ProductFilterTest extends TestCase
 
         self::assertNull($filter->firstValue());
     }
+
+    #[Test]
+    public function to_array_holds_the_definition_title_and_the_values(): void
+    {
+        $filter = new ProductFilter(self::createDefinition(title: 'Colour'), ['Red', 'Blue']);
+
+        self::assertSame(['title' => 'Colour', 'values' => ['Red', 'Blue']], $filter->toArray());
+    }
 }

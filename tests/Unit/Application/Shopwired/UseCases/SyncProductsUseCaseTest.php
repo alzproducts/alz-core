@@ -319,8 +319,6 @@ final class SyncProductsUseCaseTest extends TestCase
     }
 
     /**
-     * Builds $pageCount pages of $perPage products each, with unique ascending ids.
-     *
      * @return list<list<Product>>
      */
     private function pagesOfProducts(int $pageCount, int $perPage): array

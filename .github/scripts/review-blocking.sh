@@ -102,8 +102,7 @@ jq -n -L "$RB_DIR" --arg repo "$RB_REPO" --argjson pr "$RB_PR" --arg owner "$RB_
     | blocking_items($owner) as $items
     | {repo: $repo, pr: $pr, owner: $owner, head_ref: $head.headRefName, head_sha: $head.headRefOid,
        open: (($head.state // "OPEN") == "OPEN"), fork: ($head.isCrossRepository == true),
-       issue: ($head.headRefName | [match("(?:^|[^A-Za-z0-9])([A-Za-z]{2,10}-[0-9]+)(?![0-9])").captures[0].string]
-           | if length == 0 then null else (.[0] | ascii_upcase) end),
+       issue: ($head.headRefName | branch_issue),
        count: ($items | length), items: $items}' >"$RB_TMP/report.json" 2>"$RB_TMP/jq.err" \
     || rb_fail 1 "cannot count the blocking comments of $RB_REPO#$RB_PR: $(head -c 300 "$RB_TMP/jq.err")" \
         "the GraphQL response was not the expected shape, or review-blocking.jq is missing beside this script" \
