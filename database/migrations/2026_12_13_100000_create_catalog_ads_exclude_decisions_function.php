@@ -33,6 +33,9 @@ return new class extends Migration {
     /** The ad platform whose spend counts. */
     private const string SPEND_PLATFORM = 'google';
 
+    /** The recent months count only when PMax spend in them is above this amount. */
+    private const string RECENT_PMAX_SPEND_ABOVE = '0';
+
     /** Override modes; never_exclude beats force_exclude, and both beat the rule. */
     private const string NEVER_EXCLUDE = 'never_exclude';
 
@@ -164,7 +167,7 @@ return new class extends Migration {
                 coalesce(o.force_exclude, false) AS force_exclude_override,
                 coalesce(s.spend >= min_pmax_spend, false) AS enough_pmax_spend,
                 coalesce(s.spend >= coalesce(w.gross_profit, 0), false) AS loses_money_over_window,
-                coalesce(s.recent_spend > 0, false) AS has_recent_pmax_spend,
+                coalesce(s.recent_spend > {RECENT_PMAX_SPEND_ABOVE}::numeric, false) AS has_recent_pmax_spend,
                 coalesce(s.recent_spend >= coalesce(w.recent_gross_profit, 0), false) AS loses_money_recently,
                 a.parent_id IS NOT NULL AS has_account_sales,
                 EXISTS (
@@ -173,9 +176,11 @@ return new class extends Migration {
                     WHERE c.category_id = skipped_category_id::text
                 ) AS in_skipped_category,
                 u.parent_id IS NOT NULL AS missing_cost,
-                coalesce(cr.credit_tier, '') = ANY (protected_credit_tiers)
-                    OR coalesce(pv.custom_fields->>{CREDIT_TIER_LABEL_FIELD}, '') = ANY (protected_credit_tiers)
-                    AS credit_tier_protected
+                coalesce(
+                    coalesce(cr.credit_tier, '') = ANY (protected_credit_tiers)
+                        OR coalesce(pv.custom_fields->>{CREDIT_TIER_LABEL_FIELD}, '') = ANY (protected_credit_tiers),
+                    false
+                ) AS credit_tier_protected
             FROM catalog.products_view pv
             LEFT JOIN spend s ON s.parent_id = pv.external_id
             LEFT JOIN web w ON w.parent_id = pv.external_id
@@ -226,6 +231,7 @@ return new class extends Migration {
             'WEB_PAYMENT_TYPE' => self::WEB_PAYMENT_TYPE,
             'ACCOUNT_PAYMENT_TYPE' => self::ACCOUNT_PAYMENT_TYPE,
             'SPEND_PLATFORM' => self::SPEND_PLATFORM,
+            'RECENT_PMAX_SPEND_ABOVE' => self::RECENT_PMAX_SPEND_ABOVE,
             'NEVER_EXCLUDE' => self::NEVER_EXCLUDE,
             'FORCE_EXCLUDE' => self::FORCE_EXCLUDE,
             'CREDIT_TIER_LABEL_FIELD' => self::CREDIT_TIER_LABEL_FIELD,
