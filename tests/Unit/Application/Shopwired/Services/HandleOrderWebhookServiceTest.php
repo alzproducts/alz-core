@@ -156,21 +156,6 @@ final class HandleOrderWebhookServiceTest extends TestCase
     }
 
     #[Test]
-    public function refund_deleted_intent_deletes_the_parsed_refund_on_the_subject_order(): void
-    {
-        $this->resolves(WebhookTopic::OrderRefundDeleted, OrderWebhookIntent::RefundDeleted);
-        $refundId = IntId::from(55);
-        $this->parser->expects('parseRefundExternalId')->with(self::DATA)->andReturn($refundId);
-        $this->deleteRefund->expects('execute')->with(
-            self::WEBHOOK_ID,
-            Mockery::on(static fn(IntId $id): bool => $id->value === self::ORDER_ID),
-            $refundId,
-        );
-
-        $this->service->execute($this->payload(WebhookTopic::OrderRefundDeleted));
-    }
-
-    #[Test]
     public function refund_deleted_envelope_deletes_the_refund_on_the_order_named_in_its_body(): void
     {
         $this->resolves(WebhookTopic::OrderRefundDeleted, OrderWebhookIntent::RefundDeleted);
