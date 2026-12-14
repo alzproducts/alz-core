@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Http\Middleware;
 
 use App\Presentation\Http\Middleware\HorizonBasicAuthMiddleware;
+use App\Providers\RateLimitServiceProvider;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use LogicException;
+use Mockery;
+use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -179,6 +183,96 @@ class HorizonBasicAuthTest extends TestCase
         $response = $this->makeRequest($specialUser, $specialPass);
 
         $response->assertOk();
+    }
+
+    #[DataProvider('guardedRouteProvider')]
+    #[Test]
+    public function failed_logins_beyond_the_limit_from_one_ip_return_429(string $routeName): void
+    {
+        $path = $this->configureCredentials($routeName);
+
+        for ($attempt = 1; $attempt <= RateLimitServiceProvider::HORIZON_AUTH_FAILURES_PER_MINUTE; ++$attempt) {
+            $this->withBasicAuth(self::USER, 'wrong-password')->get($path)->assertUnauthorized();
+        }
+
+        $this->withBasicAuth(self::USER, 'wrong-password')->get($path)->assertTooManyRequests();
+        $this->withBasicAuth(self::USER, self::PASS)->get($path)->assertTooManyRequests();
+    }
+
+    #[DataProvider('guardedRouteProvider')]
+    #[Test]
+    public function successful_logins_do_not_count_towards_the_failure_limit(string $routeName): void
+    {
+        $path = $this->configureCredentials($routeName);
+
+        for ($attempt = 1; $attempt <= RateLimitServiceProvider::HORIZON_AUTH_FAILURES_PER_MINUTE + 1; ++$attempt) {
+            $this->withBasicAuth(self::USER, self::PASS)->get($path)->assertOk();
+        }
+
+        $this->withBasicAuth(self::USER, 'wrong-password')->get($path)->assertUnauthorized();
+    }
+
+    #[DataProvider('guardedRouteProvider')]
+    #[Test]
+    public function each_failed_login_writes_one_security_log_entry_without_the_password(string $routeName): void
+    {
+        $path = $this->configureCredentials($routeName);
+        $securityLogger = $this->spySecurityLog();
+        $submittedPassword = 'guessed-p4ssw0rd';
+
+        $this->withBasicAuth(self::USER, $submittedPassword)->get($path)->assertUnauthorized();
+        $this->withBasicAuth(self::USER, $submittedPassword)->get($path)->assertUnauthorized();
+
+        $securityLogger->shouldHaveReceived('warning')->twice()->with(
+            'Horizon Basic Auth refused',
+            Mockery::on(static fn(array $context): bool => $context === [
+                'event' => 'horizon.basic_auth.failed',
+                'path' => \mb_ltrim((string) \parse_url($path, \PHP_URL_PATH), '/'),
+                'ip' => '127.0.0.1',
+            ] && ! \str_contains((string) \json_encode($context), $submittedPassword)),
+        );
+    }
+
+    #[DataProvider('guardedRouteProvider')]
+    #[Test]
+    public function correct_credentials_reach_the_page_and_log_no_failure(string $routeName): void
+    {
+        $path = $this->configureCredentials($routeName);
+        $securityLogger = $this->spySecurityLog();
+
+        $this->withBasicAuth(self::USER, self::PASS)->get($path)->assertOk();
+
+        $securityLogger->shouldNotHaveReceived('warning');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function guardedRouteProvider(): array
+    {
+        return [
+            'horizon dashboard' => ['horizon.index'],
+            'queue health' => ['ops.queue-health'],
+        ];
+    }
+
+    /** Returns the guarded route's URL, resolved so a custom HORIZON_PATH or HORIZON_DOMAIN still reaches it. */
+    private function configureCredentials(string $routeName): string
+    {
+        \config([
+            'horizon.auth.username' => self::USER,
+            'horizon.auth.password' => self::PASS,
+        ]);
+
+        return \route($routeName);
+    }
+
+    private function spySecurityLog(): MockInterface
+    {
+        $securityLogger = Mockery::spy();
+        Log::shouldReceive('channel')->andReturnUsing(
+            static fn(?string $channel = null): MockInterface => $channel === 'security' ? $securityLogger : Mockery::spy(),
+        );
+
+        return $securityLogger;
     }
 
     #[Test]
