@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Rewrites the monthly Ads Exclude rule (COR-485) so it finishes in production. The rule is unchanged: one row per active
+ * Rewrites the monthly Ads Exclude rule so it finishes in production. The rule is unchanged: one row per active
  * ShopWired parent product, saying whether the rule and its overrides exclude it, judged over the product SKU and every
  * variation SKU summed. Sales, costs and refunds now come from one call to catalog.product_profit_daily_between, the
  * product profit report's figures per live SKU and day, so the order range is bound to the function's own parameters.

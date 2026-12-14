@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Makes the product profit line functions fast enough for the Ads Exclude decisions (COR-485).
+ * Makes the product profit line functions fast enough for the Ads Exclude decisions.
  *
  * catalog.shopwired_linnworks_related_orders_between reads only the Linnworks relations and returns reachable from the
  * range's own orders, instead of every relation and return. catalog.product_profit_line_figures_between computes each

@@ -6,8 +6,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lets the Ads Exclude decisions read one campaign's spend over a date range without scanning every product's rows
- * (COR-485): platform and campaign first, then date, with the SKU and cost carried for an index-only scan.
+ * Lets the Ads Exclude decisions read one campaign's spend over a date range without scanning every product's rows:
+ * platform and campaign first, then date, with the SKU and cost carried for an index-only scan.
  *
  * @see 2026_12_07_200000_create_marketing_ad_product_daily_spend_table
  */
