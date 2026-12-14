@@ -68,6 +68,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Presentation\MiddlewareNoRawJsonResponseRule
     - App\DevTools\PHPStan\Rules\Presentation\MiddlewareSecretComparisonRule
     - App\DevTools\PHPStan\Rules\Presentation\SecurityLogContextRule
+    - App\DevTools\PHPStan\Rules\Presentation\HelpScoutResourceAtomDateRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoSdkExceptionsInThrowsRule
     - App\DevTools\PHPStan\Rules\Architecture\SchemaQualifiedTableNameRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ShopwiredModelMustImplementMappableRule
