@@ -8,5 +8,8 @@ use App\Domain\Inventory\Commands\UpdateSkuCommand;
 
 interface InventoryDispatcherInterface
 {
-    public function dispatchSkuUpdate(UpdateSkuCommand $command): void;
+    /**
+     * @return bool true when the update was enqueued, false when the queue refused it
+     */
+    public function dispatchSkuUpdate(UpdateSkuCommand $command): bool;
 }

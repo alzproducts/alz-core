@@ -85,11 +85,18 @@ final class UpdateSkusCommand extends Command
      */
     private function dispatchSkuJobs(ProcessSkuUpdatesUseCase $dispatchUseCase, array $commands): int
     {
-        $dispatched = $dispatchUseCase->execute($commands);
+        $enqueued = $dispatchUseCase->execute($commands);
+        $notEnqueued = \count($commands) - $enqueued;
         $this->newLine();
-        $this->info('✓ ' . $dispatched . ' job(s) dispatched.');
+        $this->info('✓ ' . $enqueued . ' job(s) enqueued.');
         $this->line('  Jobs are serialized - they will execute one at a time.');
         $this->line('  Monitor progress: php artisan horizon');
+
+        if ($notEnqueued > 0) {
+            $this->error($notEnqueued . ' mapping(s) were not enqueued; rerun them.');
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }

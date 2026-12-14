@@ -17,15 +17,22 @@ final readonly class ProcessSkuUpdatesUseCase
 
     /**
      * @param list<UpdateSkuCommand> $commands
+     *
+     * @return int the number of updates actually enqueued
      */
     public function execute(array $commands): int
     {
         $this->logger->info('Dispatching SKU updates', ['count' => \count($commands)]);
 
+        $enqueued = 0;
         foreach ($commands as $command) {
-            $this->dispatcher->dispatchSkuUpdate($command);
+            if ($this->dispatcher->dispatchSkuUpdate($command)) {
+                $enqueued++;
+            }
         }
 
-        return \count($commands);
+        $this->logger->info('SKU updates enqueued', ['enqueued' => $enqueued]);
+
+        return $enqueued;
     }
 }
