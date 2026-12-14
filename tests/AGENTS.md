@@ -16,8 +16,7 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 
 ## ShouldBeUnique jobs
 
-- Never assert `Queue::assertPushed` or `Bus::assertDispatched` on a `ShouldBeUnique` job: cache lock contention and `PendingDispatch::__destruct()` timing make it fail intermittently in parallel workers.
-- Use `Queue::fake()` and verify the happy path with a Mockery expectation (such as a logger mock) on the line after the dispatch.
+- `UniqueJobAssertionTest` refuses a push assertion on a `ShouldBeUnique` job; verify the happy path with a Mockery expectation (the dispatcher contract or a logger mock) instead.
 
 ## Debugging test failures
 
