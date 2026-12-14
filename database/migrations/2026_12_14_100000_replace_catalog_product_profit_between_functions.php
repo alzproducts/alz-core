@@ -55,6 +55,8 @@ return new class extends Migration {
 
     private const string RELATED_ORDERS = 'catalog.shopwired_linnworks_related_orders_between(timestamptz, timestamptz)';
 
+    private const string LINE_ITEMS = 'catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz)';
+
     private const string LINE_FIGURES = 'catalog.product_profit_line_figures_between(timestamptz, timestamptz)';
 
     private const string DAILY = 'catalog.product_profit_daily_between(timestamptz, timestamptz)';
@@ -339,7 +341,8 @@ return new class extends Migration {
             linnworks_order_item_row_id uuid,
             stock_item_id text,
             quantity integer,
-            despatch_unit_cost numeric
+            despatch_unit_cost numeric,
+            tax_rate numeric
         )
         LANGUAGE plpgsql
         STABLE
@@ -379,18 +382,48 @@ return new class extends Migration {
             FROM linnworks.stock_items si
             GROUP BY lower(si.stock_item_id)
         ),
+        related AS MATERIALIZED (
+            SELECT r.shopwired_order_external_id, r.linnworks_order_id
+            FROM catalog.shopwired_linnworks_related_orders_between(placed_from, placed_before) r
+            WHERE r.link_type IN ('direct', 'split', 'merged')
+        ),
+        order_item AS MATERIALIZED (
+            SELECT i.linnworks_order_id, i.row_id, i.parent_item_id, i.stock_item_id, i.sku, i.channel_sku, i.item_number,
+                i.quantity, i.despatch_stock_unit_cost, i.is_service, i.tax_rate
+            FROM linnworks.order_items i
+            WHERE i.linnworks_order_id IN (SELECT r.linnworks_order_id FROM related r)
+        ),
+        -- intentional: linnworks.order_item_costs' despatch cost rule, costed once per related order here because the view's
+        -- per-item child lookup runs once per sale line when joined.
+        child_cost AS (
+            SELECT ch.linnworks_order_id, ch.parent_item_id,
+                bool_and(ch.despatch_stock_unit_cost > 0) AS all_costed,
+                sum(ch.despatch_stock_unit_cost * ch.quantity) AS total_cost
+            FROM order_item ch
+            WHERE ch.parent_item_id IS NOT NULL
+            GROUP BY ch.linnworks_order_id, ch.parent_item_id
+        ),
+        item_cost AS (
+            SELECT i.linnworks_order_id, i.row_id, i.stock_item_id, i.sku, i.channel_sku, i.item_number, i.quantity, i.tax_rate,
+                CASE
+                    WHEN c.parent_item_id IS NULL THEN NULLIF(GREATEST(i.despatch_stock_unit_cost, 0), 0)
+                    WHEN c.all_costed AND i.quantity > 0 AND c.total_cost > 0 THEN c.total_cost / i.quantity
+                END AS despatch_unit_cost
+            FROM order_item i
+            LEFT JOIN child_cost c ON c.linnworks_order_id = i.linnworks_order_id AND c.parent_item_id = i.row_id
+            WHERE i.parent_item_id IS NULL AND NOT i.is_service
+        ),
         matched AS (
-            SELECT l.id AS shopwired_order_line_id, c.row_id, lower(c.stock_item_id::text) AS stock_item_id, c.quantity, c.despatch_unit_cost
+            SELECT l.id AS shopwired_order_line_id, c.row_id, lower(c.stock_item_id::text) AS stock_item_id, c.quantity,
+                c.despatch_unit_cost, c.tax_rate
             FROM line l
-            JOIN catalog.shopwired_linnworks_related_orders_between(placed_from, placed_before) r
-                ON r.shopwired_order_external_id = l.order_external_id
-                AND r.link_type IN ('direct', 'split', 'merged')
-            JOIN linnworks.order_item_costs c ON c.linnworks_order_id = r.linnworks_order_id
+            JOIN related r ON r.shopwired_order_external_id = l.order_external_id
+            JOIN item_cost c ON c.linnworks_order_id = r.linnworks_order_id
             LEFT JOIN stock_item si ON si.stock_item_id = lower(c.stock_item_id::text)
             WHERE l.sku <> ''
                 AND (l.sku IN (c.sku, c.channel_sku, c.item_number) OR l.sku = ANY (si.item_numbers))
         )
-        SELECT l.id, m.row_id, m.stock_item_id, m.quantity, m.despatch_unit_cost
+        SELECT l.id, m.row_id, m.stock_item_id, m.quantity, m.despatch_unit_cost, m.tax_rate
         FROM line l
         LEFT JOIN matched m ON m.shopwired_order_line_id = l.id;
         END
@@ -422,7 +455,7 @@ return new class extends Migration {
         RETURN QUERY
         WITH
         item AS MATERIALIZED (
-            SELECT i.shopwired_order_line_id, i.linnworks_order_item_row_id, i.stock_item_id, i.quantity, i.despatch_unit_cost
+            SELECT i.shopwired_order_line_id, i.linnworks_order_item_row_id, i.stock_item_id, i.quantity, i.despatch_unit_cost, i.tax_rate
             FROM catalog.shopwired_linnworks_order_line_items_between(placed_from, placed_before) i
         ),
         linked_line AS (
@@ -479,13 +512,12 @@ return new class extends Migration {
                 p.shopwired_order_line_id,
                 p.linnworks_order_item_row_id AS row_id,
                 op.quantity,
-                coalesce(op.vat_rate, oi.tax_rate, 0) AS vat_rate,
+                coalesce(op.vat_rate, p.tax_rate, 0) AS vat_rate,
                 sum(op.quantity) OVER item_lines AS item_line_quantity,
                 count(*) OVER item_lines AS item_line_count,
                 coalesce(sum(op.quantity) OVER earlier_item_lines, 0) AS earlier_line_quantity
             FROM item p
             JOIN shopwired.order_products_resolved op ON op.id = p.shopwired_order_line_id
-            LEFT JOIN linnworks.order_items oi ON oi.row_id = p.linnworks_order_item_row_id
             WHERE p.linnworks_order_item_row_id IS NOT NULL
             WINDOW
                 item_lines AS (PARTITION BY p.linnworks_order_item_row_id),
@@ -1096,6 +1128,9 @@ return new class extends Migration {
 
     public function up(): void
     {
+        // intentional: the line items gain tax_rate, and a function's result columns change only by dropping it.
+        DB::statement('DROP FUNCTION ' . self::LINE_ITEMS);
+
         foreach ([
             self::CREATE_RELATED_ORDERS,
             self::CREATE_LINE_ITEMS,
@@ -1108,9 +1143,11 @@ return new class extends Migration {
             DB::statement($this->withBusinessValues($sql));
         }
 
-        DB::statement('ALTER FUNCTION ' . self::LINE_FIGURES . ' OWNER TO postgres');
-        DB::statement('REVOKE ALL ON FUNCTION ' . self::LINE_FIGURES . ' FROM PUBLIC, anon');
-        DB::statement('GRANT EXECUTE ON FUNCTION ' . self::LINE_FIGURES . ' TO authenticated, service_role');
+        foreach ([self::LINE_ITEMS, self::LINE_FIGURES] as $function) {
+            DB::statement('ALTER FUNCTION ' . $function . ' OWNER TO postgres');
+            DB::statement('REVOKE ALL ON FUNCTION ' . $function . ' FROM PUBLIC, anon');
+            DB::statement('GRANT EXECUTE ON FUNCTION ' . $function . ' TO authenticated, service_role');
+        }
 
         // intentional: per-SKU profit is staff-only, as catalog.product_profit_sale_lines is, so authenticated gets no EXECUTE.
         DB::statement('ALTER FUNCTION ' . self::DAILY . ' OWNER TO postgres');
@@ -1129,6 +1166,8 @@ return new class extends Migration {
 
     public function down(): void
     {
+        DB::statement('DROP FUNCTION ' . self::LINE_ITEMS);
+
         foreach ([
             self::PREVIOUS_RELATED_ORDERS,
             self::PREVIOUS_LINE_ITEMS,
@@ -1138,6 +1177,10 @@ return new class extends Migration {
         ] as $sql) {
             DB::statement($sql);
         }
+
+        DB::statement('ALTER FUNCTION ' . self::LINE_ITEMS . ' OWNER TO postgres');
+        DB::statement('REVOKE ALL ON FUNCTION ' . self::LINE_ITEMS . ' FROM PUBLIC, anon');
+        DB::statement('GRANT EXECUTE ON FUNCTION ' . self::LINE_ITEMS . ' TO authenticated, service_role');
 
         DB::statement('DROP FUNCTION ' . self::DAILY);
         DB::statement('DROP FUNCTION ' . self::LINE_FIGURES);

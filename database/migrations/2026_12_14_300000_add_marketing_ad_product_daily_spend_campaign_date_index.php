@@ -16,8 +16,9 @@ return new class extends Migration {
 
     public function up(): void
     {
+        // intentional: production may build this index ahead of the deploy, with CREATE INDEX CONCURRENTLY, to time the decisions.
         DB::statement(<<<'SQL'
-            CREATE INDEX ad_product_daily_spend_platform_campaign_date_idx
+            CREATE INDEX IF NOT EXISTS ad_product_daily_spend_platform_campaign_date_idx
                 ON marketing.ad_product_daily_spend (platform, campaign_id, date)
                 INCLUDE (product_item_id, cost)
             SQL);
