@@ -12,8 +12,10 @@ use Override;
 final readonly class QueuedInventoryDispatcher implements InventoryDispatcherInterface
 {
     #[Override]
-    public function dispatchSkuUpdate(UpdateSkuCommand $command): void
+    public function dispatchSkuUpdate(UpdateSkuCommand $command): bool
     {
         UpdateSkuJob::dispatch($command);
+
+        return true;
     }
 }

@@ -16,29 +16,32 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Throwable;
 
-final class UpdateSkuJob extends AbstractJob implements ShouldBeUnique
+/**
+ * SKU updates run one at a time so two jobs never take the same Linnworks auto-generated item number.
+ * A job that finds the lock held is released back onto the queue, never dropped; retryUntil(), not
+ * $tries, bounds how long it may keep waiting.
+ */
+final class UpdateSkuJob extends AbstractJob
 {
     public const string LINNWORKS_NEW_ITEM_NUMBER_LOCK = 'linnworks-new-item-number';
+
+    private const int LOCK_WAIT_RELEASE_SECONDS = 10;
+
+    /** Outlives $timeout, so a crashed worker's lock frees itself without cutting a live job short. */
+    private const int LOCK_EXPIRE_SECONDS = 120;
 
     public int $tries = 3;
 
     public int $maxExceptions = 3;
-
-    public int $uniqueFor = 300;
 
     public int $timeout = 110;
     /**
      * @var array<int>
      */
     public array $backoff = [30, 120, 300];
-
-    public function uniqueId(): string
-    {
-        return self::LINNWORKS_NEW_ITEM_NUMBER_LOCK;
-    }
 
     public function __construct(
         public readonly UpdateSkuCommand $command,
@@ -53,6 +56,9 @@ final class UpdateSkuJob extends AbstractJob implements ShouldBeUnique
     {
         return [
             ...parent::middleware(),
+            new WithoutOverlapping(self::LINNWORKS_NEW_ITEM_NUMBER_LOCK)
+                ->releaseAfter(self::LOCK_WAIT_RELEASE_SECONDS)
+                ->expireAfter(self::LOCK_EXPIRE_SECONDS),
             ServiceCircuitBreaker::linnworks(),
             new HandleApiExceptions(),
         ];
