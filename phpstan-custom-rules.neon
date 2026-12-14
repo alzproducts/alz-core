@@ -61,6 +61,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Application\UseCaseExecuteOpensWithInfoLogRule
     - App\DevTools\PHPStan\Rules\Domain\ValueObjectConstructionPathRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoViewModelWriteRule
+    - App\DevTools\PHPStan\Rules\Infrastructure\NoModelConnectionPropertyRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoCatchLogRethrowInTransportRule
     - App\DevTools\PHPStan\Rules\Presentation\DispatchingCommandHasDryRunRule
     - App\DevTools\PHPStan\Rules\Presentation\MiddlewareReadonlyClassRule
