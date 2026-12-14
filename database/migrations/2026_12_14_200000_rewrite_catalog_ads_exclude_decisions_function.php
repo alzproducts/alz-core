@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\DB;
  * ShopWired parent product, saying whether the rule and its overrides exclude it, judged over the product SKU and every
  * variation SKU summed. Sales, costs and refunds now come from one call to catalog.product_profit_daily_between, the
  * product profit report's figures per live SKU and day, so the order range is bound to the function's own parameters.
- * Every SKU, whether sold, spent on or overridden, is mapped through catalog.sku_aliases to its live SKU before it is
- * matched to a product, so sales and spend under a renamed SKU count toward the product that now holds it. A SKU shared
- * by two parent products is matched to neither.
+ * Every SKU, whether sold, spent on or overridden, is matched to a product case-insensitively: a live product or
+ * variation SKU first, otherwise an old SKU through catalog.sku_aliases, so sales and spend under a renamed SKU count
+ * toward the product that now holds it. A SKU shared by two parent products is matched to neither.
  *
  * The function is PL/pgSQL with plan_cache_mode force_custom_plan, so each call is planned with its real window.
  *
@@ -72,12 +72,24 @@ return new class extends Migration {
             FROM catalog.product_variations_view v
             WHERE v.sku IS NOT NULL
         ),
-        sku_parent AS MATERIALIZED (
+        live_sku_parent AS (
+            SELECT o.sku_key, min(o.parent_id) AS parent_id
+            FROM sku_owner o
+            GROUP BY o.sku_key
+            HAVING count(DISTINCT o.parent_id) = 1
+        ),
+        renamed_sku_parent AS (
             SELECT lower(a.map_sku) AS sku_key, min(o.parent_id) AS parent_id
             FROM catalog.sku_aliases a
             JOIN sku_owner o ON o.sku_key = lower(a.live_sku)
+            WHERE NOT EXISTS (SELECT 1 FROM sku_owner live WHERE live.sku_key = lower(a.map_sku))
             GROUP BY lower(a.map_sku)
             HAVING count(DISTINCT o.parent_id) = 1
+        ),
+        sku_parent AS MATERIALIZED (
+            SELECT l.sku_key, l.parent_id FROM live_sku_parent l
+            UNION ALL
+            SELECT r.sku_key, r.parent_id FROM renamed_sku_parent r
         ),
         daily AS MATERIALIZED (
             SELECT sp.parent_id, d.payment_type, d.placed_on >= recent_start AS recent, d.gross_profit, d.lines_without_cost

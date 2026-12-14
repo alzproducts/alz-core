@@ -149,7 +149,7 @@ return new class extends Migration {
             FROM linnworks.order_returns rt
             WHERE NOT rt.b_logical_delete
                 AND rt.fk_new_order_id IS NOT NULL
-                AND rt.row_type NOT IN ('0', 'RETURN', 'RETURNBOOKING', 'RETURNREFUND', 'EXCHANGEBOOKING')
+                AND rt.row_type NOT IN ({NON_REPLACEMENT_RETURN_ROW_TYPES})
                 AND (rt.fk_order_id IN (SELECT node_id FROM reach) OR rt.fk_new_order_id IN (SELECT node_id FROM reach))
         ),
         evidence AS (
@@ -1108,11 +1108,14 @@ return new class extends Migration {
             DB::statement($this->withBusinessValues($sql));
         }
 
-        foreach ([self::LINE_FIGURES, self::DAILY] as $function) {
-            DB::statement('ALTER FUNCTION ' . $function . ' OWNER TO postgres');
-            DB::statement('REVOKE ALL ON FUNCTION ' . $function . ' FROM PUBLIC, anon');
-            DB::statement('GRANT EXECUTE ON FUNCTION ' . $function . ' TO authenticated, service_role');
-        }
+        DB::statement('ALTER FUNCTION ' . self::LINE_FIGURES . ' OWNER TO postgres');
+        DB::statement('REVOKE ALL ON FUNCTION ' . self::LINE_FIGURES . ' FROM PUBLIC, anon');
+        DB::statement('GRANT EXECUTE ON FUNCTION ' . self::LINE_FIGURES . ' TO authenticated, service_role');
+
+        // intentional: per-SKU profit is staff-only, as catalog.product_profit_sale_lines is, so authenticated gets no EXECUTE.
+        DB::statement('ALTER FUNCTION ' . self::DAILY . ' OWNER TO postgres');
+        DB::statement('REVOKE ALL ON FUNCTION ' . self::DAILY . ' FROM PUBLIC, anon, authenticated');
+        DB::statement('GRANT EXECUTE ON FUNCTION ' . self::DAILY . ' TO service_role');
 
         DB::statement(<<<'SQL'
             COMMENT ON FUNCTION catalog.product_profit_line_figures_between(timestamptz, timestamptz) IS

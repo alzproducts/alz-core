@@ -76,6 +76,18 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function a_live_sku_beats_an_old_sku_that_differs_from_it_only_in_case(): void
+    {
+        $live = $this->product('AEX-CASE');
+        $renamed = $this->product('AEX-CASE-NEW');
+        $this->skuChange('aex-case', 'AEX-CASE-NEW');
+        $this->webSale('AEX-CASE', total: '30.000000', cost: '10.0000');
+        $this->pmaxSpend('AEX-CASE', '25.000000');
+
+        self::assertSame([$live => true], $this->changes([$live, $renamed]));
+    }
+
+    #[Test]
     public function a_product_whose_web_gross_profit_beats_its_spend_is_not_tagged(): void
     {
         $product = $this->product('AEX-WIN');
