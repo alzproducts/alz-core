@@ -61,6 +61,21 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function web_sales_and_pmax_spend_under_a_renamed_sku_count_toward_the_product_that_now_holds_it(): void
+    {
+        $loss = $this->product('AEX-REN-LOSS');
+        $this->skuChange('AEX-REN-LOSS-OLD', 'AEX-REN-LOSS');
+        $this->webSale('AEX-REN-LOSS-OLD', total: '30.000000', cost: '10.0000');
+        $this->pmaxSpend('AEX-REN-LOSS-OLD', '25.000000');
+        $win = $this->product('AEX-REN-WIN');
+        $this->skuChange('AEX-REN-WIN-OLD', 'AEX-REN-WIN');
+        $this->webSale('AEX-REN-WIN-OLD', total: '80.000000', cost: '10.0000');
+        $this->pmaxSpend('AEX-REN-WIN-OLD', '25.000000');
+
+        self::assertSame([$loss => true], $this->changes([$loss, $win]));
+    }
+
+    #[Test]
     public function a_product_whose_web_gross_profit_beats_its_spend_is_not_tagged(): void
     {
         $product = $this->product('AEX-WIN');
@@ -280,6 +295,17 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
             'cost' => $cost,
             'clicks' => 1,
             'impressions' => 10,
+        ]);
+    }
+
+    private function skuChange(string $oldSku, string $newSku): void
+    {
+        DB::table('operations.sku_changes')->insert([
+            'old_sku' => $oldSku,
+            'new_sku' => $newSku,
+            'reason' => 'other',
+            'created_at' => self::FIXED_TIME,
+            'completed_at' => self::FIXED_TIME,
         ]);
     }
 

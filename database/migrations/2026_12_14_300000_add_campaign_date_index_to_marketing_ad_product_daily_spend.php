@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Lets the Ads Exclude decisions read one campaign's spend over a date range without scanning every product's rows
+ * (COR-485): platform and campaign first, then date, with the SKU and cost carried for an index-only scan.
+ *
+ * @see 2026_12_07_200000_create_marketing_ad_product_daily_spend_table
+ */
+return new class extends Migration {
+    private const string INDEX = 'marketing.ad_product_daily_spend_platform_campaign_date_idx';
+
+    public function up(): void
+    {
+        DB::statement(<<<'SQL'
+            CREATE INDEX ad_product_daily_spend_platform_campaign_date_idx
+                ON marketing.ad_product_daily_spend (platform, campaign_id, date)
+                INCLUDE (product_item_id, cost)
+            SQL);
+    }
+
+    public function down(): void
+    {
+        DB::statement('DROP INDEX ' . self::INDEX);
+    }
+};
