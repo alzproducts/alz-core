@@ -63,6 +63,25 @@ final class MigrationSchemaGuardTest extends TestCase
     }
 
     #[Test]
+    public function creating_realtime_objects_fails_with_the_fix(): void
+    {
+        $this->assertSame(
+            [
+                'm/table.php: ' . MigrationSchemaGuardCheck::REALTIME_FIX,
+                'm/function.php: ' . MigrationSchemaGuardCheck::REALTIME_FIX,
+                'm/blueprint.php: ' . MigrationSchemaGuardCheck::REALTIME_FIX,
+            ],
+            MigrationSchemaGuardCheck::violations([
+                'm/table.php' => "DB::statement('CREATE TABLE IF NOT EXISTS realtime.messages (id bigint)');",
+                'm/function.php' => "DB::statement('CREATE OR REPLACE FUNCTION realtime.send(payload jsonb) RETURNS void AS \$\$ \$\$ LANGUAGE sql');",
+                'm/blueprint.php' => "Schema::create('realtime.messages', static function (Blueprint \$table): void {});",
+                'm/policy.php' => "DB::statement('CREATE POLICY staff_select ON realtime.messages FOR SELECT USING (true)');",
+                'm/call.php' => "DB::statement('CREATE FUNCTION quickbooks.ping() RETURNS trigger AS \$\$ BEGIN PERFORM realtime.send(); END \$\$ LANGUAGE plpgsql');",
+            ]),
+        );
+    }
+
+    #[Test]
     public function an_empty_listing_fails_closed(): void
     {
         $this->assertSame(['the file listing is empty'], MigrationSchemaGuardCheck::violations([]));

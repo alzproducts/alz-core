@@ -19,6 +19,10 @@ final class MigrationSchemaGuardCheck
 
     public const string DROP_FIX = 'revoke the schema\'s grants before DROP SCHEMA ... CASCADE in down()';
 
+    public const string REALTIME_FIX = 'never create realtime schema objects: Supabase\'s realtime-migrate owns them, and a missing one must fail the migration';
+
+    private const string REALTIME_CREATE = '/\\bCREATE\\s+(?:OR\\s+REPLACE\\s+)?(?:UNLOGGED\\s+|MATERIALIZED\\s+)?(?:SCHEMA|TABLE|VIEW|FUNCTION|PROCEDURE|SEQUENCE|TYPE)\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?"?realtime"?\\b|Schema::create\\(\\s*([\'"])realtime\\./i';
+
     /**
      * @param array<string, string> $contents migration contents keyed by repo-relative path
      *
@@ -43,6 +47,10 @@ final class MigrationSchemaGuardCheck
 
             if (\preg_match('/\bDROP\s+SCHEMA\b/i', $content) === 1 && \preg_match('/\bREVOKE\b/i', $content) !== 1) {
                 $violations[] = \sprintf('%s: %s', $path, self::DROP_FIX);
+            }
+
+            if (\preg_match(self::REALTIME_CREATE, $content) === 1) {
+                $violations[] = \sprintf('%s: %s', $path, self::REALTIME_FIX);
             }
         }
 
