@@ -81,10 +81,23 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
         $live = $this->product('AEX-CASE');
         $renamed = $this->product('AEX-CASE-NEW');
         $this->skuChange('aex-case', 'AEX-CASE-NEW');
-        $this->webSale('AEX-CASE', total: '30.000000', cost: '10.0000');
+        $this->webSale('AEX-CASE', total: '80.000000', cost: '10.0000');
         $this->pmaxSpend('AEX-CASE', '25.000000');
+        $this->pmaxSpend('AEX-CASE-NEW', '25.000000');
 
-        self::assertSame([$live => true], $this->changes([$live, $renamed]));
+        self::assertSame([$renamed => true], $this->changes([$live, $renamed]));
+    }
+
+    #[Test]
+    public function sales_and_spend_under_an_exact_old_sku_both_count_toward_its_renamed_product(): void
+    {
+        $live = $this->product('AEX-EXACT');
+        $renamed = $this->product('AEX-EXACT-NEW');
+        $this->skuChange('aex-exact', 'AEX-EXACT-NEW');
+        $this->webSale('aex-exact', total: '30.000000', cost: '10.0000');
+        $this->pmaxSpend('aex-exact', '25.000000');
+
+        self::assertSame([$renamed => true], $this->changes([$live, $renamed]));
     }
 
     #[Test]

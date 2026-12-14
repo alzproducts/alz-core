@@ -10,9 +10,10 @@ use Illuminate\Support\Facades\DB;
  * ShopWired parent product, saying whether the rule and its overrides exclude it, judged over the product SKU and every
  * variation SKU summed. Sales, costs and refunds now come from one call to catalog.product_profit_daily_between, the
  * product profit report's figures per live SKU and day, so the order range is bound to the function's own parameters.
- * Every SKU, whether sold, spent on or overridden, is matched to a product case-insensitively: a live product or
- * variation SKU first, otherwise an old SKU through catalog.sku_aliases, so sales and spend under a renamed SKU count
- * toward the product that now holds it. A SKU shared by two parent products is matched to neither.
+ * Every SKU, whether sold, spent on or overridden, first takes the live SKU its exact-case catalog.sku_aliases entry
+ * names, as the profit figures do, and is then matched to a product case-insensitively: a live product or variation SKU
+ * first, otherwise an old SKU through catalog.sku_aliases, so sales and spend under a renamed SKU count toward the
+ * product that now holds it. A SKU shared by two parent products is matched to neither.
  *
  * The function is PL/pgSQL with plan_cache_mode force_custom_plan, so each call is planned with its real window.
  *
@@ -72,6 +73,10 @@ return new class extends Migration {
             FROM catalog.product_variations_view v
             WHERE v.sku IS NOT NULL
         ),
+        alias AS MATERIALIZED (
+            SELECT a.map_sku, a.live_sku
+            FROM catalog.sku_aliases a
+        ),
         live_sku_parent AS (
             SELECT o.sku_key, min(o.parent_id) AS parent_id
             FROM sku_owner o
@@ -80,7 +85,7 @@ return new class extends Migration {
         ),
         renamed_sku_parent AS (
             SELECT lower(a.map_sku) AS sku_key, min(o.parent_id) AS parent_id
-            FROM catalog.sku_aliases a
+            FROM alias a
             JOIN sku_owner o ON o.sku_key = lower(a.live_sku)
             WHERE NOT EXISTS (SELECT 1 FROM sku_owner live WHERE live.sku_key = lower(a.map_sku))
             GROUP BY lower(a.map_sku)
@@ -110,14 +115,16 @@ return new class extends Migration {
             SELECT sp.parent_id, sum(s.cost) AS spend,
                 coalesce(sum(s.cost) FILTER (WHERE s.date >= recent_start), 0) AS recent_spend
             FROM marketing.ad_product_daily_spend s
-            JOIN sku_parent sp ON sp.sku_key = lower(s.product_item_id)
+            LEFT JOIN alias a ON a.map_sku = s.product_item_id
+            JOIN sku_parent sp ON sp.sku_key = lower(coalesce(a.live_sku, s.product_item_id))
             WHERE s.platform = {SPEND_PLATFORM} AND s.campaign_id = pmax_campaign_id AND s.date >= window_start AND s.date < window_end
             GROUP BY sp.parent_id
         ),
         override AS (
             SELECT sp.parent_id, bool_or(o.mode = {NEVER_EXCLUDE}) AS never_exclude, bool_or(o.mode = {FORCE_EXCLUDE}) AS force_exclude
             FROM catalog.ads_exclusion_overrides o
-            JOIN sku_parent sp ON sp.sku_key = lower(o.sku)
+            LEFT JOIN alias a ON a.map_sku = o.sku
+            JOIN sku_parent sp ON sp.sku_key = lower(coalesce(a.live_sku, o.sku))
             GROUP BY sp.parent_id
         ),
         checks AS (

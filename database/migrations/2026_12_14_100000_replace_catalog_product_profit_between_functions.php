@@ -172,8 +172,8 @@ return new class extends Migration {
                 SELECT
                     child_id AS node_id,
                     CASE link_type
-                        WHEN 'ORDER MERGE' THEN 'merge_child'
-                        WHEN 'SPLIT' THEN 'split_child'
+                        WHEN {MERGE_LINK_TYPE} THEN 'merge_child'
+                        WHEN {SPLIT_LINK_TYPE} THEN 'split_child'
                         WHEN 'Order item resend' THEN 'resend_relation'
                         WHEN 'Order item exchange' THEN 'exchange_relation'
                         ELSE 'other_relation'
@@ -188,9 +188,9 @@ return new class extends Migration {
             SELECT e.from_id, e.to_id, bool_or(e.branch_edge) AS branch_edge, ev.own_class AS to_class
             FROM (
                 SELECT
-                    CASE WHEN link_type = 'ORDER MERGE' THEN child_id ELSE parent_id END AS from_id,
-                    CASE WHEN link_type = 'ORDER MERGE' THEN parent_id ELSE child_id END AS to_id,
-                    link_type NOT IN ('ORDER MERGE', 'SPLIT') AS branch_edge
+                    CASE WHEN link_type = {MERGE_LINK_TYPE} THEN child_id ELSE parent_id END AS from_id,
+                    CASE WHEN link_type = {MERGE_LINK_TYPE} THEN parent_id ELSE child_id END AS to_id,
+                    link_type NOT IN ({MERGE_LINK_TYPE}, {SPLIT_LINK_TYPE}) AS branch_edge
                 FROM relations
                 UNION ALL
                 SELECT parent_id, child_id, true FROM return_edges
@@ -266,14 +266,14 @@ return new class extends Migration {
             SELECT DISTINCT ON (r.child_id) r.child_id, r.parent_id
             FROM relations r
             LEFT JOIN linnworks.orders p ON p.linnworks_order_id = r.parent_id
-            WHERE r.link_type = 'ORDER MERGE'
+            WHERE r.link_type = {MERGE_LINK_TYPE}
             ORDER BY r.child_id, p.linnworks_order_id IS NULL, p.num_order_id, r.parent_id
         ),
         split_parent AS (
             SELECT DISTINCT ON (r.child_id) r.child_id, r.parent_id
             FROM relations r
             LEFT JOIN linnworks.orders p ON p.linnworks_order_id = r.parent_id
-            WHERE r.link_type = 'SPLIT'
+            WHERE r.link_type = {SPLIT_LINK_TYPE}
             ORDER BY r.child_id, p.linnworks_order_id IS NULL, p.num_order_id, r.parent_id
         ),
         classified AS (

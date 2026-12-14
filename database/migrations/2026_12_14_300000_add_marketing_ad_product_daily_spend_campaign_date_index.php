@@ -17,6 +17,15 @@ return new class extends Migration {
     public function up(): void
     {
         // intentional: production may build this index ahead of the deploy, with CREATE INDEX CONCURRENTLY, to time the decisions.
+        // A cancelled concurrent build leaves an invalid index under the name, which IF NOT EXISTS would keep, so drop it first.
+        $invalid = DB::selectOne(
+            'SELECT 1 FROM pg_index WHERE indexrelid = to_regclass(?) AND NOT indisvalid',
+            [self::INDEX],
+        );
+        if ($invalid !== null) {
+            DB::statement('DROP INDEX ' . self::INDEX);
+        }
+
         DB::statement(<<<'SQL'
             CREATE INDEX IF NOT EXISTS ad_product_daily_spend_platform_campaign_date_idx
                 ON marketing.ad_product_daily_spend (platform, campaign_id, date)
