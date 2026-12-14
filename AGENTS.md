@@ -33,6 +33,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 - Rate limits use Laravel's `Redis::throttle` / `RateLimiter` wherever they cover the need.
 - A merged feature runs in production once deployed. Env vars for real configuration (credentials, endpoints, tuning) are fine; add none whose job is to switch a feature off or hold back its start, such as an off-by-default flag or a go-live date, and put a one-time value in code. An exception needs the user's own words in chat: a Captain or agent decision, or "safer off by default", never counts.
 - Add no artisan command whose only use is a one-off or ad hoc run of a job: dispatching the job from `php artisan tinker` does the same.
+- Migrations put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the file as named values, so the names and values alone say what the migration does; the SQL body refers only to those names.
 
 ## Testing and linting
 
