@@ -46,13 +46,16 @@ WORKDIR /var/www/html
 
 COPY composer.json composer.lock ./
 
-RUN composer install \
-    --no-interaction \
-    --prefer-dist \
-    --no-progress \
-    --no-scripts \
-    --no-autoloader \
-    --ignore-platform-req=ext-swoole
+# intentional: the same cache mount (id = target) as Dockerfile.verify's vendor stage, which cloud-php seed --buildkit
+# fills; it skips this stage's FROM ${ARG} base, so a target of its own would stay unseeded.
+RUN --mount=type=cache,target=/tmp/composer-cache \
+    COMPOSER_CACHE_DIR=/tmp/composer-cache composer install \
+        --no-interaction \
+        --prefer-dist \
+        --no-progress \
+        --no-scripts \
+        --no-autoloader \
+        --ignore-platform-req=ext-swoole
 
 COPY . .
 
