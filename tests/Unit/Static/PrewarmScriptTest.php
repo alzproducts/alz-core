@@ -41,7 +41,7 @@ final class PrewarmScriptTest extends TestCase
         \copy(self::SCRIPT, "{$this->repo}/bin/prewarm");
         \chmod("{$this->repo}/bin/prewarm", 0o755);
         \file_put_contents("{$this->repo}/Dockerfile", "FROM scratch\n");
-        \file_put_contents("{$this->repo}/Dockerfile.verify", "FROM scratch AS vendor\n");
+        \file_put_contents("{$this->repo}/Dockerfile.verify", "ARG RUNTIME_IMAGE\nFROM scratch AS vendor\n" . 'FROM ${RUNTIME_IMAGE}' . "\n");
 
         foreach (['docker', 'ensure'] as $stub) {
             \file_put_contents("{$this->root}/stubs/{$stub}", self::LOGGER);
@@ -50,7 +50,7 @@ final class PrewarmScriptTest extends TestCase
 
         $this->git('init', '-q');
         $this->git('add', '-A');
-        $this->git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'fixture');
+        $this->git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'fixture');
     }
 
     #[Override]
@@ -70,8 +70,8 @@ final class PrewarmScriptTest extends TestCase
         $calls = $this->calls();
         $this->assertSame("ensure {$this->repo}", $calls[0]);
         $this->assertSame('docker info', $calls[1]);
-        $this->assertMatchesRegularExpression('#^docker build --progress plain /\S+$#', $calls[2]);
-        $this->assertMatchesRegularExpression('#^docker build --progress plain -f /\S+/Dockerfile\.verify --target vendor /\S+$#', $calls[3]);
+        $this->assertMatchesRegularExpression('#^docker build --progress plain -t alz-core-prewarm-runtime:latest /\S+$#', $calls[2]);
+        $this->assertMatchesRegularExpression('#^docker build --progress plain -f /\S+/Dockerfile\.verify --build-arg RUNTIME_IMAGE=alz-core-prewarm-runtime:latest --target vendor /\S+$#', $calls[3]);
         $this->assertCount(4, $calls);
     }
 

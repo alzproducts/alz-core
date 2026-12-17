@@ -26,8 +26,10 @@ SRC="$(mktemp -d)"
 trap 'rm -rf "$SRC"' EXIT
 git -C "$ROOT" archive --format=tar HEAD | tar -x -C "$SRC"
 
+RUNTIME_IMAGE=alz-core-prewarm-runtime:latest
 echo "prewarm: building the runtime image (Dockerfile)"
-docker build --progress plain "$SRC"
+docker build --progress plain -t "$RUNTIME_IMAGE" "$SRC"
+# intentional: BuildKit refuses Dockerfile.verify's blank FROM ${RUNTIME_IMAGE} even when only the vendor stage is built.
 echo "prewarm: building the test image's vendor stage (Dockerfile.verify)"
-docker build --progress plain -f "$SRC/Dockerfile.verify" --target vendor "$SRC"
+docker build --progress plain -f "$SRC/Dockerfile.verify" --build-arg "RUNTIME_IMAGE=$RUNTIME_IMAGE" --target vendor "$SRC"
 echo "prewarm: done"
