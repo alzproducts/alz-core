@@ -86,7 +86,12 @@ final class AgentReadGrantsPolicyTest extends TestCase
         $this->assertSame([], $offending);
     }
 
-    /** @return list<array{schema: string, relation: string, column: string, type: string}> */
+    /**
+     * Columns the role can read: has_column_privilege ignores schema USAGE, so pg_cron's PUBLIC SELECT on cron.job
+     * would count without the schema check although the role cannot reach the cron schema.
+     *
+     * @return list<array{schema: string, relation: string, column: string, type: string}>
+     */
     private function grantedColumns(): array
     {
         return \array_map(static fn(object $row): array => [
@@ -98,6 +103,7 @@ final class AgentReadGrantsPolicyTest extends TestCase
             "SELECT table_schema, table_name, column_name, data_type
              FROM information_schema.columns
              WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
+               AND has_schema_privilege('" . self::ROLE . "', table_schema, 'USAGE')
                AND has_column_privilege('" . self::ROLE . "', quote_ident(table_schema) || '.' || quote_ident(table_name), column_name, 'SELECT')
              ORDER BY table_schema, table_name, column_name",
         ));
