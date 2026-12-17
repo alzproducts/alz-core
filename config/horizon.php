@@ -23,7 +23,7 @@ return [
         Str::slug((string) env('APP_NAME', 'laravel'), '_') . '_horizon:',
     ),
 
-    'middleware' => ['web', HorizonBasicAuthMiddleware::class],
+    'middleware' => ['web', 'throttle:horizon-auth', HorizonBasicAuthMiddleware::class],
 
     'waits' => [
         'redis:high' => 30,

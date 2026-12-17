@@ -2,6 +2,10 @@
 
 Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in `.claude/settings.local.json`.
 
+## Important Rules
+
+- **Migration business rules at the top** — put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the migration as named values, so the names and values alone say what it does; the SQL body refers only to those names.
+
 ## Production
 
 - Production operations (commands, shells, deploys, variables, data) are human-only, except reads the Read allowlist (`database/agent-read/grants.sql`) permits; Railway CLI and MCP are denied.

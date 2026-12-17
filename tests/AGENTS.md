@@ -14,11 +14,6 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 
 - Add an exclusion to the layer config (`phpunit-domain.xml` or `phpunit-app.xml`), to `phpunit.xml` and to `codecov.yml`; use `@codeCoverageIgnore` in source only for one-offs.
 
-## ShouldBeUnique jobs
-
-- Never assert `Queue::assertPushed` or `Bus::assertDispatched` on a `ShouldBeUnique` job: cache lock contention and `PendingDispatch::__destruct()` timing make it fail intermittently in parallel workers.
-- Use `Queue::fake()` and verify the happy path with a Mockery expectation (such as a logger mock) on the line after the dispatch.
-
 ## Debugging test failures
 
 When the pre-push hook reports "Tests failed!" but every test looks to pass:

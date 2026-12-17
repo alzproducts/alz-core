@@ -85,11 +85,18 @@ final class UpdateSkusCommand extends Command
      */
     private function dispatchSkuJobs(ProcessSkuUpdatesUseCase $dispatchUseCase, array $commands): int
     {
-        $dispatched = $dispatchUseCase->execute($commands);
+        $enqueued = $dispatchUseCase->execute($commands);
+        $notEnqueued = \count($commands) - $enqueued;
         $this->newLine();
-        $this->info('✓ ' . $dispatched . ' job(s) dispatched.');
+        $this->info('✓ ' . $enqueued . ' job(s) enqueued.');
         $this->line('  Jobs are serialized - they will execute one at a time.');
         $this->line('  Monitor progress: php artisan horizon');
+
+        if ($notEnqueued > 0) {
+            $this->error($notEnqueued . ' mapping(s) were not enqueued; rerun them.');
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }
@@ -129,7 +136,37 @@ final class UpdateSkusCommand extends Command
             }
         }
 
-        return [$commands, $errors];
+        return [$commands, [...$errors, ...self::repeatedSkuErrors($commands)]];
+    }
+
+    /**
+     * Queued jobs can run in any order, so a run where one mapping depends on another (A:B B:C) or
+     * reuses a SKU (A:B A:C) could apply them out of order. Each SKU may appear in one mapping only.
+     *
+     * @param list<UpdateSkuCommand> $commands
+     *
+     * @return list<string>
+     */
+    private static function repeatedSkuErrors(array $commands): array
+    {
+        /** @var array<string, array{sku: string, count: int}> $seen */
+        $seen = [];
+        foreach ($commands as $command) {
+            $skus = [];
+            foreach ([$command->oldSku, $command->newSku?->value] as $sku) {
+                if ($sku !== null) {
+                    $skus[\mb_strtolower($sku)] = $sku;
+                }
+            }
+            foreach ($skus as $key => $sku) {
+                $seen[$key] = ['sku' => $seen[$key]['sku'] ?? $sku, 'count' => ($seen[$key]['count'] ?? 0) + 1];
+            }
+        }
+
+        return \array_values(\array_map(
+            static fn(array $entry): string => "'{$entry['sku']}' - appears in {$entry['count']} mappings; run dependent mappings separately, each after the previous one has finished",
+            \array_filter($seen, static fn(array $entry): bool => $entry['count'] > 1),
+        ));
     }
 
     /**

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\Contracts\Shopwired;
 
+use App\Application\Shopwired\DTOs\WebhookOrderRefundDeletedDTO;
 use App\Application\Shopwired\DTOs\WebhookOrderRefundResultDTO;
 use App\Domain\Catalog\Order\ValueObjects\Order;
 use App\Domain\Catalog\Order\ValueObjects\OrderStatus;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
-use App\Domain\ValueObjects\IntId;
 
 interface OrderWebhookParserInterface
 {
@@ -38,5 +38,5 @@ interface OrderWebhookParserInterface
      *
      * @throws InvalidApiResponseException
      */
-    public function parseRefundExternalId(array $data): IntId;
+    public function parseRefundDeleted(array $data): WebhookOrderRefundDeletedDTO;
 }
