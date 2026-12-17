@@ -4,7 +4,8 @@
         "FRONTIER_RECHECK": "security",
         "ISSUE_TRACKER": "linear",
         "LINEAR_CLI": "linearis",
-        "LINEAR_TEAM": "COR"
+        "LINEAR_TEAM": "COR",
+        "WORK_PREWARM": "bin/prewarm"
     },
     "permissions": {
         "allow": [

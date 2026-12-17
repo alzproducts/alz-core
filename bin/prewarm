@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# /work's prewarm entry point (WORK_PREWARM in .claude/settings.json), launched detached right after work start:
+# runs the harness ensure step for this checkout (in cloud it seeds the Composer cache and trusts base images;
+# locally a no-op), then builds the verify images' layers so a later verify up reuses them from the build cache.
+# Never reads stdin or prompts; exits 0 when there is nothing to do.
+set -euo pipefail
+exec </dev/null
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+ENSURE="${PREWARM_ENSURE:-$HOME/.agents/bin/dev-ensure}"
+
+if [ -x "$ENSURE" ]; then
+    echo "prewarm: ensure ($ENSURE)"
+    "$ENSURE" "$ROOT"
+else
+    echo "prewarm: no ensure step at $ENSURE; skipped"
+fi
+
+if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+    echo "prewarm: no Docker daemon; nothing to build"
+    exit 0
+fi
+
+# intentional: built from HEAD's archive, as verify up builds, so the cached layers match the ones it asks for.
+SRC="$(mktemp -d)"
+trap 'rm -rf "$SRC"' EXIT
+git -C "$ROOT" archive --format=tar HEAD | tar -x -C "$SRC"
+
+echo "prewarm: building the runtime image (Dockerfile)"
+docker build --progress plain "$SRC"
+echo "prewarm: building the test image's vendor stage (Dockerfile.verify)"
+docker build --progress plain -f "$SRC/Dockerfile.verify" --target vendor "$SRC"
+echo "prewarm: done"
