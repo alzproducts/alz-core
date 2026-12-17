@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Product\Enums;
 
-use App\Domain\Catalog\Product\Contracts\ShopwiredFilterValueInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 
-enum ShippingOffersFilterValue: string implements ShopwiredFilterValueInterface
+enum ShippingOffersFilterValue: string
 {
     case FreeStandardDelivery = 'Free Standard Delivery';
     case FreeExpressDelivery = 'Free Express Delivery';

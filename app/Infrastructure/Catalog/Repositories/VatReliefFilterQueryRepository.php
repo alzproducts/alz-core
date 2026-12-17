@@ -55,7 +55,7 @@ final class VatReliefFilterQueryRepository implements VatReliefFilterQueryReposi
             static fn(object $row): ProductFilterChangeCommand => new ProductFilterChangeCommand(
                 productId: IntId::from($row->product_id),
                 optionNo: $optionNo,
-                desiredFilterValues: VatReliefFilterValue::fromPostgresArray($row->desired_filter_values),
+                desiredFilterValues: \array_column(VatReliefFilterValue::fromPostgresArray($row->desired_filter_values), 'value'),
             ),
             $rows,
         );

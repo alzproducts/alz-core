@@ -9,7 +9,6 @@ use App\Application\Catalog\UseCases\AbstractDriftSyncUseCase;
 use App\Application\Catalog\UseCases\SyncVatReliefFiltersUseCase;
 use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Application\Contracts\Catalog\VatReliefFilterQueryRepositoryInterface;
-use App\Domain\Catalog\Product\Enums\VatReliefFilterValue;
 use App\Domain\ValueObjects\IntId;
 use Mockery;
 use Mockery\MockInterface;
@@ -70,8 +69,8 @@ final class SyncVatReliefFiltersUseCaseTest extends TestCase
     public function execute_dispatches_filter_updates_for_changed_products(): void
     {
         $changes = [
-            new ProductFilterChangeCommand(IntId::from(1001), 2, [VatReliefFilterValue::Yes]),
-            new ProductFilterChangeCommand(IntId::from(1002), 2, [VatReliefFilterValue::Yes]),
+            new ProductFilterChangeCommand(IntId::from(1001), 2, ['Yes']),
+            new ProductFilterChangeCommand(IntId::from(1002), 2, ['Yes']),
         ];
 
         $this->vatReliefFilterRepo
@@ -89,7 +88,7 @@ final class SyncVatReliefFiltersUseCaseTest extends TestCase
             ->with(
                 Mockery::on(static fn(IntId $id): bool => $id->value === 1001),
                 2,
-                [VatReliefFilterValue::Yes],
+                ['Yes'],
             );
 
         $this->dispatcher
@@ -98,7 +97,7 @@ final class SyncVatReliefFiltersUseCaseTest extends TestCase
             ->with(
                 Mockery::on(static fn(IntId $id): bool => $id->value === 1002),
                 2,
-                [VatReliefFilterValue::Yes],
+                ['Yes'],
             );
 
         $this->logger->shouldReceive('info')
@@ -144,9 +143,9 @@ final class SyncVatReliefFiltersUseCaseTest extends TestCase
     public function execute_handles_mix_of_add_and_remove_filter_values(): void
     {
         $changes = [
-            new ProductFilterChangeCommand(IntId::from(1001), 2, [VatReliefFilterValue::Yes]),
+            new ProductFilterChangeCommand(IntId::from(1001), 2, ['Yes']),
             new ProductFilterChangeCommand(IntId::from(1002), 2, []),
-            new ProductFilterChangeCommand(IntId::from(1003), 2, [VatReliefFilterValue::Yes]),
+            new ProductFilterChangeCommand(IntId::from(1003), 2, ['Yes']),
         ];
 
         $this->vatReliefFilterRepo
@@ -164,7 +163,7 @@ final class SyncVatReliefFiltersUseCaseTest extends TestCase
             ->with(
                 Mockery::on(static fn(IntId $id): bool => $id->value === 1001),
                 2,
-                [VatReliefFilterValue::Yes],
+                ['Yes'],
             );
 
         $this->dispatcher
@@ -182,7 +181,7 @@ final class SyncVatReliefFiltersUseCaseTest extends TestCase
             ->with(
                 Mockery::on(static fn(IntId $id): bool => $id->value === 1003),
                 2,
-                [VatReliefFilterValue::Yes],
+                ['Yes'],
             );
 
         $this->logger->shouldReceive('info')

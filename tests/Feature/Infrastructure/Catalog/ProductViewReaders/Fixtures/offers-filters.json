@@ -16,7 +16,7 @@
         },
         "optionNo": 14,
         "desiredFilterValues": [
-            "App\\Domain\\Catalog\\Product\\Enums\\OffersFilterValue::OnSale"
+            "On Sale"
         ]
     },
     {
@@ -27,7 +27,7 @@
         },
         "optionNo": 14,
         "desiredFilterValues": [
-            "App\\Domain\\Catalog\\Product\\Enums\\OffersFilterValue::OnSale"
+            "On Sale"
         ]
     }
 ]
