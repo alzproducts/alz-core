@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Shopwired\Parsers;
 
 use App\Application\Contracts\Shopwired\OrderWebhookParserInterface;
+use App\Application\Shopwired\DTOs\WebhookOrderRefundDeletedDTO;
 use App\Application\Shopwired\DTOs\WebhookOrderRefundResultDTO;
 use App\Domain\Catalog\Order\ValueObjects\Order;
 use App\Domain\Catalog\Order\ValueObjects\OrderStatus;
@@ -89,7 +90,7 @@ final readonly class ShopwiredOrderWebhookParser implements OrderWebhookParserIn
      *
      * @throws InvalidApiResponseException
      */
-    public function parseRefundExternalId(array $data): IntId
+    public function parseRefundDeleted(array $data): WebhookOrderRefundDeletedDTO
     {
         if (!\array_key_exists('object', $data) || !\is_array($data['object'])) {
             throw new InvalidApiResponseException('ShopWired', previous: new RuntimeException('Missing "object" key in refund delete webhook payload'));
@@ -98,12 +99,25 @@ final readonly class ShopwiredOrderWebhookParser implements OrderWebhookParserIn
         /** @var array<string, mixed> $object */
         $object = $data['object'];
 
-        if (!\array_key_exists('id', $object) || !\is_int($object['id'])) {
-            throw new InvalidApiResponseException('ShopWired', previous: new RuntimeException('Missing or non-integer "id" in refund delete webhook payload'));
+        return new WebhookOrderRefundDeletedDTO(
+            orderId: self::refundDeleteId($object, 'orderId'),
+            refundExternalId: self::refundDeleteId($object, 'id'),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $object
+     *
+     * @throws InvalidApiResponseException
+     */
+    private static function refundDeleteId(array $object, string $key): IntId
+    {
+        if (!\array_key_exists($key, $object) || !\is_int($object[$key])) {
+            throw new InvalidApiResponseException('ShopWired', previous: new RuntimeException("Missing or non-integer \"{$key}\" in refund delete webhook payload"));
         }
 
         try {
-            return IntId::from($object['id']);
+            return IntId::from($object[$key]);
         } catch (InvalidArgumentException $e) {
             throw new InvalidApiResponseException('ShopWired', previous: $e);
         }
