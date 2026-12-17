@@ -40,7 +40,9 @@ jobs:
         run: |
           set -euo pipefail
           CTX=issue-verification
-          WORDS='close[sd]?|closing|fix(e[sd])?|fixing|resolve[sd]?|resolving|complete[sd]?|completing'
+          WORDS='close[sd]?|closing|fix(e[sd])?|fixing|resolve[sd]?|resolving|complete[sd]?|completing|implement(s|ed|ing)?|linear[[:space:]]+issue'
+          # shellcheck disable=SC2016  # literal backticks: markdown code spans
+          CLOSE_RE='(?<![A-Za-z0-9_])[*_\[(]*(?:{W})(?![A-Za-z0-9])[*_\])]*(?:\s*:[*_]*\s*|\s*(?:-|–|—)\s+|\s+)(?:[*_\[(`<]*(?:(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+|https?://[^\s)\]>]+|[A-Za-z][A-Za-z0-9]*-[0-9]+)[*_\])`>]*(?:\([^)\s]*\))?(?:\s*,\s*(?:and\s+)?|\s+and\s+))*[*_\[(`<]*(?:(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]|https?://[^\s)\]>]*?(?:/issues/[0-9]|/{ID}(?![0-9]))|(?<![A-Za-z0-9]){ID}(?![0-9]))'
           say() { echo "issue-verification: $*"; }
           skip() { say "nothing posted: $*"; exit 0; }
           lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
@@ -58,12 +60,13 @@ jobs:
               local ref='(([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+|[A-Za-z][A-Za-z0-9]*-[0-9]+($|[^A-Za-z0-9_-])|https?://[^[:space:]]+/issues?/[A-Za-z0-9])'
               grep -iE "$lead($WORDS)$sep$ref" >/dev/null
           }
-          # would_close <id> <text>: 0 when a line holds a closing word, then the
-          # issue key or a GitHub number (lib/autoclose-guard.sh acg_scan).
+          # would_close <id> <text>: 0 when a line holds a closing word directly
+          # before a reference to the issue or a GitHub number (CLOSE_RE, the same
+          # pattern as lib/autoclose-guard.sh acg_scan).
           would_close() {
-              printf '%s\n' "$2" | ACG_ID="$1" ACG_WORDS="$WORDS" perl -ne '
-                  BEGIN { $id = quotemeta $ENV{ACG_ID}; $w = $ENV{ACG_WORDS}; $hit = 0 }
-                  $hit = 1 if /(?<![A-Za-z0-9_])(?:$w)(?![A-Za-z0-9_]).*?(?:(?<![A-Za-z0-9])$id(?![0-9])|#[0-9]|\/issues\/[0-9])/i;
+              printf '%s\n' "$2" | ACG_ID="$1" ACG_WORDS="$WORDS" ACG_RE="$CLOSE_RE" perl -ne '
+                  BEGIN { $id = quotemeta $ENV{ACG_ID}; ($re = $ENV{ACG_RE}) =~ s/\{W\}/$ENV{ACG_WORDS}/g; $re =~ s/\{ID\}/$id/g; $re = qr/$re/i; $hit = 0 }
+                  $hit = 1 if /$re/;
                   END { exit($hit ? 0 : 1) }'
           }
 
