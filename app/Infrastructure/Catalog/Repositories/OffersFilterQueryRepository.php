@@ -55,7 +55,7 @@ final class OffersFilterQueryRepository implements OffersFilterQueryRepositoryIn
             static fn(object $row): ProductFilterChangeCommand => new ProductFilterChangeCommand(
                 productId: IntId::from($row->product_id),
                 optionNo: $optionNo,
-                desiredFilterValues: OffersFilterValue::fromJsonArray($row->desired_filter_values),
+                desiredFilterValues: OffersFilterValue::slotValuesFromJson($row->desired_filter_values),
             ),
             $rows,
         );

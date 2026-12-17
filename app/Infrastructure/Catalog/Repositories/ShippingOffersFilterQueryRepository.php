@@ -55,7 +55,7 @@ final class ShippingOffersFilterQueryRepository implements ShippingOffersFilterQ
             static fn(object $row): ProductFilterChangeCommand => new ProductFilterChangeCommand(
                 productId: IntId::from($row->product_id),
                 optionNo: $optionNo,
-                desiredFilterValues: ShippingOffersFilterValue::fromJsonArray($row->desired_filter_values),
+                desiredFilterValues: \array_column(ShippingOffersFilterValue::fromJsonArray($row->desired_filter_values), 'value'),
             ),
             $rows,
         );

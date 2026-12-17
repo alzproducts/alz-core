@@ -10,7 +10,6 @@ use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\Catalog\SetProductLabelJob;
 use App\Infrastructure\Jobs\Catalog\UpdateProductFilterJob;
 use App\Infrastructure\Jobs\Catalog\UpdateProductSortOrderJob;
-use BackedEnum;
 use Override;
 
 final readonly class QueuedCatalogSyncDispatcher implements CatalogSyncDispatcherInterface
@@ -24,13 +23,7 @@ final readonly class QueuedCatalogSyncDispatcher implements CatalogSyncDispatche
     #[Override]
     public function dispatchFilterUpdate(IntId $productId, int $optionNo, ?array $values): void
     {
-        UpdateProductFilterJob::dispatch(
-            $productId,
-            $optionNo,
-            $values !== null
-                ? \array_map(static fn(BackedEnum $v): string => (string) $v->value, $values)
-                : null,
-        );
+        UpdateProductFilterJob::dispatch($productId, $optionNo, $values);
     }
 
     #[Override]

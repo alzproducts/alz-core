@@ -55,7 +55,7 @@ final class RatingFilterQueryRepository implements RatingFilterQueryRepositoryIn
             static fn(object $row): ProductFilterChangeCommand => new ProductFilterChangeCommand(
                 productId: IntId::from($row->product_id),
                 optionNo: $optionNo,
-                desiredFilterValues: RatingFilterValue::fromJsonArray($row->desired_filter_values),
+                desiredFilterValues: \array_column(RatingFilterValue::fromJsonArray($row->desired_filter_values), 'value'),
             ),
             $rows,
         );
