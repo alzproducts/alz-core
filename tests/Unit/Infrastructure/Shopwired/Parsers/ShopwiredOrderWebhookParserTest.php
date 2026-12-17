@@ -9,7 +9,6 @@ use App\Domain\Catalog\Order\ValueObjects\OrderRefund;
 use App\Domain\Catalog\Order\ValueObjects\PaymentMethod;
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
-use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Shopwired\Parsers\ShopwiredOrderWebhookParser;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Log;
@@ -101,14 +100,14 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
     }
 
     #[Test]
-    public function it_parses_a_valid_refund_external_id(): void
+    public function it_parses_the_order_and_refund_ids_of_a_refund_delete(): void
     {
-        $data = ['object' => ['id' => 128409325]];
+        $data = ['object' => ['id' => 128409325, 'orderId' => 11479559]];
 
-        $result = $this->parser->parseRefundExternalId($data);
+        $result = $this->parser->parseRefundDeleted($data);
 
-        self::assertInstanceOf(IntId::class, $result);
-        self::assertSame(128409325, $result->value);
+        self::assertSame(11479559, $result->orderId->value);
+        self::assertSame(128409325, $result->refundExternalId->value);
     }
 
     #[Test]
@@ -116,7 +115,7 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
     {
         $this->expectException(InvalidApiResponseException::class);
 
-        $this->parser->parseRefundExternalId(['event' => 'order.refund.deleted']);
+        $this->parser->parseRefundDeleted(['event' => 'order.refund.deleted']);
     }
 
     #[Test]
@@ -124,7 +123,7 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
     {
         $this->expectException(InvalidApiResponseException::class);
 
-        $this->parser->parseRefundExternalId(['object' => ['orderId' => 123]]);
+        $this->parser->parseRefundDeleted(['object' => ['orderId' => 123]]);
     }
 
     #[Test]
@@ -132,7 +131,23 @@ final class ShopwiredOrderWebhookParserTest extends TestCase
     {
         $this->expectException(InvalidApiResponseException::class);
 
-        $this->parser->parseRefundExternalId(['object' => ['id' => 'abc']]);
+        $this->parser->parseRefundDeleted(['object' => ['id' => 'abc', 'orderId' => 123]]);
+    }
+
+    #[Test]
+    public function it_throws_when_order_id_is_missing_in_refund_delete_object(): void
+    {
+        $this->expectException(InvalidApiResponseException::class);
+
+        $this->parser->parseRefundDeleted(['object' => ['id' => 128409325]]);
+    }
+
+    #[Test]
+    public function it_throws_when_order_id_is_not_an_integer_in_refund_delete(): void
+    {
+        $this->expectException(InvalidApiResponseException::class);
+
+        $this->parser->parseRefundDeleted(['object' => ['id' => 128409325, 'orderId' => '11479559']]);
     }
 
     /**
