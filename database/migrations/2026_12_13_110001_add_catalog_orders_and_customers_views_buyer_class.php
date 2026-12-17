@@ -10,9 +10,15 @@ use Illuminate\Support\Facades\DB;
  * or unknown takes its linked customer's class instead, unless that is unknown too.
  */
 return new class extends Migration {
+    /** Billing email classes that defer to the linked customer's email class. */
+    private const array CUSTOMER_FALLBACK_CLASSES = ['staff', 'unknown'];
+
+    /** The class of an email with no usable domain; a linked customer of this class does not replace the billing class. */
+    private const string UNKNOWN_CLASS = 'unknown';
+
     public function up(): void
     {
-        DB::statement(<<<'SQL'
+        DB::statement($this->withValues(<<<'SQL'
             CREATE OR REPLACE VIEW catalog.orders_view AS
             SELECT
                 id,
@@ -55,8 +61,8 @@ return new class extends Migration {
                 END AS absorbed_delivery_estimate,
                 (
                     SELECT CASE
-                        WHEN b.buyer_class IN ('staff', 'unknown') THEN coalesce((
-                            SELECT nullif(catalog.buyer_class_for_email(c.email), 'unknown')
+                        WHEN b.buyer_class IN ({CUSTOMER_FALLBACK_CLASSES}) THEN coalesce((
+                            SELECT nullif(catalog.buyer_class_for_email(c.email), {UNKNOWN_CLASS})
                             FROM shopwired.customers c
                             WHERE c.external_id = orders_deduplicated.customer_id
                         ), b.buyer_class)
@@ -65,7 +71,7 @@ return new class extends Migration {
                     FROM (SELECT catalog.buyer_class_for_email(billing_email) AS buyer_class OFFSET 0) b
                 ) AS buyer_class
             FROM shopwired.orders_deduplicated
-            SQL);
+            SQL));
 
         DB::statement(<<<'SQL'
             CREATE OR REPLACE VIEW catalog.customers_view AS
@@ -89,5 +95,27 @@ return new class extends Migration {
         throw new RuntimeException(
             'Migration 2026_12_13_110001 is irreversible: roll back by shipping a new migration that recreates the views.',
         );
+    }
+
+    /** The SQL with each {NAME} replaced by the quoted value (or comma-separated quoted list) of the constant above. */
+    private function withValues(string $sql): string
+    {
+        $values = [
+            'CUSTOMER_FALLBACK_CLASSES' => self::CUSTOMER_FALLBACK_CLASSES,
+            'UNKNOWN_CLASS' => [self::UNKNOWN_CLASS],
+        ];
+        $replacements = [];
+        foreach ($values as $name => $list) {
+            $quoted = array_map(static fn (string $value): string => "'" . str_replace("'", "''", $value) . "'", $list);
+            $replacements['{' . $name . '}'] = implode(', ', $quoted);
+        }
+
+        $sql = strtr($sql, $replacements);
+
+        if (preg_match('/\{[A-Z_]+\}/', $sql, $unknown) === 1) {
+            throw new LogicException("Unknown business value {$unknown[0]} in the buyer_class view SQL");
+        }
+
+        return $sql;
     }
 };

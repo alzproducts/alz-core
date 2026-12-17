@@ -12,7 +12,19 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration {
     private const string FUNCTION = 'catalog.buyer_class_for_email(text)';
 
-    /** Lowest priority wins; a domain no rule matches is business. */
+    /** The class of an email with no usable domain. */
+    private const string UNKNOWN_CLASS = 'unknown';
+
+    /** The class of a domain no rule matches. */
+    private const string DEFAULT_CLASS = 'business';
+
+    /** Every class a rule may assign. */
+    private const array RULE_CLASSES = ['nhs', 'government', 'school', 'care_home', 'business', 'personal', 'staff'];
+
+    /** Captures the domain of a lower-cased, trimmed email; an email it does not match has no usable domain. */
+    private const string EMAIL_DOMAIN_PATTERN = '^[^@[:space:]]+@([a-z0-9-]+(?:\\.[a-z0-9-]+)+)$';
+
+    /** Lowest priority wins; a domain no rule matches is DEFAULT_CLASS. */
     private const array RULES = [
         10 => ['staff', 'exact', ['alzproducts.co.uk', 'alzstoreuk.com']],
         20 => ['nhs', 'exact', ['nhs.net', 'nhs.uk', 'nhs.scot', 'hscni.net']],
@@ -40,18 +52,19 @@ return new class extends Migration {
     public function up(): void
     {
         // intentional: 'carehome' and 'healthcare' from the rule list are covered by the 'care' contains rule.
-        DB::statement(<<<'SQL'
+        DB::statement($this->withValues(<<<'SQL'
             CREATE TABLE catalog.buyer_class_rules (
                 id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 pattern text NOT NULL CHECK (pattern = lower(pattern) AND pattern <> ''),
                 match_type text NOT NULL CHECK (match_type IN ('exact', 'subdomain', 'prefix', 'contains')),
-                buyer_class text NOT NULL CHECK (
-                    buyer_class IN ('nhs', 'government', 'school', 'care_home', 'business', 'personal', 'staff')
-                ),
+                buyer_class text NOT NULL CHECK (buyer_class IN ({RULE_CLASSES})),
                 priority integer NOT NULL,
                 UNIQUE (pattern, match_type)
             )
-            SQL);
+            SQL));
+
+        // intentional: the catalog default privileges grant authenticated write access; the rules change only by migration.
+        DB::statement('REVOKE ALL ON catalog.buyer_class_rules FROM authenticated, anon');
 
         DB::statement(<<<'SQL'
             COMMENT ON TABLE catalog.buyer_class_rules IS
@@ -68,17 +81,19 @@ return new class extends Migration {
         }
         DB::table('catalog.buyer_class_rules')->insert($rows);
 
-        // intentional: SECURITY DEFINER so a view reader needs EXECUTE only, not SELECT on the rules table.
-        DB::statement(<<<'SQL'
+        // intentional: SECURITY DEFINER so a view reader needs EXECUTE only, not SELECT on the rules table. PARALLEL SAFE
+        // because the default (UNSAFE) would stop every query over catalog.orders_view from planning parallel workers.
+        DB::statement($this->withValues(<<<'SQL'
             CREATE FUNCTION catalog.buyer_class_for_email(email text)
             RETURNS text
             LANGUAGE sql
             STABLE
+            PARALLEL SAFE
             SECURITY DEFINER
             SET search_path = ''
             AS $fn$
             SELECT CASE
-                WHEN d.domain IS NULL THEN 'unknown'
+                WHEN d.domain IS NULL THEN {UNKNOWN_CLASS}
                 ELSE coalesce((
                     SELECT r.buyer_class
                     FROM catalog.buyer_class_rules r
@@ -90,13 +105,13 @@ return new class extends Migration {
                     END
                     ORDER BY r.priority, r.id
                     LIMIT 1
-                ), 'business')
+                ), {DEFAULT_CLASS})
             END
             FROM (
-                SELECT substring(lower(btrim(email)) FROM '^[^@[:space:]]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)$') AS domain
+                SELECT substring(lower(btrim(email)) FROM {EMAIL_DOMAIN_PATTERN}) AS domain
             ) d
             $fn$
-            SQL);
+            SQL));
 
         DB::statement('REVOKE ALL ON FUNCTION ' . self::FUNCTION . ' FROM PUBLIC, anon');
         DB::statement('GRANT EXECUTE ON FUNCTION ' . self::FUNCTION . ' TO authenticated, service_role');
@@ -106,5 +121,29 @@ return new class extends Migration {
     {
         DB::statement('DROP FUNCTION IF EXISTS ' . self::FUNCTION);
         DB::statement('DROP TABLE IF EXISTS catalog.buyer_class_rules');
+    }
+
+    /** The SQL with each {NAME} replaced by the quoted value (or comma-separated quoted list) of the constant above. */
+    private function withValues(string $sql): string
+    {
+        $values = [
+            'UNKNOWN_CLASS' => [self::UNKNOWN_CLASS],
+            'DEFAULT_CLASS' => [self::DEFAULT_CLASS],
+            'RULE_CLASSES' => self::RULE_CLASSES,
+            'EMAIL_DOMAIN_PATTERN' => [self::EMAIL_DOMAIN_PATTERN],
+        ];
+        $replacements = [];
+        foreach ($values as $name => $list) {
+            $quoted = array_map(static fn (string $value): string => "'" . str_replace("'", "''", $value) . "'", $list);
+            $replacements['{' . $name . '}'] = implode(', ', $quoted);
+        }
+
+        $sql = strtr($sql, $replacements);
+
+        if (preg_match('/\{[A-Z_]+\}/', $sql, $unknown) === 1) {
+            throw new LogicException("Unknown business value {$unknown[0]} in the buyer_class_rules SQL");
+        }
+
+        return $sql;
     }
 };
