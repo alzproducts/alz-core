@@ -88,7 +88,7 @@ final class OffersFilterDriftSyncTest extends TestCase
 
         self::runSync()[self::SIBLING_PRODUCT]->handle(self::updateClient());
 
-        self::assertEquals(['2' => ['Yes'], '14' => ['Free Delivery', 'On Sale']], $filters);
+        self::assertSame(['2' => ['Yes'], '14' => ['Free Delivery', 'On Sale']], $filters);
     }
 
     /** @return array<int, UpdateProductFilterJob> */
