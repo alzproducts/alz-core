@@ -20,4 +20,11 @@ return [
         // All Signage & Orientation: signage sells through account customers Google cannot see.
         'skipped_category_id' => (int) env('ADS_EXCLUDE_SKIPPED_CATEGORY_ID', 64912),
     ],
+
+    // Buyer class domain lists kept out of this public repo; the buyer_class_rules migration seeds them as exact rules.
+    'buyer_class' => [
+        // Comma-separated domains, e.g. "example.co.uk,example.com".
+        'staff_domains' => (string) env('BUYER_CLASS_STAFF_DOMAINS', ''),
+        'care_home_group_domains' => (string) env('BUYER_CLASS_CARE_HOME_GROUP_DOMAINS', ''),
+    ],
 ];
