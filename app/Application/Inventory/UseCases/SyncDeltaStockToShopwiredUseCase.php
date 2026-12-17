@@ -31,9 +31,9 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     /**
      * Worst case 90 s: SyncDeltaStockToShopwiredJob, the only caller, is killed at its 60 s timeout, which a blocking
      * call can overrun by up to 30 s before the signal is handled. The ShopWired push has no fixed bound of its own (batches
-     * grow with the diff), so the job timeout is the bound: raise this with it. Plus a 10 s margin.
+     * grow with the diff), so the job timeout is the bound: raise this with it. Plus a 40 s margin.
      */
-    private const int LOCK_HOLD_SECONDS = 100;
+    private const int LOCK_HOLD_SECONDS = 130;
 
     private const int DEFAULT_LOOKBACK_HOURS = 24;
 

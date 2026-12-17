@@ -57,6 +57,7 @@ final class CacheLockManagerTest extends TestCase
     {
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
+        \config(['cache.default' => 'array']);
         $manager = new CacheLockManager($this->app->make(CacheManager::class), $this->logger);
         $contenderRan = false;
         $contend = static function () use ($manager, &$contenderRan): void {

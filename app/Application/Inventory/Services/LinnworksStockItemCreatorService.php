@@ -28,11 +28,11 @@ final readonly class LinnworksStockItemCreatorService
     private const int LOCK_TIMEOUT_SECONDS = 30;
 
     /**
-     * Worst case 316 s: 2 Linnworks calls (GetNewItemNumber, AddInventoryItem) x 92 s each (3 attempts x 30 s timeout
-     * + 2 x 1 s retry delay) = 184 s, plus one session renewal (10 s cache-lock wait + 30 s login) and the 92 s replay of
-     * the call whose 401 caused it. Rounded up for margin.
+     * Worst case 356 s: 2 Linnworks calls (GetNewItemNumber, AddInventoryItem) x 92 s each (3 attempts x 30 s timeout
+     * + 2 x 1 s retry delay) = 184 s, plus 2 session fetches x 40 s (10 s cache-lock wait + 30 s login; one for an expired
+     * cached session, one after a 401) and the 92 s replay of the call that got the 401. Rounded up for margin.
      */
-    private const int LOCK_HOLD_SECONDS = 330;
+    private const int LOCK_HOLD_SECONDS = 370;
 
     public function __construct(
         private InventoryClientInterface $inventoryClient,
