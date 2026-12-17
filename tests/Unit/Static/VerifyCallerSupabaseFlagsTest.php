@@ -128,6 +128,15 @@ final class VerifyCallerSupabaseFlagsTest extends TestCase
     #[Test]
     public function localhost_does_not_reach_a_listener_bound_only_to_ipv6(): void
     {
+        // intentional: Claude Code cloud containers have no IPv6 loopback, so there is no IPv6-only listener to miss.
+        $probe = @\stream_socket_server('tcp://[::1]:0');
+
+        if ($probe === false) {
+            self::markTestSkipped('::1 cannot be bound here (no IPv6 loopback)');
+        }
+
+        \fclose($probe);
+
         [$db, $dbPort] = self::listen('127.0.0.1');
         [$ipv6, $port] = self::listen('[::1]');
 
