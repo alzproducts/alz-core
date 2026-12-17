@@ -24,20 +24,22 @@ return new class extends Migration {
     /** Captures the domain of a lower-cased, trimmed email; an email it does not match has no usable domain. */
     private const string EMAIL_DOMAIN_PATTERN = '^[^@[:space:]]+@([a-z0-9-]+(?:\\.[a-z0-9-]+)+)$';
 
-    /** Lowest priority wins; a domain no rule matches is DEFAULT_CLASS. */
+    /**
+     * Exact-domain rules whose domains are kept out of this public repo: priority => [class, catalog config key]. Each
+     * config value is a comma-separated domain list from the environment (config/catalog.php buyer_class).
+     */
+    private const array PRIVATE_RULES = [
+        10 => ['staff', 'catalog.buyer_class.staff_domains'],
+        50 => ['care_home', 'catalog.buyer_class.care_home_group_domains'],
+    ];
+
+    /** Lowest priority wins across RULES and PRIVATE_RULES; a domain no rule matches is DEFAULT_CLASS. */
     private const array RULES = [
-        10 => ['staff', 'exact', ['alzproducts.co.uk', 'alzstoreuk.com']],
         20 => ['nhs', 'exact', ['nhs.net', 'nhs.uk', 'nhs.scot', 'hscni.net']],
         21 => ['nhs', 'subdomain', ['nhs.uk', 'nhs.scot', 'hscni.net']],
         30 => ['government', 'exact', ['gov.uk', 'gov.scot', 'gov.wales', 'llyw.cymru', 'police.uk', 'mod.uk']],
         31 => ['government', 'subdomain', ['gov.uk', 'gov.scot', 'gov.wales', 'llyw.cymru', 'police.uk', 'mod.uk']],
         40 => ['school', 'subdomain', ['sch.uk', 'ac.uk']],
-        50 => ['care_home', 'exact', [
-            'mmcg.co.uk', 'mha.org.uk', 'osjct.co.uk', 'njch.co.uk', 'starandgarter.org', 'sanctuary.co.uk',
-            'milestonestrust.org.uk', 'priorygroup.com', 'porthaven.co.uk', 'certitude.org.uk', 'achievetogether.co.uk',
-            'carongroup.wales', 'bthgroup.org', 'cornerstonehc.co.uk', 'curocaregroup.co.uk', 'bramleyhealth.co.uk',
-            'electushc.com', 'exemplarhc.com',
-        ]],
         60 => ['personal', 'exact', [
             'gmail.com', 'googlemail.com', 'outlook.com', 'ymail.com', 'rocketmail.com', 'icloud.com', 'me.com',
             'mac.com', 'btinternet.com', 'btopenworld.com', 'btconnect.com', 'sky.com', 'talktalk.net', 'tiscali.co.uk',
@@ -73,8 +75,13 @@ return new class extends Migration {
             'in the domain). The matching rule with the lowest priority wins; no match is business.'
             SQL);
 
+        $rules = self::RULES;
+        foreach (self::PRIVATE_RULES as $priority => [$class, $configKey]) {
+            $rules[$priority] = [$class, 'exact', $this->privateDomains($configKey)];
+        }
+
         $rows = [];
-        foreach (self::RULES as $priority => [$class, $matchType, $patterns]) {
+        foreach ($rules as $priority => [$class, $matchType, $patterns]) {
             foreach ($patterns as $pattern) {
                 $rows[] = ['pattern' => $pattern, 'match_type' => $matchType, 'buyer_class' => $class, 'priority' => $priority];
             }
@@ -123,6 +130,27 @@ return new class extends Migration {
         DB::statement('DROP TABLE IF EXISTS catalog.buyer_class_rules');
     }
 
+    /**
+     * The lower-cased domains a private rule's config value lists. Production refuses an empty list, since its orders
+     * would silently fall through to another class.
+     *
+     * @return list<string>
+     */
+    private function privateDomains(string $configKey): array
+    {
+        $value = config($configKey);
+        $domains = array_values(array_unique(array_filter(
+            array_map(static fn(string $domain): string => mb_strtolower(mb_trim($domain)), explode(',', is_string($value) ? $value : '')),
+            static fn(string $domain): bool => $domain !== '',
+        )));
+
+        if ($domains === [] && app()->isProduction()) {
+            throw new LogicException("Set the environment list behind {$configKey} before migrating production");
+        }
+
+        return $domains;
+    }
+
     /** The SQL with each {NAME} replaced by the quoted value (or comma-separated quoted list) of the constant above. */
     private function withValues(string $sql): string
     {
@@ -134,7 +162,7 @@ return new class extends Migration {
         ];
         $replacements = [];
         foreach ($values as $name => $list) {
-            $quoted = array_map(static fn (string $value): string => "'" . str_replace("'", "''", $value) . "'", $list);
+            $quoted = array_map(static fn(string $value): string => "'" . str_replace("'", "''", $value) . "'", $list);
             $replacements['{' . $name . '}'] = implode(', ', $quoted);
         }
 

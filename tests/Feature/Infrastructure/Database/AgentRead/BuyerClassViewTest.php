@@ -23,7 +23,23 @@ final class BuyerClassViewTest extends TestCase
 
     private const int GUEST = 0;
 
+    /** The private rules' domains come from the environment; these stand in for them. */
+    private const string STAFF_DOMAIN = 'alzproducts.co.uk';
+
+    private const string CARE_HOME_GROUP_DOMAIN = 'brightwaterhomes.example';
+
     private int $nextExternalId = 2_147_400_000;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // intentional: the migration seeds these from the environment, which a test database may not have set.
+        $this->db()->table('catalog.buyer_class_rules')->insertOrIgnore([
+            ['pattern' => self::STAFF_DOMAIN, 'match_type' => 'exact', 'buyer_class' => 'staff', 'priority' => 10],
+            ['pattern' => self::CARE_HOME_GROUP_DOMAIN, 'match_type' => 'exact', 'buyer_class' => 'care_home', 'priority' => 50],
+        ]);
+    }
 
     /** @return array<string, array{string, string}> */
     public static function emails(): array
@@ -33,11 +49,11 @@ final class BuyerClassViewTest extends TestCase
             'nhs.uk trust subdomain' => ['purchasing@leedsth.nhs.uk', 'nhs'],
             'council gov.uk subdomain' => ['buyer@kent.gov.uk', 'government'],
             'sch.uk school' => ['office@stmarys.kent.sch.uk', 'school'],
-            'named care group' => ['home.manager@mmcg.co.uk', 'care_home'],
+            'named care group' => ['home.manager@' . self::CARE_HOME_GROUP_DOMAIN, 'care_home'],
             'domain containing care' => ['admin@sunnysidecarehomes.co.uk', 'care_home'],
             'gmail.com' => ['someone@gmail.com', 'personal'],
             'unlisted company' => ['accounts@acme-widgets.co.uk', 'business'],
-            'staff' => ['sales@alzproducts.co.uk', 'staff'],
+            'staff' => ['sales@' . self::STAFF_DOMAIN, 'staff'],
             'prefix freemail' => ['someone@hotmail.co.uk', 'personal'],
             'gov.uk lookalike' => ['buyer@notgov.uk', 'business'],
             'nhs.uk lookalike' => ['buyer@fakenhs.uk', 'business'],
@@ -60,8 +76,8 @@ final class BuyerClassViewTest extends TestCase
     {
         $customer = $this->customer('procurement@hackney.gov.uk');
 
-        $this->assertSame('government', $this->orderClass($this->order('sales@alzproducts.co.uk', $customer)));
-        $this->assertSame('staff', $this->orderClass($this->order('sales@alzproducts.co.uk', self::GUEST)));
+        $this->assertSame('government', $this->orderClass($this->order('sales@' . self::STAFF_DOMAIN, $customer)));
+        $this->assertSame('staff', $this->orderClass($this->order('sales@' . self::STAFF_DOMAIN, self::GUEST)));
     }
 
     #[Test]
@@ -77,7 +93,7 @@ final class BuyerClassViewTest extends TestCase
     {
         $customer = $this->customer('not-an-email');
 
-        $this->assertSame('staff', $this->orderClass($this->order('sales@alzproducts.co.uk', $customer)));
+        $this->assertSame('staff', $this->orderClass($this->order('sales@' . self::STAFF_DOMAIN, $customer)));
     }
 
     #[Test]
@@ -138,7 +154,7 @@ final class BuyerClassViewTest extends TestCase
     public function the_agent_read_role_reads_buyer_class_but_no_email_or_name_column(): void
     {
         $customer = $this->customer('procurement@hackney.gov.uk');
-        $order = $this->order('sales@alzproducts.co.uk', $customer);
+        $order = $this->order('sales@' . self::STAFF_DOMAIN, $customer);
 
         $this->db()->statement('GRANT agent_readonly TO CURRENT_USER WITH SET TRUE');
         $this->db()->statement('SET LOCAL ROLE agent_readonly');
