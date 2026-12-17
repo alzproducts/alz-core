@@ -90,9 +90,19 @@ final class LinearIdCommentTest extends TestCase
             'docs/notes.md' => "<!-- COR-3 -->\n",
             'vendor/pkg/Lib.php' => "<?php\n// COR-4\n",
             'app/Sku.php' => "<?php\n// SKU ABCCOR-5 and COR-6X are not IDs\n",
+            '.github/workflows/synced.yml' => "# Vendored by ~/.agents/bin/tool sync; edit the harness\n# COR-7\n",
+            '.github/scripts/synced.sh' => "#!/usr/bin/env bash\n# Vendored by ~/.agents/bin/tool sync\n# COR-8\n",
         ];
 
         $this->assertSame([], $this->violations($files));
+    }
+
+    #[Test]
+    public function a_vendored_header_below_the_first_line_is_still_scanned(): void
+    {
+        $files = ['scripts/late.sh' => "# COR-9\n# Vendored by ~/.agents/bin/tool sync\n"];
+
+        $this->assertSame([$this->violation('scripts/late.sh', 1, 'COR-9')], $this->violations($files));
     }
 
     #[Test]
