@@ -17,7 +17,9 @@ final class LinearIdCommentCheck
 
     private const array HASH_COMMENT_EXTENSIONS = ['sh', 'bash', 'yml', 'yaml', 'jq', 'mk'];
 
-    /** A harness `sync` writes these files verbatim; their comments are fixed in the harness, never here. */
+    /** A harness `sync` writes these files verbatim, so their comments are fixed in the harness, never here. */
+    public const array HARNESS_VENDORED_PATHS = ['.github/workflows/conflict-label.yml', '.github/scripts/conflict-label.sh'];
+
     private const string HARNESS_VENDORED_HEADER = '{\A(?:#![^\n]*\n)?# Vendored by ~/\.agents/bin/}';
 
     /**
@@ -45,7 +47,7 @@ final class LinearIdCommentCheck
 
             $contents = $read($path);
 
-            if (\preg_match(self::HARNESS_VENDORED_HEADER, $contents) === 1) {
+            if (\in_array($path, self::HARNESS_VENDORED_PATHS, true) && \preg_match(self::HARNESS_VENDORED_HEADER, $contents) === 1) {
                 continue;
             }
 
