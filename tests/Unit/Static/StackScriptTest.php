@@ -677,6 +677,10 @@ final class StackScriptTest extends TestCase
     #[Test]
     public function up_refuses_an_unreadable_env(): void
     {
+        if (\posix_geteuid() === 0) {
+            self::markTestSkipped('root reads a chmod 000 file, so no env is unreadable to it');
+        }
+
         $this->run->write('.env', "A=1\n");
         \chmod("{$this->run->repo}/.env", 0o000);
 
