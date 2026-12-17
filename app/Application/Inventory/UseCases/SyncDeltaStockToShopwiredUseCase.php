@@ -28,6 +28,13 @@ final readonly class SyncDeltaStockToShopwiredUseCase
 {
     private const int LOCK_TIMEOUT_SECONDS = 120;
 
+    /**
+     * Worst case 90 s: SyncDeltaStockToShopwiredJob, the only caller, is killed at its 60 s timeout, which a blocking
+     * call can overrun by up to 30 s before the signal is handled. The ShopWired push has no fixed bound of its own (batches
+     * grow with the diff), so the job timeout is the bound: raise this with it. Plus a 10 s margin.
+     */
+    private const int LOCK_HOLD_SECONDS = 100;
+
     private const int DEFAULT_LOOKBACK_HOURS = 24;
 
     private const int MAX_LOOKBACK_HOURS = 1;
@@ -92,13 +99,12 @@ final readonly class SyncDeltaStockToShopwiredUseCase
             'after_dedup' => \count($delta),
         ]);
 
-        $skus = \array_map(static fn(StockLevelDeltaDTO $d): Sku => $d->sku, $delta);
-
         /** @var array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null} $outcome */
         $outcome = $this->lockManager->withLock(
             LockName::StockSync->value,
             self::LOCK_TIMEOUT_SECONDS,
-            fn(): array => $this->syncUnderLock($delta, $skus),
+            self::LOCK_HOLD_SECONDS,
+            fn(): array => $this->syncUnderLock($delta),
         );
 
         $this->cursorRepository->updateLastSyncDate(SyncCursorType::LinnworksStockDelta, $newCursor);
@@ -141,7 +147,6 @@ final readonly class SyncDeltaStockToShopwiredUseCase
 
     /**
      * @param list<StockLevelDeltaDTO> $delta
-     * @param list<Sku>                $skus
      *
      * @return array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null}
      *
@@ -150,8 +155,9 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    private function syncUnderLock(array $delta, array $skus): array
+    private function syncUnderLock(array $delta): array
     {
+        $skus = \array_map(static fn(StockLevelDeltaDTO $d): Sku => $d->sku, $delta);
         $localStock = $this->stockRepository->getStockLevelsFlooredAtZeroBySkus($skus);
         $toUpdate = self::findDifferences($delta, $localStock);
 

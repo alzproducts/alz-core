@@ -32,6 +32,12 @@ final readonly class QuickBooksTokenService
 
     public const int LOCK_TIMEOUT_SECONDS = 20;
 
+    /**
+     * Worst case 20 s for every holder of this lock, DisconnectQuickBooksUseCase included: one Intuit OAuth call (15 s
+     * timeout, no retry) plus 5 s for the connection row and token cache reads and writes. Plus a 10 s margin.
+     */
+    public const int LOCK_HOLD_SECONDS = 30;
+
     public function __construct(
         private QuickBooksOAuthClientInterface $oauthClient,
         private QuickBooksConnectionRepositoryInterface $connections,
@@ -99,6 +105,7 @@ final readonly class QuickBooksTokenService
         $this->lockManager->withLock(
             LockName::QuickBooksTokenRefresh->value,
             self::LOCK_TIMEOUT_SECONDS,
+            self::LOCK_HOLD_SECONDS,
             function () use ($code): void {
                 $grant = $this->oauthClient->exchangeCode($code);
                 $this->connections->save($grant->connection);
@@ -130,6 +137,7 @@ final readonly class QuickBooksTokenService
         return $this->lockManager->withLock(
             LockName::QuickBooksTokenRefresh->value,
             self::LOCK_TIMEOUT_SECONDS,
+            self::LOCK_HOLD_SECONDS,
             function () use ($force): ApiKeyToken {
                 // intentional: a contender that waited on the lock uses the token the holder just cached.
                 $cached = $force ? null : $this->accessTokens->get();

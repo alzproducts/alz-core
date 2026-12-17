@@ -12,10 +12,13 @@ use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Cache\Lock;
 use Psr\Log\LoggerInterface;
 
+/**
+ * A lock lives from acquisition until the callback returns or throws, or until `$holdSeconds` pass, whichever is first.
+ * Nothing extends it while the callback runs: a callback that outlives `$holdSeconds` loses its exclusivity, and a
+ * process killed mid-callback leaves the lock held for the rest of them.
+ */
 final readonly class CacheLockManager implements LockManagerInterface
 {
-    private const int HOLD_BUFFER_SECONDS = 10;
-
     public function __construct(
         private CacheManager $cache,
         private LoggerInterface $logger,
@@ -30,9 +33,9 @@ final readonly class CacheLockManager implements LockManagerInterface
      *
      * @throws LockAcquisitionException
      */
-    public function withLock(string $name, int $timeoutSeconds, Closure $callback): mixed
+    public function withLock(string $name, int $timeoutSeconds, int $holdSeconds, Closure $callback): mixed
     {
-        $lock = $this->acquire($name, $timeoutSeconds);
+        $lock = $this->acquire($name, $timeoutSeconds, $holdSeconds);
 
         try {
             return $callback();
@@ -44,10 +47,10 @@ final readonly class CacheLockManager implements LockManagerInterface
     /**
      * @throws LockAcquisitionException on a wait timeout or a lock-store failure
      */
-    private function acquire(string $name, int $timeoutSeconds): Lock
+    private function acquire(string $name, int $timeoutSeconds, int $holdSeconds): Lock
     {
         try {
-            $lock = $this->cache->lock("lock:{$name}", $timeoutSeconds + self::HOLD_BUFFER_SECONDS);
+            $lock = $this->cache->lock("lock:{$name}", $holdSeconds);
             $lock->block($timeoutSeconds);
 
             return $lock;
