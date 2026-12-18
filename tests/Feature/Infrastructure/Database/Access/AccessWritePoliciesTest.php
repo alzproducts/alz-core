@@ -45,6 +45,8 @@ final class AccessWritePoliciesTest extends TestCase
 
     private int $roleId;
 
+    private int $guestRoleId;
+
     private string $targetUserId;
 
     #[Override]
@@ -57,6 +59,7 @@ final class AccessWritePoliciesTest extends TestCase
         $this->otherDepartmentId = $this->insertId('access.departments', ['name' => "policy-test-other-{$suffix}"]);
         $this->permissionId = $this->insertId('access.permissions', ['action' => 'view', 'resource' => "res-{$suffix}"]);
         $this->roleId = $this->roleIdNamed('standard');
+        $this->guestRoleId = $this->roleIdNamed('guest');
         $this->targetUserId = $this->createUser('standard', approved: true);
 
         DB::table('access.department_permissions')->insert(['department_id' => $this->departmentId, 'permission_id' => $this->permissionId]);
@@ -168,6 +171,34 @@ final class AccessWritePoliciesTest extends TestCase
     }
 
     /**
+     * The manager-forbidden writes an admin may make: no policy allows an INSERT on permissions.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function adminOnlyWrites(): iterable
+    {
+        foreach (self::managerForbiddenWrites() as $case => $write) {
+            if ($write !== ['insertPermission']) {
+                yield $case => $write;
+            }
+        }
+    }
+
+    /**
+     * Positive control: each refused manager write reaches a row an approved admin can write.
+     */
+    #[Test]
+    #[DataProvider('adminOnlyWrites')]
+    public function an_approved_admin_can_make_each_write_forbidden_to_a_manager(string $write): void
+    {
+        $admin = $this->createUser('admin', approved: true);
+
+        $affected = $this->asUser($admin, $this->write($write));
+
+        self::assertSame(1, $affected);
+    }
+
+    /**
      * An INSERT that fails its WITH CHECK raises; an UPDATE or DELETE that its USING hides changes no row.
      */
     private function assertRefused(string $userId, string $write): void
@@ -201,7 +232,7 @@ final class AccessWritePoliciesTest extends TestCase
             'insertPermission' => static fn(): int => (int) DB::table('access.permissions')->insert(['id' => self::freshId(), 'action' => 'view', 'resource' => "res-{$suffix}"]),
             'updatePermission' => fn(): int => DB::table('access.permissions')->where('id', $this->permissionId)->update(['description' => 'edited']),
             'deletePermission' => fn(): int => DB::table('access.permissions')->where('id', $this->permissionId)->delete(),
-            'insertRolePermission' => fn(): int => (int) DB::table('access.role_permissions')->insert(['role_id' => $this->roleIdNamed('guest'), 'permission_id' => $this->permissionId]),
+            'insertRolePermission' => fn(): int => (int) DB::table('access.role_permissions')->insert(['role_id' => $this->guestRoleId, 'permission_id' => $this->permissionId]),
             'updateRolePermission' => fn(): int => DB::table('access.role_permissions')->where('role_id', $this->roleId)->where('permission_id', $this->permissionId)->update(['updated_at' => \now()]),
             'deleteRolePermission' => fn(): int => DB::table('access.role_permissions')->where('role_id', $this->roleId)->where('permission_id', $this->permissionId)->delete(),
             'insertUserDepartment' => fn(): int => (int) DB::table('access.user_departments')->insert(['user_id' => $this->targetUserId, 'department_id' => $this->otherDepartmentId]),
