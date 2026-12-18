@@ -129,6 +129,15 @@ final class AccessWritePoliciesTest extends TestCase
         self::assertSame(1, $affected);
     }
 
+    #[Test]
+    #[DataProvider('managerAllowedWrites')]
+    public function an_unapproved_manager_loses_each_write_the_policies_allow_a_manager(string $write): void
+    {
+        $manager = $this->createUser('manager', approved: false);
+
+        $this->assertRefused($manager, $write);
+    }
+
     /**
      * @return iterable<string, array{string}>
      */
@@ -149,17 +158,22 @@ final class AccessWritePoliciesTest extends TestCase
         yield 'delete user_permissions' => ['deleteUserPermission'];
     }
 
-    /**
-     * An INSERT that fails its WITH CHECK raises; an UPDATE or DELETE that its USING hides changes no row.
-     */
     #[Test]
     #[DataProvider('managerForbiddenWrites')]
     public function an_approved_manager_is_still_refused_each_write_the_policies_forbid(string $write): void
     {
         $manager = $this->createUser('manager', approved: true);
 
+        $this->assertRefused($manager, $write);
+    }
+
+    /**
+     * An INSERT that fails its WITH CHECK raises; an UPDATE or DELETE that its USING hides changes no row.
+     */
+    private function assertRefused(string $userId, string $write): void
+    {
         try {
-            $affected = $this->asUser($manager, $this->write($write));
+            $affected = $this->asUser($userId, $this->write($write));
         } catch (QueryException $e) {
             self::assertStringContainsString('row-level security policy', $e->getMessage());
 
@@ -279,14 +293,23 @@ final class AccessWritePoliciesTest extends TestCase
             'email' => "{$id}@example.test",
             'raw_user_meta_data' => \json_encode(['first_name' => 'Policy', 'last_name' => 'Test'], JSON_THROW_ON_ERROR),
         ]);
-        DB::table('public.profiles')->where('id', $id)->update(['is_approved' => $approved]);
+        // intentional: alz-admin's Supabase creates the profile on signup; the CI baseline has no such trigger.
+        DB::table('public.profiles')->upsert(
+            [['id' => $id, 'first_name' => 'Policy', 'last_name' => 'Test', 'is_approved' => $approved]],
+            ['id'],
+            ['is_approved'],
+        );
         DB::table('access.user_roles')->insert(['user_id' => $id, 'role_id' => $this->roleIdNamed($role)]);
 
         return $id;
     }
 
+    /**
+     * Seeded by alz-admin's Supabase; the CI baseline starts with no roles.
+     */
     private function roleIdNamed(string $name): int
     {
+        DB::table('access.roles')->insertOrIgnore(['id' => self::freshId(), 'name' => $name]);
         $id = DB::table('access.roles')->where('name', $name)->value('id');
         self::assertIsInt($id);
 

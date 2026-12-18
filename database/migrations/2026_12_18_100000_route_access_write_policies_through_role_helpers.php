@@ -16,6 +16,12 @@ return new class extends Migration {
 
     private const string ADMIN_OR_MANAGER = 'utils.is_admin_or_manager(auth.uid())';
 
+    /** The tables whose reads by a write policy mean an inline role check. */
+    private const array ROLE_TABLES = ['access.user_roles', 'access.roles'];
+
+    /** pg_policy.polcmd for SELECT; every other command writes. */
+    private const string SELECT_COMMAND = 'r';
+
     private const array TABLES = [
         'department_permissions',
         'departments',
@@ -81,14 +87,14 @@ return new class extends Migration {
             JOIN pg_namespace n ON n.oid = c.relnamespace
             WHERE n.nspname = 'access'
                 AND c.relname = ANY (CAST(? AS text[]))
-                AND p.polcmd <> 'r'
+                AND p.polcmd <> ?
                 AND EXISTS (
                     SELECT 1 FROM pg_depend d
                     WHERE d.classid = 'pg_policy'::regclass AND d.objid = p.oid
                         AND d.refclassid = 'pg_class'::regclass
-                        AND d.refobjid IN ('access.user_roles'::regclass, 'access.roles'::regclass)
+                        AND d.refobjid = ANY (CAST(? AS regclass[]))
                 )
-        SQL, ['{' . implode(',', self::TABLES) . '}']);
+        SQL, ['{' . implode(',', self::TABLES) . '}', self::SELECT_COMMAND, '{' . implode(',', self::ROLE_TABLES) . '}']);
 
         if ($inline !== []) {
             throw new RuntimeException('Write policies still check the role inline: ' . json_encode($inline, JSON_THROW_ON_ERROR));
