@@ -11,12 +11,12 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use Mockery;
 use Mockery\MockInterface;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-#[CoversNothing]
+#[CoversClass(CaptureBasketSnapshotUseCase::class)]
 final class CaptureBasketSnapshotUseCaseTest extends TestCase
 {
     private BasketSnapshotRepositoryInterface&MockInterface $repository;
