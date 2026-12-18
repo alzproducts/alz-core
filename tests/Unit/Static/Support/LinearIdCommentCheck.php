@@ -17,6 +17,11 @@ final class LinearIdCommentCheck
 
     private const array HASH_COMMENT_EXTENSIONS = ['sh', 'bash', 'yml', 'yaml', 'jq', 'mk'];
 
+    /** A harness `sync` writes these files verbatim, so their comments are fixed in the harness, never here. */
+    public const array HARNESS_VENDORED_PATHS = ['.github/workflows/conflict-label.yml', '.github/scripts/conflict-label.sh'];
+
+    private const string HARNESS_VENDORED_HEADER = '{\A(?:#![^\n]*\n)?# Vendored by ~/\.agents/bin/}';
+
     /**
      * @param list<string> $paths repo-relative paths to scan
      * @param callable(string): string $read
@@ -41,6 +46,10 @@ final class LinearIdCommentCheck
             }
 
             $contents = $read($path);
+
+            if (\in_array($path, self::HARNESS_VENDORED_PATHS, true) && \preg_match(self::HARNESS_VENDORED_HEADER, $contents) === 1) {
+                continue;
+            }
 
             if ($language === 'extensionless') {
                 $language = self::shebangLanguage($contents);
