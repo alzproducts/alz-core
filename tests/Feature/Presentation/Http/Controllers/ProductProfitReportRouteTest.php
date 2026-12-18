@@ -334,6 +334,46 @@ final class ProductProfitReportRouteTest extends TestCase
     }
 
     #[Test]
+    public function a_refund_of_the_price_charged_is_full_when_its_net_re_grosses_a_penny_over(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '8.330000', 1, '3.0000');
+        $this->itemReturn($order, $item, 'RETURN', refundRowId: $this->itemRefund($order, $item, '9.99'));
+
+        $row = $this->report(['PPR-R'])->json('data.0');
+
+        self::assertSame(0, $row['units']);
+        self::assertSame('0.00', $row['refunds']);
+    }
+
+    #[Test]
+    public function returns_sharing_one_refund_are_judged_on_their_units_together(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '100.000000', 2, '20.0000');
+        $without = $this->report(['PPR-R'])->json('data.0');
+
+        $refund = $this->itemRefund($order, $item, '60.00');
+        $this->itemReturn($order, $item, 'RETURN', refundRowId: $refund);
+        $this->itemReturn($order, $item, 'RETURN', refundRowId: $refund);
+        $row = $this->report(['PPR-R'])->json('data.0');
+
+        self::assertSame($without['units'], $row['units']);
+        self::assertSame($without['net_sales'], $row['net_sales']);
+        self::assertSame('50.00', $row['refunds']);
+    }
+
+    #[Test]
+    public function a_return_linked_to_a_refund_off_its_line_drops_out(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '100.000000', 2, '20.0000');
+        $this->itemReturn($order, $item, 'RETURN', refundRowId: $this->itemRefund($order, null, '36.00'));
+
+        $row = $this->report(['PPR-R'])->json('data.0');
+
+        self::assertSame(1, $row['units']);
+        self::assertSame('0.00', $row['refunds']);
+    }
+
+    #[Test]
     public function an_exchanged_unit_stands(): void
     {
         [$order, $item] = $this->linnworksLine('PPR-R', '50.000000', 1, '20.0000');

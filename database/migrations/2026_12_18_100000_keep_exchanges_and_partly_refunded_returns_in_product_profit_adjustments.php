@@ -13,26 +13,29 @@ use Illuminate\Support\Facades\DB;
  * @see 2026_12_07_200000_create_catalog_product_profit_line_adjustments_between_function
  */
 return new class extends Migration {
-    private const string ADJUSTMENTS = 'catalog.product_profit_line_adjustments_between(timestamptz, timestamptz)';
-
     /** Linnworks return row types that take units out of a sale: RETURN, RETURNREFUND and the numeric return code 0. */
     private const string COUNTED_RETURN_TYPES = "'RETURN', 'RETURNREFUND', '0'";
 
     /** The row types counted before this migration, which also took exchanges (EXCHANGE and its numeric code 1) out. */
     private const string PREVIOUS_COUNTED_RETURN_TYPES = "'RETURN', 'RETURNREFUND', 'EXCHANGE', '0', '1'";
 
-    /** Pence a refund is rounded to before comparing it with the returned units' share of the sale value. */
-    private const int REFUND_COMPARE_DECIMALS = 2;
+    /**
+     * Pounds per returned unit a linked refund may fall short of the units' share of the sale value and still count
+     * as a full refund: the share is re-grossed from the stored net total, which can overshoot the price charged by a
+     * penny (a 9.99 line stored as 8.33 net re-grosses to 9.996).
+     */
+    private const string FULL_REFUND_TOLERANCE_PER_UNIT = '0.01';
 
     public function up(): void
     {
         $countedTypes = self::COUNTED_RETURN_TYPES;
-        $decimals = self::REFUND_COMPARE_DECIMALS;
+        $tolerance = self::FULL_REFUND_TOLERANCE_PER_UNIT;
 
         // intentional: a Linnworks line matched by several ShopWired lines shares its returned units out in line id
         // order, each line taking up to its quantity, and its refunds in proportion to quantity. A return is compared
         // with its returned units' share of the Linnworks line's matched sale value including VAT; returns sharing one
-        // refund are compared together.
+        // refund are compared together, and only with linked refunds on the same Linnworks line, the ones item_refund
+        // can deduct; a return whose refund sits elsewhere counts as having no linked refund.
         DB::statement(<<<SQL
             CREATE OR REPLACE FUNCTION catalog.product_profit_line_adjustments_between(placed_from timestamptz, placed_before timestamptz)
             RETURNS TABLE (
@@ -87,13 +90,13 @@ return new class extends Migration {
                     rt.fk_refund_row_id,
                     rt.units,
                     rf.amount IS NOT NULL
-                        AND round(rf.amount, {$decimals}) < round(rt.units * v.gross_unit_value, {$decimals}) AS partly_refunded
+                        AND rf.amount + rt.units * {$tolerance} < rt.units * v.gross_unit_value AS partly_refunded
                 FROM counted_return rt
                 LEFT JOIN item_unit_value v ON v.row_id = rt.row_id
                 LEFT JOIN LATERAL (
                     SELECT sum(rf.amount) AS amount
                     FROM linnworks.order_refunds rf
-                    WHERE rf.actioned AND rf.pk_refund_row_id = rt.fk_refund_row_id
+                    WHERE rf.actioned AND rf.pk_refund_row_id = rt.fk_refund_row_id AND rf.fk_order_item_id = rt.row_id
                 ) rf ON true
             ),
             item_return AS (
@@ -139,8 +142,8 @@ return new class extends Migration {
             COMMENT ON FUNCTION catalog.product_profit_line_adjustments_between(timestamptz, timestamptz) IS
             'One row per ShopWired line placed in range with an actioned Linnworks return or line refund on a matched '
             'Linnworks line. returned_units: units of actioned, undeleted RETURN, RETURNREFUND and 0 returns with no '
-            'linked actioned refund, or whose linked refunds reach the units'' share of the matched sale value '
-            'including VAT, capped at the line quantity; exchanges (EXCHANGE, 1) stand. refunds (net of VAT at the '
+            'linked actioned refund on the line, or whose linked refunds reach, to within a penny a unit, the units'' '
+            'share of the matched sale value including VAT, capped at the line quantity; exchanges (EXCHANGE, 1) stand. refunds (net of VAT at the '
             'line''s rate): actioned refunds on the Linnworks line except those linked to a return counted in '
             'returned_units.'
             SQL);
