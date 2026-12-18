@@ -45,6 +45,7 @@ final readonly class DisconnectQuickBooksUseCase
         $result = $this->lockManager->withLock(
             LockName::QuickBooksTokenRefresh->value,
             QuickBooksTokenService::LOCK_TIMEOUT_SECONDS,
+            QuickBooksTokenService::LOCK_HOLD_SECONDS,
             fn(): QuickBooksDisconnectResult => $this->disconnectLocked($force, $dryRun),
         );
 

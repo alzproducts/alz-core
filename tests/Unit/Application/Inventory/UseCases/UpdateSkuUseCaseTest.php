@@ -55,7 +55,7 @@ final class UpdateSkuUseCaseTest extends TestCase
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
         $this->lockManager->shouldReceive('withLock')
-            ->andReturnUsing(static fn(string $name, int $timeout, callable $callback) => $callback());
+            ->andReturnUsing(static fn(string $name, int $timeout, int $hold, callable $callback) => $callback());
 
         $this->useCase = new UpdateSkuUseCase(
             $this->inventoryClient,

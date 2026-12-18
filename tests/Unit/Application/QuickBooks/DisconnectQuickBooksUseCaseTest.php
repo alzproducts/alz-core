@@ -50,8 +50,8 @@ final class DisconnectQuickBooksUseCaseTest extends TestCase
         $this->accessTokens = Mockery::mock(QuickBooksAccessTokenCacheInterface::class);
         $this->locks = Mockery::mock(LockManagerInterface::class);
         $this->locks->shouldReceive('withLock')
-            ->with(LockName::QuickBooksTokenRefresh->value, QuickBooksTokenService::LOCK_TIMEOUT_SECONDS, Mockery::type(Closure::class))
-            ->andReturnUsing(static fn(string $name, int $timeout, Closure $callback): mixed => $callback());
+            ->with(LockName::QuickBooksTokenRefresh->value, QuickBooksTokenService::LOCK_TIMEOUT_SECONDS, QuickBooksTokenService::LOCK_HOLD_SECONDS, Mockery::type(Closure::class))
+            ->andReturnUsing(static fn(string $name, int $timeout, int $hold, Closure $callback): mixed => $callback());
     }
 
     #[Test]
