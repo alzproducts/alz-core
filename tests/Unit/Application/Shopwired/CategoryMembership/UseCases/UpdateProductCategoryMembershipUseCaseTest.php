@@ -58,13 +58,18 @@ final class UpdateProductCategoryMembershipUseCaseTest extends TestCase
     {
         $this->givenLiveCategories([1, 2, 3]);
         $this->expectCategoriesSent([1, 2, 4]);
+        $this->logger->expects('info')->with('Updating product category membership', [
+            'product_id' => self::PRODUCT_ID,
+            'add_count' => 2,
+            'remove_count' => 2,
+        ]);
         $this->logger->expects('info')->with('UpdateProductCategoryMembership: updated', [
             'product_id' => self::PRODUCT_ID,
             'added' => [4],
             'removed' => [3],
         ]);
 
-        $this->useCase->execute(IntId::from(self::PRODUCT_ID), self::ids(4, 2), self::ids(3, 9));
+        $this->useCase->execute(IntId::from(self::PRODUCT_ID), self::ids(2, 4), self::ids(9, 3));
     }
 
     #[Test]
@@ -94,9 +99,9 @@ final class UpdateProductCategoryMembershipUseCaseTest extends TestCase
     public function adds_a_category_requested_twice_only_once(): void
     {
         $this->givenLiveCategories([1]);
-        $this->expectCategoriesSent([1, 8]);
+        $this->expectCategoriesSent([1, 8, 9]);
 
-        $this->useCase->execute(IntId::from(self::PRODUCT_ID), self::ids(8, 8), []);
+        $this->useCase->execute(IntId::from(self::PRODUCT_ID), self::ids(8, 8, 9), []);
     }
 
     #[Test]
