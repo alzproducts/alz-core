@@ -9,6 +9,4 @@ return [
     'timeout'     => 30,
     'retry_times' => 3,
     'retry_delay' => 100,
-
-    'enabled'     => env('REVIEWSIO_ENABLED', true),
 ];
