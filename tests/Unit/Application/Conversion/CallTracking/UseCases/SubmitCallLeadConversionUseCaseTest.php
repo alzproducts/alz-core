@@ -27,12 +27,12 @@ use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-#[CoversNothing]
+#[CoversClass(SubmitCallLeadConversionUseCase::class)]
 final class SubmitCallLeadConversionUseCaseTest extends TestCase
 {
     private const string VISIT_ID = '11111111-1111-4111-8111-111111111111';

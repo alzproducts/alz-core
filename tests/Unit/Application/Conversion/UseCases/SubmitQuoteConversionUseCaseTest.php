@@ -31,12 +31,12 @@ use DateTimeInterface;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-#[CoversNothing]
+#[CoversClass(SubmitQuoteConversionUseCase::class)]
 final class SubmitQuoteConversionUseCaseTest extends TestCase
 {
     private ContactSubmissionRepositoryInterface&MockInterface $submissionRepository;
