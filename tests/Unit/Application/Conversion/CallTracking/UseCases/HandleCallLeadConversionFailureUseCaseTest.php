@@ -43,7 +43,6 @@ final class HandleCallLeadConversionFailureUseCaseTest extends TestCase
         $this->actionRepository = Mockery::mock(CallTrackingActionRepositoryInterface::class);
         $this->errorReporter = Mockery::mock(ErrorReporterInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class);
-        $this->logger->allows('info');
 
         $this->useCase = new HandleCallLeadConversionFailureUseCase(
             $this->actionRepository,
@@ -55,6 +54,11 @@ final class HandleCallLeadConversionFailureUseCaseTest extends TestCase
     #[Test]
     public function marks_the_action_failed_with_the_attempt_count_and_original_error(): void
     {
+        $this->logger->expects('info')->with('Handling call lead conversion failure', [
+            'visit_id' => self::VISIT_ID,
+            'action_id' => self::ACTION_ID,
+            'attempts' => self::ATTEMPTS,
+        ]);
         $this->logger->expects('error')->with('Call lead conversion permanently failed', [
             'visit_id' => self::VISIT_ID,
             'action_id' => self::ACTION_ID,
@@ -82,6 +86,7 @@ final class HandleCallLeadConversionFailureUseCaseTest extends TestCase
             'mark_failed_message' => 'connection reset',
         ];
 
+        $this->logger->allows('info');
         $this->logger->allows('error');
         $this->actionRepository->expects('markFailed')->andThrow($markFailedError);
         $this->logger->expects('critical')
