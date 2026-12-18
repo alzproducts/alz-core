@@ -289,7 +289,7 @@ final class ProductProfitReportRouteTest extends TestCase
     }
 
     #[Test]
-    public function a_returned_unit_drops_out_and_its_linked_refund_is_not_deducted(): void
+    public function a_fully_refunded_returned_unit_drops_out_and_its_linked_refund_is_not_deducted(): void
     {
         [$order, $item] = $this->linnworksLine('PPR-R', '100.000000', 2, '20.0000');
         $this->itemReturn($order, $item, 'RETURN', refundRowId: $this->itemRefund($order, $item, '60.00'));
@@ -300,20 +300,50 @@ final class ProductProfitReportRouteTest extends TestCase
         self::assertSame('50.00', $row['net_sales']);
         self::assertSame('20.00', $row['cost']);
         self::assertSame('0.00', $row['refunds']);
+        self::assertSame('30.00', $row['profit']);
     }
 
     #[Test]
-    public function an_exchange_coded_one_drops_its_unit_net_sales_and_cost(): void
+    public function a_partly_refunded_returned_unit_stays_and_its_linked_refund_is_deducted_net_of_vat(): void
     {
-        [$order, $item] = $this->linnworksLine('PPR-R', '50.000000', 1, '20.0000');
-        $this->itemReturn($order, $item, '1');
+        [$order, $item] = $this->linnworksLine('PPR-R', '100.000000', 2, '20.0000');
+        $without = $this->report(['PPR-R'])->json('data.0');
+
+        $this->itemReturn($order, $item, 'RETURN', refundRowId: $this->itemRefund($order, $item, '36.00'));
+        $row = $this->report(['PPR-R'])->json('data.0');
+
+        self::assertSame('30.00', $row['refunds']);
+        foreach (['units', 'net_sales', 'cost', 'absorbed_delivery_estimate'] as $field) {
+            self::assertSame($without[$field], $row[$field], $field);
+        }
+        self::assertSame('30.00', \bcsub($without['profit'], $row['profit'], 2));
+    }
+
+    #[Test]
+    public function a_returned_unit_with_no_linked_refund_drops_out(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '100.000000', 2, '20.0000');
+        $this->itemReturn($order, $item, 'RETURN');
 
         $row = $this->report(['PPR-R'])->json('data.0');
 
-        self::assertSame(0, $row['units']);
-        self::assertSame('0.00', $row['net_sales']);
-        self::assertSame('0.00', $row['cost']);
-        self::assertSame('0.00', $row['profit']);
+        self::assertSame(1, $row['units']);
+        self::assertSame('50.00', $row['net_sales']);
+        self::assertSame('20.00', $row['cost']);
+        self::assertSame('0.00', $row['refunds']);
+    }
+
+    #[Test]
+    public function an_exchanged_unit_stands(): void
+    {
+        [$order, $item] = $this->linnworksLine('PPR-R', '50.000000', 1, '20.0000');
+        [$codedOrder, $codedItem] = $this->linnworksLine('PPR-S', '50.000000', 1, '20.0000');
+        $without = $this->report(['PPR-R', 'PPR-S'])->json('data');
+
+        $this->itemReturn($order, $item, 'EXCHANGE');
+        $this->itemReturn($codedOrder, $codedItem, '1');
+
+        self::assertSame($without, $this->report(['PPR-R', 'PPR-S'])->json('data'));
     }
 
     #[Test]
