@@ -5,6 +5,7 @@
 - Name domain exceptions for business concepts (insufficient stock, authentication expired, invalid state), never technical details.
 - Report a failed external service as `ExternalServiceUnavailableException` with `retryAfter`.
 - Report an API contract violation as `InvalidApiResponseException`; it is never retried, since it stays broken until the code changes.
+
 ## Assertions vs Exceptions
 
 - `webmozart/assert` is for programming errors and internal contract violations.
