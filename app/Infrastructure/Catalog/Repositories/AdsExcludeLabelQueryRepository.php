@@ -14,10 +14,6 @@ use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Override;
 
-/**
- * Compares each active product's custom_label_3 with the Ads Exclude decision of catalog.ads_exclude_decisions, which
- * holds the rule and its overrides.
- */
 final class AdsExcludeLabelQueryRepository implements AdsExcludeLabelQueryRepositoryInterface
 {
     private const string SQL = <<<'SQL'

@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\DB;
  * or unknown takes its linked customer's class instead, unless that is unknown too.
  */
 return new class extends Migration {
-    /** Billing email classes that defer to the linked customer's email class. */
     private const array CUSTOMER_FALLBACK_CLASSES = ['staff', 'unknown'];
 
     /** The class of an email with no usable domain; a linked customer of this class does not replace the billing class. */
@@ -106,7 +105,7 @@ return new class extends Migration {
         ];
         $replacements = [];
         foreach ($values as $name => $list) {
-            $quoted = array_map(static fn (string $value): string => "'" . str_replace("'", "''", $value) . "'", $list);
+            $quoted = array_map(static fn(string $value): string => "'" . str_replace("'", "''", $value) . "'", $list);
             $replacements['{' . $name . '}'] = implode(', ', $quoted);
         }
 
