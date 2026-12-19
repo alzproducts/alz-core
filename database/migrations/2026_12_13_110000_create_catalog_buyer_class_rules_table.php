@@ -15,10 +15,8 @@ return new class extends Migration {
     /** The class of an email with no usable domain. */
     private const string UNKNOWN_CLASS = 'unknown';
 
-    /** The class of a domain no rule matches. */
     private const string DEFAULT_CLASS = 'business';
 
-    /** Every class a rule may assign. */
     private const array RULE_CLASSES = ['nhs', 'government', 'school', 'care_home', 'business', 'personal', 'staff'];
 
     /** Captures the domain of a lower-cased, trimmed email; an email it does not match has no usable domain. */
