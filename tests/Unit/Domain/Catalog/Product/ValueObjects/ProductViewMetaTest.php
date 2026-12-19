@@ -152,6 +152,19 @@ final class ProductViewMetaTest extends TestCase
         self::assertTrue($meta->canEditCostPrice);
     }
 
+    #[Test]
+    public function to_array_exposes_the_edit_flag_under_its_api_key(): void
+    {
+        self::assertSame(
+            ['can_edit_cost_price' => true],
+            (new ProductViewMeta(null, self::createSupplier('Acme')))->toArray(),
+        );
+        self::assertSame(
+            ['can_edit_cost_price' => false],
+            (new ProductViewMeta(null, null))->toArray(),
+        );
+    }
+
     private static function createVariation(
         float $price,
         ?float $salePrice = null,
