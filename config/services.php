@@ -37,8 +37,4 @@ return [
         'require_mfa' => env('SUPABASE_REQUIRE_MFA', true) !== false,
     ],
 
-    'ad_spend_sync' => [
-        'enabled' => env('AD_SPEND_SYNC_ENABLED', true),
-    ],
-
 ];
