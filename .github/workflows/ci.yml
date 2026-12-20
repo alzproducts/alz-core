@@ -211,7 +211,13 @@ jobs:
         run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
       - name: Execute test suite
+        env:
+          TEST_WORKER_MEMORY_DIR: ${{ runner.temp }}/worker-memory
         run: vendor/bin/pest --parallel --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker
+
+      - name: Report Pest worker peak memory
+        if: ${{ !cancelled() }}
+        run: bin/test-worker-memory "${{ runner.temp }}/worker-memory"
 
   security:
     name: Security Audit & Dependency Scan
