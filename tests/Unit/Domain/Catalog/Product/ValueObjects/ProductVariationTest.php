@@ -295,7 +295,7 @@ final class ProductVariationTest extends TestCase
     {
         $variation = self::createVariation(['price' => 29.99, 'salePrice' => 19.99]);
 
-        self::assertTrue($variation->isSaleActive(99.99));
+        self::assertTrue($variation->isSaleActive(99.99, null));
     }
 
     #[Test]
@@ -303,7 +303,7 @@ final class ProductVariationTest extends TestCase
     {
         $variation = self::createVariation(['price' => null, 'salePrice' => 14.99]);
 
-        self::assertTrue($variation->isSaleActive(29.99));
+        self::assertTrue($variation->isSaleActive(29.99, null));
     }
 
     #[Test]
@@ -311,7 +311,7 @@ final class ProductVariationTest extends TestCase
     {
         $variation = self::createVariation(['price' => null, 'salePrice' => 29.99]);
 
-        self::assertFalse($variation->isSaleActive(29.99));
+        self::assertFalse($variation->isSaleActive(29.99, null));
     }
 
     #[Test]
@@ -319,7 +319,7 @@ final class ProductVariationTest extends TestCase
     {
         $variation = self::createVariation(['price' => 29.99, 'salePrice' => null]);
 
-        self::assertFalse($variation->isSaleActive(99.99));
+        self::assertFalse($variation->isSaleActive(99.99, null));
     }
 
     #[Test]
@@ -327,13 +327,13 @@ final class ProductVariationTest extends TestCase
     {
         $variation = self::createVariation(['price' => 29.99, 'salePrice' => 0.0]);
 
-        self::assertFalse($variation->isSaleActive(99.99));
+        self::assertFalse($variation->isSaleActive(99.99, null));
     }
 
     #[Test]
     public function any_on_sale_false_for_empty_list(): void
     {
-        self::assertFalse(ProductVariation::anyOnSale([], 29.99));
+        self::assertFalse(ProductVariation::anyOnSale([], 29.99, null));
     }
 
     #[Test]
@@ -344,7 +344,7 @@ final class ProductVariationTest extends TestCase
             self::createVariation(['price' => 29.99, 'salePrice' => 19.99]),
         ];
 
-        self::assertTrue(ProductVariation::anyOnSale($variations, 29.99));
+        self::assertTrue(ProductVariation::anyOnSale($variations, 29.99, null));
     }
 
     #[Test]
@@ -355,13 +355,21 @@ final class ProductVariationTest extends TestCase
             self::createVariation(['price' => 29.99, 'salePrice' => 29.99]),
         ];
 
-        self::assertFalse(ProductVariation::anyOnSale($variations, 29.99));
+        self::assertFalse(ProductVariation::anyOnSale($variations, 29.99, null));
+    }
+
+    #[Test]
+    public function any_on_sale_true_when_variation_inherits_parent_sale_price(): void
+    {
+        $variations = [self::createVariation(['price' => null, 'salePrice' => null])];
+
+        self::assertTrue(ProductVariation::anyOnSale($variations, 10.00, 8.00));
     }
 
     #[Test]
     public function on_sale_skus_returns_empty_for_empty_variations(): void
     {
-        self::assertSame([], ProductVariation::onSaleSkus([], 29.99));
+        self::assertSame([], ProductVariation::onSaleSkus([], 29.99, null));
     }
 
     #[Test]
@@ -373,7 +381,7 @@ final class ProductVariationTest extends TestCase
             self::createVariation(['sku' => 'VAR-003', 'price' => 39.99, 'salePrice' => 25.00]),
         ];
 
-        $skus = ProductVariation::onSaleSkus($variations, 99.99);
+        $skus = ProductVariation::onSaleSkus($variations, 99.99, null);
         $values = \array_map(static fn(Sku $s): string => $s->value, $skus);
 
         self::assertSame(['VAR-001', 'VAR-003'], $values);
@@ -387,7 +395,7 @@ final class ProductVariationTest extends TestCase
             self::createVariation(['sku' => 'VAR-002', 'price' => 29.99, 'salePrice' => 19.99]),
         ];
 
-        $skus = ProductVariation::onSaleSkus($variations, 99.99);
+        $skus = ProductVariation::onSaleSkus($variations, 99.99, null);
         $values = \array_map(static fn(Sku $s): string => $s->value, $skus);
 
         self::assertSame(['VAR-002'], $values);
@@ -400,7 +408,7 @@ final class ProductVariationTest extends TestCase
             self::createVariation(['sku' => 'VAR-001', 'price' => null, 'salePrice' => 14.99]),
         ];
 
-        $skus = ProductVariation::onSaleSkus($variations, 29.99);
+        $skus = ProductVariation::onSaleSkus($variations, 29.99, null);
 
         self::assertSame(['VAR-001'], \array_map(static fn(Sku $s): string => $s->value, $skus));
     }
