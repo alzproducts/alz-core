@@ -19,7 +19,7 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 When the pre-push hook reports "Tests failed!" but every test looks to pass:
 
 - Check Redis first (`make redis`); with it down, cache tests fail silently under `--parallel`.
-- `--parallel` hides warnings, and `failOnWarning="true"` in `phpunit.xml` turns any PHPUnit warning into exit code 1. Rerun sequentially (`php vendor/bin/pest --no-progress`) with output redirected to a file under `tmp/`, strip colour codes, and read the tail.
+- `--parallel` hides warnings, and `failOnWarning="true"` in `phpunit.xml` turns any PHPUnit warning into exit code 1. Rerun sequentially (`php vendor/bin/pest --no-progress`, with `BYPASS_FINALS=1` in front for a `bypass-finals` group test) with output redirected to a file under `tmp/`, strip colour codes, and read the tail.
 - A "not a valid target for code coverage" warning means `#[CoversClass]` names a class that `phpunit.xml` excludes; use `#[CoversNothing]`.
 - A skipped test (`markTestSkipped()`) under `--parallel` may exit 1; investigate the skip or exclude the test from parallel runs.
 - `make test-changed` reproduces the pre-push run.

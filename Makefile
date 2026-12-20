@@ -191,8 +191,8 @@ refactor: ## Run Rector + Pint combo
 # mock a final class) runs with it (BYPASS_FINALS=1); single-run targets below keep it on for every test.
 test: ## Run Pest test suite (all layers, excludes integration, seed-command, list-parity, real-Slack, real-Redis and Docker tests; matches CI)
 	@echo "$(MODE)"
-	$(DB_RUN) $(EXEC) vendor/bin/pest --parallel --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker --exclude-group=bypass-finals --no-coverage $(TEST_ARGS)
-	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) vendor/bin/pest --parallel --group=bypass-finals --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker --no-coverage $(TEST_ARGS)
+	$(DB_RUN) $(EXEC) vendor/bin/pest --parallel --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker --exclude-group=bypass-finals --no-coverage --do-not-fail-on-empty-test-suite $(TEST_ARGS)
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) vendor/bin/pest --parallel --group=bypass-finals --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker --no-coverage --do-not-fail-on-empty-test-suite $(TEST_ARGS)
 
 test-changed: ## Run only the tests changed since the merge-base with origin/HEAD, as the pre-push hook does (CI runs the full suite)
 	@echo "$(MODE)"
