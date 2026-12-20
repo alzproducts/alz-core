@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Infrastructure\Catalog;
 
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
-use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -20,14 +19,12 @@ final class OrdersViewPaymentDeliveryTest extends TestCase
     private int $nextId = 2147470000;
 
     #[Test]
-    public function payment_type_is_credit_exactly_when_doc_type_is_invoice_for_every_raw_method(): void
+    public function payment_type_matches_the_domain_payment_type_for_every_raw_method(): void
     {
         foreach (RawPaymentMethod::cases() as $case) {
             $id = $this->insertOrder(['payment_method_raw' => $case->value]);
 
-            $expected = DocType::forPaymentMethod($case) === DocType::Invoice ? 'ACCOUNT' : 'CHECKOUT';
-
-            self::assertSame($expected, $this->viewValue($id, 'payment_type'), $case->value);
+            self::assertSame($case->paymentType()->value, $this->viewValue($id, 'payment_type'), $case->value);
         }
     }
 
