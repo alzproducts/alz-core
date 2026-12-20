@@ -1,0 +1,122 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Prints the peak memory of each Pest worker process and the test files that grew a worker most,
+// from the JSON lines tests/Support/WorkerMemory/WorkerMemoryExtension writes to TEST_WORKER_MEMORY_DIR.
+// Usage: bin/test-worker-memory <dir> [<top files, default 15>]
+
+const MIB = 1048576;
+
+$directory = $argv[1] ?? (getenv('TEST_WORKER_MEMORY_DIR') ?: '');
+$top = (int) ($argv[2] ?? 15);
+if ($directory === '' || ! is_dir($directory)) {
+    fwrite(STDERR, "usage: bin/test-worker-memory <dir> [<top files>] (no directory: {$directory})\n");
+    exit(2);
+}
+
+$workers = [];
+$growth = [];
+foreach (glob(rtrim($directory, '/') . '/worker-*.jsonl') ?: [] as $path) {
+    $previous = null;
+    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        $row = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
+        $key = $row['token'] . '/' . $row['pid'];
+        $workers[$key] ??= ['token' => $row['token'], 'pid' => $row['pid'], 'files' => 0, 'peak' => 0, 'limit' => null];
+        $workers[$key]['peak'] = max($workers[$key]['peak'], $row['peak']);
+        if ($row['event'] === 'start') {
+            $previous = $row['usage'];
+        } elseif ($row['event'] === 'file') {
+            ++$workers[$key]['files'];
+            $growth[] = ['file' => $row['file'], 'grew' => $row['usage'] - ($previous ?? 0), 'key' => $key];
+            $previous = $row['usage'];
+        } else {
+            $workers[$key]['limit'] = $row['limit'];
+        }
+    }
+}
+
+if ($workers === []) {
+    echo "No worker memory records in {$directory}\n";
+    exit(1);
+}
+
+// A process that finished no test file is usually a PHPUnit run a test spawned, which inherits the worker's
+// environment, but can be a worker that died in its first file: listed apart, never dropped
+$idle = array_filter($workers, static fn (array $worker): bool => $worker['files'] === 0);
+$workers = array_filter($workers, static fn (array $worker): bool => $worker['files'] > 0);
+if ($workers === []) {
+    echo "No worker finished a test file in {$directory}\n";
+    printIdle($idle);
+    exit(1);
+}
+
+uasort($workers, static fn (array $a, array $b): int => [$a['token'], $a['pid']] <=> [$b['token'], $b['pid']]);
+$limit = toBytes((string) (array_values($workers)[0]['limit'] ?? ini_get('memory_limit')));
+
+echo "Pest worker peak memory (memory_limit " . ($limit > 0 ? mib($limit) : 'unlimited') . ")\n";
+printf("%-6s %-8s %6s %10s %7s\n", 'token', 'pid', 'files', 'peak', '% limit');
+foreach ($workers as $worker) {
+    printf(
+        "%-6s %-8s %6d %10s %7s\n",
+        $worker['token'],
+        $worker['pid'],
+        $worker['files'],
+        mib($worker['peak']),
+        $limit > 0 ? sprintf('%.1f%%', 100 * $worker['peak'] / $limit) : '-',
+    );
+}
+
+$highest = max(array_column($workers, 'peak'));
+printf("workers: %d, highest peak: %s\n", count($workers), mib($highest));
+
+printIdle($idle);
+
+usort($growth, static fn (array $a, array $b): int => $b['grew'] <=> $a['grew']);
+echo "\nTest files that grew a worker most (resident usage after the file minus before it)\n";
+foreach (array_slice($growth, 0, $top) as $row) {
+    printf("%10s  %s  (%s)\n", mib($row['grew']), relative($row['file']), $row['key']);
+}
+
+/** @param array<string, array{token: string, pid: int, peak: int}> $idle */
+function printIdle(array $idle): void
+{
+    if ($idle === []) {
+        return;
+    }
+
+    echo "\nProcesses that finished no test file (nested PHPUnit runs, or a worker that died in its first file)\n";
+    foreach ($idle as $process) {
+        printf("%-6s %-8s %10s\n", $process['token'], $process['pid'], mib($process['peak']));
+    }
+}
+
+function mib(int $bytes): string
+{
+    return sprintf('%.1fM', $bytes / MIB);
+}
+
+function relative(string $file): string
+{
+    $root = dirname(__DIR__) . '/';
+
+    return str_starts_with($file, $root) ? substr($file, strlen($root)) : $file;
+}
+
+function toBytes(string $value): int
+{
+    $value = trim($value);
+    if ($value === '' || $value === '-1') {
+        return 0;
+    }
+
+    $number = (int) $value;
+
+    return match (strtoupper(substr($value, -1))) {
+        'G' => $number * 1024 * MIB,
+        'M' => $number * MIB,
+        'K' => $number * 1024,
+        default => $number,
+    };
+}

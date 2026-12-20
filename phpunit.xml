@@ -109,9 +109,13 @@
         <server name="LARAVEL_PARALLEL_TESTING_WITHOUT_DATABASES" value="1"/>
     </php>
     <extensions>
-        <!-- PHPStan rule fixtures are analysed as source, so their final and readonly keywords must survive -->
+        <!-- Off unless TEST_WORKER_MEMORY_DIR is set; bin/test-worker-memory prints what it records -->
+        <bootstrap class="Tests\Support\WorkerMemory\WorkerMemoryExtension"/>
+        <!-- Rewrite only the app's own classes: rewritten files stay in worker memory, so rewriting vendor grows every worker.
+             PHPStan rule fixtures are analysed as source, so their final and readonly keywords must survive -->
         <bootstrap class="DG\BypassFinals\PHPUnitExtension">
-            <parameter name="denyPaths" value="*/tests/Unit/DevTools/PHPStan/Rules/*/Fixtures/*"/>
+            <parameter name="allowPaths" value="*/app/*;*/tests/*"/>
+            <parameter name="denyPaths" value="*/vendor/*;*/tests/Unit/DevTools/PHPStan/Rules/*/Fixtures/*"/>
         </bootstrap>
     </extensions>
 </phpunit>
