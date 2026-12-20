@@ -15,10 +15,10 @@ access.department_permissions grant service_role DELETE,INSERT,REFERENCES,SELECT
 access.department_permissions index CREATE INDEX idx_department_permissions_department_id ON access.department_permissions USING btree (department_id)
 access.department_permissions index CREATE INDEX idx_department_permissions_permission_id ON access.department_permissions USING btree (permission_id)
 access.department_permissions index CREATE UNIQUE INDEX department_permissions_pkey ON access.department_permissions USING btree (department_id, permission_id)
-access.department_permissions policy Department permissions are deletable by admins cmd d permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text)))) check -
-access.department_permissions policy Department permissions are insertable by admins cmd a permissive to authenticated using - check (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text))))
-access.department_permissions policy Department permissions are updatable by admins cmd w permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text)))) check -
-access.department_permissions policy Department permissions are updatable by managers cmd w permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'manager'::text)))) check -
+access.department_permissions policy Department permissions are deletable by admins cmd d permissive to authenticated using utils.is_admin(auth.uid()) check -
+access.department_permissions policy Department permissions are insertable by admins cmd a permissive to authenticated using - check utils.is_admin(auth.uid())
+access.department_permissions policy Department permissions are updatable by admins cmd w permissive to authenticated using utils.is_admin(auth.uid()) check -
+access.department_permissions policy Department permissions are updatable by managers cmd w permissive to authenticated using utils.is_admin_or_manager(auth.uid()) check -
 access.department_permissions policy Department permissions are viewable by authenticated users cmd r permissive to authenticated using true check -
 access.department_permissions table rls true force_rls false owner postgres
 access.department_permissions trigger CREATE TRIGGER set_department_permissions_audit_insert BEFORE INSERT ON access.department_permissions FOR EACH ROW EXECUTE FUNCTION public.set_audit_fields_insert()
@@ -41,10 +41,10 @@ access.departments grant postgres DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGG
 access.departments grant service_role DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 access.departments index CREATE UNIQUE INDEX departments_name_key ON access.departments USING btree (name)
 access.departments index CREATE UNIQUE INDEX departments_pkey ON access.departments USING btree (id)
-access.departments policy Departments are deletable by admins cmd d permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text)))) check -
-access.departments policy Departments are insertable by admins cmd a permissive to authenticated using - check (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text))))
-access.departments policy Departments are updatable by admins cmd w permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text)))) check -
-access.departments policy Departments are updatable by managers cmd w permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'manager'::text)))) check -
+access.departments policy Departments are deletable by admins cmd d permissive to authenticated using utils.is_admin(auth.uid()) check -
+access.departments policy Departments are insertable by admins cmd a permissive to authenticated using - check utils.is_admin(auth.uid())
+access.departments policy Departments are updatable by admins cmd w permissive to authenticated using utils.is_admin(auth.uid()) check -
+access.departments policy Departments are updatable by managers cmd w permissive to authenticated using utils.is_admin_or_manager(auth.uid()) check -
 access.departments policy Departments are viewable by authenticated users cmd r permissive to authenticated using (is_active = true) check -
 access.departments table rls true force_rls false owner postgres
 access.departments trigger CREATE TRIGGER increment_departments_version BEFORE UPDATE ON access.departments FOR EACH ROW EXECUTE FUNCTION public.increment_version()
@@ -72,8 +72,8 @@ access.permissions grant service_role DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TR
 access.permissions index CREATE INDEX idx_permissions_resource ON access.permissions USING btree (resource text_pattern_ops)
 access.permissions index CREATE UNIQUE INDEX permissions_action_resource_key ON access.permissions USING btree (action, resource)
 access.permissions index CREATE UNIQUE INDEX permissions_pkey ON access.permissions USING btree (id)
-access.permissions policy Only non-system permissions can be deleted by admins cmd d permissive to authenticated using ((EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text)))) AND (is_system = false)) check -
-access.permissions policy Permissions are modifiable by admins only cmd w permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text)))) check -
+access.permissions policy Only non-system permissions can be deleted by admins cmd d permissive to authenticated using (utils.is_admin(auth.uid()) AND (is_system = false)) check -
+access.permissions policy Permissions are modifiable by admins only cmd w permissive to authenticated using utils.is_admin(auth.uid()) check -
 access.permissions policy Permissions are viewable by authenticated users cmd r permissive to authenticated using true check -
 access.permissions table rls true force_rls false owner postgres
 access.permissions trigger CREATE TRIGGER increment_permissions_version BEFORE UPDATE ON access.permissions FOR EACH ROW EXECUTE FUNCTION public.increment_version()
@@ -96,9 +96,9 @@ access.role_permissions grant service_role DELETE,INSERT,REFERENCES,SELECT,TRIGG
 access.role_permissions index CREATE INDEX idx_role_permissions_permission_id ON access.role_permissions USING btree (permission_id)
 access.role_permissions index CREATE INDEX idx_role_permissions_role_id ON access.role_permissions USING btree (role_id)
 access.role_permissions index CREATE UNIQUE INDEX role_permissions_pkey ON access.role_permissions USING btree (role_id, permission_id)
-access.role_permissions policy Role permissions are creatable by admins only cmd a permissive to authenticated using - check (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text))))
-access.role_permissions policy Role permissions are deletable by admins only cmd d permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text)))) check -
-access.role_permissions policy Role permissions are modifiable by admins only cmd w permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text)))) check (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text))))
+access.role_permissions policy Role permissions are creatable by admins only cmd a permissive to authenticated using - check utils.is_admin(auth.uid())
+access.role_permissions policy Role permissions are deletable by admins only cmd d permissive to authenticated using utils.is_admin(auth.uid()) check -
+access.role_permissions policy Role permissions are modifiable by admins only cmd w permissive to authenticated using utils.is_admin(auth.uid()) check utils.is_admin(auth.uid())
 access.role_permissions policy Role permissions are viewable by authenticated users cmd r permissive to authenticated using true check -
 access.role_permissions table rls true force_rls false owner postgres
 access.role_permissions trigger CREATE TRIGGER set_role_permissions_audit_insert BEFORE INSERT ON access.role_permissions FOR EACH ROW EXECUTE FUNCTION public.set_audit_fields_insert()
@@ -148,9 +148,9 @@ access.user_departments index CREATE INDEX idx_user_departments_department_id ON
 access.user_departments index CREATE INDEX idx_user_departments_user_id ON access.user_departments USING btree (user_id)
 access.user_departments index CREATE UNIQUE INDEX user_departments_pkey ON access.user_departments USING btree (user_id, department_id)
 access.user_departments policy All authenticated users can view all department memberships cmd r permissive to authenticated using true check -
-access.user_departments policy User department assignments are deletable by admins or managers cmd d permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND ((r.name = 'admin'::text) OR (r.name = 'manager'::text))))) check -
-access.user_departments policy User department assignments are insertable by admins or manager cmd a permissive to authenticated using - check (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND ((r.name = 'admin'::text) OR (r.name = 'manager'::text)))))
-access.user_departments policy User department assignments are updatable by admins or managers cmd w permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND ((r.name = 'admin'::text) OR (r.name = 'manager'::text))))) check -
+access.user_departments policy User department assignments are deletable by admins or managers cmd d permissive to authenticated using utils.is_admin_or_manager(auth.uid()) check -
+access.user_departments policy User department assignments are insertable by admins or manager cmd a permissive to authenticated using - check utils.is_admin_or_manager(auth.uid())
+access.user_departments policy User department assignments are updatable by admins or managers cmd w permissive to authenticated using utils.is_admin_or_manager(auth.uid()) check -
 access.user_departments table rls true force_rls false owner postgres
 access.user_departments trigger CREATE TRIGGER set_user_departments_audit_insert BEFORE INSERT ON access.user_departments FOR EACH ROW EXECUTE FUNCTION public.set_audit_fields_insert()
 access.user_departments trigger CREATE TRIGGER set_user_departments_audit_update BEFORE UPDATE ON access.user_departments FOR EACH ROW EXECUTE FUNCTION public.set_audit_fields_update()
@@ -175,9 +175,9 @@ access.user_permissions index CREATE INDEX idx_user_permissions_permission_id ON
 access.user_permissions index CREATE INDEX idx_user_permissions_user_id ON access.user_permissions USING btree (user_id)
 access.user_permissions index CREATE UNIQUE INDEX user_permissions_pkey ON access.user_permissions USING btree (user_id, permission_id)
 access.user_permissions policy Admins and managers can view all direct permissions cmd r permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND ((r.name = 'admin'::text) OR (r.name = 'manager'::text))))) check -
-access.user_permissions policy User permissions are deletable by admins cmd d permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text)))) check -
-access.user_permissions policy User permissions are insertable by admins cmd a permissive to authenticated using - check (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text))))
-access.user_permissions policy User permissions are updatable by admins cmd w permissive to authenticated using (EXISTS ( SELECT 1 FROM (access.user_roles ur JOIN access.roles r ON ((ur.role_id = r.id))) WHERE ((ur.user_id = auth.uid()) AND (r.name = 'admin'::text)))) check -
+access.user_permissions policy User permissions are deletable by admins cmd d permissive to authenticated using utils.is_admin(auth.uid()) check -
+access.user_permissions policy User permissions are insertable by admins cmd a permissive to authenticated using - check utils.is_admin(auth.uid())
+access.user_permissions policy User permissions are updatable by admins cmd w permissive to authenticated using utils.is_admin(auth.uid()) check -
 access.user_permissions policy Users can view their own direct permissions cmd r permissive to authenticated using (user_id = auth.uid()) check -
 access.user_permissions table rls true force_rls false owner postgres
 access.user_permissions trigger CREATE TRIGGER set_user_permissions_audit_insert BEFORE INSERT ON access.user_permissions FOR EACH ROW EXECUTE FUNCTION public.set_audit_fields_insert()
