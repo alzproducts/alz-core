@@ -214,7 +214,7 @@ jobs:
         id: pest
         env:
           TEST_WORKER_MEMORY_DIR: ${{ runner.temp }}/worker-memory
-        run: vendor/bin/pest --parallel --max-batch-size=25 --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker
+        run: vendor/bin/pest --parallel --max-batch-size=10 --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker
 
       - name: Report Pest worker peak memory
         if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
