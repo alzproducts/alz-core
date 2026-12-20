@@ -14,6 +14,9 @@ final class VerifyTestExclusionsCheck
 
     private const string TEST_STEP = 'Execute test suite';
 
+    /** Groups the comparison ignores: the verb never runs repo-static, and CI runs bypass-finals in a step of its own. */
+    private const array IGNORED_GROUPS = ['repo-static', 'bypass-finals'];
+
     /**
      * @return list<string>
      */
@@ -80,7 +83,7 @@ final class VerifyTestExclusionsCheck
      */
     private static function normalise(array $groups): array
     {
-        $groups = \array_values(\array_unique(\array_filter($groups, static fn(string $group): bool => $group !== '' && $group !== 'repo-static')));
+        $groups = \array_values(\array_unique(\array_filter($groups, static fn(string $group): bool => $group !== '' && ! \in_array($group, self::IGNORED_GROUPS, true))));
         \sort($groups);
 
         return $groups;

@@ -15,10 +15,12 @@ use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(BrandViewAssembler::class)]
+#[Group('bypass-finals')]
 final class BrandViewAssemblerTest extends TestCase
 {
     private CustomFieldFactory&MockInterface $customFieldFactory;

@@ -23,10 +23,12 @@ use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(CachingHelpScoutService::class)]
+#[Group('bypass-finals')]
 final class CachingHelpScoutServiceTest extends TestCase
 {
     private ConversationsClientInterface&MockInterface $mockConversationsClient;

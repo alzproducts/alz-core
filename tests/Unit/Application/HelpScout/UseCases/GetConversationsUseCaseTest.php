@@ -12,11 +12,13 @@ use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use Tests\TestCase;
 
 #[CoversClass(GetConversationsUseCase::class)]
+#[Group('bypass-finals')]
 final class GetConversationsUseCaseTest extends TestCase
 {
     private CachingHelpScoutService&MockInterface $mockService;

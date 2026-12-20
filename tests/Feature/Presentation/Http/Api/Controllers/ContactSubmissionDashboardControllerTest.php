@@ -29,12 +29,14 @@ use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Concerns\AuthenticatesAsApprovedUser;
 use Tests\TestCase;
 
 #[CoversClass(ContactSubmissionDashboardController::class)]
+#[Group('bypass-finals')]
 final class ContactSubmissionDashboardControllerTest extends TestCase
 {
     use AuthenticatesAsApprovedUser;

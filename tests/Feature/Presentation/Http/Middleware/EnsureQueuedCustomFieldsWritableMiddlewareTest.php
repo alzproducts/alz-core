@@ -39,6 +39,7 @@ use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\TestCase;
@@ -46,6 +47,7 @@ use Tests\TestCase;
 #[CoversClass(EnsureQueuedCustomFieldsWritableMiddleware::class)]
 #[CoversClass(QueuedCustomFieldWriteEnum::class)]
 #[CoversClass(AdminOnlyFieldLookupService::class)]
+#[Group('bypass-finals')]
 final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
 {
     use SendsRoleTokens;

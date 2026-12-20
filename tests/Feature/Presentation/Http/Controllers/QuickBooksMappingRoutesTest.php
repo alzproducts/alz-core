@@ -38,6 +38,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use QuickBooksOnline\API\DataService\DataService;
@@ -48,6 +49,7 @@ use Tests\Support\SameValue;
 use Tests\TestCase;
 
 #[CoversNothing]
+#[Group('bypass-finals')]
 final class QuickBooksMappingRoutesTest extends TestCase
 {
     use DatabaseTransactions;

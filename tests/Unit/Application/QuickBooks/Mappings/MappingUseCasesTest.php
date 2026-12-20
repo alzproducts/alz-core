@@ -29,6 +29,7 @@ use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -38,6 +39,7 @@ use Psr\Log\NullLogger;
 #[CoversClass(CheckMappingsUseCase::class)]
 #[CoversClass(MappingFindingDTO::class)]
 #[CoversClass(MappingCheckResult::class)]
+#[Group('bypass-finals')]
 final class MappingUseCasesTest extends TestCase
 {
     use MockeryPHPUnitIntegration;

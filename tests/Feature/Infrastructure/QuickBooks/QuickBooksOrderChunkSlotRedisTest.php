@@ -38,6 +38,7 @@ use Tests\TestCase;
 
 #[CoversClass(QuickBooksOrderChunkSlot::class)]
 #[Group('redis')]
+#[Group('bypass-finals')]
 final class QuickBooksOrderChunkSlotRedisTest extends TestCase
 {
     use DatabaseTransactions;

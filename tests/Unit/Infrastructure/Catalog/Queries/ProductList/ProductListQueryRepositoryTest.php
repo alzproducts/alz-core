@@ -15,11 +15,13 @@ use Illuminate\Database\PostgresConnection;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 use Tests\TestCase;
 
 #[CoversClass(ProductListQueryRepository::class)]
+#[Group('bypass-finals')]
 final class ProductListQueryRepositoryTest extends TestCase
 {
     private const string HIT_ID = '00000000-0000-4000-8000-00000000000a';

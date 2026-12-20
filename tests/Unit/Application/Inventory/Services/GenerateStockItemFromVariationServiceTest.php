@@ -20,11 +20,13 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 #[CoversClass(GenerateStockItemFromVariationService::class)]
+#[Group('bypass-finals')]
 final class GenerateStockItemFromVariationServiceTest extends TestCase
 {
     private LinnworksStockItemCreatorService&MockInterface $stockItemCreator;

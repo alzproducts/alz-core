@@ -18,10 +18,12 @@ use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Presentation\Http\Api\ProductListFreshness\ProductListFreshnessTestCase;
 
 #[CoversClass(CheckProductListFragmentDriftCommand::class)]
+#[Group('bypass-finals')]
 final class CheckProductListFragmentDriftCommandTest extends ProductListFreshnessTestCase
 {
     private const string SHAPE = 'inventory,stock,variations';

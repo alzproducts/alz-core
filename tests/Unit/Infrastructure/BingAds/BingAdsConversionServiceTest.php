@@ -24,11 +24,13 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(BingAdsConversionService::class)]
 #[CoversClass(BingAdsConversionClient::class)]
+#[Group('bypass-finals')]
 final class BingAdsConversionServiceTest extends TestCase
 {
     private const string GOAL_NAME = 'Lead Received';

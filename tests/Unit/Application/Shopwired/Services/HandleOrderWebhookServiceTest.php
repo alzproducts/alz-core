@@ -38,12 +38,14 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\Fixtures\Shopwired\OrderRefundDeletedEnvelope;
 use Tests\TestCase;
 
 #[CoversClass(HandleOrderWebhookService::class)]
+#[Group('bypass-finals')]
 final class HandleOrderWebhookServiceTest extends TestCase
 {
     private const int WEBHOOK_ID = 4242;

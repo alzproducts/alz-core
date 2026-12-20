@@ -10,10 +10,12 @@ use App\Domain\ValueObjects\IntId;
 use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(ProductSaleStateResolver::class)]
+#[Group('bypass-finals')]
 final class ProductSaleStateResolverTest extends TestCase
 {
     private const int SALE_CATEGORY_ID = 999;

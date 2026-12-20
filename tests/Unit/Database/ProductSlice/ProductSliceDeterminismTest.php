@@ -27,7 +27,7 @@ final class ProductSliceDeterminismTest extends TestCase
     public function a_different_seed_yields_different_row_hashes_for_every_populated_table(): void
     {
         $base = self::hashes(SliceFixture::rows());
-        $other = self::hashes(SliceFixture::rows(SliceFixture::SEED + 1));
+        $other = self::hashes(SliceFixture::generate(SliceFixture::SEED + 1));
 
         foreach (SliceTables::INSERT_ORDER as $table) {
             if ($table === SliceTables::STOCK_ITEM_EXTENDED_PROPERTIES) {

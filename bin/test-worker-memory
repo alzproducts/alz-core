@@ -5,14 +5,30 @@ declare(strict_types=1);
 
 // Prints the peak memory of each Pest worker process and the test files that grew a worker most,
 // from the JSON lines tests/Support/WorkerMemory/WorkerMemoryExtension writes to TEST_WORKER_MEMORY_DIR.
-// Usage: bin/test-worker-memory <dir> [<top files, default 15>]
+// Usage: bin/test-worker-memory [--peak-limit=<size, e.g. 300M>] <dir> [<top files, default 15>]
+// With --peak-limit, exits 1 after the report, naming each worker whose peak went over it.
 
 const MIB = 1048576;
+const USAGE = 'usage: bin/test-worker-memory [--peak-limit=<size, e.g. 300M>] <dir> [<top files>]';
 
-$directory = $argv[1] ?? (getenv('TEST_WORKER_MEMORY_DIR') ?: '');
-$top = (int) ($argv[2] ?? 15);
+$peakLimit = 0;
+$arguments = [];
+foreach (array_slice($argv, 1) as $argument) {
+    if (str_starts_with($argument, '--peak-limit=')) {
+        $peakLimit = toBytes(substr($argument, strlen('--peak-limit=')));
+        if ($peakLimit <= 0) {
+            fwrite(STDERR, USAGE . " (bad peak limit: {$argument})\n");
+            exit(2);
+        }
+    } else {
+        $arguments[] = $argument;
+    }
+}
+
+$directory = $arguments[0] ?? (getenv('TEST_WORKER_MEMORY_DIR') ?: '');
+$top = (int) ($arguments[1] ?? 15);
 if ($directory === '' || ! is_dir($directory)) {
-    fwrite(STDERR, "usage: bin/test-worker-memory <dir> [<top files>] (no directory: {$directory})\n");
+    fwrite(STDERR, USAGE . " (no directory: {$directory})\n");
     exit(2);
 }
 
@@ -78,6 +94,18 @@ echo "\nTest files that grew a worker most (resident usage after the file minus 
 foreach (array_slice($growth, 0, $top) as $row) {
     printf("%10s  %s  (%s)\n", mib($row['grew']), relative($row['file']), $row['key']);
 }
+
+$over = array_filter($workers, static fn (array $worker): bool => $peakLimit > 0 && $worker['peak'] > $peakLimit);
+foreach ($over as $worker) {
+    fwrite(STDERR, sprintf(
+        "worker %s (pid %s) peaked at %s, over the %s peak limit\n",
+        $worker['token'],
+        $worker['pid'],
+        mib($worker['peak']),
+        mib($peakLimit),
+    ));
+}
+exit($over === [] ? 0 : 1);
 
 /** @param array<string, array{token: string, pid: int, peak: int}> $idle */
 function printIdle(array $idle): void

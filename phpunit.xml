@@ -111,9 +111,10 @@
     <extensions>
         <!-- Off unless TEST_WORKER_MEMORY_DIR is set; bin/test-worker-memory prints what it records -->
         <bootstrap class="Tests\Support\WorkerMemory\WorkerMemoryExtension"/>
-        <!-- Rewrite only the app's own classes: rewritten files stay in worker memory, so rewriting vendor grows every worker.
+        <!-- Off unless BYPASS_FINALS=1 (the bypass-finals group's run): BypassFinals turns opcache off for the whole worker.
+             Rewrite only the app's own classes: rewritten files stay in worker memory, so rewriting vendor grows every worker.
              PHPStan rule fixtures are analysed as source, so their final and readonly keywords must survive -->
-        <bootstrap class="DG\BypassFinals\PHPUnitExtension">
+        <bootstrap class="Tests\Support\BypassFinals\BypassFinalsExtension">
             <parameter name="allowPaths" value="*/app/*;*/tests/*"/>
             <parameter name="denyPaths" value="*/vendor/*;*/tests/Unit/DevTools/PHPStan/Rules/*/Fixtures/*"/>
         </bootstrap>

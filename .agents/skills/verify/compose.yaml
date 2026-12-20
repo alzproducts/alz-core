@@ -309,6 +309,8 @@ services:
             <<: *stack-env
             APP_KEY: '${VERIFY_TEST_APP_KEY:-}'
             API_KEY_ENCRYPTION_SECRET: '${VERIFY_TEST_API_KEY_ENCRYPTION_SECRET:-}'
+            # One targeted run, so BypassFinals stays on for every test, the bypass-finals group's included
+            BYPASS_FINALS: '1'
             PHP_MEMORY_LIMIT: 1G
         volumes:
             - '${VERIFY_LOGS:?}/test:/var/www/html/storage/logs'

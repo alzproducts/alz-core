@@ -45,6 +45,7 @@ use Illuminate\Support\Str;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -57,6 +58,7 @@ use Tests\TestCase;
 
 #[CoversClass(SyncQuickBooksOrderCatchUpJob::class)]
 #[CoversClass(RunCatchUpOrderSyncUseCase::class)]
+#[Group('bypass-finals')]
 final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
 {
     use DatabaseTransactions;
