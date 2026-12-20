@@ -36,4 +36,22 @@ enum RawPaymentMethod: string
             self::EBay => PaymentMethod::Unknown,
         };
     }
+
+    public function paymentType(): PaymentType
+    {
+        return match ($this) {
+            self::AdminOrder,
+            self::Offline,
+            self::Credit => PaymentType::Account,
+            self::PayPal,
+            self::OpayoHosted,
+            self::OpayoDirect,
+            self::OpayoForm,
+            self::SagepayDirect,
+            self::SagepayForm,
+            self::SagepayHosted,
+            self::ShopWiredPayments,
+            self::EBay => PaymentType::Checkout,
+        };
+    }
 }
