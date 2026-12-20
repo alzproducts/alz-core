@@ -211,12 +211,13 @@ jobs:
         run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
       - name: Execute test suite
+        id: pest
         env:
           TEST_WORKER_MEMORY_DIR: ${{ runner.temp }}/worker-memory
-        run: vendor/bin/pest --parallel --max-batch-size=50 --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker
+        run: vendor/bin/pest --parallel --max-batch-size=25 --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker
 
       - name: Report Pest worker peak memory
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
         run: bin/test-worker-memory "${{ runner.temp }}/worker-memory"
 
   security:
