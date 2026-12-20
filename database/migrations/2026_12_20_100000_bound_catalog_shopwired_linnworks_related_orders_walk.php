@@ -34,20 +34,16 @@ return new class extends Migration {
         'catalog.product_profit_line_adjustments_between(timestamptz, timestamptz)',
     ];
 
-    /** Return rows that make a follow-on order: live, naming a new order, and not a plain return or a booking. */
-    private const string RETURN_EDGE_ROWS = <<<'SQL'
-        NOT rt.b_logical_delete
-            AND rt.fk_new_order_id IS NOT NULL
-            AND rt.row_type NOT IN ('0', 'RETURN', 'RETURNBOOKING', 'RETURNREFUND', 'EXCHANGEBOOKING')
-        SQL;
+    /** The Linnworks relation link type whose walk edge runs child to parent; every other link type runs parent to child. */
+    private const string MERGE_LINK_TYPE = "'ORDER MERGE'";
 
-    private const string RETURN_EDGE_KIND = <<<'SQL'
-        CASE
-            WHEN rt.row_type IN ('2', 'RESEND') THEN 'resend'
-            WHEN rt.row_type IN ('1', 'EXCHANGE') THEN 'exchange'
-            ELSE 'unknown'
-        END
-        SQL;
+    /** Return row types that make no follow-on order: plain returns, refunds and bookings. */
+    private const string NON_EDGE_RETURN_TYPES = "'0', 'RETURN', 'RETURNBOOKING', 'RETURNREFUND', 'EXCHANGEBOOKING'";
+
+    /** Return row types, numeric code and name, that make a resend and an exchange; any other edge row is unknown. */
+    private const string RESEND_RETURN_TYPES = "'2', 'RESEND'";
+
+    private const string EXCHANGE_RETURN_TYPES = "'1', 'EXCHANGE'";
 
     private const string SEED_MATCHING = <<<'SQL'
         range_references AS (
@@ -292,8 +288,14 @@ return new class extends Migration {
 
     public function up(): void
     {
-        $returnRows = self::RETURN_EDGE_ROWS;
-        $returnKind = self::RETURN_EDGE_KIND;
+        $merge = self::MERGE_LINK_TYPE;
+        $nonEdgeTypes = self::NON_EDGE_RETURN_TYPES;
+        $resendTypes = self::RESEND_RETURN_TYPES;
+        $exchangeTypes = self::EXCHANGE_RETURN_TYPES;
+        // Return rows that make a follow-on order: live, naming a new order, and not a plain return or a booking.
+        $returnRows = "NOT rt.b_logical_delete AND rt.fk_new_order_id IS NOT NULL AND rt.row_type NOT IN ({$nonEdgeTypes})";
+        $returnKind = "CASE WHEN rt.row_type IN ({$resendTypes}) THEN 'resend' "
+            . "WHEN rt.row_type IN ({$exchangeTypes}) THEN 'exchange' ELSE 'unknown' END";
 
         // intentional: reach follows the walk's edge directions without the walk's linnworks.orders join, so it is a
         // superset of the orders the walk reaches; every row the body reads touches one of them.
@@ -307,11 +309,11 @@ return new class extends Migration {
                 CROSS JOIN LATERAL (
                     SELECT r.child_linnworks_order_id
                     FROM linnworks.order_relations r
-                    WHERE r.parent_linnworks_order_id = reach.node_id AND r.link_type IS DISTINCT FROM 'ORDER MERGE'
+                    WHERE r.parent_linnworks_order_id = reach.node_id AND r.link_type IS DISTINCT FROM {$merge}
                     UNION ALL
                     SELECT r.parent_linnworks_order_id
                     FROM linnworks.order_relations r
-                    WHERE r.child_linnworks_order_id = reach.node_id AND r.link_type = 'ORDER MERGE'
+                    WHERE r.child_linnworks_order_id = reach.node_id AND r.link_type = {$merge}
                     UNION ALL
                     SELECT rt.fk_new_order_id
                     FROM linnworks.order_returns rt
