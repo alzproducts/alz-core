@@ -9,7 +9,6 @@ use App\Application\Catalog\Queries\ProductProfitExceptionsQueryParams;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Presentation\Http\Api\Traits\FiltersProductProfitSalesTrait;
-use Override;
 use Spatie\LaravelData\Attributes\Validation\DateFormat;
 use Spatie\LaravelData\Attributes\Validation\IntegerType;
 use Spatie\LaravelData\Attributes\Validation\Max;
@@ -39,23 +38,6 @@ final class ProductProfitExceptionsRequestDTO extends Data
         #[IntegerType, Min(1)]
         public readonly int $page = 1,
     ) {}
-
-    /**
-     * Lets `payment_type` be sent in any case, so the orders' own `ACCOUNT` and `CHECKOUT` work as filters.
-     *
-     * @param array<array-key, mixed> $properties
-     *
-     * @return array<array-key, mixed>
-     */
-    #[Override]
-    public static function prepareForPipeline(array $properties): array
-    {
-        $paymentType = $properties['payment_type'] ?? null;
-
-        return \is_string($paymentType)
-            ? [...$properties, 'payment_type' => \mb_strtolower($paymentType)]
-            : $properties;
-    }
 
     /**
      * @return array<string, array<int, mixed>>

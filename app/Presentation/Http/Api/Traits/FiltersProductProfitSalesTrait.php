@@ -9,6 +9,7 @@ use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\DateRange;
 use BackedEnum;
 use Carbon\CarbonImmutable;
+use Override;
 
 /**
  * The placed-date, payment type and SKU filters every product profit endpoint takes.
@@ -18,6 +19,23 @@ use Carbon\CarbonImmutable;
  */
 trait FiltersProductProfitSalesTrait
 {
+    /**
+     * Lets `payment_type` be sent in any case, so the orders' own `ACCOUNT` and `CHECKOUT` work as filters.
+     *
+     * @param array<array-key, mixed> $properties
+     *
+     * @return array<array-key, mixed>
+     */
+    #[Override]
+    public static function prepareForPipeline(array $properties): array
+    {
+        $paymentType = $properties['payment_type'] ?? null;
+
+        return \is_string($paymentType)
+            ? [...$properties, 'payment_type' => \mb_strtolower($paymentType)]
+            : $properties;
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */

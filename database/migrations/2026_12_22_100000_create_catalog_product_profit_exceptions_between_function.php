@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Adds the product profit report's exceptions: the sale lines with no cost, or whose cost may be incomplete, and why.
  *
- * It reads the report's own cost, line-matching and related-order functions rather than restating their rules, so its
- * uncosted lines are always the report's lines without cost. An uncosted line has exactly one of the four no-cost
+ * It reads the report's own cost, line-matching and related-order functions, so its uncosted lines are always the
+ * report's lines without cost. Only the stock item fallback restates a rule of catalog.order_line_costs_between. An uncosted line has exactly one of the four no-cost
  * reasons; the unclassified reason stands alone or beside one.
  *
  * @see 2026_12_05_300000_create_catalog_order_lines_and_line_costs_between_functions
@@ -44,7 +44,8 @@ return new class extends Migration {
         $noCost = self::NO_COST;
         $unclassifiedRelatedOrder = self::UNCLASSIFIED_RELATED_ORDER;
 
-        // intentional: a sale with any matching Linnworks order has a related-order row, so none means no match.
+        // intentional: no related-order row is read as no matching Linnworks order. The one other cause is two matched
+        // orders both split from and merged into each other, which the related-orders function drops for costing too.
         // intentional: fallback_sku is the cost function's fallback: a SKU held by several stock items has none.
         DB::statement(<<<SQL
             CREATE FUNCTION catalog.product_profit_exceptions_between(placed_from timestamptz, placed_before timestamptz)
