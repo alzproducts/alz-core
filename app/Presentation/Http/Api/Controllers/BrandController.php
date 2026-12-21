@@ -8,7 +8,9 @@ use App\Application\Catalog\UseCases\GetBrandCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\GetBrandUseCase;
 use App\Application\Catalog\UseCases\ListBrandsUseCase;
 use App\Domain\Catalog\Brand\Enums\BrandInclude;
+use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
+use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
@@ -22,7 +24,7 @@ use App\Presentation\Http\Api\DTOs\ShowBrandRequestDTO;
 use App\Presentation\Http\Api\Resources\BrandDetailResource;
 use App\Presentation\Http\Api\Resources\BrandResource;
 use App\Presentation\Http\Api\Resources\CustomFieldValueResource;
-use App\Presentation\Http\Api\Support\RequestCallerMapper;
+use App\Presentation\Http\Api\Support\VisibleCustomFieldsMapper;
 use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
@@ -44,6 +46,7 @@ final readonly class BrandController
         private ListBrandsUseCase $listBrandsUseCase,
         private GetBrandUseCase $getBrandUseCase,
         private GetBrandCustomFieldsUseCase $getBrandCustomFieldsUseCase,
+        private VisibleCustomFieldsMapper $visibleCustomFieldsMapper,
     ) {}
 
     /**
@@ -74,14 +77,21 @@ final readonly class BrandController
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
-    public function show(int $brandId, ShowBrandRequestDTO $data): BrandDetailResource
+    public function show(int $brandId, ShowBrandRequestDTO $data, Request $request): BrandDetailResource
     {
         $result = $this->getBrandUseCase->execute(
             brandId: $brandId,
             includes: \array_map(BrandInclude::fromValue(...), $data->validatedIncludes()),
         );
 
-        return new BrandDetailResource($result);
+        return new BrandDetailResource(
+            $result,
+            $this->visibleCustomFieldsMapper->filter(
+                $request,
+                CustomFieldItemType::Brand,
+                $result->brand->customFields ?? CustomFieldValueList::empty(),
+            ),
+        );
     }
 
     /**
@@ -101,7 +111,7 @@ final readonly class BrandController
         );
 
         return CustomFieldValueResource::collection(
-            $fields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+            $this->visibleCustomFieldsMapper->filter($request, CustomFieldItemType::Brand, $fields)->toList(),
         );
     }
 }

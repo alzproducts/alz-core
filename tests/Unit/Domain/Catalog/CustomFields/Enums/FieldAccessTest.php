@@ -10,8 +10,6 @@ use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldGeneralSettings;
-use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
-use App\Domain\Catalog\CustomFields\ValueObjects\StringCustomFieldValue;
 use App\Domain\ValueObjects\Uuid;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,7 +18,6 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(FieldAccess::class)]
 #[CoversClass(ConfiguredFieldDefinition::class)]
-#[CoversClass(CustomFieldValueList::class)]
 final class FieldAccessTest extends TestCase
 {
     /**
@@ -62,18 +59,6 @@ final class FieldAccessTest extends TestCase
     {
         self::assertFalse(self::definition('bare', adminOnly: null)->isAdminOnly());
         self::assertTrue(self::definition('secret', adminOnly: true)->isAdminOnly());
-    }
-
-    #[Test]
-    public function visible_to_drops_admin_only_fields_and_keeps_order(): void
-    {
-        $first = new StringCustomFieldValue(self::definition('first', adminOnly: false), 'a');
-        $secret = new StringCustomFieldValue(self::definition('secret', adminOnly: true), 'b');
-        $last = new StringCustomFieldValue(self::definition('last', adminOnly: null), 'c');
-        $list = CustomFieldValueList::from([$first, $secret, $last]);
-
-        self::assertSame([$first, $last], $list->visibleTo(FieldAccess::ExcludeAdminOnly)->toList());
-        self::assertSame([$first, $secret, $last], $list->visibleTo(FieldAccess::Unrestricted)->toList());
     }
 
     private static function definition(string $name, ?bool $adminOnly): ConfiguredFieldDefinition

@@ -7,6 +7,7 @@ namespace App\Presentation\Http\Api\Resources;
 use App\Application\Catalog\UseCases\GetBrandResult;
 use App\Domain\Catalog\Brand\Enums\BrandInclude;
 use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
+use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,6 +18,13 @@ use Override;
  */
 final class BrandDetailResource extends JsonResource
 {
+    public function __construct(
+        GetBrandResult $result,
+        private readonly CustomFieldValueList $visibleCustomFields,
+    ) {
+        parent::__construct($result);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -38,7 +46,7 @@ final class BrandDetailResource extends JsonResource
 
         if ($result->hasInclude(BrandInclude::CustomFields) && $brand->customFields !== null) {
             $data['custom_fields'] = CustomFieldValueResource::collection(
-                $brand->customFields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+                $this->visibleCustomFields->toList(),
             )->resolve($request);
         }
 

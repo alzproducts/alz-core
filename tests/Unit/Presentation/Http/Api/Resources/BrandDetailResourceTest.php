@@ -9,6 +9,7 @@ use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\Catalog\Brand\Enums\BrandInclude;
 use App\Domain\Catalog\Brand\ValueObjects\BrandLinks;
 use App\Domain\Catalog\Brand\ValueObjects\BrandView;
+use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\ValueObjects\IntId;
 use App\Presentation\Http\Api\Resources\BrandDetailResource;
 use DateTimeImmutable;
@@ -26,7 +27,7 @@ final class BrandDetailResourceTest extends TestCase
         $brand = self::buildBrandView(description: 'Primary', description2: '<p>Secondary</p>');
         $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description], description2AdminOnly: false);
 
-        $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
+        $data = (new BrandDetailResource($result, CustomFieldValueList::empty()))->toArray(Request::create('/'));
 
         self::assertArrayHasKey('description2', $data);
         self::assertSame('<p>Secondary</p>', $data['description2']);
@@ -38,7 +39,7 @@ final class BrandDetailResourceTest extends TestCase
         $brand = self::buildBrandView(description: 'Primary', description2: null);
         $result = new GetBrandResult(brand: $brand, includes: [BrandInclude::Description], description2AdminOnly: false);
 
-        $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
+        $data = (new BrandDetailResource($result, CustomFieldValueList::empty()))->toArray(Request::create('/'));
 
         self::assertArrayHasKey('description2', $data);
         self::assertNull($data['description2']);
@@ -50,7 +51,7 @@ final class BrandDetailResourceTest extends TestCase
         $brand = self::buildBrandView(description2: '<p>Secondary</p>');
         $result = new GetBrandResult(brand: $brand, includes: [], description2AdminOnly: false);
 
-        $data = (new BrandDetailResource($result))->toArray(Request::create('/'));
+        $data = (new BrandDetailResource($result, CustomFieldValueList::empty()))->toArray(Request::create('/'));
 
         self::assertArrayNotHasKey('description', $data);
         self::assertArrayNotHasKey('description2', $data);
@@ -65,9 +66,9 @@ final class BrandDetailResourceTest extends TestCase
             description2AdminOnly: true,
         );
 
-        $standard = (new BrandDetailResource($result))->toArray(self::requestAs('standard'));
-        $anonymous = (new BrandDetailResource($result))->toArray(Request::create('/'));
-        $manager = (new BrandDetailResource($result))->toArray(self::requestAs('manager'));
+        $standard = (new BrandDetailResource($result, CustomFieldValueList::empty()))->toArray(self::requestAs('standard'));
+        $anonymous = (new BrandDetailResource($result, CustomFieldValueList::empty()))->toArray(Request::create('/'));
+        $manager = (new BrandDetailResource($result, CustomFieldValueList::empty()))->toArray(self::requestAs('manager'));
 
         self::assertSame('Primary', $standard['description']);
         self::assertArrayNotHasKey('description2', $standard);
