@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  * A pack is costed only when every component of its definition is covered by spare, costed units. Spare units are the
  * component's top-level units on the fulfilling Linnworks orders, less those the ShopWired order sold as separate
  * lines, less those merged in from other sales' Linnworks orders. Pack lines of one order needing the same component
- * claim its spare units in SKU order, a pack that ends up uncosted included.
+ * claim its spare units in SKU then quantity order, a pack that ends up uncosted included.
  *
  * A pack with a component missing, as when staff swap one for another item, stays uncosted and keeps the supplier cost
  * fallback: the sum of the components that were found would understate it.
@@ -32,37 +32,10 @@ return new class extends Migration {
     /** Linnworks relation type joining a merged order (parent) to each order merged into it (child). */
     private const string MERGE_RELATION_TYPE = "'ORDER MERGE'";
 
-    private const string LINE_ITEMS = 'catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz)';
+    /** ShopWired statuses that lose to any other order sharing the reference: an edited order leaves its original cancelled. */
+    private const string SUPERSEDED_ORDER_STATUSES = "'cancelled', 'refunded'";
 
-    private const string SALE_LINES = <<<'SQL'
-        range_references AS (
-            SELECT DISTINCT o.reference
-            FROM shopwired.orders o
-            WHERE o.order_placed_at >= placed_from AND o.order_placed_at < placed_before
-        ),
-        sales AS (
-            SELECT s.external_id
-            FROM (
-                SELECT DISTINCT ON (o.reference) o.external_id, o.reference, o.order_placed_at
-                FROM shopwired.orders o
-                JOIN range_references rr ON rr.reference = o.reference
-                ORDER BY o.reference,
-                         CASE WHEN o.lifecycle_status IN ('cancelled', 'refunded') THEN 1 ELSE 0 END,
-                         o.external_id DESC
-            ) s
-            WHERE s.order_placed_at >= placed_from AND s.order_placed_at < placed_before
-        ),
-        line AS (
-            SELECT op.id, op.order_external_id, op.sku
-            FROM sales s
-            JOIN shopwired.order_products_resolved op ON op.order_external_id = s.external_id
-        ),
-        stock_item AS (
-            SELECT lower(stock_item_id) AS stock_item_id, array_agg(item_number) AS item_numbers
-            FROM linnworks.stock_items
-            GROUP BY lower(stock_item_id)
-        )
-        SQL;
+    private const string LINE_ITEMS = 'catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz)';
 
     public function up(): void
     {
@@ -173,7 +146,7 @@ return new class extends Migration {
                     pc.component_id,
                     pc.units_per_pack,
                     sum(op.quantity * pc.units_per_pack) OVER (
-                        PARTITION BY op.order_external_id, pc.component_id ORDER BY op.sku, m.line_id
+                        PARTITION BY op.order_external_id, pc.component_id ORDER BY op.sku, op.quantity, m.line_id
                         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
                     ) AS units_claimed
                 FROM matched_line m
@@ -328,7 +301,7 @@ return new class extends Migration {
     /** Drops and recreates the function, because its returned columns change, with its owner and grants. */
     private function replaceLineItems(string $returns, string $matching): void
     {
-        $saleLines = self::SALE_LINES;
+        $superseded = self::SUPERSEDED_ORDER_STATUSES;
 
         DB::statement('DROP FUNCTION ' . self::LINE_ITEMS);
         DB::statement(<<<SQL
@@ -340,7 +313,33 @@ return new class extends Migration {
             SET search_path = ''
             AS \$fn\$
             WITH
-            {$saleLines},
+            range_references AS (
+                SELECT DISTINCT o.reference
+                FROM shopwired.orders o
+                WHERE o.order_placed_at >= placed_from AND o.order_placed_at < placed_before
+            ),
+            sales AS (
+                SELECT s.external_id
+                FROM (
+                    SELECT DISTINCT ON (o.reference) o.external_id, o.reference, o.order_placed_at
+                    FROM shopwired.orders o
+                    JOIN range_references rr ON rr.reference = o.reference
+                    ORDER BY o.reference,
+                             CASE WHEN o.lifecycle_status IN ({$superseded}) THEN 1 ELSE 0 END,
+                             o.external_id DESC
+                ) s
+                WHERE s.order_placed_at >= placed_from AND s.order_placed_at < placed_before
+            ),
+            line AS (
+                SELECT op.id, op.order_external_id, op.sku
+                FROM sales s
+                JOIN shopwired.order_products_resolved op ON op.order_external_id = s.external_id
+            ),
+            stock_item AS (
+                SELECT lower(stock_item_id) AS stock_item_id, array_agg(item_number) AS item_numbers
+                FROM linnworks.stock_items
+                GROUP BY lower(stock_item_id)
+            ),
             {$matching}
             \$fn\$
             SQL);
