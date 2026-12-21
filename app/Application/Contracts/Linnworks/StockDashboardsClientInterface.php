@@ -7,6 +7,7 @@ namespace App\Application\Contracts\Linnworks;
 use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemFlagsDTO;
+use App\Application\Linnworks\DTOs\CompositeDefinitionDTO;
 use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -78,4 +79,17 @@ interface StockDashboardsClientInterface
      * @throws ExternalServiceUnavailableException
      */
     public function getCompositeStockItemIds(): array;
+
+    /**
+     * Every pack and component pair, with the units of the component in one pack.
+     *
+     * @return list<CompositeDefinitionDTO>
+     *
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function getCompositeDefinitions(): array;
 }

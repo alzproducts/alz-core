@@ -8,6 +8,7 @@ use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemFlagsDTO;
+use App\Application\Linnworks\DTOs\CompositeDefinitionDTO;
 use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -18,6 +19,7 @@ use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Linnworks\Queries\ArchivedStockItemsFullQuery;
 use App\Infrastructure\Linnworks\Queries\ArchivedStockItemsQuery;
+use App\Infrastructure\Linnworks\Queries\CompositeDefinitionsQuery;
 use App\Infrastructure\Linnworks\Queries\CompositeStockItemFlagsQuery;
 use App\Infrastructure\Linnworks\Queries\DeltaStockLevelQuery;
 use App\Infrastructure\Linnworks\Queries\FullStockLevelQuery;
@@ -124,5 +126,22 @@ final readonly class StockDashboardsClient implements StockDashboardsClientInter
     {
         /** @var list<Guid> */
         return $this->dashboardsClient->execute(new CompositeStockItemFlagsQuery());
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @return list<CompositeDefinitionDTO>
+     *
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function getCompositeDefinitions(): array
+    {
+        /** @var list<CompositeDefinitionDTO> */
+        return $this->dashboardsClient->execute(new CompositeDefinitionsQuery());
     }
 }
