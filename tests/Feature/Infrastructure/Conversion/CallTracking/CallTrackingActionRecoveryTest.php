@@ -41,7 +41,7 @@ final class CallTrackingActionRecoveryTest extends TestCase
 
     private const string TABLE = 'customer_service.call_tracking_actions';
 
-    private const string MIGRATION = 'database/migrations/2026_12_21_200000_add_lease_columns_to_customer_service_call_tracking_actions.php';
+    private const string MIGRATION = 'database/migrations/2026_12_21_200000_add_customer_service_call_tracking_actions_lease_columns.php';
 
     private const string GCLID = 'CjwKCAjwTestGclid12345';
 
