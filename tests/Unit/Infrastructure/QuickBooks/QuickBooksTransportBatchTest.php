@@ -31,6 +31,7 @@ use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
@@ -53,6 +54,7 @@ use TypeError;
 #[CoversClass(QuickBooksTransport::class)]
 #[CoversClass(QuickBooksBatchExecution::class)]
 #[CoversClass(QuickBooksFaultMapper::class)]
+#[Group('bypass-finals')]
 final class QuickBooksTransportBatchTest extends TestCase
 {
     use MockeryPHPUnitIntegration;

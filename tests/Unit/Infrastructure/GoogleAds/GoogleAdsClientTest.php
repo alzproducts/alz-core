@@ -25,6 +25,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -33,6 +34,7 @@ use Tests\TestCase;
  * from mock conflicts with protobuf C extension.
  */
 #[CoversClass(GoogleAdsClient::class)]
+#[Group('bypass-finals')]
 final class GoogleAdsClientTest extends TestCase
 {
     private GoogleAdsTransport&MockInterface $mockTransport;

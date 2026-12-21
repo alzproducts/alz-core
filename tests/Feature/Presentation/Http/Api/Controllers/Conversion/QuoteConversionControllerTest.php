@@ -12,11 +12,13 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\AuthenticatesAsApprovedUser;
 use Tests\TestCase;
 
 #[CoversClass(QuoteConversionController::class)]
+#[Group('bypass-finals')]
 final class QuoteConversionControllerTest extends TestCase
 {
     use AuthenticatesAsApprovedUser;

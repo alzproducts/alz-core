@@ -23,12 +23,14 @@ use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 #[CoversClass(QuickBooksOAuthClient::class)]
 #[CoversClass(QuickBooksOAuthHttpTransport::class)]
+#[Group('bypass-finals')]
 final class QuickBooksOAuthClientTest extends TestCase
 {
     private const string NOW = '2026-11-18T10:00:00+00:00';

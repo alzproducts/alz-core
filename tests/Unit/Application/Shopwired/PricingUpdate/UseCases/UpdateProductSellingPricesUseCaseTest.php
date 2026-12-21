@@ -30,11 +30,13 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 #[CoversClass(UpdateProductSellingPricesUseCase::class)]
+#[Group('bypass-finals')]
 final class UpdateProductSellingPricesUseCaseTest extends TestCase
 {
     private PriceUpdateClientInterface&MockInterface $priceClient;

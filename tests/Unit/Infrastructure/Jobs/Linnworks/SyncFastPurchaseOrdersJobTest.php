@@ -10,10 +10,12 @@ use App\Infrastructure\Jobs\Linnworks\SyncFastPurchaseOrdersJob;
 use DateTimeImmutable;
 use Mockery;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(SyncFastPurchaseOrdersJob::class)]
+#[Group('bypass-finals')]
 final class SyncFastPurchaseOrdersJobTest extends TestCase
 {
     #[Test]

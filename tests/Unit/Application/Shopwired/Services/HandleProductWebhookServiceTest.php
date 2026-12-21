@@ -27,10 +27,12 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(HandleProductWebhookService::class)]
+#[Group('bypass-finals')]
 final class HandleProductWebhookServiceTest extends TestCase
 {
     private const int WEBHOOK_ID = 7373;

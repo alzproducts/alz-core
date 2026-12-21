@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\Queue;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\Feature\Concerns\RunsQueuedJobs;
@@ -51,6 +52,7 @@ use Throwable;
 #[CoversClass(QueuedOrderSyncDispatcher::class)]
 #[CoversClass(QuickBooksOrderChunkSlot::class)]
 #[CoversClass(QuickBooksOrderChunkSlotAttempt::class)]
+#[Group('bypass-finals')]
 final class SyncQuickBooksOrderChunkJobTest extends TestCase
 {
     use RunsQueuedJobs;

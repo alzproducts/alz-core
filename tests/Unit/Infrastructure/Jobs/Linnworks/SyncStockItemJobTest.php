@@ -14,10 +14,12 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(SyncStockItemJob::class)]
+#[Group('bypass-finals')]
 final class SyncStockItemJobTest extends TestCase
 {
     private SyncStockItemUseCase&MockInterface $mockUseCase;

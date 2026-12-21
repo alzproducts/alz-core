@@ -17,6 +17,7 @@ use InvalidArgumentException;
 use Mockery;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -28,6 +29,7 @@ use QuickBooksOnline\API\Exception\ValidationException;
 use Tests\Unit\Application\QuickBooks\OrderSync\DocumentDraftFixture;
 
 #[CoversClass(QuickBooksDocumentBatchCreator::class)]
+#[Group('bypass-finals')]
 final class QuickBooksDocumentBatchCreatorTest extends TestCase
 {
     use MockeryPHPUnitIntegration;

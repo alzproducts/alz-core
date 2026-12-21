@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\Config;
 use Mockery;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversNothing]
+#[Group('bypass-finals')]
 final class ReviewsIoClientFactoryTest extends TestCase
 {
     #[Test]

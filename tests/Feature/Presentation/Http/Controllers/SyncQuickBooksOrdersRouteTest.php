@@ -33,6 +33,7 @@ use Illuminate\Testing\TestResponse;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -48,6 +49,7 @@ use Tests\Support\SameValue;
 use Tests\TestCase;
 
 #[CoversNothing]
+#[Group('bypass-finals')]
 final class SyncQuickBooksOrdersRouteTest extends TestCase
 {
     use DatabaseTransactions;

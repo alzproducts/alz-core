@@ -16,7 +16,7 @@ final class ProductSliceDeterminismTest extends TestCase
     #[Test]
     public function the_same_seed_yields_identical_row_hashes_for_every_table(): void
     {
-        $first = self::hashes(SliceFixture::rows());
+        $first = self::hashes(SliceFixture::generate());
         $second = self::hashes(SliceFixture::generate());
 
         $this->assertSame(SliceTables::INSERT_ORDER, \array_keys($first));
@@ -26,8 +26,8 @@ final class ProductSliceDeterminismTest extends TestCase
     #[Test]
     public function a_different_seed_yields_different_row_hashes_for_every_populated_table(): void
     {
-        $base = self::hashes(SliceFixture::rows());
-        $other = self::hashes(SliceFixture::rows(SliceFixture::SEED + 1));
+        $base = self::hashes(SliceFixture::generate());
+        $other = self::hashes(SliceFixture::generate(SliceFixture::SEED + 1));
 
         foreach (SliceTables::INSERT_ORDER as $table) {
             if ($table === SliceTables::STOCK_ITEM_EXTENDED_PROPERTIES) {

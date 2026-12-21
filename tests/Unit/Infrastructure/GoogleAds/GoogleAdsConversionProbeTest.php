@@ -14,6 +14,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ use Tests\TestCase;
  * mocked, the protobufs are real (mocking protobufs causes segfaults).
  */
 #[CoversClass(GoogleAdsConversionProbe::class)]
+#[Group('bypass-finals')]
 final class GoogleAdsConversionProbeTest extends TestCase
 {
     private const string CUSTOMER_ID = '1234567890';

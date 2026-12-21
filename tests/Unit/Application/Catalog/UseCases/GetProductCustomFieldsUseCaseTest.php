@@ -24,11 +24,13 @@ use App\Domain\ValueObjects\Uuid;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 #[CoversClass(GetProductCustomFieldsUseCase::class)]
+#[Group('bypass-finals')]
 final class GetProductCustomFieldsUseCaseTest extends TestCase
 {
     private ProductRepositoryInterface&MockInterface $productRepository;

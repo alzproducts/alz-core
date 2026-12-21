@@ -15,10 +15,12 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(SyncOrdersToMixpanelJob::class)]
+#[Group('bypass-finals')]
 final class SyncOrdersToMixpanelJobTest extends TestCase
 {
     private const string TEST_FROM = '2024-01-01 00:00:00';

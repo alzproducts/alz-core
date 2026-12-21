@@ -7,7 +7,7 @@ namespace Tests\Unit\Static\Support;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
-final readonly class StackStubRun
+final class StackStubRun
 {
     public const array KINDS = ['container', 'network', 'volume', 'image'];
 

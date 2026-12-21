@@ -28,6 +28,17 @@ final class SliceFixture
         return self::$cache[$seed . ':' . $saleCategoryId] ??= self::generate($seed, $saleCategoryId);
     }
 
+    /**
+     * Drops the cached slices and hands their memory back, so a Pest worker does not carry about 50M per slice
+     * into every later test file it runs. Slice test classes call it after their last test (ReleasesSliceFixture).
+     */
+    public static function forget(): void
+    {
+        self::$cache = [];
+        \gc_collect_cycles();
+        \gc_mem_caches();
+    }
+
     public static function generate(int $seed = self::SEED, int $saleCategoryId = self::SALE_CATEGORY_ID): SliceRows
     {
         return new ProfileSliceGenerator()->generate(self::profile(), $seed, $saleCategoryId);

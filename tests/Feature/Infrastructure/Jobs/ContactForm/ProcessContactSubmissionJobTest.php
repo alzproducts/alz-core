@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
 use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 use Tests\Support\SameValue;
@@ -27,6 +28,7 @@ use Tests\TestCase;
 use Throwable;
 
 #[CoversClass(ProcessContactSubmissionJob::class)]
+#[Group('bypass-finals')]
 final class ProcessContactSubmissionJobTest extends TestCase
 {
     use DatabaseTransactions;

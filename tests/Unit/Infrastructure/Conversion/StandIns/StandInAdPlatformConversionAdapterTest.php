@@ -16,11 +16,13 @@ use App\Infrastructure\GoogleAds\GoogleAdsConversionService;
 use App\Infrastructure\Integrations\StandInCallLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 #[CoversClass(StandInAdPlatformConversionAdapter::class)]
+#[Group('bypass-finals')]
 final class StandInAdPlatformConversionAdapterTest extends TestCase
 {
     private const string GCLID = 'Cj0KCQjwexampleGclid';

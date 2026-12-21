@@ -22,6 +22,8 @@ use Tests\TestCase;
 #[CoversNothing]
 final class ProductSliceTrapsTest extends TestCase
 {
+    use ReleasesSliceFixture;
+
     #[Test]
     public function two_products_share_a_title(): void
     {

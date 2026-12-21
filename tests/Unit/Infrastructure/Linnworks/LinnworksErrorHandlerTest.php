@@ -29,6 +29,7 @@ use Tests\TestCase;
  */
 #[CoversClass(LinnworksErrorHandler::class)]
 #[Group('unit')]
+#[Group('bypass-finals')]
 final class LinnworksErrorHandlerTest extends TestCase
 {
     private const string ENDPOINT = '/api/Dashboards/ExecuteCustomScriptQuery';

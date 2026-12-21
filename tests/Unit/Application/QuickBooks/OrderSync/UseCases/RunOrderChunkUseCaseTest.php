@@ -31,6 +31,7 @@ use DateTimeImmutable;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -44,6 +45,7 @@ use Throwable;
 #[CoversClass(RunOrderChunkUseCase::class)]
 #[CoversClass(OrderChunkRunDTO::class)]
 #[CoversClass(OrderSyncPreflightService::class)]
+#[Group('bypass-finals')]
 final class RunOrderChunkUseCaseTest extends TestCase
 {
     private const string REALM = '9130000000000001';
