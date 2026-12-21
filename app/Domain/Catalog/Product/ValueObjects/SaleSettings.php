@@ -9,9 +9,16 @@ use App\Domain\Catalog\Product\Enums\SaleCustomField;
 use App\Domain\Catalog\Product\Enums\SaleRemovalReason;
 use DateTimeImmutable;
 use DateTimeInterface;
+use DateTimeZone;
 
 final readonly class SaleSettings
 {
+    /** ShopWired stores date custom fields as a Unix timestamp; a sale date is midnight on its day in this zone. */
+    public const string DATE_TIMEZONE = 'Europe/London';
+
+    /** A stored sale date before this year is a truncated value (a `Y-m-d` string ShopWired kept as its year), never a real date. */
+    private const int EARLIEST_REAL_SALE_YEAR = 2000;
+
     public function __construct(
         public string $saleReason,
         public ?string $saleComments = null,
@@ -86,6 +93,12 @@ final readonly class SaleSettings
 
     private static function parseDateField(mixed $value): ?DateTimeImmutable
     {
+        if (\is_int($value)) {
+            $parsed = new DateTimeImmutable('@0')->setTimezone(new DateTimeZone(self::DATE_TIMEZONE))->setTimestamp($value);
+
+            return self::isTruncatedDate($parsed) ? null : $parsed;
+        }
+
         $value = self::nonEmptyString($value);
         if ($value === null) {
             return null;
@@ -97,15 +110,31 @@ final readonly class SaleSettings
     }
 
     /**
-     * @return array<string, string>
+     * The value ShopWired stores for a date custom field: the Unix timestamp of midnight, in the business time zone, on the date's calendar day.
+     */
+    public static function toShopwiredDate(DateTimeImmutable $date): int
+    {
+        return $date->setTimezone(new DateTimeZone(self::DATE_TIMEZONE))
+            ->setDate((int) $date->format('Y'), (int) $date->format('n'), (int) $date->format('j'))
+            ->setTime(0, 0)
+            ->getTimestamp();
+    }
+
+    public static function isTruncatedDate(DateTimeImmutable $date): bool
+    {
+        return (int) $date->format('Y') < self::EARLIEST_REAL_SALE_YEAR;
+    }
+
+    /**
+     * @return array<string, string|int>
      */
     public static function toCustomFieldsArray(?self $settings, DateTimeImmutable $addedToSaleOn): array
     {
         return [
-            SaleCustomField::DateStart->value => ($settings->saleStartDate ?? $addedToSaleOn)->format('Y-m-d'),
+            SaleCustomField::DateStart->value => self::toShopwiredDate($settings->saleStartDate ?? $addedToSaleOn),
             SaleCustomField::Reason->value => $settings !== null ? $settings->saleReason : '',
             SaleCustomField::Comments->value => $settings !== null ? ($settings->saleComments ?? '') : '',
-            SaleCustomField::DateEnd->value => $settings?->saleEndDate?->format('Y-m-d') ?? '',
+            SaleCustomField::DateEnd->value => $settings?->saleEndDate !== null ? self::toShopwiredDate($settings->saleEndDate) : '',
             SaleCustomField::EndsStock->value => $settings?->saleEndsStock !== null
                 ? (string) $settings->saleEndsStock
                 : '',

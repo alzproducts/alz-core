@@ -7,6 +7,7 @@ namespace App\Application\Shopwired\SaleManagement\UseCases;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesUseCase;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
+use App\Domain\Catalog\CustomFields\ValueObjects\DateTimeCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\StringCustomFieldValue;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Catalog\Product\Enums\SaleCustomField;
@@ -23,14 +24,13 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Money\ValueObjects\Money;
-use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeZone;
 use Psr\Log\LoggerInterface;
 
 final readonly class CheckExpiredSalesUseCase
 {
-    private const string BUSINESS_TIMEZONE = 'Europe/London';
+    private const string BUSINESS_TIMEZONE = SaleSettings::DATE_TIMEZONE;
 
     public function __construct(
         private ProductRepositoryInterface $productRepository,
@@ -52,69 +52,96 @@ final readonly class CheckExpiredSalesUseCase
         $this->logger->info('Checking for expired sales');
 
         $views = $this->productRepository->findProductViewsOnSale();
-        $removed = 0;
-        $failed = 0;
         $today = new DateTimeImmutable('today', new DateTimeZone(self::BUSINESS_TIMEZONE));
+        $counts = ['checked' => \count($views), 'removed' => 0, 'failed' => 0];
 
         foreach ($views as $view) {
-            $reason = $this->evaluateRemovalConditions($view, $today);
-
-            if ($reason === null) {
-                continue;
-            }
-
-            $onSaleSkus = $view->allOnSaleSkus();
-            if ($onSaleSkus === []) {
-                $this->logger->warning('Cannot auto-remove sale: product has no on-sale SKUs', [
-                    'product_id' => $view->id->value,
-                    'reason' => $reason->value,
-                ]);
-                $failed++;
-
-                continue;
-            }
-
-            try {
-                $this->removeSale($onSaleSkus, $reason);
-                $removed++;
-
-                $this->logger->info('Auto-removed product from sale', [
-                    'product_id' => $view->id->value,
-                    'skus' => \array_map(static fn(Sku $s): string => $s->value, $onSaleSkus),
-                    'reason' => $reason->value,
-                ]);
-            } catch (ResourceNotFoundException|InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
-                $failed++;
-
-                $this->logger->error('Failed to auto-remove product from sale', [
-                    'product_id' => $view->id->value,
-                    'skus' => \array_map(static fn(Sku $s): string => $s->value, $onSaleSkus),
-                    'reason' => $reason->value,
-                    'exception' => $e instanceof ValidationFailedException ? $e->reason : $e->getMessage(),
-                ]);
+            $outcome = $this->checkView($view, $today);
+            if ($outcome !== null) {
+                $counts[$outcome]++;
             }
         }
 
-        $this->logger->info('Expired sales check completed', [
-            'checked' => \count($views),
-            'removed' => $removed,
-            'failed' => $failed,
-        ]);
+        $this->logger->info('Expired sales check completed', $counts);
 
-        return [
-            'checked' => \count($views),
-            'removed' => $removed,
-            'failed' => $failed,
-        ];
+        return $counts;
     }
 
-    private function evaluateRemovalConditions(ProductView $view, DateTimeImmutable $today): ?SaleRemovalReason
+    /**
+     * @return 'removed'|'failed'|null null when the product stays on sale
+     *
+     * @throws MissingRequiredDataException
+     */
+    private function checkView(ProductView $view, DateTimeImmutable $today): ?string
+    {
+        $lastSaleDay = self::lastSaleDay($view);
+
+        if ($lastSaleDay === false && $view->isActive) {
+            $this->logger->warning('Cannot check sale end date: sale_date_end is not a valid date', [
+                'product_id' => $view->id->value,
+            ]);
+
+            return 'failed';
+        }
+
+        $reason = $this->evaluateRemovalConditions($view, $lastSaleDay !== false ? $lastSaleDay : null, $today);
+
+        return $reason === null ? null : $this->removeFromSale($view, $reason);
+    }
+
+    /**
+     * @return 'removed'|'failed'
+     *
+     * @throws MissingRequiredDataException
+     */
+    private function removeFromSale(ProductView $view, SaleRemovalReason $reason): string
+    {
+        $onSaleSkus = $view->allOnSaleSkus();
+        $context = [
+            'product_id' => $view->id->value,
+            'skus' => \array_map(static fn(Sku $s): string => $s->value, $onSaleSkus),
+            'reason' => $reason->value,
+        ];
+
+        if ($onSaleSkus === []) {
+            $this->logger->warning('Cannot auto-remove sale: product has no on-sale SKUs', $context);
+
+            return 'failed';
+        }
+
+        return $this->attemptRemoval($onSaleSkus, $reason, $context);
+    }
+
+    /**
+     * @param non-empty-list<Sku> $onSaleSkus
+     * @param array<string, mixed> $context
+     *
+     * @return 'removed'|'failed'
+     *
+     * @throws MissingRequiredDataException
+     */
+    private function attemptRemoval(array $onSaleSkus, SaleRemovalReason $reason, array $context): string
+    {
+        try {
+            $this->removeSale($onSaleSkus, $reason);
+        } catch (ResourceNotFoundException|InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
+            $this->logger->error('Failed to auto-remove product from sale', [...$context, 'exception' => $e instanceof ValidationFailedException ? $e->reason : $e->getMessage()]);
+
+            return 'failed';
+        }
+
+        $this->logger->info('Auto-removed product from sale', $context);
+
+        return 'removed';
+    }
+
+    private function evaluateRemovalConditions(ProductView $view, ?DateTimeImmutable $lastSaleDay, DateTimeImmutable $today): ?SaleRemovalReason
     {
         if (! $view->isActive) {
             return SaleRemovalReason::ProductInactive;
         }
 
-        if ($this->hasSaleRunPastItsLastDay($view, $today)) {
+        if ($lastSaleDay !== null && $lastSaleDay < $today) {
             return SaleRemovalReason::EndDateReached;
         }
 
@@ -125,21 +152,38 @@ final readonly class CheckExpiredSalesUseCase
         return $this->evaluateStockThreshold($view);
     }
 
-    private function hasSaleRunPastItsLastDay(ProductView $view, DateTimeImmutable $today): bool
+    /**
+     * The sale's last day at midnight in the business time zone: null when no end date is set, false when the set value is not a usable date.
+     */
+    private static function lastSaleDay(ProductView $view): DateTimeImmutable|false|null
     {
         $field = $view->getCustomField(SaleCustomField::DateEnd->value);
+        $timezone = new DateTimeZone(self::BUSINESS_TIMEZONE);
 
-        if (! $field instanceof StringCustomFieldValue || $field->value === '') {
+        if ($field === null || ($field instanceof StringCustomFieldValue && $field->value === '')) {
+            return null;
+        }
+
+        $date = match (true) {
+            $field instanceof DateTimeCustomFieldValue => $field->value->setTimezone($timezone),
+            $field instanceof StringCustomFieldValue => self::parseFullDate($field->value, $timezone),
+            default => false,
+        };
+
+        if ($date === false || SaleSettings::isTruncatedDate($date)) {
             return false;
         }
 
-        try {
-            $lastSaleDay = new DateTimeImmutable($field->value, new DateTimeZone(self::BUSINESS_TIMEZONE));
+        return $date->setTime(0, 0);
+    }
 
-            return $lastSaleDay < $today;
-        } catch (DateMalformedStringException) {
+    private static function parseFullDate(string $value, DateTimeZone $timezone): DateTimeImmutable|false
+    {
+        if (\preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $parts) !== 1 || ! \checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
             return false;
         }
+
+        return new DateTimeImmutable('today', $timezone)->setDate((int) $parts[1], (int) $parts[2], (int) $parts[3]);
     }
 
     private function evaluateStockThreshold(ProductView $view): ?SaleRemovalReason
