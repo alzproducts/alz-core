@@ -12,7 +12,13 @@ use Illuminate\Support\Facades\DB;
  * A pack is costed only when every component of its definition is covered by spare, costed units. Spare units are the
  * component's top-level units on the fulfilling Linnworks orders, less those the ShopWired order sold as separate
  * lines, less those merged in from other sales' Linnworks orders. Pack lines of one order needing the same component
- * claim its spare units in line id order.
+ * claim its spare units in SKU order, a pack that ends up uncosted included.
+ *
+ * A pack with a component missing, as when staff swap one for another item, stays uncosted and keeps the supplier cost
+ * fallback: the sum of the components that were found would understate it.
+ *
+ * catalog.shopwired_linnworks_order_line_items_between returns each line's related Linnworks orders, so the costing
+ * never walks the relations a second time: the walk is most of the profit report's run time.
  *
  * @see 2026_12_07_200000_create_catalog_product_profit_line_adjustments_between_function
  */
@@ -26,18 +32,92 @@ return new class extends Migration {
     /** Linnworks relation type joining a merged order (parent) to each order merged into it (child). */
     private const string MERGE_RELATION_TYPE = "'ORDER MERGE'";
 
-    /** The smallest timestamptz step: makes a half-open range include its last order. */
-    private const string RANGE_STEP = "interval '1 microsecond'";
+    private const string LINE_ITEMS = 'catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz)';
+
+    private const string SALE_LINES = <<<'SQL'
+        range_references AS (
+            SELECT DISTINCT o.reference
+            FROM shopwired.orders o
+            WHERE o.order_placed_at >= placed_from AND o.order_placed_at < placed_before
+        ),
+        sales AS (
+            SELECT s.external_id
+            FROM (
+                SELECT DISTINCT ON (o.reference) o.external_id, o.reference, o.order_placed_at
+                FROM shopwired.orders o
+                JOIN range_references rr ON rr.reference = o.reference
+                ORDER BY o.reference,
+                         CASE WHEN o.lifecycle_status IN ('cancelled', 'refunded') THEN 1 ELSE 0 END,
+                         o.external_id DESC
+            ) s
+            WHERE s.order_placed_at >= placed_from AND s.order_placed_at < placed_before
+        ),
+        line AS (
+            SELECT op.id, op.order_external_id, op.sku
+            FROM sales s
+            JOIN shopwired.order_products_resolved op ON op.order_external_id = s.external_id
+        ),
+        stock_item AS (
+            SELECT lower(stock_item_id) AS stock_item_id, array_agg(item_number) AS item_numbers
+            FROM linnworks.stock_items
+            GROUP BY lower(stock_item_id)
+        )
+        SQL;
 
     public function up(): void
     {
         $fulfilling = self::FULFILLING_LINK_TYPES;
         $mergedAway = self::MERGED_AWAY_LINK_TYPE;
         $mergeRelation = self::MERGE_RELATION_TYPE;
-        $rangeStep = self::RANGE_STEP;
 
-        // intentional: related orders are walked again only over the span of the orders holding an uncosted pack line,
-        // and not at all when there is none.
+        $this->replaceLineItems(<<<'SQL'
+            RETURNS TABLE (
+                shopwired_order_line_id uuid,
+                linnworks_order_item_row_id uuid,
+                stock_item_id text,
+                quantity integer,
+                despatch_unit_cost numeric,
+                fulfilling_linnworks_order_ids uuid[],
+                merged_away_linnworks_order_ids uuid[]
+            )
+            SQL, <<<SQL
+            related_order AS MATERIALIZED (
+                SELECT r.shopwired_order_external_id AS order_external_id, r.linnworks_order_id, r.link_type
+                FROM catalog.shopwired_linnworks_related_orders_between(placed_from, placed_before) r
+                WHERE r.link_type IN ({$fulfilling}, {$mergedAway})
+            ),
+            order_link AS (
+                SELECT
+                    r.order_external_id,
+                    array_agg(r.linnworks_order_id) FILTER (WHERE r.link_type IN ({$fulfilling})) AS fulfilling_ids,
+                    array_agg(r.linnworks_order_id) FILTER (WHERE r.link_type IN ({$mergedAway})) AS merged_away_ids
+                FROM related_order r
+                GROUP BY r.order_external_id
+            ),
+            matched AS (
+                SELECT l.id AS shopwired_order_line_id, c.row_id, lower(c.stock_item_id::text) AS stock_item_id, c.quantity, c.despatch_unit_cost
+                FROM line l
+                JOIN related_order r ON r.order_external_id = l.order_external_id AND r.link_type IN ({$fulfilling})
+                JOIN linnworks.order_item_costs c ON c.linnworks_order_id = r.linnworks_order_id
+                LEFT JOIN stock_item si ON si.stock_item_id = lower(c.stock_item_id::text)
+                WHERE l.sku <> ''
+                    AND (l.sku IN (c.sku, c.channel_sku, c.item_number) OR l.sku = ANY (si.item_numbers))
+            )
+            SELECT l.id, m.row_id, m.stock_item_id, m.quantity, m.despatch_unit_cost, ol.fulfilling_ids, ol.merged_away_ids
+            FROM line l
+            LEFT JOIN matched m ON m.shopwired_order_line_id = l.id
+            LEFT JOIN order_link ol ON ol.order_external_id = l.order_external_id
+            SQL);
+
+        DB::statement(<<<'SQL'
+            COMMENT ON FUNCTION catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz) IS
+            'One row per line of a surviving ShopWired order placed in range and each Linnworks line it matches: a '
+            'line of its direct, split or merged related orders whose sku, channel_sku or item_number equals its SKU, '
+            'or whose own stock item''s item_number does. A line with no match has one row with NULL Linnworks line '
+            'columns. fulfilling_linnworks_order_ids: the ShopWired order''s direct, split and merged related orders; '
+            'merged_away_linnworks_order_ids: its merge_source ones; each NULL when there is none.'
+            SQL);
+
         DB::statement(<<<SQL
             CREATE OR REPLACE FUNCTION catalog.shopwired_linnworks_order_lines_between(placed_from timestamptz, placed_before timestamptz)
             RETURNS TABLE (
@@ -52,7 +132,13 @@ return new class extends Migration {
             AS \$fn\$
             WITH
             line_item AS MATERIALIZED (
-                SELECT i.shopwired_order_line_id AS line_id, i.stock_item_id, i.quantity, i.despatch_unit_cost
+                SELECT
+                    i.shopwired_order_line_id AS line_id,
+                    i.stock_item_id,
+                    i.quantity,
+                    i.despatch_unit_cost,
+                    i.fulfilling_linnworks_order_ids AS fulfilling_ids,
+                    i.merged_away_linnworks_order_ids AS merged_away_ids
                 FROM catalog.shopwired_linnworks_order_line_items_between(placed_from, placed_before) i
             ),
             matched_line AS MATERIALIZED (
@@ -84,45 +170,35 @@ return new class extends Migration {
                 SELECT
                     m.line_id,
                     op.order_external_id,
-                    o.order_placed_at,
                     pc.component_id,
                     pc.units_per_pack,
                     sum(op.quantity * pc.units_per_pack) OVER (
-                        PARTITION BY op.order_external_id, pc.component_id ORDER BY m.line_id
+                        PARTITION BY op.order_external_id, pc.component_id ORDER BY op.sku, m.line_id
                         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
                     ) AS units_claimed
                 FROM matched_line m
                 JOIN shopwired.order_products_resolved op ON op.id = m.line_id
-                JOIN shopwired.orders o ON o.external_id = op.order_external_id
                 LEFT JOIN (SELECT DISTINCT c.pack_id FROM pack_component c) matched_pack ON matched_pack.pack_id = m.stock_item_id
                 LEFT JOIN pack_sku ps ON ps.sku = op.sku
                 JOIN pack_component pc ON pc.pack_id = coalesce(matched_pack.pack_id, ps.pack_id)
                 WHERE m.unit_cost IS NULL AND op.quantity > 0
             ),
-            related_order AS MATERIALIZED (
-                SELECT r.shopwired_order_external_id AS order_external_id, r.linnworks_order_id, r.link_type
-                FROM (
-                    SELECT min(n.order_placed_at) AS first_placed_at, max(n.order_placed_at) AS last_placed_at
-                    FROM pack_need n
-                    HAVING count(*) > 0
-                ) span
-                CROSS JOIN LATERAL catalog.shopwired_linnworks_related_orders_between(
-                    span.first_placed_at, span.last_placed_at + {$rangeStep}
-                ) r
-                WHERE r.link_type IN ({$fulfilling}, {$mergedAway})
-                    AND r.shopwired_order_external_id IN (SELECT n.order_external_id FROM pack_need n)
+            pack_order AS (
+                SELECT DISTINCT n.order_external_id, i.fulfilling_ids, i.merged_away_ids
+                FROM pack_need n
+                JOIN line_item i ON i.line_id = n.line_id
             ),
             despatched AS (
                 SELECT
-                    r.order_external_id,
+                    po.order_external_id,
                     lower(c.stock_item_id::text) AS component_id,
-                    sum(c.quantity) AS units,
-                    sum(c.despatch_unit_cost * c.quantity) FILTER (WHERE c.despatch_unit_cost IS NOT NULL)
-                        / NULLIF(sum(c.quantity) FILTER (WHERE c.despatch_unit_cost IS NOT NULL), 0) AS unit_cost
-                FROM related_order r
-                JOIN linnworks.order_item_costs c ON c.linnworks_order_id = r.linnworks_order_id
-                WHERE r.link_type IN ({$fulfilling}) AND c.quantity > 0
-                GROUP BY r.order_external_id, lower(c.stock_item_id::text)
+                    sum(c.quantity) AS costed_units,
+                    sum(c.despatch_unit_cost * c.quantity) / sum(c.quantity) AS unit_cost
+                FROM pack_order po
+                CROSS JOIN LATERAL unnest(po.fulfilling_ids) AS fulfilling (linnworks_order_id)
+                JOIN linnworks.order_item_costs c ON c.linnworks_order_id = fulfilling.linnworks_order_id
+                WHERE c.despatch_unit_cost IS NOT NULL AND c.quantity > 0
+                GROUP BY po.order_external_id, lower(c.stock_item_id::text)
             ),
             sold_separately AS (
                 SELECT op.order_external_id, s.stock_item_id AS component_id, sum(op.quantity) AS units
@@ -135,15 +211,13 @@ return new class extends Migration {
                 GROUP BY op.order_external_id, s.stock_item_id
             ),
             merged_from_other_sale AS (
-                SELECT DISTINCT r.order_external_id, mr.child_linnworks_order_id AS linnworks_order_id
-                FROM related_order r
+                SELECT DISTINCT po.order_external_id, mr.child_linnworks_order_id AS linnworks_order_id
+                FROM pack_order po
+                CROSS JOIN LATERAL unnest(po.fulfilling_ids || po.merged_away_ids) AS own (linnworks_order_id)
                 JOIN linnworks.order_relations mr
-                    ON mr.parent_linnworks_order_id = r.linnworks_order_id AND mr.link_type = {$mergeRelation}
-                WHERE NOT EXISTS (
-                    SELECT 1 FROM related_order own
-                    WHERE own.order_external_id = r.order_external_id
-                        AND own.linnworks_order_id = mr.child_linnworks_order_id
-                )
+                    ON mr.parent_linnworks_order_id = own.linnworks_order_id
+                    AND mr.link_type = {$mergeRelation}
+                WHERE mr.child_linnworks_order_id <> ALL (po.fulfilling_ids || po.merged_away_ids)
             ),
             other_sale AS (
                 SELECT f.order_external_id, lower(c.stock_item_id::text) AS component_id, sum(c.quantity) AS units
@@ -160,8 +234,7 @@ return new class extends Migration {
                 LEFT JOIN other_sale os ON os.order_external_id = n.order_external_id AND os.component_id = n.component_id
                 GROUP BY n.line_id
                 HAVING bool_and(
-                    d.unit_cost IS NOT NULL
-                    AND d.units - coalesce(s.units, 0) - coalesce(os.units, 0) >= n.units_claimed
+                    coalesce(d.costed_units, 0) - coalesce(s.units, 0) - coalesce(os.units, 0) >= n.units_claimed
                 )
             )
             SELECT m.line_id, coalesce(m.unit_cost, p.unit_cost), m.stock_item_id
@@ -176,15 +249,50 @@ return new class extends Migration {
             'and merged related orders whose sku, channel_sku or item_number equals its SKU, or whose own stock item''s '
             'item_number does. despatch_unit_cost: quantity-weighted average of the matched lines'' non-null despatch '
             'unit cost over quantities above zero; when none and the line is a pack in linnworks.composite_definitions, '
-            'the sum of each component''s despatch unit cost times its units per pack, only when those Linnworks orders '
-            'hold enough top-level units of every component beyond the ones sold as separate lines or merged in from '
-            'other sales; otherwise NULL. stock_item_id: the matched stock item, lower-cased, only when exactly one '
-            'matched, otherwise NULL. Wraps catalog.shopwired_linnworks_order_lines_between.'
+            'the sum of each component''s despatch unit cost times its units per pack as now defined, only when '
+            'those Linnworks orders hold enough costed top-level units of every component beyond the ones sold as '
+            'separate lines or merged in from other sales; otherwise NULL. stock_item_id: the matched stock item, '
+            'lower-cased, only when exactly one matched, otherwise NULL. Wraps '
+            'catalog.shopwired_linnworks_order_lines_between.'
             SQL);
     }
 
     public function down(): void
     {
+        $fulfilling = self::FULFILLING_LINK_TYPES;
+
+        $this->replaceLineItems(<<<'SQL'
+            RETURNS TABLE (
+                shopwired_order_line_id uuid,
+                linnworks_order_item_row_id uuid,
+                stock_item_id text,
+                quantity integer,
+                despatch_unit_cost numeric
+            )
+            SQL, <<<SQL
+            matched AS (
+                SELECT l.id AS shopwired_order_line_id, c.row_id, lower(c.stock_item_id::text) AS stock_item_id, c.quantity, c.despatch_unit_cost
+                FROM line l
+                JOIN catalog.shopwired_linnworks_related_orders_between(placed_from, placed_before) r
+                    ON r.shopwired_order_external_id = l.order_external_id
+                    AND r.link_type IN ({$fulfilling})
+                JOIN linnworks.order_item_costs c ON c.linnworks_order_id = r.linnworks_order_id
+                LEFT JOIN stock_item si ON si.stock_item_id = lower(c.stock_item_id::text)
+                WHERE l.sku <> ''
+                    AND (l.sku IN (c.sku, c.channel_sku, c.item_number) OR l.sku = ANY (si.item_numbers))
+            )
+            SELECT l.id, m.row_id, m.stock_item_id, m.quantity, m.despatch_unit_cost
+            FROM line l
+            LEFT JOIN matched m ON m.shopwired_order_line_id = l.id
+            SQL);
+
+        DB::statement(<<<'SQL'
+            COMMENT ON FUNCTION catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz) IS
+            'One row per line of a surviving ShopWired order placed in range and each Linnworks line it matches: a '
+            'line of its direct, split or merged related orders whose sku, channel_sku or item_number equals its SKU, '
+            'or whose own stock item''s item_number does. A line with no match has one row with NULL Linnworks columns.'
+            SQL);
+
         DB::statement(<<<'SQL'
             CREATE OR REPLACE FUNCTION catalog.shopwired_linnworks_order_lines_between(placed_from timestamptz, placed_before timestamptz)
             RETURNS TABLE (
@@ -215,5 +323,29 @@ return new class extends Migration {
             'unit cost over quantities above zero, NULL when none. stock_item_id: the matched stock item, lower-cased, '
             'only when exactly one matched, otherwise NULL. Wraps catalog.shopwired_linnworks_order_lines_between.'
             SQL);
+    }
+
+    /** Drops and recreates the function, because its returned columns change, with its owner and grants. */
+    private function replaceLineItems(string $returns, string $matching): void
+    {
+        $saleLines = self::SALE_LINES;
+
+        DB::statement('DROP FUNCTION ' . self::LINE_ITEMS);
+        DB::statement(<<<SQL
+            CREATE FUNCTION catalog.shopwired_linnworks_order_line_items_between(placed_from timestamptz, placed_before timestamptz)
+            {$returns}
+            LANGUAGE sql
+            STABLE
+            SECURITY DEFINER
+            SET search_path = ''
+            AS \$fn\$
+            WITH
+            {$saleLines},
+            {$matching}
+            \$fn\$
+            SQL);
+        DB::statement('ALTER FUNCTION ' . self::LINE_ITEMS . ' OWNER TO postgres');
+        DB::statement('REVOKE ALL ON FUNCTION ' . self::LINE_ITEMS . ' FROM PUBLIC, anon');
+        DB::statement('GRANT EXECUTE ON FUNCTION ' . self::LINE_ITEMS . ' TO authenticated, service_role');
     }
 };

@@ -140,6 +140,17 @@ final class LinkViewPackCostTest extends TestCase
     }
 
     #[Test]
+    public function uncosted_units_do_not_cover_a_packs_need(): void
+    {
+        $pack = $this->shopwiredLine(self::ORDER, 'PACK-P');
+        $this->despatch('COMP-A', '4.0000');
+        $this->despatch('COMP-B', '3.0000');
+        $this->despatch('COMP-B', '0.0000');
+
+        $this->assertNull($this->cost($pack));
+    }
+
+    #[Test]
     public function several_packs_on_a_line_need_components_for_each(): void
     {
         $pack = $this->shopwiredLine(self::ORDER, 'PACK-P', 2);

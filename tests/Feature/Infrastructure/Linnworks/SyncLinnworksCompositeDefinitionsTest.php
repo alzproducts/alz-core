@@ -110,6 +110,23 @@ final class SyncLinnworksCompositeDefinitionsTest extends TestCase
     }
 
     #[Test]
+    public function a_truncated_response_fails_the_sync_and_leaves_the_stored_rows(): void
+    {
+        $pack = (string) Str::uuid();
+        $rows = [self::row($pack, '1'), self::row($pack, '2')];
+        $this->respondWith($rows);
+        $this->runSync();
+        $this->respondWith([$rows[0]], totalResults: 2);
+
+        try {
+            $this->runSync();
+            $this->fail('The sync accepted a truncated response');
+        } catch (InvalidApiResponseException) {
+            $this->assertSame(self::expected($rows), $this->stored());
+        }
+    }
+
+    #[Test]
     #[DataProvider('malformedValues')]
     public function a_malformed_row_fails_the_sync_and_leaves_the_stored_rows(string $column, ?string $value): void
     {
@@ -140,12 +157,12 @@ final class SyncLinnworksCompositeDefinitionsTest extends TestCase
     }
 
     /** @param list<array<string, string|null>> $rows */
-    private function respondWith(array $rows): void
+    private function respondWith(array $rows, ?int $totalResults = null): void
     {
         $this->transport->expects('post')->andReturn(new Response(new Psr7Response(
             200,
             ['Content-Type' => 'application/json'],
-            \json_encode(['IsError' => false, 'TotalResults' => \count($rows), 'Columns' => [], 'Results' => $rows], \JSON_THROW_ON_ERROR),
+            \json_encode(['IsError' => false, 'TotalResults' => $totalResults ?? \count($rows), 'Columns' => [], 'Results' => $rows], \JSON_THROW_ON_ERROR),
         )));
     }
 

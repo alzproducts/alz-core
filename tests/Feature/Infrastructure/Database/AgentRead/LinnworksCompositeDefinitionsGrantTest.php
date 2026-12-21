@@ -29,4 +29,16 @@ final class LinnworksCompositeDefinitionsGrantTest extends TestCase
         $this->assertNotSame([], $columns);
         $this->assertSame([], \array_values(\array_filter($columns, static fn(array $c): bool => !$c[1])));
     }
+
+    #[Test]
+    public function client_roles_can_neither_read_nor_write_the_definitions(): void
+    {
+        foreach (['authenticated', 'anon'] as $role) {
+            foreach (['SELECT', 'INSERT', 'UPDATE', 'DELETE'] as $privilege) {
+                $row = DB::selectOne("SELECT has_table_privilege(?, 'linnworks.composite_definitions', ?) AS allowed", [$role, $privilege]);
+                $this->assertNotNull($row);
+                $this->assertFalse($row->allowed, "{$role} holds {$privilege}");
+            }
+        }
+    }
 }

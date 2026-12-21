@@ -54,6 +54,10 @@ final readonly class CompositeDefinitionsQuery extends AbstractLinnworksQuery
      */
     public function mapResponse(SqlQueryResponse $response): array
     {
+        if (\count($response->results) !== $response->totalResults) {
+            throw new InvalidApiResponseException('Linnworks', 'Composite definition result truncated');
+        }
+
         return \array_map(self::mapRow(...), $response->results);
     }
 
