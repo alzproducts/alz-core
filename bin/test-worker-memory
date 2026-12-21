@@ -5,11 +5,11 @@ declare(strict_types=1);
 
 // Prints the peak memory of each Pest worker process and the test files that grew a worker most,
 // from the JSON lines tests/Support/WorkerMemory/WorkerMemoryExtension writes to TEST_WORKER_MEMORY_DIR.
-// Usage: bin/test-worker-memory [--peak-limit=<size, e.g. 300M>] <dir> [<top files, default 15>]
+// Usage: bin/test-worker-memory [--peak-limit=<size, e.g. 340M>] <dir> [<top files, default 15>]
 // With --peak-limit, exits 1 after the report, naming each worker whose peak went over it.
 
 const MIB = 1048576;
-const USAGE = 'usage: bin/test-worker-memory [--peak-limit=<size, e.g. 300M>] <dir> [<top files>]';
+const USAGE = 'usage: bin/test-worker-memory [--peak-limit=<size, e.g. 340M>] <dir> [<top files>]';
 
 $peakLimit = 0;
 $arguments = [];

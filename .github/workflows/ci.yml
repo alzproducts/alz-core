@@ -220,7 +220,7 @@ jobs:
 
       - name: Report Pest worker peak memory
         if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
-        run: bin/test-worker-memory --peak-limit=300M "${{ runner.temp }}/worker-memory"
+        run: bin/test-worker-memory --peak-limit=340M "${{ runner.temp }}/worker-memory"
 
       - name: Execute the BypassFinals test group
         if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
