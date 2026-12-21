@@ -17,6 +17,7 @@ use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\ValueObjects\Uuid;
 use DateTimeImmutable;
 use DateTimeInterface;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -381,10 +382,10 @@ final class SaleSettingsTest extends TestCase
 
         $array = SaleSettings::toCustomFieldsArray($settings, new DateTimeImmutable('2026-05-01'));
 
-        self::assertSame('2026-03-23', $array[SaleCustomField::DateStart->value]);
+        self::assertSame(self::londonMidnight('2026-03-23'), $array[SaleCustomField::DateStart->value]);
         self::assertSame('Spring clearance', $array[SaleCustomField::Reason->value]);
         self::assertSame('End of season', $array[SaleCustomField::Comments->value]);
-        self::assertSame('2026-04-01', $array[SaleCustomField::DateEnd->value]);
+        self::assertSame(self::londonMidnight('2026-04-01'), $array[SaleCustomField::DateEnd->value]);
         self::assertSame('5', $array[SaleCustomField::EndsStock->value]);
     }
 
@@ -397,7 +398,7 @@ final class SaleSettingsTest extends TestCase
         );
 
         self::assertSame([
-            SaleCustomField::DateStart->value => '2026-03-23',
+            SaleCustomField::DateStart->value => self::londonMidnight('2026-03-23'),
             SaleCustomField::Reason->value => 'Flash sale',
             SaleCustomField::Comments->value => '',
             SaleCustomField::DateEnd->value => '',
@@ -410,11 +411,46 @@ final class SaleSettingsTest extends TestCase
     {
         $array = SaleSettings::toCustomFieldsArray(null, new DateTimeImmutable('2026-05-01'));
 
-        self::assertSame('2026-05-01', $array[SaleCustomField::DateStart->value]);
+        self::assertSame(self::londonMidnight('2026-05-01'), $array[SaleCustomField::DateStart->value]);
         self::assertSame('', $array[SaleCustomField::Reason->value]);
         self::assertSame('', $array[SaleCustomField::Comments->value]);
         self::assertSame('', $array[SaleCustomField::DateEnd->value]);
         self::assertSame('', $array[SaleCustomField::EndsStock->value]);
+    }
+
+    #[Test]
+    public function writes_sale_end_date_in_shopwired_date_format(): void
+    {
+        $settings = new SaleSettings(
+            saleReason: 'Summer sale',
+            saleStartDate: new DateTimeImmutable('2026-07-01'),
+            saleEndDate: new DateTimeImmutable('2026-07-31'),
+        );
+
+        $array = SaleSettings::toCustomFieldsArray($settings, new DateTimeImmutable('2026-05-01'));
+
+        // 2026-07-31 00:00 BST (UTC+1) is 2026-07-30 23:00 UTC.
+        self::assertSame(1785452400, $array[SaleCustomField::DateEnd->value]);
+        self::assertSame(self::londonMidnight('2026-07-01'), $array[SaleCustomField::DateStart->value]);
+    }
+
+    #[Test]
+    public function writes_a_winter_sale_date_at_gmt_midnight(): void
+    {
+        self::assertSame(1767225600, SaleSettings::toShopwiredDate(new DateTimeImmutable('2026-01-01 15:30', new DateTimeZone('UTC'))));
+    }
+
+    #[Test]
+    public function from_raw_custom_fields_reads_timestamp_dates(): void
+    {
+        $settings = SaleSettings::fromRawCustomFields([
+            SaleCustomField::Reason->value => 'Summer sale',
+            SaleCustomField::DateStart->value => 2026,
+            SaleCustomField::DateEnd->value => 1785452400,
+        ]);
+
+        self::assertNull($settings?->saleStartDate, 'a truncated (pre-2000) timestamp is not a sale date');
+        self::assertSame('2026-07-31', $settings?->saleEndDate?->format('Y-m-d'));
     }
 
     #[Test]
@@ -511,5 +547,10 @@ final class SaleSettingsTest extends TestCase
             ),
             $value,
         );
+    }
+
+    private static function londonMidnight(string $date): int
+    {
+        return new DateTimeImmutable($date, new DateTimeZone('Europe/London'))->getTimestamp();
     }
 }
