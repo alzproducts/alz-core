@@ -12,7 +12,7 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 
 ## Coverage
 
-- Exclude a file in the coverage configs (`CoverageExclusionTest` keeps them in step); use `@codeCoverageIgnore` in source only for one-offs.
+- Exclude files in the coverage configs; use `@codeCoverageIgnore` in source only for one-offs.
 
 ## Debugging test failures
 
