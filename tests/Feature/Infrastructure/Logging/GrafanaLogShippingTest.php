@@ -384,6 +384,23 @@ final class GrafanaLogShippingTest extends TestCase
         self::assertSame($details, $this->reports[0][1]);
     }
 
+    #[Test]
+    public function a_connection_failure_that_overran_its_timeout_is_not_retried(): void
+    {
+        $this->configure();
+        $this->endpoint = function (): never {
+            $this->travel(10)->seconds();
+
+            throw new ConnectionException('cURL error 28: Resolving timed out');
+        };
+
+        Log::channel('grafana')->info('lost');
+        $this->flush();
+
+        self::assertCount(1, $this->requests);
+        self::assertCount(1, $this->reports);
+    }
+
     /**
      * @return array<string, array{string, int}>
      */
@@ -479,7 +496,7 @@ final class GrafanaLogShippingTest extends TestCase
 
         $elapsed = $this->assertFlushReturnsWithin(2.0, 'http://' . \stream_socket_get_name($server, false) . '/push');
 
-        self::assertGreaterThan(0.5, $elapsed);
+        self::assertGreaterThan(1.2, $elapsed);
         \fclose($server);
     }
 

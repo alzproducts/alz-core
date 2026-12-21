@@ -21,8 +21,11 @@ final class GrafanaLogSender extends AbstractHandler
 {
     private const float SEND_TIMEOUT_SECONDS = 1.0;
 
-    /** Shorter than the first attempt, so a dead endpoint holds a request or worker loop for 1.5 seconds at most. */
+    /** Shorter than the first attempt, so an unresponsive endpoint holds a request or worker loop under two seconds. */
     private const float RETRY_TIMEOUT_SECONDS = 0.5;
+
+    /** A stalled DNS lookup can outlast curl's timeout by seconds; past this, a retry would double the stall. */
+    private const int RETRY_START_LIMIT_MILLISECONDS = 1500;
 
     private const int PAUSE_SECONDS = 60;
 
@@ -87,10 +90,15 @@ final class GrafanaLogSender extends AbstractHandler
     private function push(array $records): Response
     {
         $streams = $this->streams($records);
+        $retryLimit = CarbonImmutable::now()->addMilliseconds(self::RETRY_START_LIMIT_MILLISECONDS);
 
         try {
             return $this->send($streams, self::SEND_TIMEOUT_SECONDS);
-        } catch (ConnectionException) {
+        } catch (ConnectionException $e) {
+            if ($retryLimit->isPast()) {
+                throw $e;
+            }
+
             return $this->send($streams, self::RETRY_TIMEOUT_SECONDS);
         }
     }
