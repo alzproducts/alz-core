@@ -6,6 +6,7 @@ namespace Tests\Feature\Application\AdSpend;
 
 use App\Application\AdSpend\Services\ProductSpendClientResolverService;
 use App\Application\AdSpend\UseCases\SyncAdProductDailySpendUseCase;
+use App\Application\Contracts\AdSpend\AdProductDailySpendRepositoryInterface;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
@@ -20,36 +21,39 @@ use Google\Ads\GoogleAds\V25\Resources\Campaign;
 use Google\Ads\GoogleAds\V25\Resources\Customer;
 use Google\Ads\GoogleAds\V25\Services\GoogleAdsRow;
 use Google\ApiCore\PagedListResponse;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Mockery;
+use Mockery\MockInterface;
+use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Real Google client, use case and repository; only the transport and limiter are doubles.
+ * Real Google client and use case; the transport, limiter and repository are doubles.
  */
 #[CoversClass(SyncAdProductDailySpendUseCase::class)]
 #[CoversClass(GoogleAdsProductSpendClient::class)]
 #[Group('bypass-finals')]
 final class ProductSpendTimeZoneGuardTest extends TestCase
 {
-    use DatabaseTransactions;
+    private AdProductDailySpendRepositoryInterface&MockInterface $repository;
 
-    private const string TABLE = 'marketing.ad_product_daily_spend';
+    #[Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->repository = Mockery::mock(AdProductDailySpendRepositoryInterface::class);
+        $this->app->instance(AdProductDailySpendRepositoryInterface::class, $this->repository);
+    }
 
     #[Test]
-    public function an_account_outside_london_time_fails_naming_its_time_zone_and_leaves_stored_rows_alone(): void
+    public function an_account_outside_london_time_fails_naming_its_time_zone_without_writing_rows(): void
     {
-        DB::table(self::TABLE)->insert([
-            'platform' => 'google', 'date' => '2026-11-03', 'campaign_id' => 9, 'product_item_id' => 'stored-1',
-            'cost' => '1', 'clicks' => 0, 'impressions' => 0,
-        ]);
-
+        $this->repository->shouldNotReceive('replaceRange');
         $loggedZones = [];
         Log::listen(static function (MessageLogged $log) use (&$loggedZones): void {
             if ($log->level === 'error') {
@@ -65,29 +69,29 @@ final class ProductSpendTimeZoneGuardTest extends TestCase
         }
 
         $this->assertSame(['America/New_York'], $loggedZones);
-
-        $this->assertSame(['stored-1'], DB::table(self::TABLE)->pluck('product_item_id')->all());
     }
 
     #[Test]
     public function an_account_in_london_time_stores_its_rows(): void
     {
-        $this->syncFromAccountIn('Europe/London');
+        $this->repository->shouldReceive('replaceRange')->once()->withArgs(
+            static fn(AdPlatform $platform, DateRange $range, array $rows): bool => \array_column($rows, 'productItemId') === ['fetched-1'],
+        );
 
-        $this->assertSame(['fetched-1'], DB::table(self::TABLE)->pluck('product_item_id')->all());
+        $this->syncFromAccountIn('Europe/London');
     }
 
     #[Test]
     public function an_account_without_a_time_zone_fails_without_writing_rows(): void
     {
+        $this->repository->shouldNotReceive('replaceRange');
+
         try {
             $this->syncFromAccountIn('');
             self::fail('Expected InvalidApiResponseException');
         } catch (InvalidApiResponseException $e) {
             $this->assertStringContainsString('customer.time_zone', $e->detail);
         }
-
-        $this->assertDatabaseCount(self::TABLE, 0);
     }
 
     private function syncFromAccountIn(string $timeZone): void
