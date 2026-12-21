@@ -51,6 +51,15 @@ final readonly class BingAdsProductSpendClient implements ProductSpendClientInte
     }
 
     /**
+     * Fixed by the ReportTimeZone every report request sends, whatever the account's own time zone.
+     */
+    #[Override]
+    public function reportTimeZone(): string
+    {
+        return 'Europe/London';
+    }
+
+    /**
      * @return list<ProductDailySpendDTO>
      *
      * @throws AuthenticationExpiredException

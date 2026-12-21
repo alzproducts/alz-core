@@ -7,15 +7,16 @@ namespace Tests\Feature\Infrastructure\Jobs\AdSpend;
 use App\Application\AdSpend\Services\ProductSpendClientResolverService;
 use App\Application\AdSpend\UseCases\SyncAdProductDailySpendUseCase;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Infrastructure\AdSpend\AdApiRateLimiter;
 use App\Infrastructure\AdSpend\Models\AdProductDailySpendModel;
 use App\Infrastructure\GoogleAds\GoogleAdsProductSpendClient;
+use App\Infrastructure\GoogleAds\GoogleAdsReportRateLimiter;
 use App\Infrastructure\GoogleAds\GoogleAdsTransport;
 use App\Infrastructure\Jobs\AdSpend\SyncAdProductDailySpendJob;
 use DateTimeImmutable;
 use Google\Ads\GoogleAds\V25\Common\Metrics;
 use Google\Ads\GoogleAds\V25\Common\Segments;
 use Google\Ads\GoogleAds\V25\Resources\Campaign;
+use Google\Ads\GoogleAds\V25\Resources\Customer;
 use Google\Ads\GoogleAds\V25\Services\GoogleAdsRow;
 use Google\ApiCore\PagedListResponse;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,6 +43,8 @@ final class SyncAdProductDailySpendJobTest extends TestCase
 
     private const string TABLE = 'marketing.ad_product_daily_spend';
 
+    private const string TIME_ZONE_QUERY = 'SELECT customer.time_zone FROM customer';
+
     private GoogleAdsTransport&MockInterface $transport;
 
     /**
@@ -55,7 +58,7 @@ final class SyncAdProductDailySpendJobTest extends TestCase
         parent::setUp();
 
         $this->transport = Mockery::mock(GoogleAdsTransport::class);
-        $limiter = Mockery::mock(AdApiRateLimiter::class);
+        $limiter = Mockery::mock(GoogleAdsReportRateLimiter::class);
         $limiter->shouldReceive('acquire');
 
         $this->app->instance(
@@ -85,6 +88,7 @@ final class SyncAdProductDailySpendJobTest extends TestCase
     #[Test]
     public function the_query_reads_product_rows_for_one_day_from_the_shopping_view(): void
     {
+        $this->transport->shouldReceive('search')->once()->with(self::TIME_ZONE_QUERY)->andReturn(self::paged([self::londonAccount()]));
         $this->transport->shouldReceive('search')->once()
             ->withArgs(static fn(string $query): bool => \str_contains($query, 'FROM shopping_performance_view')
                 && \str_contains($query, 'segments.product_item_id')
@@ -190,6 +194,10 @@ final class SyncAdProductDailySpendJobTest extends TestCase
         $this->searches = [];
         $this->transport = Mockery::mock(GoogleAdsTransport::class);
         $this->transport->shouldReceive('search')->andReturnUsing(function (string $query) use ($rows): PagedListResponse {
+            if ($query === self::TIME_ZONE_QUERY) {
+                return self::paged([self::londonAccount()]);
+            }
+
             $this->assertSame(1, \preg_match("/BETWEEN '([0-9-]+)' AND '([0-9-]+)'/", $query, $range));
             $this->searches[] = ['range' => $range[1] . '..' . $range[2], 'storedBefore' => $this->googleRowCount()];
 
@@ -199,7 +207,7 @@ final class SyncAdProductDailySpendJobTest extends TestCase
             )));
         });
 
-        $limiter = Mockery::mock(AdApiRateLimiter::class);
+        $limiter = Mockery::mock(GoogleAdsReportRateLimiter::class);
         $limiter->shouldReceive('acquire');
         $this->app->instance(
             ProductSpendClientResolverService::class,
@@ -246,6 +254,11 @@ final class SyncAdProductDailySpendJobTest extends TestCase
         $response->shouldReceive('iterateAllElements')->andReturn($rows);
 
         return $response;
+    }
+
+    private static function londonAccount(): GoogleAdsRow
+    {
+        return new GoogleAdsRow()->setCustomer(new Customer()->setTimeZone('Europe/London'));
     }
 
     private static function row(int $campaignId, string $productItemId, string $date, int $costMicros): GoogleAdsRow
