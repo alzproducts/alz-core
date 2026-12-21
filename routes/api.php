@@ -26,6 +26,7 @@ use App\Presentation\Http\Api\Controllers\OrderStatusSummaryController;
 use App\Presentation\Http\Api\Controllers\ProductController;
 use App\Presentation\Http\Api\Controllers\ProductInventoryUpdateController;
 use App\Presentation\Http\Api\Controllers\ProductPricingUpdateController;
+use App\Presentation\Http\Api\Controllers\ProductProfitExceptionsController;
 use App\Presentation\Http\Api\Controllers\ProductProfitReportController;
 use App\Presentation\Http\Api\Controllers\ProductRefreshController;
 use App\Presentation\Http\Api\Controllers\ProductUpdateController;
@@ -174,6 +175,7 @@ Route::middleware([
             ->middleware(EnsureRoleTierMiddleware::using(RoleTier::AdminOnly))
             ->group(static function (): void {
                 Route::get('/', ProductProfitReportController::class);
+                Route::get('exceptions', ProductProfitExceptionsController::class);
             });
 
         Route::get('products/variations', [VariationController::class, 'index']);
