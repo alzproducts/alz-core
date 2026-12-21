@@ -54,13 +54,8 @@
             <directory suffix="ServiceProvider.php">./app</directory>
             <directory suffix="Exception.php">./app</directory>
             <directory suffix="Factory.php">./app</directory>
-            <file>app/Domain/Review/Rating.php</file>
             <directory suffix="Event.php">./app/Domain</directory>
             <file>app/Infrastructure/BingAds/BingAdsTransport.php</file>
-            <file>app/Application/Shopwired/UseCases/SyncProductsUseCase.php</file>
-            <file>app/Application/Shopwired/UseCases/SyncCustomFieldsUseCase.php</file>
-            <file>app/Application/Shopwired/UseCases/ReconcileProductsUseCase.php</file>
-            <file>app/Application/ValueObjects/ReconcileResult.php</file>
             <file>app/Application/ContactSubmission/UseCases/SubmitContactFormUseCase.php</file>
             <file>app/Application/ContactSubmission/Results/SubmitContactFormResult.php</file>
         </exclude>

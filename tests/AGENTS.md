@@ -12,7 +12,7 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 
 ## Coverage
 
-- Add an exclusion to the layer config (`phpunit-domain.xml` or `phpunit-app.xml`), to `phpunit.xml` and to `codecov.yml`; use `@codeCoverageIgnore` in source only for one-offs.
+- Exclude a file in the coverage configs (`CoverageExclusionTest` keeps them in step); use `@codeCoverageIgnore` in source only for one-offs.
 
 ## Debugging test failures
 
