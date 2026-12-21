@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Http\Api\Controllers;
 
 use App\Infrastructure\Shopwired\Models\BrandModel;
-use App\Presentation\Http\Api\Responses\QueryStringPaginatorFactory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Override;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\TestCase;
 
-#[CoversClass(QueryStringPaginatorFactory::class)]
+#[CoversNothing]
 final class BrandControllerPaginationTest extends TestCase
 {
     use DatabaseTransactions;

@@ -12,6 +12,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 use Override;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -73,9 +74,11 @@ final class RateLimitServiceProvider extends ServiceProvider
             }
 
             $caller = $request->attributes->get(AuthenticateServiceCallerMiddleware::CALLER_ATTRIBUTE);
-            $rateLimitKey = \is_string($caller) ? 'caller:' . $caller : 'ip:' . ($request->ip() ?? 'unknown');
+            if (! \is_string($caller)) {
+                throw new LogicException('ThrottleServiceCallerMiddleware must run after AuthenticateServiceCallerMiddleware.');
+            }
 
-            return Limit::perMinute(self::API_PER_MINUTE)->by($rateLimitKey);
+            return Limit::perMinute(self::API_PER_MINUTE)->by('caller:' . $caller);
         });
     }
 
