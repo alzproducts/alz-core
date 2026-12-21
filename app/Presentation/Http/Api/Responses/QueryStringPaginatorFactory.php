@@ -22,6 +22,7 @@ final class QueryStringPaginatorFactory
             total: $total,
             perPage: $perPage,
             currentPage: $currentPage,
+            options: ['path' => LengthAwarePaginator::resolveCurrentPath()],
         ))->withQueryString();
     }
 }

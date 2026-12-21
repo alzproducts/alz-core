@@ -6,7 +6,9 @@ namespace Tests\Feature\Presentation\Routing;
 
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Presentation\Http\Auth\Middleware\ValidateSupabaseJwtMiddleware;
+use App\Presentation\Http\Middleware\AuthenticateServiceCallerMiddleware;
 use App\Presentation\Http\Middleware\EnsureUserApprovedMiddleware;
+use App\Presentation\Http\Middleware\ThrottleServiceCallerMiddleware;
 use App\Presentation\Http\Middleware\ThrottleSignedInUserMiddleware;
 use App\Providers\RateLimitServiceProvider;
 use Closure;
@@ -153,6 +155,45 @@ final class ApiRateLimitTest extends TestCase
         self::assertGreaterThan(0, $checked);
     }
 
+    #[Test]
+    public function a_tokenless_flood_of_the_agent_route_is_throttled_by_ip(): void
+    {
+        for ($i = 0; $i < RateLimitServiceProvider::GLOBAL_PER_MINUTE; $i++) {
+            $this->callAgentRoute()->assertUnauthorized();
+        }
+
+        $this->callAgentRoute()->assertTooManyRequests();
+    }
+
+    #[Test]
+    public function every_service_caller_route_throttles_by_ip_before_the_token_check_and_by_caller_after_it(): void
+    {
+        $router = $this->app->make(Router::class);
+        $checked = 0;
+
+        foreach ($router->getRoutes()->getRoutes() as $route) {
+            $middleware = self::middleware($router, $route);
+            $auth = \array_find_key(
+                $middleware,
+                static fn(string $entry): bool => \str_starts_with($entry, AuthenticateServiceCallerMiddleware::class . ':'),
+            );
+            if ($auth === null) {
+                continue;
+            }
+
+            $global = \array_search(ThrottleRequests::class . ':global', $middleware, true);
+            $caller = \array_search(ThrottleServiceCallerMiddleware::class, $middleware, true);
+            self::assertIsInt($global, "{$route->uri()} has no pre-auth throttle");
+            self::assertIsInt($caller, "{$route->uri()} has no per-caller throttle");
+            self::assertLessThan($auth, $global, "{$route->uri()} throttles by IP after the token check");
+            self::assertGreaterThan($auth, $caller, "{$route->uri()} throttles per caller before the token check");
+
+            $checked++;
+        }
+
+        self::assertGreaterThan(0, $checked);
+    }
+
     /**
      * @return list<string>
      */
@@ -162,6 +203,11 @@ final class ApiRateLimitTest extends TestCase
             static fn(mixed $entry): string => \is_string($entry) ? $entry : '',
             $router->gatherRouteMiddleware($route),
         ));
+    }
+
+    private function callAgentRoute(): TestResponse
+    {
+        return $this->withServerVariables(['REMOTE_ADDR' => self::SHARED_IP])->getJson('/api/agent/reports/product-profit');
     }
 
     private function callUserRoute(?string $userId): TestResponse

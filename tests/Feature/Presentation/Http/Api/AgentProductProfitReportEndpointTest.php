@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Http\Api;
 
 use App\Presentation\Http\Middleware\AuthenticateServiceCallerMiddleware;
+use App\Providers\RateLimitServiceProvider;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
@@ -71,7 +72,95 @@ final class AgentProductProfitReportEndpointTest extends TestCase
 
         self::assertSame(['APR-A', 'APR-B'], \array_column($agent->json('data'), 'sku'));
         self::assertSame('42.50', $agent->json('row_totals.net_sales'));
-        self::assertSame($admin->getContent(), $agent->getContent());
+        self::assertSame(self::withoutUrls($admin), self::withoutUrls($agent));
+    }
+
+    #[Test]
+    #[DataProvider('reportRoutes')]
+    public function the_next_link_points_at_the_route_the_caller_hit(string $path): void
+    {
+        $this->order([['sku' => 'APR-A', 'total' => '30.000000'], ['sku' => 'APR-B', 'total' => '12.500000']]);
+
+        $response = $path === self::PATH
+            ? $this->request('GET', $path . self::QUERY . '&per_page=1', 'Bearer ' . self::BEARER)
+            : $this->asRole('admin')->getJson($path . self::QUERY . '&per_page=1');
+
+        $next = $response->assertOk()->json('links.next');
+        self::assertIsString($next);
+        self::assertSame($path, \parse_url($next, \PHP_URL_PATH));
+        \parse_str((string) \parse_url($next, \PHP_URL_QUERY), $query);
+        self::assertEquals([
+            'from' => '2026-11-01',
+            'to' => '2026-11-01',
+            'skus' => ['APR-A', 'APR-B'],
+            'per_page' => '1',
+            'page' => '2',
+        ], $query);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function reportRoutes(): array
+    {
+        return [
+            'agent' => [self::PATH],
+            'admin' => [self::ADMIN_PATH],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('outOfRangePages')]
+    public function a_page_whose_offset_would_overflow_is_a_validation_error(string $page): void
+    {
+        $this->request('GET', self::PATH . self::QUERY . '&per_page=1000&page=' . $page, 'Bearer ' . self::BEARER)
+            ->assertUnprocessable()
+            ->assertJsonStructure(['error' => ['errors' => ['page']]]);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function outOfRangePages(): array
+    {
+        return [
+            'largest integer' => ['9223372036854775807'],
+            'first page past the limit' => ['1000001'],
+        ];
+    }
+
+    #[Test]
+    public function the_last_allowed_page_is_empty_past_the_end_of_the_report(): void
+    {
+        $this->request('GET', self::PATH . self::QUERY . '&per_page=1000&page=1000000', 'Bearer ' . self::BEARER)
+            ->assertOk()
+            ->assertJsonPath('data', []);
+    }
+
+    #[Test]
+    public function refused_requests_from_the_same_ip_do_not_spend_the_callers_budget(): void
+    {
+        for ($i = 0; $i < RateLimitServiceProvider::API_PER_MINUTE; $i++) {
+            $this->request('GET', self::PATH . self::QUERY, null)->assertUnauthorized();
+        }
+
+        $this->request('GET', self::PATH . self::QUERY, 'Bearer ' . self::BEARER)->assertOk();
+    }
+
+    #[Test]
+    public function a_caller_past_its_own_budget_is_told_when_to_retry_and_other_callers_are_unaffected(): void
+    {
+        for ($i = 0; $i < RateLimitServiceProvider::API_PER_MINUTE; $i++) {
+            $this->request('GET', self::PATH . self::QUERY, 'Bearer ' . self::BEARER, self::ALZ_CONNECT_IP)->assertOk();
+        }
+
+        $throttled = $this->request('GET', self::PATH . self::QUERY, 'Bearer ' . self::BEARER, self::ALZ_CONNECT_IP);
+        $throttled->assertTooManyRequests()->assertJsonStructure(['error' => ['type', 'message']]);
+        self::assertMatchesRegularExpression('/^[1-9]\d*$/', (string) $throttled->headers->get('Retry-After'));
+
+        $this->request('GET', self::PATH . self::QUERY, 'Bearer ' . self::BEARER, '198.51.100.99')->assertTooManyRequests();
+        $this->request('GET', '/api/orders/status-summary', 'Bearer ' . self::ALZ_CONNECT_BEARER, self::ALZ_CONNECT_IP)
+            ->assertOk();
     }
 
     #[Test]
@@ -179,6 +268,18 @@ final class AgentProductProfitReportEndpointTest extends TestCase
     {
         $this->request('GET', '/api/orders/status-summary', 'Bearer ' . self::BEARER, self::ALZ_CONNECT_IP)
             ->assertUnauthorized();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function withoutUrls(TestResponse $response): array
+    {
+        $body = $response->json();
+        self::assertIsArray($body);
+        unset($body['links'], $body['meta']['links'], $body['meta']['path']);
+
+        return $body;
     }
 
     private function request(
