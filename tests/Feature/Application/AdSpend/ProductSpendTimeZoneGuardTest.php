@@ -21,7 +21,9 @@ use Google\Ads\GoogleAds\V25\Resources\Customer;
 use Google\Ads\GoogleAds\V25\Services\GoogleAdsRow;
 use Google\ApiCore\PagedListResponse;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Mockery;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -48,12 +50,21 @@ final class ProductSpendTimeZoneGuardTest extends TestCase
             'cost' => '1', 'clicks' => 0, 'impressions' => 0,
         ]);
 
+        $loggedZones = [];
+        Log::listen(static function (MessageLogged $log) use (&$loggedZones): void {
+            if ($log->level === 'error') {
+                $loggedZones[] = $log->context['account_time_zone'] ?? null;
+            }
+        });
+
         try {
             $this->syncFromAccountIn('America/New_York');
             self::fail('Expected UnexpectedApiResultException');
         } catch (UnexpectedApiResultException $e) {
             $this->assertStringContainsString('America/New_York', $e->reason);
         }
+
+        $this->assertSame(['America/New_York'], $loggedZones);
 
         $this->assertSame(['stored-1'], DB::table(self::TABLE)->pluck('product_item_id')->all());
     }

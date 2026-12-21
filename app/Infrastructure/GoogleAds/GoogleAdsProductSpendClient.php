@@ -45,6 +45,7 @@ final readonly class GoogleAdsProductSpendClient implements ProductSpendClientIn
 
     /**
      * Google dates segments.date in the ad account's own time zone, and no query can ask for another.
+     * One single-row lookup per sync, so it takes no report slot: a 10-day refresh fits the limiter's one-minute window.
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
@@ -53,7 +54,6 @@ final readonly class GoogleAdsProductSpendClient implements ProductSpendClientIn
     #[Override]
     public function reportTimeZone(): string
     {
-        $this->rateLimiter->acquire();
         $response = $this->transport->search('SELECT customer.time_zone FROM customer');
 
         try {

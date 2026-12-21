@@ -24,13 +24,13 @@ interface ProductSpendClientInterface
     public function fetchWindowDays(): int;
 
     /**
-     * The IANA time zone whose days the platform's spend dates are.
+     * The IANA time zone whose days the platform's spend dates are, or null when the client does not read it.
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function reportTimeZone(): string;
+    public function reportTimeZone(): ?string;
 
     /**
      * @return list<ProductDailySpendDTO>

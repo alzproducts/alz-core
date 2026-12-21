@@ -51,12 +51,12 @@ final readonly class BingAdsProductSpendClient implements ProductSpendClientInte
     }
 
     /**
-     * Fixed by the ReportTimeZone every report request sends, whatever the account's own time zone.
+     * Not read: Microsoft documents ReportTimeZone, sent as London time, only as setting which day is today.
      */
     #[Override]
-    public function reportTimeZone(): string
+    public function reportTimeZone(): ?string
     {
-        return 'Europe/London';
+        return null;
     }
 
     /**

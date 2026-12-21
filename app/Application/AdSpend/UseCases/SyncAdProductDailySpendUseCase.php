@@ -46,7 +46,7 @@ final readonly class SyncAdProductDailySpendUseCase
         $this->logger->info('Starting ad product daily spend sync', self::logContext($platform, $range));
 
         $client = $this->clients->clientFor($platform);
-        self::assertLondonDays($client);
+        $this->assertLondonDays($client);
         $rowCount = 0;
 
         foreach ($range->chunk($client->fetchWindowDays()) as $window) {
@@ -67,16 +67,26 @@ final readonly class SyncAdProductDailySpendUseCase
      * @throws InvalidApiResponseException
      * @throws UnexpectedApiResultException
      */
-    private static function assertLondonDays(ProductSpendClientInterface $client): void
+    private function assertLondonDays(ProductSpendClientInterface $client): void
     {
         $timeZone = $client->reportTimeZone();
 
-        if ($timeZone !== self::BUSINESS_TIMEZONE) {
-            throw new UnexpectedApiResultException(
-                $client->platform()->value,
-                "Ad account time zone is {$timeZone}, expected " . self::BUSINESS_TIMEZONE . ': its spend dates would not match sales dates',
-            );
+        if ($timeZone === null || $timeZone === self::BUSINESS_TIMEZONE) {
+            return;
         }
+
+        $platform = $client->platform()->value;
+        // Logged here because the job failure log carries only the exception's fixed message.
+        $this->logger->error('Ad account time zone does not match sales dates, product spend not synced', [
+            'platform' => $platform,
+            'account_time_zone' => $timeZone,
+            'expected_time_zone' => self::BUSINESS_TIMEZONE,
+        ]);
+
+        throw new UnexpectedApiResultException(
+            $platform,
+            "Ad account time zone is {$timeZone}, expected " . self::BUSINESS_TIMEZONE . ': its spend dates would not match sales dates',
+        );
     }
 
     /**
