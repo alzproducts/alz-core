@@ -69,18 +69,21 @@ final class ExistingCallConversationResolverTest extends TestCase
     }
 
     #[Test]
-    public function a_permanent_search_failure_becomes_retryable_so_no_second_conversation_is_created(): void
+    public function a_permanent_search_failure_returns_null_so_the_call_still_gets_a_conversation(): void
     {
-        $failure = new AuthenticationExpiredException('HelpScout', 'Invalid credentials');
-        $this->lookup->expects('findMatches')->andThrow($failure);
+        $this->lookup->expects('findMatches')->andThrow(new AuthenticationExpiredException('HelpScout', 'Invalid credentials'));
 
-        try {
-            $this->resolver->resolve(self::CALL_SID, self::SUBJECT);
-            self::fail('Expected ExternalServiceUnavailableException');
-        } catch (ExternalServiceUnavailableException $e) {
-            self::assertSame('HelpScout', $e->serviceName);
-            self::assertSame($failure, $e->getPrevious());
-        }
+        self::assertNull($this->resolver->resolve(self::CALL_SID, self::SUBJECT));
+    }
+
+    #[Test]
+    public function a_transient_search_failure_throws_so_the_job_retries_the_search(): void
+    {
+        $this->lookup->expects('findMatches')->andThrow(new ExternalServiceUnavailableException('HelpScout'));
+
+        $this->expectException(ExternalServiceUnavailableException::class);
+
+        $this->resolver->resolve(self::CALL_SID, self::SUBJECT);
     }
 
     private static function conversation(int $id, string $subject): Conversation

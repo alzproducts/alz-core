@@ -6,6 +6,7 @@ namespace App\Application\Conversion\CallTracking\Resolvers;
 
 use App\Application\Contracts\HelpScout\ContactConversationLookupInterface;
 use App\Application\HelpScout\Queries\ConversationQueryParams;
+use App\Domain\CustomerService\ValueObjects\Conversation;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\ValueObjects\IntId;
@@ -20,19 +21,11 @@ final readonly class ExistingCallConversationResolver
     ) {}
 
     /**
-     * Any failed search throws as retryable: creating without an answer could open a second conversation.
-     *
      * @throws ExternalServiceUnavailableException
      */
     public function resolve(string $callSid, string $subject): ?IntId
     {
-        try {
-            $conversations = $this->lookup->findMatches(ConversationQueryParams::inboundCallRetry($callSid, $this->mailboxId));
-        } catch (PermanentApiFailure $e) {
-            throw new ExternalServiceUnavailableException($e->serviceName, previous: $e);
-        }
-
-        foreach ($conversations as $conversation) {
+        foreach ($this->search($callSid) as $conversation) {
             if ($conversation->subject === $subject) {
                 $this->logger->info('Existing HelpScout conversation found for inbound call', [
                     'call_sid' => $callSid,
@@ -44,5 +37,28 @@ final readonly class ExistingCallConversationResolver
         }
 
         return null;
+    }
+
+    /**
+     * A permanent failure falls back to creating, as ExistingConversationResolver does: the search would
+     * fail again on every retry, and a call with no ticket is worse than a duplicate. A transient failure
+     * still throws, so the job retries the search.
+     *
+     * @return list<Conversation>
+     *
+     * @throws ExternalServiceUnavailableException
+     */
+    private function search(string $callSid): array
+    {
+        try {
+            return $this->lookup->findMatches(ConversationQueryParams::inboundCallRetry($callSid, $this->mailboxId));
+        } catch (PermanentApiFailure $e) {
+            $this->logger->warning('Existing HelpScout conversation search failed for inbound call', [
+                'call_sid' => $callSid,
+                'exception_class' => $e::class,
+            ]);
+
+            return [];
+        }
     }
 }

@@ -189,7 +189,9 @@ parameters:
                 - app/Infrastructure/Phone/PhoneNormalisationService.php
         -
             identifier: alz.noCatchReturnEmpty
-            path: app/Application/ContactSubmission/Resolvers/ExistingConversationResolver.php
+            paths:
+                - app/Application/ContactSubmission/Resolvers/ExistingConversationResolver.php
+                - app/Application/Conversion/CallTracking/Resolvers/ExistingCallConversationResolver.php
         -
             identifier: alz.noCatchReturnEmpty
             paths:
