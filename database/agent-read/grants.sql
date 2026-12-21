@@ -130,7 +130,8 @@ GRANT SELECT (
     sort_order, shopwired_created_at, shopwired_updated_at, created_at, updated_at, is_on_sale, has_any_sale,
     effective_price, cost_price, profit_margin, has_free_delivery, popularity_rank, popularity_max,
     profit_margin_min, profit_margin_max, net_margin_single_unit_min, net_margin_single_unit_max,
-    price_last_updated_at, cost_price_last_updated_at
+    price_last_updated_at, cost_price_last_updated_at, displayed_price, displayed_effective_price,
+    displayed_available_stock, displayed_profit_margin
 ) ON TABLE catalog.products_view TO agent_readonly;
 GRANT SELECT (
     product_id

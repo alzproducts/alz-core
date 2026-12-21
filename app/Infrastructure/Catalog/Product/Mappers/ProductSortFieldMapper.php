@@ -13,11 +13,11 @@ final class ProductSortFieldMapper
         return match ($field) {
             ProductSortField::CreatedAt => 'shopwired_created_at',
             ProductSortField::UpdatedAt => 'shopwired_updated_at',
-            ProductSortField::Title,
-            ProductSortField::Price,
-            ProductSortField::EffectivePrice,
-            ProductSortField::Stock,
-            ProductSortField::ProfitMargin => $field->value,
+            ProductSortField::Title => 'title',
+            ProductSortField::Price => 'displayed_price',
+            ProductSortField::EffectivePrice => 'displayed_effective_price',
+            ProductSortField::Stock => 'displayed_available_stock',
+            ProductSortField::ProfitMargin => 'displayed_profit_margin',
         };
     }
 }
