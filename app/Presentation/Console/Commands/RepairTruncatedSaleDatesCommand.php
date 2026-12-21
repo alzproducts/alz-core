@@ -41,13 +41,13 @@ final class RepairTruncatedSaleDatesCommand extends Command
         $dryRun = $this->option('dry-run') === true;
         $repairs = $useCase->execute($dryRun);
 
-        $this->info($dryRun ? 'DRY RUN - Would repair:' : 'Repaired:');
+        $this->info($dryRun ? 'DRY RUN - Truncated sale dates found:' : 'Truncated sale dates found:');
         $this->table(
-            ['Product ID', 'Field', 'Date'],
+            ['Product ID', 'Field', $dryRun ? 'Would restore' : 'Restored'],
             \array_map(static fn(SaleDateRepairResult $r): array => [
                 (string) $r->productId->value,
                 $r->field->value,
-                $r->restoredDate->format(DateFormat::DEFAULT_DATE_FORMAT),
+                $r->restoredDate?->format(DateFormat::DEFAULT_DATE_FORMAT) ?? 'NOT REPAIRED: no date in sale settings',
             ], $repairs),
         );
 

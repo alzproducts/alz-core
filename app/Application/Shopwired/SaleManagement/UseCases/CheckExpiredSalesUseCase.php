@@ -75,16 +75,15 @@ final readonly class CheckExpiredSalesUseCase
     private function checkView(ProductView $view, DateTimeImmutable $today): ?string
     {
         $lastSaleDay = self::lastSaleDay($view);
+        $reason = $this->evaluateRemovalConditions($view, $lastSaleDay !== false ? $lastSaleDay : null, $today);
 
-        if ($lastSaleDay === false && $view->isActive) {
+        if ($reason === null && $lastSaleDay === false) {
             $this->logger->warning('Cannot check sale end date: sale_date_end is not a valid date', [
                 'product_id' => $view->id->value,
             ]);
 
             return 'failed';
         }
-
-        $reason = $this->evaluateRemovalConditions($view, $lastSaleDay !== false ? $lastSaleDay : null, $today);
 
         return $reason === null ? null : $this->removeFromSale($view, $reason);
     }

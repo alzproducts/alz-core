@@ -454,6 +454,19 @@ final class SaleSettingsTest extends TestCase
     }
 
     #[Test]
+    public function from_typed_custom_fields_drops_truncated_dates(): void
+    {
+        $settings = SaleSettings::fromTypedCustomFields(CustomFieldValueList::from([
+            $this->stringField(SaleCustomField::Reason->value, 'Summer sale'),
+            $this->dateField(SaleCustomField::DateStart->value, new DateTimeImmutable('1970-01-01 00:33:46')),
+            $this->dateField(SaleCustomField::DateEnd->value, new DateTimeImmutable('2026-07-31')),
+        ]));
+
+        self::assertNull($settings?->saleStartDate);
+        self::assertSame('2026-07-31', $settings?->saleEndDate?->format('Y-m-d'));
+    }
+
+    #[Test]
     public function to_custom_fields_array_stringifies_stock(): void
     {
         $settings = new SaleSettings(

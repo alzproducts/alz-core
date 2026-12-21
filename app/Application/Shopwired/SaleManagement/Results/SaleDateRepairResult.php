@@ -13,6 +13,7 @@ final readonly class SaleDateRepairResult
     public function __construct(
         public IntId $productId,
         public SaleCustomField $field,
-        public DateTimeImmutable $restoredDate,
+        /** null: the settings row has no real date for this field, so it stays truncated */
+        public ?DateTimeImmutable $restoredDate,
     ) {}
 }

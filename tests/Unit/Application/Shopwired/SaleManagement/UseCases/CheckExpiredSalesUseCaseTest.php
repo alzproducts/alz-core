@@ -238,6 +238,27 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
     }
 
     #[Test]
+    public function applies_the_stock_threshold_when_the_end_date_is_unreadable(): void
+    {
+        $view = self::createView(id: 26, sku: 'SKU-026', availableStock: 2, customFields: [
+            'sale_date_end' => 2026,
+            'sale_ends_stock' => '3',
+        ]);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+
+        $this->updatePricesUseCase->shouldReceive('execute')
+            ->once()
+            ->with(
+                Mockery::type('array'),
+                Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::SaleUnitsSold),
+            );
+
+        $result = $this->useCase->execute();
+
+        self::assertSame(['checked' => 1, 'removed' => 1, 'failed' => 0], $result);
+    }
+
+    #[Test]
     public function removes_inactive_product_with_unreadable_end_date(): void
     {
         $view = self::createView(id: 25, sku: 'SKU-025', isActive: false, customFields: [

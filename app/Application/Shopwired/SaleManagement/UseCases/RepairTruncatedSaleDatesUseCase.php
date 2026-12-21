@@ -39,7 +39,7 @@ final readonly class RepairTruncatedSaleDatesUseCase
     ) {}
 
     /**
-     * @return list<SaleDateRepairResult> the repairs made, or in a dry run the repairs it would make
+     * @return list<SaleDateRepairResult> each truncated field found: restored (or, in a dry run, to restore) when it has a date, left as is when it has none
      *
      * @throws InvalidCustomFieldValueException
      * @throws DatabaseOperationFailedException
@@ -92,23 +92,21 @@ final readonly class RepairTruncatedSaleDatesUseCase
 
         $settings = $this->saleSettingsRepository->findByProduct($view->id);
 
-        return \array_values(\array_filter(\array_map(
-            fn(SaleCustomField $field): ?SaleDateRepairResult => $this->repairFromSettings($view, $field, $settings),
+        return \array_map(
+            fn(SaleCustomField $field): SaleDateRepairResult => $this->repairFromSettings($view, $field, $settings),
             $truncatedFields,
-        )));
+        );
     }
 
-    private function repairFromSettings(ProductView $view, SaleCustomField $field, ?SaleSettings $settings): ?SaleDateRepairResult
+    private function repairFromSettings(ProductView $view, SaleCustomField $field, ?SaleSettings $settings): SaleDateRepairResult
     {
-        $date = $field === SaleCustomField::DateStart ? $settings?->saleStartDate : $settings?->saleEndDate;
+        $date = SaleSettings::realDate($field === SaleCustomField::DateStart ? $settings?->saleStartDate : $settings?->saleEndDate);
 
         if ($date === null) {
-            $this->logger->warning('Cannot repair truncated sale date: no date in the sale settings row', [
+            $this->logger->warning('Cannot repair truncated sale date: no real date in the sale settings row', [
                 'product_id' => $view->id->value,
                 'field' => $field->value,
             ]);
-
-            return null;
         }
 
         return new SaleDateRepairResult($view->id, $field, $date);
@@ -134,18 +132,17 @@ final readonly class RepairTruncatedSaleDatesUseCase
     {
         $fields = [];
         foreach ($repairs as $repair) {
-            $fields[$repair->field->value] = SaleSettings::toShopwiredDate($repair->restoredDate);
+            if ($repair->restoredDate !== null) {
+                $fields[$repair->field->value] = SaleSettings::toShopwiredDate($repair->restoredDate);
+            }
+        }
+        if ($fields === []) {
+            return;
         }
 
         $productId = $repairs[0]->productId;
         $this->productUpdateClient->updateCustomFields($productId->value, $fields);
 
-        $this->logger->info('Repaired truncated sale dates', [
-            'product_id' => $productId->value,
-            'fields' => \array_map(
-                static fn(SaleDateRepairResult $r): string => $r->field->value . '=' . $r->restoredDate->format('Y-m-d'),
-                $repairs,
-            ),
-        ]);
+        $this->logger->info('Repaired truncated sale dates', ['product_id' => $productId->value, 'fields' => \array_keys($fields)]);
     }
 }

@@ -56,8 +56,8 @@ final readonly class SaleSettings
         return new self(
             saleReason: $reason,
             saleComments: $typedCustomFields->stringByName(SaleCustomField::Comments->value),
-            saleStartDate: $typedCustomFields->dateTimeByName(SaleCustomField::DateStart->value),
-            saleEndDate: $typedCustomFields->dateTimeByName(SaleCustomField::DateEnd->value),
+            saleStartDate: self::realDate($typedCustomFields->dateTimeByName(SaleCustomField::DateStart->value)),
+            saleEndDate: self::realDate($typedCustomFields->dateTimeByName(SaleCustomField::DateEnd->value)),
             saleEndsStock: self::parseEndsStock($typedCustomFields->stringByName(SaleCustomField::EndsStock->value)),
         );
     }
@@ -94,9 +94,7 @@ final readonly class SaleSettings
     private static function parseDateField(mixed $value): ?DateTimeImmutable
     {
         if (\is_int($value)) {
-            $parsed = new DateTimeImmutable('@0')->setTimezone(new DateTimeZone(self::DATE_TIMEZONE))->setTimestamp($value);
-
-            return self::isTruncatedDate($parsed) ? null : $parsed;
+            return self::realDate(new DateTimeImmutable('@0')->setTimezone(new DateTimeZone(self::DATE_TIMEZONE))->setTimestamp($value));
         }
 
         $value = self::nonEmptyString($value);
@@ -118,6 +116,11 @@ final readonly class SaleSettings
             ->setDate((int) $date->format('Y'), (int) $date->format('n'), (int) $date->format('j'))
             ->setTime(0, 0)
             ->getTimestamp();
+    }
+
+    public static function realDate(?DateTimeImmutable $date): ?DateTimeImmutable
+    {
+        return $date !== null && ! self::isTruncatedDate($date) ? $date : null;
     }
 
     public static function isTruncatedDate(DateTimeImmutable $date): bool
