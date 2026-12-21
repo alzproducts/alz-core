@@ -307,10 +307,6 @@ parameters:
         -
             message: '#caught "Throwable" must be rethrown#'
             count: 1
-            path: app/Application/Conversion/CallTracking/UseCases/HandleCallLeadConversionFailureUseCase.php
-        -
-            message: '#caught "Throwable" must be rethrown#'
-            count: 1
             path: app/Application/Inventory/Services/GenerateStockItemFromVariationService.php
         -
             message: '#caught "Throwable" must be rethrown#'

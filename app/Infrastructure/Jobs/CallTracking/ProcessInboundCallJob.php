@@ -15,10 +15,13 @@ use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Queue\Middleware\Skip;
 
-final class ProcessInboundCallJob extends AbstractJob implements ShouldBeEncrypted
+final class ProcessInboundCallJob extends AbstractJob implements ShouldBeEncrypted, ShouldBeUnique
 {
+    private const int RETRY_WINDOW_SECONDS = 14400;
+
     public int $tries = 6;
 
     public int $maxExceptions = 3;
@@ -28,12 +31,20 @@ final class ProcessInboundCallJob extends AbstractJob implements ShouldBeEncrypt
     /** @var array<int> */
     public array $backoff = [60, 300, 3600];
 
+    // intentional: held across every retry, so a repeated webhook cannot run beside a delayed attempt
+    public int $uniqueFor = self::RETRY_WINDOW_SECONDS;
+
     public function __construct(
         public readonly string $callSid,
         public readonly string $callerPhoneNumber,
         public readonly string $trackingNumberDialled,
     ) {
         $this->onQueue(QueueName::High->value);
+    }
+
+    public function uniqueId(): string
+    {
+        return $this->callSid;
     }
 
     /** @return list<object> */
@@ -50,7 +61,7 @@ final class ProcessInboundCallJob extends AbstractJob implements ShouldBeEncrypt
 
     public function retryUntil(): DateTimeImmutable
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return \now()->addSeconds(self::RETRY_WINDOW_SECONDS)->toDateTimeImmutable();
     }
 
     /**

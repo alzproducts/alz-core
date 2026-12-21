@@ -99,7 +99,7 @@ final readonly class SubmitCallLeadConversionUseCase
         return $this->database->transact(function () use ($visitId, $callId, $isPotentialQuote, $platforms): array {
             $actionIds = [];
             foreach ($platforms as $platform) {
-                $actionIds[$platform->value] = $this->actionRepository->create($visitId, $platform);
+                $actionIds[$platform->value] = $this->actionRepository->create($visitId, $callId, $platform);
             }
 
             $this->annotationRepository->upsert(new UpsertAnnotationCommand(

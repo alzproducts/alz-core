@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Infrastructure\Jobs\CallTracking;
 
 use App\Infrastructure\Jobs\CallTracking\ProcessInboundCallJob;
+use Illuminate\Bus\UniqueLock;
+use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Queue\NullQueue;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -34,5 +36,33 @@ final class ProcessInboundCallJobTest extends TestCase
 
         self::assertStringNotContainsString(self::CALLER_PHONE, $payload);
         self::assertStringNotContainsString('447700900123', $payload);
+    }
+
+    #[Test]
+    public function a_repeated_webhook_for_one_call_is_not_queued_beside_the_first(): void
+    {
+        $lock = new UniqueLock($this->app->make(Cache::class));
+
+        self::assertTrue($lock->acquire(self::job('CA00000000000000000000000000000001')));
+        self::assertFalse($lock->acquire(self::job('CA00000000000000000000000000000001')));
+        self::assertTrue($lock->acquire(self::job('CA00000000000000000000000000000002')));
+    }
+
+    #[Test]
+    public function the_unique_lock_lasts_for_the_whole_retry_window(): void
+    {
+        $this->freezeSecond();
+        $job = self::job('CA00000000000000000000000000000001');
+
+        self::assertSame($job->retryUntil()->getTimestamp() - \now()->getTimestamp(), $job->uniqueFor);
+    }
+
+    private static function job(string $callSid): ProcessInboundCallJob
+    {
+        return new ProcessInboundCallJob(
+            callSid: $callSid,
+            callerPhoneNumber: self::CALLER_PHONE,
+            trackingNumberDialled: '+441632960001',
+        );
     }
 }
