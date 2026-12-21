@@ -19,7 +19,6 @@ ignore:
   - "**/*Factory.php"
   - "**/Contracts/**"
   - "**/*Event.php"
-  - "app/Application/Shopwired/UseCases/SyncAllCustomersUseCase.php"
   - "app/Application/ContactSubmission/UseCases/SubmitContactFormUseCase.php"
   - "app/Application/ContactSubmission/Results/SubmitContactFormResult.php"
 
