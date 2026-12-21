@@ -507,6 +507,25 @@ final class ReviewsIoClientTest extends TestCase
     }
 
     #[Test]
+    public function a_parse_failure_logs_the_response_type_and_not_the_response(): void
+    {
+        $log = Log::spy();
+        Http::fake(['*' => Http::response([['status' => 'error', 'customer' => 'Jane Example']])]);
+
+        try {
+            $this->client->getProductRatingBatch('TEST-SKU');
+            $this->fail('Expected InvalidApiResponseException to be thrown');
+        } catch (InvalidApiResponseException) {
+        }
+
+        $log->shouldHaveReceived('critical')
+            ->withArgs(static fn(string $message, array $context): bool => \array_keys($context) === ['error', 'response_type']
+                && $context['response_type'] === 'array'
+                && ! \str_contains($context['error'], 'Jane Example'))
+            ->once();
+    }
+
+    #[Test]
     public function it_does_not_retry_request_exceptions(): void
     {
         Http::fake(['*' => Http::response(['error' => 'Service Unavailable'], 503)]);
