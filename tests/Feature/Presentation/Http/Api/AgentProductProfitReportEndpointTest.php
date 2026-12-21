@@ -89,7 +89,7 @@ final class AgentProductProfitReportEndpointTest extends TestCase
         self::assertIsString($next);
         self::assertSame($path, \parse_url($next, \PHP_URL_PATH));
         \parse_str((string) \parse_url($next, \PHP_URL_QUERY), $query);
-        self::assertEquals([
+        self::assertSame([
             'from' => '2026-11-01',
             'to' => '2026-11-01',
             'skus' => ['APR-A', 'APR-B'],
