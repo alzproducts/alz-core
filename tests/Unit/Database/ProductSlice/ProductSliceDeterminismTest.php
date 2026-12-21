@@ -13,6 +13,8 @@ use Tests\TestCase;
 #[CoversNothing]
 final class ProductSliceDeterminismTest extends TestCase
 {
+    use ReleasesSliceFixture;
+
     #[Test]
     public function the_same_seed_yields_identical_row_hashes_for_every_table(): void
     {
