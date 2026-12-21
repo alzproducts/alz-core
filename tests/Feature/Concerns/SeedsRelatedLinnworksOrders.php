@@ -138,8 +138,8 @@ trait SeedsRelatedLinnworksOrders
         return $linnworksOrderId;
     }
 
-    /** A quantity-1 line of the SKU on the ShopWired order. */
-    private function shopwiredLine(int $externalId, string $sku): string
+    /** A line of the SKU on the ShopWired order. */
+    private function shopwiredLine(int $externalId, string $sku, int $quantity = 1): string
     {
         $lineId = (string) Str::uuid();
         DB::table('shopwired.order_products')->insert([
@@ -152,7 +152,7 @@ trait SeedsRelatedLinnworksOrders
             'price' => '10.000000', 'price_vat' => '0.000000', 'total' => '10.000000', 'total_vat' => '0.000000',
             'original_price' => '10.000000',
             'cost_price' => null,
-            'quantity' => 1,
+            'quantity' => $quantity,
             'vat_rate' => '20.0',
             'created_at' => '2026-11-01 10:00:00+00',
             'updated_at' => '2026-11-01 10:00:00+00',
@@ -166,15 +166,21 @@ trait SeedsRelatedLinnworksOrders
      *
      * @return string its row id
      */
-    private function linnworksItem(string $linnworksOrderId, string $sku, string $cost, int $quantity = 1): string
-    {
+    private function linnworksItem(
+        string $linnworksOrderId,
+        string $sku,
+        string $cost,
+        int $quantity = 1,
+        ?string $stockItemId = null,
+        ?string $parentRowId = null,
+    ): string {
         $rowId = (string) Str::uuid();
         DB::table('linnworks.order_items')->insert([
             'id' => (string) Str::uuid(),
             'linnworks_order_id' => $linnworksOrderId,
             'row_id' => $rowId,
-            'parent_item_id' => null,
-            'stock_item_id' => (string) Str::uuid(),
+            'parent_item_id' => $parentRowId,
+            'stock_item_id' => $stockItemId ?? (string) Str::uuid(),
             'item_number' => 'N',
             'sku' => $sku,
             'item_source' => 'x',

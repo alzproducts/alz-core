@@ -208,6 +208,9 @@ GRANT SELECT (
     processing_started_at, completed_at, ad_platform, next_attempt_at, quote_value_net, quote_converted_at
 ) ON TABLE customer_service.contact_submission_actions TO agent_readonly;
 GRANT SELECT (
+    id, pack_stock_item_id, component_stock_item_id, quantity, created_at, updated_at
+) ON TABLE linnworks.composite_definitions TO agent_readonly;
+GRANT SELECT (
     id, linnworks_order_id, row_id, name, type, create_date, last_update, created_at, updated_at
 ) ON TABLE linnworks.order_extended_properties TO agent_readonly;
 GRANT SELECT (
