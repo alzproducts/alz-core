@@ -19,7 +19,10 @@ use Throwable;
 
 final class GrafanaLogSender extends AbstractHandler
 {
-    private const int SEND_TIMEOUT_SECONDS = 1;
+    private const float SEND_TIMEOUT_SECONDS = 1.0;
+
+    /** Shorter than the first attempt, so a dead endpoint holds a request or worker loop for 1.5 seconds at most. */
+    private const float RETRY_TIMEOUT_SECONDS = 0.5;
 
     private const int PAUSE_SECONDS = 60;
 
@@ -83,13 +86,29 @@ final class GrafanaLogSender extends AbstractHandler
      */
     private function push(array $records): Response
     {
+        $streams = $this->streams($records);
+
+        try {
+            return $this->send($streams, self::SEND_TIMEOUT_SECONDS);
+        } catch (ConnectionException) {
+            return $this->send($streams, self::RETRY_TIMEOUT_SECONDS);
+        }
+    }
+
+    /**
+     * @param list<array{stream: array<string, string>, values: list<array{string, string}>}> $streams
+     *
+     * @throws ConnectionException
+     */
+    private function send(array $streams, float $timeoutSeconds): Response
+    {
         return $this->http
             ->createPendingRequest()
             ->withBasicAuth($this->user, $this->key)
-            ->connectTimeout(self::SEND_TIMEOUT_SECONDS)
-            ->timeout(self::SEND_TIMEOUT_SECONDS)
+            ->connectTimeout($timeoutSeconds)
+            ->timeout($timeoutSeconds)
             ->withoutRedirecting()
-            ->post($this->url, ['streams' => $this->streams($records)]);
+            ->post($this->url, ['streams' => $streams]);
     }
 
     /**
