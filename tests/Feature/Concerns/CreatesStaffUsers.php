@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Concerns;
 
+use App\Domain\Access\Enums\Role;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -58,7 +59,11 @@ trait CreatesStaffUsers
      */
     protected function roleIdNamed(string $name): int
     {
-        DB::table('access.roles')->insertOrIgnore(['id' => self::freshId(), 'name' => $name]);
+        // intentional: every role, in one order, since parallel tests inserting them in different orders deadlock.
+        DB::table('access.roles')->insertOrIgnore(\array_map(
+            static fn(Role $role): array => ['id' => self::freshId(), 'name' => $role->value],
+            Role::cases(),
+        ));
         $id = DB::table('access.roles')->where('name', $name)->value('id');
         self::assertIsInt($id);
 
