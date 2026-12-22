@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration {
     private const string TRADE_CLASS = 'trade';
 
-    /** After staff (10) and the named care groups (50); before freemail (60) and domains containing "care" (70). */
+    // intentional: after staff (10) and the named care groups (50); before freemail (60) and domains containing "care" (70).
     private const int TRADE_PRIORITY = 55;
+
+    private const string TRADE_MATCH_TYPE = 'exact';
 
     private const string TRADE_DOMAINS_CONFIG = 'catalog.buyer_class.trade_domains';
 
@@ -24,7 +26,7 @@ return new class extends Migration {
         // intentional: a domain that already has an exact rule keeps it, so a staff domain stays staff.
         DB::table('catalog.buyer_class_rules')->insertOrIgnore(array_map(static fn(string $domain): array => [
             'pattern' => $domain,
-            'match_type' => 'exact',
+            'match_type' => self::TRADE_MATCH_TYPE,
             'buyer_class' => self::TRADE_CLASS,
             'priority' => self::TRADE_PRIORITY,
         ], $domains));
