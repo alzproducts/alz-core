@@ -7,6 +7,7 @@ namespace App\Presentation\Http\Api\DTOs;
 use App\Application\Catalog\Enums\ProductProfitReportPaymentType;
 use App\Application\Catalog\Enums\ProductProfitReportSortField;
 use App\Application\Catalog\Queries\ProductProfitReportQueryParams;
+use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Pagination\Enums\SortDirection;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
@@ -29,8 +30,12 @@ final class ProductProfitReportRequestDTO extends Data
     /** Keeps `(page - 1) * per_page` inside PostgreSQL's bigint OFFSET; far past the last page of any real report. */
     private const int MAX_PAGE = 1_000_000;
 
+    private const int MAX_AD_CAMPAIGNS = 1_000;
+
     /**
      * @param list<string> $skus
+     * @param list<string> $ad_platforms
+     * @param list<int|numeric-string> $ad_campaign_ids
      */
     public function __construct(
         #[DateFormat('Y-m-d')]
@@ -50,6 +55,8 @@ final class ProductProfitReportRequestDTO extends Data
         public readonly ?string $sort_by = null,
         #[Nullable, StringType]
         public readonly ?string $sort_direction = null,
+        public readonly array $ad_platforms = [],
+        public readonly array $ad_campaign_ids = [],
     ) {}
 
     /**
@@ -64,6 +71,10 @@ final class ProductProfitReportRequestDTO extends Data
             'include_absorbed_delivery_estimate' => ['nullable', 'string', 'in:1,0,true,false'],
             'sort_by' => ['nullable', 'string', 'in:' . self::values(ProductProfitReportSortField::cases())],
             'sort_direction' => ['nullable', 'string', 'in:' . self::values(SortDirection::cases())],
+            'ad_platforms' => ['sometimes', 'array', 'max:' . \count(AdPlatform::cases())],
+            'ad_platforms.*' => ['string', 'in:' . self::values(AdPlatform::cases())],
+            'ad_campaign_ids' => ['sometimes', 'array', 'max:' . self::MAX_AD_CAMPAIGNS],
+            'ad_campaign_ids.*' => ['integer', 'min:1'],
         ];
     }
 
@@ -81,6 +92,8 @@ final class ProductProfitReportRequestDTO extends Data
             skus: \array_values(\array_unique($this->skus)),
             sortField: ProductProfitReportSortField::tryFrom($this->sort_by ?? '') ?? ProductProfitReportSortField::Profit,
             sortDirection: SortDirection::tryFrom($this->sort_direction ?? '') ?? SortDirection::Desc,
+            adPlatforms: \array_map(AdPlatform::from(...), \array_values(\array_unique($this->ad_platforms))),
+            adCampaignIds: \array_values(\array_unique(\array_map(\intval(...), $this->ad_campaign_ids))),
         );
     }
 }

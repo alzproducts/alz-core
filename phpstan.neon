@@ -115,11 +115,6 @@ parameters:
         property: 99
 
     ignoreErrors:
-        # A long SQL heredoc written before the rule; moving it into a view or function is tracked separately.
-        -
-            identifier: alz.longSqlHeredoc
-            path: app/Infrastructure/Catalog/Repositories/ProductProfitReportQueryRepository.php
-            count: 1
         # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.
         -
             identifier: alz.noEcho

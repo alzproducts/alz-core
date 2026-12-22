@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SeedsProductProfitOrders;
 use Tests\Feature\Concerns\SeedsRelatedLinnworksOrders;
+use Tests\Feature\Concerns\SeedsShopwiredProductSkus;
 use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ final class ProductProfitExceptionsRouteTest extends TestCase
     use DatabaseTransactions;
     use SeedsProductProfitOrders;
     use SeedsRelatedLinnworksOrders;
+    use SeedsShopwiredProductSkus;
     use SendsRoleTokens;
 
     private const string REPORT_URL = '/api/reports/product-profit';
@@ -168,6 +170,17 @@ final class ProductProfitExceptionsRouteTest extends TestCase
         $this->sale([['sku' => 'PPE-A'], ['sku' => 'PPE-B']]);
 
         self::assertSame(['PPE-B'], \array_keys($this->reasonsBySku('skus[]=PPE-B')));
+    }
+
+    #[Test]
+    public function a_sku_filter_lists_the_lines_sold_under_the_skus_old_name(): void
+    {
+        $this->product('PPE-NEW', 'Renamed product');
+        $this->skuChange('PPE-OLD', 'PPE-NEW');
+        $this->sale([['sku' => 'PPE-OLD'], ['sku' => 'PPE-NEW'], ['sku' => 'PPE-B']]);
+
+        self::assertSame(['PPE-NEW', 'PPE-OLD'], \array_keys($this->reasonsBySku('skus[]=PPE-NEW')));
+        self::assertSame(2, $this->read(self::REPORT_URL, 'skus[]=PPE-NEW')->json('data.0.lines_without_cost'));
     }
 
     #[Test]
