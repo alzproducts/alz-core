@@ -62,6 +62,7 @@ final class StackScriptTest extends TestCase
         $this->assertStringContainsString("SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\nSUPABASE_REALTIME_VERSION=v1.0.0\n", $env);
         $this->assertMatchesRegularExpression('/^STACK_DB_PASSWORD=[0-9a-f]{48}$/m', $env);
         $this->assertSame('0777', \mb_substr(\sprintf('%o', \fileperms("{$this->run->repo}/storage/logs")), -4));
+        $this->assertSame('0666', \mb_substr(\sprintf('%o', \fileperms("{$this->run->repo}/_ide_helper_models.php")), -4));
     }
 
     #[Test]
