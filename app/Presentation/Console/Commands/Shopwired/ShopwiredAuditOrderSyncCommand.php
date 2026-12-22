@@ -147,7 +147,7 @@ final class ShopwiredAuditOrderSyncCommand extends Command
 
         $parsed = DateTimeImmutable::createFromFormat('Y-m-d', $dateString);
 
-        return $parsed === false ? null : $parsed->setTime(0, 0, 0);
+        return $parsed !== false && $parsed->format('Y-m-d') === $dateString ? $parsed->setTime(0, 0, 0) : null;
     }
 
     /**

@@ -50,6 +50,7 @@ final class ShopwiredAuditOrderSyncCommandTest extends TestCase
     {
         yield 'from' => [['--from' => '05/01/2026']];
         yield 'to' => [['--to' => 'yesterday']];
+        yield 'day the month does not have' => [['--from' => '2026-02-31']];
     }
 
     /**

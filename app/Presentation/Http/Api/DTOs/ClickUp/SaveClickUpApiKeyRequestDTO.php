@@ -18,7 +18,7 @@ final class SaveClickUpApiKeyRequestDTO extends Data
     ) {}
 
     /**
-     * Lets `dry_run` be sent as any boolean string, such as the query string's `true`, which the boolean rule refuses.
+     * intentional: parsed before validation, as the boolean rule refuses the query string's `true`.
      *
      * @param array<array-key, mixed> $properties
      *
