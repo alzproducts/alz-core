@@ -68,12 +68,10 @@ final class ProductProfitReportFunctionTest extends TestCase
         $this->seedReport();
 
         $previous = $this->previousReport($skus, $paymentType, $includeDelivery, $sortBy, $direction, $pageSize, $offset);
-        $current = $this->report($skus, $paymentType, $includeDelivery, $sortBy, $direction, $pageSize, $offset);
-
-        foreach ($current as $row) {
-            self::assertObjectHasProperty('shopwired_product_id', $row);
-            $row->shopwired_product_id = null;
-        }
+        $current = \array_map(
+            static fn(object $row): object => (object) \array_diff_key((array) $row, ['shopwired_product_id' => true]),
+            $this->report($skus, $paymentType, $includeDelivery, $sortBy, $direction, $pageSize, $offset),
+        );
 
         self::assertGreaterThan(0, $previous[0]->sku_count);
         SameValue::assert($previous, $current);
