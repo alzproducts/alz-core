@@ -81,6 +81,20 @@ final class OrderLineCostsBetweenTest extends TestCase
         $this->assertNotSame([], \array_filter(\array_column($actual, 'despatch_unit_cost')));
     }
 
+    #[Test]
+    public function the_line_items_function_plans_every_call_for_its_own_range(): void
+    {
+        $function = $this->rows(
+            "SELECT l.lanname AS language, 'plan_cache_mode=force_custom_plan' = ANY (p.proconfig) AS custom_plan
+             FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang
+             WHERE p.oid = 'catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz)'::regprocedure",
+            [],
+        );
+
+        // intentional: Postgres 17 ignores plan_cache_mode for a SQL-language function's body.
+        $this->assertSame([['language' => 'plpgsql', 'custom_plan' => true]], $function);
+    }
+
     /**
      * Every decision-table row placed once inside and once outside the range, each sale holding one line whose SKU
      * its original and target Linnworks orders despatch, with every related order dated outside the range.
