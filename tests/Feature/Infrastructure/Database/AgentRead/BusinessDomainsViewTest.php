@@ -173,6 +173,22 @@ final class BusinessDomainsViewTest extends TestCase
     }
 
     #[Test]
+    public function lines_with_a_blank_sku_count_as_lines_but_never_as_a_product(): void
+    {
+        $order = $this->order('buyer@' . self::DOMAIN, '600.00');
+        $this->line($order, '', 3, '400.00', 'No SKU');
+        $this->line($order, 'WIDGET-1', 1, '20.00', 'Widget 1');
+
+        $this->assertRow([
+            'line_count' => 2,
+            'unit_count' => 4,
+            'distinct_product_count' => 1,
+            'top_product_sku' => 'WIDGET-1',
+            'top_product_title' => 'Widget 1',
+        ]);
+    }
+
+    #[Test]
     public function the_business_domains_view_agrees_with_the_orders_view_class(): void
     {
         $domains = [
@@ -217,6 +233,15 @@ final class BusinessDomainsViewTest extends TestCase
     }
 
     #[Test]
+    public function an_order_with_an_unusable_billing_email_counts_for_its_customers_domain(): void
+    {
+        $customer = $this->customer('buyer@' . self::DOMAIN);
+        $this->order('', '600.00', customerId: $customer);
+
+        $this->assertRow(['order_count' => 1, 'buyer_count' => 1]);
+    }
+
+    #[Test]
     public function a_business_billed_order_keeps_its_own_domain_whoever_its_customer_is(): void
     {
         $customer = $this->customer('buyer@other-company.example');
@@ -234,6 +259,18 @@ final class BusinessDomainsViewTest extends TestCase
 
         $this->assertNull($this->row('under-limit.example'));
         $this->assertSame('500.00', $this->row('at-limit.example')['total_inc_vat'] ?? null);
+    }
+
+    #[Test]
+    public function a_failing_cast_never_prints_a_left_out_domain(): void
+    {
+        $this->order('buyer@under-limit.example', '499.99');
+
+        $count = $this->db()->scalar(
+            "SELECT count(*) FROM catalog.business_domains_view WHERE domain LIKE 'under-limit.%' AND domain::integer = 0",
+        );
+
+        $this->assertSame(0, $count);
     }
 
     #[Test]

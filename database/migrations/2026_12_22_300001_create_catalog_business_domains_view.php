@@ -22,8 +22,11 @@ return new class extends Migration {
     /** Makes a bare domain an address that catalog.buyer_class_for_email accepts. */
     private const string PLACEHOLDER_MAILBOX = 'any@';
 
-    /** A single-buyer domain can be a family surname, so it is hidden below this lifetime spend including VAT. */
-    private const string SINGLE_BUYER_MINIMUM_SPEND_INC_VAT = '500';
+    /** A domain with fewer buyer emails can be a family surname, so it needs FEW_BUYERS_MINIMUM_SPEND_INC_VAT to show. */
+    private const string ALWAYS_SHOWN_MINIMUM_BUYERS = '2';
+
+    /** Lifetime spend including VAT. */
+    private const string FEW_BUYERS_MINIMUM_SPEND_INC_VAT = '500';
 
     private const array EXCLUDED_ORDER_STATUSES = ['cancelled', 'refunded'];
 
@@ -36,9 +39,10 @@ return new class extends Migration {
     public function up(): void
     {
         // intentional: MATERIALIZED classifies each distinct domain once; per order, the classifier exceeds the agent
-        // read role's statement timeout.
+        // read role's statement timeout. security_barrier stops a reader's failing cast from printing a domain the
+        // last WHERE hides.
         DB::statement($this->withValues(<<<'SQL'
-            CREATE VIEW catalog.business_domains_view AS
+            CREATE VIEW catalog.business_domains_view WITH (security_barrier = true) AS
             WITH
             placed_order AS MATERIALIZED (
                 SELECT
@@ -128,13 +132,14 @@ return new class extends Migration {
                     domain,
                     sum(line_count) AS line_count,
                     sum(unit_count) AS unit_count,
-                    count(*) AS distinct_product_count
+                    count(*) FILTER (WHERE sku <> '') AS distinct_product_count
                 FROM domain_product
                 GROUP BY domain
             ),
             top_product AS (
                 SELECT DISTINCT ON (domain) domain, sku, latest_title
                 FROM domain_product
+                WHERE sku <> ''
                 ORDER BY domain, spend DESC, sku
             )
             SELECT
@@ -157,15 +162,15 @@ return new class extends Migration {
             FROM order_summary s
             LEFT JOIN product_summary p ON p.domain = s.domain
             LEFT JOIN top_product t ON t.domain = s.domain
-            WHERE s.buyer_count > 1 OR s.total_inc_vat >= {SINGLE_BUYER_MINIMUM_SPEND_INC_VAT}
+            WHERE s.buyer_count >= {ALWAYS_SHOWN_MINIMUM_BUYERS} OR s.total_inc_vat >= {FEW_BUYERS_MINIMUM_SPEND_INC_VAT}
             SQL));
 
         DB::statement($this->withValues(<<<'SQL'
             COMMENT ON VIEW catalog.business_domains_view IS
             'One row per email domain classed business or trade, never an email address. Orders follow the '
             'catalog.orders_view buyer_class rule (a staff or unusable billing email takes the linked customer''s) and '
-            'leave out cancelled and refunded ones; lines leave out the shipping-charge SKUs. A domain with one buyer '
-            'email and lifetime spend under £{SINGLE_BUYER_MINIMUM_SPEND_INC_VAT:raw} including VAT is left out, as it may be a family surname; if a '
+            'leave out cancelled and refunded ones; lines leave out the shipping-charge SKUs. A domain with fewer than '
+            '{ALWAYS_SHOWN_MINIMUM_BUYERS:raw} buyer emails and lifetime spend under £{FEW_BUYERS_MINIMUM_SPEND_INC_VAT:raw} including VAT is left out, as it may be a family surname; if a '
             'shown domain belongs to a private person, add a personal rule to catalog.buyer_class_rules. Dates are London '
             'dates. The top product has the highest line spend net of VAT, with its latest title.'
             SQL));
@@ -188,13 +193,17 @@ return new class extends Migration {
             'UNKNOWN_CLASS' => [self::UNKNOWN_CLASS],
             'EMAIL_DOMAIN_PATTERN' => [self::EMAIL_DOMAIN_PATTERN],
             'PLACEHOLDER_MAILBOX' => [self::PLACEHOLDER_MAILBOX],
-            'SINGLE_BUYER_MINIMUM_SPEND_INC_VAT' => [self::SINGLE_BUYER_MINIMUM_SPEND_INC_VAT],
+            'ALWAYS_SHOWN_MINIMUM_BUYERS' => [self::ALWAYS_SHOWN_MINIMUM_BUYERS],
+            'FEW_BUYERS_MINIMUM_SPEND_INC_VAT' => [self::FEW_BUYERS_MINIMUM_SPEND_INC_VAT],
             'EXCLUDED_ORDER_STATUSES' => self::EXCLUDED_ORDER_STATUSES,
             'SHIPPING_CHARGE_SKUS' => self::SHIPPING_CHARGE_SKUS,
             'RECENT_PERIOD' => [self::RECENT_PERIOD],
             'TIME_ZONE' => [self::TIME_ZONE],
         ];
-        $replacements = ['{SINGLE_BUYER_MINIMUM_SPEND_INC_VAT:raw}' => self::SINGLE_BUYER_MINIMUM_SPEND_INC_VAT];
+        $replacements = [
+            '{ALWAYS_SHOWN_MINIMUM_BUYERS:raw}' => self::ALWAYS_SHOWN_MINIMUM_BUYERS,
+            '{FEW_BUYERS_MINIMUM_SPEND_INC_VAT:raw}' => self::FEW_BUYERS_MINIMUM_SPEND_INC_VAT,
+        ];
         foreach ($values as $name => $list) {
             $quoted = array_map(static fn(string $value): string => "'" . str_replace("'", "''", $value) . "'", $list);
             $replacements['{' . $name . '}'] = implode(', ', $quoted);
