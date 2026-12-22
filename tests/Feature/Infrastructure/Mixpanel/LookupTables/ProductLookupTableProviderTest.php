@@ -42,16 +42,21 @@ final class ProductLookupTableProviderTest extends TestCase
         $this->insertProduct(1, null, 'Product with variations');
         $this->insertVariation(0, 1, 'PLT-B');
         $this->insertVariation(1, 1, '');
+        $this->insertVariation(2, 1, 'PLT-D');
         $this->insertStockItem(0, 'PLT-A', 'Linnworks title A', 'Kitchen');
         $this->insertSupplier(0, 'Other supplier', false);
         $this->insertSupplier(0, 'Zeta', true);
+        $this->insertSupplier(0, 'Alpha', true);
+        $this->insertStockItem(1, 'PLT-B', 'Linnworks title B', 'Bedroom');
+        $this->insertSupplier(1, 'Beta', true);
         $this->insertStockItem(2, 'PLT-C', 'Only in Linnworks', 'Bathroom');
         $this->insertSupplier(2, 'Gamma', true);
 
         self::assertSame([
-            ['PLT-A', (string) self::BASE, 'Plain product', 'Kitchen', 'Zeta'],
-            ['PLT-B', (string) (self::BASE + 1), 'Product with variations', '', ''],
+            ['PLT-A', (string) self::BASE, 'Plain product', 'Kitchen', 'Alpha'],
+            ['PLT-B', (string) (self::BASE + 1), 'Product with variations', 'Bedroom', 'Beta'],
             ['PLT-C', 'PLT-C', 'Only in Linnworks', 'Bathroom', 'Gamma'],
+            ['PLT-D', (string) (self::BASE + 1), 'Product with variations', '', ''],
         ], $this->fixtureRows());
     }
 

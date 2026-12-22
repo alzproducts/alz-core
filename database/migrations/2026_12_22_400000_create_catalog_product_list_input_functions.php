@@ -30,7 +30,15 @@ return new class extends Migration {
             SECURITY DEFINER
             SET search_path = ''
             AS $fn$
-            SELECT DISTINCT ON (si.item_number)
+            WITH item AS MATERIALIZED (
+                SELECT DISTINCT ON (i.item_number)
+                    i.item_number, i.stock_item_id, i.barcode, i.minimum_level, i.weight, i.weight_unit, i.height,
+                    i.width, i.depth, i.is_composite, i.category_name, i.quantity, i.available, i.in_order, i.due, i.jit
+                FROM linnworks.stock_items i
+                WHERE i.item_number = ANY (skus)
+                ORDER BY i.item_number, i.id
+            )
+            SELECT
                 si.item_number,
                 json_build_object(
                     'barcode', si.barcode,
@@ -49,7 +57,7 @@ return new class extends Migration {
                     'jit', si.jit,
                     'default_supplier', sp.supplier
                 )
-            FROM linnworks.stock_items si
+            FROM item si
             LEFT JOIN (
                 SELECT DISTINCT ON (ss.stock_item_id)
                     ss.stock_item_id,
@@ -68,11 +76,9 @@ return new class extends Migration {
                         'average_lead_time', ss.average_lead_time
                     ) AS supplier
                 FROM linnworks.stock_item_suppliers ss
-                WHERE ss.is_default
+                WHERE ss.is_default AND ss.stock_item_id IN (SELECT item.stock_item_id FROM item)
                 ORDER BY ss.stock_item_id, ss.id
             ) sp ON sp.stock_item_id = si.stock_item_id
-            WHERE si.item_number IN (SELECT unnest(skus))
-            ORDER BY si.item_number, si.id
             $fn$
             SQL);
 
