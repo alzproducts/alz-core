@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\HelpScout\UseCases;
 
+use App\Application\Contracts\EscalationsConfigRepositoryInterface;
 use App\Application\HelpScout\Queries\ConversationQueryParams;
 use App\Application\HelpScout\Services\CachingHelpScoutService;
 use App\Application\HelpScout\UseCases\GetEscalationsUseCase;
@@ -25,6 +26,8 @@ final class GetEscalationsUseCaseTest extends TestCase
 {
     private CachingHelpScoutService&MockInterface $mockService;
 
+    private EscalationsConfigRepositoryInterface&MockInterface $mockEscalationsConfig;
+
     private GetEscalationsUseCase $useCase;
 
     private const int SUPPORT_MAILBOX_ID = 100;
@@ -36,8 +39,10 @@ final class GetEscalationsUseCaseTest extends TestCase
         parent::setUp();
 
         $this->mockService = Mockery::mock(CachingHelpScoutService::class);
+        $this->mockEscalationsConfig = Mockery::mock(EscalationsConfigRepositoryInterface::class);
         $this->useCase = new GetEscalationsUseCase(
             $this->mockService,
+            $this->mockEscalationsConfig,
             self::SUPPORT_MAILBOX_ID,
             self::PURCHASE_ORDERS_MAILBOX_ID,
             new NullLogger(),
@@ -47,7 +52,7 @@ final class GetEscalationsUseCaseTest extends TestCase
     #[Test]
     public function execute_returns_empty_array_when_no_conversations(): void
     {
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->once()
             ->andReturn($this->createConfig());
 
@@ -63,7 +68,7 @@ final class GetEscalationsUseCaseTest extends TestCase
     #[Test]
     public function execute_calls_get_escalations_config_once(): void
     {
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->once()
             ->andReturn($this->createConfig());
 
@@ -84,7 +89,7 @@ final class GetEscalationsUseCaseTest extends TestCase
             latePriorityThresholdHours: 4,
         );
 
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($config);
 
         $capturedQueries = [];
@@ -110,7 +115,7 @@ final class GetEscalationsUseCaseTest extends TestCase
             latePriorityThresholdHours: 4,
         );
 
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($config);
 
         $capturedQueries = [];
@@ -135,7 +140,7 @@ final class GetEscalationsUseCaseTest extends TestCase
     {
         $config = $this->createConfig();
 
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($config);
 
         $capturedQueries = [];
@@ -160,7 +165,7 @@ final class GetEscalationsUseCaseTest extends TestCase
     {
         $config = $this->createConfig(assignedTag: 'server to-do');
 
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($config);
 
         $capturedQueries = [];
@@ -185,7 +190,7 @@ final class GetEscalationsUseCaseTest extends TestCase
         $conversation2 = $this->createConversation(2, 'active');
         $duplicate1 = $this->createConversation(1, 'active');
 
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($this->createConfig());
 
         $this->mockService->expects('getConversationsBatch')
@@ -218,7 +223,7 @@ final class GetEscalationsUseCaseTest extends TestCase
             assignee: null,
         );
 
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($this->createConfig());
 
         $this->mockService->expects('getConversationsBatch')
@@ -266,7 +271,7 @@ final class GetEscalationsUseCaseTest extends TestCase
             assignee: null,
         );
 
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($this->createConfig());
 
         $this->mockService->expects('getConversationsBatch')
@@ -287,7 +292,7 @@ final class GetEscalationsUseCaseTest extends TestCase
         $priority = $this->createConversation(2, 'active', tags: [new ConversationTag(1, 'urgent', 'red')], customerWaitingSince: new DateTimeImmutable('2024-12-10'));
         $assigned = $this->createConversation(3, 'active', tags: [new ConversationTag(2, 'server to-do', 'blue')], customerWaitingSince: new DateTimeImmutable('2024-06-01'));
 
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($config);
 
         $this->mockService->expects('getConversationsBatch')
@@ -305,7 +310,7 @@ final class GetEscalationsUseCaseTest extends TestCase
     {
         $this->mockService->shouldNotReceive('invalidateConversations');
 
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($this->createConfig());
 
         $this->mockService->expects('getConversationsBatch')
@@ -317,7 +322,7 @@ final class GetEscalationsUseCaseTest extends TestCase
     #[Test]
     public function execute_invalidates_all_five_queries_when_force_refresh_is_true(): void
     {
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($this->createConfig());
 
         $this->mockService->expects('invalidateConversations')
@@ -335,7 +340,7 @@ final class GetEscalationsUseCaseTest extends TestCase
     {
         $callOrder = [];
 
-        $this->mockService->expects('getEscalationsConfig')
+        $this->mockEscalationsConfig->expects('get')
             ->andReturn($this->createConfig());
 
         $this->mockService->expects('invalidateConversations')
