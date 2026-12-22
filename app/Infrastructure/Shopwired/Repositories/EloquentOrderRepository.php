@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Shopwired\Repositories;
 
+use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Contracts\Shopwired\OrderRepositoryInterface;
 use App\Application\Shopwired\Enums\OrderQueryMode;
 use App\Domain\Catalog\Order\ValueObjects\Order;
@@ -12,11 +13,14 @@ use App\Domain\Catalog\Order\ValueObjects\OrderDiscount;
 use App\Domain\Catalog\Order\ValueObjects\OrderProduct;
 use App\Domain\Catalog\Order\ValueObjects\OrderRefund;
 use App\Domain\Catalog\Order\ValueObjects\OrderStatus;
+use App\Domain\Customer\ValueObjects\CustomerKeyIdentity;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
+use App\Infrastructure\Customer\CustomerKeyHasher;
+use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use App\Infrastructure\Shopwired\Mappers\OrderModelMapper;
 use App\Infrastructure\Shopwired\Models\OrderAdminCommentModel;
@@ -40,6 +44,14 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     private const array EAGER_LOAD_RELATIONS = ['products', 'discounts', 'refunds', 'adminComments'];
 
     private const string DEDUPLICATED_VIEW = 'shopwired.orders_deduplicated';
+
+    public function __construct(
+        DatabaseGatewayInterface $gateway,
+        EloquentGateway $eloquentGateway,
+        private readonly CustomerKeyHasher $customerKeyHasher,
+    ) {
+        parent::__construct($gateway, $eloquentGateway);
+    }
 
     /**
      * {@inheritDoc}
@@ -70,23 +82,17 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * @param array<string, mixed> $extra
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function performSave(Order $order, array $extra = []): void
+    private function performSave(Order $order): void
     {
-        $this->eloquentGateway->transact(function () use ($order, $extra): void {
+        $this->eloquentGateway->transact(function () use ($order): void {
             $this->eloquentGateway->upsertOne(
                 modelClass: self::MODEL_CLASS,
-                attributes: [
-                    'external_id' => $order->id,
-                    ...OrderModelMapper::toModelAttributes($order),
-                    ...$extra,
-                ],
-                uniqueBy: ['external_id'],
+                attributes: $this->entityToAttributes($order),
+                uniqueBy: $this->getUpsertKeys(),
             );
 
             /** @var string $orderUuid */
@@ -298,7 +304,23 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
         return [
             'external_id' => $entity->id,
             ...OrderModelMapper::toModelAttributes($entity),
+            'customer_key' => $this->customerKey($entity),
         ];
+    }
+
+    private function customerKey(Order $order): ?string
+    {
+        if ($order->isAnonymized) {
+            return null;
+        }
+
+        return $this->customerKeyHasher->keyFor(new CustomerKeyIdentity(
+            billingEmail: $order->billingAddress->emailAddress,
+            deliveryEmail: $order->shippingAddress->emailAddress,
+            deliveryPostcode: $order->shippingAddress->postcode,
+            deliveryName: $order->shippingAddress->name,
+            deliveryCompany: $order->shippingAddress->companyName,
+        ));
     }
 
     /**

@@ -31,6 +31,7 @@ use App\Application\Contracts\Linnworks\StockItemSupplierRepositoryInterface;
 use App\Application\Contracts\Linnworks\SupplierRepositoryInterface;
 use App\Application\Contracts\LockableCacheInterface;
 use App\Infrastructure\Catalog\Repositories\EloquentCostPriceChangeLogRepository;
+use App\Infrastructure\Customer\CustomerKeyHasher;
 use App\Infrastructure\Linnworks\Dispatchers\QueuedCostPriceUpdateDispatcher;
 use App\Infrastructure\Linnworks\Dispatchers\QueuedLinnworksBackfillDispatcher;
 use App\Infrastructure\Linnworks\Dispatchers\QueuedLinnworksSyncDispatcher;
@@ -215,6 +216,7 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
             static fn(Container $app): LinnworksOrderRepositoryInterface => new EloquentLinnworksOrderRepository(
                 $app->make(DatabaseGatewayInterface::class),
                 $app->make(EloquentGateway::class),
+                $app->make(CustomerKeyHasher::class),
             ),
         );
 
