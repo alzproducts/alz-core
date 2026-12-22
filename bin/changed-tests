@@ -75,8 +75,11 @@ fi
 count="$(printf '%s\n' "$selection" | wc -l | tr -d ' ')"
 
 if [ "$count" -gt "$MAX_FILES" ]; then
-    echo "${count} changed test files selected (over ${MAX_FILES}); skipping Pest. CI runs the full suite."
-    exit 0
+    echo "${count} changed test files selected (over ${MAX_FILES}); skipping them. CI runs the full suite."
+    case "$changed" in
+        tests/* | *$'\n'tests/*) selection="$UNIQUE_JOB_CHECK" count=1 ;;
+        *) exit 0 ;;
+    esac
 fi
 
 echo "Running ${count} changed test file(s):"

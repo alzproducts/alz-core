@@ -26,7 +26,7 @@ final class PestPrePushHook extends AbstractProcessHook
 
     protected function getSuccessMessage(): string
     {
-        return 'Changed-test step passed (Pest is skipped when no or over 100 test files changed). CI runs the full suite.';
+        return 'Changed-test step passed (Pest is skipped when no test file is selected; over 100, only the unique job assertion runs). CI runs the full suite.';
     }
 
     protected function getFailureMessage(): string

@@ -146,7 +146,7 @@ final class ChangedTestsSelectionTest extends TestCase
     }
 
     #[Test]
-    public function make_test_changed_skips_pest_above_100_selected_files(): void
+    public function make_test_changed_runs_only_the_unique_job_assertion_above_100_selected_files(): void
     {
         for ($i = 1; $i <= 100; $i++) {
             $this->write("tests/Many/Many{$i}Test.php", "<?php\n");
@@ -158,6 +158,26 @@ final class ChangedTestsSelectionTest extends TestCase
         $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput());
         $this->assertStringContainsString('101 changed test files', $process->getOutput());
         $this->assertStringContainsString('CI runs the full suite', $process->getOutput());
+        $this->assertSame([self::UNIQUE_JOB_CHECK], $this->configuredFiles());
+    }
+
+    #[Test]
+    public function make_test_changed_skips_pest_above_100_selected_files_without_a_test_change(): void
+    {
+        for ($i = 1; $i <= 101; $i++) {
+            $this->write("tests/Many/Many{$i}Test.php", "<?php\n");
+        }
+        $this->commit('trunk tests');
+        $this->git('update-ref', 'refs/remotes/origin/develop', 'HEAD');
+        for ($i = 1; $i <= 101; $i++) {
+            $this->write("app/Many/Many{$i}.php", "<?php\n");
+        }
+        $this->commit('many');
+
+        $process = $this->runInRepo(['make', 'test-changed']);
+
+        $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        $this->assertStringContainsString('101 changed test files', $process->getOutput());
         $this->assertFileDoesNotExist($this->repo . '/pest-args');
     }
 
@@ -176,9 +196,7 @@ final class ChangedTestsSelectionTest extends TestCase
         $this->assertStringContainsString("--parallel\n--processes=4\n", $args);
 
         $config = (string) \file_get_contents($this->repo . '/pest-config.xml');
-        \preg_match('#<testsuites>.*</testsuites>#s', $config, $suites);
-        \preg_match_all('#<file>([^<]+)</file>#', $suites[0] ?? '', $files);
-        $this->assertSame(['tests/A/FooTest.php', 'tests/B/BarTest.php', self::UNIQUE_JOB_CHECK], $files[1]);
+        $this->assertSame(['tests/A/FooTest.php', 'tests/B/BarTest.php', self::UNIQUE_JOB_CHECK], $this->configuredFiles());
         $this->assertSame(1, \mb_substr_count($config, '<testsuite '));
         $this->assertStringContainsString('bootstrap="vendor/autoload.php"', $config);
         $this->assertSame([], \glob($this->repo . '/phpunit-changed.*'));
@@ -216,6 +234,16 @@ final class ChangedTestsSelectionTest extends TestCase
 
         $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput());
         $this->assertSame($selection, $process->getOutput());
+    }
+
+    /** @return list<string> */
+    private function configuredFiles(): array
+    {
+        $config = (string) \file_get_contents($this->repo . '/pest-config.xml');
+        \preg_match('#<testsuites>.*</testsuites>#s', $config, $suites);
+        \preg_match_all('#<file>([^<]+)</file>#', $suites[0] ?? '', $files);
+
+        return $files[1];
     }
 
     private function write(string $path, string $contents): void
