@@ -210,16 +210,8 @@ final readonly class MixpanelClient implements MixpanelClientInterface
             );
             $events[] = $checkoutDto->toMixpanelFormat();
 
-            if ($order->products !== null) {
-                foreach ($order->products as $product) {
-                    $productDto = MixpanelProductPurchasedDTO::fromOrderProduct(
-                        $order,
-                        $product,
-                        $this->config->frontendOrderHashSalt,
-                        $isBusinessUser,
-                    );
-                    $events[] = $productDto->toMixpanelFormat();
-                }
+            foreach (MixpanelProductPurchasedDTO::listFromOrder($order, $this->config->frontendOrderHashSalt, $isBusinessUser) as $productDto) {
+                $events[] = $productDto->toMixpanelFormat();
             }
         }
 

@@ -6,7 +6,6 @@ namespace App\Infrastructure\Mixpanel\DTOs;
 
 use App\Domain\Catalog\Order\ValueObjects\Order;
 use App\Domain\Catalog\Order\ValueObjects\OrderAnalyticsHash;
-use App\Domain\Catalog\Order\ValueObjects\OrderProduct;
 use App\Infrastructure\Mixpanel\MixpanelConfig;
 use App\Infrastructure\Mixpanel\Normalizers\PaymentMethodNormaliser;
 use Webmozart\Assert\Assert;
@@ -14,7 +13,6 @@ use Webmozart\Assert\Assert;
 final readonly class MixpanelProductPurchasedDTO
 {
     private const string EVENT_NAME = 'Product Purchased';
-    private const string INSERT_ID_PREFIX = 'PP';
     private const string SOURCE = 'backend-sync';
     private const string CURRENCY = 'GBP';
 
@@ -38,29 +36,35 @@ final readonly class MixpanelProductPurchasedDTO
         Assert::greaterThan($timestamp, 0, 'Timestamp must be positive Unix time');
         Assert::notEmpty($orderIdHashed, 'Order ID hash cannot be empty');
         Assert::length($orderIdHashed, 64, 'Order ID hash must be 64 characters (SHA-256)');
-        Assert::notEmpty($sku, 'Product SKU cannot be empty');
     }
 
-    public static function fromOrderProduct(
-        Order $order,
-        OrderProduct $product,
-        string $frontendOrderHashSalt,
-        bool $isBusinessUser,
-    ): self {
+    /**
+     * @return list<self> one per order line
+     */
+    public static function listFromOrder(Order $order, string $frontendOrderHashSalt, bool $isBusinessUser): array
+    {
         Assert::notEmpty($frontendOrderHashSalt, 'Analytics salt cannot be empty');
 
         $orderIdHashed = OrderAnalyticsHash::fromReference($order->reference, $frontendOrderHashSalt)->value;
 
+        return \array_map(
+            static fn(MixpanelOrderLineDTO $line): self => self::fromOrderLine($order, $line, $orderIdHashed, $isBusinessUser),
+            MixpanelOrderLineDTO::listFromOrder($order, $orderIdHashed),
+        );
+    }
+
+    private static function fromOrderLine(Order $order, MixpanelOrderLineDTO $line, string $orderIdHashed, bool $isBusinessUser): self
+    {
         return new self(
-            insertId: self::generateInsertId($orderIdHashed, $product->productId),
+            insertId: $line->insertId,
             userId: (string) $order->customer->id,
             timestamp: $order->orderPlacedAt->getTimestamp(),
             orderIdHashed: $orderIdHashed,
-            sku: $product->sku,
-            name: $product->title,
-            price: $product->price,
-            quantity: $product->quantity,
-            total: $product->total,
+            sku: $line->product->sku,
+            name: $line->product->title,
+            price: $line->product->price,
+            quantity: $line->product->quantity,
+            total: $line->product->total,
             paymentMethod: PaymentMethodNormaliser::normalise($order->paymentMethod->value),
             shippingCountry: $order->shippingAddress->country,
             isBusinessUser: $isBusinessUser,
@@ -97,14 +101,5 @@ final readonly class MixpanelProductPurchasedDTO
     public function getOrderHash(): string
     {
         return $this->orderIdHashed;
-    }
-
-    private static function generateInsertId(string $orderIdHashed, int $productId): string
-    {
-        $orderPart = \mb_substr($orderIdHashed, 0, 16);
-        $productIdHash = \hash('sha256', (string) $productId);
-        $productPart = \mb_substr($productIdHash, 0, 8);
-
-        return self::INSERT_ID_PREFIX . '-' . $orderPart . '-' . $productPart;
     }
 }
