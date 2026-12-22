@@ -45,6 +45,7 @@ final readonly class AdvancedTestRun
     {
         $startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $started = Deadline::now();
+        $commit = $this->commit();
         $rows = [];
         $failures = [];
         $passed = true;
@@ -61,7 +62,7 @@ final readonly class AdvancedTestRun
         JsonFile::write($this->directory . '/' . self::RESULTS_FILE, [
             'version' => self::FORMAT_VERSION,
             'startedAt' => $startedAt->format(DateTimeInterface::ATOM),
-            'commit' => $this->commit(),
+            'commit' => $commit,
             'seed' => $seed,
             'capMinutes' => $this->capMinutes,
             'durationSeconds' => \round(Deadline::now() - $started, 2),
@@ -75,6 +76,7 @@ final readonly class AdvancedTestRun
 
     private function runSuite(PropertySuite|MutationSuite $suite, int $seed): SuiteOutcome
     {
+        $this->removeEarlierLog($suite->id);
         if ($this->deadline->remainingSeconds() <= 0.0) {
             return SuiteOutcome::notFinished('the time cap was reached before it started');
         }
@@ -89,7 +91,7 @@ final readonly class AdvancedTestRun
      */
     private function row(PropertySuite|MutationSuite $suite, SuiteOutcome $outcome, float $seconds): array
     {
-        $log = "{$this->directory}/{$suite->id}.log";
+        $log = $this->logFile($suite->id);
 
         return [
             'id' => $suite->id,
@@ -100,6 +102,22 @@ final readonly class AdvancedTestRun
             ...$outcome->figures,
             ...(\is_file($log) ? ['logFile' => $log] : []),
         ];
+    }
+
+    /**
+     * A mutation score is read from the log, so a log left by an earlier run would give that run's score.
+     */
+    private function removeEarlierLog(string $suiteId): void
+    {
+        $log = $this->logFile($suiteId);
+        if (\is_file($log)) {
+            \unlink($log);
+        }
+    }
+
+    private function logFile(string $suiteId): string
+    {
+        return "{$this->directory}/{$suiteId}.log";
     }
 
     private function commit(): string

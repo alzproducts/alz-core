@@ -9,6 +9,8 @@ namespace Tests\Advanced\Runner;
  */
 final readonly class PropertyProcess
 {
+    private const string FINISHED_REPORT = 'junit.xml';
+
     private const string CONFIGURATION = 'phpunit-advanced.xml';
 
     public function __construct(
@@ -28,6 +30,8 @@ final readonly class PropertyProcess
         $exitCode = $this->command->run(
             [
                 PHP_BINARY, 'vendor/bin/phpunit', '--configuration', self::CONFIGURATION, '--no-coverage', '--do-not-cache-result', '--colors=never',
+                // intentional: PHPUnit fills this report only when it ends normally, so an empty one shows a process that died.
+                '--log-junit', $results . '/' . self::FINISHED_REPORT,
                 ...($test === null ? [] : ['--filter', '/(^|\\\\)' . \preg_quote($test, '/') . '$/']),
                 ...$suite->files,
             ],
@@ -39,6 +43,11 @@ final readonly class PropertyProcess
             $this->runDirectory . '/' . $suite->id . '.log',
         );
 
-        return new PropertyProcessResult($exitCode, PropertyResult::readAll($results));
+        return new PropertyProcessResult($exitCode, self::hasContent($results . '/' . self::FINISHED_REPORT), PropertyResult::readAll($results));
+    }
+
+    private static function hasContent(string $file): bool
+    {
+        return \is_file($file) && \file_get_contents($file) !== '';
     }
 }

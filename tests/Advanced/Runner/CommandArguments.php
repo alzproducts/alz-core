@@ -11,10 +11,12 @@ final readonly class CommandArguments
     /**
      * @param list<string> $positional
      * @param array<string, string> $options
+     * @param list<string> $withoutValue
      */
     private function __construct(
         public array $positional,
         private array $options,
+        private array $withoutValue,
     ) {}
 
     /**
@@ -24,6 +26,7 @@ final readonly class CommandArguments
     {
         $positional = [];
         $options = [];
+        $withoutValue = [];
         while (($argument = \array_shift($arguments)) !== null) {
             if (! \str_starts_with($argument, '--')) {
                 $positional[] = $argument;
@@ -34,15 +37,19 @@ final readonly class CommandArguments
             $parts = \explode('=', \mb_substr($argument, 2), 2);
             $name = $parts[0];
             $value = $parts[1] ?? \array_shift($arguments);
-            Assert::stringNotEmpty($value, "--{$name} needs a value");
-            $options[$name] = $value;
+            if ($value === null || $value === '') {
+                $withoutValue[] = $name;
+            } else {
+                $options[$name] = $value;
+            }
         }
 
-        return new self($positional, $options);
+        return new self($positional, $options, $withoutValue);
     }
 
     public function allow(string ...$names): void
     {
+        Assert::isEmpty($this->withoutValue, 'Option without a value: --' . \implode(', --', $this->withoutValue));
         $unknown = \array_diff(\array_keys($this->options), $names);
         Assert::isEmpty($unknown, 'Unknown option: --' . \implode(', --', $unknown));
     }

@@ -6,6 +6,7 @@ namespace Tests\Advanced\Runner;
 
 use App\DevTools\GitHooks\ProcessTreeProcess;
 use RuntimeException;
+use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\ExecutableFinder;
 
@@ -15,6 +16,8 @@ use Symfony\Component\Process\ExecutableFinder;
  */
 final readonly class LimitedCommand
 {
+    private const int SIGNAL_EXIT_BASE = 128;
+
     public function __construct(
         private string $root,
         private Deadline $deadline,
@@ -47,6 +50,8 @@ final readonly class LimitedCommand
             });
         } catch (ProcessTimedOutException) {
             return null;
+        } catch (ProcessSignaledException $killed) {
+            return self::SIGNAL_EXIT_BASE + $killed->getSignal();
         }
     }
 

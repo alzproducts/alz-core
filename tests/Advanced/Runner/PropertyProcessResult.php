@@ -8,10 +8,12 @@ final readonly class PropertyProcessResult
 {
     /**
      * @param int|null $exitCode null when the time cap cut the process
+     * @param bool $finished false when the process died before every property had run
      * @param list<PropertyResult> $properties
      */
     public function __construct(
         public ?int $exitCode,
+        public bool $finished,
         public array $properties,
     ) {}
 

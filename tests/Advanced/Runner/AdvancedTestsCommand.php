@@ -72,9 +72,9 @@ final readonly class AdvancedTestsCommand
 
     private function runSuites(CommandArguments $call): int
     {
+        self::removeEarlierResults($call->text('output-dir'));
         $call->allow('suites-file', 'output-dir', 'cap-minutes', 'seed');
         $directory = $this->runDirectory($call);
-        self::removeEarlierResults($directory);
         \fwrite(STDOUT, "results: {$directory}/" . AdvancedTestRun::RESULTS_FILE . "\n");
 
         $suites = $this->catalogue($call)->select($call->positional);
@@ -134,8 +134,12 @@ final readonly class AdvancedTestsCommand
     /**
      * Done before anything can stop the run, so a run that ends early leaves nothing that reads as a pass.
      */
-    private static function removeEarlierResults(string $directory): void
+    private static function removeEarlierResults(?string $directory): void
     {
+        if ($directory === null) {
+            return;
+        }
+
         $results = $directory . '/' . AdvancedTestRun::RESULTS_FILE;
         if (\is_file($results)) {
             \unlink($results);

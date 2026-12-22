@@ -35,7 +35,7 @@ final readonly class PropertySuiteRunner
         return match (true) {
             $run->exitCode === null => [SuiteStatus::NotFinished, 'cut by the time cap'],
             $run->properties === [] => [SuiteStatus::Errored, "matched no property test (exit {$run->exitCode}); see the log"],
-            $run->failed() !== [] => [SuiteStatus::Failed, ''],
+            $run->failed() !== [] => [SuiteStatus::Failed, $run->finished ? '' : "the test process died (exit {$run->exitCode}), so some properties have no result; see the log"],
             $run->exitCode !== 0 => [SuiteStatus::Errored, "every recorded property held, but the test process exited {$run->exitCode}; see the log"],
             default => [SuiteStatus::Passed, ''],
         };

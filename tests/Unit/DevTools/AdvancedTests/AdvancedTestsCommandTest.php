@@ -8,6 +8,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -106,14 +107,39 @@ final class AdvancedTestsCommandTest extends TestCase
     }
 
     #[Test]
-    public function a_run_that_is_refused_leaves_no_earlier_results_file(): void
+    public function a_suite_whose_process_dies_says_so_and_the_next_suite_still_runs(): void
+    {
+        $run = $this->runSuites('dying');
+        $suites = $this->results()['suites'];
+
+        self::assertSame(1, $run->getExitCode(), $run->getErrorOutput());
+        self::assertSame(['dying', 'after-dying'], \array_column($suites, 'id'));
+        self::assertSame(['failed', 'failed'], \array_column($suites, 'status'));
+        self::assertSame(['the test process died (exit 137), so some properties have no result; see the log'], \array_column($suites, 'reason'));
+    }
+
+    #[Test]
+    public function a_suite_log_holds_nothing_of_an_earlier_run(): void
+    {
+        \file_put_contents($this->directory . '/planted.log', 'mutation canary ok: earlier run');
+
+        $this->runSuites('planted');
+
+        self::assertStringNotContainsString('earlier run', (string) \file_get_contents($this->directory . '/planted.log'));
+    }
+
+    #[Test]
+    #[TestWith(['no-such-suite', 'No such suite: no-such-suite'])]
+    #[TestWith(['--cap=30', 'Unknown option: --cap'])]
+    #[TestWith(['--seed=', 'Option without a value: --seed'])]
+    public function a_run_that_is_refused_leaves_no_earlier_results_file(string $argument, string $refusal): void
     {
         \file_put_contents($this->directory . '/results.json', '{}');
 
-        $run = $this->runSuites('planted', 'no-such-suite');
+        $run = $this->runSuites('planted', $argument);
 
         self::assertSame(2, $run->getExitCode());
-        self::assertStringContainsString('No such suite: no-such-suite', $run->getErrorOutput());
+        self::assertStringContainsString($refusal, $run->getErrorOutput());
         self::assertFileDoesNotExist($this->directory . '/results.json');
     }
 
