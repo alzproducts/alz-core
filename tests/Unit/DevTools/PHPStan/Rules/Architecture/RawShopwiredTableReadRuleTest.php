@@ -15,13 +15,13 @@ final class RawShopwiredTableReadRuleTest extends RuleTestCase
 {
     private const string FIXTURES = __DIR__ . '/Fixtures/RawShopwiredTableReadRule';
 
-    private const string ORDERS_TIP = 'Read catalog.orders_view, or shopwired.orders_deduplicated for the order\'s own columns only. AGENTS.md lists the canonical SQL sources.';
+    private const string ORDERS_TIP = 'Read catalog.orders_view, or shopwired.orders_deduplicated for the order\'s own columns only. AGENTS.md (Canonical SQL sources) lists them and says which raw reads are valid.';
 
-    private const string ORDER_LINES_TIP = 'Read shopwired.order_products_resolved. AGENTS.md lists the canonical SQL sources.';
+    private const string ORDER_LINES_TIP = 'Read shopwired.order_products_resolved. AGENTS.md (Canonical SQL sources) lists them and says which raw reads are valid.';
 
-    private const string PRODUCTS_TIP = 'Read catalog.products_view, or catalog.sku_aliases to match SKUs. AGENTS.md lists the canonical SQL sources.';
+    private const string PRODUCTS_TIP = 'Read catalog.products_view, or catalog.sku_aliases to match SKUs. AGENTS.md (Canonical SQL sources) lists them and says which raw reads are valid.';
 
-    private const string VARIATIONS_TIP = 'Read catalog.product_variations_view, or catalog.sku_aliases to match SKUs. AGENTS.md lists the canonical SQL sources.';
+    private const string VARIATIONS_TIP = 'Read catalog.product_variations_view, or catalog.sku_aliases to match SKUs. AGENTS.md (Canonical SQL sources) lists them and says which raw reads are valid.';
 
     protected function getRule(): Rule
     {
