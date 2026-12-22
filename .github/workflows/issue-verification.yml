@@ -20,15 +20,22 @@ permissions:
   statuses: write
   pull-requests: read
 
-concurrency:
-  group: issue-verification-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
-
 jobs:
   status:
     # Not named issue-verification: a check run by that name would satisfy the
     # required check without the status.
     name: iv-status
+    # Skipped, so no runner is billed, unless the body holds a marker naming the
+    # head. A skipped job satisfies a required check. The script below
+    # still makes every check itself.
+    if: >-
+      contains(github.event.pull_request.body,
+      format('<!-- iv: sha={0} ', github.event.pull_request.head.sha))
+    # Job-level, so a run whose job the `if:` skips never enters the group and
+    # cannot replace a pending run that has a verdict to post.
+    concurrency:
+      group: issue-verification-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     # 1 vCPU at a third of the standard runner's rate: the job only calls APIs.
     runs-on: ubuntu-slim
     timeout-minutes: 5

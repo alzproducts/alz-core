@@ -1,16 +1,23 @@
 # Vendored by ~/.agents/bin/review-blocking sync; edit the harness
 # copy in ~/.agents/bin/lib/review-blocking/ and re-sync, never this file.
 #
-# Recounts a PR's blocking review comments on every comment, review, push and
-# review request, posts the `review-blocking` commit status on the head and
-# moves the PR's Linear issue between In Review and Changes Requested.
+# Recounts a PR's blocking review comments when it opens or reopens and on each
+# review owner comment or review, push, review request and unmerged close, posts
+# the `review-blocking` commit status on the head (a ruleset may require it, so
+# every head needs one), moves the PR's Linear issue between In Review and
+# Changes Requested, and keeps its awaiting-decision label.
 # Resolving a thread fires no Actions event, so a clearing agent resolves
-# first and then replies, and the reply's event recounts.
+# first and then replies, and the reply's event recounts. As a backstop, each
+# run first resolves any open thread whose latest comment is the owner's
+# '<Name> (agent) resolved: ' reply (hence pull-requests: write), failing the
+# job when it cannot.
 # Comment events run this file from the default branch, so it acts only once
-# it is on the default branch. Push and review-request events use
-# pull_request_target, so they too run the base branch's copy: a PR branch
+# it is on the default branch. Open, push and review-request events use
+# pull_request_target, so they too run the default branch's copy: a PR branch
 # cannot edit this file into one that posts `issue-verification` with this
-# token on its pushes. Review events have no _target form.
+# token on its pushes. Review events have no _target form: they run the PR
+# merge ref's copy, where a same-repo branch can already grant itself any
+# scope, so the grants below give such a branch nothing new.
 name: review-blocking
 
 on:
@@ -18,7 +25,7 @@ on:
   pull_request_review:
   issue_comment:
   pull_request_target:
-    types: [synchronize, ready_for_review, review_requested]
+    types: [opened, reopened, synchronize, ready_for_review, review_requested, closed]
   workflow_dispatch:
     inputs:
       pr:
@@ -26,23 +33,43 @@ on:
         required: true
         type: string
 
-permissions:
-  statuses: write
-  pull-requests: read
-  contents: read
-
-concurrency:
-  group: review-blocking-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
   recount:
-    # issue-verification's green check never counts this check run as passing CI.
-    name: review-blocking
+    # Not named review-blocking: a check run by that name shares the required
+    # context, so a skipped run would satisfy it and a failed one would block it,
+    # whatever the status says. A green run of it never counts as passing CI.
+    name: review-blocking-recount
     # Skipped until the repo variable names the reviewer, and on plain issues.
-    if: vars.REVIEW_OWNER_LOGIN != '' && (github.event_name != 'issue_comment' || github.event.issue.pull_request)
-    runs-on: ubuntu-latest
+    # Only the owner's comments and reviews count, so another author's comment
+    # or review cannot change the count and starts no runner. Agents
+    # post as the owner, so a clearing reply still recounts, and
+    # `review-blocking sweep` catches any missed edge. A merged PR held no
+    # blocking comment, so its close starts no runner either.
+    if: >-
+      vars.REVIEW_OWNER_LOGIN != '' &&
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request) &&
+      (github.event_name == 'pull_request_target' && !(github.event.action == 'closed' && github.event.pull_request.merged) ||
+       github.event_name == 'workflow_dispatch' ||
+       ((github.event_name == 'issue_comment' || github.event_name == 'pull_request_review_comment') &&
+        github.event.comment.user.login == vars.REVIEW_OWNER_LOGIN) ||
+       (github.event_name == 'pull_request_review' &&
+        github.event.review.user.login == vars.REVIEW_OWNER_LOGIN))
+    # Job-level, so a run whose job the `if:` skips never enters the group and
+    # cannot replace a pending owner recount for the same PR.
+    concurrency:
+      group: review-blocking-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
+      cancel-in-progress: false
+    # 1 vCPU at a third of the standard runner's rate: the job only calls APIs.
+    runs-on: ubuntu-slim
     timeout-minutes: 5
+    permissions:
+      statuses: write
+      pull-requests: write
+      # GitHub refuses resolveReviewThread to a token without contents: write.
+      # Safe only while no step checks out or runs the PR's code.
+      contents: write
     steps:
       # The script always comes from the default branch, never the PR's code.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -57,4 +84,5 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
           REVIEW_OWNER_LOGIN: ${{ vars.REVIEW_OWNER_LOGIN }}
+          PR_ACTION: ${{ github.event_name == 'pull_request_target' && github.event.action || '' }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
