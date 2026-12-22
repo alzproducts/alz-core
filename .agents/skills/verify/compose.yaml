@@ -126,7 +126,7 @@ services:
             PGDATABASE: postgres
 
     redis:
-        image: 'redis:alpine'
+        image: 'redis:7-alpine'
         command:
             - redis-server
             - '--requirepass'

@@ -32,7 +32,7 @@ RUN docker-php-ext-install -j$(nproc) \
     soap
 
 # PHP 8.4 needs Swoole 6.0+.
-RUN pecl install swoole-6.1.2 && \
+RUN pecl install swoole-6.3.2 && \
     docker-php-ext-enable swoole
 
 # The pure-PHP protobuf runtime costs about 145 KB per decoded Google Ads row; the extension decodes the same rows natively.
@@ -44,7 +44,7 @@ RUN php -m | grep redis || (echo "ERROR: Redis extension not found in base image
 
 FROM extensions AS builder
 
-COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.11 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
