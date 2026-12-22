@@ -42,7 +42,7 @@
         "barryvdh/laravel-ide-helper": "^3.5",
         "deptrac/deptrac": "^4.2",
         "dg/bypass-finals": "^1.9",
-        "driftingly/rector-laravel": "~2.5.0",
+        "driftingly/rector-laravel": "^2.7",
         "fakerphp/faker": "^1.23",
         "igorsgm/laravel-git-hooks": "^2.0",
         "kcs/phpstan-strict-rules": "^2.1",
@@ -65,7 +65,7 @@
         "psalm/plugin-laravel": "^4.30",
         "react/http": "^1.11",
         "react/socket": "^1.17",
-        "rector/rector": "~2.7.0",
+        "rector/rector": "^2.9",
         "shipmonk/phpstan-rules": "^4.2",
         "spaze/phpstan-disallowed-calls": "^4.7",
         "staabm/phpstan-todo-by": "^0.3.3",
@@ -147,6 +147,12 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "audit": {
+            "ignore-abandoned": {
+                "symplify/rule-doc-generator-contracts": "Dev only: required by driftingly/rector-laravel",
+                "tomasvotruba/cognitive-complexity": "Dev only: its replacement has no dependency_tree limit"
+            }
         },
         "platform": {
             "php": "8.4.3"
