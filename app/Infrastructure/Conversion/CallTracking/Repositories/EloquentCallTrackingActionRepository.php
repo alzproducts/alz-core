@@ -83,15 +83,10 @@ final readonly class EloquentCallTrackingActionRepository implements CallTrackin
     #[Override]
     public function findCallTime(string $actionId): ?DateTimeImmutable
     {
-        return $this->gateway->query(
-            static fn(): ?DateTimeImmutable => CallTrackingActionModel::query()
-                ->with('trackedCall')
-                ->where('id', $actionId)
-                ->first()
-                ?->trackedCall
-                ?->created_at
-                ->toDateTimeImmutable(),
-        );
+        return $this->gateway->firstWhereAll(CallTrackingActionModel::class, ['id' => $actionId], ['trackedCall'])
+            ?->trackedCall
+            ?->created_at
+            ->toDateTimeImmutable();
     }
 
     /**
