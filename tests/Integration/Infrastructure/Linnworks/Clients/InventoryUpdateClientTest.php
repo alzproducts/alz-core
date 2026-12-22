@@ -85,7 +85,7 @@ final class InventoryUpdateClientTest extends TestCase
         $this->inventoryClient
             ->shouldReceive('resolveStockItemId')
             ->once()
-            ->with($guid)
+            ->with($guid, true)
             ->andReturn($guid);
 
         $this->client->updateSku($guid, $newSku);
@@ -119,7 +119,7 @@ final class InventoryUpdateClientTest extends TestCase
         $this->inventoryClient
             ->shouldReceive('resolveStockItemId')
             ->once()
-            ->with($currentSku)
+            ->with($currentSku, true)
             ->andReturn($resolvedGuid);
 
         $this->client->updateSku($currentSku, $newSku);
@@ -148,7 +148,7 @@ final class InventoryUpdateClientTest extends TestCase
         $this->inventoryClient
             ->shouldReceive('resolveStockItemId')
             ->once()
-            ->with($guid)
+            ->with($guid, true)
             ->andReturn($guid);
 
         try {

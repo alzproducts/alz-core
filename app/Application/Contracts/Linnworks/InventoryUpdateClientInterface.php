@@ -19,13 +19,15 @@ use App\Domain\ValueObjects\Guid;
 interface InventoryUpdateClientInterface
 {
     /**
+     * @param bool $retry false makes one attempt only, for a caller short of time
+     *
      * @throws ResourceNotFoundException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      */
-    public function updateSku(Sku|Guid $identifier, Sku $newSku): void;
+    public function updateSku(Sku|Guid $identifier, Sku $newSku, bool $retry = true): void;
 
     /**
      * @throws ResourceNotFoundException

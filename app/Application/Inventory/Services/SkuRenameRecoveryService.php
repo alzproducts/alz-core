@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Inventory\Services;
 
+use App\Application\Contracts\Linnworks\InventoryClientInterface;
 use App\Application\Contracts\Linnworks\InventoryUpdateClientInterface;
 use App\Application\Contracts\Operations\SkuChangeRepositoryInterface;
 use App\Application\Contracts\Shopwired\ProductClientInterface;
@@ -30,12 +31,54 @@ final readonly class SkuRenameRecoveryService
     private const string UNCONFIRMED_SKU = 'not confirmed';
 
     public function __construct(
+        private InventoryClientInterface $inventoryClient,
         private InventoryUpdateClientInterface $inventoryUpdateClient,
         private ProductClientInterface $productClient,
         private SkuChangeRepositoryInterface $auditRepository,
         private Dispatcher $eventDispatcher,
         private LoggerInterface $logger,
     ) {}
+
+    /**
+     * Alerts managers when the answer is Unconfirmed; the caller stores the status.
+     *
+     * @return SkuChangeStatus LinnworksRenamed, Failed (the old SKU is still there) or Unconfirmed
+     */
+    public function checkUnclearLinnworksRename(SkuRenameDTO $rename): SkuChangeStatus
+    {
+        $liveSku = $this->readLinnworksSku($rename);
+
+        if ($liveSku === $rename->newSku->value) {
+            return SkuChangeStatus::LinnworksRenamed;
+        }
+
+        if ($liveSku === $rename->oldSku->value) {
+            return SkuChangeStatus::Failed;
+        }
+
+        $this->alertManager(
+            $rename,
+            problem: 'Linnworks could not be confirmed as holding the old or new SKU, and ShopWired was not changed',
+            linnworksSku: $liveSku,
+            shopwiredSku: $rename->oldSku->value,
+        );
+
+        return SkuChangeStatus::Unconfirmed;
+    }
+
+    private function readLinnworksSku(SkuRenameDTO $rename): string
+    {
+        try {
+            return $this->inventoryClient->getStockItemFull($rename->stockItemId, retry: false)->sku;
+        } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $readError) {
+            $this->logger->warning('Linnworks SKU could not be read back', [
+                'sku_change_id' => $rename->changeId,
+                'error' => $readError->getMessage(),
+            ]);
+
+            return self::UNCONFIRMED_SKU;
+        }
+    }
 
     /**
      * @return SkuChangeStatus the final status stored for the change
@@ -111,9 +154,15 @@ final readonly class SkuRenameRecoveryService
     private function undo(SkuRenameDTO $rename, Throwable $shopwiredError): SkuChangeStatus
     {
         try {
-            $this->inventoryUpdateClient->updateSku($rename->newSku, $rename->oldSku);
-        } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $undoError) {
-            return $this->reportUndoFailed($rename, $shopwiredError, $undoError);
+            $this->inventoryUpdateClient->updateSku($rename->stockItemId, $rename->oldSku, retry: false);
+        } catch (ExternalServiceUnavailableException $undoError) {
+            $liveSku = $this->readLinnworksSku($rename);
+
+            if ($liveSku !== $rename->oldSku->value) {
+                return $this->reportUndoFailed($rename, $shopwiredError, $undoError, $liveSku);
+            }
+        } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException $undoError) {
+            return $this->reportUndoFailed($rename, $shopwiredError, $undoError, $rename->newSku->value);
         }
 
         return $this->settle($rename, SkuChangeStatus::Undone, "ShopWired failed: {$shopwiredError->getMessage()}");
@@ -124,13 +173,13 @@ final readonly class SkuRenameRecoveryService
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function reportUndoFailed(SkuRenameDTO $rename, Throwable $shopwiredError, Throwable $undoError): SkuChangeStatus
+    private function reportUndoFailed(SkuRenameDTO $rename, Throwable $shopwiredError, Throwable $undoError, string $linnworksSku): SkuChangeStatus
     {
         // intentional: alert before settling, so a failed step leaves the change for the stuck-change check to report
         $this->alertManager(
             $rename,
             problem: 'ShopWired did not take the new SKU, and putting Linnworks back to the old one was not confirmed',
-            linnworksSku: $undoError instanceof ExternalServiceUnavailableException ? self::UNCONFIRMED_SKU : $rename->newSku->value,
+            linnworksSku: $linnworksSku,
             shopwiredSku: $rename->oldSku->value,
         );
 

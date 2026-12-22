@@ -20,13 +20,15 @@ use Generator;
 interface InventoryClientInterface
 {
     /**
+     * @param bool $retry false makes one attempt only, for a caller short of time
+     *
      * @throws ResourceNotFoundException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      */
-    public function resolveStockItemId(Sku|Guid $identifier): Guid;
+    public function resolveStockItemId(Sku|Guid $identifier, bool $retry = true): Guid;
 
     /**
      * @return Generator<int, list<StockItemFull>, mixed, void>
@@ -50,13 +52,15 @@ interface InventoryClientInterface
     public function getNewItemNumber(): Sku;
 
     /**
+     * @param bool $retry false makes one attempt only, for a caller short of time
+     *
      * @throws ResourceNotFoundException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      */
-    public function getStockItemFull(Sku|Guid $identifier): StockItemFull;
+    public function getStockItemFull(Sku|Guid $identifier, bool $retry = true): StockItemFull;
 
     /**
      * @param list<Sku> $skus

@@ -30,6 +30,7 @@ interface LinnworksTransportInterface
     /**
      * @param string $endpoint
      * @param array<string, mixed> $data
+     * @param bool $retry false makes one attempt only, for a caller short of time
      *
      * @return Response
      *
@@ -39,7 +40,7 @@ interface LinnworksTransportInterface
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    public function post(string $endpoint, array $data = []): Response;
+    public function post(string $endpoint, array $data = [], bool $retry = true): Response;
 
     /**
      * @param string $endpoint
@@ -58,6 +59,7 @@ interface LinnworksTransportInterface
     /**
      * @param string $endpoint
      * @param array<string, scalar|array<mixed>|null> $params
+     * @param bool $retry false makes one attempt only, for a caller short of time
      *
      * @return Response
      *
@@ -67,5 +69,5 @@ interface LinnworksTransportInterface
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    public function postFormParams(string $endpoint, array $params = []): Response;
+    public function postFormParams(string $endpoint, array $params = [], bool $retry = true): Response;
 }
