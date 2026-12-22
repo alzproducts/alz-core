@@ -18,6 +18,8 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 interface BasicProductUpdateClientInterface
 {
     /**
+     * @param bool $urgent true makes fewer attempts, for a caller short of time
+     *
      * @throws RecordNotFoundException
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
@@ -28,5 +30,5 @@ interface BasicProductUpdateClientInterface
      * @throws MissingRequiredDataException
      * @throws DuplicateRecordException
      */
-    public function update(UpdateBasicProductCommand $command): void;
+    public function update(UpdateBasicProductCommand $command, bool $urgent = false): void;
 }
