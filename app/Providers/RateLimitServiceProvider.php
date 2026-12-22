@@ -6,10 +6,13 @@ namespace App\Providers;
 
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
+use App\Presentation\Http\Middleware\AuthenticateServiceCallerMiddleware;
+use App\Presentation\Http\Middleware\ThrottleServiceCallerMiddleware;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 use Override;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -37,6 +40,7 @@ final class RateLimitServiceProvider extends ServiceProvider
         $isLocal = \app()->environment('local');
 
         $this->registerApiLimiter($isLocal);
+        $this->registerServiceCallerLimiter($isLocal);
 
         RateLimiter::for('webhooks', static fn(Request $request): Limit => $isLocal ? Limit::none() : Limit::perMinute(300)->by($request->ip()));
         RateLimiter::for('global', static fn(Request $request): Limit => $isLocal ? Limit::none() : Limit::perMinute(self::GLOBAL_PER_MINUTE)->by($request->ip()));
@@ -59,6 +63,22 @@ final class RateLimitServiceProvider extends ServiceProvider
             $rateLimitKey = $user instanceof AuthenticatedUser ? 'user:' . $user->id : 'ip:' . ($request->ip() ?? 'unknown');
 
             return Limit::perMinute(self::API_PER_MINUTE)->by($rateLimitKey);
+        });
+    }
+
+    private function registerServiceCallerLimiter(bool $isLocal): void
+    {
+        RateLimiter::for(ThrottleServiceCallerMiddleware::LIMITER, static function (Request $request) use ($isLocal): Limit {
+            if ($isLocal) {
+                return Limit::none();
+            }
+
+            $caller = $request->attributes->get(AuthenticateServiceCallerMiddleware::CALLER_ATTRIBUTE);
+            if (! \is_string($caller)) {
+                throw new LogicException('ThrottleServiceCallerMiddleware must run after AuthenticateServiceCallerMiddleware.');
+            }
+
+            return Limit::perMinute(self::API_PER_MINUTE)->by('caller:' . $caller);
         });
     }
 

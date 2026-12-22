@@ -6,9 +6,7 @@ namespace App\Infrastructure\GoogleAds;
 
 use App\Application\Contracts\Conversion\GoogleAdsConversionProbeInterface;
 use App\Application\Contracts\GoogleAdsClientInterface;
-use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\InvalidConfigurationException;
-use App\Infrastructure\AdSpend\AdApiRateLimiter;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Google\Ads\GoogleAds\Lib\OAuth2TokenBuilder;
 use Google\Ads\GoogleAds\Lib\V25\GoogleAdsClient as SdkGoogleAdsClient;
@@ -28,7 +26,7 @@ final class GoogleAdsClientFactory
     {
         return new GoogleAdsProductSpendClient(
             self::buildTransport(self::createConfig(), $logThrottle),
-            new AdApiRateLimiter($redis, AdPlatform::Google, 'Google Ads'),
+            new GoogleAdsReportRateLimiter($redis),
         );
     }
 

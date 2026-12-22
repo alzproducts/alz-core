@@ -83,7 +83,8 @@ trait SeedsProductProfitOrders
         return [$externalId, $lineIds];
     }
 
-    protected function supplierCost(string $sku, string $purchasePrice): void
+    /** @return string the stock item's id */
+    protected function supplierCost(string $sku, string $purchasePrice): string
     {
         $stockItemId = (string) Str::uuid();
 
@@ -106,5 +107,7 @@ trait SeedsProductProfitOrders
             'created_at' => '2026-11-01 10:00:00+00',
             'updated_at' => '2026-11-01 10:00:00+00',
         ]);
+
+        return $stockItemId;
     }
 }

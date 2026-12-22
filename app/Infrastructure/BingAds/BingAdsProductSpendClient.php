@@ -51,6 +51,15 @@ final readonly class BingAdsProductSpendClient implements ProductSpendClientInte
     }
 
     /**
+     * Not read: Microsoft documents ReportTimeZone, sent as London time, only as setting which day is today.
+     */
+    #[Override]
+    public function reportTimeZone(): ?string
+    {
+        return null;
+    }
+
+    /**
      * @return list<ProductDailySpendDTO>
      *
      * @throws AuthenticationExpiredException
