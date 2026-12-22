@@ -1,0 +1,6 @@
+{
+    "suites": [
+        { "id": "dying", "type": "property-based", "engine": "eris", "cases": 200, "files": ["tests/Fixtures/AdvancedTests/DyingProperties.php"] },
+        { "id": "after-dying", "type": "property-based", "engine": "eris", "cases": 200, "files": ["tests/Fixtures/AdvancedTests/PlantedProperties.php"] }
+    ]
+}

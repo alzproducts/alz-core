@@ -235,6 +235,24 @@ parameters:
             identifier: missingType.checkedException
             message: '#throws checked exception App\\Domain\\Exceptions\\Api\\#'
             path: app/Infrastructure/Jobs/*
+        # In an advanced test and its runner an unexpected exception fails the test or ends the run, so none is declared.
+        -
+            identifiers:
+                - missingType.checkedException
+                - shipmonk.checkedExceptionInCallable
+            path: tests/Advanced/*
+        # Advanced tests must not end in Test: that suffix is what the normal gates select.
+        -
+            identifier: symplify.classNameRespectsParentSuffix
+            path: tests/Advanced/*Properties.php
+        # PHPUnit marks TestCase::name() and AssertionFailedError internal, but Eris shrinks only that error, and a property's result needs its name.
+        -
+            identifiers:
+                - instanceof.internalClass
+                - method.internal
+                - method.internalClass
+                - new.internalClass
+            path: tests/Advanced/Runner/AbstractPropertyTestCase.php
         - identifier: shipmonk.nonNormalizedType
         # DateInterval constructor throws DateMalformedIntervalStringException, but chunk size is a validated positive-int.
         -
@@ -416,6 +434,7 @@ parameters:
         - config/
         - database/
         - routes/
+        - tests/Advanced/
 
     tmpDir: storage/framework/phpstan
 
@@ -423,7 +442,13 @@ parameters:
         - bootstrap/cache/
         - storage/
         - vendor/
-        - tests/
+        # Every other tests folder, by name: an excluded tests/ would hide tests/Advanced/ too.
+        - tests/Feature/
+        - tests/Fixtures/
+        - tests/Integration/
+        - tests/Support/
+        - tests/Unit/
+        - tests/TestCase.php
         - node_modules (?)
         - examples (?)
         - database/migrations/

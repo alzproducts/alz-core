@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Mutation testing needs pcov: the make targets turn Xdebug off. Exits 0 when PHP has pcov, installing it first in a cloud session, whose image has none.
+set -euo pipefail
+
+has_driver() { php -r 'exit(extension_loaded("pcov") ? 0 : 1);'; }
+
+if has_driver; then exit 0; fi
+
+if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    version="$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')"
+    apt-get update -q || true
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q "php${version}-pcov" || true
+    if has_driver; then exit 0; fi
+fi
+
+echo "ensure-coverage-driver: PHP has no pcov extension. Fix: install it (pecl install pcov)" >&2
+exit 1

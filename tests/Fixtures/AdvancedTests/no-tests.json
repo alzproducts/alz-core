@@ -1,0 +1,5 @@
+{
+    "suites": [
+        { "id": "no-tests", "type": "property-based", "engine": "eris", "cases": 200, "files": ["tests/Fixtures/AdvancedTests/NoTestsProperties.php"] }
+    ]
+}

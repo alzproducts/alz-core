@@ -1,0 +1,23 @@
+{
+    "allowed": {
+        "property-based": "",
+        "stateful-property-based": "",
+        "metamorphic": "",
+        "differential": "",
+        "mutation": "",
+        "concurrency": "",
+        "snapshot": "Fixed formats only, such as the payload sent to QuickBooks."
+    },
+    "later": {
+        "fuzzing": "When nikic/php-fuzzer is shown to run on PHP 8.4.",
+        "contract": "When alz-core publishes a machine-readable API description.",
+        "pairwise": "When many options interact.",
+        "performance": "When slowness is reported."
+    },
+    "notAllowed": [
+        "deterministic-simulation",
+        "chaos",
+        "symbolic-execution",
+        "formal-methods"
+    ]
+}

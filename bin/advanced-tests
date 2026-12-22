@@ -1,0 +1,11 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Tests\Advanced\Runner\AdvancedTestsCommand;
+
+$root = dirname(__DIR__);
+require $root . '/vendor/autoload.php';
+
+exit(new AdvancedTestsCommand($root)->run(array_slice($argv, 1)));
