@@ -11,10 +11,10 @@ use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
+use App\Infrastructure\Jobs\Middleware\ReleaseOnLockTimeout;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
-use Illuminate\Support\Facades\Log;
 
 final class SyncDeltaStockToShopwiredJob extends AbstractJob implements ShouldBeUnique
 {
@@ -48,6 +48,7 @@ final class SyncDeltaStockToShopwiredJob extends AbstractJob implements ShouldBe
             ServiceCircuitBreaker::linnworks(),
             ServiceCircuitBreaker::shopwired(),
             new HandleApiExceptions(),
+            new ReleaseOnLockTimeout(self::RETRY_DELAY_SECONDS),
         ];
     }
 
@@ -59,15 +60,10 @@ final class SyncDeltaStockToShopwiredJob extends AbstractJob implements ShouldBe
     /**
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
+     * @throws LockAcquisitionException
      */
     public function handle(SyncDeltaStockToShopwiredUseCase $useCase): void
     {
-        try {
-            $useCase->execute();
-        } catch (LockAcquisitionException $e) {
-            // intentional: released, not rethrown, so waiting for the other stock sync never counts towards $maxExceptions
-            Log::info('Stock sync lock unavailable, releasing for retry', ['job' => self::class, ...$e->context()]);
-            $this->release(self::RETRY_DELAY_SECONDS);
-        }
+        $useCase->execute();
     }
 }

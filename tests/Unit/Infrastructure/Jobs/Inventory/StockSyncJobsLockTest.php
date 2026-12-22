@@ -7,19 +7,25 @@ namespace Tests\Unit\Infrastructure\Jobs\Inventory;
 use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Contracts\LockManagerInterface;
 use App\Application\Contracts\Shopwired\StockClientInterface;
-use App\Application\Inventory\UseCases\SyncDeltaStockToShopwiredUseCase;
-use App\Application\Inventory\UseCases\SyncFullStockToShopwiredUseCase;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Infrastructure\Jobs\Inventory\SyncDeltaStockToShopwiredJob;
 use App\Infrastructure\Jobs\Inventory\SyncFullStockToShopwiredJob;
+use App\Infrastructure\Jobs\Middleware\ReleaseOnLockTimeout;
+use Exception;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Pipeline\Pipeline;
 use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\TestCase;
 
 #[CoversClass(SyncDeltaStockToShopwiredJob::class)]
 #[CoversClass(SyncFullStockToShopwiredJob::class)]
+#[CoversClass(ReleaseOnLockTimeout::class)]
 final class StockSyncJobsLockTest extends TestCase
 {
     /** @var list<int> */
@@ -30,43 +36,76 @@ final class StockSyncJobsLockTest extends TestCase
     {
         parent::setUp();
 
-        $lockManager = Mockery::mock(LockManagerInterface::class);
-        $lockManager->shouldReceive('withLock')
-            ->andReturnUsing(function (string $name, int $timeoutSeconds): never {
-                $this->lockWaits[] = $timeoutSeconds;
-
-                throw new LockAcquisitionException($name, $timeoutSeconds);
-            });
-
-        $this->app->instance(LockManagerInterface::class, $lockManager);
         $this->app->instance(StockDashboardsClientInterface::class, Mockery::mock(StockDashboardsClientInterface::class));
         $this->app->instance(StockClientInterface::class, Mockery::mock(StockClientInterface::class));
+    }
+
+    /** @return iterable<string, array{class-string<SyncDeltaStockToShopwiredJob|SyncFullStockToShopwiredJob>, int}> */
+    public static function stockSyncJobs(): iterable
+    {
+        yield 'delta' => [SyncDeltaStockToShopwiredJob::class, 30];
+        yield 'full' => [SyncFullStockToShopwiredJob::class, 60];
     }
 
     #[Test]
     public function stock_sync_lock_waits_fit_inside_their_job_timeouts(): void
     {
-        $delta = new SyncDeltaStockToShopwiredJob()->withFakeQueueInteractions();
-        $full = new SyncFullStockToShopwiredJob()->withFakeQueueInteractions();
+        $this->failLockWith(new LockTimeoutException());
 
-        $delta->handle(\app(SyncDeltaStockToShopwiredUseCase::class));
-        $full->handle(\app(SyncFullStockToShopwiredUseCase::class));
+        foreach ([new SyncDeltaStockToShopwiredJob(), new SyncFullStockToShopwiredJob()] as $index => $job) {
+            $this->runThroughMiddleware($job);
 
-        self::assertCount(2, $this->lockWaits);
-        self::assertLessThanOrEqual(\intdiv($delta->timeout, 2), $this->lockWaits[0]);
-        self::assertLessThanOrEqual(\intdiv($full->timeout, 2), $this->lockWaits[1]);
+            self::assertArrayHasKey($index, $this->lockWaits);
+            self::assertLessThanOrEqual(\intdiv($job->timeout, 2), $this->lockWaits[$index]);
+        }
     }
 
+    /** @param class-string<SyncDeltaStockToShopwiredJob|SyncFullStockToShopwiredJob> $jobClass */
     #[Test]
-    public function a_stock_sync_that_cannot_get_the_lock_is_released_for_retry(): void
+    #[DataProvider('stockSyncJobs')]
+    public function a_stock_sync_that_finds_the_lock_held_is_released_for_retry(string $jobClass, int $delay): void
     {
-        $delta = new SyncDeltaStockToShopwiredJob()->withFakeQueueInteractions();
-        $full = new SyncFullStockToShopwiredJob()->withFakeQueueInteractions();
+        $this->failLockWith(new LockTimeoutException());
+        $job = new $jobClass();
 
-        $delta->handle(\app(SyncDeltaStockToShopwiredUseCase::class));
-        $full->handle(\app(SyncFullStockToShopwiredUseCase::class));
+        $this->runThroughMiddleware($job);
 
-        $delta->assertReleased(30);
-        $full->assertReleased(60);
+        $job->assertReleased($delay);
+    }
+
+    /** @param class-string<SyncDeltaStockToShopwiredJob|SyncFullStockToShopwiredJob> $jobClass */
+    #[Test]
+    #[TestWith([SyncDeltaStockToShopwiredJob::class])]
+    #[TestWith([SyncFullStockToShopwiredJob::class])]
+    public function a_stock_sync_whose_lock_store_fails_reports_the_failure(string $jobClass): void
+    {
+        $this->failLockWith(new RuntimeException('lock store down'));
+
+        $this->expectException(LockAcquisitionException::class);
+
+        $this->runThroughMiddleware(new $jobClass());
+    }
+
+    private function failLockWith(Exception $cause): void
+    {
+        $lockManager = Mockery::mock(LockManagerInterface::class);
+        $lockManager->shouldReceive('withLock')
+            ->andReturnUsing(function (string $name, int $timeoutSeconds) use ($cause): never {
+                $this->lockWaits[] = $timeoutSeconds;
+
+                throw new LockAcquisitionException($name, $timeoutSeconds, $cause);
+            });
+
+        $this->app->instance(LockManagerInterface::class, $lockManager);
+    }
+
+    private function runThroughMiddleware(SyncDeltaStockToShopwiredJob|SyncFullStockToShopwiredJob $job): void
+    {
+        $job->withFakeQueueInteractions();
+
+        new Pipeline($this->app)
+            ->send($job)
+            ->through($job->middleware())
+            ->then(fn(): mixed => $this->app->call([$job, 'handle']));
     }
 }
