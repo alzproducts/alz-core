@@ -13,7 +13,7 @@ final class ChannelSkuLinkMapper
     public static function fromModel(ChannelSkuLinkModel $model): ChannelSkuLinkDTO
     {
         return new ChannelSkuLinkDTO(
-            stockItemId: new Guid($model->stock_item_id),
+            stockItemId: $model->stock_item_id === null ? null : new Guid($model->stock_item_id),
             source: $model->source,
             subSource: $model->sub_source,
             channelSku: $model->channel_sku,

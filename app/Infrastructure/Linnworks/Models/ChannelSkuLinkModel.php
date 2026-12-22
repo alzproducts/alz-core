@@ -14,7 +14,7 @@ use Override;
 
 /**
  * @property string $id
- * @property string $stock_item_id
+ * @property string|null $stock_item_id
  * @property string $source
  * @property string $sub_source
  * @property string $channel_sku

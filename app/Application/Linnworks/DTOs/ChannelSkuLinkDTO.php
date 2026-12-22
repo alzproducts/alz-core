@@ -9,7 +9,7 @@ use App\Domain\ValueObjects\Guid;
 final readonly class ChannelSkuLinkDTO
 {
     public function __construct(
-        public Guid $stockItemId,
+        public ?Guid $stockItemId,
         public string $source,
         public string $subSource,
         public string $channelSku,

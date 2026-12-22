@@ -85,6 +85,18 @@ final class SkuStockItemCostTest extends TestCase
     }
 
     #[Test]
+    public function a_channel_sku_linked_to_an_archived_and_a_current_item_gets_the_current_items_cost(): void
+    {
+        $archived = $this->supplierCost('SSI-ITEM-1', '7.0000');
+        DB::table('linnworks.stock_items')->where('stock_item_id', $archived)->update(['is_archived' => true]);
+        $this->channelLink('SSI-CAL', $archived);
+        $this->assertSame(['7.0000', self::DEFAULT_SUPPLIER], $this->soldAs('SSI-CAL'));
+
+        $this->channelLink('SSI-CAL', $this->supplierCost('SSI-ITEM-2', '8.0000'));
+        $this->assertSame(['8.0000', self::DEFAULT_SUPPLIER], $this->soldAs('SSI-CAL'));
+    }
+
+    #[Test]
     public function a_link_on_another_channel_gives_no_cost(): void
     {
         $item = $this->supplierCost('SSI-ITEM', '7.0000');

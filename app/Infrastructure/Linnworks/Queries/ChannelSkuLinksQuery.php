@@ -21,7 +21,7 @@ final class ChannelSkuLinkRow extends Data
 {
     public function __construct(
         #[MapInputName('StockItemId')]
-        public readonly string $stockItemId,
+        public readonly ?string $stockItemId,
         #[MapInputName('Source')]
         public readonly string $source,
         #[MapInputName('SubSource')]
@@ -38,15 +38,13 @@ final readonly class ChannelSkuLinksQuery extends AbstractLinnworksQuery
 {
     protected function buildQueryBody(): string
     {
-        // intentional: a row with no stock item or no channel SKU links nothing.
         return <<<'SQL'
             SELECT DISTINCT
                 c.fkStockItemId AS StockItemId,
                 ISNULL(c.Source, '') AS Source,
                 ISNULL(c.SubSource, '') AS SubSource,
-                c.ChannelSKU AS ChannelSKU
+                ISNULL(c.ChannelSKU, '') AS ChannelSKU
             FROM [Stock_ChannelSKU] c
-            WHERE c.fkStockItemId IS NOT NULL AND c.ChannelSKU <> ''
             SQL;
     }
 
@@ -75,7 +73,7 @@ final readonly class ChannelSkuLinksQuery extends AbstractLinnworksQuery
             $parsed = ChannelSkuLinkRow::from($row);
 
             return new ChannelSkuLinkDTO(
-                stockItemId: new Guid($parsed->stockItemId),
+                stockItemId: $parsed->stockItemId === null ? null : new Guid($parsed->stockItemId),
                 source: $parsed->source,
                 subSource: $parsed->subSource,
                 channelSku: $parsed->channelSku,

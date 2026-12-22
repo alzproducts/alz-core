@@ -14,7 +14,7 @@ use Tests\TestCase;
 final class LinnworksChannelSkuLinksGrantTest extends TestCase
 {
     #[Test]
-    public function the_agent_read_role_can_select_every_composite_link_column(): void
+    public function the_agent_read_role_can_select_every_channel_sku_link_column(): void
     {
         $db = DB::connection('pgsql');
         $this->assertInstanceOf(Connection::class, $db);

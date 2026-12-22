@@ -95,7 +95,7 @@ interface StockDashboardsClientInterface
     public function getCompositeDefinitions(): array;
 
     /**
-     * Every stock item and channel SKU pair, on every sales channel.
+     * Every channel SKU on every sales channel, with the stock item it is linked to, if any.
      *
      * @return list<ChannelSkuLinkDTO>
      *

@@ -83,7 +83,7 @@ final class EloquentChannelSkuLinkRepository extends AbstractEloquentRepository 
     {
         /** @var ChannelSkuLinkDTO $entity */
         // intentional: only the id is lower-cased — Linnworks returns ids in either case, but a SKU's case is its own.
-        return \implode("\n", [\mb_strtolower($entity->stockItemId->value), $entity->source, $entity->subSource, $entity->channelSku]);
+        return \implode("\n", [\mb_strtolower($entity->stockItemId->value ?? ''), $entity->source, $entity->subSource, $entity->channelSku]);
     }
 
     /**
@@ -94,7 +94,7 @@ final class EloquentChannelSkuLinkRepository extends AbstractEloquentRepository 
     protected function entityToAttributes(object $entity): array
     {
         return [
-            'stock_item_id' => $entity->stockItemId->value,
+            'stock_item_id' => $entity->stockItemId?->value,
             'source' => $entity->source,
             'sub_source' => $entity->subSource,
             'channel_sku' => $entity->channelSku,

@@ -13,12 +13,12 @@ return new class extends Migration {
         // intentional: no foreign key to linnworks.stock_items — a link can name an item the stock sync has not stored.
         Schema::create('linnworks.channel_sku_links', static function (Blueprint $table): void {
             $table->uuid('id')->primary();
-            $table->uuid('stock_item_id');
+            $table->uuid('stock_item_id')->nullable();
             $table->text('source');
             $table->text('sub_source');
             $table->text('channel_sku');
             $table->timestampsTz();
-            $table->unique(['stock_item_id', 'source', 'sub_source', 'channel_sku'], 'channel_sku_links_item_channel_sku_unique');
+            $table->unique(['stock_item_id', 'source', 'sub_source', 'channel_sku'], 'channel_sku_links_item_channel_sku_unique')->nullsNotDistinct();
         });
 
         // intentional: the linnworks default privileges grant DML to authenticated; only the sync writes this table,

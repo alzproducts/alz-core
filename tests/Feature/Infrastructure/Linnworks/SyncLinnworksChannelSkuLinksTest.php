@@ -51,9 +51,11 @@ final class SyncLinnworksChannelSkuLinksTest extends TestCase
     }
 
     #[Test]
-    public function it_stores_the_links_of_every_channel(): void
+    public function it_stores_every_channels_skus_once_linked_or_not(): void
     {
-        $rows = [self::row('CAL-1'), self::row('CAL-2'), ['Source' => 'EBAY', 'SubSource' => ''] + self::row('CAL-1')];
+        $rows = [self::row('CAL-1'), self::row('CAL-2'), ['Source' => 'EBAY', 'SubSource' => ''] + self::row('CAL-1'), ['StockItemId' => null] + self::row('CAL-3')];
+        $this->respondWith($rows);
+        $this->runSync();
         $this->respondWith($rows);
 
         $this->runSync();
@@ -168,7 +170,7 @@ final class SyncLinnworksChannelSkuLinksTest extends TestCase
     }
 
     /**
-     * @param list<array{StockItemId: string, Source: string, SubSource: string, ChannelSKU: string}> $rows
+     * @param list<array{StockItemId: string|null, Source: string, SubSource: string, ChannelSKU: string}> $rows
      *
      * @return list<string>
      */

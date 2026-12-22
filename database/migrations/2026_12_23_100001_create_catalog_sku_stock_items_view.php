@@ -38,12 +38,22 @@ return new class extends Migration {
                 GROUP BY si.item_number
                 HAVING min(lower(si.stock_item_id)) = max(lower(si.stock_item_id))
             ),
-            linked_item AS (
-                SELECT l.channel_sku AS sku, min(l.stock_item_id::text) AS stock_item_id
+            channel_link AS (
+                SELECT
+                    l.channel_sku AS sku,
+                    l.stock_item_id::text AS stock_item_id,
+                    coalesce(si.is_archived OR si.is_logically_deleted, true) AS is_retired
                 FROM linnworks.channel_sku_links l
+                LEFT JOIN linnworks.stock_items si ON lower(si.stock_item_id) = l.stock_item_id::text
                 WHERE lower(l.source) = {$source} AND lower(l.sub_source) = {$subSource}
-                GROUP BY l.channel_sku
-                HAVING min(l.stock_item_id::text) = max(l.stock_item_id::text)
+                    AND l.stock_item_id IS NOT NULL AND l.channel_sku <> ''
+            ),
+            linked_item AS (
+                SELECT k.sku, min(k.stock_item_id) AS stock_item_id
+                FROM (SELECT c.*, bool_and(c.is_retired) OVER (PARTITION BY c.sku) AS has_no_current FROM channel_link c) k
+                WHERE k.has_no_current OR NOT k.is_retired
+                GROUP BY k.sku
+                HAVING min(k.stock_item_id) = max(k.stock_item_id)
             ),
             renamed_sku AS MATERIALIZED (
                 SELECT a.map_sku::text AS sku, a.live_sku::text AS live_sku
@@ -71,7 +81,7 @@ return new class extends Migration {
             'The one Linnworks stock item each SKU stands for, now or before a rename; one row per SKU. stock_item_id '
             '(lower-cased): the item whose item_number is the SKU, else the one whose item_number is its live SKU in '
             'catalog.sku_aliases, else the one linked to the SKU, else to its live SKU, as a ShopWired channel SKU in '
-            'linnworks.channel_sku_links. A step where several items fit is passed over; a SKU no step resolves has no row.'
+            'linnworks.channel_sku_links, leaving out archived and deleted items when a current one is linked too. A step where several items fit is passed over; a SKU no step resolves has no row.'
             SQL);
     }
 
