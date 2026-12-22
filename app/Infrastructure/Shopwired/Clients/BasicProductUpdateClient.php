@@ -44,7 +44,7 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
      * @throws MissingRequiredDataException
      * @throws DuplicateRecordException
      */
-    public function update(UpdateBasicProductCommand $command): void
+    public function update(UpdateBasicProductCommand $command, bool $urgent = false): void
     {
         if (! $command->hasAnyUpdate()) {
             return;
@@ -52,8 +52,7 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
 
         $entity = $this->resolveEntity($command);
         $payload = $this->buildPayload($command);
-        // intentional: UpdateSkuJob's 110 s must also cover the read-back and the Linnworks undo after a hung rename
-        $strategy = $command->newSku !== null ? RetryStrategy::Urgent : RetryStrategy::Background;
+        $strategy = $urgent ? RetryStrategy::Urgent : RetryStrategy::Background;
 
         if ($entity instanceof Product) {
             $this->updateProduct($entity->id, $payload, $strategy);

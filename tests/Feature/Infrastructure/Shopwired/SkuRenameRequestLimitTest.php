@@ -24,9 +24,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/**
- * A SKU rename and its read-back share UpdateSkuJob's timeout, so each may make only a few attempts.
- */
 #[CoversClass(BasicProductUpdateClient::class)]
 #[CoversClass(ProductClient::class)]
 final class SkuRenameRequestLimitTest extends TestCase
@@ -46,7 +43,7 @@ final class SkuRenameRequestLimitTest extends TestCase
     }
 
     #[Test]
-    public function a_failing_rename_is_tried_twice(): void
+    public function a_failing_urgent_rename_is_tried_twice(): void
     {
         $repository = Mockery::mock(ProductRepositoryInterface::class);
         $repository->allows('getBasicProduct')->andReturn(new ProductVariation(
@@ -65,7 +62,7 @@ final class SkuRenameRequestLimitTest extends TestCase
 
         try {
             new BasicProductUpdateClient($this->transport, $repository)
-                ->update(new UpdateBasicProductCommand(Sku::fromTrusted('OLD'), newSku: Sku::fromTrusted('NEW')));
+                ->update(new UpdateBasicProductCommand(Sku::fromTrusted('OLD'), newSku: Sku::fromTrusted('NEW')), urgent: true);
             self::fail('The rename did not fail');
         } catch (ExternalServiceUnavailableException) {
             Http::assertSentCount(2);

@@ -241,13 +241,23 @@ final class UpdateSkuUseCaseTest extends TestCase
         self::assertSame([], $this->alerts);
     }
 
+    /**
+     * @return iterable<string, array{Throwable, string}>
+     */
+    public static function undoFailures(): iterable
+    {
+        yield 'linnworks refused' => [new InvalidApiRequestException('Linnworks', 'Error'), 'NEW-SKU'];
+        yield 'linnworks unclear' => [new ExternalServiceUnavailableException('Linnworks'), 'not confirmed'];
+    }
+
     #[Test]
-    public function alerts_managers_when_the_undo_fails(): void
+    #[DataProvider('undoFailures')]
+    public function alerts_managers_when_the_undo_fails(Throwable $undoError, string $linnworksSku): void
     {
         $this->expectLinnworksRename();
         $this->inventoryUpdateClient->expects('updateSku')
             ->withArgs(static fn(Sku $from, Sku $to): bool => $from->value === 'NEW-SKU' && $to->value === 'OLD-SKU')
-            ->andThrow(new ExternalServiceUnavailableException('Linnworks'));
+            ->andThrow($undoError);
         $this->shopwiredFailsWith(new InvalidApiRequestException('Shopwired', 'Error'));
         $this->expectTransition(SkuChangeStatus::Started, SkuChangeStatus::LinnworksRenamed);
         $this->expectTransition(SkuChangeStatus::LinnworksRenamed, SkuChangeStatus::UndoFailed);
@@ -255,7 +265,7 @@ final class UpdateSkuUseCaseTest extends TestCase
         $this->assertRenameFails();
 
         self::assertCount(1, $this->alerts);
-        self::assertSame('NEW-SKU', $this->alerts[0]->context['linnworks_sku']);
+        self::assertSame($linnworksSku, $this->alerts[0]->context['linnworks_sku']);
         self::assertSame('OLD-SKU', $this->alerts[0]->context['shopwired_sku']);
     }
 

@@ -25,12 +25,6 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/**
- * Settles a rename that Linnworks took and ShopWired did not confirm.
- *
- * Alerts are raised before the final status is stored: if either step fails, the change stays in progress and the
- * stuck-change check still reports it.
- */
 final readonly class SkuRenameRecoveryService
 {
     private const string UNCONFIRMED_SKU = 'not confirmed';
@@ -119,18 +113,7 @@ final readonly class SkuRenameRecoveryService
         try {
             $this->inventoryUpdateClient->updateSku($rename->newSku, $rename->oldSku);
         } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $undoError) {
-            $this->alertManager(
-                $rename,
-                title: 'SKU Rename Left Half Done',
-                problem: 'ShopWired did not take the new SKU, and putting Linnworks back failed',
-                shopwiredSku: $rename->oldSku->value,
-            );
-
-            return $this->settle(
-                $rename,
-                SkuChangeStatus::UndoFailed,
-                "ShopWired failed: {$shopwiredError->getMessage()}; undo failed: {$undoError->getMessage()}",
-            );
+            return $this->reportUndoFailed($rename, $shopwiredError, $undoError);
         }
 
         return $this->settle($rename, SkuChangeStatus::Undone, "ShopWired failed: {$shopwiredError->getMessage()}");
@@ -141,12 +124,35 @@ final readonly class SkuRenameRecoveryService
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function reportUnconfirmed(SkuRenameDTO $rename, string $error, string $shopwiredSku): SkuChangeStatus
+    private function reportUndoFailed(SkuRenameDTO $rename, Throwable $shopwiredError, Throwable $undoError): SkuChangeStatus
     {
+        // intentional: alert before settling, so a failed step leaves the change for the stuck-change check to report
         $this->alertManager(
             $rename,
-            title: 'SKU Rename Not Confirmed',
+            problem: 'ShopWired did not take the new SKU, and putting Linnworks back to the old one was not confirmed',
+            linnworksSku: $undoError instanceof ExternalServiceUnavailableException ? self::UNCONFIRMED_SKU : $rename->newSku->value,
+            shopwiredSku: $rename->oldSku->value,
+        );
+
+        return $this->settle(
+            $rename,
+            SkuChangeStatus::UndoFailed,
+            "ShopWired failed: {$shopwiredError->getMessage()}; undo failed: {$undoError->getMessage()}",
+        );
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function reportUnconfirmed(SkuRenameDTO $rename, string $error, string $shopwiredSku): SkuChangeStatus
+    {
+        // intentional: alert before settling, so a failed step leaves the change for the stuck-change check to report
+        $this->alertManager(
+            $rename,
             problem: 'Linnworks took the new SKU, but ShopWired could not be confirmed as holding the old or new one',
+            linnworksSku: $rename->newSku->value,
             shopwiredSku: $shopwiredSku,
         );
 
@@ -170,10 +176,10 @@ final readonly class SkuRenameRecoveryService
         return $status;
     }
 
-    private function alertManager(SkuRenameDTO $rename, string $title, string $problem, string $shopwiredSku): void
+    private function alertManager(SkuRenameDTO $rename, string $problem, string $linnworksSku, string $shopwiredSku): void
     {
         $this->eventDispatcher->dispatch(new ManagerAlertEvent(
-            title: $title,
+            title: 'SKU Rename Needs Checking',
             message: \sprintf(
                 'Renaming %s to %s: %s. Set the same SKU in both by hand.',
                 $rename->oldSku->value,
@@ -182,7 +188,7 @@ final readonly class SkuRenameRecoveryService
             ),
             firedAt: new DateTimeImmutable(),
             context: [
-                'linnworks_sku' => $rename->newSku->value,
+                'linnworks_sku' => $linnworksSku,
                 'shopwired_sku' => $shopwiredSku,
                 'sku_change_id' => $rename->changeId,
             ],

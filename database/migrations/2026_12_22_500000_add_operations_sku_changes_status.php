@@ -16,7 +16,7 @@ return new class extends Migration {
 
     private const string COMPLETED = 'completed';
 
-    /** Rows written before statuses existed, or by the previous release while this one deploys. */
+    // intentional: the default, so rows from before statuses and from the old release during a deploy raise no alert
     private const string STATUS_NOT_RECORDED = 'unknown';
 
     private const array STATUSES = [
@@ -31,7 +31,6 @@ return new class extends Migration {
         self::STATUS_NOT_RECORDED,
     ];
 
-    /** What a completed rename looks like, both for older rows and as a rule for new ones. */
     private const string COMPLETED_CLEANLY = 'completed_at IS NOT NULL AND error_message IS NULL';
 
     public function up(): void

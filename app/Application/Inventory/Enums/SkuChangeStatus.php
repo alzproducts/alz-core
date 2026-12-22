@@ -12,21 +12,17 @@ enum SkuChangeStatus: string
 
     case Completed = 'completed';
 
-    /** Linnworks refused the rename, so neither system changed. */
     case Failed = 'failed';
 
-    /** ShopWired failed and Linnworks was put back to the old SKU. */
     case Undone = 'undone';
 
     case UndoFailed = 'undo_failed';
 
-    /** ShopWired's answer was unclear and it could not be read back. */
     case Unconfirmed = 'unconfirmed';
 
-    /** Never reached a final status within the time limit. */
     case Stuck = 'stuck';
 
-    /** Written before statuses existed. */
+    // intentional: rows from before statuses existed, whose real outcome cannot be recovered
     case Unknown = 'unknown';
 
     /**

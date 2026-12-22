@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 final readonly class AlertStuckSkuChangesUseCase
 {
-    /** Well past UpdateSkuJob's 110 s timeout, so a change this old has no job left to finish it. */
+    // intentional: must stay well past UpdateSkuJob's 110 s timeout, or a rename still running is reported as stuck
     private const int TIME_LIMIT_SECONDS = 900;
 
     public function __construct(
@@ -36,16 +36,15 @@ final readonly class AlertStuckSkuChangesUseCase
         $this->logger->info('Checking for stuck SKU changes');
 
         $startedBefore = new DateTimeImmutable(\sprintf('-%d seconds', self::TIME_LIMIT_SECONDS));
-        $stuckCount = 0;
+        $stuckChanges = $this->repository->findInProgressStartedBefore($startedBefore);
 
-        foreach ($this->repository->findInProgressStartedBefore($startedBefore) as $change) {
-            if ($this->repository->transition($change->changeId, $change->status, SkuChangeStatus::Stuck)) {
-                $this->alertManager($change);
-                $stuckCount++;
-            }
+        foreach ($stuckChanges as $change) {
+            // intentional: alert first, so a failed dispatch leaves the change for the next run instead of losing the alert
+            $this->alertManager($change);
+            $this->repository->transition($change->changeId, $change->status, SkuChangeStatus::Stuck);
         }
 
-        $this->logger->info('Completed stuck SKU change check', ['stuck_count' => $stuckCount]);
+        $this->logger->info('Completed stuck SKU change check', ['stuck_count' => \count($stuckChanges)]);
     }
 
     private function alertManager(OverdueSkuChangeDTO $change): void

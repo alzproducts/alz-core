@@ -61,9 +61,6 @@ final readonly class UpdateSkuUseCase
     ) {}
 
     /**
-     * Until Linnworks takes the new SKU, failures keep their own type, so the job may retry them. After that every
-     * failure is a SkuUpdateFailedException, which is never retried.
-     *
      * @throws InvalidSkuException
      * @throws SkuGenerationFailedException
      * @throws LockAcquisitionException
@@ -173,6 +170,7 @@ final readonly class UpdateSkuUseCase
                 ? $this->complete($rename)
                 : $this->recovery->recover($rename, $shopwiredError);
         } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+            // intentional: a retry would rename again, so failures after Linnworks took the new SKU change type
             throw self::updateFailed($rename, 'audit', 'The status could not be stored', $e);
         }
 
@@ -196,10 +194,11 @@ final readonly class UpdateSkuUseCase
     private function renameInShopwired(SkuRenameDTO $rename): ?Throwable
     {
         try {
-            $this->shopwiredClient->update(new UpdateBasicProductCommand(
-                identifier: $rename->oldSku,
-                newSku: $rename->newSku,
-            ));
+            // intentional: UpdateSkuJob's 110 s must also cover the read-back and the Linnworks undo after a hung rename
+            $this->shopwiredClient->update(
+                new UpdateBasicProductCommand(identifier: $rename->oldSku, newSku: $rename->newSku),
+                urgent: true,
+            );
 
             return null;
         } catch (RecordNotFoundException|ResourceNotAvailableException|InvalidApiRequestException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidCustomFieldValueException|DatabaseOperationFailedException|MissingRequiredDataException|DuplicateRecordException $e) {
