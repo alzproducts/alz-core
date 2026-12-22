@@ -23,6 +23,8 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
 
     private const int IV_LENGTH_BYTES = 12;
 
+    private const int MAX_OPENSSL_IV_LENGTH_BYTES = 128;
+
     private const int TAG_LENGTH_BYTES = 16;
 
     private readonly string $keyBinary;
@@ -144,8 +146,9 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
     private static function hexDecode(string $ivHex, string $tagHex, string $dataHex): array
     {
         if (
-            // intentional: any IV length. alz-admin encrypts keys with a 16-byte IV, and this class with a 12-byte one.
+            // intentional: no fixed IV length. alz-admin encrypts keys with a 16-byte IV, and this class with a 12-byte one.
             !self::isWholeByteHex($ivHex)
+            || \mb_strlen($ivHex) > self::MAX_OPENSSL_IV_LENGTH_BYTES * 2
             || !self::isWholeByteHex($tagHex)
             || \mb_strlen($tagHex) !== self::TAG_LENGTH_BYTES * 2
             || !self::isWholeByteHex($dataHex)

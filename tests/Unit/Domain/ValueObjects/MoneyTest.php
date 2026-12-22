@@ -8,8 +8,8 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\TaxRate;
 use App\Domain\ValueObjects\TaxType;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Webmozart\Assert\InvalidArgumentException;
 
@@ -414,25 +414,16 @@ final class MoneyTest extends TestCase
     }
 
     #[Test]
-    #[DataProvider('subPennyAmountProvider')]
-    public function factory_keeps_sub_penny_amounts_only_when_rounding_is_off(Money $unrounded, Money $rounded): void
+    #[TestWith([TaxType::Inclusive])]
+    #[TestWith([TaxType::Exclusive])]
+    #[TestWith([TaxType::ZeroRated])]
+    public function factory_keeps_sub_penny_amounts_only_when_rounding_is_off(TaxType $taxType): void
     {
-        self::assertSame(
-            [12.345678, 12.35],
-            [self::storedAmount($unrounded), self::storedAmount($rounded)],
-        );
-    }
+        $unrounded = Money::fromTaxType(12.345678, $taxType, precision: null);
+        $rounded = Money::fromTaxType(12.345678, $taxType);
 
-    /**
-     * @return array<string, array{Money, Money}>
-     */
-    public static function subPennyAmountProvider(): array
-    {
-        return [
-            'inclusive' => [Money::inclusive(12.345678, precision: null), Money::inclusive(12.345678)],
-            'exclusive' => [Money::exclusive(12.345678, precision: null), Money::exclusive(12.345678)],
-            'zero rated' => [Money::zeroRated(12.345678, precision: null), Money::zeroRated(12.345678)],
-        ];
+        self::assertSame(12.345678, self::storedAmount($unrounded));
+        self::assertSame(12.35, self::storedAmount($rounded));
     }
 
     #[Test]

@@ -114,6 +114,17 @@ final class OpensslApiKeyCipherTest extends TestCase
     }
 
     #[Test]
+    public function iv_longer_than_openssl_accepts_throws_CorruptApiKeyException(): void
+    {
+        $parts = \explode(':', $this->cipher->encrypt(new ApiKeyToken('secret_key')));
+        $parts[0] = \str_repeat('ab', 129);
+
+        $this->expectException(CorruptApiKeyException::class);
+
+        $this->cipher->decrypt(\implode(':', $parts));
+    }
+
+    #[Test]
     public function decrypts_a_key_alz_admin_encrypted_with_a_16_byte_iv(): void
     {
         $iv = \str_repeat("\x01", 16);
