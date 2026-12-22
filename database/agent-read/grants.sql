@@ -190,7 +190,7 @@ GRANT SELECT (
 ) ON TABLE checkout.basket_snapshots TO agent_readonly;
 GRANT SELECT (
     id, call_tracking_visit_id, ad_platform, status, external_id, error_message, attempts, created_at, updated_at,
-    processing_started_at, completed_at
+    processing_started_at, completed_at, call_tracking_call_id, next_attempt_at
 ) ON TABLE customer_service.call_tracking_actions TO agent_readonly;
 GRANT SELECT (
     id, tracking_number_dialled, call_status, created_at, updated_at
@@ -408,6 +408,7 @@ GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_lines_between(timest
 GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.order_line_costs_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_profit_line_adjustments_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_exceptions_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.buyer_class_for_email(text) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.ads_exclude_decisions(date, date, date, bigint, numeric, bigint, text[]) TO agent_readonly;
 

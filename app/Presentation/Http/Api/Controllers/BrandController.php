@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Http\Api\Controllers;
 
+use App\Application\Catalog\Services\AdminOnlyFieldLookupService;
 use App\Application\Catalog\UseCases\GetBrandCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\GetBrandUseCase;
 use App\Application\Catalog\UseCases\ListBrandsUseCase;
@@ -44,6 +45,7 @@ final readonly class BrandController
         private ListBrandsUseCase $listBrandsUseCase,
         private GetBrandUseCase $getBrandUseCase,
         private GetBrandCustomFieldsUseCase $getBrandCustomFieldsUseCase,
+        private AdminOnlyFieldLookupService $adminOnlyFieldLookup,
     ) {}
 
     /**
@@ -81,7 +83,7 @@ final readonly class BrandController
             includes: \array_map(BrandInclude::fromValue(...), $data->validatedIncludes()),
         );
 
-        return new BrandDetailResource($result);
+        return new BrandDetailResource($result, $this->adminOnlyFieldLookup);
     }
 
     /**

@@ -11,7 +11,6 @@ use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\ValueObjects\DateRange;
-use App\Infrastructure\AdSpend\AdApiRateLimiter;
 use App\Infrastructure\GoogleAds\Exceptions\InvalidGoogleAdsResponseException;
 use App\Infrastructure\GoogleAds\Transformers\ProductSpendRowTransformer;
 use Google\Ads\GoogleAds\V25\Services\GoogleAdsRow;
@@ -26,7 +25,7 @@ final readonly class GoogleAdsProductSpendClient implements ProductSpendClientIn
 {
     public function __construct(
         private GoogleAdsTransport $transport,
-        private AdApiRateLimiter $rateLimiter,
+        private GoogleAdsReportRateLimiter $rateLimiter,
     ) {}
 
     #[Override]
@@ -42,6 +41,36 @@ final readonly class GoogleAdsProductSpendClient implements ProductSpendClientIn
     public function fetchWindowDays(): int
     {
         return 1;
+    }
+
+    /**
+     * Google dates segments.date in the ad account's own time zone, and no query can ask for another.
+     * One single-row lookup per sync, so it takes no report slot: a 10-day refresh fits the limiter's one-minute window.
+     *
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     */
+    #[Override]
+    public function reportTimeZone(): string
+    {
+        $response = $this->transport->search('SELECT customer.time_zone FROM customer');
+
+        try {
+            foreach ($response->iterateAllElements() as $item) {
+                /** @var GoogleAdsRow $row */
+                $row = $item;
+                $timeZone = $row->getCustomer()?->getTimeZone() ?? '';
+
+                if ($timeZone !== '') {
+                    return $timeZone;
+                }
+            }
+        } catch (ValidationException $e) {
+            throw new ExternalServiceUnavailableException('Google Ads', previous: $e);
+        }
+
+        throw new InvalidApiResponseException('Google Ads', 'customer.time_zone: missing required field');
     }
 
     /**

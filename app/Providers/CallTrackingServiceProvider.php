@@ -11,6 +11,8 @@ use App\Application\Contracts\Conversion\CallTracking\CallTrackingNumberReposito
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingQueryRepositoryInterface;
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingVisitRepositoryInterface;
 use App\Application\Contracts\Conversion\CallTracking\InboundCallDispatcherInterface;
+use App\Application\Contracts\HelpScout\ContactConversationLookupInterface;
+use App\Application\Conversion\CallTracking\Resolvers\ExistingCallConversationResolver;
 use App\Application\Conversion\CallTracking\UseCases\AssignTrackingNumberUseCase;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
 use App\Domain\Exceptions\Data\InvalidFormatException;
@@ -22,9 +24,12 @@ use App\Infrastructure\Conversion\CallTracking\Dispatchers\QueuedCallConversionD
 use App\Infrastructure\Conversion\CallTracking\Repositories\EloquentCallTrackingActionRepository;
 use App\Infrastructure\Conversion\CallTracking\Repositories\EloquentCallTrackingNumberRepository;
 use App\Infrastructure\Conversion\CallTracking\Repositories\EloquentCallTrackingVisitRepository;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Support\DeferrableProvider;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use Override;
+use Psr\Log\LoggerInterface;
 
 final class CallTrackingServiceProvider extends ServiceProvider implements DeferrableProvider
 {
@@ -53,6 +58,7 @@ final class CallTrackingServiceProvider extends ServiceProvider implements Defer
             CallTrackingVisitRepositoryInterface::class,
             InboundCallDispatcherInterface::class,
             AssignTrackingNumberUseCase::class,
+            ExistingCallConversationResolver::class,
         ];
     }
 
@@ -66,6 +72,15 @@ final class CallTrackingServiceProvider extends ServiceProvider implements Defer
         $this->app->singleton(
             InboundCallDispatcherInterface::class,
             QueuedInboundCallDispatcher::class,
+        );
+
+        $this->app->bind(
+            ExistingCallConversationResolver::class,
+            static fn(Application $app): ExistingCallConversationResolver => new ExistingCallConversationResolver(
+                $app->make(ContactConversationLookupInterface::class),
+                $app->make(LoggerInterface::class),
+                Config::integer('helpscout.mailboxes.support'),
+            ),
         );
     }
 

@@ -29,9 +29,9 @@ final readonly class EloquentCallTrackingCallRepository implements CallTrackingC
      * @throws ExternalServiceUnavailableException
      */
     #[Override]
-    public function saveOrIgnore(CallTrackingCall $call): void
+    public function saveOrIgnore(CallTrackingCall $call): bool
     {
-        $this->gateway->insertOrIgnore(
+        return $this->gateway->insertOrIgnore(
             CallTrackingCallModel::class,
             CallTrackingCallMapper::toModelAttributes($call),
         );

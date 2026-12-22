@@ -12,8 +12,11 @@ use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\DateTimeCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\StringCustomFieldValue;
+use App\Domain\Catalog\Product\Enums\SaleCustomField;
+use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\Shopwired\Factories\CustomFieldValueFactory;
+use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -118,6 +121,24 @@ final class CustomFieldValueFactoryTest extends TestCase
 
         self::assertCount(1, $result);
         self::assertInstanceOf(DateTimeCustomFieldValue::class, $result->toList()[0]);
+    }
+
+    #[Test]
+    public function reads_written_sale_end_date_back_as_full_date(): void
+    {
+        $this->stubRegistryWith([
+            $this->createDateDefinition(SaleCustomField::DateEnd->value),
+        ]);
+        $written = SaleSettings::toCustomFieldsArray(
+            new SaleSettings(saleReason: 'Summer sale', saleEndDate: new DateTimeImmutable('2026-07-31')),
+            new DateTimeImmutable('2026-07-01'),
+        )[SaleCustomField::DateEnd->value];
+
+        $result = $this->factory->fromRawFields([SaleCustomField::DateEnd->value => $written]);
+
+        $value = $result->toList()[0];
+        self::assertInstanceOf(DateTimeCustomFieldValue::class, $value);
+        self::assertSame('2026-07-31 00:00:00 Europe/London', $value->value->format('Y-m-d H:i:s e'));
     }
 
     #[Test]

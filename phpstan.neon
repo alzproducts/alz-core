@@ -189,7 +189,9 @@ parameters:
                 - app/Infrastructure/Phone/PhoneNormalisationService.php
         -
             identifier: alz.noCatchReturnEmpty
-            path: app/Application/ContactSubmission/Resolvers/ExistingConversationResolver.php
+            paths:
+                - app/Application/ContactSubmission/Resolvers/ExistingConversationResolver.php
+                - app/Application/Conversion/CallTracking/Resolvers/ExistingCallConversationResolver.php
         -
             identifier: alz.noCatchReturnEmpty
             paths:
@@ -304,10 +306,6 @@ parameters:
             message: '#caught "Throwable" must be rethrown#'
             count: 1
             path: app/Application/ContactSubmission/UseCases/HandleContactSubmissionFailureUseCase.php
-        -
-            message: '#caught "Throwable" must be rethrown#'
-            count: 1
-            path: app/Application/Conversion/CallTracking/UseCases/HandleCallLeadConversionFailureUseCase.php
         -
             message: '#caught "Throwable" must be rethrown#'
             count: 1

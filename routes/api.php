@@ -26,6 +26,7 @@ use App\Presentation\Http\Api\Controllers\OrderStatusSummaryController;
 use App\Presentation\Http\Api\Controllers\ProductController;
 use App\Presentation\Http\Api\Controllers\ProductInventoryUpdateController;
 use App\Presentation\Http\Api\Controllers\ProductPricingUpdateController;
+use App\Presentation\Http\Api\Controllers\ProductProfitExceptionsController;
 use App\Presentation\Http\Api\Controllers\ProductProfitReportController;
 use App\Presentation\Http\Api\Controllers\ProductRefreshController;
 use App\Presentation\Http\Api\Controllers\ProductUpdateController;
@@ -49,6 +50,7 @@ use App\Presentation\Http\Middleware\EnsureRoleTierMiddleware;
 use App\Presentation\Http\Middleware\EnsureUserApprovedMiddleware;
 use App\Presentation\Http\Middleware\QueuedCustomFieldWriteEnum;
 use App\Presentation\Http\Middleware\RejectHoneypotMiddleware;
+use App\Presentation\Http\Middleware\ThrottleServiceCallerMiddleware;
 use App\Presentation\Http\Middleware\ThrottleSignedInUserMiddleware;
 use App\Presentation\Http\Middleware\VerifyShopwiredWebhookSignatureMiddleware;
 use App\Presentation\Http\Middleware\VerifyTwilioWebhookSignatureMiddleware;
@@ -90,16 +92,20 @@ Route::prefix('webhooks/twilio')
         Route::post('call-started', TwilioCallStartedController::class);
     });
 
+// Service-caller routes throttle twice, like the user routes below: 'global' per IP before the token check,
+// then per caller after it, so other traffic from a caller's IP does not spend its budget.
 Route::middleware([
-    'throttle:api',
+    'throttle:global',
     AuthenticateServiceCallerMiddleware::using('alz_connect'),
+    ThrottleServiceCallerMiddleware::class,
 ])->group(static function (): void {
     Route::get('orders/status-summary', OrderStatusSummaryController::class);
 });
 
 Route::prefix('agent')->middleware([
-    'throttle:api',
+    'throttle:global',
     AuthenticateServiceCallerMiddleware::using('agent_reports'),
+    ThrottleServiceCallerMiddleware::class,
 ])->group(static function (): void {
     Route::get('reports/product-profit', ProductProfitReportController::class);
 });
@@ -174,6 +180,7 @@ Route::middleware([
             ->middleware(EnsureRoleTierMiddleware::using(RoleTier::AdminOnly))
             ->group(static function (): void {
                 Route::get('/', ProductProfitReportController::class);
+                Route::get('exceptions', ProductProfitExceptionsController::class);
             });
 
         Route::get('products/variations', [VariationController::class, 'index']);

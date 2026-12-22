@@ -18,6 +18,7 @@ use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\Catalog\ProductPopularityRankingSnapshotRepositoryInterface;
+use App\Application\Contracts\Catalog\ProductProfitExceptionQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductProfitReportQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductSortOrderQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductViewQueryRepositoryInterface;
@@ -43,6 +44,7 @@ use App\Infrastructure\Catalog\Repositories\BestSellersRankingStateQueryReposito
 use App\Infrastructure\Catalog\Repositories\CreditProductPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\OffersFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductPopularityRankingSnapshotRepository;
+use App\Infrastructure\Catalog\Repositories\ProductProfitExceptionQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductProfitReportQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductSortOrderQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductViewQueryRepository;
@@ -69,6 +71,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->registerCustomFieldSettingsRepositories();
         $this->registerProductListBindings();
         $this->app->scoped(ProductProfitReportQueryRepositoryInterface::class, ProductProfitReportQueryRepository::class);
+        $this->app->scoped(ProductProfitExceptionQueryRepositoryInterface::class, ProductProfitExceptionQueryRepository::class);
         $this->app->scoped(AdsExcludeLabelQueryRepositoryInterface::class, AdsExcludeLabelQueryRepository::class);
         $this->app->scoped(
             AdsExcludeRuleParams::class,
@@ -109,6 +112,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductListFragmentStoreInterface::class,
             ProductListFragmentBodyRendererInterface::class,
             ProductProfitReportQueryRepositoryInterface::class,
+            ProductProfitExceptionQueryRepositoryInterface::class,
             AdsExcludeLabelQueryRepositoryInterface::class,
             AdsExcludeRuleParams::class,
         ];

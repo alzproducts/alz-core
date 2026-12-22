@@ -10,6 +10,7 @@ use App\Application\Shopwired\UseCases\GetOrderStatusSummaryUseCase;
 use App\Presentation\Http\Api\Controllers\OrderStatusSummaryController;
 use App\Presentation\Http\Api\Resources\OrderStatusSummaryResource;
 use App\Presentation\Http\Middleware\AuthenticateServiceCallerMiddleware;
+use App\Providers\RateLimitServiceProvider;
 use Illuminate\Testing\TestResponse;
 use Mockery;
 use Mockery\MockInterface;
@@ -209,9 +210,9 @@ final class OrderStatusSummaryEndpointTest extends TestCase
     }
 
     #[Test]
-    public function it_limits_one_ip_to_60_tokenless_requests_a_minute(): void
+    public function it_limits_tokenless_requests_by_ip(): void
     {
-        for ($i = 0; $i < 60; $i++) {
+        for ($i = 0; $i < RateLimitServiceProvider::GLOBAL_PER_MINUTE; $i++) {
             $this->request(null)->assertUnauthorized();
         }
 
@@ -225,7 +226,7 @@ final class OrderStatusSummaryEndpointTest extends TestCase
     {
         $this->repository->allows('getSummary')->andReturn(new OrderStatusSummaryDTO(0, [], 0));
 
-        for ($i = 0; $i < 60; $i++) {
+        for ($i = 0; $i < RateLimitServiceProvider::API_PER_MINUTE; $i++) {
             $this->request('Bearer ' . self::BEARER)->assertOk();
         }
 

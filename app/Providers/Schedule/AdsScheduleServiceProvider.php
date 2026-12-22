@@ -17,7 +17,7 @@ use RuntimeException;
 
 final class AdsScheduleServiceProvider extends ServiceProvider
 {
-    private const int BING_PRODUCT_SPEND_WEEKLY_REFRESH_DAYS = 30;
+    private const int PRODUCT_SPEND_WEEKLY_REFRESH_DAYS = 30;
 
     /**
      * @throws RuntimeException
@@ -49,7 +49,8 @@ final class AdsScheduleServiceProvider extends ServiceProvider
         $this->scheduleGoogleAdsDailySync();
         $this->scheduleGoogleAdsWeeklySync();
         $this->scheduleGoogleAdsMonthlySync();
-        $this->scheduleGoogleAdsProductSpendRefresh();
+        $this->scheduleGoogleAdsProductSpendNightlyRefresh();
+        $this->scheduleGoogleAdsProductSpendWeeklyRefresh();
     }
 
     /** @throws RuntimeException */
@@ -97,22 +98,25 @@ final class AdsScheduleServiceProvider extends ServiceProvider
     }
 
     /** @throws RuntimeException */
-    private function scheduleGoogleAdsProductSpendRefresh(): void
+    private function scheduleGoogleAdsProductSpendNightlyRefresh(): void
     {
-        Schedule::call(static function (): void {
-            $days = \config()->integer('google-ads.product_spend_refresh_days');
-            $today = CarbonImmutable::today();
-            SyncAdProductDailySpendJob::dispatch(
-                AdPlatform::Google,
-                $today->subDays($days)->toDateTimeImmutable(),
-                $today->subDay()->toDateTimeImmutable(),
-            );
-        })
+        Schedule::call(static fn() => self::dispatchProductSpendSync(AdPlatform::Google, \config()->integer('google-ads.product_spend_refresh_days')))
             ->name('sync-google-ads-product-spend-nightly')
             ->dailyAt('03:15')
             ->timezone('Europe/London')
             ->onOneServer()
             ->withoutOverlapping(30);
+    }
+
+    /** @throws RuntimeException */
+    private function scheduleGoogleAdsProductSpendWeeklyRefresh(): void
+    {
+        Schedule::call(static fn() => self::dispatchProductSpendSync(AdPlatform::Google, self::PRODUCT_SPEND_WEEKLY_REFRESH_DAYS))
+            ->name('sync-google-ads-product-spend-weekly')
+            ->weeklyOn(0, '05:15')
+            ->timezone('Europe/London')
+            ->onOneServer()
+            ->withoutOverlapping(60);
     }
 
     /**
@@ -174,7 +178,7 @@ final class AdsScheduleServiceProvider extends ServiceProvider
     /** @throws RuntimeException */
     private function scheduleBingAdsProductSpendNightlyRefresh(): void
     {
-        Schedule::call(static fn() => self::dispatchBingProductSpendSync(\config()->integer('bing-ads.product_spend_refresh_days')))
+        Schedule::call(static fn() => self::dispatchProductSpendSync(AdPlatform::Bing, \config()->integer('bing-ads.product_spend_refresh_days')))
             ->name('sync-bing-ads-product-spend-nightly')
             ->dailyAt('03:20')
             ->timezone('Europe/London')
@@ -185,7 +189,7 @@ final class AdsScheduleServiceProvider extends ServiceProvider
     /** @throws RuntimeException */
     private function scheduleBingAdsProductSpendWeeklyRefresh(): void
     {
-        Schedule::call(static fn() => self::dispatchBingProductSpendSync(self::BING_PRODUCT_SPEND_WEEKLY_REFRESH_DAYS))
+        Schedule::call(static fn() => self::dispatchProductSpendSync(AdPlatform::Bing, self::PRODUCT_SPEND_WEEKLY_REFRESH_DAYS))
             ->name('sync-bing-ads-product-spend-weekly')
             ->weeklyOn(0, '05:20')
             ->timezone('Europe/London')
@@ -193,11 +197,11 @@ final class AdsScheduleServiceProvider extends ServiceProvider
             ->withoutOverlapping(60);
     }
 
-    private static function dispatchBingProductSpendSync(int $days): void
+    private static function dispatchProductSpendSync(AdPlatform $platform, int $days): void
     {
         $today = CarbonImmutable::today();
         SyncAdProductDailySpendJob::dispatch(
-            AdPlatform::Bing,
+            $platform,
             $today->subDays($days)->toDateTimeImmutable(),
             $today->subDay()->toDateTimeImmutable(),
         );

@@ -25,6 +25,7 @@ use App\Domain\ValueObjects\Uuid;
 use Closure;
 use DateTimeImmutable;
 use Mockery;
+use Mockery\Matcher\Closure as ClosureMatcher;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -115,7 +116,7 @@ final class SubmitCallLeadConversionUseCaseTest extends TestCase
             ->andReturnUsing(static fn(Closure $cb): mixed => $cb());
 
         $this->actionRepository->expects('create')
-            ->with(Mockery::on(static fn(Uuid $visitId): bool => $visitId->value === self::VISIT_ID), AdPlatform::Google)
+            ->with(Mockery::on(static fn(Uuid $visitId): bool => $visitId->value === self::VISIT_ID), self::callId(), AdPlatform::Google)
             ->andReturn(new Uuid(self::GOOGLE_ACTION_ID));
 
         $this->annotationRepository->expects('upsert')
@@ -145,10 +146,10 @@ final class SubmitCallLeadConversionUseCaseTest extends TestCase
             ->andReturnUsing(static fn(Closure $cb): mixed => $cb());
 
         $this->actionRepository->expects('create')
-            ->with(Mockery::on(static fn(Uuid $visitId): bool => $visitId->value === self::VISIT_ID), AdPlatform::Google)
+            ->with(Mockery::on(static fn(Uuid $visitId): bool => $visitId->value === self::VISIT_ID), self::callId(), AdPlatform::Google)
             ->andReturn(new Uuid(self::GOOGLE_ACTION_ID));
         $this->actionRepository->expects('create')
-            ->with(Mockery::on(static fn(Uuid $visitId): bool => $visitId->value === self::VISIT_ID), AdPlatform::Bing)
+            ->with(Mockery::on(static fn(Uuid $visitId): bool => $visitId->value === self::VISIT_ID), self::callId(), AdPlatform::Bing)
             ->andReturn(new Uuid(self::BING_ACTION_ID));
 
         $this->annotationRepository->expects('upsert');
@@ -193,6 +194,11 @@ final class SubmitCallLeadConversionUseCaseTest extends TestCase
             PhoneNumberE164::from(self::CALLER_PHONE),
             $isPotentialQuote,
         );
+    }
+
+    private static function callId(): ClosureMatcher
+    {
+        return Mockery::on(static fn(Uuid $callId): bool => $callId->value === self::CALL_ID);
     }
 
     private function buildResolver(): AdPlatformAdapterResolverService
