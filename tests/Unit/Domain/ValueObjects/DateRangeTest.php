@@ -215,4 +215,35 @@ final class DateRangeTest extends TestCase
         $this->assertSame($range->from, $chunks[0]->from);
         $this->assertSame($range->to, $chunks[\count($chunks) - 1]->to);
     }
+
+    #[Test]
+    public function chunk_of_one_day_returns_one_range_per_day(): void
+    {
+        $range = new DateRange(
+            new DateTimeImmutable('2024-02-28'),
+            new DateTimeImmutable('2024-03-01'),
+        );
+
+        $days = \array_map(
+            static fn(DateRange $chunk): array => [$chunk->from->format('Y-m-d'), $chunk->to->format('Y-m-d')],
+            $range->chunk(1),
+        );
+
+        $this->assertSame([
+            ['2024-02-28', '2024-02-28'],
+            ['2024-02-29', '2024-02-29'],
+            ['2024-03-01', '2024-03-01'],
+        ], $days);
+    }
+
+    #[Test]
+    public function chunk_rejects_a_size_of_zero_days(): void
+    {
+        $range = DateRange::singleDay(new DateTimeImmutable('2024-01-01'));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Chunk size must be positive');
+
+        $range->chunk(0);
+    }
 }

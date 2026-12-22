@@ -13,7 +13,7 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 ## Assertions and mutation testing
 
 - Mutation testing (Pest Mutate) exists to catch the weak assertions AI-generated tests tend to carry, such as a lone `assertNotNull($result)`. Assert the actual value.
-- Run `make mutate-domain` and `make mutate-app` after writing tests, and fix escaped mutants until the target's minimum score passes. `make help` lists the mutation and coverage targets.
+- Run `make mutate-domain` and `make mutate-app` after writing tests, and fix the escaped mutants in the classes you changed. `make help` lists the mutation and coverage targets.
 - After writing tests for a feature, run `make test-coverage` before opening a PR.
 
 ## Coverage

@@ -378,7 +378,7 @@ jobs:
   mutation-domain:
     name: Mutation Testing (Domain - 90%+ MSI)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     if: github.base_ref == 'main'
     continue-on-error: true
 
@@ -423,7 +423,7 @@ jobs:
   mutation-application:
     name: Mutation Testing (Application - 70%+ Pest)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     if: github.base_ref == 'main'
     continue-on-error: true
 

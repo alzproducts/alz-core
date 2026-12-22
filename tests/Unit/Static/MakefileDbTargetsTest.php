@@ -27,7 +27,7 @@ final class MakefileDbTargetsTest extends TestCase
 
     private const array NO_DB_TARGETS = [
         'lint', 'lint-sequential', 'lint-full', 'git-hooks-check', 'linear-id-check', 'test-quick', 'test-domain', 'test-domain-coverage',
-        'mutate-domain', 'test-docker', 'pail',
+        'mutate-canary', 'mutate-domain', 'test-docker', 'pail',
     ];
 
     private const array BRANCHING_TARGETS = ['install', 'db-reset-full'];
@@ -440,13 +440,13 @@ final class MakefileDbTargetsTest extends TestCase
     }
 
     /**
-     * @return list<string> the connection of each php call except the Domain-only ones a recursive make also runs
+     * @return list<string> the connection of each php call except the ones that open no database: Domain-only runs and the mutation canary
      */
     private function dbConnections(): array
     {
         $calls = \array_filter(
             $this->fixture->calls('php-calls'),
-            static fn(string $call): bool => \preg_match('/--testsuite=Domain|phpunit-domain\.xml/', \explode(' | ', $call, 2)[0]) !== 1,
+            static fn(string $call): bool => \preg_match('/--testsuite=Domain|phpunit-domain\.xml|MutationCanary/', \explode(' | ', $call, 2)[0]) !== 1,
         );
 
         return \array_values(\array_map(static fn(string $call): string => \explode(' | ', $call, 2)[1] ?? '', $calls));
