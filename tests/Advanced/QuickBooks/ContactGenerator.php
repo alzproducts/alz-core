@@ -13,7 +13,7 @@ use Webmozart\Assert\Assert;
 
 /**
  * The eight texts of an order contact. Eris's own tuple shrinks every combination of its fields at once, which runs out of
- * memory on two contacts; this one empties one field at a time.
+ * memory on two contacts; this one empties or halves one field at a time.
  *
  * @implements Generator<list<string>>
  */
@@ -54,8 +54,9 @@ final readonly class ContactGenerator implements Generator
 
         $smaller = [];
         foreach ($texts as $index => $text) {
-            if ($text !== '') {
-                $smaller[] = GeneratedValueSingle::fromJustValue(\array_values(\array_replace($texts, [$index => ''])));
+            $half = \mb_substr($text, 0, \intdiv(\mb_strlen($text), 2));
+            foreach ($text === '' ? [] : \array_unique(['', $half]) as $shorter) {
+                $smaller[] = GeneratedValueSingle::fromJustValue(\array_values(\array_replace($texts, [$index => $shorter])));
             }
         }
 

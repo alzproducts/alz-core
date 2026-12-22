@@ -22,41 +22,17 @@ use Tests\Advanced\Runner\AbstractPropertyTestCase;
 use Tests\Advanced\Runner\WholeNumber;
 use Tests\Unit\Application\QuickBooks\OrderSync\SyncOrderFixture;
 
+/**
+ * @phpstan-import-type Contact from GeneratedOrder
+ */
 #[CoversNothing]
 final class DocumentDraftProperties extends AbstractPropertyTestCase
 {
-    private const array DOCUMENT_OF_METHOD = [
-        'Admin Order' => [DocType::Invoice, null],
-        'Offline' => [DocType::Invoice, null],
-        'Credit' => [DocType::Invoice, null],
-        'PayPal' => [DocType::SalesReceipt, PaymentKey::PayPal],
-        'Opayo Hosted' => [DocType::SalesReceipt, PaymentKey::CardOpayo],
-        'Opayo Direct' => [DocType::SalesReceipt, PaymentKey::CardOpayo],
-        'Opayo Form' => [DocType::SalesReceipt, PaymentKey::CardOpayo],
-        'ShopWired Payments' => [DocType::SalesReceipt, PaymentKey::ShopWiredPayments],
-        'Sagepay Direct' => [DocType::SalesReceipt, null],
-        'Sagepay Form' => [DocType::SalesReceipt, null],
-        'Sagepay Hosted' => [DocType::SalesReceipt, null],
-        'eBay' => [DocType::SalesReceipt, null],
-    ];
-
     #[Test]
     public function the_payment_method_decides_the_document_type_and_payment_key(): void
     {
         $this->property(
-            static function (string $method, array $billing, string $comments, string $transactionId): void {
-                $draft = self::draft(GeneratedOrder::of(
-                    RawPaymentMethod::from($method),
-                    $billing,
-                    comments: $comments,
-                    transactionId: $transactionId,
-                ));
-
-                self::assertSame(
-                    self::DOCUMENT_OF_METHOD[$method],
-                    [$draft->docType(), $draft instanceof SalesReceiptDraftDTO ? $draft->paymentKey : null],
-                );
-            },
+            self::assertDocumentAndPaymentKey(...),
             self::anyMethod(),
             GeneratedOrder::contact(),
             Generators::string(),
@@ -70,22 +46,7 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
         $rate = Generators::elements(0.0, 20.0, 0.0, 20.0, 0.0, 20.0, 20.5, 19.9, 0.1, 5.0, 17.5, null);
 
         $this->property(
-            static function (string $method, array $goodsRates, int $shippingPence, ?float $shippingRate): void {
-                $result = DocumentDraftTransformer::build(SyncOrderFixture::order(
-                    lines: \array_map(static fn(?float $goodsRate) => SyncOrderFixture::line(vatRate: $goodsRate), $goodsRates),
-                    paymentMethod: RawPaymentMethod::from($method),
-                    shippingTotalNet: Pence::toMoney($shippingPence)->toString(),
-                    shippingVatRate: $shippingRate,
-                ), DocumentRunLabelsDTO::none());
-
-                $charged = $shippingPence === 0 ? $goodsRates : [...$goodsRates, $shippingRate];
-                $supported = \array_all($charged, static fn(?float $percent): bool => $percent === 0.0 || $percent === 20.0);
-
-                self::assertSame(
-                    $supported ? [true, null] : [false, FailReason::TaxRateUnsupported],
-                    [$result->draft !== null, $result->failReason],
-                );
-            },
+            self::assertFailsOnUnsupportedRate(...),
             self::anyMethod(),
             Generators::oneOf(Generators::vector(1, $rate), Generators::vector(2, $rate), Generators::vector(3, $rate)),
             Generators::oneOf(Generators::constant(0), WholeNumber::between(1, 10_000)),
@@ -127,32 +88,7 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
     public function the_customer_is_named_as_the_zap_names_them(): void
     {
         $this->property(
-            static function (string $method, array $billing, string $suffix, string $phone): void {
-                $order = GeneratedOrder::of(RawPaymentMethod::from($method), $billing, phone: $phone);
-                [$name, $company, , , , , $postcode] = $billing;
-                $names = \explode(' ', $name . ' ');
-                $shown = self::withoutFirstColonAndSemicolon($company === '' ? $name : $company);
-
-                $customer = self::draft($order, new DocumentRunLabelsDTO('', $suffix))->core->customer;
-
-                self::assertSame([
-                    $shown . (self::DOCUMENT_OF_METHOD[$method][0] === DocType::SalesReceipt ? ", {$postcode}" : '') . $suffix,
-                    self::withoutFirstColonAndSemicolon($names[0]),
-                    self::withoutFirstColonAndSemicolon($names[1]),
-                    $company,
-                    $order->billingEmail,
-                    $phone,
-                    self::structured($billing),
-                ], [
-                    $customer->displayName,
-                    $customer->givenName,
-                    $customer->familyName,
-                    $customer->companyName,
-                    $customer->email,
-                    $customer->phone,
-                    self::fields($customer->billingAddress),
-                ]);
-            },
+            self::assertCustomer(...),
             self::anyMethod(),
             GeneratedOrder::contact(),
             Generators::string(),
@@ -164,33 +100,12 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
     public function an_invoice_carries_the_zaps_addresses_and_text_fields(): void
     {
         $this->property(
-            static function (string $method, array $billing, array $delivery, string $comments, string $shippingMethod): void {
-                $invoice = self::draft(GeneratedOrder::of(
-                    RawPaymentMethod::from($method),
-                    $billing,
-                    $delivery,
-                    comments: $comments,
-                    shippingMethod: $shippingMethod,
-                ));
-
-                self::assertInstanceOf(InvoiceDraftDTO::class, $invoice);
-                self::assertSame([
-                    self::lines($billing[0], $billing[1], $billing),
-                    self::lines($delivery[1], $delivery[0], $delivery),
-                    self::poNumber($comments),
-                    self::shipVia($shippingMethod),
-                ], [
-                    $invoice->billingAddressText,
-                    $invoice->shippingAddressText,
-                    $invoice->poNumberCustomField,
-                    $invoice->shipVia,
-                ]);
-            },
+            self::assertInvoice(...),
             self::methodsFor(DocType::Invoice),
             GeneratedOrder::contact(),
             GeneratedOrder::contact(),
-            GeneratedOrder::textOf('REFERENCE', 'Reference', 'reference', ' ', ' PO 12a', "\n", '*>'),
-            GeneratedOrder::textOf('Next Day ', 'International Tracked Delivery', ' ', ':', ';', '(', ')'),
+            GeneratedOrder::textOf('REFERENCE', 'Reference', 'reference', ' ', ' PO 12a', 'é', "\n", '*>'),
+            GeneratedOrder::textOf('Next Day ', 'International Tracked Delivery', 'é', ' ', ':', ';', '(', ')'),
         );
     }
 
@@ -198,28 +113,7 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
     public function a_sales_receipt_carries_the_zaps_addresses_and_references(): void
     {
         $this->property(
-            static function (string $method, int $reference, array $billing, array $delivery, string $transactionId): void {
-                $receipt = self::draft(GeneratedOrder::of(
-                    RawPaymentMethod::from($method),
-                    $billing,
-                    $delivery,
-                    (string) $reference,
-                    transactionId: $transactionId,
-                ), new DocumentRunLabelsDTO('RUN-', ''));
-
-                self::assertInstanceOf(SalesReceiptDraftDTO::class, $receipt);
-                self::assertSame([
-                    "A{$reference}",
-                    self::structured($billing),
-                    self::structured($delivery),
-                    \preg_match('/\{/', $transactionId) === 1 ? '' : $transactionId,
-                ], [
-                    $receipt->paymentRefNum,
-                    self::fields($receipt->billingAddress),
-                    self::fields($receipt->shippingAddress),
-                    $receipt->transactionIdCustomField,
-                ]);
-            },
+            self::assertSalesReceipt(...),
             self::methodsFor(DocType::SalesReceipt),
             WholeNumber::between(1, 10_000_000),
             GeneratedOrder::contact(),
@@ -227,12 +121,139 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
             GeneratedOrder::textOf('{', '}', 'TX-1', '9f', '-'),
         );
     }
+
+    /**
+     * @param Contact $billing
+     */
+    private static function assertDocumentAndPaymentKey(string $method, array $billing, string $comments, string $transactionId): void
+    {
+        $draft = self::draft(GeneratedOrder::of(
+            RawPaymentMethod::from($method),
+            $billing,
+            comments: $comments,
+            transactionId: $transactionId,
+        ));
+
+        self::assertSame(
+            self::documentOf($method),
+            [$draft->docType(), $draft instanceof SalesReceiptDraftDTO ? $draft->paymentKey : null],
+        );
+    }
+
+    /**
+     * @param non-empty-list<float|null> $goodsRates
+     */
+    private static function assertFailsOnUnsupportedRate(string $method, array $goodsRates, int $shippingPence, ?float $shippingRate): void
+    {
+        $result = DocumentDraftTransformer::build(SyncOrderFixture::order(
+            lines: \array_map(static fn(?float $goodsRate) => SyncOrderFixture::line(vatRate: $goodsRate), $goodsRates),
+            paymentMethod: RawPaymentMethod::from($method),
+            shippingTotalNet: Pence::toMoney($shippingPence)->toString(),
+            shippingVatRate: $shippingRate,
+        ), DocumentRunLabelsDTO::none());
+
+        $charged = $shippingPence === 0 ? $goodsRates : [...$goodsRates, $shippingRate];
+        $supported = \array_all($charged, static fn(?float $percent): bool => $percent === 0.0 || $percent === 20.0);
+
+        self::assertSame(
+            $supported ? [true, null] : [false, FailReason::TaxRateUnsupported],
+            [$result->draft !== null, $result->failReason],
+        );
+    }
+
+    /**
+     * @param Contact $billing
+     */
+    private static function assertCustomer(string $method, array $billing, string $suffix, string $phone): void
+    {
+        $order = GeneratedOrder::of(RawPaymentMethod::from($method), $billing, phone: $phone);
+        [$name, $company, , , , , $postcode] = $billing;
+        $names = \explode(' ', $name);
+        $shown = self::withoutFirstColonAndSemicolon($company === '' ? $name : $company);
+
+        $customer = self::draft($order, new DocumentRunLabelsDTO('', $suffix))->core->customer;
+
+        self::assertSame([
+            $shown . (self::documentOf($method)[0] === DocType::SalesReceipt ? ", {$postcode}" : '') . $suffix,
+            self::withoutFirstColonAndSemicolon($names[0]),
+            self::withoutFirstColonAndSemicolon($names[1] ?? ''),
+            $company,
+            $order->billingEmail,
+            $phone,
+            self::structured($billing),
+        ], [
+            $customer->displayName,
+            $customer->givenName,
+            $customer->familyName,
+            $customer->companyName,
+            $customer->email,
+            $customer->phone,
+            self::fields($customer->billingAddress),
+        ]);
+    }
+
+    /**
+     * @param Contact $billing
+     * @param Contact $delivery
+     */
+    private static function assertInvoice(string $method, array $billing, array $delivery, string $comments, string $shippingMethod): void
+    {
+        $invoice = self::draft(GeneratedOrder::of(
+            RawPaymentMethod::from($method),
+            $billing,
+            $delivery,
+            comments: $comments,
+            shippingMethod: $shippingMethod,
+        ));
+
+        self::assertInstanceOf(InvoiceDraftDTO::class, $invoice);
+        self::assertSame([
+            self::lines($billing[0], $billing[1], $billing),
+            self::lines($delivery[1], $delivery[0], $delivery),
+            self::poNumber($comments),
+            self::shipVia($shippingMethod),
+        ], [
+            $invoice->billingAddressText,
+            $invoice->shippingAddressText,
+            $invoice->poNumberCustomField,
+            $invoice->shipVia,
+        ]);
+    }
+
+    /**
+     * @param Contact $billing
+     * @param Contact $delivery
+     */
+    private static function assertSalesReceipt(string $method, int $reference, array $billing, array $delivery, string $transactionId): void
+    {
+        $receipt = self::draft(GeneratedOrder::of(
+            RawPaymentMethod::from($method),
+            $billing,
+            $delivery,
+            (string) $reference,
+            transactionId: $transactionId,
+        ), new DocumentRunLabelsDTO('RUN-', ''));
+
+        self::assertInstanceOf(SalesReceiptDraftDTO::class, $receipt);
+        self::assertSame([
+            "A{$reference}",
+            self::structured($billing),
+            self::structured($delivery),
+            \preg_match('/\{/', $transactionId) === 1 ? '' : $transactionId,
+        ], [
+            $receipt->paymentRefNum,
+            self::fields($receipt->billingAddress),
+            self::fields($receipt->shippingAddress),
+            $receipt->transactionIdCustomField,
+        ]);
+    }
+
     /**
      * @return Generator<mixed>
      */
     private static function anyMethod(): Generator
     {
-        return Generators::elements(...\array_column(RawPaymentMethod::cases(), 'value'));
+        return Generators::elements(\array_column(RawPaymentMethod::cases(), 'value'));
     }
 
     /**
@@ -240,10 +261,31 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
      */
     private static function methodsFor(DocType $docType): Generator
     {
-        return Generators::elements(...\array_keys(\array_filter(
-            self::DOCUMENT_OF_METHOD,
-            static fn(array $document): bool => $document[0] === $docType,
+        return Generators::elements(\array_values(\array_filter(
+            \array_column(RawPaymentMethod::cases(), 'value'),
+            static fn(string $method): bool => self::documentOf($method)[0] === $docType,
         )));
+    }
+
+    /**
+     * @return array{DocType, PaymentKey|null}
+     */
+    private static function documentOf(string $method): array
+    {
+        return match (RawPaymentMethod::from($method)) {
+            RawPaymentMethod::AdminOrder,
+            RawPaymentMethod::Offline,
+            RawPaymentMethod::Credit => [DocType::Invoice, null],
+            RawPaymentMethod::PayPal => [DocType::SalesReceipt, PaymentKey::PayPal],
+            RawPaymentMethod::OpayoHosted,
+            RawPaymentMethod::OpayoDirect,
+            RawPaymentMethod::OpayoForm => [DocType::SalesReceipt, PaymentKey::CardOpayo],
+            RawPaymentMethod::ShopWiredPayments => [DocType::SalesReceipt, PaymentKey::ShopWiredPayments],
+            RawPaymentMethod::SagepayDirect,
+            RawPaymentMethod::SagepayForm,
+            RawPaymentMethod::SagepayHosted,
+            RawPaymentMethod::EBay => [DocType::SalesReceipt, null],
+        };
     }
 
     private static function draft(SyncOrderDTO $order, ?DocumentRunLabelsDTO $labels = null): InvoiceDraftDTO|SalesReceiptDraftDTO
@@ -272,7 +314,7 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
     }
 
     /**
-     * @param array{string, string, string, string, string, string, string, string} $contact
+     * @param Contact $contact
      */
     private static function lines(string $first, string $second, array $contact): string
     {
@@ -282,7 +324,7 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
     }
 
     /**
-     * @param array{string, string, string, string, string, string, string, string} $contact
+     * @param Contact $contact
      *
      * @return list<string>
      */

@@ -15,12 +15,14 @@ use Tests\Unit\Application\QuickBooks\OrderSync\SyncOrderFixture;
 
 /**
  * Orders and their parts, built from the plain values a property generates.
+ *
+ * @phpstan-type Contact array{string, string, string, string, string, string, string, string}
  */
 final class GeneratedOrder
 {
     /**
-     * @param array{string, string, string, string, string, string, string, string}|null $billing
-     * @param array{string, string, string, string, string, string, string, string}|null $delivery
+     * @param Contact|null $billing
+     * @param Contact|null $delivery
      */
     public static function of(
         RawPaymentMethod $paymentMethod,
@@ -59,7 +61,7 @@ final class GeneratedOrder
         $text = Generators::string();
 
         return new ContactGenerator([
-            self::textOf('Jo', 'Bloggs', 'van', ' ', ' ', ':', ';'),
+            self::textOf('Jo', 'Bloggs', 'Zoë', ' ', ' ', ':', ';'),
             Generators::oneOf(Generators::constant(''), self::textOf('Care Home', ' ', ':', ';', 'Ltd')),
             $text,
             $text,
@@ -77,8 +79,9 @@ final class GeneratedOrder
     {
         return Generators::oneOf(
             Generators::map(
+                /** @param list<string> $chosen */
                 static fn(array $chosen): string => \implode('', $chosen),
-                Generators::vector(5, Generators::elements(...$pieces)),
+                Generators::vector(5, Generators::elements(\array_values($pieces))),
             ),
             Generators::string(),
         );
