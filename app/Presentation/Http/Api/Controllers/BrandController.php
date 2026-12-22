@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Http\Api\Controllers;
 
+use App\Application\Catalog\Services\AdminOnlyFieldLookupService;
 use App\Application\Catalog\UseCases\GetBrandCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\GetBrandUseCase;
 use App\Application\Catalog\UseCases\ListBrandsUseCase;
@@ -47,6 +48,7 @@ final readonly class BrandController
         private GetBrandUseCase $getBrandUseCase,
         private GetBrandCustomFieldsUseCase $getBrandCustomFieldsUseCase,
         private VisibleCustomFieldsMapper $visibleCustomFieldsMapper,
+        private AdminOnlyFieldLookupService $adminOnlyFieldLookup,
     ) {}
 
     /**
@@ -86,6 +88,7 @@ final readonly class BrandController
 
         return new BrandDetailResource(
             $result,
+            $this->adminOnlyFieldLookup,
             $this->visibleCustomFieldsMapper->filter(
                 $request,
                 CustomFieldItemType::Brand,

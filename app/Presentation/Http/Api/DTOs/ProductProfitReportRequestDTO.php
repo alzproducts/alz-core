@@ -26,6 +26,9 @@ final class ProductProfitReportRequestDTO extends Data
 {
     private const array TRUE_VALUES = ['1', 'true'];
 
+    /** Keeps `(page - 1) * per_page` inside PostgreSQL's bigint OFFSET; far past the last page of any real report. */
+    private const int MAX_PAGE = 1_000_000;
+
     /**
      * @param list<string> $skus
      */
@@ -41,7 +44,7 @@ final class ProductProfitReportRequestDTO extends Data
         public readonly array $skus = [],
         #[IntegerType, Min(1), Max(1000)]
         public readonly int $per_page = 500,
-        #[IntegerType, Min(1)]
+        #[IntegerType, Min(1), Max(self::MAX_PAGE)]
         public readonly int $page = 1,
         #[Nullable, StringType]
         public readonly ?string $sort_by = null,

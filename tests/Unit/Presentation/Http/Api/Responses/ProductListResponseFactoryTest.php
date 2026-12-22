@@ -94,6 +94,7 @@ final class ProductListResponseFactoryTest extends TestCase
             total: self::TOTAL,
             perPage: self::PER_PAGE,
             currentPage: self::CURRENT_PAGE,
+            options: ['path' => 'https://alz.test/api/products'],
         ))->withQueryString();
 
         return ProductResource::collection($paginator)->toResponse($this->request)->getContent();
