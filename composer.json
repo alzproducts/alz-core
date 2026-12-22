@@ -65,7 +65,7 @@
         "psalm/plugin-laravel": "^4.30",
         "react/http": "^1.11",
         "react/socket": "^1.17",
-        "rector/rector": "^2.2",
+        "rector/rector": "~2.7.0",
         "shipmonk/phpstan-rules": "^4.2",
         "spaze/phpstan-disallowed-calls": "^4.7",
         "staabm/phpstan-todo-by": "^0.3.3",
