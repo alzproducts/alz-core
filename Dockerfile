@@ -44,7 +44,7 @@ RUN php -m | grep redis || (echo "ERROR: Redis extension not found in base image
 
 FROM extensions AS builder
 
-COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.11 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 

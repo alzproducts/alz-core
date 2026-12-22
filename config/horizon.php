@@ -66,7 +66,7 @@ return [
     |
     | Paths horizon:listen restarts Horizon on. intentional: plain directories
     | and files only; the locked Horizon's watcher ignores globs under
-    | chokidar 5, and .env is left out because a restart cannot re-read it.
+    | chokidar 6, and .env is left out because a restart cannot re-read it.
     |
     */
 
