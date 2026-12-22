@@ -32,7 +32,7 @@ RUN docker-php-ext-install -j$(nproc) \
     soap
 
 # PHP 8.4 needs Swoole 6.0+.
-RUN pecl install swoole-6.1.2 && \
+RUN pecl install swoole-6.3.2 && \
     docker-php-ext-enable swoole
 
 # The pure-PHP protobuf runtime costs about 145 KB per decoded Google Ads row; the extension decodes the same rows natively.
