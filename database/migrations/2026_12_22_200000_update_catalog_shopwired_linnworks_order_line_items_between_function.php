@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Postgres 17 plans a SQL function's body without its argument values, so it expected almost no sales in any range and
  * joined lines to related orders with a nested loop that rescans every related order for each line. plan_cache_mode has
- * no effect on a SQL function there.
+ * no effect on a SQL function there. Also restores the twelve-month row estimate that the last replacement of
+ * catalog.shopwired_linnworks_order_lines_between dropped.
  *
  * @see 2026_12_21_100001_update_catalog_shopwired_linnworks_order_lines_between_functions
  */
@@ -24,6 +25,8 @@ return new class extends Migration {
 
     /** ShopWired statuses that lose to any other order sharing the reference: an edited order leaves its original cancelled. */
     private const string SUPERSEDED_ORDER_STATUSES = "'cancelled', 'refunded'";
+
+    private const string ORDER_LINES = 'catalog.shopwired_linnworks_order_lines_between(timestamptz, timestamptz)';
 
     /** Order-of-magnitude planner estimate of the rows a twelve-month range returns. */
     private const int TWELVE_MONTH_ROWS = 50_000;
@@ -41,11 +44,13 @@ return new class extends Migration {
                 {$this->body()};
             END
             SQL);
+        DB::statement('ALTER FUNCTION ' . self::ORDER_LINES . ' ROWS ' . self::TWELVE_MONTH_ROWS);
     }
 
     public function down(): void
     {
         $this->replaceLineItems('sql', self::DEFAULT_ROWS, '', $this->body());
+        DB::statement('ALTER FUNCTION ' . self::ORDER_LINES . ' ROWS ' . self::DEFAULT_ROWS);
     }
 
     /** Replaces the function in place, which keeps its owner, grants and comment. */
