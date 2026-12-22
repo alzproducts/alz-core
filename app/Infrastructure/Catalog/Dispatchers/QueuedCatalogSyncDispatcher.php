@@ -6,6 +6,7 @@ namespace App\Infrastructure\Catalog\Dispatchers;
 
 use App\Application\Catalog\Enums\CustomLabelField;
 use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
+use App\Domain\Catalog\Product\ValueObjects\FilterValueChange;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\Catalog\SetProductLabelJob;
 use App\Infrastructure\Jobs\Catalog\UpdateProductFilterJob;
@@ -24,6 +25,12 @@ final readonly class QueuedCatalogSyncDispatcher implements CatalogSyncDispatche
     public function dispatchFilterUpdate(IntId $productId, int $optionNo, ?array $values): void
     {
         UpdateProductFilterJob::dispatch($productId, $optionNo, $values);
+    }
+
+    #[Override]
+    public function dispatchFilterValueChange(IntId $productId, int $optionNo, FilterValueChange $change): void
+    {
+        UpdateProductFilterJob::dispatch($productId, $optionNo, $change);
     }
 
     #[Override]
