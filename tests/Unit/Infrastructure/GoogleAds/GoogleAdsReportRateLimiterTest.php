@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Infrastructure\AdSpend;
+namespace Tests\Unit\Infrastructure\GoogleAds;
 
-use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Infrastructure\AdSpend\AdApiRateLimiter;
+use App\Infrastructure\GoogleAds\GoogleAdsReportRateLimiter;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Mockery;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -14,8 +13,8 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\TestCase;
 
-#[CoversClass(AdApiRateLimiter::class)]
-final class AdApiRateLimiterTest extends TestCase
+#[CoversClass(GoogleAdsReportRateLimiter::class)]
+final class GoogleAdsReportRateLimiterTest extends TestCase
 {
     #[Test]
     public function an_unreachable_redis_fails_closed_so_the_job_retries(): void
@@ -25,6 +24,6 @@ final class AdApiRateLimiterTest extends TestCase
 
         $this->expectException(ExternalServiceUnavailableException::class);
 
-        new AdApiRateLimiter($redis, AdPlatform::Google, 'Google Ads')->acquire();
+        new GoogleAdsReportRateLimiter($redis)->acquire();
     }
 }

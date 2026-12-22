@@ -21,26 +21,30 @@ final class AdsProductSpendScheduleTest extends TestCase
     #[Test]
     public function the_nightly_google_product_spend_sync_pulls_the_configured_trailing_window(): void
     {
-        Queue::fake();
         \config()->set('google-ads.product_spend_refresh_days', 7);
-        $this->travelTo('2026-12-07 03:15:00');
 
-        $event = \array_find(
-            $this->app->make(Schedule::class)->events(),
-            static fn(Event $e): bool => $e->description === 'sync-google-ads-product-spend-nightly',
-        );
-        $this->assertInstanceOf(Event::class, $event);
-        $this->assertSame('15 3 * * *', $event->expression);
-        $this->assertTrue($event->onOneServer);
+        $job = $this->runEvent(AdPlatform::Google, 'sync-google-ads-product-spend-nightly', '15 3 * * *');
 
-        $event->run($this->app);
+        $this->assertSame('2026-11-30', $job->from->format('Y-m-d'));
+        $this->assertSame('2026-12-06', $job->to->format('Y-m-d'));
+    }
 
-        $jobs = \array_values(Queue::pushed(SyncAdProductDailySpendJob::class)->all());
-        $this->assertCount(1, $jobs);
-        $this->assertInstanceOf(SyncAdProductDailySpendJob::class, $jobs[0]);
-        $this->assertSame(AdPlatform::Google, $jobs[0]->platform);
-        $this->assertSame('2026-11-30', $jobs[0]->from->format('Y-m-d'));
-        $this->assertSame('2026-12-06', $jobs[0]->to->format('Y-m-d'));
+    #[Test]
+    public function the_nightly_google_product_spend_sync_pulls_the_trailing_ten_days_by_default(): void
+    {
+        $job = $this->runEvent(AdPlatform::Google, 'sync-google-ads-product-spend-nightly', '15 3 * * *');
+
+        $this->assertSame('2026-11-27', $job->from->format('Y-m-d'));
+        $this->assertSame('2026-12-06', $job->to->format('Y-m-d'));
+    }
+
+    #[Test]
+    public function the_weekly_google_product_spend_sync_pulls_the_trailing_thirty_days(): void
+    {
+        $job = $this->runEvent(AdPlatform::Google, 'sync-google-ads-product-spend-weekly', '15 5 * * 0');
+
+        $this->assertSame('2026-11-07', $job->from->format('Y-m-d'));
+        $this->assertSame('2026-12-06', $job->to->format('Y-m-d'));
     }
 
     #[Test]
@@ -48,7 +52,7 @@ final class AdsProductSpendScheduleTest extends TestCase
     {
         \config()->set('bing-ads.product_spend_refresh_days', 7);
 
-        $job = $this->runBingEvent('sync-bing-ads-product-spend-nightly', '20 3 * * *');
+        $job = $this->runEvent(AdPlatform::Bing, 'sync-bing-ads-product-spend-nightly', '20 3 * * *');
 
         $this->assertSame('2026-11-30', $job->from->format('Y-m-d'));
         $this->assertSame('2026-12-06', $job->to->format('Y-m-d'));
@@ -63,13 +67,13 @@ final class AdsProductSpendScheduleTest extends TestCase
     #[Test]
     public function the_weekly_bing_product_spend_sync_pulls_the_trailing_thirty_days(): void
     {
-        $job = $this->runBingEvent('sync-bing-ads-product-spend-weekly', '20 5 * * 0');
+        $job = $this->runEvent(AdPlatform::Bing, 'sync-bing-ads-product-spend-weekly', '20 5 * * 0');
 
         $this->assertSame('2026-11-07', $job->from->format('Y-m-d'));
         $this->assertSame('2026-12-06', $job->to->format('Y-m-d'));
     }
 
-    private function runBingEvent(string $name, string $expression): SyncAdProductDailySpendJob
+    private function runEvent(AdPlatform $platform, string $name, string $expression): SyncAdProductDailySpendJob
     {
         Queue::fake();
         $this->travelTo('2026-12-07 03:20:00');
@@ -84,7 +88,7 @@ final class AdsProductSpendScheduleTest extends TestCase
         $jobs = \array_values(Queue::pushed(SyncAdProductDailySpendJob::class)->all());
         $this->assertCount(1, $jobs);
         $this->assertInstanceOf(SyncAdProductDailySpendJob::class, $jobs[0]);
-        $this->assertSame(AdPlatform::Bing, $jobs[0]->platform);
+        $this->assertSame($platform, $jobs[0]->platform);
 
         return $jobs[0];
     }
