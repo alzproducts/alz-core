@@ -83,6 +83,37 @@ final class OpensslApiKeyCipherTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('envelopePartProvider')]
+    public function odd_length_envelope_part_throws_CorruptApiKeyException(int $part): void
+    {
+        $parts = \explode(':', $this->cipher->encrypt(new ApiKeyToken('secret_key')));
+        $parts[$part] .= 'a';
+
+        $this->expectException(CorruptApiKeyException::class);
+
+        $this->cipher->decrypt(\implode(':', $parts));
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function envelopePartProvider(): array
+    {
+        return ['iv' => [0], 'tag' => [1], 'data' => [2]];
+    }
+
+    #[Test]
+    public function wrong_length_tag_throws_CorruptApiKeyException(): void
+    {
+        $parts = \explode(':', $this->cipher->encrypt(new ApiKeyToken('secret_key')));
+        $parts[1] = \str_repeat('ab', 20);
+
+        $this->expectException(CorruptApiKeyException::class);
+
+        $this->cipher->decrypt(\implode(':', $parts));
+    }
+
+    #[Test]
     public function decrypt_throws_when_key_does_not_match(): void
     {
         $token = new ApiKeyToken('secret_key');

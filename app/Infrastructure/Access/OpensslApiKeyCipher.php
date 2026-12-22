@@ -143,7 +143,12 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
      */
     private static function hexDecode(string $ivHex, string $tagHex, string $dataHex): array
     {
-        if (!\ctype_xdigit($ivHex) || !\ctype_xdigit($tagHex) || !\ctype_xdigit($dataHex)) {
+        if (
+            !self::isHexOfByteLength($ivHex, self::IV_LENGTH_BYTES)
+            || !self::isHexOfByteLength($tagHex, self::TAG_LENGTH_BYTES)
+            || !\ctype_xdigit($dataHex)
+            || \mb_strlen($dataHex) % 2 !== 0
+        ) {
             Log::error('API key decryption failed: hex decode error');
             throw new CorruptApiKeyException();
         }
@@ -153,5 +158,10 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
             (string) \hex2bin($tagHex),
             (string) \hex2bin($dataHex),
         ];
+    }
+
+    private static function isHexOfByteLength(string $hex, int $bytes): bool
+    {
+        return \ctype_xdigit($hex) && \mb_strlen($hex) === $bytes * 2;
     }
 }

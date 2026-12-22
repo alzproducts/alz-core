@@ -27,7 +27,7 @@ final class MakefileDbTargetsTest extends TestCase
 
     private const array NO_DB_TARGETS = [
         'lint', 'lint-sequential', 'lint-full', 'git-hooks-check', 'linear-id-check', 'test-quick', 'test-domain', 'test-domain-coverage',
-        'mutate-domain', 'test-docker', 'pail',
+        'mutate-canary', 'mutate-domain', 'test-docker', 'pail',
     ];
 
     private const array BRANCHING_TARGETS = ['install', 'db-reset-full'];
