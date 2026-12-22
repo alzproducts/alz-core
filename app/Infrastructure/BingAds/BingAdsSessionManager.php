@@ -228,17 +228,7 @@ final class BingAdsSessionManager
 
         // OAuth2 returns 400 for invalid_grant (expired refresh token)
         if (\in_array($status, [400, 401, 403], true)) {
-            Log::error(self::SERVICE_NAME . ' OAuth authentication failed', [
-                'status' => $status,
-                'error' => $e->getMessage(),
-                'response' => $e->response->json(),
-            ]);
-
-            throw new AuthenticationExpiredException(
-                self::SERVICE_NAME,
-                'Invalid credentials or refresh token expired. Re-consent with php artisan bingads:connect.',
-                $e,
-            );
+            throw self::authenticationExpired($e);
         }
 
         Log::error(self::SERVICE_NAME . ' OAuth endpoint error', [
@@ -247,5 +237,22 @@ final class BingAdsSessionManager
         ]);
 
         throw new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
+    }
+
+    private static function authenticationExpired(RequestException $e): AuthenticationExpiredException
+    {
+        $message = $e->response->json('error_description');
+
+        Log::error(self::SERVICE_NAME . ' OAuth authentication failed', [
+            'status' => $e->response->status(),
+            'error' => $e->getMessage(),
+            'response_message' => \is_string($message) ? $message : 'No message provided',
+        ]);
+
+        return new AuthenticationExpiredException(
+            self::SERVICE_NAME,
+            'Invalid credentials or refresh token expired. Re-consent with php artisan bingads:connect.',
+            $e,
+        );
     }
 }

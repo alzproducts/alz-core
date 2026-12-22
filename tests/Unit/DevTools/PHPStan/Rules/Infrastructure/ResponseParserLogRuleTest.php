@@ -13,7 +13,7 @@ use PHPStan\Testing\RuleTestCase;
  */
 final class ResponseParserLogRuleTest extends RuleTestCase
 {
-    private const string TIP = "Log::critical() with 'error' => the message and 'response_type' => get_debug_type(\$response). Canonical: LinnworksResponseParserTrait::logParsingFailure().";
+    private const string TIP = "A parse failure: Log::critical() with 'error' => the message and 'response_type' => get_debug_type(\$response). Canonical: LinnworksResponseParserTrait::logParsingFailure(). A refused request: 'response_message' => the vendor's own message. Canonical: LinnworksErrorHandler::handlePermanentBadRequest().";
 
     protected function getRule(): Rule
     {
@@ -29,6 +29,7 @@ final class ResponseParserLogRuleTest extends RuleTestCase
             ['Log context carries a raw vendor response.', 15, self::TIP],
             ['A response parser logs a parse failure at critical.', 16, self::TIP],
             ['Log context carries a raw vendor response.', 32, self::TIP],
+            ['Log context carries a raw vendor response.', 33, self::TIP],
         ]);
     }
 }

@@ -30,5 +30,7 @@ final readonly class FixtureClient
     {
         $this->logger->warning('Skipped', ['ids' => $data]);
         $this->logger->critical('Parse failed', ['raw_response' => $data]); // error
+        $this->logger->error('Request refused', ['response' => $data]); // error
+        $this->logger->error('Request refused', ['response_message' => 'Bad SKU', 'response_type' => 'array']);
     }
 }
