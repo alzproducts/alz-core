@@ -17,6 +17,7 @@ use App\Domain\Catalog\Order\ValueObjects\OrderStatus;
 use App\Domain\Catalog\Order\ValueObjects\OrderStatusType;
 use App\Domain\Catalog\Order\ValueObjects\PaymentMethod;
 use DateTimeImmutable;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -688,5 +689,50 @@ final class OrderTest extends TestCase
     public function comment_delim_new_constant_is_correct(): void
     {
         $this->assertSame('*>', Order::COMMENT_DELIM_NEW);
+    }
+
+    #[Test]
+    public function it_accepts_the_smallest_identifiers_and_a_fully_free_order(): void
+    {
+        $order = $this->createOrder([
+            'id' => 1,
+            'reference' => 1,
+            'totalGross' => 0.0,
+            'subTotalNet' => 0.0,
+            'shippingTotalNet' => 0.0,
+            'originalShippingTotalNet' => 0.0,
+        ]);
+
+        $this->assertSame(1, $order->id);
+        $this->assertSame(1, $order->reference);
+        $this->assertSame(0.0, $order->totalGross);
+        $this->assertSame(0.0, $order->subTotalNet);
+        $this->assertSame(0.0, $order->shippingTotalNet);
+        $this->assertSame(0.0, $order->originalShippingTotalNet);
+    }
+
+    #[Test]
+    #[DataProvider('outOfRangeFieldProvider')]
+    public function it_rejects_an_out_of_range_field(string $field, int|float $value, string $message): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->createOrder([$field => $value]);
+    }
+
+    /**
+     * @return array<string, array{string, int|float, string}>
+     */
+    public static function outOfRangeFieldProvider(): array
+    {
+        return [
+            'zero id' => ['id', 0, 'Order ID must be positive'],
+            'zero reference' => ['reference', 0, 'Order reference must be positive'],
+            'total a penny below zero' => ['totalGross', -0.01, 'Order total cannot be negative'],
+            'sub-total a penny below zero' => ['subTotalNet', -0.01, 'Order sub-total cannot be negative'],
+            'shipping a penny below zero' => ['shippingTotalNet', -0.01, 'Order shipping total cannot be negative'],
+            'original shipping a penny below zero' => ['originalShippingTotalNet', -0.01, 'Order original shipping total cannot be negative'],
+        ];
     }
 }

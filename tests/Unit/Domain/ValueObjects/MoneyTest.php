@@ -8,6 +8,7 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\TaxRate;
 use App\Domain\ValueObjects\TaxType;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Webmozart\Assert\InvalidArgumentException;
@@ -410,5 +411,41 @@ final class MoneyTest extends TestCase
         $money = Money::inclusive(24.00);
 
         self::assertSame('24.00', $money->formatGross());
+    }
+
+    #[Test]
+    #[DataProvider('subPennyAmountProvider')]
+    public function factory_keeps_sub_penny_amounts_only_when_rounding_is_off(Money $unrounded, Money $rounded): void
+    {
+        self::assertSame(
+            [12.345678, 12.35],
+            [self::storedAmount($unrounded), self::storedAmount($rounded)],
+        );
+    }
+
+    /**
+     * @return array<string, array{Money, Money}>
+     */
+    public static function subPennyAmountProvider(): array
+    {
+        return [
+            'inclusive' => [Money::inclusive(12.345678, precision: null), Money::inclusive(12.345678)],
+            'exclusive' => [Money::exclusive(12.345678, precision: null), Money::exclusive(12.345678)],
+            'zero rated' => [Money::zeroRated(12.345678, precision: null), Money::zeroRated(12.345678)],
+        ];
+    }
+
+    #[Test]
+    public function formatted_prices_of_a_thousand_or_more_have_no_thousands_separator(): void
+    {
+        self::assertSame('1234.50', Money::exclusive(1234.50)->formatNet());
+        self::assertSame('1234.50', Money::inclusive(1234.50)->formatGross());
+    }
+
+    private static function storedAmount(Money $money): float
+    {
+        return $money->taxType === TaxType::Exclusive
+            ? $money->toNet(precision: null)
+            : $money->toGross(precision: null);
     }
 }

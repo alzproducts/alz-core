@@ -165,6 +165,29 @@ final class ProductRetailPricingTransformerTest extends TestCase
         self::assertSame($variationPrice, $map['VAR-001']->effectivePrice()->toGross());
     }
 
+    #[Test]
+    public function leaves_out_a_master_product_with_a_blank_sku(): void
+    {
+        $product = self::createProduct('', 20.00, null, [
+            self::createVariation(1, 'VAR-001', 25.00, null),
+        ]);
+
+        self::assertSame(['VAR-001'], \array_keys(ProductRetailPricingTransformer::fromProduct($product)));
+    }
+
+    #[Test]
+    #[TestWith([null])]
+    #[TestWith([''])]
+    public function a_variation_without_a_sku_does_not_stop_later_variations(?string $missingSku): void
+    {
+        $product = self::createProduct('MASTER-001', 20.00, null, [
+            self::createVariation(1, $missingSku, 15.00, null),
+            self::createVariation(2, 'VAR-002', 25.00, null),
+        ]);
+
+        self::assertSame(['MASTER-001', 'VAR-002'], \array_keys(ProductRetailPricingTransformer::fromProduct($product)));
+    }
+
     /**
      * @param list<ProductVariation> $variations
      */

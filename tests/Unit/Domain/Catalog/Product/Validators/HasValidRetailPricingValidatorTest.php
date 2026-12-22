@@ -164,4 +164,42 @@ final class HasValidRetailPricingValidatorTest extends TestCase
         self::assertSame('', $result->reason());
         self::assertSame([], $result->context());
     }
+
+    #[Test]
+    public function it_accepts_a_base_price_below_one_pound(): void
+    {
+        $result = (new HasValidRetailPricingValidator(
+            pricing: new ProductRetailPricing(
+                basePrice: Money::inclusive(0.50),
+            ),
+        ))->validate();
+
+        self::assertTrue($result->passed());
+    }
+
+    #[Test]
+    public function it_reports_a_missing_sale_price_as_zero(): void
+    {
+        $result = (new HasValidRetailPricingValidator(
+            pricing: new ProductRetailPricing(
+                basePrice: Money::inclusive(0.00),
+            ),
+        ))->validate();
+
+        self::assertSame(0.0, $result->context()['sale_gross']);
+        self::assertSame('basePrice (£0.00) must be greater than zero', $result->reason());
+    }
+
+    #[Test]
+    public function it_names_both_prices_to_the_penny_when_the_sale_is_not_lower(): void
+    {
+        $result = (new HasValidRetailPricingValidator(
+            pricing: new ProductRetailPricing(
+                basePrice: Money::inclusive(0.50),
+                salePrice: Money::inclusive(0.60),
+            ),
+        ))->validate();
+
+        self::assertSame('salePrice (£0.60) must be less than basePrice (£0.50)', $result->reason());
+    }
 }

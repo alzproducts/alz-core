@@ -243,6 +243,24 @@ final class VariationOptionMatcherTest extends TestCase
         self::assertSame(11, $result->id);
     }
 
+    #[Test]
+    public function it_never_matches_two_variations_that_both_have_no_options(): void
+    {
+        $target = self::createVariation(id: 1, options: []);
+        $candidates = [self::createVariation(id: 10, options: [])];
+
+        self::assertNull($this->matcher->findMatch($target, $candidates));
+    }
+
+    #[Test]
+    public function it_does_not_confuse_where_the_option_name_ends_and_the_value_begins(): void
+    {
+        $target = self::createVariation(id: 1, options: [self::option('Size', 'XL')]);
+        $candidates = [self::createVariation(id: 10, options: [self::option('SizeX', 'L')])];
+
+        self::assertNull($this->matcher->findMatch($target, $candidates));
+    }
+
     /**
      * @param list<ProductVariationOption> $options
      */
