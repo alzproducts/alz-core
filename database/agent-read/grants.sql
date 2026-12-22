@@ -409,6 +409,9 @@ GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_line_items_between(t
 GRANT EXECUTE ON FUNCTION catalog.order_line_costs_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_profit_line_adjustments_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_profit_exceptions_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_lines_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_ad_spend_between(date, date, text[], bigint[]) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_report(timestamptz, timestamptz, date, date, text, boolean, text[], text[], bigint[], text, text, bigint, bigint) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.buyer_class_for_email(text) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.ads_exclude_decisions(date, date, date, bigint, numeric, bigint, text[]) TO agent_readonly;
 

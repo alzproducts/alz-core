@@ -122,10 +122,6 @@ parameters:
             count: 1
         -
             identifier: alz.longSqlHeredoc
-            path: app/Infrastructure/Catalog/Repositories/ProductProfitReportQueryRepository.php
-            count: 1
-        -
-            identifier: alz.longSqlHeredoc
             path: app/Infrastructure/Mixpanel/LookupTables/ProductLookupTableProvider.php
             count: 1
         # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.

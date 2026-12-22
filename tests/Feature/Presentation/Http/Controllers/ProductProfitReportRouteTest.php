@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SeedsProductProfitOrders;
 use Tests\Feature\Concerns\SeedsRelatedLinnworksOrders;
@@ -163,6 +164,43 @@ final class ProductProfitReportRouteTest extends TestCase
         self::assertSame(['PPR-A', 'PPR-B', 'PPR-C'], \array_column($rows, 'sku'));
     }
 
+    /** @return iterable<string, array{string, string, list<string>}> */
+    public static function sorts(): iterable
+    {
+        yield 'profit asc' => ['profit', 'asc', ['PPR-ZERO', 'PPR-C', 'PPR-A', 'PPR-B']];
+        yield 'profit desc' => ['profit', 'desc', ['PPR-B', 'PPR-A', 'PPR-C', 'PPR-ZERO']];
+        yield 'net_sales asc' => ['net_sales', 'asc', ['PPR-ZERO', 'PPR-B', 'PPR-A', 'PPR-C']];
+        yield 'net_sales desc' => ['net_sales', 'desc', ['PPR-C', 'PPR-A', 'PPR-B', 'PPR-ZERO']];
+        yield 'units asc' => ['units', 'asc', ['PPR-A', 'PPR-ZERO', 'PPR-C', 'PPR-B']];
+        yield 'units desc' => ['units', 'desc', ['PPR-B', 'PPR-C', 'PPR-A', 'PPR-ZERO']];
+        yield 'margin_pct asc' => ['margin_pct', 'asc', ['PPR-C', 'PPR-A', 'PPR-B', 'PPR-ZERO']];
+        yield 'margin_pct desc' => ['margin_pct', 'desc', ['PPR-B', 'PPR-A', 'PPR-C', 'PPR-ZERO']];
+        yield 'sku asc' => ['sku', 'asc', ['PPR-A', 'PPR-B', 'PPR-C', 'PPR-ZERO']];
+        yield 'sku desc' => ['sku', 'desc', ['PPR-ZERO', 'PPR-C', 'PPR-B', 'PPR-A']];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[Test]
+    #[DataProvider('sorts')]
+    public function rows_come_back_in_the_requested_order(string $sortBy, string $direction, array $expected): void
+    {
+        $this->order([
+            ['sku' => 'PPR-A', 'total' => '40.000000', 'quantity' => 1],
+            ['sku' => 'PPR-B', 'total' => '30.000000', 'quantity' => 5],
+            ['sku' => 'PPR-C', 'total' => '50.000000', 'quantity' => 2],
+            ['sku' => 'PPR-ZERO', 'total' => '0.000000', 'quantity' => 1],
+        ]);
+        $this->supplierCost('PPR-A', '20.0000');
+        $this->supplierCost('PPR-B', '1.0000');
+        $this->supplierCost('PPR-C', '20.0000');
+
+        $rows = $this->report(['PPR-A', 'PPR-B', 'PPR-C', 'PPR-ZERO'], "sort_by={$sortBy}&sort_direction={$direction}")->json('data');
+
+        self::assertSame($expected, \array_column($rows, 'sku'));
+    }
+
     #[Test]
     public function a_page_size_over_one_thousand_is_refused(): void
     {
@@ -262,16 +300,11 @@ final class ProductProfitReportRouteTest extends TestCase
             $statements[] = $query->sql;
         });
 
-        $this->report(['PPR-A']);
+        $row = $this->report(['PPR-A'])->json('data.0');
 
-        $reading = \array_values(\array_filter(
-            $statements,
-            static fn(string $sql): bool => \str_contains($sql, 'catalog.product_profit_sale_lines')
-                || \str_contains($sql, 'catalog.order_line_costs_between'),
-        ));
-        self::assertCount(1, $reading);
-        self::assertStringContainsString('catalog.product_profit_sale_lines', $reading[0]);
-        self::assertStringContainsString('catalog.order_line_costs_between', $reading[0]);
+        self::assertSame(['10.00', '2.00'], [$row['net_sales'], $row['cost']]);
+        self::assertCount(1, \array_filter($statements, static fn(string $sql): bool => \str_contains($sql, 'catalog.')));
+        self::assertCount(1, \array_filter($statements, static fn(string $sql): bool => \str_contains($sql, 'catalog.product_profit_report(')));
     }
 
     #[Test]
