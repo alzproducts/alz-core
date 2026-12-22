@@ -1,0 +1,6 @@
+{
+    "suites": [
+        { "id": "slow", "type": "property-based", "engine": "eris", "cases": 200, "files": ["tests/Fixtures/AdvancedTests/SlowProperties.php"] },
+        { "id": "after-slow", "type": "property-based", "engine": "eris", "cases": 200, "files": ["tests/Fixtures/AdvancedTests/PlantedProperties.php"] }
+    ]
+}

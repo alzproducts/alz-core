@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Run by bin/advanced-tests only. No normal gate reads this file or matches the Properties.php suffix. -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+         failOnEmptyTestSuite="true"
+         failOnNotice="true"
+         failOnWarning="true"
+>
+    <testsuites>
+        <testsuite name="Advanced">
+            <directory suffix="Properties.php">tests/Advanced</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

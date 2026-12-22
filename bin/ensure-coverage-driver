@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Mutation testing needs a coverage driver. Exits 0 when PHP has one, installing pcov first in a cloud session, whose image has none.
+set -euo pipefail
+
+has_driver() { php -m | grep -qiE '^(pcov|xdebug)$'; }
+
+if has_driver; then exit 0; fi
+
+if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    version="$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')"
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q "php${version}-pcov"
+    if has_driver; then exit 0; fi
+fi
+
+echo "ensure-coverage-driver: PHP has no coverage driver. Fix: install the pcov extension (pecl install pcov)" >&2
+exit 1
