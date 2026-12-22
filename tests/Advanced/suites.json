@@ -12,6 +12,13 @@
             ]
         },
         {
+            "id": "quickbooks-order-document",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 50000,
+            "files": ["tests/Advanced/QuickBooks/DocumentDraftProperties.php"]
+        },
+        {
             "id": "decimal-money",
             "type": "property-based",
             "engine": "eris",
