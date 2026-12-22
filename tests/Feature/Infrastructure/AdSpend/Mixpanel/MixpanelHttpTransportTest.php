@@ -229,6 +229,29 @@ final class MixpanelHttpTransportTest extends TestCase
     }
 
     #[Test]
+    public function a_refused_import_logs_the_vendor_reason_and_not_the_response(): void
+    {
+        $log = Log::spy();
+        Http::fake(['*' => Http::response([
+            'code' => 400,
+            'error' => 'some data points in the request failed validation',
+            'failed_records' => [['index' => 0, '$insert_id' => 'order-1', 'field' => 'properties.time', 'message' => "'properties.time' is invalid"]],
+        ], 400)]);
+
+        try {
+            $this->transport->request('POST', self::TEST_DATA_API_BASE_URL . '/import', '{}', 'application/json');
+            $this->fail('Expected InvalidApiRequestException to be thrown');
+        } catch (InvalidApiRequestException) {
+        }
+
+        $log->shouldHaveReceived('error')
+            ->withArgs(static fn(string $message, array $context): bool => \array_keys($context) === ['status', 'error', 'response_message', 'first_failure']
+                && $context['response_message'] === 'some data points in the request failed validation'
+                && $context['first_failure'] === "'properties.time' is invalid")
+            ->once();
+    }
+
+    #[Test]
     public function it_throws_exception_on_401_unauthorized(): void
     {
         Http::fake(['*' => Http::response(['error' => 'unauthorized'], 401)]);

@@ -62,7 +62,7 @@ final readonly class DashboardsClient
         } catch (CannotCreateData $e) {
             Log::critical('Linnworks SQL query response validation failed', [
                 'error' => $e->getMessage(),
-                'response' => $response->json(),
+                'response_type' => \get_debug_type($response->json()),
             ]);
 
             throw new InvalidApiResponseException(
@@ -82,9 +82,11 @@ final readonly class DashboardsClient
             return;
         }
 
+        $message = $response->json('ErrorMessage');
+
         Log::error('Linnworks SQL query returned error', [
             'sql' => $sql,
-            'response' => $response->json(),
+            'response_message' => \is_string($message) ? $message : 'No message provided',
         ]);
 
         throw new InvalidApiResponseException(
