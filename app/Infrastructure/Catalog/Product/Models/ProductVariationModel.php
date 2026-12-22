@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Override;
 
 /**
+ * intentional: long-lived records track a variation by sku, never external_id: ShopWired may change the variation ID
+ * when it regenerates the product's options (unconfirmed with ShopWired).
+ *
  * @property string $id Internal UUID
  * @property string $product_id Parent product UUID (FK relationship)
  * @property int $product_external_id Parent product's ShopWired ID (stable sync key)
