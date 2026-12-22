@@ -21,18 +21,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
-/**
- * @throws AuthenticationExpiredException
- * @throws CorruptApiKeyException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws InvalidApiResponseException
- * @throws KeyEncryptionFailedException
- * @throws LockAcquisitionException
- * @throws QuickBooksMappingsUnresolvedException
- * @throws ValidationFailedException
- */
 final readonly class SyncQuickBooksOrderRangeController
 {
     public function __construct(

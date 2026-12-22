@@ -25,18 +25,6 @@ use App\Presentation\Http\QuickBooks\QuickBooksMappingDeadlineFactory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/**
- * @throws AuthenticationExpiredException
- * @throws CorruptApiKeyException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws InvalidApiResponseException
- * @throws KeyEncryptionFailedException
- * @throws LockAcquisitionException
- * @throws QuickBooksFaultException
- * @throws UnexpectedApiResultException
- */
 final readonly class QuickBooksMappingController
 {
     public function __construct(

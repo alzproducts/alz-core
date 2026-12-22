@@ -75,7 +75,7 @@ final class BackfillShopwiredOrdersCommand extends Command
         $ranges = [];
 
         for ($i = 0; $i < $months; $i++) {
-            $ranges[] = $this->buildSingleRange($now, $offset + $i, $i === 0 && $offset === 0);
+            $ranges[] = $this->buildSingleRange($now, $offset + $i);
         }
 
         return $ranges;
@@ -84,12 +84,17 @@ final class BackfillShopwiredOrdersCommand extends Command
     /**
      * @return array{from: DateTimeImmutable, to: DateTimeImmutable}
      */
-    private function buildSingleRange(CarbonImmutable $now, int $monthsAgo, bool $isPartialMonth): array
+    private function buildSingleRange(CarbonImmutable $now, int $monthsAgo): array
     {
         $from = $now->startOfMonth()->subMonths($monthsAgo);
-        $to = $isPartialMonth ? $now : $now->startOfMonth()->subMonths($monthsAgo - 1);
+        $to = self::isPartialMonth($monthsAgo) ? $now : $now->startOfMonth()->subMonths($monthsAgo - 1);
 
         return ['from' => $from->toDateTimeImmutable(), 'to' => $to->toDateTimeImmutable()];
+    }
+
+    private static function isPartialMonth(int $monthsAgo): bool
+    {
+        return $monthsAgo === 0;
     }
 
     /**
@@ -100,7 +105,7 @@ final class BackfillShopwiredOrdersCommand extends Command
         $rows = [];
 
         foreach ($this->buildRanges($now, $months, $offset) as $i => $range) {
-            $rows[] = $this->buildTableRow($range, $i);
+            $rows[] = $this->buildTableRow($range, $i, $offset + $i);
         }
 
         return $rows;
@@ -110,12 +115,12 @@ final class BackfillShopwiredOrdersCommand extends Command
      * @param array{from: DateTimeImmutable, to: DateTimeImmutable} $range
      * @return array{int, string, string, string}
      */
-    private function buildTableRow(array $range, int $index): array
+    private function buildTableRow(array $range, int $index, int $monthsAgo): array
     {
         $from = CarbonImmutable::instance($range['from']);
         $to = CarbonImmutable::instance($range['to']);
 
-        $period = ($index === 0 && (int) $this->option('offset') === 0)
+        $period = self::isPartialMonth($monthsAgo)
             ? $from->format('M Y') . ' (partial)'
             : $from->format('M Y');
 

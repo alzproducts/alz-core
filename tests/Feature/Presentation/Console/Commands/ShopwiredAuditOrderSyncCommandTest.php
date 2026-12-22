@@ -16,6 +16,7 @@ use App\Domain\Catalog\Order\ValueObjects\PaymentMethod;
 use App\Presentation\Console\Commands\Shopwired\ShopwiredAuditOrderSyncCommand;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -39,6 +40,30 @@ final class ShopwiredAuditOrderSyncCommandTest extends TestCase
 
         $this->artisan('shopwired:audit-order-sync', ['--show-missing' => true])
             ->expectsOutput('  - 5 | Ref: 10005 | 07/01/2026 | £100.00')
+            ->assertFailed();
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function invalidDates(): iterable
+    {
+        yield 'from' => [['--from' => '05/01/2026']];
+        yield 'to' => [['--to' => 'yesterday']];
+    }
+
+    /**
+     * @param array<string, string> $options
+     */
+    #[Test]
+    #[DataProvider('invalidDates')]
+    public function fails_on_an_invalid_date(array $options): void
+    {
+        $this->mock(OrderClientInterface::class)->shouldNotReceive('listOrdersInRange');
+        $this->mock(OrderRepositoryInterface::class)->shouldNotReceive('getOrdersInDateRange');
+
+        $this->artisan('shopwired:audit-order-sync', $options)
+            ->expectsOutput('Invalid date format. Use Y-m-d (e.g., 2025-01-15)')
             ->assertFailed();
     }
 

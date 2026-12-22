@@ -14,12 +14,6 @@ use App\Presentation\Http\Api\Resources\ProductProfitReportRowResource;
 use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
-/**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws ValidationFailedException
- */
 final readonly class ProductProfitReportController
 {
     use BuildsPaginatedResponseTrait;

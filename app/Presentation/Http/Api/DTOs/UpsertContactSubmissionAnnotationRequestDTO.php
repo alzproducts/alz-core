@@ -12,7 +12,6 @@ use Carbon\CarbonImmutable;
 use Spatie\LaravelData\Attributes\Validation\Max;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Optional;
-use Spatie\LaravelData\Support\Validation\ValidationContext;
 
 final class UpsertContactSubmissionAnnotationRequestDTO extends Data
 {
@@ -26,7 +25,7 @@ final class UpsertContactSubmissionAnnotationRequestDTO extends Data
     /**
      * @return array<string, array<int, mixed>>
      */
-    public static function rules(ValidationContext $context): array
+    public static function rules(): array
     {
         return [
             'is_potential_quote' => ['nullable', 'boolean'],

@@ -9,7 +9,7 @@ use Spatie\LaravelData\Attributes\Validation\Max;
 use Spatie\LaravelData\Attributes\Validation\Min;
 use Spatie\LaravelData\Data;
 
-final class ListContactSubmissionsViewQueryDTO extends Data
+final class ListContactSubmissionsViewRequestDTO extends Data
 {
     public function __construct(
         #[IntegerType, Min(1), Max(1000)]

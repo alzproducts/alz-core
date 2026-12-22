@@ -15,6 +15,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\AuthenticatesAsApprovedUser;
@@ -72,19 +73,31 @@ final class ClickUpAuthControllerTest extends TestCase
         $response->assertNoContent();
     }
 
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function dryRunValues(): iterable
+    {
+        yield 'true' => ['?dry_run=true', true];
+        yield 'false' => ['?dry_run=false', false];
+        yield '1' => ['?dry_run=1', true];
+        yield 'left out' => ['', false];
+    }
+
     #[Test]
-    public function save_with_dry_run_validates_without_writing(): void
+    #[DataProvider('dryRunValues')]
+    public function save_passes_on_whether_it_is_a_dry_run(string $query, bool $expected): void
     {
         $this->saveUseCase->shouldReceive('execute')
             ->once()
             ->with(
                 Mockery::any(),
                 Mockery::any(),
-                true,
+                $expected,
             );
 
         $response = $this->asApprovedUser()
-            ->postJson('/api/clickup/api-key?dry_run=true', ['api_key' => 'pk_test_key']);
+            ->postJson('/api/clickup/api-key' . $query, ['api_key' => 'pk_test_key']);
 
         $response->assertNoContent();
     }
