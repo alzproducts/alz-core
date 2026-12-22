@@ -4,12 +4,26 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\Jobs\Inventory;
 
+use App\Application\Contracts\Linnworks\InventoryClientInterface;
+use App\Application\Contracts\Linnworks\InventoryUpdateClientInterface;
+use App\Application\Contracts\Operations\SkuChangeRepositoryInterface;
+use App\Application\Contracts\Shopwired\BasicProductUpdateClientInterface;
+use App\Application\Contracts\Shopwired\ProductClientInterface;
+use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
+use App\Application\Inventory\Enums\SkuChangeStatus;
+use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Domain\Exceptions\Inventory\SkuUpdateFailedException;
 use App\Domain\Inventory\Commands\UpdateSkuCommand;
 use App\Domain\Inventory\Enums\SkuUpdateReason;
+use App\Domain\Notifications\Events\ManagerAlertEvent;
 use App\Infrastructure\Jobs\Inventory\UpdateSkuJob;
 use Illuminate\Pipeline\Pipeline;
+use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -38,6 +52,64 @@ final class UpdateSkuJobTest extends TestCase
 
         self::assertSame(['OLD-1', 'OLD-2'], $this->ran);
         $retry->assertNotReleased();
+    }
+
+    /**
+     * @return iterable<string, array{?ExternalServiceUnavailableException, SkuChangeStatus}>
+     */
+    public static function linnworksUndoOutcomes(): iterable
+    {
+        yield 'undo worked' => [null, SkuChangeStatus::Undone];
+        yield 'undo failed' => [new ExternalServiceUnavailableException('Linnworks', retryAfter: 5), SkuChangeStatus::UndoFailed];
+    }
+
+    #[Test]
+    #[DataProvider('linnworksUndoOutcomes')]
+    public function does_not_retry_after_a_shopwired_failure(?ExternalServiceUnavailableException $undoError, SkuChangeStatus $finalStatus): void
+    {
+        Event::fake([ManagerAlertEvent::class]);
+        $this->mock(InventoryClientInterface::class);
+        $this->mock(ProductClientInterface::class);
+        $this->mock(ProductRepositoryInterface::class)->allows('getBasicProduct')->andReturn(new ProductVariation(
+            id: 501,
+            productExternalId: 500,
+            sku: 'OLD',
+            priceOverride: null,
+            costPrice: null,
+            salePrice: null,
+            stock: 0,
+            weight: null,
+            gtin: null,
+            mpn: null,
+            imageIndex: null,
+        ));
+        $this->mock(BasicProductUpdateClientInterface::class)
+            ->expects('update')
+            ->andThrow(new ResourceNotAvailableException('Shopwired', 'products/500', 'unknown', retryAfter: 30));
+        $linnworks = $this->mock(InventoryUpdateClientInterface::class);
+        $linnworks->expects('updateSku')->withArgs(static fn(Sku $from): bool => $from->value === 'OLD');
+        $undo = $linnworks->expects('updateSku')->withArgs(static fn(Sku $from): bool => $from->value === 'NEW');
+        if ($undoError !== null) {
+            $undo->andThrow($undoError);
+        }
+        $audit = $this->mock(SkuChangeRepositoryInterface::class);
+        $audit->allows('create')->andReturn('audit-id');
+        $statuses = [];
+        $audit->allows('transition')->andReturnUsing(static function (string $id, SkuChangeStatus $from, SkuChangeStatus $to) use (&$statuses): bool {
+            $statuses[] = $to;
+
+            return true;
+        });
+
+        $job = new UpdateSkuJob(UpdateSkuCommand::provided('OLD', Sku::fromString('NEW'), SkuUpdateReason::Other))->withFakeQueueInteractions();
+        new Pipeline(\app())
+            ->send($job)
+            ->through($job->middleware())
+            ->then(static fn(UpdateSkuJob $job): mixed => \app()->call([$job, 'handle']));
+
+        self::assertSame($finalStatus, \array_last($statuses));
+        $job->assertFailedWith(SkuUpdateFailedException::class);
+        $job->assertNotReleased();
     }
 
     /**

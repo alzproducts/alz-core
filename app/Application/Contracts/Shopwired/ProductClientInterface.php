@@ -37,13 +37,15 @@ interface ProductClientInterface
     public function iterateProductBatches(): Generator;
 
     /**
+     * @param bool $retry false makes one attempt only, for a caller short of time
+     *
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
      * @throws ResourceNotAvailableException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function getProductById(int $id): Product;
+    public function getProductById(int $id, bool $retry = true): Product;
 
     /**
      * @return list<int>

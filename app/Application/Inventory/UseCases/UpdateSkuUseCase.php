@@ -9,9 +9,15 @@ use App\Application\Contracts\Linnworks\InventoryUpdateClientInterface;
 use App\Application\Contracts\LockManagerInterface;
 use App\Application\Contracts\Operations\SkuChangeRepositoryInterface;
 use App\Application\Contracts\Shopwired\BasicProductUpdateClientInterface;
+use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
+use App\Application\Inventory\DTOs\SkuRenameDTO;
 use App\Application\Inventory\Enums\LockName;
+use App\Application\Inventory\Enums\SkuChangeStatus;
+use App\Application\Inventory\Services\SkuRenameRecoveryService;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Commands\UpdateBasicProductCommand;
+use App\Domain\Catalog\Product\ValueObjects\Product;
+use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -30,6 +36,7 @@ use App\Domain\Exceptions\Inventory\SkuUpdateFailedException;
 use App\Domain\Inventory\Commands\UpdateSkuCommand;
 use App\Domain\Inventory\Enums\SkuUpdateType;
 use Psr\Log\LoggerInterface;
+use Throwable;
 
 final readonly class UpdateSkuUseCase
 {
@@ -46,18 +53,22 @@ final readonly class UpdateSkuUseCase
         private InventoryClientInterface $inventoryClient,
         private InventoryUpdateClientInterface $inventoryUpdateClient,
         private BasicProductUpdateClientInterface $shopwiredClient,
+        private ProductRepositoryInterface $productRepository,
         private SkuChangeRepositoryInterface $auditRepository,
+        private SkuRenameRecoveryService $recovery,
         private LockManagerInterface $lockManager,
         private LoggerInterface $logger,
     ) {}
 
     /**
+     * Until Linnworks takes the new SKU, failures keep their own type, so the job may retry them. After that every
+     * failure is a SkuUpdateFailedException, which is never retried.
+     *
      * @throws InvalidSkuException
      * @throws SkuGenerationFailedException
      * @throws LockAcquisitionException
      * @throws SkuUpdateFailedException
      * @throws ResourceNotFoundException
-     * @throws ResourceNotAvailableException
      * @throws RecordNotFoundException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
@@ -70,55 +81,53 @@ final readonly class UpdateSkuUseCase
      */
     public function execute(UpdateSkuCommand $command): void
     {
-        $this->logger->info('Updating SKU', [
-            'old_sku' => $command->oldSku,
-            'type' => $command->type->value,
-            'reason' => $command->reason->value,
-        ]);
+        $this->logger->info('Updating SKU', ['old_sku' => $command->oldSku, 'type' => $command->type->value]);
 
-        $oldSkuValue = Sku::fromTrusted($command->oldSku);
+        $product = $this->productRepository->getBasicProduct(Sku::fromTrusted($command->oldSku));
 
-        [$newSku, $auditId] = $this->lockManager->withLock(
+        $rename = $this->lockManager->withLock(
             LockName::SkuGeneration->value,
             self::LOCK_TIMEOUT_SECONDS,
             self::LOCK_HOLD_SECONDS,
-            function () use ($command, $oldSkuValue): array {
-                $newSku = $this->resolveNewSku($command);
-
-                $this->logger->info('Starting SKU update', [
-                    'old_sku' => $command->oldSku,
-                    'new_sku' => $newSku->value,
-                    'type' => $command->type->value,
-                    'reason' => $command->reason->value,
-                ]);
-
-                $auditId = $this->auditRepository->create(
-                    oldSku: $command->oldSku,
-                    newSku: $newSku,
-                    reason: $command->reason,
-                );
-
-                $this->updateLinnworksSku($command, $oldSkuValue, $newSku, $auditId);
-
-                return [$newSku, $auditId];
-            },
+            fn(): SkuRenameDTO => $this->renameInLinnworks($command, $product),
         );
 
-        try {
-            $this->shopwiredClient->update(new UpdateBasicProductCommand(
-                identifier: $oldSkuValue,
-                newSku: $newSku,
-            ));
-        } catch (ResourceNotFoundException|RecordNotFoundException|ResourceNotAvailableException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
-            $this->compensateAndRethrow($auditId, $command->oldSku, $newSku, $e);
-        }
-
-        $this->auditRepository->markComplete($auditId);
+        $this->finishInShopwired($rename);
 
         $this->logger->info('SKU update completed successfully', [
             'old_sku' => $command->oldSku,
-            'new_sku' => $newSku->value,
+            'new_sku' => $rename->newSku->value,
         ]);
+    }
+
+    /**
+     * @throws InvalidSkuException
+     * @throws SkuGenerationFailedException
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function renameInLinnworks(UpdateSkuCommand $command, Product|ProductVariation $product): SkuRenameDTO
+    {
+        $newSku = $this->resolveNewSku($command);
+        $changeId = $this->auditRepository->create($command->oldSku, $newSku, $command->reason);
+
+        $this->logger->info('Starting SKU update', [
+            'sku_change_id' => $changeId,
+            'old_sku' => $command->oldSku,
+            'new_sku' => $newSku->value,
+            'reason' => $command->reason->value,
+        ]);
+
+        $rename = new SkuRenameDTO($changeId, Sku::fromTrusted($command->oldSku), $newSku, $product);
+
+        $this->updateLinnworksSku($rename);
+
+        return $rename;
     }
 
     /**
@@ -130,20 +139,83 @@ final readonly class UpdateSkuUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    private function updateLinnworksSku(UpdateSkuCommand $command, Sku $oldSkuValue, Sku $newSku, string $auditId): void
+    private function updateLinnworksSku(SkuRenameDTO $rename): void
     {
         try {
-            $this->inventoryUpdateClient->updateSku($oldSkuValue, $newSku);
+            $this->inventoryUpdateClient->updateSku($rename->oldSku, $rename->newSku);
         } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
             $this->logger->error('Linnworks SKU update failed', [
-                'old_sku' => $command->oldSku,
-                'new_sku' => $newSku->value,
+                'old_sku' => $rename->oldSku->value,
+                'new_sku' => $rename->newSku->value,
                 'error' => $e->getMessage(),
             ]);
-            $this->auditRepository->recordError($auditId, "Linnworks failed: {$e->getMessage()}");
+            $this->auditRepository->transition(
+                $rename->changeId,
+                SkuChangeStatus::Started,
+                SkuChangeStatus::Failed,
+                "Linnworks failed: {$e->getMessage()}",
+            );
 
             throw $e;
         }
+    }
+
+    /**
+     * @throws SkuUpdateFailedException
+     */
+    private function finishInShopwired(SkuRenameDTO $rename): void
+    {
+        try {
+            $this->auditRepository->transition($rename->changeId, SkuChangeStatus::Started, SkuChangeStatus::LinnworksRenamed);
+
+            $shopwiredError = $this->renameInShopwired($rename);
+            $status = $shopwiredError === null
+                ? $this->complete($rename)
+                : $this->recovery->recover($rename, $shopwiredError);
+        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+            throw self::updateFailed($rename, 'audit', 'The status could not be stored', $e);
+        }
+
+        if ($status !== SkuChangeStatus::Completed) {
+            throw self::updateFailed($rename, 'shopwired', "Rename ended as {$status->value}", $shopwiredError);
+        }
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function complete(SkuRenameDTO $rename): SkuChangeStatus
+    {
+        $this->auditRepository->transition($rename->changeId, SkuChangeStatus::LinnworksRenamed, SkuChangeStatus::Completed);
+
+        return SkuChangeStatus::Completed;
+    }
+
+    private function renameInShopwired(SkuRenameDTO $rename): ?Throwable
+    {
+        try {
+            $this->shopwiredClient->update(new UpdateBasicProductCommand(
+                identifier: $rename->oldSku,
+                newSku: $rename->newSku,
+            ));
+
+            return null;
+        } catch (RecordNotFoundException|ResourceNotAvailableException|InvalidApiRequestException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidCustomFieldValueException|DatabaseOperationFailedException|MissingRequiredDataException|DuplicateRecordException $e) {
+            return $e;
+        }
+    }
+
+    private static function updateFailed(SkuRenameDTO $rename, string $failedSystem, string $reason, ?Throwable $previous): SkuUpdateFailedException
+    {
+        return new SkuUpdateFailedException(
+            oldSku: $rename->oldSku->value,
+            newSku: $rename->newSku->value,
+            failedSystem: $failedSystem,
+            reason: $reason,
+            previous: $previous,
+        );
     }
 
     /**
@@ -162,68 +234,6 @@ final readonly class UpdateSkuUseCase
             return $this->inventoryClient->getNewItemNumber();
         } catch (AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiResponseException $e) {
             throw new SkuGenerationFailedException($e->getMessage(), $e);
-        }
-    }
-
-    /**
-     * @throws SkuUpdateFailedException
-     * @throws ResourceNotFoundException
-     * @throws RecordNotFoundException
-     * @throws ResourceNotAvailableException
-     * @throws InvalidApiRequestException
-     * @throws InvalidApiResponseException
-     * @throws AuthenticationExpiredException
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     */
-    private function compensateAndRethrow(
-        string $auditId,
-        string $oldSku,
-        Sku $newSku,
-        ResourceNotFoundException|RecordNotFoundException|ResourceNotAvailableException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $originalError,
-    ): never {
-        $this->logger->warning('ShopWired update failed, attempting Linnworks compensation', [
-            'old_sku' => $oldSku,
-            'new_sku' => $newSku->value,
-            'error' => $originalError->getMessage(),
-        ]);
-
-        $oldSkuValue = Sku::fromTrusted($oldSku);
-
-        try {
-            $this->inventoryUpdateClient->updateSku($newSku, $oldSkuValue);
-
-            $this->logger->info('Linnworks compensation successful', [
-                'reverted_to' => $oldSku,
-            ]);
-
-            $this->auditRepository->recordError(
-                $auditId,
-                "ShopWired failed (compensated): {$originalError->getMessage()}",
-            );
-
-            throw $originalError;
-        } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $compensationError) {
-            $this->logger->critical('COMPENSATION FAILED - manual intervention required', [
-                'linnworks_has' => $newSku->value,
-                'shopwired_has' => $oldSku,
-                'original_error' => $originalError->getMessage(),
-                'compensation_error' => $compensationError->getMessage(),
-            ]);
-
-            $this->auditRepository->recordError(
-                $auditId,
-                "ShopWired failed + compensation failed: {$compensationError->getMessage()}",
-            );
-
-            throw new SkuUpdateFailedException(
-                oldSku: $oldSku,
-                newSku: $newSku->value,
-                failedSystem: 'shopwired+compensation',
-                reason: "Original: {$originalError->getMessage()}, Compensation: {$compensationError->getMessage()}",
-                previous: $compensationError,
-            );
         }
     }
 }

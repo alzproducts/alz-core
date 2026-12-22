@@ -315,7 +315,7 @@ GRANT SELECT (
     created_at
 ) ON TABLE operations.price_periods TO agent_readonly;
 GRANT SELECT (
-    id, old_sku, new_sku, reason, error_message, created_at, completed_at
+    id, old_sku, new_sku, reason, status, error_message, created_at, completed_at
 ) ON TABLE operations.sku_changes TO agent_readonly;
 GRANT SELECT (
     id, key, qbo_entity, qbo_ref_id, qbo_ref_name, realm_id, resolved_at, created_at, updated_at
