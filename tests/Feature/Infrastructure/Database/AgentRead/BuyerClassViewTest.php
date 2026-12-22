@@ -166,6 +166,26 @@ final class BuyerClassViewTest extends TestCase
     }
 
     #[Test]
+    public function the_added_domain_rules_give_their_class(): void
+    {
+        $expected = [
+            ...\array_fill_keys([
+                'virgin.net', 'onetel.com', 'freeuk.com', 'madasafish.com', 'manx.net', 'phonecoop.coop', 'clara.co.uk',
+                'tinyworld.co.uk', 'doctors.org.uk', 'xtra.co.nz', 'bigpond.com', 'email.com',
+            ], 'personal'),
+            ...\array_fill_keys(['gov.gg', 'gov.im', 'health.gov.gg', 'treasury.gov.im'], 'government'),
+            'alzpoducts.co.uk' => 'staff',
+        ];
+
+        $actual = [];
+        foreach (\array_keys($expected) as $domain) {
+            $actual[$domain] = $this->db()->scalar('SELECT catalog.buyer_class_for_email(?)', ['someone@' . $domain]);
+        }
+
+        $this->assertSame($expected, $actual);
+    }
+
+    #[Test]
     public function a_new_rule_changes_an_existing_orders_class(): void
     {
         $order = $this->order('accounts@acme-widgets.co.uk', self::GUEST);

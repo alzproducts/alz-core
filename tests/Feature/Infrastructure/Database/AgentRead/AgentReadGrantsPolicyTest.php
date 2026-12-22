@@ -74,6 +74,23 @@ final class AgentReadGrantsPolicyTest extends TestCase
     }
 
     #[Test]
+    public function the_agent_read_role_holds_no_email_column(): void
+    {
+        $emailColumns = $this->db()->select(
+            "SELECT table_schema || '.' || table_name || '.' || column_name AS name,
+                    has_column_privilege('" . self::ROLE . "', format('%I.%I', table_schema, table_name), column_name, 'SELECT') AS readable
+             FROM information_schema.columns
+             WHERE table_schema IN ('catalog', 'shopwired') AND column_name ~* 'e_?mail'",
+        );
+
+        $this->assertContains('shopwired.orders.billing_email', \array_column($emailColumns, 'name'));
+        $this->assertSame([], \array_column(\array_filter(
+            $emailColumns,
+            static fn(object $column): bool => (bool) $column->readable,
+        ), 'name'));
+    }
+
+    #[Test]
     public function granted_json_columns_sit_only_in_catalog_or_shopwired_product_relations(): void
     {
         $offending = \array_values(\array_filter(

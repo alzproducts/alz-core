@@ -39,6 +39,11 @@ GRANT USAGE ON SCHEMA catalog, checkout, customer_service, linnworks, marketing,
 -- (reasons, property values, admin comments). Supplier business names and system-written error text stay readable.
 
 GRANT SELECT (
+    domain, buyer_class, order_count, total_inc_vat, average_order_inc_vat, first_order_on, last_order_on,
+    order_count_last_12_months, total_inc_vat_last_12_months, median_days_between_orders, buyer_count, line_count,
+    unit_count, distinct_product_count, top_product_sku, top_product_title
+) ON TABLE catalog.business_domains_view TO agent_readonly;
+GRANT SELECT (
     id, sku, supplier_id, supplier_name, old_cost_price, new_cost_price, changed_at
 ) ON TABLE catalog.cost_price_changes TO agent_readonly;
 GRANT SELECT (
