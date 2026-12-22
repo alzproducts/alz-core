@@ -7,7 +7,7 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 ## Running one test file
 
 - `php vendor/bin/pest --no-progress --no-coverage <test file>`, with `BYPASS_FINALS=1` in front for a `bypass-finals` group test. Without `--no-coverage`, a machine with no coverage driver (every cloud session) prints only a warning and exits 1.
-- A test that needs no database runs as soon as `vendor/autoload.php` exists; do not wait for `make install` to finish.
+- A test that needs no database runs as soon as `vendor/autoload.php` exists, before `make install` finishes.
 
 ## Assertions and mutation testing
 
