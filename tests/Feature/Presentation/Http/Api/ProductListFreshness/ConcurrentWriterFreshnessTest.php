@@ -48,7 +48,25 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
     #[Test]
     public function concurrent_reads_never_predate_a_prior_commit_or_go_backwards(): void
     {
-        $this->warm(0);
+        $this->assertReadsStayFreshDuringWrites(writerStartDelayMicroseconds: 0);
+    }
+
+    #[Test]
+    public function concurrent_reads_overlap_a_writer_that_starts_late(): void
+    {
+        $startedAt = \microtime(true);
+        for ($i = 0; $i < self::READS; $i++) {
+            $this->listedProduct(0);
+        }
+        $readsMicroseconds = (int) ((\microtime(true) - $startedAt) * 1_000_000);
+
+        $this->assertReadsStayFreshDuringWrites(writerStartDelayMicroseconds: 2 * $readsMicroseconds);
+    }
+
+    private function assertReadsStayFreshDuringWrites(int $writerStartDelayMicroseconds): void
+    {
+        [$product] = $this->warm(0);
+        $versionBeforeWrites = $this->listedVersion($product);
         $repository = $this->app->make(ProductRepositoryInterface::class);
         $sockets = \stream_socket_pair(\STREAM_PF_UNIX, \STREAM_SOCK_STREAM, \STREAM_IPPROTO_IP);
         self::assertIsArray($sockets);
@@ -63,13 +81,14 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
         self::assertNotSame(-1, $pid, 'fork failed');
         if ($pid === 0) {
             \fclose($parentSocket);
-            self::runWriter($repository, $childSocket);
+            self::runWriter($repository, $childSocket, $writerStartDelayMicroseconds);
         }
         $this->childPid = $pid;
         \fclose($childSocket);
 
         $deadline = \microtime(true) + self::DEADLINE_SECONDS;
-        $seen = $this->readWhileWriting($pid, $parentSocket, $deadline);
+        $this->awaitFirstSave($pid, $parentSocket, $deadline);
+        $seen = [$versionBeforeWrites, ...$this->readWhileWriting($pid, $parentSocket, $deadline)];
         $this->awaitExit($pid, $deadline);
         $this->childPid = null;
 
@@ -78,6 +97,18 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
         self::assertSame(1, \preg_match('/^ok:(\d+)$/', $report, $match), "The writer child failed: {$report}");
         self::assertSame((int) $match[1], $this->listedVersion($this->listedProduct(0)), 'The list misses the last committed version');
         self::assertGreaterThan(1, \count(\array_unique($seen)), 'The reads never overlapped the writes');
+    }
+
+    /**
+     * @param resource $socket
+     */
+    private function awaitFirstSave(int $pid, $socket, float $deadline): void
+    {
+        while (self::committedVersion() === 0) {
+            $this->assertWriterRunning($pid, $socket);
+            self::assertLessThan($deadline, \microtime(true), 'The writer child never made its first save');
+            \usleep(10_000);
+        }
     }
 
     /**
@@ -91,13 +122,10 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
         $previous = 0;
 
         while (\count($seen) < self::READS) {
-            if (\pcntl_waitpid($pid, $status, \WNOHANG) !== 0) {
-                $this->childPid = null;
-                self::fail('The writer child exited before the reads finished: ' . \stream_get_contents($socket));
-            }
+            $this->assertWriterRunning($pid, $socket);
             self::assertLessThan($deadline, \microtime(true), \sprintf('Only %d of %d reads finished within %.0fs', \count($seen), self::READS, self::DEADLINE_SECONDS));
 
-            $floor = self::versionOf(DB::table('shopwired.products')->where('external_id', self::productExternalId(0))->value('title'));
+            $floor = self::committedVersion();
             $version = $this->listedVersion($this->listedProduct(0));
 
             self::assertGreaterThanOrEqual($floor, $version, 'A response predates a commit made before its request began');
@@ -108,6 +136,17 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
         \fwrite($socket, self::STOP);
 
         return $seen;
+    }
+
+    /**
+     * @param resource $socket
+     */
+    private function assertWriterRunning(int $pid, $socket): void
+    {
+        if (\pcntl_waitpid($pid, $status, \WNOHANG) !== 0) {
+            $this->childPid = null;
+            self::fail('The writer child exited before the reads finished: ' . \stream_get_contents($socket));
+        }
     }
 
     private function awaitExit(int $pid, float $deadline): void
@@ -133,12 +172,13 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
     /**
      * @param resource $socket
      */
-    private static function runWriter(ProductRepositoryInterface $repository, $socket): never
+    private static function runWriter(ProductRepositoryInterface $repository, $socket, int $startDelayMicroseconds): never
     {
         try {
             DB::purge('pgsql');
             DB::reconnect('pgsql');
             \stream_set_blocking($socket, false);
+            \usleep($startDelayMicroseconds);
             $deadline = \microtime(true) + self::DEADLINE_SECONDS;
             $n = 0;
             while (\fread($socket, \mb_strlen(self::STOP)) !== self::STOP) {
@@ -161,6 +201,11 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
         \posix_kill(\getmypid(), \SIGKILL);
 
         exit(1);
+    }
+
+    private static function committedVersion(): int
+    {
+        return self::versionOf(DB::table('shopwired.products')->where('external_id', self::productExternalId(0))->value('title'));
     }
 
     private static function title(int $version): string
