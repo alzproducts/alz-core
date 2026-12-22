@@ -114,6 +114,17 @@ final class OpensslApiKeyCipherTest extends TestCase
     }
 
     #[Test]
+    public function decrypts_a_key_alz_admin_encrypted_with_a_16_byte_iv(): void
+    {
+        $iv = \str_repeat("\x01", 16);
+        $data = (string) \openssl_encrypt('secret_key', 'aes-256-gcm', (string) \hex2bin(self::TEST_KEY_HEX), \OPENSSL_RAW_DATA, $iv, $tag);
+
+        $decrypted = $this->cipher->decrypt(\implode(':', \array_map(\bin2hex(...), [$iv, $tag, $data])));
+
+        $this->assertSame('secret_key', $decrypted->value);
+    }
+
+    #[Test]
     public function decrypt_throws_when_key_does_not_match(): void
     {
         $token = new ApiKeyToken('secret_key');

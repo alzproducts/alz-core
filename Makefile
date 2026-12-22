@@ -38,7 +38,8 @@ DOCKER_AVAILABLE := $(shell docker info > /dev/null 2>&1 && echo yes)
 EXEC = php
 COMPOSER = composer
 # intentional: no process-count option. Pest hands it to each mutant's own run, which exits 2 on it, and counts that as a caught mutant.
-MUTATE_FLAGS = --mutate --parallel
+# intentional: --no-coverage only stops phpunit.xml's Clover report, which every mutant run would write at about three times the CPU cost.
+MUTATE_FLAGS = --mutate --parallel --no-coverage
 
 ifeq ($(CI),true)
 	MODE = $(BLUE)[CI Mode]$(NC)
@@ -273,7 +274,7 @@ pest-mutate: ## Run Pest mutation testing
 	@echo "$(MODE)"
 	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest $(MUTATE_FLAGS) --everything --covered-only --min=85 --exclude-group=quickbooks-sandbox --exclude-group=list-parity --exclude-group=docker
 
-mutate-canary: ## Prove mutation runs still report a mutant no test catches (needs pcov or Xdebug)
+mutate-canary: ## Prove mutation runs still report a mutant no test catches (needs pcov)
 	@echo "$(MODE)"
 	$(EXEC) -d xdebug.mode=off vendor/bin/pest $(MUTATE_FLAGS) \
 		--path=app/DevTools/MutationCanary --everything \
