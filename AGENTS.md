@@ -9,6 +9,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
   - Orders: `catalog.orders_view`, or `shopwired.orders_deduplicated` when only the order's own columns are needed. Raw `shopwired.orders` is for audit and history queries.
   - Order lines: `shopwired.order_products_resolved` (applies SKU overrides). Never use its `cost_price` for profit.
   - Sale lines with profit inputs: `catalog.product_profit_sale_lines`.
+  - Profit per sale line: `catalog.product_profit_lines_between`. Ad spend per live SKU: `catalog.product_ad_spend_between`.
   - SKU matching: `catalog.sku_aliases` (old SKU to live SKU), never a join on raw SKUs.
   - Products and variations: `catalog.products_view` and `catalog.product_variations_view`.
   - Line costs: `catalog.order_line_costs` or `catalog.order_line_costs_between`, which keep a row for every line and fall back to the default supplier cost.

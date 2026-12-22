@@ -56,6 +56,16 @@ final class ProductProfitExceptionQueryRepository implements ProductProfitExcept
         ORDER BY p.placed_at DESC, p.order_external_id DESC, p.sku, p.shopwired_order_line_id
         SQL;
 
+    /** Matches every SKU a product was sold under, as the profit report's SKU filter does. */
+    private const string SKU_FILTER = <<<'SQL'
+         AND e.sku IN (
+            SELECT coalesce(sold.map_sku, w.sku)
+            FROM unnest(ARRAY[{skus}]::text[]) AS w(sku)
+            LEFT JOIN catalog.sku_aliases wanted ON wanted.map_sku = w.sku
+            LEFT JOIN catalog.sku_aliases sold ON sold.live_sku = wanted.live_sku
+        )
+        SQL;
+
     public function __construct(
         private readonly DatabaseGateway $dbGateway,
     ) {}
@@ -166,7 +176,7 @@ final class ProductProfitExceptionQueryRepository implements ProductProfitExcept
         }
 
         if ($params->skus !== []) {
-            $sql .= ' AND e.sku IN (' . \implode(', ', \array_fill(0, \count($params->skus), '?')) . ')';
+            $sql .= \str_replace('{skus}', \implode(', ', \array_fill(0, \count($params->skus), '?')), self::SKU_FILTER);
             $bindings = [...$bindings, ...$params->skus];
         }
 

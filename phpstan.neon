@@ -129,11 +129,6 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: app/Infrastructure/Catalog/Repositories/ProductProfitExceptionQueryRepository.php
             count: 1
-        # Report titles for SKUs with ad spend but no sales; written before the rule.
-        -
-            identifier: alz.rawShopwiredTableRead
-            path: app/Infrastructure/Catalog/Repositories/ProductProfitReportQueryRepository.php
-            count: 2
         # Finds products whose stored sort order the sync must rewrite; written before the rule.
         -
             identifier: alz.rawShopwiredTableRead
@@ -149,11 +144,6 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: app/Infrastructure/Shopwired/Repositories/EloquentProductStockRepository.php
             count: 6
-        # A long SQL heredoc written before the rule; moving it into a view or function is tracked separately.
-        -
-            identifier: alz.longSqlHeredoc
-            path: app/Infrastructure/Catalog/Repositories/ProductProfitReportQueryRepository.php
-            count: 1
         # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.
         -
             identifier: alz.noEcho
