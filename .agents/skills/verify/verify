@@ -68,7 +68,7 @@ die() {
     exit "$code"
 }
 
-HELP='up --evidence <abs dir> [--env-override KEY=VALUE]... [--supabase-url <origin> --supabase-db-url <url>]   build HEAD, boot, migrate and seed; prints run_id= and base_url=
+HELP='up --evidence <abs dir> [--env-override KEY=VALUE]... [--no-outbound | --supabase-url <origin> --supabase-db-url <url>]   build HEAD, boot, migrate and seed; prints run_id= and base_url=; --no-outbound loads dummy vendor settings instead of the env file, and refuses and counts every connection the app and worker open outside the run
 down --evidence <dir>   remove the run stack and images, its base run included; keeps the evidence
 doctor --evidence <dir>   pass/FAIL report: SHA, Compose project, relay health in caller-supabase mode, image digest, DB/Redis hosts, drivers, credential defaults and names
 http --evidence <dir> <METHOD> <path> [--data <json>] [--expect <code>]   one request from inside the app container, as the X-Local-Bypass test user
@@ -177,6 +177,7 @@ dc() {
     else
         model+=(--profile own-postgres)
     fi
+    [ "$(state_get no_outbound 2>/dev/null || true)" != yes ] || model+=(-f "$STATE/compose.no-outbound.yaml")
     docker compose -p "$PROJECT" --project-directory "$STATE" "${model[@]}" --env-file "$STATE/compose.env" "$@"
 }
 
@@ -438,6 +439,10 @@ extract_source() {
     fi
 }
 
+vendor_settings_env() {
+    awk '!/^#/ && NF { value = ($2 == "switch") ? "" : $3; printf "%s=\047%s\047\n", $1, value }' "$SKILL_DIR/features/vendor-settings.txt"
+}
+
 write_compose_env() {
     {
         echo "VERIFY_RUNTIME_IMAGE=$PROJECT-runtime:run"
@@ -445,6 +450,7 @@ write_compose_env() {
         echo "VERIFY_SHOPWIRED_FAKE_IMAGE=$PROJECT-shopwired-fake:run"
         echo "VERIFY_LINNWORKS_FAKE_IMAGE=$PROJECT-linnworks-fake:run"
         echo "VERIFY_CLICKUP_FAKE_IMAGE=$PROJECT-clickup-fake:run"
+        echo "VERIFY_OUTBOUND_GUARD_IMAGE=$PROJECT-outbound-guard:run"
         if [ "$MODE" = own-postgres ]; then
             echo "VERIFY_DB_PASSWORD=$(openssl rand -hex 24)"
         else
@@ -490,7 +496,7 @@ boot_gap() {
 
 
 cmd_up() {
-    local overrides=() kv key value url_given=no db_url_given=no
+    local overrides=() kv key value url_given=no db_url_given=no no_outbound=no
     set_evidence "$EVIDENCE_ARG" create
     begin_build up
     trap 'exit 130' INT
@@ -528,6 +534,7 @@ cmd_up() {
                 overrides+=("$key='$value'")
                 shift 2
                 ;;
+            --no-outbound) no_outbound=yes; shift ;;
             --with) die 64 "--with: this repo declares no dependencies" ;;
             *)
                 key="${1%%=*}"
@@ -537,6 +544,7 @@ cmd_up() {
         esac
     done
     if [ "$url_given" = yes ] || [ "$db_url_given" = yes ]; then
+        [ "$no_outbound" = no ] || die 64 'up: --no-outbound cannot be used with --supabase-url or --supabase-db-url'
         check_supabase_flags "$url_given" "$db_url_given"
         probe_supabase
     fi
@@ -554,7 +562,7 @@ cmd_up() {
     gap="$(boot_gap "$sha")"
     [ -z "$gap" ] || die 75 "up: HEAD cannot boot: $gap ($sha)"
     env_file="$(main_env_file)"
-    [ "$MODE" = own-postgres ] || env_file="$STATE/no-main.env"
+    [ "$MODE" = own-postgres ] && [ "$no_outbound" = no ] || env_file="$STATE/no-main.env"
     [ -f "$env_file" ] || env_missing=yes
     if [ "$env_missing" = no ]; then
         gap="$(bare_dollar_keys "$env_file")" || die 75 "up: cannot read $env_file"
@@ -562,7 +570,7 @@ cmd_up() {
     fi
 
     make_run_dirs
-    cp "$SKILL_DIR/compose.yaml" "$SKILL_DIR/compose.caller-supabase.yaml" "$STATE/"
+    cp "$SKILL_DIR/compose.yaml" "$SKILL_DIR/compose.caller-supabase.yaml" "$SKILL_DIR/compose.no-outbound.yaml" "$STATE/"
     cp -R "$SKILL_DIR/shopwired-fake" "$SKILL_DIR/linnworks-fake" "$SKILL_DIR/clickup-fake" "$STATE/"
     {
         echo "mode=$MODE"
@@ -572,11 +580,13 @@ cmd_up() {
         echo "sha=$sha"
         echo "env_file=$env_file"
         echo "env_missing=$env_missing"
+        echo "no_outbound=$no_outbound"
     } >"$STATE/state.env"
     note "up mode=$MODE project=$PROJECT sha=$sha env_file=$env_file missing=$env_missing"
 
     local run_env="$STATE/run.env"
     : >"$run_env"
+    [ "$no_outbound" = no ] || vendor_settings_env >>"$run_env"
     env_file_sets "$env_file" APP_KEY || echo "APP_KEY='base64:$(openssl rand -base64 32)'" >>"$run_env"
     env_file_sets "$env_file" API_KEY_ENCRYPTION_SECRET || echo "API_KEY_ENCRYPTION_SECRET='$(openssl rand -hex 32)'" >>"$run_env"
     env_file_sets "$env_file" SUPABASE_LOCAL_BYPASS_SECRET || echo "SUPABASE_LOCAL_BYPASS_SECRET='$(openssl rand -hex 24)'" >>"$run_env"
@@ -598,6 +608,9 @@ cmd_up() {
     if [ "$MODE" != own-postgres ]; then
         pairs='app:runtime seed:test relay:relay shopwired-fake:shopwired-fake linnworks-fake:linnworks-fake clickup-fake:clickup-fake'
         front=relay
+    elif [ "$no_outbound" = yes ]; then
+        pairs="$pairs outbound-guard:outbound-guard"
+        front=outbound-guard
     fi
     for pair in $pairs; do
         t0="$(date +%s)"
@@ -725,6 +738,8 @@ cmd_doctor() {
             doctor_line FAIL "relay health is ${relay:-unknown}"
         fi
         doctor_line info "env file not loaded in caller-supabase mode (blank run)"
+    elif [ "$(state_get no_outbound)" = yes ]; then
+        doctor_line info "env file not loaded in a no-outbound run (dummy vendor settings)"
     elif [ "$(state_get env_missing)" = yes ]; then
         doctor_line info "env file missing: $(state_get env_file) (blank run)"
     else
@@ -943,6 +958,7 @@ cmd_test() {
 require_head() {
     [ "$PROJECT" = "$HEAD_PROJECT" ] || die 64 "$1 wants the head run's evidence dir, not the base run's: $EVIDENCE"
     refuse_in_mode "$1"
+    [ "$(state_get no_outbound)" != yes ] || die 69 "$1 is not supported in a no-outbound run"
     require_run
 }
 
@@ -1388,6 +1404,7 @@ case "$verb" in
     exec | logs)
         STATE="$EVIDENCE_ARG/.verify"
         [ "$(run_mode)" = own-postgres ] || SERVICES="$SERVICES relay"
+        [ "$(state_get no_outbound 2>/dev/null || true)" != yes ] || SERVICES="$SERVICES outbound-guard"
         ;;
 esac
 case "$verb" in

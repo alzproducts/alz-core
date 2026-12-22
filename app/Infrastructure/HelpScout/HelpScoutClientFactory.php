@@ -20,6 +20,7 @@ use App\Infrastructure\HelpScout\Mappers\CustomerMapper;
 use App\Infrastructure\HelpScout\Services\NameFormatterService;
 use App\Infrastructure\HelpScout\Services\PhoneFormatterService;
 use App\Infrastructure\HelpScout\Support\NoRetryRestClientBuilder;
+use App\Infrastructure\Integrations\IntegrationCredentials;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Closure;
 use HelpScout\Api\ApiClient;
@@ -101,6 +102,10 @@ final class HelpScoutClientFactory
 
     private function createSdkClient(): ApiClient
     {
+        if (!IntegrationCredentials::areSet(IntegrationCredentials::HELPSCOUT)) {
+            throw new InvalidConfigurationException('helpscout.auth.appSecret', 'HelpScout app secret (HELPSCOUT_APP_SECRET) is blank');
+        }
+
         /** @var array<string, mixed> $authConfig */
         $authConfig = \config('helpscout.auth', []);
 

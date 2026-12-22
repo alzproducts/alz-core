@@ -1,0 +1,61 @@
+# Every vendor setting config/ reads, for the journeys that prove the local set-up cannot reach production.
+# <KEY> <kind> <dummy>. setting: not secret, always the dummy. credential: the dummy in an `up --no-outbound` run, blank in
+# client-resolution. switch: a secret whose blank value turns the integration off, so always blank.
+ANALYTICS_SALT credential verify-dummy
+AWS_ACCESS_KEY_ID credential verify-dummy
+AWS_BUCKET setting verify-dummy
+AWS_SECRET_ACCESS_KEY credential verify-dummy
+BING_ADS_ACCOUNT_ID setting 1
+BING_ADS_CLIENT_ID setting verify-dummy
+BING_ADS_CLIENT_SECRET switch
+BING_ADS_CUSTOMER_ID setting 1
+BING_ADS_DEVELOPER_TOKEN switch
+BING_ADS_OFFLINE_LEAD_CONVERSION_GOAL_NAME setting verify-dummy
+BING_ADS_REFRESH_TOKEN switch
+FEEDS_DOOFINDER_SOURCE_URL setting https://feed.verify.invalid/feed.xml
+GOOGLE_ADS_CLIENT_ID setting verify-dummy
+GOOGLE_ADS_CLIENT_SECRET switch
+GOOGLE_ADS_CUSTOMER_ID setting 1234567890
+GOOGLE_ADS_DEVELOPER_TOKEN switch
+GOOGLE_ADS_LEAD_CONVERSION_ID setting 1
+GOOGLE_ADS_LOGIN_CUSTOMER_ID setting 1234567890
+GOOGLE_ADS_QUOTE_CONVERSION_ID setting 2
+GOOGLE_ADS_REFRESH_TOKEN switch
+GRAFANA_LOGS_KEY switch
+GRAFANA_LOGS_URL switch
+GRAFANA_LOGS_USER switch
+HELPSCOUT_API_KEY credential verify-dummy
+HELPSCOUT_APP_ID setting verify-dummy
+HELPSCOUT_APP_SECRET switch
+HELPSCOUT_CLIENT_ID setting verify-dummy
+HELPSCOUT_MAILBOX_ACCOUNTS setting 4
+HELPSCOUT_MAILBOX_PURCHASE_ORDERS setting 2
+HELPSCOUT_MAILBOX_SUPPLIERS_PURCHASING setting 3
+HELPSCOUT_MAILBOX_SUPPORT setting 1
+HELPSCOUT_SYSTEM_USER_ID setting 1
+LINNWORKS_APPLICATION_ID setting verify-dummy
+LINNWORKS_APPLICATION_SECRET credential verify-dummy
+LINNWORKS_INSTALLATION_TOKEN credential verify-dummy
+LOG_SLACK_WEBHOOK_URL switch
+MIXPANEL_LOOKUP_TABLE_ORDER_ENRICHMENT setting verify-dummy
+MIXPANEL_LOOKUP_TABLE_PRODUCT_ENRICHMENT setting verify-dummy
+MIXPANEL_LOOKUP_TABLE_UTM_CAMPAIGNS setting verify-dummy
+MIXPANEL_PROJECT_ID setting 1
+MIXPANEL_SERVICE_ACCOUNT_PASSWORD credential verify-dummy
+MIXPANEL_SERVICE_ACCOUNT_USERNAME credential verify-dummy
+POSTMARK_TOKEN credential verify-dummy
+QUICKBOOKS_BACKFILL_FLOOR_DATE setting 2026-01-01
+QUICKBOOKS_CLIENT_ID setting verify-dummy
+QUICKBOOKS_CLIENT_SECRET credential verify-dummy
+QUICKBOOKS_ENVIRONMENT setting sandbox
+QUICKBOOKS_REALM_ID setting 1
+QUICKBOOKS_REDIRECT_URI setting http://localhost:8000/quickbooks/callback
+RESEND_KEY credential verify-dummy
+REVIEWSIO_API_KEY credential verify-dummy
+REVIEWSIO_STORE setting verify-dummy
+SENTRY_LARAVEL_DSN switch
+SHOPWIRED_API_KEY credential verify-dummy
+SHOPWIRED_API_SECRET credential verify-dummy
+SHOPWIRED_WEBHOOK_SECRET credential verify-dummy
+SLACK_BOT_USER_OAUTH_TOKEN switch
+TWILIO_AUTH_TOKEN credential verify-dummy

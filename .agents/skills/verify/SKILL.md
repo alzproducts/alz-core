@@ -17,6 +17,7 @@ Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every ve
 - The network allows outbound calls, so any integration key the env file sets is live. Blank it with `--env-override KEY=` when a journey must not reach the vendor.
 - The stack always blanks `SLACK_BOT_USER_OAUTH_TOKEN` and `LOG_SLACK_WEBHOOK_URL`, so Slack calls go to its stand-in.
 - ShopWired, Linnworks and ClickUp calls always go to the run's vendor fake with placeholder keys, base runs included. The stack also owns ClickUp's task list id.
+- `up --no-outbound` loads the dummies in [`features/vendor-settings.txt`](features/vendor-settings.txt) instead of the env file, and refuses and counts every connection the app and worker open outside the run. `baseline` and `parity` are unsupported in it.
 - Single-quote an env-file value that holds `$`, or `up` refuses it. Only a human edits that file.
 
 ## Workflow
@@ -47,6 +48,14 @@ Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every ve
 4. **Down.** Run `down`, also after a failed `up` or journey. Exit 1 with `down FAIL` lines means residue remains: report it, never remove containers by name.
 
    Done when: `down` exits 0.
+
+## Local set-up journeys
+
+These prove the local set-up cannot reach production. Each script exits 0 only on a pass and prints a `FAIL` line for each problem.
+
+- [`features/client-resolution.md`](features/client-resolution.md): every vendor client resolved with blank credentials is a stand-in, a vendor fake or a missing-setting error.
+- [`features/no-outbound.md`](features/no-outbound.md): contact and lead complete with no connection attempted outside the run.
+- [`features/local-setup.md`](features/local-setup.md): the documented start, seed and test commands each exit 0. It needs no `up`.
 
 ## Base run
 
