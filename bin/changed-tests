@@ -2,6 +2,7 @@
 set -euo pipefail
 
 MAX_FILES=100
+APPLICATION_DATABASE_CHECK=tests/Unit/Static/ApplicationSuiteDatabaseTest.php
 
 config=''
 case "${1:-}" in
@@ -35,6 +36,12 @@ select_tests() {
     local path name
     while IFS= read -r path; do
         [ -n "$path" ] || continue
+        # A shared base class or trait can bring in a database too, so any PHP file in the Application suite selects its check.
+        case "$path" in
+            tests/Unit/Application/*.php | tests/Feature/Application/*.php)
+                printf '%s\n' "$APPLICATION_DATABASE_CHECK"
+                ;;
+        esac
         case "$path" in
             tests/*Test.php)
                 if [ -f "$path" ]; then printf '%s\n' "$path"; fi
