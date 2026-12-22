@@ -9,13 +9,35 @@ return new class extends Migration {
     /** Matches call-tracking.attribution_window_hours, counted from when the visit was last shown its number. */
     private const string ATTRIBUTION_WINDOW = '6 hours';
 
+    /** Of several actions, the first status here that any action has is the one shown. */
+    private const array STATUS_PRECEDENCE = ['completed', 'failed', 'processing', 'pending'];
+
+    private const string LEAD_ACTION_TYPE = 'lead_received';
+
+    private const string QUOTE_ACTION_TYPE = 'quote_issued';
+
+    private const string HELPSCOUT_ACTION_TYPE = 'helpscout';
+
+    private const string FORM_SOURCE = 'form';
+
+    private const string CALL_SOURCE = 'call';
+
     public function up(): void
     {
-        DB::statement(sprintf(<<<'SQL'
+        $attributionWindow = self::ATTRIBUTION_WINDOW;
+        $leadActionType = self::LEAD_ACTION_TYPE;
+        $quoteActionType = self::QUOTE_ACTION_TYPE;
+        $helpscoutActionType = self::HELPSCOUT_ACTION_TYPE;
+        $formSource = self::FORM_SOURCE;
+        $callSource = self::CALL_SOURCE;
+        $submissionStatus = self::shownStatus('a');
+        $callStatus = self::shownStatus('cta');
+
+        DB::statement(<<<SQL
             CREATE OR REPLACE VIEW marketing.potential_conversions_view AS
             SELECT
                 submissions.id,
-                'form'::text                 AS source,
+                '{$formSource}'::text                 AS source,
                 submissions.name,
                 submissions.email,
                 submissions.reason,
@@ -48,37 +70,27 @@ return new class extends Migration {
                 ON annotations.source_id = submissions.id
             LEFT JOIN LATERAL (
                 SELECT
-                    CASE
-                        WHEN bool_or(a.status = 'completed') THEN 'completed'
-                        WHEN bool_or(a.status = 'failed') THEN 'failed'
-                        WHEN bool_or(a.status = 'processing') THEN 'processing'
-                        WHEN bool_or(a.status = 'pending') THEN 'pending'
-                    END AS status
+                    {$submissionStatus} AS status
                 FROM customer_service.contact_submission_actions a
                 WHERE a.contact_submission_id = submissions.id
-                  AND a.action_type = 'lead_received'
+                  AND a.action_type = '{$leadActionType}'
             ) lead_action ON TRUE
             LEFT JOIN LATERAL (
                 SELECT
-                    CASE
-                        WHEN bool_or(a.status = 'completed') THEN 'completed'
-                        WHEN bool_or(a.status = 'failed') THEN 'failed'
-                        WHEN bool_or(a.status = 'processing') THEN 'processing'
-                        WHEN bool_or(a.status = 'pending') THEN 'pending'
-                    END AS status
+                    {$submissionStatus} AS status
                 FROM customer_service.contact_submission_actions a
                 WHERE a.contact_submission_id = submissions.id
-                  AND a.action_type = 'quote_issued'
+                  AND a.action_type = '{$quoteActionType}'
             ) quote_action ON TRUE
             LEFT JOIN customer_service.contact_submission_actions helpscout_action
                 ON helpscout_action.contact_submission_id = submissions.id
-               AND helpscout_action.action_type = 'helpscout'
+               AND helpscout_action.action_type = '{$helpscoutActionType}'
 
             UNION ALL
 
             SELECT
                 attributed.call_id                          AS id,
-                'call'::text                                AS source,
+                '{$callSource}'::text                                AS source,
                 NULL::text                                  AS name,
                 NULL::text                                  AS email,
                 NULL::text                                  AS reason,
@@ -124,23 +136,18 @@ return new class extends Migration {
                 INNER JOIN customer_service.call_tracking_visits visits
                     ON visits.tracking_number_shown = calls.tracking_number_dialled
                    AND calls.created_at >= visits.created_at
-                   AND calls.created_at <  COALESCE(visits.last_seen_at, visits.created_at) + INTERVAL '%s'
+                   AND calls.created_at <  COALESCE(visits.last_seen_at, visits.created_at) + INTERVAL '{$attributionWindow}'
             ) attributed
             LEFT JOIN marketing.potential_conversion_annotations annotations
                 ON annotations.source_id = attributed.call_id
             LEFT JOIN LATERAL (
                 SELECT
-                    CASE
-                        WHEN bool_or(cta.status = 'completed') THEN 'completed'
-                        WHEN bool_or(cta.status = 'failed') THEN 'failed'
-                        WHEN bool_or(cta.status = 'processing') THEN 'processing'
-                        WHEN bool_or(cta.status = 'pending') THEN 'pending'
-                    END AS status
+                    {$callStatus} AS status
                 FROM customer_service.call_tracking_actions cta
                 WHERE cta.call_tracking_visit_id = attributed.visit_id
             ) lead_action ON TRUE
             WHERE attributed.visit_match_count = 1
-        SQL, self::ATTRIBUTION_WINDOW));
+        SQL);
     }
 
     public function down(): void
@@ -148,5 +155,15 @@ return new class extends Migration {
         throw new RuntimeException(
             'Migration 2026_12_22_300001 is irreversible: the previous view definition lives in 2026_05_29_100001.',
         );
+    }
+
+    private static function shownStatus(string $actions): string
+    {
+        $cases = array_map(
+            static fn(string $status): string => "WHEN bool_or({$actions}.status = '{$status}') THEN '{$status}'",
+            self::STATUS_PRECEDENCE,
+        );
+
+        return 'CASE ' . implode(' ', $cases) . ' END';
     }
 };
