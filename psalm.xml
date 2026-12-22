@@ -20,6 +20,9 @@
     </issueHandlers>
 
     <plugins>
-        <pluginClass class="Psalm\LaravelPlugin\Plugin"/>
+        <pluginClass class="Psalm\LaravelPlugin\Plugin">
+            <!-- intentional: true types config() from this machine's .env, so the baseline would not match CI -->
+            <resolveConfigReturnTypes value="false"/>
+        </pluginClass>
     </plugins>
 </psalm>

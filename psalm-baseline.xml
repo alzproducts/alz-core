@@ -10,11 +10,6 @@
       <code><![CDATA[$row]]></code>
     </PossiblyNullArgument>
   </file>
-  <file src="app/DevTools/Catalog/LocalSeedTarget.php">
-    <TypeDoesNotContainType>
-      <code><![CDATA[! \is_int($saleCategoryId)]]></code>
-    </TypeDoesNotContainType>
-  </file>
   <file src="app/DevTools/Catalog/ProductList/BenchRequestLoad.php">
     <InvalidOperand>
       <code><![CDATA[($index - $from + 1) * $interval]]></code>
@@ -155,20 +150,6 @@
       <code><![CDATA[$this->percentage / 100]]></code>
     </InvalidOperand>
   </file>
-  <file src="app/Infrastructure/BingAds/BingAdsClientFactory.php">
-    <TypeDoesNotContainType>
-      <code><![CDATA[\is_int($pollInterval)]]></code>
-      <code><![CDATA[\is_int($pollMaxAttempts)]]></code>
-      <code><![CDATA[\is_string($accountId)]]></code>
-      <code><![CDATA[\is_string($clientId)]]></code>
-      <code><![CDATA[\is_string($clientSecret)]]></code>
-      <code><![CDATA[\is_string($customerId)]]></code>
-      <code><![CDATA[\is_string($developerToken)]]></code>
-      <code><![CDATA[\is_string($environment)]]></code>
-      <code><![CDATA[\is_string($goalName)]]></code>
-      <code><![CDATA[\is_string($refreshToken)]]></code>
-    </TypeDoesNotContainType>
-  </file>
   <file src="app/Infrastructure/BingAds/BingAdsTransport.php">
     <ArgumentTypeCoercion>
       <code><![CDATA[$e->detail]]></code>
@@ -226,30 +207,6 @@
     <InvalidReturnType>
       <code><![CDATA[PendingRequest]]></code>
     </InvalidReturnType>
-  </file>
-  <file src="app/Infrastructure/GoogleAds/GoogleAdsClientFactory.php">
-    <RedundantCondition>
-      <code><![CDATA[$loginCustomerId !== null]]></code>
-    </RedundantCondition>
-    <TypeDoesNotContainType>
-      <code><![CDATA[($loginCustomerId !== null) && !\is_string($loginCustomerId)]]></code>
-      <code><![CDATA[\is_string($clientId)]]></code>
-      <code><![CDATA[\is_string($clientSecret)]]></code>
-      <code><![CDATA[\is_string($customerId)]]></code>
-      <code><![CDATA[\is_string($developerToken)]]></code>
-      <code><![CDATA[\is_string($leadId)]]></code>
-      <code><![CDATA[\is_string($quoteId)]]></code>
-      <code><![CDATA[\is_string($refreshToken)]]></code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Infrastructure/HelpScout/HelpScoutClientFactory.php">
-    <TypeDoesNotContainType>
-      <code><![CDATA[!\is_array($mailboxes)]]></code>
-      <code><![CDATA[!\is_int($id)]]></code>
-      <code><![CDATA[!\is_string($name)]]></code>
-      <code><![CDATA[$mailboxes === []]]></code>
-      <code><![CDATA[$mailboxes === []]]></code>
-    </TypeDoesNotContainType>
   </file>
   <file src="app/Infrastructure/HelpScout/HelpScoutHttpTransport.php">
     <InvalidReturnStatement>
@@ -420,11 +377,6 @@
       <code><![CDATA[(float) self::text($row, $field) * 100]]></code>
     </InvalidOperand>
   </file>
-  <file src="app/Presentation/Console/Commands/Dev/TestSlackNotificationCommand.php">
-    <RedundantCondition>
-      <code><![CDATA[\is_string($token)]]></code>
-    </RedundantCondition>
-  </file>
   <file src="app/Presentation/Console/Commands/GenerateVariantSkusCommand.php">
     <PossiblyFalseOperand>
       <code><![CDATA[\json_encode($ctx)]]></code>
@@ -441,74 +393,11 @@
       <code><![CDATA[\json_encode($ctx)]]></code>
     </PossiblyFalseOperand>
   </file>
-  <file src="app/Presentation/Http/Auth/Middleware/ValidateSupabaseJwtMiddleware.php">
-    <RedundantCondition>
-      <code><![CDATA[\assert(\is_string($testEmail) && $testEmail !== '')]]></code>
-      <code><![CDATA[\is_string($testEmail)]]></code>
-      <code><![CDATA[\is_string($testEmail)]]></code>
-    </RedundantCondition>
-    <TypeDoesNotContainType>
-      <code><![CDATA[!\is_string($bypassSecret)]]></code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Presentation/Http/Middleware/HorizonBasicAuthMiddleware.php">
-    <TypeDoesNotContainType>
-      <code><![CDATA[! \is_string($password)]]></code>
-      <code><![CDATA[! \is_string($username)]]></code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Providers/AppServiceProvider.php">
-    <TypeDoesNotContainType>
-      <code><![CDATA[! \is_string($appKey)]]></code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Providers/AuthServiceProvider.php">
-    <TypeDoesNotContainType>
-      <code><![CDATA[! \is_string($url)]]></code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Providers/BingAdsServiceProvider.php">
-    <RedundantCondition>
-      <code><![CDATA[\is_string($appUrl)]]></code>
-    </RedundantCondition>
-    <TypeDoesNotContainType>
-      <code><![CDATA['']]></code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Providers/CatalogServiceProvider.php">
-    <TypeDoesNotContainType>
-      <code><![CDATA[! \is_string($release)]]></code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Providers/ClickUpServiceProvider.php">
-    <RedundantCondition>
-      <code><![CDATA[\is_string($keyHex)]]></code>
-    </RedundantCondition>
-    <TypeDoesNotContainType>
-      <code><![CDATA['']]></code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Providers/HelpScoutServiceProvider.php">
-    <RedundantCast>
-      <code><![CDATA[(int) $configValue]]></code>
-    </RedundantCast>
-    <RedundantCondition>
-      <code><![CDATA[\is_numeric($configValue)]]></code>
-    </RedundantCondition>
-    <TypeDoesNotContainType>
-      <code><![CDATA[0]]></code>
-    </TypeDoesNotContainType>
-  </file>
   <file src="app/Providers/QueueObservabilityServiceProvider.php">
     <InvalidOperand>
       <code><![CDATA[($startedAt - (float) $pushedAt) * 1000]]></code>
       <code><![CDATA[(\microtime(true) - $startedAt) * 1000]]></code>
     </InvalidOperand>
-  </file>
-  <file src="app/Providers/QuickBooksServiceProvider.php">
-    <TypeDoesNotContainType>
-      <code><![CDATA[!\is_string($store)]]></code>
-    </TypeDoesNotContainType>
   </file>
   <file src="vendor/laravel/framework/src/Illuminate/Queue/InteractsWithQueue.php">
     <NoInterfaceProperties>
