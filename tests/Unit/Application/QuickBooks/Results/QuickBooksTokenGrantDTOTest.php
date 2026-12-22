@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Domain\QuickBooks\ValueObjects;
+namespace Tests\Unit\Application\QuickBooks\Results;
 
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
+use App\Application\QuickBooks\Results\QuickBooksTokenGrantDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksTokenGrant;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(QuickBooksTokenGrant::class)]
-final class QuickBooksTokenGrantTest extends TestCase
+#[CoversClass(QuickBooksTokenGrantDTO::class)]
+final class QuickBooksTokenGrantDTOTest extends TestCase
 {
     private const string REFRESH_EXPIRES_AT = '2026-12-01T10:00:00+00:00';
 
@@ -47,12 +47,12 @@ final class QuickBooksTokenGrantTest extends TestCase
         self::grant(new DateTimeImmutable('2026-12-01T10:00:01+00:00'));
     }
 
-    private static function grant(DateTimeImmutable $accessTokenExpiresAt): QuickBooksTokenGrant
+    private static function grant(DateTimeImmutable $accessTokenExpiresAt): QuickBooksTokenGrantDTO
     {
-        return new QuickBooksTokenGrant(
+        return new QuickBooksTokenGrantDTO(
             accessToken: new ApiKeyToken('access-token'),
             accessTokenExpiresAt: $accessTokenExpiresAt,
-            connection: new QuickBooksConnection(
+            connection: new QuickBooksConnectionDTO(
                 refreshToken: new ApiKeyToken('refresh-token'),
                 refreshTokenExpiresAt: new DateTimeImmutable(self::REFRESH_EXPIRES_AT),
                 refreshTokenHardExpiresAt: null,

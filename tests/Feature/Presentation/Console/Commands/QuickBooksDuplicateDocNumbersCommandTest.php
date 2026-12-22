@@ -10,10 +10,10 @@ use App\Application\Contracts\QuickBooks\QuickBooksOrderPostingInterface;
 use App\Application\QuickBooks\OrderSync\DTOs\ExistingDocumentDTO;
 use App\Application\QuickBooks\OrderSync\Results\DuplicateDocNumbersResult;
 use App\Application\QuickBooks\OrderSync\UseCases\AuditDuplicateDocNumbersUseCase;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Presentation\Console\Commands\QuickBooksDuplicateDocNumbersCommand;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -56,7 +56,7 @@ final class QuickBooksDuplicateDocNumbersCommandTest extends TestCase
         \config(['quickbooks.doc_number_prefix' => '']);
         $this->app->instance(QuickBooksOrderPostingInterface::class, $this->posting = new FakeQuickBooksOrderPosting());
         DB::table('public.quickbooks_connections')->where('environment', 'sandbox')->delete();
-        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnection(
+        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('test-refresh-token'),
             refreshTokenExpiresAt: CarbonImmutable::now()->addDays(100),
             refreshTokenHardExpiresAt: null,

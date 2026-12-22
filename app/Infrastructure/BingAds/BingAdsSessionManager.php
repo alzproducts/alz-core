@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\BingAds;
 
+use App\Application\BingAds\Results\BingAdsConnectionDTO;
 use App\Application\Contracts\BingAds\BingAdsConnectionRepositoryInterface;
 use App\Application\Contracts\LockableCacheInterface;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\BingAds\ValueObjects\BingAdsConnection;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -76,7 +76,7 @@ final class BingAdsSessionManager
         [$session, $rotatedToken] = $this->requestToken($this->chooseRefreshToken($seedToken));
 
         if ($rotatedToken !== null) {
-            $this->storeConnection(BingAdsConnection::seededFrom($seedToken, $rotatedToken));
+            $this->storeConnection(BingAdsConnectionDTO::seededFrom($seedToken, $rotatedToken));
         }
 
         return $session;
@@ -168,7 +168,7 @@ final class BingAdsSessionManager
     /**
      * @throws ExternalServiceUnavailableException
      */
-    private function storeConnection(BingAdsConnection $connection): void
+    private function storeConnection(BingAdsConnectionDTO $connection): void
     {
         try {
             $this->connections->save($connection);

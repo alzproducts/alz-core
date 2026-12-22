@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\BingAds;
 
+use App\Application\BingAds\Results\BingAdsConnectionDTO;
 use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\BingAds\BingAdsConnectionRepositoryInterface;
-use App\Domain\BingAds\ValueObjects\BingAdsConnection;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
@@ -29,7 +29,7 @@ final readonly class EloquentBingAdsConnectionRepository implements BingAdsConne
      * @throws ExternalServiceUnavailableException
      * @throws CorruptApiKeyException
      */
-    public function find(): ?BingAdsConnection
+    public function find(): ?BingAdsConnectionDTO
     {
         $model = $this->eloquentGateway->firstWhereAll(BingAdsConnectionModel::class, $this->scope());
 
@@ -37,7 +37,7 @@ final readonly class EloquentBingAdsConnectionRepository implements BingAdsConne
             return null;
         }
 
-        return new BingAdsConnection(
+        return new BingAdsConnectionDTO(
             refreshToken: $this->cipher->decrypt($model->encrypted_refresh_token),
             seedTokenSha256: $model->seed_token_sha256,
         );
@@ -49,7 +49,7 @@ final readonly class EloquentBingAdsConnectionRepository implements BingAdsConne
      * @throws ExternalServiceUnavailableException
      * @throws KeyEncryptionFailedException
      */
-    public function save(BingAdsConnection $connection): void
+    public function save(BingAdsConnectionDTO $connection): void
     {
         $this->eloquentGateway->upsertOne(
             modelClass: BingAdsConnectionModel::class,

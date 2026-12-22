@@ -6,8 +6,8 @@ namespace Tests\Feature\Infrastructure\QuickBooks;
 
 use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Infrastructure\Persistence\Models\QuickBooks\QuickBooksConnectionModel;
 use App\Infrastructure\QuickBooks\EloquentQuickBooksConnectionRepository;
 use DateTimeImmutable;
@@ -140,9 +140,9 @@ final class EloquentQuickBooksConnectionRepositoryTest extends TestCase
         $this->assertSame([], $grants);
     }
 
-    private function connection(string $refreshToken, string $expiresAt, ?string $hardExpiresAt): QuickBooksConnection
+    private function connection(string $refreshToken, string $expiresAt, ?string $hardExpiresAt): QuickBooksConnectionDTO
     {
-        return new QuickBooksConnection(
+        return new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken($refreshToken),
             refreshTokenExpiresAt: new DateTimeImmutable($expiresAt),
             refreshTokenHardExpiresAt: $hardExpiresAt === null ? null : new DateTimeImmutable($hardExpiresAt),

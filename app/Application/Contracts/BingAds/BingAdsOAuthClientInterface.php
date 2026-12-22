@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Contracts\BingAds;
 
-use App\Domain\BingAds\ValueObjects\BingAdsConnection;
+use App\Application\BingAds\Results\BingAdsConnectionDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
@@ -24,5 +24,5 @@ interface BingAdsOAuthClientInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function exchangeCode(#[SensitiveParameter] string $code): BingAdsConnection;
+    public function exchangeCode(#[SensitiveParameter] string $code): BingAdsConnectionDTO;
 }

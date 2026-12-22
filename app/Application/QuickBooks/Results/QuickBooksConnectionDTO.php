@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\QuickBooks\ValueObjects;
+namespace App\Application\QuickBooks\Results;
 
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use DateTimeImmutable;
 
-final readonly class QuickBooksConnection
+final readonly class QuickBooksConnectionDTO
 {
     public function __construct(
         public ApiKeyToken $refreshToken,

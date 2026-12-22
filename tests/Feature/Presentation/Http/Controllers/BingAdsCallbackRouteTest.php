@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Presentation\Http\Controllers;
 
+use App\Application\BingAds\Results\BingAdsConnectionDTO;
 use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\BingAds\BingAdsConnectionRepositoryInterface;
 use App\Application\Contracts\BingAds\BingAdsStateStoreInterface;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\BingAds\ValueObjects\BingAdsConnection;
 use App\Infrastructure\BingAds\BingAdsConfig;
 use App\Infrastructure\BingAds\BingAdsSessionManager;
 use App\Infrastructure\BingAds\CacheBingAdsStateStore;
@@ -195,7 +195,7 @@ final class BingAdsCallbackRouteTest extends TestCase
     private function storeConnection(string $refreshToken, string $seedToken): array
     {
         $this->app->make(BingAdsConnectionRepositoryInterface::class)->save(
-            BingAdsConnection::seededFrom(new ApiKeyToken($seedToken), new ApiKeyToken($refreshToken)),
+            BingAdsConnectionDTO::seededFrom(new ApiKeyToken($seedToken), new ApiKeyToken($refreshToken)),
         );
 
         return $this->storedRow();
