@@ -27,6 +27,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 final class ClientNames
 {
+    // intentional: the only vendor fake that passes, as every ClickUp call takes a user's own key and the set-up holds none.
+    public const string VENDOR_FAKE = 'clickup-fake';
+
     public const string PATTERN = '/(Client|ClientInterface|Transport|SessionManager)$/';
 
     /** @var list<class-string> */
@@ -158,7 +161,7 @@ function verdict(string $abstract, Application $app): array
         $outside !== [] => [false, 'production-url ' . implode(' ', $outside)],
         $found['standIns'] !== [] => [true, 'stand-in ' . implode(' ', $found['standIns'])],
         !isClient($abstract) => [true, 'not-a-client'],
-        $found['hosts'] !== [] => [true, 'vendor-fake ' . implode(' ', $found['hosts'])],
+        $found['hosts'] === [ClientNames::VENDOR_FAKE] => [true, 'vendor-fake ' . ClientNames::VENDOR_FAKE],
         default => [false, 'real client ' . get_debug_type($resolved) . ', with no missing-config error'],
     };
 }

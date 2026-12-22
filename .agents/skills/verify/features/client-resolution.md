@@ -3,7 +3,7 @@
 With `APP_ENV=local` and blank vendor credentials, nothing in the app can hold a client that talks to a real vendor. The script resolves every `App\` container binding in the run's app. Each vendor client must turn out to be one of:
 
 - `stand-in`: a class under a `StandIns` namespace;
-- `vendor-fake`: a client whose only hosts are the run's own services (ClickUp, whose credential is per user);
+- `vendor-fake`: ClickUp alone, whose only host must be the run's `clickup-fake`. Every ClickUp call takes a user's own key, so a blank set-up has none to send;
 - `missing-config`: an `InvalidConfigurationException`, printed with the setting it names.
 
 Anything else fails, as does any binding, client or not, that holds a URL on an outside host.
@@ -35,4 +35,5 @@ To prove it can fail, point one binding at production inside the container and r
 
 ## Gotchas
 
+- ClickUp's production URL is its default outside a verify run, so a user's key saved on a local set-up does reach ClickUp. This journey does not cover that.
 - That edit stays in the container: run `down` before any other journey.

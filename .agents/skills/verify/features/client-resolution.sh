@@ -10,8 +10,9 @@ if [ "$#" -ne 2 ] || [ "$1" != --evidence ]; then
     exit 64
 fi
 
-# Laravel then reads the variables below instead of the config the entrypoint cached.
-blank=(APP_CONFIG_CACHE=/tmp/client-resolution-no-config.php)
+# Laravel then reads the variables below instead of the config the entrypoint cached. The blank URLs drop the run's own
+# vendor fakes, so a client that builds holds its production default, as it would on a developer's machine.
+blank=(APP_CONFIG_CACHE=/tmp/client-resolution-no-config.php SHOPWIRED_BASE_URL= LINNWORKS_AUTH_URL=)
 while read -r key kind dummy; do
     case $key in '' | '#'*) continue ;; esac
     [ "$kind" = setting ] || dummy=''

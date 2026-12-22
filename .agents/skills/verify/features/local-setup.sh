@@ -14,8 +14,8 @@ mkdir -p "$2"
 docker info >/dev/null 2>&1 || { echo 'local-setup: docker daemon not reachable' >&2; exit 75; }
 mkdir "$OUT" 2>/dev/null || { echo "local-setup: $OUT exists; use a fresh evidence dir" >&2; exit 64; }
 
-# intentional: a value the caller exports would replace the ones make chooses for a worktree's own database.
-unset DB_URL DB_HOST DB_PORT ALZ_ADMIN CI
+# intentional: a value the caller exports would replace the database and port a worktree chooses for itself.
+unset DB_URL DB_HOST DB_PORT ALZ_ADMIN ALZ_STACK_PORT CI
 
 clean_up() {
     local rc=$?

@@ -34,7 +34,7 @@ grep -qx 'no_outbound=yes' "$EVIDENCE/.verify/state.env" 2>/dev/null ||
 
 drain() {
     local out
-    out="$(v exec app -- php artisan tinker --no-interaction --execute="$DRAIN_PHP")"
+    out="$(v exec app -- php artisan tinker --no-interaction --execute="$DRAIN_PHP" || true)"
     case "$out" in *'NOT DRAINED'*) fail "$1: $out" ;; *DRAINED*) echo "ok $1: queue drained" ;; *) fail "$1: cannot read the queue: $out" ;; esac
 }
 
@@ -56,7 +56,7 @@ if [[ "$submission" =~ ^[0-9a-f-]{36}$ ]]; then
     v http --expect 202 POST /api/conversions/lead --data "{\"id\":\"$submission\",\"is_potential_quote\":false}" >/dev/null || fail 'lead: the request was refused'
     drain lead
     # intentional: the three actions this submission must create; a missing row fails like an unfinished one.
-    rows="$(v db "select action_type || ' ' || coalesce(ad_platform, '-') || ' ' || status as action from customer_service.contact_submission_actions where contact_submission_id = '$submission'")"
+    rows="$(v db "select action_type || ' ' || coalesce(ad_platform, '-') || ' ' || status as action from customer_service.contact_submission_actions where contact_submission_id = '$submission'" || true)"
     for action in 'helpscout -' 'lead_received bing' 'lead_received google'; do
         if printf '%s\n' "$rows" | grep -q "^ *$action completed *\$"; then echo "ok $action: completed"; else fail "$action: not completed"; fi
     done
@@ -64,7 +64,7 @@ else
     fail "contact: no submission id in the response: $response"
 fi
 
-refused="$(v exec outbound-guard -- iptables -nvxL OUTPUT | awk '$3 == "REJECT" { print $1 }')"
+refused="$(v exec outbound-guard -- iptables -nvxL OUTPUT | awk '$3 == "REJECT" { print $1 }' || true)"
 case "$refused" in
     0) echo 'ok outbound: no connection attempted outside the run' ;;
     '') fail 'outbound: cannot read the refused-connection count' ;;

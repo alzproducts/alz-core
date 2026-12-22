@@ -1,4 +1,5 @@
-# Every vendor setting config/ reads, for the journeys that prove the local set-up cannot reach production.
+# Every vendor credential config/ reads, and the settings vendor clients need, for the journeys that prove the local set-up
+# cannot reach production.
 # <KEY> <kind> <dummy>. setting: not secret, always the dummy. credential: the dummy in an `up --no-outbound` run, blank in
 # client-resolution. switch: a secret whose blank value turns the integration off, so always blank.
 ANALYTICS_SALT credential verify-dummy
@@ -12,6 +13,7 @@ BING_ADS_CUSTOMER_ID setting 1
 BING_ADS_DEVELOPER_TOKEN switch
 BING_ADS_OFFLINE_LEAD_CONVERSION_GOAL_NAME setting verify-dummy
 BING_ADS_REFRESH_TOKEN switch
+DOOFINDER_FEED_GUID setting verify-dummy
 FEEDS_DOOFINDER_SOURCE_URL setting https://feed.verify.invalid/feed.xml
 GOOGLE_ADS_CLIENT_ID setting verify-dummy
 GOOGLE_ADS_CLIENT_SECRET switch
@@ -27,6 +29,7 @@ GRAFANA_LOGS_USER switch
 HELPSCOUT_API_KEY credential verify-dummy
 HELPSCOUT_APP_ID setting verify-dummy
 HELPSCOUT_APP_SECRET switch
+HELPSCOUT_AUTH_TYPE setting client_credentials
 HELPSCOUT_CLIENT_ID setting verify-dummy
 HELPSCOUT_MAILBOX_ACCOUNTS setting 4
 HELPSCOUT_MAILBOX_PURCHASE_ORDERS setting 2
@@ -56,6 +59,11 @@ REVIEWSIO_STORE setting verify-dummy
 SENTRY_LARAVEL_DSN switch
 SHOPWIRED_API_KEY credential verify-dummy
 SHOPWIRED_API_SECRET credential verify-dummy
+SHOPWIRED_BEST_SELLERS_CATEGORY_ID setting 1
 SHOPWIRED_WEBHOOK_SECRET credential verify-dummy
+SLACK_ADMIN_ALERTS_CHANNEL setting verify-dummy
+SLACK_BOT_USER_DEFAULT_CHANNEL setting verify-dummy
 SLACK_BOT_USER_OAUTH_TOKEN switch
+SLACK_MANAGER_ALERTS_CHANNEL setting verify-dummy
+SLACK_VERBOSE_CHANNEL setting verify-dummy
 TWILIO_AUTH_TOKEN credential verify-dummy
