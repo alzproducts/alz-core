@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Catalog;
 
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
+use App\Domain\Catalog\Product\ValueObjects\FilterValueChange;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -17,9 +18,15 @@ use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 
 final class UpdateProductFilterJob extends AbstractJob
 {
+    private const int OVERLAP_RELEASE_SECONDS = 5;
+
+    // intentional: outlives $timeout, so a crashed worker's lock frees itself without cutting a live job short.
+    private const int OVERLAP_LOCK_EXPIRE_SECONDS = 120;
+
     public int $tries = 6;
 
     public int $maxExceptions = 3;
@@ -31,12 +38,12 @@ final class UpdateProductFilterJob extends AbstractJob
     public int $timeout = 60;
 
     /**
-     * @param list<string>|null $filterValues
+     * @param list<string>|FilterValueChange|null $filterValues
      */
     public function __construct(
         public readonly IntId $productId,
         public readonly int $optionNo,
-        public readonly ?array $filterValues,
+        public readonly array|FilterValueChange|null $filterValues,
     ) {
         $this->onQueue(QueueName::Bulk->value);
     }
@@ -46,6 +53,10 @@ final class UpdateProductFilterJob extends AbstractJob
     {
         return [
             ...parent::middleware(),
+            // intentional: ShopWired takes the whole filter map, so another slot's job must not write between this read and write.
+            new WithoutOverlapping((string) $this->productId->value)
+                ->releaseAfter(self::OVERLAP_RELEASE_SECONDS)
+                ->expireAfter(self::OVERLAP_LOCK_EXPIRE_SECONDS),
             ServiceRateLimiter::shopwiredApiBulk(),
             ServiceCircuitBreaker::shopwired(),
             new HandleApiExceptions(),

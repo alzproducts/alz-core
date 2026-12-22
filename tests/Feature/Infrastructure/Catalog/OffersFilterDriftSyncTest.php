@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Infrastructure\Catalog;
 
 use App\Application\Catalog\UseCases\SyncOffersFiltersUseCase;
+use App\Domain\Catalog\Product\ValueObjects\FilterValueChange;
+use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Catalog\Dispatchers\QueuedCatalogSyncDispatcher;
 use App\Infrastructure\Catalog\Repositories\OffersFilterQueryRepository;
 use App\Infrastructure\Jobs\Catalog\UpdateProductFilterJob;
@@ -16,8 +18,10 @@ use App\Infrastructure\Shopwired\ShopwiredConfig;
 use App\Infrastructure\Shopwired\ShopwiredErrorHandler;
 use App\Infrastructure\Shopwired\ShopwiredHttpTransport;
 use App\Infrastructure\Support\TransientLogThrottle;
+use Closure;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Request;
+use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -28,6 +32,7 @@ use Tests\TestCase;
 #[CoversClass(OffersFilterQueryRepository::class)]
 #[CoversClass(QueuedCatalogSyncDispatcher::class)]
 #[CoversClass(ProductUpdateClient::class)]
+#[CoversClass(UpdateProductFilterJob::class)]
 final class OffersFilterDriftSyncTest extends TestCase
 {
     use DatabaseTransactions;
@@ -38,39 +43,25 @@ final class OffersFilterDriftSyncTest extends TestCase
 
     private const int ENDED_SALE_PRODUCT = 2147480113;
 
-    #[Test]
-    public function a_product_with_a_sibling_value_is_dispatched_with_both_values(): void
-    {
-        self::insertProduct(self::SIBLING_PRODUCT, onSale: true, offersSlot: ['Free Delivery']);
+    /** @var array<int, array<int|string, list<string>>> each product's live ShopWired filters, by product id */
+    private array $liveFilters = [];
 
-        $dispatched = self::runSync();
-
-        self::assertSame(['Free Delivery', 'On Sale'], $dispatched[self::SIBLING_PRODUCT]->filterValues);
-        self::assertSame(FilterGroupOptionNo::Offers->value, $dispatched[self::SIBLING_PRODUCT]->optionNo);
-    }
+    /** @var (Closure(): void)|null runs once, between the first job's read and its write */
+    private ?Closure $betweenReadAndWrite = null;
 
     #[Test]
-    public function a_sibling_value_on_one_product_does_not_stop_the_others(): void
+    public function a_drifted_product_is_sent_only_its_on_sale_change(): void
     {
         self::insertProduct(self::SIBLING_PRODUCT, onSale: true, offersSlot: ['Free Delivery']);
         self::insertProduct(self::PLAIN_PRODUCT, onSale: true, offersSlot: []);
-
-        $dispatched = self::runSync();
-
-        self::assertSame(['Free Delivery', 'On Sale'], $dispatched[self::SIBLING_PRODUCT]->filterValues);
-        self::assertSame(['On Sale'], $dispatched[self::PLAIN_PRODUCT]->filterValues);
-    }
-
-    #[Test]
-    public function a_product_whose_sale_ended_keeps_only_its_sibling_value(): void
-    {
         self::insertProduct(self::ENDED_SALE_PRODUCT, onSale: false, offersSlot: ['Free Delivery', 'On Sale']);
-        self::insertProduct(self::PLAIN_PRODUCT, onSale: false, offersSlot: ['On Sale']);
 
         $dispatched = self::runSync();
 
-        self::assertSame(['Free Delivery'], $dispatched[self::ENDED_SALE_PRODUCT]->filterValues);
-        self::assertNull($dispatched[self::PLAIN_PRODUCT]->filterValues);
+        self::assertSame(FilterGroupOptionNo::Offers->value, $dispatched[self::SIBLING_PRODUCT]->optionNo);
+        self::assertChange(isPresent: true, job: $dispatched[self::SIBLING_PRODUCT]);
+        self::assertChange(isPresent: true, job: $dispatched[self::PLAIN_PRODUCT]);
+        self::assertChange(isPresent: false, job: $dispatched[self::ENDED_SALE_PRODUCT]);
     }
 
     #[Test]
@@ -89,6 +80,118 @@ final class OffersFilterDriftSyncTest extends TestCase
         self::runSync()[self::SIBLING_PRODUCT]->handle(self::updateClient());
 
         self::assertSame(['2' => ['Yes'], '14' => ['Free Delivery', 'On Sale']], $filters);
+    }
+
+    #[Test]
+    public function queued_offers_update_keeps_newer_sibling_values(): void
+    {
+        self::insertProduct(self::SIBLING_PRODUCT, onSale: true, offersSlot: ['Free Delivery']);
+        $job = self::runSync()[self::SIBLING_PRODUCT];
+        $this->fakeShopwired([self::SIBLING_PRODUCT => ['2' => ['Yes'], '14' => ['Clearance', 'Free Gift']]]);
+
+        $this->runAsWorker($job);
+
+        self::assertSame(['2' => ['Yes'], '14' => ['Clearance', 'Free Gift', 'On Sale']], $this->liveFilters[self::SIBLING_PRODUCT]);
+    }
+
+    #[Test]
+    public function removing_on_sale_keeps_live_siblings(): void
+    {
+        self::insertProduct(self::ENDED_SALE_PRODUCT, onSale: false, offersSlot: ['On Sale']);
+        $job = self::runSync()[self::ENDED_SALE_PRODUCT];
+        $this->fakeShopwired([self::ENDED_SALE_PRODUCT => ['14' => ['Free Gift', 'On sale']]]);
+
+        $this->runAsWorker($job);
+
+        self::assertSame(['14' => ['Free Gift']], $this->liveFilters[self::ENDED_SALE_PRODUCT]);
+    }
+
+    #[Test]
+    public function removing_the_last_offers_value_removes_the_slot(): void
+    {
+        self::insertProduct(self::ENDED_SALE_PRODUCT, onSale: false, offersSlot: ['Free Delivery', 'On Sale']);
+        $job = self::runSync()[self::ENDED_SALE_PRODUCT];
+        $this->fakeShopwired([self::ENDED_SALE_PRODUCT => ['2' => ['Yes'], '14' => ['On Sale']]]);
+
+        $this->runAsWorker($job);
+
+        self::assertSame(['2' => ['Yes']], $this->liveFilters[self::ENDED_SALE_PRODUCT]);
+    }
+
+    #[Test]
+    public function overlapping_filter_updates_keep_both_slots(): void
+    {
+        self::insertProduct(self::PLAIN_PRODUCT, onSale: true, offersSlot: []);
+        $offers = self::runSync()[self::PLAIN_PRODUCT];
+        $rating = self::ratingJob(self::PLAIN_PRODUCT);
+        $this->fakeShopwired([self::PLAIN_PRODUCT => ['2' => ['Yes']]]);
+        $this->betweenReadAndWrite = fn() => $this->runAsWorker($offers);
+
+        $this->runAsWorker($rating);
+
+        if ($offers->job->isReleased()) {
+            $this->runAsWorker($offers);
+        }
+
+        self::assertSame(['2' => ['Yes'], '15' => ['4'], '14' => ['On Sale']], $this->liveFilters[self::PLAIN_PRODUCT]);
+    }
+
+    #[Test]
+    public function filter_updates_for_different_products_run_in_parallel(): void
+    {
+        $first = self::ratingJob(self::SIBLING_PRODUCT);
+        $second = self::ratingJob(self::PLAIN_PRODUCT);
+        $this->fakeShopwired([self::SIBLING_PRODUCT => ['2' => ['Yes']], self::PLAIN_PRODUCT => ['2' => ['Yes']]]);
+        $this->betweenReadAndWrite = fn() => $this->runAsWorker($second);
+
+        $this->runAsWorker($first);
+
+        $first->assertNotReleased();
+        $second->assertNotReleased();
+        self::assertSame(['2' => ['Yes'], '15' => ['4']], $this->liveFilters[self::SIBLING_PRODUCT]);
+        self::assertSame(['2' => ['Yes'], '15' => ['4']], $this->liveFilters[self::PLAIN_PRODUCT]);
+    }
+
+    private static function assertChange(bool $isPresent, UpdateProductFilterJob $job): void
+    {
+        self::assertInstanceOf(FilterValueChange::class, $job->filterValues);
+        self::assertSame('On Sale', $job->filterValues->value);
+        self::assertSame($isPresent, $job->filterValues->isPresent);
+    }
+
+    private static function ratingJob(int $productId): UpdateProductFilterJob
+    {
+        return new UpdateProductFilterJob(IntId::from($productId), FilterGroupOptionNo::CustomerRating->value, ['4']);
+    }
+
+    /** @param array<int, array<int|string, list<string>>> $liveFilters */
+    private function fakeShopwired(array $liveFilters): void
+    {
+        $this->liveFilters = $liveFilters;
+        Http::fake(function (Request $request) {
+            $productId = (int) \basename((string) \parse_url($request->url(), PHP_URL_PATH));
+            $asRead = $this->liveFilters[$productId];
+
+            if ($request->method() === 'PUT') {
+                $this->liveFilters[$productId] = $request->data()['filters'];
+            } elseif ($this->betweenReadAndWrite !== null) {
+                $overlapping = $this->betweenReadAndWrite;
+                $this->betweenReadAndWrite = null;
+                $overlapping();
+            }
+
+            return Http::response(self::productPayload($productId, $asRead));
+        });
+    }
+
+    private function runAsWorker(UpdateProductFilterJob $job): void
+    {
+        $job->withFakeQueueInteractions();
+
+        new Pipeline($this->app)
+            ->send($job)
+            ->through($job->middleware())
+            ->then(static fn(UpdateProductFilterJob $job) => $job->handle(self::updateClient()));
     }
 
     /** @return array<int, UpdateProductFilterJob> */
