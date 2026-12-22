@@ -16,6 +16,7 @@ code:
   - 'phparkitect.php'
   - '.github/workflows/**'
   - '.agents/skills/verify/**'
+  - 'Dockerfile'
 
 dev_image:
   - 'Dockerfile.dev'
