@@ -1,6 +1,6 @@
 # Client resolution
 
-With `APP_ENV=local` and blank vendor credentials, nothing in the app can hold a client that talks to a real vendor. The script resolves every `App\` container binding inside the run's app container. Each vendor client must turn out to be one of:
+With `APP_ENV=local` and blank vendor credentials, nothing in the app can hold a client that talks to a real vendor. The script resolves every `App\` container binding in the run's app. Each vendor client must turn out to be one of:
 
 - `stand-in`: a class under a `StandIns` namespace;
 - `vendor-fake`: a client whose only hosts are the run's own services (ClickUp, whose credential is per user);
@@ -35,4 +35,4 @@ To prove it can fail, point one binding at production inside the container and r
 
 ## Gotchas
 
-- The app keeps serving its loaded code after such an edit, but the container's files stay changed: run `down` before any other journey.
+- That edit stays in the container: run `down` before any other journey.

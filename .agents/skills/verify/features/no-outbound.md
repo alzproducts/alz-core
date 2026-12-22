@@ -1,11 +1,11 @@
 # No outbound calls
 
-A storefront contact submission and the dashboard's "mark as lead" both complete on a local set-up without the app or the queue worker trying to reach anything outside it. This is [contact and lead](./contact-lead.md) in a run that refuses and counts every outside connection, instead of trusting the stand-ins' log lines.
+A storefront contact submission and the dashboard's "mark as lead" both complete on a local set-up without the app or the queue worker trying to reach anything outside it. This is [contact and lead](./contact-lead.md) in a run that refuses and counts every outside connection.
 
 ## Sub-features
 
 - `up --no-outbound` gives every vendor setting a dummy value, except the secrets whose blank value turns an integration off.
-- The app and worker share one network namespace. A connection or DNS lookup that leaves the run is refused at once and counted from boot.
+- A connection or DNS lookup the app or worker sends out of the run is refused and counted, from boot.
 - The script submits a contact and marks it a lead, draining the queue after each.
 
 ## How to get to it (user POV)
@@ -31,6 +31,5 @@ To prove it can fail, make a client dial out in the worker, on a run no contact 
 
 ## Gotchas
 
-- The count covers the whole run and never resets: after a failure, run `down` and `up` again.
-- The count is of packets, and one lookup retries, so read it as zero or not zero.
+- The count never resets: after a failure, run `down` and `up` again. It counts packets, retries included, so read it as zero or not zero.
 - A real email domain makes the app look up its mail server, which counts. The script submits a reserved `.invalid` address.
