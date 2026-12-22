@@ -151,7 +151,7 @@ final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryI
     }
 
     /**
-     * @return array<string, string>
+     * @return array{id: string, status: string, claim_token: string}
      */
     private static function claimed(string $orderSyncId, string $claimToken): array
     {

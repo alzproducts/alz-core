@@ -58,9 +58,7 @@ final class BulkUpdateSellingPricesCommand extends Command
 
     private function csvPath(): string
     {
-        $file = $this->argument('file');
-
-        return \is_string($file) ? $file : '';
+        return $this->argument('file');
     }
 
     /**

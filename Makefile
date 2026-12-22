@@ -1,4 +1,4 @@
-.PHONY: git-hooks-check linear-id-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker capture-product-view-readers test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve serve-admin db-up stack-down stack-logs pail
+.PHONY: git-hooks-check linear-id-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker capture-product-view-readers test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline psalm-baseline-check stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve serve-admin db-up stack-down stack-logs pail
 
 SHELL := bash
 # intentional: macOS make 3.81 ignores .SHELLFLAGS (no -e, no pipefail), so join a step that must not run after a failure with &&, never ;
@@ -155,20 +155,26 @@ tlint-full: ## Run TLint on entire codebase (~7s)
 	@echo "$(MODE)"
 	vendor/bin/tlint
 
-psalm: ## Run Psalm taint analysis (local macOS only - use psalm-ci in CI)
-	@echo "$(MODE)"
-	@# PHP_INI_SCAN_DIR=/dev/null prevents JIT segfaults on ARM64 macOS (PHP 8.4+)
-	@# See: https://github.com/vimeo/psalm/issues/11310
-	@# It breaks CI, where shivammathur/setup-php loads extensions via the scan dir.
-	PHP_INI_SCAN_DIR=/dev/null $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis
+# PHP_INI_SCAN_DIR=/dev/null prevents JIT segfaults on ARM64 macOS (PHP 8.4+): https://github.com/vimeo/psalm/issues/11310
+# It breaks Linux and CI, where extensions load through the scan dir.
+PSALM_ENV := $(if $(filter Darwin,$(shell uname -s)),PHP_INI_SCAN_DIR=/dev/null)
 
-psalm-ci: ## Run Psalm taint analysis (CI only - extensions loaded via ini scan dir)
+psalm: psalm-baseline-check ## Run Psalm taint analysis (skips the PHP ini scan dir on macOS)
+	@echo "$(MODE)"
+	$(PSALM_ENV) $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis
+
+psalm-ci: psalm-baseline-check ## Run Psalm taint analysis (CI only - extensions loaded via ini scan dir)
 	@echo "$(MODE)"
 	$(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis
 
-psalm-baseline: ## Generate Psalm baseline for existing issues
+# Psalm exits 2 when it adds findings to the baseline, so the check runs after that exit too.
+psalm-baseline: ## Generate Psalm baseline for existing issues (never for a Tainted one)
 	@echo "$(MODE)"
-	PHP_INI_SCAN_DIR=/dev/null $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis --set-baseline=psalm-baseline.xml
+	$(PSALM_ENV) $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis --set-baseline=psalm-baseline.xml || [ $$? -eq 2 ]
+	@$(MAKE) psalm-baseline-check
+
+psalm-baseline-check: ## Fail when psalm-baseline.xml hides a security finding
+	@! grep '<Tainted' psalm-baseline.xml || { echo "psalm-baseline.xml hides a Tainted finding: fix it or suppress it inline with its reason, then remove the entry"; exit 1; }
 
 stan: ## Alias for analyse (PHPStan)
 	@echo "$(MODE)"

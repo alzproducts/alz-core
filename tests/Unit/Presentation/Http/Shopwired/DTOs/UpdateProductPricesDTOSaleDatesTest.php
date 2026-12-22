@@ -55,8 +55,17 @@ final class UpdateProductPricesDTOSaleDatesTest extends TestCase
         }
     }
 
+    #[Test]
+    public function a_camel_case_sale_ends_stock_is_ignored(): void
+    {
+        $dto = UpdateProductPricesDTO::validateAndCreate(self::payload(['saleEndsStock' => -5]));
+
+        self::assertNotNull($dto->saleSettings);
+        self::assertNull($dto->saleSettings->saleEndsStock);
+    }
+
     /**
-     * @param array<string, string> $saleSettings
+     * @param array<string, int|string> $saleSettings
      *
      * @return array<string, mixed>
      */

@@ -18,7 +18,7 @@ final class ActionTypeMismatchException extends LogicException
     }
 
     /**
-     * @return array<string, string>
+     * @return array{action_id: string, expected: string, actual: string}
      */
     public function context(): array
     {

@@ -60,8 +60,7 @@ final class ValidationResultMustUseTraitRule implements Rule
             return false;
         }
 
-        return $classReflection->getNativeReflection()
-            ->implementsInterface(DescribableValidationResultInterface::class);
+        return $classReflection->implementsInterface(DescribableValidationResultInterface::class);
     }
 
     private static function usesRequiredTrait(InClassNode $node): bool

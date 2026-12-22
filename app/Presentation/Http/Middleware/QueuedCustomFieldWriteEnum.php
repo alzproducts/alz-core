@@ -33,7 +33,7 @@ enum QueuedCustomFieldWriteEnum: string
     /**
      * True when the request saves sale settings or sets or clears a sale price: the sale
      * reconciliation that follows adds or removes the product from sale, writing every sale field.
-     * Checks both key spellings, as the pricing DTOs' SnakeCaseMapper accepts either.
+     * Checks both key spellings, so the role check holds whichever one the pricing DTOs read.
      */
     private static function writesSale(Request $request): bool
     {

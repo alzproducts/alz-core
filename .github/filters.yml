@@ -12,6 +12,7 @@ code:
   - 'phpunit-*.xml'
   - 'pint.json'
   - 'psalm.xml'
+  - 'psalm-baseline.xml'
   - 'deptrac.yaml'
   - 'phparkitect.php'
   - '.github/workflows/**'

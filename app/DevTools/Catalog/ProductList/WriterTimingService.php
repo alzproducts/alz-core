@@ -20,7 +20,7 @@ final readonly class WriterTimingService
     /**
      * @param Closure(string, int, float): void $onRun
      *
-     * @return array<string, list<float>>
+     * @return array{variation_replace: list<float>, stock_mirror: list<float>}
      *
      * @throws RuntimeException
      */

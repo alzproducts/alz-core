@@ -40,7 +40,7 @@ enum FreeDeliveryType: string
     }
 
     /**
-     * @return list<string>
+     * @return array{string, string}
      */
     public static function selectableValues(): array
     {

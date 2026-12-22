@@ -12,6 +12,7 @@ use App\Infrastructure\Catalog\Repositories\RelatedProductsAlgorithmParamsReposi
 use App\Infrastructure\Catalog\Repositories\RelatedProductsQueryRepository;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Shopwired\Repositories\EloquentProductRepository;
+use ReflectionException;
 use RuntimeException;
 
 final readonly class ReaderSnapshotCapture
@@ -44,6 +45,7 @@ final readonly class ReaderSnapshotCapture
     /**
      * @return array<string, mixed>
      *
+     * @throws ReflectionException
      * @throws RuntimeException
      */
     public function capture(): array
@@ -60,6 +62,7 @@ final readonly class ReaderSnapshotCapture
     /**
      * @return array<int, mixed>
      *
+     * @throws ReflectionException
      * @throws RuntimeException
      */
     private function detailViews(): array

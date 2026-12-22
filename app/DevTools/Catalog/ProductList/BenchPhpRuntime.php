@@ -35,7 +35,7 @@ final readonly class BenchPhpRuntime
     }
 
     /**
-     * @return array<string, string>
+     * @return array{XDEBUG_MODE: string, PHP_INI_SCAN_DIR: string}
      */
     public function uninstrumentedEnvironment(): array
     {

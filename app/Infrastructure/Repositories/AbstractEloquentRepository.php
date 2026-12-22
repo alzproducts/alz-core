@@ -85,7 +85,7 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
             throw new RuntimeException(\sprintf(
                 '%s must implement EloquentDomainMappableInterface, or %s must override mapModelToDomain()',
                 $model::class,
-                static::class, // @phpstan-ignore symplify.forbiddenStaticClassConstFetch (class name for error message)
+                static::class,
             ));
         }
 

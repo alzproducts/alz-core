@@ -65,7 +65,7 @@ final readonly class AssignTrackingNumberUseCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{has_consent: bool, has_gclid: bool, has_msclkid: bool}
      */
     private function requestLogContext(AssignTrackingNumberCommand $command): array
     {

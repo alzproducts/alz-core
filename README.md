@@ -200,7 +200,7 @@ Each service has its own authentication model, rate limits, and data-format quir
 | Database | PostgreSQL | Via Supabase, shared with the Admin Dashboard |
 | Queue | Redis + Laravel Horizon | 5 priority tiers |
 | Cache | Database store by default, Redis store available | Targeted use only |
-| Testing | Pest 4 | Mutation testing via Pest Mutate |
+| Testing | Pest 5 | Mutation testing via Pest Mutate |
 | Deployment | Docker to Railway | 3 services (web, worker, scheduler) plus a Railway-hosted Redis |
 | Error Tracking | Sentry | Expected and unexpected errors filtered separately |
 

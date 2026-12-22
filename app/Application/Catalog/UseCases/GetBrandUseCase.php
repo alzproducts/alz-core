@@ -54,7 +54,7 @@ final readonly class GetBrandUseCase
     /**
      * @param list<BrandInclude> $includes
      *
-     * @return array<string, mixed>
+     * @return array{brand_id: int, includes: list<string>}
      */
     private function startLogContext(int $brandId, array $includes): array
     {

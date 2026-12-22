@@ -94,7 +94,6 @@ final readonly class ShopwiredModelMustImplementMappableRule implements Rule
     private static function implementsConvertibleInterface(InClassNode $node): bool
     {
         return $node->getClassReflection()
-            ->getNativeReflection()
             ->implementsInterface('App\\Infrastructure\\Contracts\\DomainConvertibleInterface');
     }
 }

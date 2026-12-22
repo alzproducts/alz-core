@@ -168,7 +168,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     /**
      * Reads `status`, `open_jobs` and `job_failed` as they were before this update, so `open_jobs > 1` means other jobs remain.
      *
-     * @return array<string, mixed>
+     * @return array{status: Expression<literal-string>, finished_at: Expression<literal-string>}
      */
     private static function ended(bool $failed): array
     {

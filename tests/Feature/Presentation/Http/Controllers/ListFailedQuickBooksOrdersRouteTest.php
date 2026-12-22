@@ -28,7 +28,8 @@ final class ListFailedQuickBooksOrdersRouteTest extends TestCase
 
     private const string URL = '/api/quickbooks/orders/failed';
 
-    private const string REALM = '9130000000000001';
+    /** Its own company and references: rows shared with the other order sync tests deadlock in parallel workers. */
+    private const string REALM = 'realm-failed-orders-route-test';
 
     #[Override]
     protected function setUp(): void
@@ -37,36 +38,36 @@ final class ListFailedQuickBooksOrdersRouteTest extends TestCase
 
         $this->fakeSupabaseJwks();
         DB::table('public.quickbooks_connections')->where('environment', 'sandbox')->delete();
-        DB::table('quickbooks.order_syncs')->delete();
+        \config(['quickbooks.realm_id' => self::REALM]);
     }
 
     #[Test]
     public function staff_get_the_failed_rows_of_this_company_newest_attempt_first(): void
     {
         $this->connect();
-        $this->insertOrder(890000001, 890000001);
-        $this->insertSync(890000001, [
+        $this->insertOrder(891000001, 891000001);
+        $this->insertSync(891000001, [
             'doc_type' => 'invoice',
             'attempts' => 2,
             'last_attempted_at' => '2026-11-02 10:00:00+00',
             'last_error_code' => 'item_missing',
             'last_error_message' => 'SKU TEST-1 has no QuickBooks item.',
         ]);
-        $this->insertSync(890000002, [
+        $this->insertSync(891000002, [
             'attempts' => 1,
             'last_attempted_at' => '2026-11-03 10:00:00+00',
             'last_error_code' => 'zero_lines',
         ]);
-        $this->insertSync(890000003, ['realm_id' => 'another-company']);
-        $this->insertSync(890000004, ['status' => 'synced']);
+        $this->insertSync(891000003, ['realm_id' => 'another-company']);
+        $this->insertSync(891000004, ['status' => 'synced']);
 
         $response = $this->asRole('standard')->getJson(self::URL);
 
         $response->assertOk();
         self::assertSame([
             [
-                'reference' => 890000002,
-                'order_external_id' => 890000002,
+                'reference' => 891000002,
+                'order_external_id' => 891000002,
                 'order_placed_at' => null,
                 'doc_type' => null,
                 'status' => 'failed',
@@ -80,8 +81,8 @@ final class ListFailedQuickBooksOrdersRouteTest extends TestCase
                 'warnings' => [],
             ],
             [
-                'reference' => 890000001,
-                'order_external_id' => 890000001,
+                'reference' => 891000001,
+                'order_external_id' => 891000001,
                 'order_placed_at' => '2026-11-01T10:00:00+00:00',
                 'doc_type' => 'invoice',
                 'status' => 'failed',
@@ -102,8 +103,8 @@ final class ListFailedQuickBooksOrdersRouteTest extends TestCase
     public function pages_carry_the_query_parameters(): void
     {
         $this->connect();
-        $this->insertSync(890000001);
-        $this->insertSync(890000002);
+        $this->insertSync(891000001);
+        $this->insertSync(891000002);
 
         $response = $this->asRole('standard')->getJson(self::URL . '?status=failed&per_page=1&page=2');
 
@@ -121,7 +122,7 @@ final class ListFailedQuickBooksOrdersRouteTest extends TestCase
     public function changed_after_sync_is_an_empty_page(): void
     {
         $this->connect();
-        $this->insertSync(890000001);
+        $this->insertSync(891000001);
 
         $this->asRole('standard')->getJson(self::URL . '?status=changed_after_sync')
             ->assertOk()

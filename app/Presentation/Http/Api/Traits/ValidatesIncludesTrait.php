@@ -16,7 +16,7 @@ trait ValidatesIncludesTrait
     abstract protected function includeParameter(): ?string;
 
     /**
-     * @return list<mixed>
+     * @return array{string, string, Closure}
      */
     public static function includeRules(): array
     {

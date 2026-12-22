@@ -68,7 +68,7 @@ final readonly class UpdateProductCategoryMembershipUseCase
      * @param  list<IntId>  $addCategoryIds
      * @param  list<IntId>  $removeCategoryIds
      *
-     * @return array<string, mixed>
+     * @return array{product_id: int, add_count: int, remove_count: int}
      */
     private function startLogContext(IntId $productId, array $addCategoryIds, array $removeCategoryIds): array
     {
