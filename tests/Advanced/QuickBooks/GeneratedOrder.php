@@ -58,7 +58,7 @@ final class GeneratedOrder
     {
         $text = Generators::string();
 
-        return Generators::tuple(
+        return new ContactGenerator([
             self::textOf('Jo', 'Bloggs', 'van', ' ', ' ', ':', ';'),
             Generators::oneOf(Generators::constant(''), self::textOf('Care Home', ' ', ':', ';', 'Ltd')),
             $text,
@@ -67,7 +67,7 @@ final class GeneratedOrder
             $text,
             $text,
             $text,
-        );
+        ]);
     }
 
     /**
