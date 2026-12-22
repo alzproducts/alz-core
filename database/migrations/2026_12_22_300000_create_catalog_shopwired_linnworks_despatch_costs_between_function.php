@@ -189,6 +189,7 @@ return new class extends Migration {
         $customProduct = self::SOURCE_CUSTOM_PRODUCT;
         $despatch = self::SOURCE_DESPATCH;
         $supplier = self::SOURCE_SUPPLIER;
+        $rows = self::TWELVE_MONTH_ROWS;
 
         DB::statement(<<<SQL
             CREATE OR REPLACE FUNCTION catalog.order_line_costs_between(placed_from timestamptz, placed_before timestamptz)
@@ -200,6 +201,7 @@ return new class extends Migration {
             LANGUAGE sql
             STABLE
             SECURITY DEFINER
+            ROWS {$rows}
             SET search_path = ''
             AS \$fn\$
             WITH
