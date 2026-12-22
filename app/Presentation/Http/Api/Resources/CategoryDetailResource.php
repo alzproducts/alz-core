@@ -6,8 +6,8 @@ namespace App\Presentation\Http\Api\Resources;
 
 use App\Application\Catalog\UseCases\GetCategoryResult;
 use App\Domain\Catalog\Category\Enums\CategoryInclude;
+use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\ValueObjects\IntId;
-use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
@@ -17,6 +17,13 @@ use Override;
  */
 final class CategoryDetailResource extends JsonResource
 {
+    public function __construct(
+        GetCategoryResult $result,
+        private readonly CustomFieldValueList $visibleCustomFields,
+    ) {
+        parent::__construct($result);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -48,7 +55,7 @@ final class CategoryDetailResource extends JsonResource
         }
         if ($result->hasInclude(CategoryInclude::CustomFields) && $category->customFields !== null) {
             $data['custom_fields'] = CustomFieldValueResource::collection(
-                $category->customFields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+                $this->visibleCustomFields->toList(),
             )->resolve($request);
         }
         return $data;

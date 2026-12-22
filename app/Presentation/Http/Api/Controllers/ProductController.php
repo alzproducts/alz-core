@@ -9,6 +9,7 @@ use App\Application\Catalog\UseCases\GetProductCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\GetProductUseCase;
 use App\Application\Catalog\UseCases\ListProductsUseCase;
 use App\Application\Catalog\UseCases\StoreProductListFragmentsUseCase;
+use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -25,7 +26,7 @@ use App\Presentation\Http\Api\DTOs\ShowProductRequestDTO;
 use App\Presentation\Http\Api\Resources\CustomFieldValueResource;
 use App\Presentation\Http\Api\Resources\ProductDetailResource;
 use App\Presentation\Http\Api\Responses\ProductListResponseFactory;
-use App\Presentation\Http\Api\Support\RequestCallerMapper;
+use App\Presentation\Http\Api\Support\VisibleCustomFieldsMapper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
@@ -44,6 +45,7 @@ final readonly class ProductController
         private ListProductsUseCase $listProductsUseCase,
         private GetProductUseCase $getProductUseCase,
         private GetProductCustomFieldsUseCase $getProductCustomFieldsUseCase,
+        private VisibleCustomFieldsMapper $visibleCustomFieldsMapper,
         private StoreProductListFragmentsUseCase $storeProductListFragmentsUseCase,
     ) {}
 
@@ -74,7 +76,7 @@ final readonly class ProductController
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
-    public function show(int $productId, ShowProductRequestDTO $data): ProductDetailResource
+    public function show(int $productId, ShowProductRequestDTO $data, Request $request): ProductDetailResource
     {
         $result = $this->getProductUseCase->execute(
             new ProductDetailQueryParams(
@@ -83,7 +85,14 @@ final readonly class ProductController
             ),
         );
 
-        return new ProductDetailResource($result);
+        return new ProductDetailResource(
+            $result,
+            $this->visibleCustomFieldsMapper->filter(
+                $request,
+                CustomFieldItemType::Product,
+                $result->product->customFields,
+            ),
+        );
     }
 
     /**
@@ -103,7 +112,7 @@ final readonly class ProductController
         );
 
         return CustomFieldValueResource::collection(
-            $fields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+            $this->visibleCustomFieldsMapper->filter($request, CustomFieldItemType::Product, $fields)->toList(),
         );
     }
 }

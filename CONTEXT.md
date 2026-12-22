@@ -11,7 +11,7 @@ The Next.js staff application that consumes alz-core's JWT-protected API.
 _Avoid_: staff dashboard, frontend application, internal dashboard; "dashboard" for a widget within it
 
 **Public endpoints**:
-The unauthenticated, per-IP rate-limited API routes the storefront calls cross-origin.
+The unauthenticated API routes the storefront calls cross-origin.
 _Avoid_: storefront endpoints, public API
 
 ### Access
@@ -44,7 +44,7 @@ _Avoid_: whitelist, column blacklist, exclusion list
 
 **ShopWired custom_label_N**:
 One of ShopWired's single-select string custom fields on products, each written by exactly one **drift sync**.
-_Avoid_: treating these as value-list fields — the confusion once produced a silent-write bug; "label" for both the field and the value written to it (say "the `custom_label_1` field" vs "the label value")
+_Avoid_: treating these as value-list fields; "label" for both the field and the value written to it (say "the `custom_label_1` field" vs "the label value")
 
 **Margin tier**:
 The mutually exclusive margin label a product carries on `custom_label_1`.
@@ -62,21 +62,21 @@ The label on `custom_label_4` marking the most popular products.
 A product whose synced label or filter value differs from what the owning sync would compute now.
 
 **Drift sync**:
-A scheduled sync that detects **drift** with one SQL query and corrects it with one update job per drifted product.
+A scheduled sync that corrects **drift**.
 
 **On sale**:
 A single SKU whose sale price is above zero and below its price, where a variation with no price or sale price of its own inherits its product's.
-_Avoid_: reading the product-level `is_on_sale` as "anything on sale" — it covers the master SKU only.
+_Avoid_: reading a product's own sale flag as "anything on sale" — it covers the master SKU only.
 
 **Has any sale**:
-A product whose master SKU or any of its variation SKUs is **on sale** (`has_any_sale`).
+A product whose master SKU or any of its variation SKUs is **on sale**.
 
 **Variation SKU**:
-The identifier that tracks a ShopWired variation over time, since its numeric variation ID may change when ShopWired regenerates the product's options (unconfirmed with ShopWired).
+The identifier that tracks a ShopWired variation over time.
 _Avoid_: keying long-lived records on the variation ID
 
 **Raw payment method**:
-The exact processor string ShopWired gives an order, stored only when alz-core recognises it; any other value is rejected at ingest.
+The exact processor string ShopWired gives an order.
 _Avoid_: "payment method" alone — it means the grouped **Payment method**
 
 **Payment method**:
@@ -87,7 +87,7 @@ Whether an order came in through the storefront checkout or was entered without 
 _Avoid_: "payment method", which is the grouped **Payment method**; "credit", which is how an account customer pays, not how the order came in.
 
 **Major edit**:
-A ShopWired order edit that creates a new order with a new `external_id` and the same **reference**, cancelling the original.
+A ShopWired order edit that creates a new order with a new ShopWired order ID and the same **reference**, cancelling the original.
 
 **Linnworks order relation**:
 A Linnworks record pairing a parent order with a child order under a link type (merge, split, resend, exchange or any other type).
@@ -121,15 +121,15 @@ _Avoid_: "delivery cost", which suggests an actual carrier charge; "shipping cos
 
 **Net margin (single unit)**:
 Worst-case gross margin % when a single unit absorbs the full free-delivery shipping cost.
-_Avoid_: `profit_margin`, which excludes shipping.
+_Avoid_: "profit margin" alone, which excludes shipping.
 
 **Despatch cost**:
-The stock unit cost Linnworks recorded when it despatched an order line; a composite parent's comes from its child lines.
-_Avoid_: "unit cost" for the Linnworks `unit_cost` column, which is zero on almost every line.
+The stock unit cost Linnworks recorded when it despatched an order line.
+_Avoid_: "unit cost", which Linnworks uses for a different figure.
 
 **Default supplier cost**:
-The VAT-exclusive purchase price of a stock item's default Linnworks supplier, counted only when above zero and in GBP.
-_Avoid_: the stock item's own `purchase_price`, which is not the supplier's current price; "cost price" alone, which `catalog.products_view` also uses for a zero price.
+The VAT-exclusive purchase price of a stock item's default Linnworks supplier.
+_Avoid_: the stock item's own purchase price, which is not the supplier's current price; "cost price" alone, which can also mean a zero price.
 
 **Substitute line**:
 A Linnworks order line despatched in place of a different ordered SKU, such as another colour or a replacement product.
@@ -152,7 +152,7 @@ The aggregate-only description of production's shape (never rows, names or refer
 _Avoid_: "prod snapshot", "prod export", which imply copied rows.
 
 **Stand-in**:
-The class an integration binds in place of its real client when a secret credential is blank outside production; it logs one line per call and does nothing else.
+What an integration uses in place of its real client when a secret credential is blank outside production.
 _Avoid_: "fake", "mock", which name test doubles; a stand-in runs in the app.
 
 **Supabase baseline**:
@@ -161,7 +161,7 @@ _Avoid_: "Supabase stack", which names the full Supabase CLI stack in local deve
 
 **Supabase look-alike**:
 An object a migration creates in a non-Supabase database to imitate one Supabase owns.
-_Avoid_: "stand-in", which names the class an integration binds when its secret is blank.
+_Avoid_: "stand-in", which replaces an integration's client when its secret is blank.
 
 **Vendor fake**:
 An HTTP service inside a verify run that answers in place of a vendor's API.
@@ -173,12 +173,12 @@ _Avoid_: "matches the capture", which names a reference the PR's author made.
 
 ### Conversions & call tracking
 
-**Qualified Lead** (`lead_received`):
+**Qualified Lead**:
 A staff action marking a contact submission as a genuine sales lead, uploaded to every eligible ad platform.
-_Avoid_: **Quote Issued** (`quote_issued`), which carries a monetary value and a staff-supplied timestamp.
+_Avoid_: **Quote Issued**, which carries a monetary value and a staff-supplied timestamp.
 
 **Ad platform adapter**:
-The single seam (`AdPlatformConversionAdapterInterface`) one ad platform's conversion uploads go through.
+The single seam one ad platform's conversion uploads go through.
 
 **Attribution window**:
 The single duration governing both visit deduplication and call-to-visit merging.
@@ -188,10 +188,10 @@ _Avoid_: "merge window", "dedup window" (both are facets of the one attribution 
 An offline conversion whose click ID comes from a call-tracking visit rather than a contact submission.
 
 **Collision**:
-More than one visit for the same tracking number within the **attribution window**; the row is excluded, never best-guessed.
+More than one visit for the same tracking number within the **attribution window**.
 
 **Contact submission action**:
-One side effect owed for a contact submission, tracked as a row holding everything needed to perform it again.
+One side effect owed for a contact submission.
 _Avoid_: "job" (the queued job is only a delivery attempt; the action is the obligation)
 
 **Action claim**:
@@ -199,10 +199,10 @@ A worker's time-limited hold on a **contact submission action**; only the claim 
 _Avoid_: "processing" for an action that is waiting out a retry delay
 
 **Retry-due action**:
-A **contact submission action** returned to `pending` after a transient failure, with the time its next attempt is due.
+A **contact submission action** waiting to be tried again after a transient failure.
 
 **Stale action sweep**:
-The scheduled recovery that re-dispatches each **contact submission action** whose **action claim** expired or that is overdue in `pending`.
+The scheduled recovery that re-dispatches each **contact submission action** whose **action claim** expired or whose attempt is overdue.
 
 ### Checkout
 
@@ -223,7 +223,7 @@ _Avoid_: QBO integration (the connection is auth only, not any sync built on it)
 The Intuit company alz-core reaches: a sandbox test company, the only one non-production may reach, or the real one.
 
 **Order sync**:
-The obligation to post one ShopWired order **reference** to one QBO company exactly once, tracked as one row.
+The obligation to post one ShopWired order **reference** to one QBO company exactly once.
 _Avoid_: sync job, sync run (a run is one trigger that processes many order syncs)
 
 **Sync outcome**:
@@ -231,7 +231,7 @@ What one trigger did for one **reference**.
 _Avoid_: status (the row's stored state; some outcomes, `skipped` among them, are never stored)
 
 **Sync run**:
-One accepted trigger and every chunk job it dispatches, recorded with the **sync outcome** counts of its **references**; a retry is a forced run by reference, not a trigger of its own.
+One accepted trigger and every **order sync** it attempts; a retry is a forced run by reference, not a trigger of its own.
 _Avoid_: batch (a QBO batch call is one chunk's create request), retry run
 
 **Catch-up run**:
@@ -243,7 +243,7 @@ A time-limited mark on a failed **order sync** that a forced retry is queued for
 _Avoid_: retrying status (the row's status stays `failed`)
 
 **Changed after sync**:
-A warning on a posted **order sync** whose reference now has a different live ShopWired `external_id`.
+A warning on a posted **order sync** whose reference now has a different live ShopWired order ID.
 
 **Backfill floor date**:
 The earliest ShopWired order date the order sync accepts.
@@ -252,15 +252,15 @@ The earliest ShopWired order date the order sync accepts.
 The DocNumber prefix and customer-name suffix that keep one verify run's sandbox documents apart from another's.
 
 **Mapping key**:
-A semantic name the document builder emits that a company-scoped mapping row resolves to a QBO ref.
+A semantic name for something a QuickBooks document refers to, resolved per company to a QBO ref.
 _Avoid_: calling a mapping key a QBO ID (committed text never holds one)
 
 **Resolved mapping key**:
-A **mapping key** whose row holds a QBO ref for the connected company's realm.
+A **mapping key** that has a QBO ref for the connected company.
 _Avoid_: treating "mapped" and "resolved" as different states
 
 **Mapping candidate**:
-An active entity of a **mapping key**'s QBO entity type in the connected company, read live; a key resolves only to one of its candidates.
+An active entity of a **mapping key**'s QBO entity type in the connected company; a key resolves only to one of its candidates.
 _Avoid_: offering an inactive entity as a candidate
 
 ## Relationships
@@ -272,9 +272,9 @@ _Avoid_: offering an inactive entity as a candidate
 - A database on the **Supabase baseline** already holds every Supabase-owned object, so no migration needs a **Supabase look-alike**
 - A tracking number is shown to at most one visitor within the **attribution window**
 - A contact submission has at most one **contact submission action** per action type (and per ad platform for conversions)
-- A **contact submission action** has at most one **action claim** at a time; a re-dispatched job that finds it claimed or terminal does nothing
+- A **contact submission action** has at most one **action claim** at a time
 - The attempt limit belongs to the **contact submission action**, not to any single queued job
-- A **basket snapshot** is the latest write per IP within its scope window; recovery is flagged per field
+- A **basket recovery match** flags each checkout detail the order is missing
 - A ShopWired order **reference** has at most one **order sync** per QBO company
 - A **catch-up run** waits out an unfinished earlier **catch-up run**, but runs alongside staff runs
 - An **order sync** records at most one posted document (an unrecorded post can repeat)

@@ -32,8 +32,10 @@ use App\Domain\Catalog\Product\ValueObjects\ProductViewMeta;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
+use App\Infrastructure\Shopwired\CustomFields\CustomFieldDefinitionRegistry;
 use App\Presentation\Http\Api\Controllers\CustomFieldDefinitionController;
 use App\Presentation\Http\Api\Support\RequestCallerMapper;
+use App\Presentation\Http\Api\Support\VisibleCustomFieldsMapper;
 use App\Presentation\Http\Middleware\EnsureCustomFieldsWritableMiddleware;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Log;
@@ -51,6 +53,7 @@ use Tests\TestCase;
 #[CoversClass(AdminOnlyFieldLookupService::class)]
 #[CoversClass(EnsureCustomFieldsWritableMiddleware::class)]
 #[CoversClass(RequestCallerMapper::class)]
+#[CoversClass(VisibleCustomFieldsMapper::class)]
 #[CoversClass(CustomFieldDefinitionController::class)]
 #[Group('bypass-finals')]
 final class AdminOnlyCustomFieldsTest extends TestCase
@@ -64,6 +67,9 @@ final class AdminOnlyCustomFieldsTest extends TestCase
     private const string ADMIN_ONLY_FIELD = 'secret';
 
     private const string PUBLIC_FIELD = 'public_note';
+
+    /** Recreated in ShopWired: a stale admin-only definition, then a public one that sorts after it. */
+    private const string DUPLICATE_FIELD = 'recreated';
 
     private const string DESCRIPTION_2_FIELD = 'description_2';
 
@@ -182,6 +188,29 @@ final class AdminOnlyCustomFieldsTest extends TestCase
         self::assertCount(1, $placeholder);
         self::assertNull($placeholder[0]['value']);
         self::assertNotContains(self::ADMIN_ONLY_FIELD, self::names($show->json('data.custom_fields')));
+    }
+
+    #[Test]
+    #[DataProvider('itemTypeAndItemProvider')]
+    public function standard_role_never_sees_an_admin_only_field_whose_public_duplicate_sorts_last(string $segment, int $itemId): void
+    {
+        $customFields = $this->asRole('standard')->getJson("/api/{$segment}/{$itemId}/custom-fields")->assertOk();
+        $show = $this->asRole('standard')->getJson("/api/{$segment}/{$itemId}?include=custom_fields")->assertOk();
+
+        self::assertNotContains(self::DUPLICATE_FIELD, self::names($customFields->json('data')));
+        self::assertNotContains(self::DUPLICATE_FIELD, self::names($show->json('data.custom_fields')));
+    }
+
+    #[Test]
+    #[DataProvider('itemTypeProvider')]
+    public function manager_sees_an_admin_only_field_whose_public_duplicate_sorts_last(string $segment): void
+    {
+        $item = self::ITEM_WITH_VALUE;
+        $customFields = $this->asRole('manager')->getJson("/api/{$segment}/{$item}/custom-fields")->assertOk();
+        $show = $this->asRole('manager')->getJson("/api/{$segment}/{$item}?include=custom_fields")->assertOk();
+
+        self::assertContains('recreated-value', \array_column((array) $customFields->json('data'), 'value', 'name'));
+        self::assertSame('recreated-value', \array_column((array) $show->json('data.custom_fields'), 'value', 'name')[self::DUPLICATE_FIELD]);
     }
 
     #[Test]
@@ -401,6 +430,8 @@ final class AdminOnlyCustomFieldsTest extends TestCase
         foreach (self::ITEM_TYPES as $type) {
             $definitions[] = self::definition($type, self::ADMIN_ONLY_FIELD, adminOnly: true);
             $definitions[] = self::definition($type, self::PUBLIC_FIELD, adminOnly: false);
+            $definitions[] = self::definition($type, self::DUPLICATE_FIELD, adminOnly: true);
+            $definitions[] = self::definition($type, self::DUPLICATE_FIELD, adminOnly: false);
         }
         $definitions[] = self::definition(CustomFieldItemType::Brand, self::DESCRIPTION_2_FIELD, adminOnly: true);
         $definitions[] = self::definition(CustomFieldItemType::Product, self::NUMERIC_ADMIN_ONLY_FIELD, adminOnly: true);
@@ -415,6 +446,7 @@ final class AdminOnlyCustomFieldsTest extends TestCase
         return match (true) {
             $name === self::DESCRIPTION_2_FIELD => 99,
             $name === self::NUMERIC_ADMIN_ONLY_FIELD => 98,
+            $name === self::DUPLICATE_FIELD => 50 + ((int) $typeOffset * 10) + ($adminOnly ? 1 : 2),
             default => 10 + ((int) $typeOffset * 10) + ($adminOnly ? 1 : 2),
         };
     }
@@ -450,6 +482,11 @@ final class AdminOnlyCustomFieldsTest extends TestCase
         $values = [new StringCustomFieldValue(self::definition($type, self::PUBLIC_FIELD, adminOnly: false), 'visible')];
         if ($itemId === self::ITEM_WITH_VALUE) {
             $values[] = new StringCustomFieldValue(self::definition($type, self::ADMIN_ONLY_FIELD, adminOnly: true), 'classified');
+            // The registry binds a value to the last same-name definition, here the public one.
+            $bound = CustomFieldDefinitionRegistry::forItemType(self::allDefinitions(), $type)->findByName(self::DUPLICATE_FIELD);
+            self::assertNotNull($bound);
+            self::assertFalse($bound->isAdminOnly());
+            $values[] = new StringCustomFieldValue($bound, 'recreated-value');
         }
 
         return CustomFieldValueList::from($values);

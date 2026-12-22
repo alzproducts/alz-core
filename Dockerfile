@@ -1,6 +1,6 @@
-# intentional: PHP patch pinned as the floor for CVE-2026-109618 / CVE-2026-109619 — bump on each PHP security release
+# intentional: PHP patch pinned as the floor for CVE-2024-8928 / CVE-2026-150690 / CVE-2026-150739 — bump on each PHP security release
 # A Dockerfile because Railpack cannot build Swoole.
-FROM serversideup/php:8.4.27-cli AS extensions
+FROM serversideup/php:8.4.29-cli AS extensions
 
 USER root
 
@@ -59,7 +59,7 @@ RUN composer install \
     --optimize-autoloader
 
 # The PHP runtime without the app; the local dev stack builds on it and bind-mounts the worktree (Dockerfile.local).
-FROM serversideup/php:8.4.27-cli AS php-runtime
+FROM serversideup/php:8.4.29-cli AS php-runtime
 
 USER root
 

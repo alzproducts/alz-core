@@ -9,7 +9,9 @@ use App\Application\Catalog\UseCases\GetCategoryCustomFieldsUseCase;
 use App\Application\Catalog\UseCases\GetCategoryUseCase;
 use App\Application\Catalog\UseCases\ListCategoriesUseCase;
 use App\Domain\Catalog\Category\Enums\CategoryInclude;
+use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
+use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
@@ -23,7 +25,7 @@ use App\Presentation\Http\Api\DTOs\ShowCategoryRequestDTO;
 use App\Presentation\Http\Api\Resources\CategoryDetailResource;
 use App\Presentation\Http\Api\Resources\CategoryResource;
 use App\Presentation\Http\Api\Resources\CustomFieldValueResource;
-use App\Presentation\Http\Api\Support\RequestCallerMapper;
+use App\Presentation\Http\Api\Support\VisibleCustomFieldsMapper;
 use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
@@ -44,6 +46,7 @@ final readonly class CategoryController
         private ListCategoriesUseCase $listCategoriesUseCase,
         private GetCategoryUseCase $getCategoryUseCase,
         private GetCategoryCustomFieldsUseCase $getCategoryCustomFieldsUseCase,
+        private VisibleCustomFieldsMapper $visibleCustomFieldsMapper,
     ) {}
 
     /**
@@ -77,14 +80,21 @@ final readonly class CategoryController
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
      */
-    public function show(int $categoryId, ShowCategoryRequestDTO $data): CategoryDetailResource
+    public function show(int $categoryId, ShowCategoryRequestDTO $data, Request $request): CategoryDetailResource
     {
         $result = $this->getCategoryUseCase->execute(
             categoryId: $categoryId,
             includes: \array_map(CategoryInclude::fromValue(...), $data->validatedIncludes()),
         );
 
-        return new CategoryDetailResource($result);
+        return new CategoryDetailResource(
+            $result,
+            $this->visibleCustomFieldsMapper->filter(
+                $request,
+                CustomFieldItemType::Category,
+                $result->category->customFields ?? CustomFieldValueList::empty(),
+            ),
+        );
     }
 
     /**
@@ -104,7 +114,7 @@ final readonly class CategoryController
         );
 
         return CustomFieldValueResource::collection(
-            $fields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+            $this->visibleCustomFieldsMapper->filter($request, CustomFieldItemType::Category, $fields)->toList(),
         );
     }
 }

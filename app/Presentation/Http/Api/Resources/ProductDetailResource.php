@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Api\Resources;
 
 use App\Application\Catalog\UseCases\GetProductResult;
+use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Filters\ValueObjects\ProductFilter;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\ValueObjects\ProductSupplier;
 use App\Domain\ValueObjects\IntId;
-use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
@@ -19,6 +19,13 @@ use Override;
  */
 final class ProductDetailResource extends JsonResource
 {
+    public function __construct(
+        GetProductResult $result,
+        private readonly CustomFieldValueList $visibleCustomFields,
+    ) {
+        parent::__construct($result);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -94,7 +101,7 @@ final class ProductDetailResource extends JsonResource
         }
         if ($result->hasInclude(ProductInclude::CustomFields)) {
             $data['custom_fields'] = CustomFieldValueResource::collection(
-                $product->customFields->visibleTo(RequestCallerMapper::fieldAccess($request))->toList(),
+                $this->visibleCustomFields->toList(),
             )->resolve($request);
         }
         if ($result->hasInclude(ProductInclude::Filters)) {
