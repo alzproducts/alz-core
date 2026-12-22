@@ -86,16 +86,15 @@ final class BackfillAdSpendCommand extends Command
      */
     private function resolvePlatforms(array $available): array|string
     {
-        $option = $this->option('platform');
-        /** @var list<string> $requested */
-        $requested = \is_array($option) ? $option : [];
+        $requested = $this->option('platform');
 
         if ($requested === []) {
             return $available;
         }
 
         $platforms = [];
-        foreach ($requested as $value) {
+        foreach ($requested as $option) {
+            $value = $option ?? '';
             $platform = AdPlatform::tryFrom($value);
             if ($platform === null || !\in_array($platform, $available, true)) {
                 return "--platform={$value} is not an ad platform with credentials set";

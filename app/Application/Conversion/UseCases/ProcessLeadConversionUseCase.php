@@ -206,7 +206,7 @@ final readonly class ProcessLeadConversionUseCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{submission_id: string, action_id: string, platform: string}
      */
     private function logContext(string $submissionId, string $actionId, AdPlatform $platform): array
     {

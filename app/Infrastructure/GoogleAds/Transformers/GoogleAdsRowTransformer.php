@@ -32,7 +32,7 @@ final class GoogleAdsRowTransformer
     }
 
     /**
-     * @return array{0: Campaign, 1: Metrics, 2: Segments}
+     * @return array{Campaign, Metrics, Segments}
      *
      * @throws InvalidGoogleAdsResponseException
      */

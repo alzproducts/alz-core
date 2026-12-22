@@ -66,7 +66,7 @@ final class ListProductsRequestDTO extends Data
     }
 
     /**
-     * @return list<string>
+     * @return array{string, string, string}
      */
     public static function allowedIncludes(): array
     {

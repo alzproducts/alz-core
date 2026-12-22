@@ -16,6 +16,7 @@ includes:
     - vendor/staabm/phpstan-todo-by/extension.neon
     - vendor/kcs/phpstan-strict-rules/phpstan-strict-rules.neon
     # Services must be included before rules (PHPStan auto-discovery loads after manual includes)
+    - vendor/symplify/phpstan-rules/config/phpstan-extensions.neon
     - vendor/symplify/phpstan-rules/config/services/services.neon
     - vendor/symplify/phpstan-rules/config/static-rules.neon
     - vendor/symplify/phpstan-rules/config/naming-rules.neon
@@ -25,6 +26,10 @@ includes:
 parameters:
     level: max
     phpVersion: 80400
+
+    symplify:
+        static: true
+        naming: true
 
     shipmonkRules:
         enforceClosureParamNativeTypehint:
@@ -230,33 +235,11 @@ parameters:
             identifier: missingType.checkedException
             message: '#throws checked exception App\\Domain\\Exceptions\\Api\\#'
             path: app/Infrastructure/Jobs/*
-        # Laravel route files use closures for route grouping and definitions.
-        # All exceptions are handled by Laravel's exception handler, not the closure caller.
-        -
-            identifier: shipmonk.checkedExceptionInCallable
-            path: routes/*
         - identifier: shipmonk.nonNormalizedType
-        # DateTimeZone constructor throws ValueError for invalid timezone, but we use hardcoded constant.
-        # DateTimeImmutable::createFromFormat throws ValueError for invalid format, but 'U' is always valid.
-        -
-            identifier: missingType.checkedException
-            path: app/Domain/Catalog/CustomFields/ValueObjects/DateTimeCustomFieldValue.php
         # DateInterval constructor throws DateMalformedIntervalStringException, but chunk size is a validated positive-int.
         -
             identifier: missingType.checkedException
             path: app/Domain/ValueObjects/DateRange.php
-        # Popularity::level() division throws DivisionByZeroError only if max=0, but the constructor
-        # asserts max ∈ [2, 100]. PHPStan can't narrow promoted int properties across the fromRank()
-        # factory boundary without breaking the ?int input contract.
-        -
-            identifier: missingType.checkedException
-            path: app/Domain/Catalog/Product/ValueObjects/Popularity.php
-        # BcMath\Number declares ValueError and ArithmeticError; inputs are asserted decimal strings and non-zero divisors.
-        -
-            identifier: missingType.checkedException
-            paths:
-                - app/Domain/Shared/Money/ValueObjects/DecimalMoney.php
-                - app/Domain/Shared/Money/ValueObjects/VatMultiplier.php
         -
             identifier: symplify.explicitAbstractPrefixName
             paths:

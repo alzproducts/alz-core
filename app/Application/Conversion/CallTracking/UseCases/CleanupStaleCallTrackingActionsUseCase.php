@@ -152,7 +152,7 @@ final readonly class CleanupStaleCallTrackingActionsUseCase
     }
 
     /**
-     * @return array<string, string>
+     * @return array{action_id: string, visit_id: string, platform: string}
      */
     private static function context(RecoverableCallActionDTO $action): array
     {

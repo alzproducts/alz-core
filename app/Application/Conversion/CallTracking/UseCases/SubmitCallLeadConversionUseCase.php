@@ -63,7 +63,7 @@ final readonly class SubmitCallLeadConversionUseCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{visit_id: string|null, call_id: string, is_potential_quote: bool}
      */
     private function startLogContext(CallTrackingVisit $visit, Uuid $callId, bool $isPotentialQuote): array
     {

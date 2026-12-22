@@ -17,7 +17,7 @@ final class CallTrackingNumberPoolEmptyException extends DomainException
         );
     }
 
-    /** @return array<string, scalar> */
+    /** @return array{had_click_id: bool, attribution_window_hours: int} */
     public function context(): array
     {
         return [

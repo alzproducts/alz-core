@@ -50,7 +50,7 @@ final readonly class MixpanelAdSpendEventDTO
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{event: string, properties: array<string, mixed>}
      */
     public function toMixpanelFormat(): array
     {

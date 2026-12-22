@@ -146,7 +146,7 @@ final readonly class ContactSubmissionToConversationCommandTransformer
     }
 
     /**
-     * @return list<Tag>
+     * @return array{Tag, Tag}
      */
     private function buildTags(ContactSubmission $submission): array
     {

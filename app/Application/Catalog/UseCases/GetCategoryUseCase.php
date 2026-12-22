@@ -57,7 +57,7 @@ final readonly class GetCategoryUseCase
     /**
      * @param list<CategoryInclude> $includes
      *
-     * @return array<string, mixed>
+     * @return array{category_id: int, includes: list<string>}
      */
     private function startLogContext(int $categoryId, array $includes): array
     {

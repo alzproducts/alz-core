@@ -305,7 +305,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     }
 
     /**
-     * @return array{0: string, 1: bool|int}
+     * @return array{string, bool|int}
      *
      * @throws UnsupportedFieldException
      */

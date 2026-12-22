@@ -42,7 +42,7 @@ final class QueueObservabilityServiceProvider extends ServiceProvider
     }
 
     /**
-     * @return array<string, string|null>
+     * @return array{job: string, queue: string|null, connection: string}
      */
     private static function context(Job $job, string $connection): array
     {
