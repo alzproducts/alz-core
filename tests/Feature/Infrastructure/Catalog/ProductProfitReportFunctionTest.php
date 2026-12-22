@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SeedsProductProfitOrders;
 use Tests\Feature\Concerns\SeedsRelatedLinnworksOrders;
+use Tests\Feature\Concerns\SeedsShopwiredProductSkus;
 use Tests\Support\SameValue;
 use Tests\TestCase;
 
@@ -22,6 +23,7 @@ final class ProductProfitReportFunctionTest extends TestCase
     use DatabaseTransactions;
     use SeedsProductProfitOrders;
     use SeedsRelatedLinnworksOrders;
+    use SeedsShopwiredProductSkus;
 
     /** The report statement PHP built before catalog.product_profit_report, with its `{…}` placeholders. */
     private const string PREVIOUS_SQL = 'tests/Fixtures/Catalog/product-profit-report-before-functions.sql';
@@ -102,7 +104,7 @@ final class ProductProfitReportFunctionTest extends TestCase
         $this->itemReturn($linnworksOrder, $item, 'RETURN');
         $this->itemRefund($linnworksOrder, $item, '12.00');
 
-        $this->unsoldProduct('PPF-UNSOLD');
+        $this->product('PPF-UNSOLD', 'Unsold product');
         $this->adSpend('ppf-a', '3.250000', 'google');
         $this->adSpend('PPF-A', '1.005000', 'bing');
         $this->adSpend('ppf-unsold', '4.500000', 'google');
@@ -164,34 +166,6 @@ final class ProductProfitReportFunctionTest extends TestCase
             'cost' => $cost,
             'clicks' => 1,
             'impressions' => 10,
-        ]);
-    }
-
-    private function unsoldProduct(string $sku): void
-    {
-        $externalId = $this->nextShopwiredExternalId++;
-        $now = '2026-11-01 10:00:00+00';
-
-        DB::table('shopwired.products')->insert([
-            'id' => \sprintf('%08x-0000-4000-8000-%012x', $externalId, 0),
-            'external_id' => $externalId,
-            'sku' => $sku,
-            'title' => 'Unsold product',
-            'description' => '<p>Product</p>',
-            'slug' => 'ppf-' . $externalId,
-            'url' => '/ppf-' . $externalId,
-            'price' => '10.00',
-            'stock' => 5,
-            'is_active' => true,
-            'vat_exclusive' => false,
-            'category_ids' => '[]',
-            'images' => '[]',
-            'custom_fields' => '{}',
-            'filters' => '{}',
-            'shopwired_created_at' => $now,
-            'shopwired_updated_at' => $now,
-            'created_at' => $now,
-            'updated_at' => $now,
         ]);
     }
 }

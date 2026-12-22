@@ -13,10 +13,19 @@ use Illuminate\Support\Facades\DB;
  * @see 2026_12_18_100000_update_catalog_product_profit_line_adjustments_function
  */
 return new class extends Migration {
-    /** Report columns a caller may sort by; `sku` is also every sort's tie-break. */
-    private const string SORT_FIELDS = "'profit', 'net_sales', 'units', 'margin_pct', 'sku'";
+    private const string SORT_BY_PROFIT = "'profit'";
 
-    private const string SORT_DIRECTIONS = "'asc', 'desc'";
+    private const string SORT_BY_NET_SALES = "'net_sales'";
+
+    private const string SORT_BY_UNITS = "'units'";
+
+    private const string SORT_BY_MARGIN = "'margin_pct'";
+
+    private const string SORT_BY_SKU = "'sku'";
+
+    private const string ASCENDING = "'asc'";
+
+    private const string DESCENDING = "'desc'";
 
     /** Joins a variation's product title to its option names. */
     private const string VARIATION_TITLE_SEPARATOR = "' - '";
@@ -176,8 +185,14 @@ return new class extends Migration {
 
     private function createReport(): void
     {
-        $sortFields = self::SORT_FIELDS;
-        $sortDirections = self::SORT_DIRECTIONS;
+        $profit = self::SORT_BY_PROFIT;
+        $netSales = self::SORT_BY_NET_SALES;
+        $units = self::SORT_BY_UNITS;
+        $margin = self::SORT_BY_MARGIN;
+        $sku = self::SORT_BY_SKU;
+        $ascending = self::ASCENDING;
+        $descending = self::DESCENDING;
+        $sortFields = implode(', ', [$profit, $netSales, $units, $margin, $sku]);
         $titleSeparator = self::VARIATION_TITLE_SEPARATOR;
 
         DB::statement(<<<SQL
@@ -230,7 +245,7 @@ return new class extends Migration {
             AS \$fn\$
             #variable_conflict use_column
             BEGIN
-                IF (sort_by IN ({$sortFields}) AND sort_direction IN ({$sortDirections})) IS NOT TRUE THEN
+                IF (sort_by IN ({$sortFields}) AND sort_direction IN ({$ascending}, {$descending})) IS NOT TRUE THEN
                     RAISE EXCEPTION 'Unknown sort: % %', sort_by, sort_direction USING ERRCODE = 'invalid_parameter_value';
                 END IF;
 
@@ -331,18 +346,18 @@ return new class extends Migration {
                     SELECT
                         s.*,
                         row_number() OVER (ORDER BY
-                            CASE WHEN sort_direction = 'asc' THEN v.sort_value END ASC NULLS LAST,
-                            CASE WHEN sort_direction = 'desc' THEN v.sort_value END DESC NULLS LAST,
-                            CASE WHEN sort_by = 'sku' AND sort_direction = 'desc' THEN s.sku END DESC,
+                            CASE WHEN sort_direction = {$ascending} THEN v.sort_value END ASC NULLS LAST,
+                            CASE WHEN sort_direction = {$descending} THEN v.sort_value END DESC NULLS LAST,
+                            CASE WHEN sort_by = {$sku} AND sort_direction = {$descending} THEN s.sku END DESC,
                             s.sku ASC
                         ) AS position
                     FROM sku_row s
                     CROSS JOIN LATERAL (
                         SELECT CASE sort_by
-                            WHEN 'profit' THEN s.profit
-                            WHEN 'net_sales' THEN s.net_sales
-                            WHEN 'units' THEN s.units
-                            WHEN 'margin_pct' THEN s.margin_pct
+                            WHEN {$profit} THEN s.profit
+                            WHEN {$netSales} THEN s.net_sales
+                            WHEN {$units} THEN s.units
+                            WHEN {$margin} THEN s.margin_pct
                         END AS sort_value
                     ) v
                 ),

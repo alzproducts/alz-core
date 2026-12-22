@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SeedsProductProfitOrders;
+use Tests\Feature\Concerns\SeedsShopwiredProductSkus;
 use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ final class ProductProfitReportAdSpendTest extends TestCase
 {
     use DatabaseTransactions;
     use SeedsProductProfitOrders;
+    use SeedsShopwiredProductSkus;
     use SendsRoleTokens;
 
     private const string URL = '/api/reports/product-profit';
@@ -227,17 +229,6 @@ final class ProductProfitReportAdSpendTest extends TestCase
         self::assertSame(['PPR-CASE'], \array_column($this->report(['PPR-CASE', 'PPR-CASE-NEW'])->json('data'), 'sku'));
     }
 
-    private function skuChange(string $oldSku, string $newSku): void
-    {
-        DB::table('operations.sku_changes')->insert([
-            'old_sku' => $oldSku,
-            'new_sku' => $newSku,
-            'reason' => 'other',
-            'created_at' => '2026-11-01 10:00:00+00',
-            'completed_at' => '2026-11-01 10:00:00+00',
-        ]);
-    }
-
     private function adSpend(string $productItemId, string $cost, string $date = self::DAY, string $platform = 'google', ?int $campaignId = null): void
     {
         DB::table('marketing.ad_product_daily_spend')->insert([
@@ -248,33 +239,6 @@ final class ProductProfitReportAdSpendTest extends TestCase
             'cost' => $cost,
             'clicks' => 1,
             'impressions' => 10,
-        ]);
-    }
-
-    private function product(string $sku, string $title): void
-    {
-        $externalId = $this->nextShopwiredExternalId++;
-
-        DB::table('shopwired.products')->insert([
-            'id' => \sprintf('%08x-0000-4000-8000-%012x', $externalId, 0),
-            'external_id' => $externalId,
-            'sku' => $sku,
-            'title' => $title,
-            'description' => '<p>Product</p>',
-            'slug' => 'ppr-' . $externalId,
-            'url' => '/ppr-' . $externalId,
-            'price' => '10.00',
-            'stock' => 5,
-            'is_active' => true,
-            'vat_exclusive' => false,
-            'category_ids' => '[]',
-            'images' => '[]',
-            'custom_fields' => '{}',
-            'filters' => '{}',
-            'shopwired_created_at' => '2026-11-01 10:00:00+00',
-            'shopwired_updated_at' => '2026-11-01 10:00:00+00',
-            'created_at' => '2026-11-01 10:00:00+00',
-            'updated_at' => '2026-11-01 10:00:00+00',
         ]);
     }
 
