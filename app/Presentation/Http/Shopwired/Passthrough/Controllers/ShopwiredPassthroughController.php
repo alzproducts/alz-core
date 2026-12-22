@@ -42,7 +42,7 @@ final readonly class ShopwiredPassthroughController
             'method' => $forwarded->method,
             'path' => $forwarded->path,
             'status' => $response->getStatusCode(),
-            'duration_ms' => (int) \round((\microtime(true) - $startedAt) * 1000),
+            'duration_ms' => (int) \round((\microtime(true) - $startedAt) * 1000.0),
         ]);
 
         return $response;
