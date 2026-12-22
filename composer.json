@@ -20,7 +20,7 @@
         "ext-zip": "*",
         "firebase/php-jwt": "^7.1",
         "giggsey/libphonenumber-for-php-lite": "^9.0",
-        "googleads/google-ads-php": "^34.0",
+        "googleads/google-ads-php": "^35.5",
         "helpscout/api-laravel": "^2.1",
         "laravel/framework": "^13.0",
         "laravel/horizon": "^5.35",
@@ -34,7 +34,7 @@
         "predis/predis": "^3.2",
         "quickbooks/v3-php-sdk": "^6.4.1",
         "sentry/sentry-laravel": "^4.0",
-        "spatie/laravel-data": "^4.18",
+        "spatie/laravel-data": "^4.24.1",
         "theiconic/name-parser": "^1.2",
         "webmozart/assert": "^1.11"
     },
