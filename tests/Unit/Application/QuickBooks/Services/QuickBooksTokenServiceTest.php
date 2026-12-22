@@ -280,7 +280,7 @@ final class QuickBooksTokenServiceTest extends TestCase
     private function lockManager(): LockManagerInterface
     {
         $lock = Mockery::mock(LockManagerInterface::class);
-        $lock->shouldReceive('withLock')->andReturnUsing(function (string $name, int $timeout, Closure $callback): mixed {
+        $lock->shouldReceive('withLock')->andReturnUsing(function (string $name, int $timeout, int $hold, Closure $callback): mixed {
             if ($this->lockFails) {
                 throw new LockAcquisitionException($name, $timeout);
             }

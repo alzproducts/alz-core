@@ -27,6 +27,7 @@ use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -35,6 +36,7 @@ use QuickBooksOnline\API\Data\IPPItem;
 use QuickBooksOnline\API\Data\IPPReferenceType;
 
 #[CoversClass(QuickBooksCustomerProvisioner::class)]
+#[Group('bypass-finals')]
 final class QuickBooksCustomerProvisionerTest extends TestCase
 {
     use MockeryPHPUnitIntegration;

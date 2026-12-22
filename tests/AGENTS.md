@@ -12,19 +12,14 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 
 ## Coverage
 
-- Add an exclusion to the layer config (`phpunit-domain.xml` or `phpunit-app.xml`), to `phpunit.xml` and to `codecov.yml`; use `@codeCoverageIgnore` in source only for one-offs.
-
-## ShouldBeUnique jobs
-
-- Never assert `Queue::assertPushed` or `Bus::assertDispatched` on a `ShouldBeUnique` job: cache lock contention and `PendingDispatch::__destruct()` timing make it fail intermittently in parallel workers.
-- Use `Queue::fake()` and verify the happy path with a Mockery expectation (such as a logger mock) on the line after the dispatch.
+- Exclude files in the coverage configs; use `@codeCoverageIgnore` in source only for one-offs.
 
 ## Debugging test failures
 
 When the pre-push hook reports "Tests failed!" but every test looks to pass:
 
 - Check Redis first (`make redis`); with it down, cache tests fail silently under `--parallel`.
-- `--parallel` hides warnings, and `failOnWarning="true"` in `phpunit.xml` turns any PHPUnit warning into exit code 1. Rerun sequentially (`php vendor/bin/pest --no-progress`) with output redirected to a file under `tmp/`, strip colour codes, and read the tail.
+- `--parallel` hides warnings, and `failOnWarning="true"` in `phpunit.xml` turns any PHPUnit warning into exit code 1. Rerun sequentially (`php vendor/bin/pest --no-progress`, with `BYPASS_FINALS=1` in front for a `bypass-finals` group test) with output redirected to a file under `tmp/`, strip colour codes, and read the tail.
 - A "not a valid target for code coverage" warning means `#[CoversClass]` names a class that `phpunit.xml` excludes; use `#[CoversNothing]`.
 - A skipped test (`markTestSkipped()`) under `--parallel` may exit 1; investigate the skip or exclude the test from parallel runs.
 - `make test-changed` reproduces the pre-push run.

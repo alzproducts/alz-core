@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Product\ValueObjects;
 
+use App\Domain\Catalog\Product\Resolvers\VariationPriceResolver;
 use App\Domain\Inventory\ValueObjects\Weight;
 use Webmozart\Assert\Assert;
 
@@ -60,29 +61,31 @@ final readonly class ProductVariation
         return $this->weight;
     }
 
-    public function isSaleActive(float $parentPrice): bool
+    public function isSaleActive(float $parentPrice, ?float $parentSalePrice): bool
     {
-        return Product::isSaleActive($this->salePrice, $this->priceOverride ?? $parentPrice);
+        return (new VariationPriceResolver())
+            ->resolve($this, $parentPrice, parentCostPrice: null, parentSalePrice: $parentSalePrice)
+            ->isOnSale();
     }
 
     /**
      * @param list<self> $variations
      */
-    public static function anyOnSale(array $variations, float $parentPrice): bool
+    public static function anyOnSale(array $variations, float $parentPrice, ?float $parentSalePrice): bool
     {
-        return \array_any($variations, static fn(self $v): bool => $v->isSaleActive($parentPrice));
+        return \array_any($variations, static fn(self $v): bool => $v->isSaleActive($parentPrice, $parentSalePrice));
     }
 
     /**
      * @param list<self> $variations
      * @return list<Sku>
      */
-    public static function onSaleSkus(array $variations, float $parentPrice): array
+    public static function onSaleSkus(array $variations, float $parentPrice, ?float $parentSalePrice): array
     {
         $skus = [];
 
         foreach ($variations as $variation) {
-            if ($variation->sku !== null && $variation->sku !== '' && $variation->isSaleActive($parentPrice)) {
+            if ($variation->sku !== null && $variation->sku !== '' && $variation->isSaleActive($parentPrice, $parentSalePrice)) {
                 $skus[] = Sku::fromTrusted($variation->sku);
             }
         }

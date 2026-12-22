@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\QuickBooks\OrderSync\Enums;
 
+use App\Domain\Catalog\Order\ValueObjects\PaymentType;
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
 
 enum DocType: string
@@ -16,19 +17,9 @@ enum DocType: string
      */
     public static function forPaymentMethod(RawPaymentMethod $method): self
     {
-        return match ($method) {
-            RawPaymentMethod::AdminOrder,
-            RawPaymentMethod::Offline,
-            RawPaymentMethod::Credit => self::Invoice,
-            RawPaymentMethod::PayPal,
-            RawPaymentMethod::OpayoHosted,
-            RawPaymentMethod::OpayoDirect,
-            RawPaymentMethod::OpayoForm,
-            RawPaymentMethod::SagepayDirect,
-            RawPaymentMethod::SagepayForm,
-            RawPaymentMethod::SagepayHosted,
-            RawPaymentMethod::ShopWiredPayments,
-            RawPaymentMethod::EBay => self::SalesReceipt,
+        return match ($method->paymentType()) {
+            PaymentType::Account => self::Invoice,
+            PaymentType::Checkout => self::SalesReceipt,
         };
     }
 }

@@ -22,6 +22,13 @@ final readonly class SyncFullStockToShopwiredUseCase
 {
     private const int LOCK_TIMEOUT_SECONDS = 90;
 
+    /**
+     * Worst case 120 s: SyncFullStockToShopwiredJob, the only caller, is killed at its 90 s timeout, which a blocking
+     * call can overrun by up to 30 s before the signal is handled. The ShopWired push has no fixed bound of its own (batches
+     * grow with the diff), so the job timeout is the bound: raise this with it. Plus a 10 s margin.
+     */
+    private const int LOCK_HOLD_SECONDS = 130;
+
     public function __construct(
         private StockDashboardsClientInterface $linnworksClient,
         private ProductStockRepositoryInterface $stockRepository,
@@ -74,6 +81,7 @@ final readonly class SyncFullStockToShopwiredUseCase
         $outcome = $this->lockManager->withLock(
             LockName::StockSync->value,
             self::LOCK_TIMEOUT_SECONDS,
+            self::LOCK_HOLD_SECONDS,
             fn(): array => $this->syncUnderLock($linnworksStock),
         );
 

@@ -29,6 +29,7 @@ use Spatie\LaravelData\Exceptions\CannotCastDate;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
@@ -43,12 +44,18 @@ final class InternalApiExceptionMapper
 
         $status = self::statusCode($e);
 
-        return (new ApiErrorResponseDTO(
+        $response = (new ApiErrorResponseDTO(
             type: self::errorType($e, $status),
             message: self::message($e, $status),
             status: $status,
             errors: self::validationErrors($e),
         ))->toJsonResponse();
+
+        if ($e instanceof HttpExceptionInterface) {
+            $response->headers->add($e->getHeaders());
+        }
+
+        return $response;
     }
 
     private static function statusCode(Throwable $e): int

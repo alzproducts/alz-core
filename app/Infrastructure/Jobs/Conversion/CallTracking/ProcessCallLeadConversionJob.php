@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Jobs\Conversion\CallTracking;
 
-use App\Application\Conversion\CallTracking\UseCases\HandleCallLeadConversionFailureUseCase;
 use App\Application\Conversion\CallTracking\UseCases\ProcessCallLeadConversionUseCase;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Conversion\Exceptions\UnsupportedConversionTypeException;
-use App\Domain\Exceptions\Data\InsufficientDataException;
-use App\Domain\Exceptions\Data\InvalidFormatException;
+use App\Domain\Exceptions\Data\AbstractDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
@@ -19,7 +17,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
-use Throwable;
 
 final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBeEncrypted, ShouldBeUnique
 {
@@ -56,10 +53,11 @@ final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBe
             AdPlatform::Bing => ServiceCircuitBreaker::bingAdsRest(),
         };
 
+        // intentional: HandleApiExceptions wraps the breaker so the breaker still counts transients carrying retryAfter
         return [
             ...parent::middleware(),
-            $circuitBreaker,
             new HandleApiExceptions(),
+            $circuitBreaker,
         ];
     }
 
@@ -76,20 +74,8 @@ final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBe
     {
         try {
             $useCase->execute($this->visitId, $this->actionId, $this->callerPhone, $this->platform);
-        } catch (InsufficientDataException|InvalidFormatException|UnsupportedConversionTypeException $e) {
+        } catch (AbstractDataException|UnsupportedConversionTypeException $e) {
             $this->fail($e);
         }
-    }
-
-    public function failed(Throwable $exception): void
-    {
-        /** @var HandleCallLeadConversionFailureUseCase $useCase */
-        $useCase = \app(HandleCallLeadConversionFailureUseCase::class);
-        $useCase->execute(
-            visitId: $this->visitId,
-            actionId: $this->actionId,
-            exceptionMessage: $exception->getMessage(),
-            attempts: $this->attempts(),
-        );
     }
 }

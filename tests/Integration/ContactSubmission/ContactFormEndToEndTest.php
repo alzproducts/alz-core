@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\ContactSubmission;
 
 use App\Application\ContactSubmission\UseCases\ProcessContactSubmissionUseCase;
+use App\Application\Contracts\ContactSubmission\ContactFormDispatcherInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
 use App\Application\Contracts\HelpScout\ConversationWriteClientInterface;
@@ -184,19 +185,26 @@ final class ContactFormEndToEndTest extends TestCase
     }
 
     #[Test]
-    public function job_is_dispatched_to_queue_on_submission(): void
+    public function submission_dispatches_its_processing(): void
     {
-        Queue::fake();
+        $dispatched = [];
+        $this->mock(
+            ContactFormDispatcherInterface::class,
+            static function (MockInterface $mock) use (&$dispatched): void {
+                $mock->shouldReceive('dispatchContactSubmissionProcessing')
+                    ->once()
+                    ->andReturnUsing(static function (string $submissionId, string $actionId) use (&$dispatched): void {
+                        $dispatched = [$submissionId, $actionId];
+                    });
+            },
+        );
 
-        $this->mockHelpScoutClient(fn(): int => $this->mockConversationId);
-
-        $payload = $this->buildFakePayload();
-
-        $response = $this->postJson('/api/contact', $payload);
+        $response = $this->postJson('/api/contact', $this->buildFakePayload());
         $response->assertOk();
         $this->createdSubmissionIds[] = $response->json('id');
 
-        Queue::assertPushed(ProcessContactSubmissionJob::class, static fn(ProcessContactSubmissionJob $job): bool => $job->submissionId !== '' && $job->actionId !== '');
+        self::assertSame($response->json('id'), $dispatched[0] ?? null);
+        self::assertNotSame('', $dispatched[1] ?? '');
     }
 
     #[Test]

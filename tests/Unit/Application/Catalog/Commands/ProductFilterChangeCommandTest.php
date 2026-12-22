@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\Catalog\Commands;
 
 use App\Application\Catalog\Commands\ProductFilterChangeCommand;
-use App\Domain\Catalog\Product\Enums\RatingFilterValue;
 use App\Domain\ValueObjects\IntId;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -17,7 +16,7 @@ final class ProductFilterChangeCommandTest extends TestCase
     #[Test]
     public function filter_values_for_dispatch_returns_values_as_is_when_multiple_values_present(): void
     {
-        $values = [RatingFilterValue::FourStars, RatingFilterValue::FourAndHalfStars];
+        $values = ['4', '4.5'];
 
         $command = new ProductFilterChangeCommand(IntId::from(1), 15, $values);
 
@@ -27,7 +26,7 @@ final class ProductFilterChangeCommandTest extends TestCase
     #[Test]
     public function filter_values_for_dispatch_returns_values_as_is_when_single_value_present(): void
     {
-        $values = [RatingFilterValue::FourStars];
+        $values = ['4'];
 
         $command = new ProductFilterChangeCommand(IntId::from(1), 15, $values);
 

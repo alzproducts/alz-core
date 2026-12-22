@@ -19,11 +19,13 @@ use App\Domain\ValueObjects\IntId;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 #[CoversClass(UpdateProductCustomFieldsUseCase::class)]
+#[Group('bypass-finals')]
 final class UpdateProductCustomFieldsUseCaseTest extends TestCase
 {
     private CustomFieldValueFactoryInterface&MockInterface $valueFactory;

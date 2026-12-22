@@ -10,6 +10,10 @@ use Closure;
 interface LockManagerInterface
 {
     /**
+     * @param int $timeoutSeconds how long to wait for the lock before giving up
+     * @param int $holdSeconds    how long the lock lives once acquired; it is never refreshed, so it must be at least
+     *                            the callback's worst-case duration
+     *
      * @template T
      *
      * @param-immediately-invoked-callable $callback
@@ -19,5 +23,5 @@ interface LockManagerInterface
      *
      * @throws LockAcquisitionException
      */
-    public function withLock(string $name, int $timeoutSeconds, Closure $callback): mixed;
+    public function withLock(string $name, int $timeoutSeconds, int $holdSeconds, Closure $callback): mixed;
 }

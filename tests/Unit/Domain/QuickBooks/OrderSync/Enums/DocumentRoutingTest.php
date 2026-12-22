@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\QuickBooks\OrderSync\Enums;
 
+use App\Domain\Catalog\Order\ValueObjects\PaymentType;
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\OrderSync\Enums\PaymentKey;
@@ -14,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(DocType::class)]
 #[CoversClass(PaymentKey::class)]
+#[CoversClass(RawPaymentMethod::class)]
 final class DocumentRoutingTest extends TestCase
 {
     /**
@@ -48,5 +50,24 @@ final class DocumentRoutingTest extends TestCase
     ): void {
         self::assertSame($docType, DocType::forPaymentMethod($method));
         self::assertSame($paymentKey, PaymentKey::forPaymentMethod($method));
+    }
+
+    #[Test]
+    public function a_payment_method_is_on_account_exactly_when_it_posts_an_invoice(): void
+    {
+        foreach (RawPaymentMethod::cases() as $method) {
+            $expected = DocType::forPaymentMethod($method) === DocType::Invoice ? PaymentType::Account : PaymentType::Checkout;
+
+            self::assertSame($expected, $method->paymentType(), $method->value);
+        }
+    }
+
+    #[Test]
+    public function every_raw_payment_method_has_a_route(): void
+    {
+        $routed = \array_map(static fn(array $route): string => $route[0]->value, \iterator_to_array(self::routes(), false));
+        $all = \array_column(RawPaymentMethod::cases(), 'value');
+
+        self::assertEqualsCanonicalizing($all, $routed);
     }
 }

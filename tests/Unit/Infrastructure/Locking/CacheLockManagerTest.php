@@ -10,6 +10,7 @@ use DomainException;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Sleep;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -42,13 +43,45 @@ final class CacheLockManagerTest extends TestCase
     }
 
     #[Test]
-    public function it_runs_the_callback_holding_the_lock_for_the_wait_plus_buffer_and_releases_it(): void
+    public function it_runs_the_callback_holding_the_lock_for_the_given_hold_time_and_releases_it(): void
     {
-        $this->cache->shouldReceive('lock')->once()->with('lock:test', 30)->andReturn($this->lock);
+        $this->cache->shouldReceive('lock')->once()->with('lock:test', 90)->andReturn($this->lock);
         $this->lock->shouldReceive('block')->once()->with(20)->andReturnTrue();
         $this->lock->shouldReceive('release')->once()->andReturnTrue();
 
-        $this->assertSame('done', $this->manager->withLock('test', 20, static fn(): string => 'done'));
+        $this->assertSame('done', $this->manager->withLock('test', 20, 90, static fn(): string => 'done'));
+    }
+
+    #[Test]
+    public function a_contender_waits_out_a_callback_that_outlives_the_wait_timeout_and_gets_the_lock_once_it_returns(): void
+    {
+        $this->freezeTime();
+        Sleep::fake(syncWithCarbon: true);
+        \config(['cache.default' => 'array']);
+        $manager = new CacheLockManager($this->app->make(CacheManager::class), $this->logger);
+        $contenderRan = false;
+        $contend = static function () use ($manager, &$contenderRan): void {
+            $manager->withLock('test', 5, 90, static function () use (&$contenderRan): void {
+                $contenderRan = true;
+            });
+        };
+
+        $manager->withLock('test', 20, 90, function () use ($contend, &$contenderRan): void {
+            $this->travel(60)->seconds();
+
+            try {
+                $contend();
+                $this->fail('The contender acquired a lock that was still held');
+            } catch (LockAcquisitionException $e) {
+                $this->assertSame(5, $e->timeoutSeconds);
+            }
+
+            $this->assertFalse($contenderRan);
+        });
+
+        $contend();
+
+        $this->assertTrue($contenderRan);
     }
 
     #[Test]
@@ -92,7 +125,7 @@ final class CacheLockManagerTest extends TestCase
                     && $context['exception'] === RuntimeException::class,
             ));
 
-        $this->assertSame('done', $this->manager->withLock('test', 20, static fn(): string => 'done'));
+        $this->assertSame('done', $this->manager->withLock('test', 20, 90, static fn(): string => 'done'));
     }
 
     #[Test]
@@ -104,7 +137,7 @@ final class CacheLockManagerTest extends TestCase
         $thrown = new DomainException('callback failed');
 
         try {
-            $this->manager->withLock('test', 20, static function () use ($thrown): never {
+            $this->manager->withLock('test', 20, 90, static function () use ($thrown): never {
                 throw $thrown;
             });
             $this->fail('Expected the callback exception');
@@ -121,7 +154,7 @@ final class CacheLockManagerTest extends TestCase
         $ran = false;
 
         try {
-            $this->manager->withLock('test', 20, static function () use (&$ran): void {
+            $this->manager->withLock('test', 20, 90, static function () use (&$ran): void {
                 $ran = true;
             });
             $this->fail('Expected LockAcquisitionException');

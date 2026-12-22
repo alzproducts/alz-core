@@ -327,6 +327,16 @@ return static function (Config $config): void {
                        . 'and end with Exception suffix for clarity and consistency.',
                    );
 
+    foreach (['RateLimitException', 'HttpTimeoutException', 'SyncFailedException', 'ApiErrorException'] as $genericException) {
+        $rules[] = Rule::allClasses()
+                       ->that(new ResideInOneOfTheseNamespaces($domain))
+                       ->should(new NotHaveNameMatching($genericException))
+                       ->because(
+                           'Domain exceptions name a business state: report a failed external service as '
+                           . 'ExternalServiceUnavailableException with retryAfter and an API contract violation as InvalidApiResponseException.',
+                       );
+    }
+
     $rules[] = Rule::allClasses()
                    ->that(new HaveNameMatching('*Event'))
                    ->should(new ResideInOneOfTheseNamespaces(
@@ -406,6 +416,14 @@ return static function (Config $config): void {
                    ->andThat(new HaveNameMatching('*ViewModel'))
                    ->should(new IsFinal())
                    ->because('Eloquent view models are closed to inheritance.');
+
+    $rules[] = Rule::allClasses()
+                   ->that(new ResideInOneOfTheseNamespaces('App'))
+                   ->andThat(new NotHaveNameMatching('BingAdsTransport'))
+                   ->andThat(new NotHaveNameMatching('BingAdsClientFactory'))
+                   ->andThat(new NotHaveNameMatching('BingAdsCsvTransformer'))
+                   ->should(new NotDependsOnTheseNamespaces(['Microsoft\BingAds']))
+                   ->because('the Bing SOAP SDK is deprecated, end of life January 2027: build new Bing calls on the REST SDK (Microsoft\MsAds).');
 
     $config->add($classSet, ...$rules);
 };

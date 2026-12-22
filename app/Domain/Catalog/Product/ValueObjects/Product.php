@@ -129,7 +129,7 @@ final readonly class Product
             $skus[] = Sku::fromTrusted($this->sku);
         }
 
-        return [...$skus, ...ProductVariation::onSaleSkus($this->variations ?? [], $this->price)];
+        return [...$skus, ...ProductVariation::onSaleSkus($this->variations ?? [], $this->price, $this->salePrice)];
     }
 
     public function getFilter(string $title): ?ProductFilter

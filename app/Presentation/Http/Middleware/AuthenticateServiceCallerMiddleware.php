@@ -13,12 +13,16 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * MUST be declared AFTER the route's throttle, so a refused request is still rate limited.
+ * MUST be declared AFTER the route's IP throttle, so a refused request is still rate limited, and BEFORE
+ * ThrottleServiceCallerMiddleware, which keys on the caller this stores on the request.
  *
  * The IP allowlist applies unless the caller's config sets `allow_any_ip` to true; a blank allowlist refuses every IP.
  */
 final readonly class AuthenticateServiceCallerMiddleware
 {
+    /** Request attribute holding the authenticated caller's key in config/service-callers.php. */
+    public const string CALLER_ATTRIBUTE = 'service_caller';
+
     /**
      * @param string $caller Key in config/service-callers.php
      */
@@ -47,6 +51,8 @@ final readonly class AuthenticateServiceCallerMiddleware
             self::logRefusal($request, $caller, 'ip_not_allowed');
             \abort(Response::HTTP_FORBIDDEN, 'Forbidden.');
         }
+
+        $request->attributes->set(self::CALLER_ATTRIBUTE, $caller);
 
         return $next($request);
     }

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Product\Transformers;
 
+use App\Domain\Catalog\Product\Resolvers\VariationPriceResolver;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
+use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 
 final readonly class ProductRetailPricingTransformer
 {
@@ -37,11 +39,22 @@ final readonly class ProductRetailPricingTransformer
 
             $map[$variation->sku] = ProductRetailPricing::forVariation(
                 $variation->priceOverride,
-                $variation->salePrice,
+                self::variationSalePrice($variation, $product),
                 $product->price,
             );
         }
 
         return $map;
+    }
+
+    /**
+     * An inherited sale price counts only when it puts the variation on sale: ProductRetailPricing treats
+     * any non-zero sale price as active, so a higher one would raise the variation's effective price.
+     */
+    private static function variationSalePrice(ProductVariation $variation, Product $product): ?float
+    {
+        $resolved = (new VariationPriceResolver())->resolveFromProduct($variation, $product);
+
+        return $resolved->isOnSale() ? $resolved->salePrice : $variation->salePrice;
     }
 }

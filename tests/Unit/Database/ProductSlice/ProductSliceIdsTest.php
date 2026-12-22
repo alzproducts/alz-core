@@ -17,6 +17,8 @@ use Tests\TestCase;
 #[CoversNothing]
 final class ProductSliceIdsTest extends TestCase
 {
+    use ReleasesSliceFixture;
+
     #[Test]
     public function every_shopwired_id_sits_in_the_reserved_range_except_the_pinned_filter_groups(): void
     {

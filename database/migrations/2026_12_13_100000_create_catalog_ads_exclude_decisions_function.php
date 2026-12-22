@@ -21,7 +21,6 @@ use Illuminate\Support\Facades\DB;
  * @see 2026_12_12_200000_create_catalog_ads_exclusion_overrides_table
  */
 return new class extends Migration {
-    /** Month windows start and end at midnight in the business's own time zone. */
     private const string BUSINESS_TIMEZONE = 'Europe/London';
 
     /** Web checkout orders: the sales whose gross profit PMax spend is weighed against. */
@@ -30,7 +29,6 @@ return new class extends Migration {
     /** Credit account orders: any one in the window keeps the product out of the label. */
     private const string ACCOUNT_PAYMENT_TYPE = 'ACCOUNT';
 
-    /** The ad platform whose spend counts. */
     private const string SPEND_PLATFORM = 'google';
 
     /** The recent months count only when PMax spend in them is above this amount. */
@@ -223,7 +221,6 @@ return new class extends Migration {
         DB::statement('DROP FUNCTION IF EXISTS ' . self::FUNCTION);
     }
 
-    /** The function's SQL, with each {NAME} replaced by the quoted value of the constant above. */
     private function createFunctionSql(): string
     {
         $values = [

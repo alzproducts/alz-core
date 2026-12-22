@@ -18,11 +18,13 @@ use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SendsRoleTokens;
 use Tests\TestCase;
 
 #[CoversClass(EnsureRoleTierMiddleware::class)]
+#[Group('bypass-finals')]
 final class EnsureRoleTierMiddlewareTest extends TestCase
 {
     use SendsRoleTokens;

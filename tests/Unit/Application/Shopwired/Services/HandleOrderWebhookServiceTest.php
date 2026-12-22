@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Shopwired\Services;
 
+use App\Application\Contracts\Shopwired\OrderRepositoryInterface;
 use App\Application\Contracts\Shopwired\OrderWebhookEventResolverInterface;
 use App\Application\Contracts\Shopwired\OrderWebhookParserInterface;
+use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
 use App\Application\Shopwired\DTOs\RawWebhookPayloadDTO;
 use App\Application\Shopwired\DTOs\WebhookContextDTO;
 use App\Application\Shopwired\DTOs\WebhookOrderRefundResultDTO;
@@ -25,18 +27,25 @@ use App\Domain\Catalog\Order\ValueObjects\OrderRefund;
 use App\Domain\Catalog\Order\ValueObjects\OrderStatus;
 use App\Domain\Catalog\Order\ValueObjects\OrderStatusType;
 use App\Domain\Catalog\Order\ValueObjects\PaymentMethod;
+use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
+use App\Domain\Notifications\Events\ManagerAlertEvent;
 use App\Domain\ValueObjects\IntId;
+use App\Infrastructure\Shopwired\Parsers\ShopwiredOrderWebhookParser;
 use DateTimeImmutable;
+use Illuminate\Contracts\Events\Dispatcher;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
+use Tests\Fixtures\Shopwired\OrderRefundDeletedEnvelope;
 use Tests\TestCase;
 
 #[CoversClass(HandleOrderWebhookService::class)]
+#[Group('bypass-finals')]
 final class HandleOrderWebhookServiceTest extends TestCase
 {
     private const int WEBHOOK_ID = 4242;
@@ -149,18 +158,50 @@ final class HandleOrderWebhookServiceTest extends TestCase
     }
 
     #[Test]
-    public function refund_deleted_intent_deletes_the_parsed_refund_on_the_subject_order(): void
+    public function refund_deleted_envelope_deletes_the_refund_on_the_order_named_in_its_body(): void
     {
         $this->resolves(WebhookTopic::OrderRefundDeleted, OrderWebhookIntent::RefundDeleted);
-        $refundId = IntId::from(55);
-        $this->parser->expects('parseRefundExternalId')->with(self::DATA)->andReturn($refundId);
         $this->deleteRefund->expects('execute')->with(
-            self::WEBHOOK_ID,
-            Mockery::on(static fn(IntId $id): bool => $id->value === self::ORDER_ID),
-            $refundId,
+            OrderRefundDeletedEnvelope::WEBHOOK_ID,
+            Mockery::on(static fn(IntId $id): bool => $id->value === OrderRefundDeletedEnvelope::ORDER_ID),
+            Mockery::on(static fn(IntId $id): bool => $id->value === OrderRefundDeletedEnvelope::REFUND_ID),
         );
 
-        $this->service->execute($this->payload(WebhookTopic::OrderRefundDeleted));
+        $this->serviceWithRealParser($this->deleteRefund)->execute(self::refundDeletedPayload());
+    }
+
+    #[Test]
+    public function refund_deleted_envelope_removes_the_stored_refund_and_queues_the_order_sync(): void
+    {
+        $this->resolves(WebhookTopic::OrderRefundDeleted, OrderWebhookIntent::RefundDeleted);
+        $storedRefunds = [[OrderRefundDeletedEnvelope::ORDER_ID, OrderRefundDeletedEnvelope::REFUND_ID]];
+        $repository = Mockery::mock(OrderRepositoryInterface::class);
+        $repository->allows('deleteRefund')->andReturnUsing(
+            static function (IntId $orderId, IntId $refundId) use (&$storedRefunds): void {
+                $remaining = \array_values(\array_filter(
+                    $storedRefunds,
+                    static fn(array $row): bool => $row !== [$orderId->value, $refundId->value],
+                ));
+
+                if (\count($remaining) === \count($storedRefunds)) {
+                    throw new RecordNotFoundException('OrderRefund', $refundId->value);
+                }
+
+                $storedRefunds = $remaining;
+            },
+        );
+        $syncDispatcher = Mockery::mock(ShopwiredSyncDispatcherInterface::class);
+        $syncDispatcher->expects('dispatchOrderSync')
+            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === OrderRefundDeletedEnvelope::ORDER_ID));
+        $events = Mockery::mock(Dispatcher::class);
+        $events->expects('dispatch')->with(Mockery::type(ManagerAlertEvent::class));
+        $this->logger->allows('info');
+
+        $this->serviceWithRealParser(
+            new DeleteOrderRefundUseCase($repository, $syncDispatcher, $this->logger, $events),
+        )->execute(self::refundDeletedPayload());
+
+        self::assertSame([], $storedRefunds);
     }
 
     #[Test]
@@ -191,6 +232,33 @@ final class HandleOrderWebhookServiceTest extends TestCase
     private function resolves(WebhookTopic $topic, OrderWebhookIntent $intent): void
     {
         $this->resolver->expects('resolve')->with($topic->value)->andReturn($intent);
+    }
+
+    private function serviceWithRealParser(DeleteOrderRefundUseCase $deleteRefund): HandleOrderWebhookService
+    {
+        return new HandleOrderWebhookService(
+            $this->syncOrder,
+            $this->updateStatus,
+            $this->createRefund,
+            $deleteRefund,
+            $this->deleteOrder,
+            new ShopwiredOrderWebhookParser(),
+            $this->resolver,
+            $this->logger,
+        );
+    }
+
+    private static function refundDeletedPayload(): RawWebhookPayloadDTO
+    {
+        $envelope = OrderRefundDeletedEnvelope::envelope();
+
+        return new RawWebhookPayloadDTO(
+            eventTime: new DateTimeImmutable($envelope['timestamp']),
+            webhookId: $envelope['event']['id'],
+            topic: $envelope['event']['topic'],
+            subjectId: $envelope['event']['subjectId'],
+            data: $envelope['event']['data'],
+        );
     }
 
     private function payload(WebhookTopic $topic): RawWebhookPayloadDTO

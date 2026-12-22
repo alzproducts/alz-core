@@ -210,8 +210,23 @@ jobs:
       - name: Setup problem matchers for PHP
         run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
+      # BypassFinals turns opcache off in every worker it runs in, so the main run leaves it off and only the
+      # bypass-finals group (tests that mock a final class) runs with it, in its own step
       - name: Execute test suite
-        run: vendor/bin/pest --parallel --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker
+        id: pest
+        env:
+          TEST_WORKER_MEMORY_DIR: ${{ runner.temp }}/worker-memory
+        run: vendor/bin/pest --parallel --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=bypass-finals
+
+      - name: Report Pest worker peak memory
+        if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
+        run: bin/test-worker-memory --peak-limit=450M "${{ runner.temp }}/worker-memory"
+
+      - name: Execute the BypassFinals test group
+        if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
+        env:
+          BYPASS_FINALS: '1'
+        run: vendor/bin/pest --parallel --no-coverage --group=bypass-finals --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker
 
   security:
     name: Security Audit & Dependency Scan

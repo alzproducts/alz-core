@@ -72,10 +72,9 @@ final readonly class HandleOrderWebhookService
                 data: $payload->data,
             ),
 
-            OrderWebhookIntent::RefundDeleted => $this->deleteRefundUseCase->execute(
+            OrderWebhookIntent::RefundDeleted => $this->handleRefundDeleted(
                 webhookId: $payload->webhookId,
-                orderId: $orderId,
-                refundExternalId: $this->orderParser->parseRefundExternalId($payload->data),
+                data: $payload->data,
             ),
 
             OrderWebhookIntent::Sync => $this->handleOrderSync($context, $orderId, $payload->data),
@@ -123,6 +122,27 @@ final readonly class HandleOrderWebhookService
             webhookId: $context->webhookId,
             orderId: $result->orderId,
             refund: $result->refund,
+        );
+    }
+
+    /**
+     * For refund topics the envelope's subjectId is the refund ID, so the order comes from the body.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     */
+    private function handleRefundDeleted(int $webhookId, array $data): void
+    {
+        $result = $this->orderParser->parseRefundDeleted($data);
+
+        $this->deleteRefundUseCase->execute(
+            webhookId: $webhookId,
+            orderId: $result->orderId,
+            refundExternalId: $result->refundExternalId,
         );
     }
 }

@@ -19,6 +19,7 @@ use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -26,6 +27,7 @@ use RuntimeException;
 use Tests\Unit\Application\QuickBooks\OrderSync\SyncOrderFixture;
 
 #[CoversClass(OrderSyncRecoveryService::class)]
+#[Group('bypass-finals')]
 final class OrderSyncRecoveryServiceTest extends TestCase
 {
     use MockeryPHPUnitIntegration;

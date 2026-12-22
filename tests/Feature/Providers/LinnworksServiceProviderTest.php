@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Providers;
 
+use App\Application\Contracts\Linnworks\CompositeDefinitionRepositoryInterface;
 use App\Application\Contracts\Linnworks\OrderRefundHeaderRepositoryInterface;
 use App\Application\Contracts\Linnworks\OrderRefundRepositoryInterface;
 use App\Application\Contracts\Linnworks\OrderRelationRepositoryInterface;
 use App\Application\Contracts\Linnworks\OrderReturnRepositoryInterface;
+use App\Infrastructure\Linnworks\Repositories\EloquentCompositeDefinitionRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentOrderRefundHeaderRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentOrderRefundRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentOrderRelationRepository;
@@ -25,6 +27,13 @@ final class LinnworksServiceProviderTest extends TestCase
     {
         $this->assertContains(OrderRelationRepositoryInterface::class, new LinnworksServiceProvider($this->app)->provides());
         $this->assertInstanceOf(EloquentOrderRelationRepository::class, $this->app->make(OrderRelationRepositoryInterface::class));
+    }
+
+    #[Test]
+    public function the_deferred_provider_resolves_the_composite_definition_repository(): void
+    {
+        $this->assertContains(CompositeDefinitionRepositoryInterface::class, new LinnworksServiceProvider($this->app)->provides());
+        $this->assertInstanceOf(EloquentCompositeDefinitionRepository::class, $this->app->make(CompositeDefinitionRepositoryInterface::class));
     }
 
     #[Test]

@@ -29,7 +29,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Method create() is 40 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method create() is 32 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Inventory/Services/LinnworksStockItemCreatorService.php
@@ -57,7 +57,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 61 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 51 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Inventory/UseCases/UpdateSkuUseCase.php
@@ -155,13 +155,6 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 59 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Application/Shopwired/SaleManagement/UseCases/CheckExpiredSalesUseCase.php
-
-
-		-
 			rawMessage: 'Method execute() is 43 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
@@ -169,7 +162,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 33 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
+			rawMessage: 'Method execute() is 32 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
 			path: app/Application/Shopwired/Services/HandleOrderWebhookService.php

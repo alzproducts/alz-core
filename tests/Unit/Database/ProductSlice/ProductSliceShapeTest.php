@@ -14,6 +14,8 @@ use Tests\TestCase;
 #[CoversNothing]
 final class ProductSliceShapeTest extends TestCase
 {
+    use ReleasesSliceFixture;
+
     #[Test]
     public function table_counts_match_the_profile(): void
     {

@@ -348,7 +348,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
         $paymentType = $params->paymentType->orderPaymentType();
         if ($paymentType !== null) {
             $sql .= ' AND l.payment_type = ?';
-            $bindings[] = $paymentType;
+            $bindings[] = $paymentType->value;
         }
 
         [$skuSql, $skuBindings] = self::skuFilter('l.sku', $params->skus);

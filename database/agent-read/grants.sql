@@ -70,7 +70,7 @@ GRANT SELECT (
     id, custom_field_definition_id, stock_item_update_mode, created_at, updated_at
 ) ON TABLE catalog.custom_field_product_settings TO agent_readonly;
 GRANT SELECT (
-    id, external_id, is_trade, is_active, created_at
+    id, external_id, is_trade, is_active, created_at, buyer_class
 ) ON TABLE catalog.customers_view TO agent_readonly;
 GRANT SELECT (
     delivery_type, cost
@@ -91,7 +91,7 @@ GRANT SELECT (
 ) ON TABLE catalog.product_profit_sale_lines TO agent_readonly;
 GRANT SELECT (
     id, external_id, placed_at, total, status_id, status_name, status_type, status_sort_order, lifecycle_status,
-    customer_id, payment_type, absorbed_delivery_estimate
+    customer_id, payment_type, absorbed_delivery_estimate, buyer_class
 ) ON TABLE catalog.orders_view TO agent_readonly;
 GRANT SELECT (
     id, sku, rrp, created_at, updated_at
@@ -130,7 +130,8 @@ GRANT SELECT (
     sort_order, shopwired_created_at, shopwired_updated_at, created_at, updated_at, is_on_sale, has_any_sale,
     effective_price, cost_price, profit_margin, has_free_delivery, popularity_rank, popularity_max,
     profit_margin_min, profit_margin_max, net_margin_single_unit_min, net_margin_single_unit_max,
-    price_last_updated_at, cost_price_last_updated_at
+    price_last_updated_at, cost_price_last_updated_at, displayed_price, displayed_effective_price,
+    displayed_available_stock, displayed_profit_margin
 ) ON TABLE catalog.products_view TO agent_readonly;
 GRANT SELECT (
     product_id
@@ -189,7 +190,7 @@ GRANT SELECT (
 ) ON TABLE checkout.basket_snapshots TO agent_readonly;
 GRANT SELECT (
     id, call_tracking_visit_id, ad_platform, status, external_id, error_message, attempts, created_at, updated_at,
-    processing_started_at, completed_at
+    processing_started_at, completed_at, call_tracking_call_id, next_attempt_at
 ) ON TABLE customer_service.call_tracking_actions TO agent_readonly;
 GRANT SELECT (
     id, tracking_number_dialled, call_status, created_at, updated_at
@@ -207,6 +208,9 @@ GRANT SELECT (
     id, contact_submission_id, action_type, status, error_message, attempts, created_at, updated_at,
     processing_started_at, completed_at, ad_platform, next_attempt_at, quote_value_net, quote_converted_at
 ) ON TABLE customer_service.contact_submission_actions TO agent_readonly;
+GRANT SELECT (
+    id, pack_stock_item_id, component_stock_item_id, quantity, created_at, updated_at
+) ON TABLE linnworks.composite_definitions TO agent_readonly;
 GRANT SELECT (
     id, linnworks_order_id, row_id, name, type, create_date, last_update, created_at, updated_at
 ) ON TABLE linnworks.order_extended_properties TO agent_readonly;
@@ -404,6 +408,8 @@ GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_lines_between(timest
 GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.order_line_costs_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_profit_line_adjustments_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_exceptions_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.buyer_class_for_email(text) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.ads_exclude_decisions(date, date, date, bigint, numeric, bigint, text[]) TO agent_readonly;
 
 GRANT SELECT (options, parent_main_category_ids) ON TABLE catalog.product_variations_view TO agent_readonly;

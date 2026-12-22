@@ -13,6 +13,7 @@ use App\Domain\Catalog\CustomFields\ValueObjects\AbstractCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
+use App\Domain\Catalog\CustomFields\ValueObjects\DateTimeCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\StringCustomFieldValue;
 use App\Domain\Catalog\Product\Enums\SaleRemovalReason;
 use App\Domain\Catalog\Product\ValueObjects\ProductView;
@@ -28,11 +29,13 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 #[CoversClass(CheckExpiredSalesUseCase::class)]
+#[Group('bypass-finals')]
 final class CheckExpiredSalesUseCaseTest extends TestCase
 {
     private ProductRepositoryInterface&MockInterface $productRepo;
@@ -139,7 +142,7 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function skips_product_with_malformed_end_date(): void
+    public function counts_malformed_end_date_as_failed(): void
     {
         $view = self::createView(id: 4, sku: 'SKU-004', customFields: [
             'sale_date_end' => 'not-a-date',
@@ -149,7 +152,130 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
 
         $result = $this->useCase->execute();
 
-        self::assertSame(0, $result['removed']);
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 1], $result);
+    }
+
+    #[Test]
+    public function removes_product_with_past_end_date_in_date_field(): void
+    {
+        $view = self::createView(id: 20, sku: 'SKU-020', customFields: [
+            'sale_date_end' => new DateTimeImmutable('yesterday', new DateTimeZone('Europe/London')),
+        ]);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+
+        $this->updatePricesUseCase->shouldReceive('execute')
+            ->once()
+            ->with(
+                Mockery::type('array'),
+                Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::EndDateReached),
+            );
+
+        $result = $this->useCase->execute();
+
+        self::assertSame(['checked' => 1, 'removed' => 1, 'failed' => 0], $result);
+    }
+
+    #[Test]
+    public function keeps_product_with_future_end_date_in_date_field(): void
+    {
+        $view = self::createView(id: 21, sku: 'SKU-021', customFields: [
+            'sale_date_end' => new DateTimeImmutable('tomorrow', new DateTimeZone('Europe/London')),
+        ]);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+
+        $result = $this->useCase->execute();
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 0], $result);
+    }
+
+    #[Test]
+    public function keeps_the_sale_through_its_end_date_in_date_field(): void
+    {
+        $view = self::createView(id: 22, sku: 'SKU-022', customFields: [
+            'sale_date_end' => new DateTimeImmutable('today', new DateTimeZone('Europe/London')),
+        ]);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+
+        $result = $this->useCase->execute();
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 0], $result);
+    }
+
+    #[Test]
+    public function counts_non_date_sale_end_value_as_failed(): void
+    {
+        $view = self::createView(id: 23, sku: 'SKU-023', customFields: [
+            'sale_date_end' => '2026',
+        ]);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+        $this->logger->shouldReceive('warning')
+            ->once()
+            ->with(Mockery::type('string'), Mockery::on(static fn(array $context): bool => $context['product_id'] === 23));
+
+        $result = $this->useCase->execute();
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 1], $result);
+    }
+
+    #[Test]
+    public function counts_pre_2000_sale_end_date_as_failed(): void
+    {
+        $view = self::createView(id: 24, sku: 'SKU-024', customFields: [
+            'sale_date_end' => 2026,
+        ]);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+        $this->logger->shouldReceive('warning')
+            ->once()
+            ->with(Mockery::type('string'), Mockery::on(static fn(array $context): bool => $context['product_id'] === 24));
+
+        $result = $this->useCase->execute();
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 1], $result);
+    }
+
+    #[Test]
+    public function applies_the_stock_threshold_when_the_end_date_is_unreadable(): void
+    {
+        $view = self::createView(id: 26, sku: 'SKU-026', availableStock: 2, customFields: [
+            'sale_date_end' => 2026,
+            'sale_ends_stock' => '3',
+        ]);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+
+        $this->updatePricesUseCase->shouldReceive('execute')
+            ->once()
+            ->with(
+                Mockery::type('array'),
+                Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::SaleUnitsSold),
+            );
+
+        $result = $this->useCase->execute();
+
+        self::assertSame(['checked' => 1, 'removed' => 1, 'failed' => 0], $result);
+    }
+
+    #[Test]
+    public function removes_inactive_product_with_unreadable_end_date(): void
+    {
+        $view = self::createView(id: 25, sku: 'SKU-025', isActive: false, customFields: [
+            'sale_date_end' => 2026,
+        ]);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+
+        $this->updatePricesUseCase->shouldReceive('execute')
+            ->once()
+            ->with(
+                Mockery::type('array'),
+                Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::ProductInactive),
+            );
+
+        $result = $this->useCase->execute();
+
+        self::assertSame(['checked' => 1, 'removed' => 1, 'failed' => 0], $result);
     }
 
     #[Test]
@@ -364,7 +490,7 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $customFields
+     * @param array<string, string|int|DateTimeImmutable> $customFields text value, date-field timestamp, or date-field date
      */
     private static function createView(
         int $id,
@@ -400,7 +526,7 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $rawFields
+     * @param array<string, string|int|DateTimeImmutable> $rawFields
      *
      * @return list<AbstractCustomFieldValue>
      */
@@ -410,23 +536,27 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         $id = 0;
 
         foreach ($rawFields as $name => $value) {
-            $typed[] = new StringCustomFieldValue(
-                definition: new ConfiguredFieldDefinition(
-                    new Uuid('11111111-2222-3333-4444-555555555555'),
-                    new CustomFieldDefinition(
-                        shopwiredId: ++$id,
-                        name: $name,
-                        type: CustomFieldType::Text,
-                        label: $name,
-                        itemType: CustomFieldItemType::Product,
-                        sortOrder: null,
-                        allowedValues: null,
-                    ),
-                    null,
-                    null,
+            $type = \is_string($value) ? CustomFieldType::Text : CustomFieldType::Date;
+            $definition = new ConfiguredFieldDefinition(
+                new Uuid('11111111-2222-3333-4444-555555555555'),
+                new CustomFieldDefinition(
+                    shopwiredId: ++$id,
+                    name: $name,
+                    type: $type,
+                    label: $name,
+                    itemType: CustomFieldItemType::Product,
+                    sortOrder: null,
+                    allowedValues: null,
                 ),
-                value: $value,
+                null,
+                null,
             );
+
+            $typed[] = match (true) {
+                \is_string($value) => new StringCustomFieldValue(definition: $definition, value: $value),
+                \is_int($value) => DateTimeCustomFieldValue::fromTimestamp($definition, $value),
+                default => new DateTimeCustomFieldValue($definition, $value),
+            };
         }
 
         return $typed;

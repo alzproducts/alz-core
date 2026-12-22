@@ -58,6 +58,10 @@ use Override;
  * @property float|null $net_margin_single_unit_max COALESCE(parent net_margin, MAX(variation net_margin_single_unit))
  * @property CarbonImmutable|null $price_last_updated_at Most recent effective_from across the product's SKUs in operations.price_periods (NULL when no SKU has a price-period row)
  * @property CarbonImmutable|null $cost_price_last_updated_at Most recent changed_at across the product's SKUs in catalog.cost_price_changes (NULL when cost price never changed through UpdateCostPriceBySupplierUseCase)
+ * @property float $displayed_price Price the products list displays (the variations' lowest when the master price is zero)
+ * @property float $displayed_effective_price Effective price the products list displays (the variations' lowest when the master's is zero)
+ * @property int $displayed_available_stock Available stock the products list displays (the variations' sum when there are any)
+ * @property float|null $displayed_profit_margin Profit margin % the products list displays (from the variations' common price and cost when the master has neither)
  * @property-read Collection<int, ProductVariationViewModel> $variations
  * @property-read StockItemModel|null $stockItem
  */
@@ -83,6 +87,7 @@ final class ProductViewModel extends Model
     {
         return [
             ...self::numericCasts(),
+            ...self::displayedValueCasts(),
             ...self::jsonCasts(),
             ...self::boolCasts(),
             ...self::timestampCasts(),
@@ -108,6 +113,17 @@ final class ProductViewModel extends Model
             'profit_margin_max' => 'float',
             'net_margin_single_unit_min' => 'float',
             'net_margin_single_unit_max' => 'float',
+        ];
+    }
+
+    /** @return array<string, string> */
+    private static function displayedValueCasts(): array
+    {
+        return [
+            'displayed_price' => 'float',
+            'displayed_effective_price' => 'float',
+            'displayed_available_stock' => 'integer',
+            'displayed_profit_margin' => 'float',
         ];
     }
 

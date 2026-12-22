@@ -37,6 +37,7 @@ use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -49,6 +50,7 @@ use Tests\Support\SameValue;
 use Tests\Unit\Application\QuickBooks\OrderSync\DocumentDraftFixture;
 
 #[CoversClass(QuickBooksClient::class)]
+#[Group('bypass-finals')]
 final class QuickBooksClientTest extends TestCase
 {
     use MockeryPHPUnitIntegration;

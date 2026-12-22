@@ -10,6 +10,7 @@ use App\Application\HelpScout\Queries\ConversationQueryParams;
 use App\Application\HelpScout\Queries\QuerySafeEmailParams;
 use DateTimeImmutable;
 use DateTimeZone;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -313,6 +314,26 @@ final class ConversationQueryParamsTest extends TestCase
         $this->assertSame('contact-form-retry', $params->queryName);
         $this->assertNull($params->tag);
         $this->assertNull($params->agentId);
+    }
+
+    #[Test]
+    public function inbound_call_retry_searches_every_status_for_the_call_sid_in_the_body(): void
+    {
+        $params = ConversationQueryParams::inboundCallRetry('CA1234567890abcdef1234567890abcdef', 321);
+
+        $this->assertSame('(body:"CA1234567890abcdef1234567890abcdef")', $params->query);
+        $this->assertSame('all', $params->status);
+        $this->assertSame(321, $params->mailboxId);
+        $this->assertSame(SortField::CreatedAt, $params->sortField);
+        $this->assertSame(SortOrder::Asc, $params->sortOrder);
+    }
+
+    #[Test]
+    public function inbound_call_retry_rejects_a_call_sid_that_could_break_out_of_the_query(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ConversationQueryParams::inboundCallRetry('CA1" OR subject:"x', 321);
     }
 
     #[Test]

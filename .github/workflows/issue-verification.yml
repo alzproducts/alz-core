@@ -2,12 +2,13 @@
 # copy in ~/.agents/bin/lib/issue-verification/ and re-sync, never this file.
 #
 # Posts the `issue-verification` commit status, so no session writes it:
-# issue-verification post, confirm, override, carry and exempt write a marker
-# line into the PR body, and this run posts the state and description the
-# marker names once every check in the script holds. A chore/* head with no
-# closing line gets the exempt status.
-# pull_request_target runs this file as the base branch holds it. It never
-# checks out or runs PR code, and PR text reaches the script only through the
+# issue-verification post, confirm, override and carry write a marker line into
+# the PR body, and this run posts the state and description the marker names
+# once every check in the script holds. A chore/* head names no issue and gets
+# no status. Once the marker names the head, a check that fails posts `error`
+# with its reason (`skipped: ...`), so the waiting command stops and prints it.
+# pull_request_target runs the default branch's copy of this file, whatever
+# the PR's base. It never checks out or runs PR code, and PR text reaches the script only through the
 # REST API, never through ${{ }} in a run block.
 name: issue-verification
 
@@ -28,7 +29,8 @@ jobs:
     # Not named issue-verification: a check run by that name would satisfy the
     # required check without the status.
     name: iv-status
-    runs-on: ubuntu-latest
+    # 1 vCPU at a third of the standard runner's rate: the job only calls APIs.
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - name: Post the status the PR body's marker asks for
@@ -40,7 +42,9 @@ jobs:
         run: |
           set -euo pipefail
           CTX=issue-verification
-          WORDS='close[sd]?|closing|fix(e[sd])?|fixing|resolve[sd]?|resolving|complete[sd]?|completing'
+          WORDS='close[sd]?|closing|fix(e[sd])?|fixing|resolve[sd]?|resolving|complete[sd]?|completing|implement(s|ed|ing)?|linear[[:space:]]+issue'
+          # shellcheck disable=SC2016  # literal backticks: markdown code spans
+          CLOSE_RE='(?<![A-Za-z0-9_])[*_\[(]*(?:{W})(?![A-Za-z0-9])[*_\])]*(?:\s*:[*_]*\s*|\s*(?:-|–|—)\s+|\s+)(?:[*_\[(`<]*(?:(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+|https?://[^\s)\]>]+|[A-Za-z][A-Za-z0-9]*-[0-9]+)[*_\])`>]*(?:\([^)\s]*\))?(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s+))*[*_\[(`<]*(?:(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]|https?://[^\s)\]>]*?(?:/issues/[0-9]|/{ID}(?![0-9]))|(?<![A-Za-z0-9]){ID}(?![0-9]))'
           say() { echo "issue-verification: $*"; }
           skip() { say "nothing posted: $*"; exit 0; }
           lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
@@ -50,20 +54,13 @@ jobs:
                   -f "description=$2" >/dev/null
               say "posted $1 on $HEAD_SHA: $2"
           }
-          # closes_issue: 0 when a body line opens with a closing word and an
-          # issue reference (lib/issue-verification.sh iv_closes_issue).
-          closes_issue() {
-              local lead='^[[:space:]]*(([-+*>]|[0-9]+[.)]|\[[ xX]\])[[:space:]]+)*[*_]*'
-              local sep='[*_]*(:[*_]*[[:space:]]*|[[:space:]]+)[[*_<]*'
-              local ref='(([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+|[A-Za-z][A-Za-z0-9]*-[0-9]+($|[^A-Za-z0-9_-])|https?://[^[:space:]]+/issues?/[A-Za-z0-9])'
-              grep -iE "$lead($WORDS)$sep$ref" >/dev/null
-          }
-          # would_close <id> <text>: 0 when a line holds a closing word, then the
-          # issue key or a GitHub number (lib/autoclose-guard.sh acg_scan).
+          # would_close <id> <text>: 0 when a line holds a closing word directly
+          # before a reference to the issue or a GitHub number (CLOSE_RE, the same
+          # pattern as lib/autoclose-guard.sh acg_scan).
           would_close() {
-              printf '%s\n' "$2" | ACG_ID="$1" ACG_WORDS="$WORDS" perl -ne '
-                  BEGIN { $id = quotemeta $ENV{ACG_ID}; $w = $ENV{ACG_WORDS}; $hit = 0 }
-                  $hit = 1 if /(?<![A-Za-z0-9_])(?:$w)(?![A-Za-z0-9_]).*?(?:(?<![A-Za-z0-9])$id(?![0-9])|#[0-9]|\/issues\/[0-9])/i;
+              printf '%s\n' "$2" | ACG_ID="$1" ACG_WORDS="$WORDS" ACG_RE="$CLOSE_RE" perl -ne '
+                  BEGIN { $id = quotemeta $ENV{ACG_ID}; ($re = $ENV{ACG_RE}) =~ s/\{W\}/$ENV{ACG_WORDS}/g; $re =~ s/\{ID\}/$id/g; $re = qr/$re/i; $hit = 0 }
+                  $hit = 1 if /$re/;
                   END { exit($hit ? 0 : 1) }'
           }
 
@@ -93,15 +90,7 @@ jobs:
 
           REF=$(lower "$HEAD_REF")
           case "$REF" in
-              chore/*)
-                  ! closes_issue <<<"$BODY" || skip "chore head $HEAD_REF: the PR body closes an issue"
-                  DESC=$(cut140 "exempt: chore — $TITLE")
-                  if [[ "$M_SHA" == "$HEAD_SHA" && "$M_STATE" == success && "$M_DESC" == "exempt: "* ]]; then
-                      DESC=$(cut140 "$M_DESC")
-                  fi
-                  post success "$DESC"
-                  exit 0
-                  ;;
+              chore/*) skip "chore head $HEAD_REF names no issue" ;;
               release/*) skip "release head $HEAD_REF needs no issue-verification status" ;;
               *) ;;
           esac
@@ -110,6 +99,8 @@ jobs:
           ID=$(printf '%s' "${BASH_REMATCH[1]}" | tr '[:lower:]' '[:upper:]')
           [[ -n "$M_SHA" ]] || skip "the PR body holds no single well-formed marker"
           [[ "$M_SHA" == "$HEAD_SHA" ]] || skip "the marker names $M_SHA, not the head $HEAD_SHA"
+          # From here the marker names the head, so a skip posts its reason.
+          skip() { post error "$(cut140 "skipped: $*")"; exit 0; }
 
           # The auto-close guard, read from the region the verifier wrote: while
           # it lists deferred post-merge ACs, nothing may close the issue on merge.

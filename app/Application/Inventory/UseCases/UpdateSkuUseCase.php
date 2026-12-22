@@ -35,6 +35,13 @@ final readonly class UpdateSkuUseCase
 {
     private const int LOCK_TIMEOUT_SECONDS = 30;
 
+    /**
+     * Worst case 140 s: UpdateSkuJob, the only caller, is killed at its 110 s timeout, which a blocking 30 s Linnworks
+     * attempt can overrun before the signal is handled. The 3 Linnworks calls alone could take 276 s (3 x 92 s), so the job
+     * timeout is the bound: raise this with it. Plus a 10 s margin.
+     */
+    private const int LOCK_HOLD_SECONDS = 150;
+
     public function __construct(
         private InventoryClientInterface $inventoryClient,
         private InventoryUpdateClientInterface $inventoryUpdateClient,
@@ -74,6 +81,7 @@ final readonly class UpdateSkuUseCase
         [$newSku, $auditId] = $this->lockManager->withLock(
             LockName::SkuGeneration->value,
             self::LOCK_TIMEOUT_SECONDS,
+            self::LOCK_HOLD_SECONDS,
             function () use ($command, $oldSkuValue): array {
                 $newSku = $this->resolveNewSku($command);
 
@@ -90,18 +98,7 @@ final readonly class UpdateSkuUseCase
                     reason: $command->reason,
                 );
 
-                try {
-                    $this->inventoryUpdateClient->updateSku($oldSkuValue, $newSku);
-                } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
-                    $this->logger->error('Linnworks SKU update failed', [
-                        'old_sku' => $command->oldSku,
-                        'new_sku' => $newSku->value,
-                        'error' => $e->getMessage(),
-                    ]);
-                    $this->auditRepository->recordError($auditId, "Linnworks failed: {$e->getMessage()}");
-
-                    throw $e;
-                }
+                $this->updateLinnworksSku($command, $oldSkuValue, $newSku, $auditId);
 
                 return [$newSku, $auditId];
             },
@@ -122,6 +119,31 @@ final readonly class UpdateSkuUseCase
             'old_sku' => $command->oldSku,
             'new_sku' => $newSku->value,
         ]);
+    }
+
+    /**
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function updateLinnworksSku(UpdateSkuCommand $command, Sku $oldSkuValue, Sku $newSku, string $auditId): void
+    {
+        try {
+            $this->inventoryUpdateClient->updateSku($oldSkuValue, $newSku);
+        } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
+            $this->logger->error('Linnworks SKU update failed', [
+                'old_sku' => $command->oldSku,
+                'new_sku' => $newSku->value,
+                'error' => $e->getMessage(),
+            ]);
+            $this->auditRepository->recordError($auditId, "Linnworks failed: {$e->getMessage()}");
+
+            throw $e;
+        }
     }
 
     /**

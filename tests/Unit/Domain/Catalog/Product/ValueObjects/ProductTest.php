@@ -482,7 +482,7 @@ final class ProductTest extends TestCase
     {
         $variations = [
             self::createVariation(id: 1, sku: 'VAR-001', stock: 10, price: 29.99, salePrice: 19.99),
-            self::createVariation(id: 2, sku: 'VAR-002', stock: 10, price: 29.99, salePrice: null),
+            self::createVariation(id: 2, sku: 'VAR-002', stock: 10, price: 29.99, salePrice: 0.00),
         ];
         $product = self::createProduct(
             ['sku' => 'MASTER-001', 'price' => 29.99, 'salePrice' => 19.99],
@@ -492,6 +492,23 @@ final class ProductTest extends TestCase
         $values = \array_map(static fn(Sku $s): string => $s->value, $product->allOnSaleSkus());
 
         self::assertSame(['MASTER-001', 'VAR-001'], $values);
+    }
+
+    #[Test]
+    public function all_on_sale_skus_includes_variation_inheriting_parent_sale_price(): void
+    {
+        $product = self::createProduct(
+            ['sku' => 'MASTER-001', 'price' => 10.00, 'salePrice' => 8.00],
+            variations: [
+                self::createVariation(id: 1, sku: 'VAR-INHERITS', stock: 10, price: null, salePrice: null),
+                self::createVariation(id: 2, sku: 'VAR-REMOVED', stock: 10, price: null, salePrice: 0.00),
+                self::createVariation(id: 3, sku: 'VAR-CHEAPER', stock: 10, price: 5.00, salePrice: null),
+            ],
+        );
+
+        $values = \array_map(static fn(Sku $s): string => $s->value, $product->allOnSaleSkus());
+
+        self::assertSame(['MASTER-001', 'VAR-INHERITS'], $values);
     }
 
     #[Test]

@@ -66,7 +66,7 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
 
         $this->lockManager->shouldReceive('withLock')
             ->once()
-            ->andReturnUsing(function (string $name, int $timeout, callable $callback) use ($generatedSku, $stockItemId): array {
+            ->andReturnUsing(function (string $name, int $timeout, int $hold, callable $callback) use ($generatedSku, $stockItemId): array {
                 $this->inventoryClient->shouldReceive('getNewItemNumber')
                     ->once()
                     ->andReturn($generatedSku);
@@ -159,7 +159,7 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
 
         $this->lockManager->shouldReceive('withLock')
             ->once()
-            ->andReturnUsing(function (string $name, int $timeout, callable $callback): void {
+            ->andReturnUsing(function (string $name, int $timeout, int $hold, callable $callback): void {
                 $this->inventoryClient->shouldReceive('getNewItemNumber')
                     ->once()
                     ->andThrow(new ExternalServiceUnavailableException('Linnworks'));
@@ -181,7 +181,7 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
 
         $this->lockManager->shouldReceive('withLock')
             ->once()
-            ->andReturnUsing(function (string $name, int $timeout, callable $callback): void {
+            ->andReturnUsing(function (string $name, int $timeout, int $hold, callable $callback): void {
                 $this->inventoryClient->shouldReceive('getNewItemNumber')
                     ->once()
                     ->andReturn(Sku::fromTrusted('WILL-FAIL'));
@@ -296,7 +296,7 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
     {
         $this->lockManager->shouldReceive('withLock')
             ->once()
-            ->andReturnUsing(function (string $name, int $timeout, callable $callback) use ($sku, $stockItemId): array {
+            ->andReturnUsing(function (string $name, int $timeout, int $hold, callable $callback) use ($sku, $stockItemId): array {
                 $this->inventoryClient->shouldReceive('getNewItemNumber')
                     ->once()
                     ->andReturn($sku);

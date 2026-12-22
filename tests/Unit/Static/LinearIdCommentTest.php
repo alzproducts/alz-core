@@ -90,9 +90,28 @@ final class LinearIdCommentTest extends TestCase
             'docs/notes.md' => "<!-- COR-3 -->\n",
             'vendor/pkg/Lib.php' => "<?php\n// COR-4\n",
             'app/Sku.php' => "<?php\n// SKU ABCCOR-5 and COR-6X are not IDs\n",
+            '.github/workflows/conflict-label.yml' => "# Vendored by ~/.agents/bin/tool sync; edit the harness\n# COR-7\n",
+            '.github/scripts/conflict-label.sh' => "#!/usr/bin/env bash\n# Vendored by ~/.agents/bin/tool sync\n# COR-8\n",
         ];
 
         $this->assertSame([], $this->violations($files));
+    }
+
+    #[Test]
+    public function a_vendored_header_exempts_only_a_listed_path_that_opens_with_it(): void
+    {
+        $files = [
+            'scripts/unlisted.sh' => "# Vendored by ~/.agents/bin/tool sync\n# COR-9\n",
+            '.github/scripts/conflict-label.sh' => "# COR-10\n# Vendored by ~/.agents/bin/tool sync\n",
+        ];
+
+        $this->assertSame(
+            [
+                $this->violation('scripts/unlisted.sh', 2, 'COR-9'),
+                $this->violation('.github/scripts/conflict-label.sh', 1, 'COR-10'),
+            ],
+            $this->violations($files),
+        );
     }
 
     #[Test]

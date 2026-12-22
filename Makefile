@@ -187,32 +187,36 @@ refactor: ## Run Rector + Pint combo
 	@$(MAKE) rector
 	@$(MAKE) fix
 
+# intentional: two Pest runs. BypassFinals turns opcache off in every worker, so only the bypass-finals group (tests that
+# mock a final class) runs with it (BYPASS_FINALS=1); single-run targets below keep it on for every test.
 test: ## Run Pest test suite (all layers, excludes integration, seed-command, list-parity, real-Slack, real-Redis and Docker tests; matches CI)
 	@echo "$(MODE)"
-	$(DB_RUN) $(EXEC) vendor/bin/pest --parallel --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker --no-coverage $(TEST_ARGS)
+	$(DB_RUN) $(EXEC) vendor/bin/pest --parallel --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker --exclude-group=bypass-finals --no-coverage --do-not-fail-on-empty-test-suite $(TEST_ARGS)
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) vendor/bin/pest --parallel --group=bypass-finals --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker --no-coverage --do-not-fail-on-empty-test-suite $(TEST_ARGS)
 
 test-changed: ## Run only the tests changed since the merge-base with origin/HEAD, as the pre-push hook does (CI runs the full suite)
 	@echo "$(MODE)"
 	@config="$$(mktemp phpunit-changed.XXXXXX)" && trap 'rm -f "$$config"' EXIT && \
 		bin/changed-tests --phpunit-config "$$config" && \
 		if [ -s "$$config" ]; then \
-			$(DB_RUN) $(EXEC) vendor/bin/pest --configuration="$$config" --parallel --processes=4 --no-coverage --do-not-fail-on-empty-test-suite --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker $(TEST_ARGS); \
+			$(DB_RUN) $(EXEC) vendor/bin/pest --configuration="$$config" --parallel --processes=4 --no-coverage --do-not-fail-on-empty-test-suite --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker --exclude-group=bypass-finals $(TEST_ARGS) && \
+			BYPASS_FINALS=1 $(DB_RUN) $(EXEC) vendor/bin/pest --configuration="$$config" --parallel --processes=4 --no-coverage --do-not-fail-on-empty-test-suite --group=bypass-finals --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=slack --exclude-group=redis --exclude-group=docker $(TEST_ARGS); \
 		fi
 
 test-redis: ## Run the tests that need a live Redis (start it with make redis)
 	@echo "$(MODE)"
-	$(DB_RUN) $(EXEC) vendor/bin/pest --group=redis --no-coverage $(TEST_ARGS)
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) vendor/bin/pest --group=redis --no-coverage $(TEST_ARGS)
 
 test-docker: ## Run the tests that need a Docker daemon (verify's bench helpers against throwaway containers)
 	@echo "$(MODE)"
-	$(EXEC) vendor/bin/pest --group=docker --no-coverage $(TEST_ARGS)
+	BYPASS_FINALS=1 $(EXEC) vendor/bin/pest --group=docker --no-coverage $(TEST_ARGS)
 
 capture-product-view-readers: ## Regenerate ProductViewReadersParityTest's golden files at the baseline commit (Docker; review the fixture diff after)
 	bin/capture-product-view-readers
 
 test-integration: ## Run integration tests only (needs this checkout's database seeded by make db-reset-full; excludes real-Slack and QuickBooks sandbox tests)
 	@echo "$(MODE)"
-	$(DB_RUN) $(EXEC) vendor/bin/pest --parallel --group=integration --exclude-group=slack --exclude-group=quickbooks-sandbox
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) vendor/bin/pest --parallel --group=integration --exclude-group=slack --exclude-group=quickbooks-sandbox
 
 test-quickbooks-sandbox: ## Run the QuickBooks sandbox tests against the realm in .env (connect first with php artisan quickbooks:connect)
 	@echo "$(MODE)"
@@ -220,15 +224,15 @@ test-quickbooks-sandbox: ## Run the QuickBooks sandbox tests against the realm i
 
 test-seed-command: ## Run the dev:seed-fake command tests (serial; needs this checkout's database, writes inside a rolled-back transaction)
 	@echo "$(MODE)"
-	$(DB_RUN) $(EXEC) vendor/bin/pest --group=seed-command --no-coverage
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) vendor/bin/pest --group=seed-command --no-coverage
 
 test-quick: ## Run Domain tests only (fast, no external deps)
 	@echo "$(MODE)"
-	$(EXEC) vendor/bin/pest --testsuite=Domain --parallel
+	BYPASS_FINALS=1 $(EXEC) vendor/bin/pest --testsuite=Domain --parallel
 
 test-domain: ## Run Domain layer tests (90%+ coverage target)
 	@echo "$(MODE)"
-	$(EXEC) vendor/bin/pest --testsuite=Domain --parallel
+	BYPASS_FINALS=1 $(EXEC) vendor/bin/pest --testsuite=Domain --parallel
 
 test-domain-coverage: ## Run Domain tests with 90% coverage (Domain code only)
 	@echo "$(MODE)"
@@ -236,7 +240,7 @@ test-domain-coverage: ## Run Domain tests with 90% coverage (Domain code only)
 
 test-app: ## Run Application layer tests (70%+ coverage target)
 	@echo "$(MODE)"
-	$(DB_RUN) $(EXEC) vendor/bin/pest --testsuite=Application --parallel
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) vendor/bin/pest --testsuite=Application --parallel
 
 test-app-coverage: ## Run Application tests with 70% coverage (App code only)
 	@echo "$(MODE)"
@@ -249,21 +253,21 @@ test-coverage: ## Run Domain (90%) + Application (70%) coverage checks in parall
 
 test-coverage-ci: ## Generate coverage.xml for CI/Codecov upload (all tests)
 	@echo "$(MODE)"
-	$(DB_RUN) $(EXEC) -d xdebug.mode=coverage vendor/bin/pest --exclude-group=list-parity --exclude-group=quickbooks-sandbox --exclude-group=docker --coverage-clover=coverage.xml
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) -d xdebug.mode=coverage vendor/bin/pest --exclude-group=list-parity --exclude-group=quickbooks-sandbox --exclude-group=docker --coverage-clover=coverage.xml
 
 coverage-html: ## Generate HTML coverage report (open coverage-report/index.html)
 	@echo "$(MODE)"
 	@mkdir -p coverage-report
-	$(DB_RUN) $(EXEC) -d xdebug.mode=coverage vendor/bin/pest --exclude-group=list-parity --exclude-group=quickbooks-sandbox --exclude-group=docker --coverage-html=coverage-report
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) -d xdebug.mode=coverage vendor/bin/pest --exclude-group=list-parity --exclude-group=quickbooks-sandbox --exclude-group=docker --coverage-html=coverage-report
 	@echo "$(GREEN)Coverage report generated: coverage-report/index.html$(NC)"
 
 pest-mutate: ## Run Pest mutation testing
 	@echo "$(MODE)"
-	$(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate --everything --covered-only --min=85 --parallel --processes=9 --exclude-group=quickbooks-sandbox --exclude-group=list-parity --exclude-group=docker
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate --everything --covered-only --min=85 --parallel --processes=9 --exclude-group=quickbooks-sandbox --exclude-group=list-parity --exclude-group=docker
 
 mutate-domain: ## Run Pest mutation testing on Domain layer (90%+ min score)
 	@echo "$(MODE)"
-	$(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate \
+	BYPASS_FINALS=1 $(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate \
 		--path=app/Domain \
 		--ignore=app/Domain/Exceptions,app/Domain/**/Exceptions \
 		--everything --min=90 --parallel --processes=9 \
@@ -271,7 +275,7 @@ mutate-domain: ## Run Pest mutation testing on Domain layer (90%+ min score)
 
 mutate-app: ## Run Pest mutation testing on Application layer (70%+ min score)
 	@echo "$(MODE)"
-	$(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate \
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate \
 		--path=app/Application \
 		--covered-only --min=70 --parallel --processes=9 \
 		--testsuite=Application --ignore-min-score-on-zero-mutations

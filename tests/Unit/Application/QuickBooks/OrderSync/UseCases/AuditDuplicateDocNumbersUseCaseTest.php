@@ -20,6 +20,7 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use DateTimeImmutable;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +28,7 @@ use Tests\Support\SameValue;
 use Tests\Unit\Infrastructure\QuickBooks\RecordingLogger;
 
 #[CoversClass(AuditDuplicateDocNumbersUseCase::class)]
+#[Group('bypass-finals')]
 final class AuditDuplicateDocNumbersUseCaseTest extends TestCase
 {
     private const string PREFIX = 'T-';

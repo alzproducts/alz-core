@@ -13,16 +13,12 @@ use Illuminate\Support\Facades\Schema;
  * never_exclude beats force_exclude, and both beat the rule.
  */
 return new class extends Migration {
-    /** Keeps the product out of the label whatever the rule says. */
     private const string NEVER_EXCLUDE = 'never_exclude';
 
-    /** Puts the product in the label whatever the rule says. */
     private const string FORCE_EXCLUDE = 'force_exclude';
 
-    /** Who approved the seeded overrides. */
     private const string APPROVED_BY = 'Tom';
 
-    /** Kick Plates: credit customers view it even when they do not buy, and it is possibly a common Custom Product base. */
     private const array NEVER_EXCLUDE_SKUS = ['1005585'];
 
     private const string NEVER_EXCLUDE_REASON = 'Kick Plates: credit customers view it even when they do not buy, and it is possibly a common Custom Product base (10/12/2026)';

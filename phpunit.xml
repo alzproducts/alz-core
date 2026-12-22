@@ -54,13 +54,8 @@
             <directory suffix="ServiceProvider.php">./app</directory>
             <directory suffix="Exception.php">./app</directory>
             <directory suffix="Factory.php">./app</directory>
-            <file>app/Domain/Review/Rating.php</file>
             <directory suffix="Event.php">./app/Domain</directory>
             <file>app/Infrastructure/BingAds/BingAdsTransport.php</file>
-            <file>app/Application/Shopwired/UseCases/SyncProductsUseCase.php</file>
-            <file>app/Application/Shopwired/UseCases/SyncCustomFieldsUseCase.php</file>
-            <file>app/Application/Shopwired/UseCases/ReconcileProductsUseCase.php</file>
-            <file>app/Application/ValueObjects/ReconcileResult.php</file>
             <file>app/Application/ContactSubmission/UseCases/SubmitContactFormUseCase.php</file>
             <file>app/Application/ContactSubmission/Results/SubmitContactFormResult.php</file>
         </exclude>
@@ -109,9 +104,14 @@
         <server name="LARAVEL_PARALLEL_TESTING_WITHOUT_DATABASES" value="1"/>
     </php>
     <extensions>
-        <!-- PHPStan rule fixtures are analysed as source, so their final and readonly keywords must survive -->
-        <bootstrap class="DG\BypassFinals\PHPUnitExtension">
-            <parameter name="denyPaths" value="*/tests/Unit/DevTools/PHPStan/Rules/*/Fixtures/*"/>
+        <!-- Off unless TEST_WORKER_MEMORY_DIR is set; bin/test-worker-memory prints what it records -->
+        <bootstrap class="Tests\Support\WorkerMemory\WorkerMemoryExtension"/>
+        <!-- Off unless BYPASS_FINALS=1 (the bypass-finals group's run): BypassFinals turns opcache off for the whole worker.
+             Rewrite only the app's own classes: rewritten files stay in worker memory, so rewriting vendor grows every worker.
+             PHPStan rule fixtures are analysed as source, so their final and readonly keywords must survive -->
+        <bootstrap class="Tests\Support\BypassFinals\BypassFinalsExtension">
+            <parameter name="allowPaths" value="*/app/*;*/tests/*"/>
+            <parameter name="denyPaths" value="*/vendor/*;*/tests/Unit/DevTools/PHPStan/Rules/*/Fixtures/*"/>
         </bootstrap>
     </extensions>
 </phpunit>

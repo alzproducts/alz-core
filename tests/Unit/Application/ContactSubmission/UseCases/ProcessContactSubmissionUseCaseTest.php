@@ -45,6 +45,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -53,6 +54,7 @@ use Throwable;
 
 #[CoversClass(ProcessContactSubmissionUseCase::class)]
 #[CoversClass(EmailValidationNoteService::class)]
+#[Group('bypass-finals')]
 final class ProcessContactSubmissionUseCaseTest extends TestCase
 {
     private const string SUBMISSION_ID = 'submission-uuid-123';

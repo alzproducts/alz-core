@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Product\Enums;
 
-use App\Domain\Catalog\Product\Contracts\ShopwiredFilterValueInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 
-enum OffersFilterValue: string implements ShopwiredFilterValueInterface
+enum OffersFilterValue: string
 {
     case OnSale = 'On Sale';
 
@@ -27,6 +26,19 @@ enum OffersFilterValue: string implements ShopwiredFilterValueInterface
      */
     public static function fromJsonArray(string $json): array
     {
+        return \array_map(self::fromString(...), self::slotValuesFromJson($json));
+    }
+
+    /**
+     * Every value in the slot as plain text: "On Sale" plus siblings such as "Free Delivery" that
+     * admins maintain in ShopWired.
+     *
+     * @return list<string>
+     *
+     * @throws InvalidEnumValueException
+     */
+    public static function slotValuesFromJson(string $json): array
+    {
         $decoded = \json_decode($json, associative: true);
 
         if (! \is_array($decoded)) {
@@ -34,8 +46,8 @@ enum OffersFilterValue: string implements ShopwiredFilterValueInterface
         }
 
         return \array_map(
-            static fn(mixed $value): self => \is_string($value)
-                ? self::fromString($value)
+            static fn(mixed $value): string => \is_string($value)
+                ? $value
                 : throw InvalidEnumValueException::invalidBackingValue(self::class, $json),
             \array_values($decoded),
         );

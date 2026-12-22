@@ -23,11 +23,13 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(GoogleAdsConversionService::class)]
 #[CoversClass(GoogleAdsConversionClient::class)]
+#[Group('bypass-finals')]
 final class GoogleAdsConversionServiceTest extends TestCase
 {
     private const string CUSTOMER_ID = '1234567890';

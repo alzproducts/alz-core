@@ -11,6 +11,7 @@ use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ProductRetailPricingTransformer::class)]
@@ -109,6 +110,59 @@ final class ProductRetailPricingTransformerTest extends TestCase
         $map = ProductRetailPricingTransformer::fromProduct($product);
 
         self::assertNull($map['VAR-001']->rrp);
+    }
+
+    #[Test]
+    public function variation_without_prices_inherits_parent_sale_price(): void
+    {
+        $product = self::createProduct('MASTER-001', 10.00, 8.00, [
+            self::createVariation(1, 'VAR-001', null, null),
+        ]);
+
+        $map = ProductRetailPricingTransformer::fromProduct($product);
+
+        self::assertSame(10.0, $map['VAR-001']->basePrice->toGross());
+        self::assertSame(8.0, $map['VAR-001']->effectivePrice()->toGross());
+    }
+
+    #[Test]
+    public function variation_own_sale_price_wins_over_parent_sale_price(): void
+    {
+        $product = self::createProduct('MASTER-001', 10.00, 8.00, [
+            self::createVariation(1, 'VAR-001', null, 6.00),
+        ]);
+
+        $map = ProductRetailPricingTransformer::fromProduct($product);
+
+        self::assertSame(6.0, $map['VAR-001']->effectivePrice()->toGross());
+    }
+
+    #[Test]
+    public function variation_zero_sale_price_is_not_replaced_by_parent_sale_price(): void
+    {
+        $product = self::createProduct('MASTER-001', 10.00, 8.00, [
+            self::createVariation(1, 'VAR-001', null, 0.00),
+        ]);
+
+        $map = ProductRetailPricingTransformer::fromProduct($product);
+
+        self::assertFalse($map['VAR-001']->saleActive());
+        self::assertSame(10.0, $map['VAR-001']->effectivePrice()->toGross());
+    }
+
+    #[Test]
+    #[TestWith([5.00])]
+    #[TestWith([8.00])]
+    public function variation_priced_at_or_below_parent_sale_price_keeps_its_own_price(float $variationPrice): void
+    {
+        $product = self::createProduct('MASTER-001', 10.00, 8.00, [
+            self::createVariation(1, 'VAR-001', $variationPrice, null),
+        ]);
+
+        $map = ProductRetailPricingTransformer::fromProduct($product);
+
+        self::assertFalse($map['VAR-001']->saleActive());
+        self::assertSame($variationPrice, $map['VAR-001']->effectivePrice()->toGross());
     }
 
     /**

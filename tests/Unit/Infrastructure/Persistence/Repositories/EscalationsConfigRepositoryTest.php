@@ -15,10 +15,12 @@ use Illuminate\Database\Query\Builder;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(EscalationsConfigRepository::class)]
+#[Group('bypass-finals')]
 final class EscalationsConfigRepositoryTest extends TestCase
 {
     private DatabaseGateway&MockInterface $mockGateway;

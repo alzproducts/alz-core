@@ -1,0 +1,65 @@
+# Vendored by ~/.agents/bin/conflict-label sync; edit only the harness's own
+# ~/.agents/.github/workflows/conflict-label.yml and re-sync.
+#
+# Labels open PRs into the trunk that a push to the trunk left conflicted
+# (AGN-498): .github/scripts/conflict-label.sh resolves the trunk (develop, or
+# main when BRANCH_FROM_MAIN is true) from the checked-out settings, exits at
+# once on a push to the other branch, waits one interval on a push run, polls
+# until no PR's mergeability reads UNKNOWN, then adds `conflict`, and removes
+# `conflict` and `conflict-needs-tom` from PRs that read MERGEABLE again
+# (AGN-566). The resolve-conflict cloud scheduled task fires on that label. A
+# push to a same-repo PR carrying either label runs it for that PR alone, so
+# the labels come off soon after the branch is fixed; any other PR skips the
+# job, costing no runner minutes. The daily run catches PRs a cancelled or capped run left. A
+# newer push to the same ref cancels a run still polling: its SHA supersedes
+# the older one.
+name: conflict-label
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    types: [synchronize]
+    branches: [develop, main]
+  schedule:
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: conflict-label-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: conflict-label
+    runs-on: ubuntu-slim
+    timeout-minutes: 6
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       (contains(github.event.pull_request.labels.*.name, 'conflict') ||
+        contains(github.event.pull_request.labels.*.name, 'conflict-needs-tom')))
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The script and the settings it reads the trunk from.
+          sparse-checkout: |
+            .github/scripts
+            .claude
+          persist-credentials: false
+          # A pull_request run uses the trunk's script, never the PR's copy.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || '' }}
+      - name: Label conflicted PRs
+        run: bash .github/scripts/conflict-label.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PUSHED_BRANCH: ${{ github.event_name == 'push' && github.ref_name || '' }}
+          PR_NUMBER: ${{ github.event_name == 'pull_request' && github.event.pull_request.number || '' }}
+          # Empty on pull_request, schedule and dispatch runs: the script reads the trunk's head.
+          TARGET_SHA: ${{ github.event_name == 'push' && github.sha || '' }}

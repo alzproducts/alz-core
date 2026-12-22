@@ -45,12 +45,14 @@ use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use QuickBooksOnline\API\Data\IPPIntuitEntity;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\TestCase;
 
 #[CoversClass(SetupQuickBooksSandboxCommand::class)]
+#[Group('bypass-finals')]
 final class SetupQuickBooksSandboxCommandTest extends TestCase
 {
     use DatabaseTransactions;

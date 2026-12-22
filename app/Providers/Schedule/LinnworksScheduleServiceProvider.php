@@ -10,6 +10,7 @@ use App\Infrastructure\Jobs\Linnworks\SyncAllOpenLinnworksOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncAllPurchaseOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncArchivedStockItemFlagsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncArchivedStockItemsJob;
+use App\Infrastructure\Jobs\Linnworks\SyncCompositeDefinitionsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncCompositeStockItemFlagsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncFastPurchaseOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrderRelationsJob;
@@ -48,6 +49,7 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
 
         $this->registerArchivedFlagsSchedule();
         $this->registerCompositeFlagsSchedule();
+        $this->registerCompositeDefinitionsSchedule();
         $this->registerArchivedItemsSchedule();
 
         Schedule::job(new SyncStockItemsWithCursorJob())
@@ -67,6 +69,13 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
         Schedule::job(new SyncCompositeStockItemFlagsJob())
             ->name('sync-composite-stock-item-flags')
             ->hourly()->onOneServer()->withoutOverlapping(10);
+    }
+
+    private function registerCompositeDefinitionsSchedule(): void
+    {
+        Schedule::job(new SyncCompositeDefinitionsJob())
+            ->name('sync-linnworks-composite-definitions')
+            ->daily()->onOneServer()->withoutOverlapping(30);
     }
 
     private function registerArchivedItemsSchedule(): void

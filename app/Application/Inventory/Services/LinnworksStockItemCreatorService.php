@@ -27,6 +27,13 @@ final readonly class LinnworksStockItemCreatorService
 {
     private const int LOCK_TIMEOUT_SECONDS = 30;
 
+    /**
+     * Worst case 356 s: 2 Linnworks calls (GetNewItemNumber, AddInventoryItem) x 92 s each (3 attempts x 30 s timeout
+     * + 2 x 1 s retry delay) = 184 s, plus 2 session fetches x 40 s (10 s cache-lock wait + 30 s login; one for an expired
+     * cached session, one after a 401) and the 92 s replay of the call that got the 401. Rounded up for margin.
+     */
+    private const int LOCK_HOLD_SECONDS = 370;
+
     public function __construct(
         private InventoryClientInterface $inventoryClient,
         private InventoryUpdateClientInterface $inventoryUpdateClient,
@@ -58,16 +65,8 @@ final readonly class LinnworksStockItemCreatorService
             [$sku, $stockItemId] = $this->lockManager->withLock(
                 LockName::SkuGeneration->value,
                 self::LOCK_TIMEOUT_SECONDS,
-                function () use ($params): array {
-                    $sku = $this->inventoryClient->getNewItemNumber();
-
-                    $stockItemId = $this->inventoryUpdateClient->addInventoryItem(
-                        $params->categoryId,
-                        LinnworksStockItemCreatorService::buildAddItemCommand($sku, $params),
-                    );
-
-                    return [$sku, $stockItemId];
-                },
+                self::LOCK_HOLD_SECONDS,
+                fn(): array => $this->addItemWithNewSku($params),
             );
 
             $this->completeItemSetup($stockItemId, $params);
@@ -85,6 +84,28 @@ final readonly class LinnworksStockItemCreatorService
 
             throw $e;
         }
+    }
+
+    /**
+     * @return array{Sku, Guid}
+     *
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidSkuException
+     */
+    private function addItemWithNewSku(CreateStockItemParams $params): array
+    {
+        $sku = $this->inventoryClient->getNewItemNumber();
+
+        $stockItemId = $this->inventoryUpdateClient->addInventoryItem(
+            $params->categoryId,
+            self::buildAddItemCommand($sku, $params),
+        );
+
+        return [$sku, $stockItemId];
     }
 
     private static function buildAddItemCommand(Sku $sku, CreateStockItemParams $params): AddInventoryItemCommand

@@ -12,10 +12,12 @@ use App\Infrastructure\Database\DatabaseGateway;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(PostgresProductListFragmentStore::class)]
+#[Group('bypass-finals')]
 final class PostgresProductListFragmentStoreTest extends TestCase
 {
     private const string PRODUCT_A = '1a8f3c1e-5b7d-4e2a-9c6f-1d3b5a7e9f21';

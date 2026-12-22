@@ -25,11 +25,12 @@
         <exclude>
             <directory suffix="Exception.php">./app/Domain</directory>
             <directory suffix="Factory.php">./app/Domain</directory>
-            <file>app/Domain/Review/Rating.php</file>
             <directory suffix="Event.php">./app/Domain</directory>
         </exclude>
     </source>
     <php>
+        <!-- Coverage and sandbox runs keep BypassFinals on for every test: Tests\TestCase reads this -->
+        <env name="BYPASS_FINALS" value="1" force="true"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Product\Enums;
 
-use App\Domain\Catalog\Product\Contracts\ShopwiredFilterValueInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 
-enum ShippingOptionsFilterValue: string implements ShopwiredFilterValueInterface
+enum ShippingOptionsFilterValue: string
 {
     case NextDayDeliveryAvailable = 'Next Day Delivery Available';
 

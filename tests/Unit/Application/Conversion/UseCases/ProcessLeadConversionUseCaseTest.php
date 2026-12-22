@@ -30,13 +30,13 @@ use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Tests\TestCase;
 
-#[CoversNothing]
+#[CoversClass(ProcessLeadConversionUseCase::class)]
 final class ProcessLeadConversionUseCaseTest extends TestCase
 {
     private const string SUBMISSION_ID = '11111111-1111-4111-8111-111111111111';

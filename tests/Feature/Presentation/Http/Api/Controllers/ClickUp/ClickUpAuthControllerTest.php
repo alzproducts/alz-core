@@ -15,11 +15,13 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\AuthenticatesAsApprovedUser;
 use Tests\TestCase;
 
 #[CoversClass(ClickUpAuthController::class)]
+#[Group('bypass-finals')]
 final class ClickUpAuthControllerTest extends TestCase
 {
     use AuthenticatesAsApprovedUser;

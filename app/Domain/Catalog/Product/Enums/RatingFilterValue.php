@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Product\Enums;
 
-use App\Domain\Catalog\Product\Contracts\ShopwiredFilterValueInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 
-enum RatingFilterValue: string implements ShopwiredFilterValueInterface
+enum RatingFilterValue: string
 {
     case FourStars = '4';
     case FourAndHalfStars = '4.5';

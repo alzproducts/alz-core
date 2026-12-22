@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -45,6 +46,7 @@ use Tests\TestCase;
 #[CoversClass(EloquentOrderSyncRunRepository::class)]
 #[CoversClass(QueuedOrderSyncDispatcher::class)]
 #[CoversClass(SyncQuickBooksOrderChunkJob::class)]
+#[Group('bypass-finals')]
 final class OrderSyncRunLifecycleTest extends TestCase
 {
     use DatabaseTransactions;

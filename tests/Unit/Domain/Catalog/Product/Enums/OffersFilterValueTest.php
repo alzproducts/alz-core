@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Catalog\Product\Enums;
 use App\Domain\Catalog\Product\Enums\OffersFilterValue;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -86,5 +87,48 @@ final class OffersFilterValueTest extends TestCase
         $this->expectException(InvalidEnumValueException::class);
 
         OffersFilterValue::fromJsonArray('["Unknown"]');
+    }
+
+    /**
+     * @param list<string> $expectedValues
+     */
+    #[Test]
+    #[DataProvider('onSaleDecisionProvider')]
+    public function plain_text_slot_values_keep_the_on_sale_decision(string $json, array $expectedValues, bool $isOnSale): void
+    {
+        $values = OffersFilterValue::slotValuesFromJson($json);
+
+        self::assertSame($expectedValues, $values);
+        self::assertSame($isOnSale, \in_array(OffersFilterValue::OnSale->value, $values, true));
+    }
+
+    /** @return array<string, array{0: string, 1: list<string>, 2: bool}> */
+    public static function onSaleDecisionProvider(): array
+    {
+        return [
+            'add' => ['["On Sale"]', ['On Sale'], true],
+            'add beside a sibling' => ['["Free Delivery","On Sale"]', ['Free Delivery', 'On Sale'], true],
+            'remove' => ['[]', [], false],
+            'remove beside a sibling' => ['["Free Delivery"]', ['Free Delivery'], false],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('invalidSlotProvider')]
+    public function slot_values_from_json_throws_unless_given_a_json_array_of_strings(string $json): void
+    {
+        $this->expectException(InvalidEnumValueException::class);
+
+        OffersFilterValue::slotValuesFromJson($json);
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function invalidSlotProvider(): array
+    {
+        return [
+            'malformed' => ['not json'],
+            'not an array' => ['"On Sale"'],
+            'non-string element' => ['["On Sale",42]'],
+        ];
     }
 }
