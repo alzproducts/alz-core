@@ -157,6 +157,8 @@ final class ProductViewReadersParityTest extends TestCase
     }
 
     /**
+     * Drops the pagination URLs: they name the route and APP_URL, not what the reader returned.
+     *
      * @return array<string, mixed>
      */
     private function variationsEndpoint(): array
@@ -171,7 +173,10 @@ final class ProductViewReadersParityTest extends TestCase
                 'per_page' => 100,
             ]));
             $response->assertOk();
-            $bodies["category-{$categoryId}"] = $response->json();
+            $body = $response->json();
+            self::assertIsArray($body);
+            unset($body['links'], $body['meta']['links'], $body['meta']['path']);
+            $bodies["category-{$categoryId}"] = $body;
         }
 
         return $bodies;

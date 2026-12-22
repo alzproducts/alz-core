@@ -197,37 +197,10 @@
                 "suppliers": []
             }
         ],
-        "links": {
-            "first": "/?category_id=2147481590&include=sale_settings%2Cinventory%2Csuppliers&per_page=100&page=1",
-            "last": "/?category_id=2147481590&include=sale_settings%2Cinventory%2Csuppliers&per_page=100&page=1",
-            "prev": null,
-            "next": null
-        },
         "meta": {
             "current_page": 1,
             "from": 1,
             "last_page": 1,
-            "links": [
-                {
-                    "url": null,
-                    "label": "&laquo; Previous",
-                    "page": null,
-                    "active": false
-                },
-                {
-                    "url": "/?category_id=2147481590&include=sale_settings%2Cinventory%2Csuppliers&per_page=100&page=1",
-                    "label": "1",
-                    "page": 1,
-                    "active": true
-                },
-                {
-                    "url": null,
-                    "label": "Next &raquo;",
-                    "page": null,
-                    "active": false
-                }
-            ],
-            "path": "/",
             "per_page": 100,
             "to": 3,
             "total": 3
@@ -531,37 +504,10 @@
                 "suppliers": []
             }
         ],
-        "links": {
-            "first": "/?category_id=2147481592&include=sale_settings%2Cinventory%2Csuppliers&per_page=100&page=1",
-            "last": "/?category_id=2147481592&include=sale_settings%2Cinventory%2Csuppliers&per_page=100&page=1",
-            "prev": null,
-            "next": null
-        },
         "meta": {
             "current_page": 1,
             "from": 1,
             "last_page": 1,
-            "links": [
-                {
-                    "url": null,
-                    "label": "&laquo; Previous",
-                    "page": null,
-                    "active": false
-                },
-                {
-                    "url": "/?category_id=2147481592&include=sale_settings%2Cinventory%2Csuppliers&per_page=100&page=1",
-                    "label": "1",
-                    "page": 1,
-                    "active": true
-                },
-                {
-                    "url": null,
-                    "label": "Next &raquo;",
-                    "page": null,
-                    "active": false
-                }
-            ],
-            "path": "/",
             "per_page": 100,
             "to": 5,
             "total": 5
