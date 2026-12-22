@@ -37,8 +37,8 @@ return RectorConfig::configure()
         typeDeclarations: true,
         privatization: true,
     )
-    ->withComposerBased(laravel: true)
     ->withSets([
+        LaravelSetList::LARAVEL_130,
         LaravelSetList::LARAVEL_CODE_QUALITY,
         LaravelSetList::LARAVEL_ARRAY_STR_FUNCTION_TO_STATIC_CALL,
         LaravelSetList::LARAVEL_TYPE_DECLARATIONS,
