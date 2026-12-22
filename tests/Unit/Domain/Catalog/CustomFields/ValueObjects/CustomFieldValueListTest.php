@@ -168,6 +168,19 @@ final class CustomFieldValueListTest extends TestCase
     }
 
     #[Test]
+    public function without_names_drops_the_named_fields_and_keeps_order(): void
+    {
+        $fieldA = $this->stringField('color', 'red');
+        $fieldB = $this->stringField('size', 'large');
+        $fieldC = $this->stringField('material', 'wood');
+
+        $list = CustomFieldValueList::from([$fieldA, $fieldB, $fieldC]);
+
+        self::assertSame([$fieldA, $fieldC], $list->withoutNames(['size', 'unknown'])->toList());
+        self::assertSame([$fieldA, $fieldB, $fieldC], $list->withoutNames([])->toList());
+    }
+
+    #[Test]
     public function map_by_name_keys_fields_by_name(): void
     {
         $fieldA = $this->stringField('color', 'red');

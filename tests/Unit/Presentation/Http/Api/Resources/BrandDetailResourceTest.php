@@ -16,6 +16,7 @@ use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldGeneralSettings;
+use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
 use App\Presentation\Http\Api\Resources\BrandDetailResource;
@@ -111,7 +112,7 @@ final class BrandDetailResourceTest extends TestCase
         $repository = self::createStub(CustomFieldRepositoryInterface::class);
         $repository->method('findByItemType')->willReturnMap([[CustomFieldItemType::Brand, $brandDefinitions]]);
 
-        return new BrandDetailResource($result, new AdminOnlyFieldLookupService($repository));
+        return new BrandDetailResource($result, new AdminOnlyFieldLookupService($repository), CustomFieldValueList::empty());
     }
 
     private static function brandDefinition(int $id, string $name, bool $adminOnly): ConfiguredFieldDefinition
