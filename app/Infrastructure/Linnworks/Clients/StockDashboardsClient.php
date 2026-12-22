@@ -8,6 +8,7 @@ use App\Application\Contracts\Linnworks\StockDashboardsClientInterface;
 use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemFlagsDTO;
+use App\Application\Linnworks\DTOs\ChannelSkuLinkDTO;
 use App\Application\Linnworks\DTOs\CompositeDefinitionDTO;
 use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
@@ -19,6 +20,7 @@ use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Linnworks\Queries\ArchivedStockItemsFullQuery;
 use App\Infrastructure\Linnworks\Queries\ArchivedStockItemsQuery;
+use App\Infrastructure\Linnworks\Queries\ChannelSkuLinksQuery;
 use App\Infrastructure\Linnworks\Queries\CompositeDefinitionsQuery;
 use App\Infrastructure\Linnworks\Queries\CompositeStockItemFlagsQuery;
 use App\Infrastructure\Linnworks\Queries\DeltaStockLevelQuery;
@@ -143,5 +145,22 @@ final readonly class StockDashboardsClient implements StockDashboardsClientInter
     {
         /** @var list<CompositeDefinitionDTO> */
         return $this->dashboardsClient->execute(new CompositeDefinitionsQuery());
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @return list<ChannelSkuLinkDTO>
+     *
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function getChannelSkuLinks(): array
+    {
+        /** @var list<ChannelSkuLinkDTO> */
+        return $this->dashboardsClient->execute(new ChannelSkuLinksQuery());
     }
 }
