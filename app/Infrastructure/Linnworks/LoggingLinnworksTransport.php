@@ -51,12 +51,12 @@ final readonly class LoggingLinnworksTransport implements LinnworksTransportInte
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    public function post(string $endpoint, array $data = [], bool $retry = true): Response
+    public function post(string $endpoint, array $data = [], bool $urgent = false): Response
     {
         $this->logRequest('POST', $endpoint, $data);
         $start = \microtime(true);
 
-        $response = $this->inner->post($endpoint, $data, $retry);
+        $response = $this->inner->post($endpoint, $data, $urgent);
 
         $this->logResponse($endpoint, $response, \microtime(true) - $start);
 
@@ -89,12 +89,12 @@ final readonly class LoggingLinnworksTransport implements LinnworksTransportInte
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    public function postFormParams(string $endpoint, array $params = [], bool $retry = true): Response
+    public function postFormParams(string $endpoint, array $params = [], bool $urgent = false): Response
     {
         $this->logRequest('POST_FORM', $endpoint, $params);
         $start = \microtime(true);
 
-        $response = $this->inner->postFormParams($endpoint, $params, $retry);
+        $response = $this->inner->postFormParams($endpoint, $params, $urgent);
 
         $this->logResponse($endpoint, $response, \microtime(true) - $start);
 

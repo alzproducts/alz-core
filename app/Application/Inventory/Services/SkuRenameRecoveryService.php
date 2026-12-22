@@ -69,7 +69,7 @@ final readonly class SkuRenameRecoveryService
     private function readLinnworksSku(SkuRenameDTO $rename): string
     {
         try {
-            return $this->inventoryClient->getStockItemFull($rename->stockItemId, retry: false)->sku;
+            return $this->inventoryClient->getStockItemFull($rename->stockItemId, urgent: true)->sku;
         } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $readError) {
             $this->logger->warning('Linnworks SKU could not be read back', [
                 'sku_change_id' => $rename->changeId,
@@ -154,7 +154,7 @@ final readonly class SkuRenameRecoveryService
     private function undo(SkuRenameDTO $rename, Throwable $shopwiredError): SkuChangeStatus
     {
         try {
-            $this->inventoryUpdateClient->updateSku($rename->stockItemId, $rename->oldSku, retry: false);
+            $this->inventoryUpdateClient->updateSku($rename->stockItemId, $rename->oldSku, urgent: true);
         } catch (ExternalServiceUnavailableException $undoError) {
             $liveSku = $this->readLinnworksSku($rename);
 

@@ -115,8 +115,8 @@ final readonly class UpdateSkuUseCase
         $changeId = $this->startChange($command, $newSku);
 
         try {
-            // intentional: UpdateSkuJob's 110 s must also cover the read-back, so these calls get one attempt each
-            $stockItemId = $this->inventoryClient->resolveStockItemId(Sku::fromTrusted($command->oldSku), retry: false);
+            // intentional: UpdateSkuJob's 110 s must also cover the read-back, so these calls are urgent
+            $stockItemId = $this->inventoryClient->resolveStockItemId(Sku::fromTrusted($command->oldSku), urgent: true);
             $rename = new SkuRenameDTO($changeId, Sku::fromTrusted($command->oldSku), $newSku, $stockItemId, $product);
             $this->updateLinnworksSku($rename);
         } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
@@ -158,7 +158,7 @@ final readonly class UpdateSkuUseCase
     private function updateLinnworksSku(SkuRenameDTO $rename): void
     {
         try {
-            $this->inventoryUpdateClient->updateSku($rename->stockItemId, $rename->newSku, retry: false);
+            $this->inventoryUpdateClient->updateSku($rename->stockItemId, $rename->newSku, urgent: true);
         } catch (ExternalServiceUnavailableException $e) {
             $status = $this->recovery->checkUnclearLinnworksRename($rename);
 

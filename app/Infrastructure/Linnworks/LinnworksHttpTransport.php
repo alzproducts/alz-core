@@ -68,7 +68,7 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    public function post(string $endpoint, array $data = [], bool $retry = true): Response
+    public function post(string $endpoint, array $data = [], bool $urgent = false): Response
     {
         try {
             $formData = $data === [] ? [] : ['request' => \json_encode($data, \JSON_THROW_ON_ERROR)];
@@ -87,7 +87,7 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
 
         return $this->executeWithAuthRetry(
             // @phpstan-ignore missingType.checkedException, missingType.checkedException (closure exceptions caught in executeWithAuthRetry)
-            fn(LinnworksSession $session): Response => $this->createBaseRequest($session, $endpoint, $retry)
+            fn(LinnworksSession $session): Response => $this->createBaseRequest($session, $endpoint, $urgent)
                 ->send('POST', $endpoint, ['form_params' => $formData])
                 ->throw(),
             $endpoint,
@@ -130,13 +130,13 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    public function postFormParams(string $endpoint, array $params = [], bool $retry = true): Response
+    public function postFormParams(string $endpoint, array $params = [], bool $urgent = false): Response
     {
         $formParams = LinnworksParamConverter::convertToFormParams($params, $endpoint);
 
         return $this->executeWithAuthRetry(
             // @phpstan-ignore missingType.checkedException, missingType.checkedException (closure exceptions caught in executeWithAuthRetry)
-            fn(LinnworksSession $session): Response => $this->createBaseRequest($session, $endpoint, $retry)
+            fn(LinnworksSession $session): Response => $this->createBaseRequest($session, $endpoint, $urgent)
                 ->asForm()
                 ->post($endpoint, $formParams)
                 ->throw(),
@@ -209,16 +209,16 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
     /**
      * @throws RuntimeException
      */
-    private function createBaseRequest(LinnworksSession $session, string $endpoint, bool $retry = true): PendingRequest
+    private function createBaseRequest(LinnworksSession $session, string $endpoint, bool $urgent = false): PendingRequest
     {
         /** @psalm-suppress TaintedSSRF Linnworks names each session's API server in its auth response, so the host comes from Linnworks, never from a request to us. */
         $request = Http::baseUrl(self::resolveBaseUrl($session->serverUrl, $endpoint))
             ->withHeaders(['Authorization' => $session->token])
             ->timeout($this->config->timeout);
 
-        return $retry
-            ? $request->retry(3, 1000, ApiRetryStrategy::defaultRetry(), throw: false)
-            : $request;
+        return $urgent
+            ? $request->retry(2, 1000, ApiRetryStrategy::answeredErrorsOnly(), throw: false)
+            : $request->retry(3, 1000, ApiRetryStrategy::defaultRetry(), throw: false);
     }
 
     private static function resolveBaseUrl(string $serverUrl, string $endpoint): string

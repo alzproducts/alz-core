@@ -42,9 +42,9 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      */
-    public function updateSku(Sku|Guid $identifier, Sku $newSku, bool $retry = true): void
+    public function updateSku(Sku|Guid $identifier, Sku $newSku, bool $urgent = false): void
     {
-        $stockItemId = $this->inventoryClient->resolveStockItemId($identifier, $retry);
+        $stockItemId = $this->inventoryClient->resolveStockItemId($identifier, $urgent);
 
         $this->transport->postFormParams(
             endpoint: '/api/Inventory/UpdateInventoryItemField',
@@ -53,7 +53,7 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
                 'fieldName' => LinnworksInventoryField::SKU->value,
                 'fieldValue' => $newSku->value,
             ],
-            retry: $retry,
+            urgent: $urgent,
         );
     }
 

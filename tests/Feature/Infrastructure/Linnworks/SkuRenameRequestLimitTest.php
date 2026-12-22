@@ -27,12 +27,14 @@ use App\Infrastructure\Linnworks\LinnworksErrorHandler;
 use App\Infrastructure\Linnworks\LinnworksHttpTransport;
 use App\Infrastructure\Linnworks\LinnworksSessionManager;
 use App\Infrastructure\Support\TransientLogThrottle;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -42,9 +44,18 @@ final class SkuRenameRequestLimitTest extends TestCase
 {
     private const string STOCK_ITEM_ID = '550e8400-e29b-41d4-a716-446655440000';
 
+    private const string SIGN_IN = '/api/Auth/AuthorizeByApplication';
+
+    private const string LOOKUP = '/api/Inventory/GetStockItemIdsBySKU';
+
     private const string RENAME = '/api/Inventory/UpdateInventoryItemField';
 
     private const string READ_BACK = '/api/Stock/GetStockItemsFullByIds';
+
+    private bool $linnworksHangs = false;
+
+    /** @var array<string, int> */
+    private array $attempts = [];
 
     #[Override]
     protected function setUp(): void
@@ -52,11 +63,7 @@ final class SkuRenameRequestLimitTest extends TestCase
         parent::setUp();
 
         Sleep::fake();
-        Http::fake([
-            '*/api/Auth/AuthorizeByApplication' => Http::response(['Token' => 'token', 'Server' => 'https://eu-ext.linnworks.net', 'TTL' => 3600]),
-            '*/api/Inventory/GetStockItemIdsBySKU' => Http::response(['Items' => [['StockItemId' => self::STOCK_ITEM_ID, 'SKU' => 'OLD']]]),
-            '*' => Http::response([], 503),
-        ]);
+        Http::fake($this->answer(...));
 
         $config = new LinnworksConfig('id', 'secret', 'token');
         $sessions = new LinnworksSessionManager($config, $this->app->make(LockableCacheInterface::class));
@@ -71,9 +78,20 @@ final class SkuRenameRequestLimitTest extends TestCase
         $this->app->instance(InventoryUpdateClientInterface::class, new InventoryUpdateClient($transport, $inventoryClient));
     }
 
-    #[Test]
-    public function limits_linnworks_attempts_during_a_sku_rename(): void
+    /**
+     * @return iterable<string, array{bool, int}>
+     */
+    public static function linnworksFailures(): iterable
     {
+        yield 'no answer' => [true, 1];
+        yield 'error answer' => [false, 2];
+    }
+
+    #[Test]
+    #[DataProvider('linnworksFailures')]
+    public function limits_linnworks_attempts_during_a_sku_rename(bool $hangs, int $attempts): void
+    {
+        $this->linnworksHangs = $hangs;
         Event::fake([ManagerAlertEvent::class]);
         $this->mock(BasicProductUpdateClientInterface::class);
         $this->mock(ProductClientInterface::class);
@@ -97,8 +115,8 @@ final class SkuRenameRequestLimitTest extends TestCase
                 ->execute(UpdateSkuCommand::provided('OLD', Sku::fromTrusted('NEW'), SkuUpdateReason::Other));
             self::fail('The rename did not fail');
         } catch (SkuUpdateFailedException) {
-            self::assertSame(1, self::attemptsAt(self::RENAME));
-            self::assertSame(1, self::attemptsAt(self::READ_BACK));
+            self::assertSame($attempts, $this->attempts[self::RENAME]);
+            self::assertSame($attempts, $this->attempts[self::READ_BACK]);
         }
     }
 
@@ -109,12 +127,20 @@ final class SkuRenameRequestLimitTest extends TestCase
             $this->app->make(InventoryClientInterface::class)->getStockItemFull(new Guid(self::STOCK_ITEM_ID));
             self::fail('The read did not fail');
         } catch (ExternalServiceUnavailableException) {
-            self::assertSame(3, self::attemptsAt(self::READ_BACK));
+            self::assertSame(3, $this->attempts[self::READ_BACK]);
         }
     }
 
-    private static function attemptsAt(string $endpoint): int
+    private function answer(Request $request): PromiseInterface
     {
-        return Http::recorded(static fn(Request $request): bool => \str_ends_with($request->url(), $endpoint))->count();
+        $path = (string) \parse_url($request->url(), \PHP_URL_PATH);
+        $this->attempts[$path] = ($this->attempts[$path] ?? 0) + 1;
+
+        return match (true) {
+            $path === self::SIGN_IN => Http::response(['Token' => 'token', 'Server' => 'https://eu-ext.linnworks.net', 'TTL' => 3600]),
+            $path === self::LOOKUP => Http::response(['Items' => [['StockItemId' => self::STOCK_ITEM_ID, 'SKU' => 'OLD']]]),
+            $this->linnworksHangs => Http::failedConnection()($request),
+            default => Http::response([], 503),
+        };
     }
 }
