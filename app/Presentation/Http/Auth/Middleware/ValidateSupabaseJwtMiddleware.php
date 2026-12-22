@@ -23,10 +23,7 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Takes identity from the token but approval and role from the database, so a change to either
- * holds from the next request.
- */
+// intentional: approval and role come from the database, never the token, whose copy is stale after a change.
 final readonly class ValidateSupabaseJwtMiddleware
 {
     private const string LOCAL_BYPASS_HEADER = 'X-Local-Bypass';

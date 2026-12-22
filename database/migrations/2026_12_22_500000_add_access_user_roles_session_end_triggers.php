@@ -5,10 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Only losing approval, or changing or losing a role, ends sessions: a first approval or first
- * role leaves nothing out of date that gives access.
- */
+// intentional: a first approval or first role ends no session, since the old token gives no access it should not.
 return new class extends Migration {
     private const string END_SESSIONS_FUNCTION = 'utils.end_user_sessions()';
 
@@ -18,6 +15,7 @@ return new class extends Migration {
 
     public function up(): void
     {
+        $this->assertSessionGrants();
         $this->createEndSessionsFunction();
 
         $function = 'utils.end_user_sessions';
@@ -47,6 +45,24 @@ return new class extends Migration {
         DB::statement('DROP TRIGGER IF EXISTS user_roles_end_sessions_on_role_change ON access.user_roles');
         DB::statement('DROP TRIGGER IF EXISTS user_roles_end_sessions_on_role_removal ON access.user_roles');
         DB::statement('DROP FUNCTION IF EXISTS ' . self::END_SESSIONS_FUNCTION);
+    }
+
+    /**
+     * intentional: without these grants the triggers would fail every revoke and role change, so the deploy fails instead.
+     */
+    private function assertSessionGrants(): void
+    {
+        DB::statement(<<<'SQL'
+            DO $$
+            BEGIN
+                IF NOT (has_table_privilege('postgres', 'auth.sessions', 'SELECT')
+                    AND has_table_privilege('postgres', 'auth.sessions', 'DELETE'))
+                THEN
+                    RAISE EXCEPTION 'postgres needs SELECT and DELETE on auth.sessions';
+                END IF;
+            END
+            $$
+        SQL);
     }
 
     private function createEndSessionsFunction(): void

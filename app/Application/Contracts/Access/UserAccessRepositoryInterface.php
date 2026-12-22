@@ -13,8 +13,6 @@ use App\Domain\ValueObjects\Guid;
 interface UserAccessRepositoryInterface
 {
     /**
-     * A user with no profile has no access.
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
