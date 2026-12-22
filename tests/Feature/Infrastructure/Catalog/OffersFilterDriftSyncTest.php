@@ -73,11 +73,24 @@ final class OffersFilterDriftSyncTest extends TestCase
         \app(SyncOffersFiltersUseCase::class)->execute();
         \app(SyncOffersFiltersUseCase::class)->execute();
 
-        $queued = Queue::pushed(
-            UpdateProductFilterJob::class,
-            static fn(UpdateProductFilterJob $job): bool => $job->productId->value === self::SIBLING_PRODUCT,
-        );
-        self::assertCount(1, $queued);
+        self::assertCount(1, self::queuedFor(self::SIBLING_PRODUCT));
+    }
+
+    #[Test]
+    public function a_changed_value_is_queued_behind_a_waiting_update(): void
+    {
+        self::insertProduct(self::SIBLING_PRODUCT, onSale: true, offersSlot: []);
+        Queue::fake();
+        \app(SyncOffersFiltersUseCase::class)->execute();
+        DB::table('shopwired.products')
+            ->where('external_id', self::SIBLING_PRODUCT)
+            ->update(['sale_price' => null, 'filters' => \json_encode(['14' => ['On Sale']])]);
+
+        \app(SyncOffersFiltersUseCase::class)->execute();
+
+        $queued = self::queuedFor(self::SIBLING_PRODUCT);
+        self::assertCount(2, $queued);
+        self::assertChange(isPresent: false, job: $queued[1]);
     }
 
     #[Test]
@@ -224,6 +237,15 @@ final class OffersFilterDriftSyncTest extends TestCase
         }
 
         return $jobs;
+    }
+
+    /** @return list<UpdateProductFilterJob> */
+    private static function queuedFor(int $productId): array
+    {
+        return Queue::pushed(
+            UpdateProductFilterJob::class,
+            static fn(UpdateProductFilterJob $job): bool => $job->productId->value === $productId,
+        )->values()->all();
     }
 
     private static function updateClient(): ProductUpdateClient

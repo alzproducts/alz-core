@@ -17,6 +17,7 @@ final readonly class FilterGroupBuilder
         14 => 'Offers',
         20 => 'Shipping Offers',
         25 => 'Shipping Options',
+        11 => 'Hide Unavailable Items',
         2 => 'VAT Relief',
     ];
 
