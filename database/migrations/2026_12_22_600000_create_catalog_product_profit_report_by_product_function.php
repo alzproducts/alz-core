@@ -20,6 +20,8 @@ return new class extends Migration {
 
     private const string PREVIOUS_FUNCTIONS = '2026_12_22_210000_create_catalog_product_profit_report_functions.php';
 
+    private const string EXCLUDED_ORDER_STATUSES = "'cancelled', 'refunded'";
+
     private const string ADHOC_SHIPPING_SKUS = "'100324', '1005688'";
 
     /** Each sort of the SKU report and the row value it sorts by; text sorts by its own expression. */
@@ -95,6 +97,7 @@ return new class extends Migration {
 
     private function addProductIdToSaleLines(): void
     {
+        $excludedOrderStatuses = self::EXCLUDED_ORDER_STATUSES;
         $adhocShippingSkus = self::ADHOC_SHIPPING_SKUS;
 
         // intentional: placed_at and payment_type are per order, so partitioning on them changes no sum but lets
@@ -118,7 +121,7 @@ return new class extends Migration {
                     sum(op.quantity) OVER order_rows AS order_quantity
                 FROM catalog.orders_view o
                 JOIN shopwired.order_products_resolved op ON op.order_external_id = o.external_id
-                WHERE o.lifecycle_status NOT IN ('cancelled', 'refunded')
+                WHERE o.lifecycle_status NOT IN ({$excludedOrderStatuses})
                     AND op.sku NOT IN ({$adhocShippingSkus})
                     AND op.external_id IS NOT NULL
                 WINDOW order_rows AS (PARTITION BY o.external_id, o.placed_at, o.payment_type)
