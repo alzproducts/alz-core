@@ -15,6 +15,7 @@ use App\Domain\ContactSubmission\ValueObjects\SubmissionContext;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
 use DateTimeImmutable;
+use DateTimeInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -34,7 +35,7 @@ final class ConversionUploadTransformerTest extends TestCase
         self::assertSame(self::CLICK_ID, $upload->clickId);
         self::assertSame('customer@example.com', $upload->email);
         self::assertSame('07700 900123', $upload->phone);
-        self::assertEquals(new DateTimeImmutable(self::SUBMITTED_AT), $upload->convertedAt);
+        self::assertSame(self::SUBMITTED_AT, $upload->convertedAt->format(DateTimeInterface::ATOM));
         self::assertNull($upload->value);
     }
 
@@ -72,7 +73,7 @@ final class ConversionUploadTransformerTest extends TestCase
         self::assertSame(self::CLICK_ID, $upload->clickId);
         self::assertSame('customer@example.com', $upload->email);
         self::assertSame('07700 900123', $upload->phone);
-        self::assertEquals(new DateTimeImmutable('2026-12-05T14:00:00+00:00'), $upload->convertedAt);
+        self::assertSame('2026-12-05T14:00:00+00:00', $upload->convertedAt->format(DateTimeInterface::ATOM));
         self::assertSame(250.50, $upload->value?->toNet());
     }
 
@@ -85,7 +86,7 @@ final class ConversionUploadTransformerTest extends TestCase
             new QuoteConversionDetailsDTO(valueGbpExVat: 10.00, rawConvertedAt: '2026-12-05T14:00:00+00:00'),
         );
 
-        self::assertEquals(new DateTimeImmutable('2026-12-05T14:00:00+00:00'), $upload->convertedAt);
+        self::assertSame('2026-12-05T14:00:00+00:00', $upload->convertedAt->format(DateTimeInterface::ATOM));
     }
 
     #[Test]
