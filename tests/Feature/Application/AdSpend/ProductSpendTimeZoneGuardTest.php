@@ -35,7 +35,6 @@ use Tests\TestCase;
  * Real Google client and use case; the transport, limiter and repository are doubles.
  */
 #[CoversClass(SyncAdProductDailySpendUseCase::class)]
-#[CoversClass(GoogleAdsProductSpendClient::class)]
 #[Group('bypass-finals')]
 final class ProductSpendTimeZoneGuardTest extends TestCase
 {
