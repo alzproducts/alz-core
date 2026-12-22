@@ -190,7 +190,7 @@ GRANT SELECT (
 ) ON TABLE checkout.basket_snapshots TO agent_readonly;
 GRANT SELECT (
     id, call_tracking_visit_id, ad_platform, status, external_id, error_message, attempts, created_at, updated_at,
-    processing_started_at, completed_at
+    processing_started_at, completed_at, call_tracking_call_id, next_attempt_at
 ) ON TABLE customer_service.call_tracking_actions TO agent_readonly;
 GRANT SELECT (
     id, tracking_number_dialled, call_status, created_at, updated_at

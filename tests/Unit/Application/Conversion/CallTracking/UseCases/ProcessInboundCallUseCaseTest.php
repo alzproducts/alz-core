@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\Conversion\CallTracking\UseCases;
 
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingCallRepositoryInterface;
+use App\Application\Contracts\HelpScout\ContactConversationLookupInterface;
 use App\Application\Contracts\HelpScout\ConversationWriteClientInterface;
+use App\Application\Conversion\CallTracking\Resolvers\ExistingCallConversationResolver;
 use App\Application\Conversion\CallTracking\UseCases\ProcessInboundCallUseCase;
 use App\Application\HelpScout\Commands\CreateCustomerConversationCommand;
 use App\Domain\Conversion\CallTracking\Enums\CallStatus;
@@ -13,6 +15,7 @@ use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingCall;
 use App\Domain\CustomerService\Enums\ConversationStatus;
 use App\Domain\CustomerService\Enums\ConversationType;
 use App\Domain\CustomerService\Enums\Mailbox;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\ValueObjects\IntId;
 use Mockery;
 use Mockery\MockInterface;
@@ -37,6 +40,8 @@ final class ProcessInboundCallUseCaseTest extends TestCase
 
     private ConversationWriteClientInterface&MockInterface $conversationClient;
 
+    private ContactConversationLookupInterface&MockInterface $lookup;
+
     private LoggerInterface&MockInterface $logger;
 
     private ProcessInboundCallUseCase $useCase;
@@ -48,11 +53,13 @@ final class ProcessInboundCallUseCaseTest extends TestCase
 
         $this->repository = Mockery::mock(CallTrackingCallRepositoryInterface::class);
         $this->conversationClient = Mockery::mock(ConversationWriteClientInterface::class);
+        $this->lookup = Mockery::mock(ContactConversationLookupInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class);
 
         $this->useCase = new ProcessInboundCallUseCase(
             $this->repository,
             $this->conversationClient,
+            new ExistingCallConversationResolver($this->lookup, $this->logger, 321),
             $this->logger,
         );
     }
@@ -68,7 +75,9 @@ final class ProcessInboundCallUseCaseTest extends TestCase
             ->with(Mockery::on(static fn(CallTrackingCall $call): bool => $call->callSid === self::CALL_SID
                     && $call->callerPhoneNumber === self::CALLER
                     && $call->trackingNumberDialled === self::TRACKING
-                    && $call->callStatus === CallStatus::Initiated));
+                    && $call->callStatus === CallStatus::Initiated))
+            ->andReturnTrue();
+        $this->lookup->shouldNotReceive('findMatches');
 
         $this->expectConversationCreate();
 
@@ -89,7 +98,7 @@ final class ProcessInboundCallUseCaseTest extends TestCase
     public function it_creates_phone_conversation_with_null_email(): void
     {
         $this->expectOpeningLog();
-        $this->repository->shouldReceive('saveOrIgnore')->once();
+        $this->repository->shouldReceive('saveOrIgnore')->once()->andReturnTrue();
 
         $this->conversationClient
             ->shouldReceive('createConversationFromCustomer')
@@ -100,6 +109,20 @@ final class ProcessInboundCallUseCaseTest extends TestCase
 
         $this->repository->shouldReceive('setHelpScoutConversationIdByCallSid')->once();
         $this->expectClosingLog();
+
+        $this->useCase->execute(self::CALL_SID, self::CALLER, self::TRACKING);
+    }
+
+    #[Test]
+    public function it_creates_nothing_when_a_retry_cannot_search_for_the_earlier_conversation(): void
+    {
+        $this->expectOpeningLog();
+        $this->repository->expects('saveOrIgnore')->andReturnFalse();
+        $this->lookup->expects('findMatches')->andThrow(new ExternalServiceUnavailableException('HelpScout'));
+        $this->conversationClient->shouldNotReceive('createConversationFromCustomer');
+        $this->repository->shouldNotReceive('setHelpScoutConversationIdByCallSid');
+
+        $this->expectException(ExternalServiceUnavailableException::class);
 
         $this->useCase->execute(self::CALL_SID, self::CALLER, self::TRACKING);
     }
@@ -134,7 +157,7 @@ final class ProcessInboundCallUseCaseTest extends TestCase
             ->with(Mockery::on(static fn(CreateCustomerConversationCommand $command): bool => $command->email === null
                     && $command->name === self::CALLER
                     && $command->subject === 'Inbound call from ' . self::CALLER
-                    && $command->htmlBody === 'This is a Tracked Conversion Call'
+                    && $command->htmlBody === 'This is a Tracked Conversion Call<br>Call reference: ' . self::CALL_SID
                     && $command->mailbox === Mailbox::Support
                     && $command->type === ConversationType::Phone
                     && $command->status === ConversationStatus::Active

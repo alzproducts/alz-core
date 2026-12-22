@@ -6,6 +6,7 @@ namespace App\Application\Conversion\CallTracking\UseCases;
 
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingCallRepositoryInterface;
 use App\Application\Contracts\HelpScout\ConversationWriteClientInterface;
+use App\Application\Conversion\CallTracking\Resolvers\ExistingCallConversationResolver;
 use App\Application\HelpScout\Commands\CreateCustomerConversationCommand;
 use App\Domain\Conversion\CallTracking\Enums\CallStatus;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingCall;
@@ -27,6 +28,7 @@ final readonly class ProcessInboundCallUseCase
     public function __construct(
         private CallTrackingCallRepositoryInterface $repository,
         private ConversationWriteClientInterface $conversationClient,
+        private ExistingCallConversationResolver $existingConversation,
         private LoggerInterface $logger,
     ) {}
 
@@ -49,46 +51,75 @@ final readonly class ProcessInboundCallUseCase
             'tracking_number' => $trackingNumberDialled,
         ]);
 
-        $this->repository->saveOrIgnore(new CallTrackingCall(
-            callSid: $callSid,
-            trackingNumberDialled: $trackingNumberDialled,
-            callerPhoneNumber: $callerPhoneNumber,
-            callStatus: CallStatus::Initiated,
-        ));
+        $isFirstAttempt = $this->repository->saveOrIgnore(
+            self::buildCall($callSid, $callerPhoneNumber, $trackingNumberDialled),
+        );
+        $command = self::buildPhoneConversationCommand($callSid, $callerPhoneNumber);
 
-        $this->openConversationAndLink($callSid, $callerPhoneNumber);
+        $this->linkConversation($callSid, $isFirstAttempt
+            ? $this->openConversation($command)
+            : $this->findOrOpenConversation($callSid, $command));
     }
 
     /**
+     * An earlier attempt may have opened the conversation without storing its ID.
+     *
      * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws InsufficientDataException
      * @throws InvalidApiRequestException
      * @throws UnexpectedApiResultException
      */
-    private function openConversationAndLink(string $callSid, string $callerPhoneNumber): void
+    private function findOrOpenConversation(string $callSid, CreateCustomerConversationCommand $command): IntId
     {
-        $conversationId = $this->conversationClient->createConversationFromCustomer(
-            self::buildPhoneConversationCommand($callerPhoneNumber),
-        );
+        return $this->existingConversation->resolve($callSid, $command->subject) ?? $this->openConversation($command);
+    }
 
-        $this->repository->setHelpScoutConversationIdByCallSid($callSid, IntId::from($conversationId));
+    /**
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InsufficientDataException
+     * @throws InvalidApiRequestException
+     * @throws UnexpectedApiResultException
+     */
+    private function openConversation(CreateCustomerConversationCommand $command): IntId
+    {
+        return IntId::from($this->conversationClient->createConversationFromCustomer($command));
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function linkConversation(string $callSid, IntId $conversationId): void
+    {
+        $this->repository->setHelpScoutConversationIdByCallSid($callSid, $conversationId);
 
         $this->logger->info('Inbound call processed', [
             'call_sid' => $callSid,
-            'helpscout_conversation_id' => $conversationId,
+            'helpscout_conversation_id' => $conversationId->value,
         ]);
     }
 
-    private static function buildPhoneConversationCommand(string $callerPhone): CreateCustomerConversationCommand
+    private static function buildCall(string $callSid, string $callerPhone, string $trackingNumberDialled): CallTrackingCall
+    {
+        return new CallTrackingCall(
+            callSid: $callSid,
+            trackingNumberDialled: $trackingNumberDialled,
+            callerPhoneNumber: $callerPhone,
+            callStatus: CallStatus::Initiated,
+        );
+    }
+
+    private static function buildPhoneConversationCommand(string $callSid, string $callerPhone): CreateCustomerConversationCommand
     {
         return new CreateCustomerConversationCommand(
             email: null,
             name: $callerPhone,
             subject: 'Inbound call from ' . $callerPhone,
-            htmlBody: 'This is a Tracked Conversion Call',
+            // intentional: a retry finds this conversation by searching for the call SID in its body
+            htmlBody: 'This is a Tracked Conversion Call<br>Call reference: ' . $callSid,
             mailbox: Mailbox::Support,
             type: ConversationType::Phone,
             status: ConversationStatus::Active,
