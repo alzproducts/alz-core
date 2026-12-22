@@ -6,10 +6,10 @@ namespace Tests\Feature\Infrastructure\Jobs\QuickBooks;
 
 use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Application\QuickBooks\UseCases\UpdateQuickBooksConnectionTokenUseCase;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\QuickBooks\UpdateQuickBooksRefreshTokenBeforeExpiryJob;
 use App\Infrastructure\QuickBooks\QuickBooksConfig;
@@ -101,7 +101,7 @@ final class UpdateQuickBooksRefreshTokenBeforeExpiryJobTest extends TestCase
 
     private function storeConnection(): void
     {
-        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnection(
+        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('refresh-0'),
             refreshTokenExpiresAt: new CarbonImmutable('2027-02-26T10:00:00+00:00'),
             refreshTokenHardExpiresAt: null,

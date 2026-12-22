@@ -92,6 +92,29 @@ final class EloquentPotentialConversionAnnotationRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function a_call_lead_inside_a_reused_visits_extended_window_blocks_dismissal(): void
+    {
+        $now = CarbonImmutable::now();
+        $callId = $this->insertCallWithLeadOnVisit($now, $now->subHours(7), lastSeenAt: $now->subHour());
+
+        $this->repository->markDismissed($callId);
+
+        self::assertNull($this->annotation($callId));
+    }
+
+    #[Test]
+    public function the_dashboard_view_attributes_a_call_inside_a_reused_visits_extended_window(): void
+    {
+        $now = CarbonImmutable::now();
+        $callId = $this->insertCallWithLeadOnVisit($now, $now->subHours(7), lastSeenAt: $now->subHour(), gclid: 'CjwK-returning');
+
+        $row = DB::table('marketing.potential_conversions_view')->where('id', $callId)->first();
+
+        self::assertSame('CjwK-returning', $row?->gclid);
+        self::assertSame('pending', $row->lead_status);
+    }
+
+    #[Test]
     public function dismissing_twice_keeps_the_first_dismissal_time(): void
     {
         $sourceId = Str::uuid()->toString();
@@ -114,7 +137,7 @@ final class EloquentPotentialConversionAnnotationRepositoryTest extends TestCase
         )->definition;
 
         self::assertStringContainsString(
-            \sprintf("visits.created_at + '%02d:00:00'::interval", Config::integer('call-tracking.attribution_window_hours')),
+            \sprintf("COALESCE(visits.last_seen_at, visits.created_at) + '%02d:00:00'::interval", Config::integer('call-tracking.attribution_window_hours')),
             $definition,
         );
     }
@@ -152,8 +175,12 @@ final class EloquentPotentialConversionAnnotationRepositoryTest extends TestCase
         return $submissionId;
     }
 
-    private function insertCallWithLeadOnVisit(CarbonImmutable $callAt, CarbonImmutable $visitAt): string
-    {
+    private function insertCallWithLeadOnVisit(
+        CarbonImmutable $callAt,
+        CarbonImmutable $visitAt,
+        ?CarbonImmutable $lastSeenAt = null,
+        ?string $gclid = null,
+    ): string {
         $trackingNumber = '+4479' . \random_int(10_000_000, 99_999_999);
         $visitId = Str::uuid()->toString();
         $callId = Str::uuid()->toString();
@@ -164,6 +191,8 @@ final class EloquentPotentialConversionAnnotationRepositoryTest extends TestCase
             'tracking_number_shown' => $trackingNumber,
             'ip_address' => '127.0.0.1',
             'created_at' => $visitAt->toIso8601String(),
+            'last_seen_at' => $lastSeenAt?->toIso8601String(),
+            'gclid' => $gclid,
         ]);
         DB::table('customer_service.call_tracking_actions')->insert([
             'call_tracking_visit_id' => $visitId,

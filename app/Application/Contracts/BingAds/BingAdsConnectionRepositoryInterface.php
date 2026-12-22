@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Contracts\BingAds;
 
-use App\Domain\BingAds\ValueObjects\BingAdsConnection;
+use App\Application\BingAds\Results\BingAdsConnectionDTO;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
@@ -19,7 +19,7 @@ interface BingAdsConnectionRepositoryInterface
      * @throws ExternalServiceUnavailableException
      * @throws CorruptApiKeyException
      */
-    public function find(): ?BingAdsConnection;
+    public function find(): ?BingAdsConnectionDTO;
 
     /**
      * @throws DatabaseOperationFailedException
@@ -27,5 +27,5 @@ interface BingAdsConnectionRepositoryInterface
      * @throws ExternalServiceUnavailableException
      * @throws KeyEncryptionFailedException
      */
-    public function save(BingAdsConnection $connection): void;
+    public function save(BingAdsConnectionDTO $connection): void;
 }

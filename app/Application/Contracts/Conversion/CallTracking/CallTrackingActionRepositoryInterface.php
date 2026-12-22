@@ -31,6 +31,15 @@ interface CallTrackingActionRepositoryInterface
     public function claim(string $actionId): ?ActionClaimDTO;
 
     /**
+     * @return DateTimeImmutable|null Null when the action has no linked call
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function findCallTime(string $actionId): ?DateTimeImmutable;
+
+    /**
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

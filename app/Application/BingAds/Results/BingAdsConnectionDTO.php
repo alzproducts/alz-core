@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\BingAds\ValueObjects;
+namespace App\Application\BingAds\Results;
 
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use Webmozart\Assert\Assert;
@@ -12,7 +12,7 @@ use Webmozart\Assert\Assert;
  * refresh token its rotation chain started from. A changed configured token (a re-consent)
  * no longer matches the fingerprint, so the chain is abandoned for the new token.
  */
-final readonly class BingAdsConnection
+final readonly class BingAdsConnectionDTO
 {
     public function __construct(
         public ApiKeyToken $refreshToken,

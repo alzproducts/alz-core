@@ -1,0 +1,55 @@
+{
+    "suites": [
+        {
+            "id": "quickbooks-order-money",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 50000,
+            "files": [
+                "tests/Advanced/QuickBooks/NetLinePriceProperties.php",
+                "tests/Advanced/QuickBooks/LineDraftProperties.php",
+                "tests/Advanced/QuickBooks/OrderTotalsProperties.php"
+            ]
+        },
+        {
+            "id": "decimal-money",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 100000,
+            "files": ["tests/Advanced/Money/DecimalMoneyProperties.php"]
+        },
+        {
+            "id": "api-key-cipher",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 100000,
+            "files": ["tests/Advanced/Access/ApiKeyCipherProperties.php"]
+        },
+        {
+            "id": "gtin",
+            "type": "differential",
+            "engine": "eris",
+            "cases": 100000,
+            "files": ["tests/Advanced/Catalog/GtinProperties.php"]
+        },
+        {
+            "id": "sale-dates",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 100000,
+            "files": ["tests/Advanced/Catalog/SaleDateProperties.php"]
+        },
+        {
+            "id": "domain-mutation",
+            "type": "mutation",
+            "engine": "pest-mutate",
+            "makeTarget": "mutate-domain"
+        },
+        {
+            "id": "application-mutation",
+            "type": "mutation",
+            "engine": "pest-mutate",
+            "makeTarget": "mutate-app"
+        }
+    ]
+}

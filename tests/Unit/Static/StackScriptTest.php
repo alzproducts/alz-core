@@ -62,6 +62,7 @@ final class StackScriptTest extends TestCase
         $this->assertStringContainsString("SUPABASE_POSTGRES_VERSION=1.0.0\nSUPABASE_AUTH_VERSION=v1.0.0\nSUPABASE_REALTIME_VERSION=v1.0.0\n", $env);
         $this->assertMatchesRegularExpression('/^STACK_DB_PASSWORD=[0-9a-f]{48}$/m', $env);
         $this->assertSame('0777', \mb_substr(\sprintf('%o', \fileperms("{$this->run->repo}/storage/logs")), -4));
+        $this->assertSame('0666', \mb_substr(\sprintf('%o', \fileperms("{$this->run->repo}/_ide_helper_models.php")), -4));
     }
 
     #[Test]
@@ -1260,7 +1261,7 @@ final class StackScriptTest extends TestCase
         $this->assertSame(0, $again->getExitCode(), $again->getErrorOutput());
         $second = (int) $this->run->read('tmp/stack/admin.pid');
         $this->assertNotSame($first, $second);
-        $this->assertSame(1, (new Process(['kill', '-0', "{$first}"]))->run(), 'the first admin server is gone');
+        $this->assertProcessGone($first, 'the first admin server is gone');
         $this->assertStringContainsString("\nCORE_API_URL=http://127.0.0.1:5001/api\n", "\n{$this->run->adminEnv()}");
         $this->assertStringContainsString('recreated app and worker only', $again->getErrorOutput());
     }
@@ -1721,6 +1722,15 @@ final class StackScriptTest extends TestCase
         \fclose($server);
 
         return $port;
+    }
+
+    private function assertProcessGone(int $pid, string $message): void
+    {
+        $status = new Process(['ps', '-o', 'stat=', '-p', (string) $pid]);
+        $status->run();
+
+        // intentional: a cloud session's init reaps orphans late, so an exited server lingers as a zombie (Z).
+        $this->assertMatchesRegularExpression('/\A(Z.*)?\z/', \mb_trim($status->getOutput()), $message);
     }
 
     private function assertRefusal(Process $process, int $code, string $message): void

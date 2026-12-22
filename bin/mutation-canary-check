@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Reads a Pest mutation run of the canary fixture on stdin, prints it, and fails unless it reports an untested mutant.
+set -euo pipefail
+
+output="$(cat)"
+printf '%s\n' "$output"
+
+untested="$(printf '%s\n' "$output" | sed $'s/\x1b\\[[0-9;]*m//g' | sed -n 's/^ *Mutations:.* \([0-9][0-9]*\) untested.*/\1/p')"
+
+if [ "${untested:-0}" -eq 0 ]; then
+    echo "mutation canary failed: no untested mutant reported, though the fixture always leaves one. Mutation scores are not real: check that each mutant's own Pest run accepts every option in MUTATE_FLAGS." >&2
+    exit 1
+fi
+
+echo "mutation canary ok: ${untested} untested mutant(s) reported"

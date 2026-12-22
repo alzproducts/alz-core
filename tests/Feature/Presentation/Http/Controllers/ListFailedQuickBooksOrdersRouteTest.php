@@ -6,8 +6,8 @@ namespace Tests\Feature\Presentation\Http\Controllers;
 
 use App\Application\Contracts\QuickBooks\QuickBooksAccessTokenCacheInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Infrastructure\QuickBooks\QuickBooksConfig;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -247,7 +247,7 @@ final class ListFailedQuickBooksOrdersRouteTest extends TestCase
 
     private function saveConnection(): void
     {
-        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnection(
+        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('test-refresh-token'),
             refreshTokenExpiresAt: CarbonImmutable::now()->addDays(100),
             refreshTokenHardExpiresAt: null,

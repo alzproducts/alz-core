@@ -6,7 +6,7 @@ ARG RUNTIME_IMAGE
 # intentional: built from composer.json and composer.lock alone, like Dockerfile's builder, so the dev vendor is
 # installed once per lock rather than once per commit; the PHP extensions live in the runtime image, hence
 # --ignore-platform-reqs.
-FROM composer:2.8 AS vendor
+FROM composer:2.11 AS vendor
 
 WORKDIR /var/www/html
 

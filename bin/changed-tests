@@ -3,6 +3,7 @@ set -euo pipefail
 
 MAX_FILES=100
 APPLICATION_DATABASE_CHECK=tests/Unit/Static/ApplicationSuiteDatabaseTest.php
+UNIQUE_JOB_CHECK=tests/Unit/Static/UniqueJobAssertionTest.php
 
 config=''
 case "${1:-}" in
@@ -43,6 +44,9 @@ select_tests() {
                 ;;
         esac
         case "$path" in
+            tests/*) printf '%s\n' "$UNIQUE_JOB_CHECK" ;;
+        esac
+        case "$path" in
             tests/*Test.php)
                 if [ -f "$path" ]; then printf '%s\n' "$path"; fi
                 ;;
@@ -71,8 +75,11 @@ fi
 count="$(printf '%s\n' "$selection" | wc -l | tr -d ' ')"
 
 if [ "$count" -gt "$MAX_FILES" ]; then
-    echo "${count} changed test files selected (over ${MAX_FILES}); skipping Pest. CI runs the full suite."
-    exit 0
+    echo "${count} changed test files selected (over ${MAX_FILES}); skipping them. CI runs the full suite."
+    case "$changed" in
+        tests/* | *$'\n'tests/*) selection="$UNIQUE_JOB_CHECK" count=1 ;;
+        *) exit 0 ;;
+    esac
 fi
 
 echo "Running ${count} changed test file(s):"

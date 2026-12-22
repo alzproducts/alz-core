@@ -6,9 +6,9 @@ namespace Tests\Feature\Infrastructure\QuickBooks;
 
 use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Infrastructure\QuickBooks\QuickBooksConfig;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -36,7 +36,7 @@ final class QuickBooksTokenRotationTest extends TestCase
         Http::preventStrayRequests();
         $this->travelTo(new CarbonImmutable('2026-11-18T10:00:00+00:00'));
         DB::table('public.quickbooks_connections')->where('environment', 'sandbox')->delete();
-        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnection(
+        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('refresh-0'),
             refreshTokenExpiresAt: new CarbonImmutable('2027-02-26T10:00:00+00:00'),
             refreshTokenHardExpiresAt: null,

@@ -9,6 +9,7 @@ use App\Application\Contracts\QuickBooks\QuickBooksAccessTokenCacheInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksOAuthClientInterface;
 use App\Application\Inventory\Enums\LockName;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Application\QuickBooks\Results\QuickBooksDisconnectResult;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Application\QuickBooks\UseCases\DisconnectQuickBooksUseCase;
@@ -16,7 +17,6 @@ use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use Carbon\CarbonImmutable;
 use Closure;
 use Mockery;
@@ -164,9 +164,9 @@ final class DisconnectQuickBooksUseCaseTest extends TestCase
         return new DisconnectQuickBooksUseCase($this->oauth, $this->connections, $tokens, $this->locks, $logger);
     }
 
-    private static function connection(): QuickBooksConnection
+    private static function connection(): QuickBooksConnectionDTO
     {
-        return new QuickBooksConnection(
+        return new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('refresh-0'),
             refreshTokenExpiresAt: new CarbonImmutable('2027-02-26T10:00:00+00:00'),
             refreshTokenHardExpiresAt: null,

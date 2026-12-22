@@ -9,6 +9,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\CallTracking\Models\CallTrackingCallModel;
+use App\Infrastructure\Conversion\CallTracking\CallAttributionWindowSql;
 use App\Infrastructure\Persistence\EloquentGateway;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
@@ -45,8 +46,7 @@ final readonly class EloquentCallTrackingQueryRepository implements CallTracking
                         'customer_service.call_tracking_visits as visits',
                         static function (JoinClause $join) use ($windowHours): void {
                             $join->on('visits.tracking_number_shown', '=', 'calls.tracking_number_dialled')
-                                ->whereColumn('calls.created_at', '>=', 'visits.created_at')
-                                ->whereRaw('calls.created_at < visits.created_at + make_interval(hours => ?)', [$windowHours]);
+                                ->whereRaw(CallAttributionWindowSql::callFallsInVisitWindow('calls', 'visits'), [$windowHours]);
                         },
                     )
                     ->where('calls.created_at', '>=', $cutoff)

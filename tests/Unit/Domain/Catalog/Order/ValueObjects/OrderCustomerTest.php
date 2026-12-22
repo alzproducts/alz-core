@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 #[CoversClass(OrderCustomer::class)]
@@ -217,5 +218,24 @@ final class OrderCustomerTest extends TestCase
         $this->assertSame('10.0.0.1', $customer->ipAddress());
         $this->assertSame('Safari/537.36', $customer->userAgent());
         $this->assertSame('partner_xyz', $customer->awinChannel());
+    }
+
+    #[Test]
+    #[TestWith([0])]
+    #[TestWith([3])]
+    public function it_accepts_the_first_and_last_customer_type(int $type): void
+    {
+        $this->assertSame($type, $this->createOrderCustomer(['type' => $type])->type);
+    }
+
+    #[Test]
+    #[TestWith([-1])]
+    #[TestWith([4])]
+    public function it_rejects_a_customer_type_just_outside_the_range(int $type): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Customer type must be between 0 and 3');
+
+        $this->createOrderCustomer(['type' => $type]);
     }
 }

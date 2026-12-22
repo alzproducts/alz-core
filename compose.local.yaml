@@ -110,7 +110,7 @@ services:
             - '${STACK_WORKTREE:?}/database/baseline/baked-init.sql:/baseline/baked-init.sql:ro'
 
     redis:
-        image: 'redis:alpine'
+        image: 'redis:7-alpine'
         command:
             - redis-server
             - '--requirepass'

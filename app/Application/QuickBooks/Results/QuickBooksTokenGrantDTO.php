@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\QuickBooks\ValueObjects;
+namespace App\Application\QuickBooks\Results;
 
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
-final readonly class QuickBooksTokenGrant
+final readonly class QuickBooksTokenGrantDTO
 {
     public function __construct(
         public ApiKeyToken $accessToken,
         public DateTimeImmutable $accessTokenExpiresAt,
-        public QuickBooksConnection $connection,
+        public QuickBooksConnectionDTO $connection,
     ) {
         Assert::true(
             $accessTokenExpiresAt <= $connection->refreshTokenExpiresAt,

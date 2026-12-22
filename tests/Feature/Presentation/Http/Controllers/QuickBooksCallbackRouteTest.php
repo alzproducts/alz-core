@@ -7,8 +7,8 @@ namespace Tests\Feature\Presentation\Http\Controllers;
 use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksStateStoreInterface;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Infrastructure\QuickBooks\QuickBooksConfig;
 use App\Presentation\Http\QuickBooks\Controllers\QuickBooksCallbackController;
 use Carbon\CarbonImmutable;
@@ -72,7 +72,7 @@ final class QuickBooksCallbackRouteTest extends TestCase
     public function a_rejected_callback_answers_400_without_a_token_request(array $query): void
     {
         $this->fakeIntuit(Http::response([], Response::HTTP_INTERNAL_SERVER_ERROR));
-        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnection(
+        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('refresh-existing'),
             refreshTokenExpiresAt: new CarbonImmutable('2027-02-26T10:00:00+00:00'),
             refreshTokenHardExpiresAt: null,

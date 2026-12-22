@@ -12,9 +12,16 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 
 ## Assertions and mutation testing
 
+- Never use `Queue::assertPushed` or `Bus::assertDispatched` (or their `On` and `Times` forms) on a `ShouldBeUnique` job: lock contention makes them flaky. Set `cache.default` to `array` and count `Queue::pushed(...)` (canonical: `SyncShopwiredOrderJobTest`), or expect the call on a mocked dispatcher contract.
 - Mutation testing (Pest Mutate) exists to catch the weak assertions AI-generated tests tend to carry, such as a lone `assertNotNull($result)`. Assert the actual value.
-- Run `make mutate-domain` and `make mutate-app` after writing tests, and fix escaped mutants until the target's minimum score passes. `make help` lists the mutation and coverage targets.
+- Run `make mutate-domain` and `make mutate-app` after writing tests, and fix the escaped mutants in the classes you changed. `make help` lists the mutation and coverage targets.
 - After writing tests for a feature, run `make test-coverage` before opening a PR.
+
+## Advanced tests
+
+- `bin/advanced-tests` runs the CPU-heavy tests in `tests/Advanced/`, which no normal gate runs: a bug they find also gets an ordinary regression test with its fix.
+- Add one as a `*Properties.php` class extending `AbstractPropertyTestCase`, listed in `tests/Advanced/suites.json`. Work out expected values independently of the code under test.
+- Generate numbers with `WholeNumber::between()`, not Eris's `choose()`, which barely shrinks. Never use `Generators::regex()`: it needs a package this repo does not install.
 
 ## Coverage
 

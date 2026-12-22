@@ -14,9 +14,9 @@ use App\Application\Contracts\QuickBooks\QuickBooksClientInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
 use App\Application\Contracts\ReviewsIoClientInterface;
 use App\Application\Contracts\Shopwired\ConnectivityClientInterface as ShopwiredConnectivityClient;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Infrastructure\QuickBooks\QuickBooksConfig;
 use App\Presentation\Console\Commands\VerifyApiConnectivityCommand;
 use DateTimeImmutable;
@@ -76,7 +76,7 @@ final class VerifyApiConnectivityCommandTest extends TestCase
         $this->quickBooksClient = Mockery::mock(QuickBooksClientInterface::class);
         $this->app->instance(QuickBooksClientInterface::class, $this->quickBooksClient);
         DB::table('public.quickbooks_connections')->where('environment', 'sandbox')->delete();
-        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnection(
+        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('refresh-stored'),
             refreshTokenExpiresAt: new DateTimeImmutable('+30 days'),
             refreshTokenHardExpiresAt: null,
@@ -102,7 +102,7 @@ final class VerifyApiConnectivityCommandTest extends TestCase
     {
         $this->app->make(QuickBooksAccessTokenCacheInterface::class)->forget();
         DB::table('public.quickbooks_connections')->where('environment', 'sandbox')->delete();
-        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnection(
+        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('refresh-revoked'),
             refreshTokenExpiresAt: new DateTimeImmutable('+30 days'),
             refreshTokenHardExpiresAt: null,

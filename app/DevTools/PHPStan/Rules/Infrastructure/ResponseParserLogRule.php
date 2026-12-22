@@ -27,6 +27,8 @@ use Psr\Log\LoggerInterface;
  */
 final class ResponseParserLogRule implements Rule
 {
+    private const array RESPONSE_KEYS = ['raw_response', 'response'];
+
     private const array LOG_METHODS = ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'];
 
     public function getNodeType(): string
@@ -66,7 +68,7 @@ final class ResponseParserLogRule implements Rule
         $errors = [];
 
         foreach ($context instanceof Array_ ? $context->items : [] as $item) {
-            $isRawResponse = $item->key instanceof String_ && $item->key->value === 'raw_response';
+            $isRawResponse = $item->key instanceof String_ && \in_array($item->key->value, self::RESPONSE_KEYS, true);
 
             if ($isRawResponse || ($inParser && ! self::isScalar($item->value, $scope))) {
                 $errors[] = self::error('Log context carries a raw vendor response.', $item->getStartLine());
@@ -109,7 +111,7 @@ final class ResponseParserLogRule implements Rule
     {
         return RuleErrorBuilder::message($message)
             ->identifier('alz.responseParserLog')
-            ->tip("Log::critical() with 'error' => the message and 'response_type' => get_debug_type(\$response). Canonical: LinnworksResponseParserTrait::logParsingFailure().")
+            ->tip("A parse failure: Log::critical() with 'error' => the message and 'response_type' => get_debug_type(\$response). Canonical: LinnworksResponseParserTrait::logParsingFailure(). A refused request: 'response_message' => the vendor's own message. Canonical: LinnworksErrorHandler::handlePermanentBadRequest().")
             ->line($line)
             ->build();
     }

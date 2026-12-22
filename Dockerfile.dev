@@ -29,7 +29,7 @@ RUN { \
       echo "opcache.enable_cli=1"; \
     } > /etc/php84/conf.d/zzzz-dev.ini
 
-COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.11 /usr/bin/composer /usr/bin/composer
 COPY --from=auth /usr/local/bin/auth /usr/local/bin/auth
 COPY --from=auth /usr/local/etc/auth/migrations /usr/local/etc/auth/migrations
 COPY database/baseline/roles.sql /docker-entrypoint-initdb.d/init-scripts/99-roles.sql

@@ -9,6 +9,7 @@ use App\Domain\ValueObjects\TaxRate;
 use App\Domain\ValueObjects\TaxType;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Webmozart\Assert\InvalidArgumentException;
 
@@ -410,5 +411,32 @@ final class MoneyTest extends TestCase
         $money = Money::inclusive(24.00);
 
         self::assertSame('24.00', $money->formatGross());
+    }
+
+    #[Test]
+    #[TestWith([TaxType::Inclusive])]
+    #[TestWith([TaxType::Exclusive])]
+    #[TestWith([TaxType::ZeroRated])]
+    public function factory_keeps_sub_penny_amounts_only_when_rounding_is_off(TaxType $taxType): void
+    {
+        $unrounded = Money::fromTaxType(12.345678, $taxType, precision: null);
+        $rounded = Money::fromTaxType(12.345678, $taxType);
+
+        self::assertSame(12.345678, self::storedAmount($unrounded));
+        self::assertSame(12.35, self::storedAmount($rounded));
+    }
+
+    #[Test]
+    public function formatted_prices_of_a_thousand_or_more_have_no_thousands_separator(): void
+    {
+        self::assertSame('1234.50', Money::exclusive(1234.50)->formatNet());
+        self::assertSame('1234.50', Money::inclusive(1234.50)->formatGross());
+    }
+
+    private static function storedAmount(Money $money): float
+    {
+        return $money->taxType === TaxType::Exclusive
+            ? $money->toNet(precision: null)
+            : $money->toGross(precision: null);
     }
 }

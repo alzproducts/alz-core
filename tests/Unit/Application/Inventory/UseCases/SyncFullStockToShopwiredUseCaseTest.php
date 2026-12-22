@@ -96,6 +96,41 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
     }
 
     #[Test]
+    public function full_sync_does_not_push_a_quantity_older_than_one_stored_while_it_waited(): void
+    {
+        $sku = Sku::fromTrusted('SKU-A');
+        $linnworksQuantity = 10;
+        $localQuantity = 10;
+        $lockManager = Mockery::mock(LockManagerInterface::class);
+        $lockManager->shouldReceive('withLock')->andReturnUsing(
+            static function (string $name, int $timeout, int $hold, callable $callback) use (&$linnworksQuantity, &$localQuantity): mixed {
+                $linnworksQuantity = $localQuantity = 7;
+
+                return $callback();
+            },
+        );
+        $this->linnworksClient->shouldReceive('getAllStockLevels')
+            ->andReturnUsing(static function () use ($sku, &$linnworksQuantity): array {
+                return [new ItemStockLevel($sku, $linnworksQuantity)];
+            });
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')
+            ->andReturnUsing(static function () use ($sku, &$localQuantity): array {
+                return [new ItemStockLevel($sku, $localQuantity)];
+            });
+
+        $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
+        $this->stockRepository->shouldNotReceive('updateStockLevels');
+
+        new SyncFullStockToShopwiredUseCase(
+            $this->linnworksClient,
+            $this->stockRepository,
+            $this->shopwiredClient,
+            $lockManager,
+            $this->logger,
+        )->execute();
+    }
+
+    #[Test]
     public function it_logs_and_returns_when_no_differences_found(): void
     {
         $this->linnworksClient->shouldReceive('getAllStockLevels')

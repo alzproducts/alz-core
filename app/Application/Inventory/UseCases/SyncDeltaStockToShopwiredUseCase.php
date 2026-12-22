@@ -26,7 +26,7 @@ use Psr\Log\LoggerInterface;
 
 final readonly class SyncDeltaStockToShopwiredUseCase
 {
-    private const int LOCK_TIMEOUT_SECONDS = 120;
+    private const int LOCK_TIMEOUT_SECONDS = 20;
 
     /**
      * Worst case 90 s: SyncDeltaStockToShopwiredJob, the only caller, is killed at its 60 s timeout, which a blocking
@@ -59,10 +59,29 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     {
         $this->logger->info('Syncing delta stock to ShopWired');
 
+        $this->lockManager->withLock(
+            LockName::StockSync->value,
+            self::LOCK_TIMEOUT_SECONDS,
+            self::LOCK_HOLD_SECONDS,
+            function (): void {
+                $this->syncUnderLock();
+            },
+        );
+    }
+
+    /**
+     * @throws AbstractApiException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function syncUnderLock(): void
+    {
         $storedCursor = $this->cursorRepository->getLastSyncDate(SyncCursorType::LinnworksStockDelta);
         $since = $this->resolveSince($storedCursor);
         $this->logStarting($storedCursor, $since);
 
+        // intentional: fetched under the lock, so a full sync that held it cannot leave these quantities out of date
         $batch = $this->linnworksClient->getStockLevelsSince($since);
         $newCursor = $batch->latestUpdateDate();
 
@@ -84,7 +103,6 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     }
 
     /**
-     * @throws LockAcquisitionException
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
@@ -99,13 +117,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
             'after_dedup' => \count($delta),
         ]);
 
-        /** @var array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null} $outcome */
-        $outcome = $this->lockManager->withLock(
-            LockName::StockSync->value,
-            self::LOCK_TIMEOUT_SECONDS,
-            self::LOCK_HOLD_SECONDS,
-            fn(): array => $this->syncUnderLock($delta),
-        );
+        $outcome = $this->pushDifferences($delta);
 
         $this->cursorRepository->updateLastSyncDate(SyncCursorType::LinnworksStockDelta, $newCursor);
         $this->logCompleted($since, \count($delta), $outcome, $newCursor);
@@ -155,7 +167,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    private function syncUnderLock(array $delta): array
+    private function pushDifferences(array $delta): array
     {
         $skus = \array_map(static fn(StockLevelDeltaDTO $d): Sku => $d->sku, $delta);
         $localStock = $this->stockRepository->getStockLevelsFlooredAtZeroBySkus($skus);
