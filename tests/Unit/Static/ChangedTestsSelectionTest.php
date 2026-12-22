@@ -6,6 +6,7 @@ namespace Tests\Unit\Static;
 
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Process\Process;
@@ -91,6 +92,31 @@ final class ChangedTestsSelectionTest extends TestCase
 
         $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput());
         $this->assertSame("tests/A/FooTest.php\ntests/B/BarTest.php\n", $process->getOutput());
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function applicationSuiteChanges(): iterable
+    {
+        $check = "tests/Unit/Static/ApplicationSuiteDatabaseTest.php\n";
+
+        yield 'feature test' => ['tests/Feature/Application/A/FooTest.php', "tests/Feature/Application/A/FooTest.php\n" . $check];
+        yield 'unit test' => ['tests/Unit/Application/A/FooTest.php', "tests/Unit/Application/A/FooTest.php\n" . $check];
+        yield 'shared base class' => ['tests/Unit/Application/A/FooTestCase.php', $check];
+        yield 'non-PHP file' => ['tests/Feature/Application/A/foo.json', ''];
+        yield 'another suite' => ['tests/Feature/Infrastructure/A/FooTest.php', "tests/Feature/Infrastructure/A/FooTest.php\n"];
+    }
+
+    #[Test]
+    #[DataProvider('applicationSuiteChanges')]
+    public function application_test_change_selects_the_database_check(string $changed, string $selection): void
+    {
+        $this->write($changed, "<?php\n");
+        $this->commit('branch');
+
+        $process = $this->runInRepo(['bin/changed-tests']);
+
+        $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        $this->assertSame($selection, $process->getOutput());
     }
 
     #[Test]
