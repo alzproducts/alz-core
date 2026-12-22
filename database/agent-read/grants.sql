@@ -92,7 +92,7 @@ GRANT SELECT (
 ) ON TABLE catalog.product_profit_lines TO agent_readonly;
 GRANT SELECT (
     shopwired_order_line_id, order_external_id, placed_at, sku, title, quantity, net_sales, absorbed_delivery_estimate,
-    payment_type
+    payment_type, shopwired_product_id
 ) ON TABLE catalog.product_profit_sale_lines TO agent_readonly;
 GRANT SELECT (
     id, external_id, placed_at, total, status_id, status_name, status_type, status_sort_order, lifecycle_status,
@@ -418,7 +418,9 @@ GRANT EXECUTE ON FUNCTION catalog.product_profit_line_adjustments_between(timest
 GRANT EXECUTE ON FUNCTION catalog.product_profit_exceptions_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_profit_lines_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_ad_spend_between(date, date, text[], bigint[]) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_entries_between(timestamptz, timestamptz, date, date, text, boolean, text[], text[], bigint[]) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_profit_report(timestamptz, timestamptz, date, date, text, boolean, text[], text[], bigint[], text, text, bigint, bigint) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_report_by_product(timestamptz, timestamptz, date, date, text, boolean, text[], text[], bigint[], text, text, bigint, bigint) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.buyer_class_for_email(text) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.ads_exclude_decisions(date, date, date, bigint, numeric, bigint, text[]) TO agent_readonly;
 
