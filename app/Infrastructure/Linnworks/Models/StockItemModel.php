@@ -93,7 +93,7 @@ final class StockItemModel extends Model implements EloquentDomainMappableInterf
     }
 
     /**
-     * @return array<string, string>
+     * @return array{linnworks_created_at: string, created_at: string, updated_at: string}
      */
     private function timestampCasts(): array
     {

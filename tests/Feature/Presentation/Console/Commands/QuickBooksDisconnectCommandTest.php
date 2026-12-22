@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Console\Commands;
 
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Infrastructure\QuickBooks\QuickBooksConfig;
 use App\Presentation\Console\Commands\QuickBooksDisconnectCommand;
 use Carbon\CarbonImmutable;
@@ -31,7 +31,7 @@ final class QuickBooksDisconnectCommandTest extends TestCase
 
         Http::preventStrayRequests();
         DB::table('public.quickbooks_connections')->where('environment', 'sandbox')->delete();
-        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnection(
+        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('refresh-0'),
             refreshTokenExpiresAt: new CarbonImmutable('2027-02-26T10:00:00+00:00'),
             refreshTokenHardExpiresAt: null,

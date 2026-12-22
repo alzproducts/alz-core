@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\BingAds;
 
+use App\Application\BingAds\Results\BingAdsConnectionDTO;
 use App\Application\Contracts\BingAds\BingAdsOAuthClientInterface;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\BingAds\ValueObjects\BingAdsConnection;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
@@ -50,7 +50,7 @@ final readonly class BingAdsOAuthClient implements BingAdsOAuthClientInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function exchangeCode(#[SensitiveParameter] string $code): BingAdsConnection
+    public function exchangeCode(#[SensitiveParameter] string $code): BingAdsConnectionDTO
     {
         $refreshToken = $this->postAuthorizationCodeGrant($code)['refresh_token'] ?? null;
 
@@ -58,7 +58,7 @@ final readonly class BingAdsOAuthClient implements BingAdsOAuthClientInterface
             throw new InvalidApiResponseException(self::SERVICE_NAME, 'OAuth response missing valid refresh_token');
         }
 
-        return BingAdsConnection::seededFrom(new ApiKeyToken($this->config->refreshToken), new ApiKeyToken($refreshToken));
+        return BingAdsConnectionDTO::seededFrom(new ApiKeyToken($this->config->refreshToken), new ApiKeyToken($refreshToken));
     }
 
     /**

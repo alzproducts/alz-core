@@ -6,6 +6,7 @@ namespace App\Infrastructure\Shopwired\Clients;
 
 use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
+use App\Domain\Catalog\Product\ValueObjects\FilterValueChange;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -87,7 +88,7 @@ final readonly class ProductUpdateClient implements ProductUpdateClientInterface
 
     /**
      * @param array<int|string, list<string>> $existing
-     * @param array<int, list<string>|null> $newFilters
+     * @param array<int, list<string>|FilterValueChange|null> $newFilters
      *
      * @return array<int|string, list<string>>
      */
@@ -95,8 +96,12 @@ final readonly class ProductUpdateClient implements ProductUpdateClientInterface
     {
         $merged = $existing;
 
-        foreach ($newFilters as $optionNo => $values) {
-            if ($values === null) {
+        foreach ($newFilters as $optionNo => $update) {
+            $values = $update instanceof FilterValueChange
+                ? $update->applyTo($existing[$optionNo] ?? [])
+                : $update;
+
+            if ($values === null || $values === []) {
                 unset($merged[$optionNo]);
             } else {
                 $merged[$optionNo] = $values;

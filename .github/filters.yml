@@ -12,10 +12,12 @@ code:
   - 'phpunit-*.xml'
   - 'pint.json'
   - 'psalm.xml'
+  - 'psalm-baseline.xml'
   - 'deptrac.yaml'
   - 'phparkitect.php'
   - '.github/workflows/**'
   - '.agents/skills/verify/**'
+  - 'Dockerfile'
 
 dev_image:
   - 'Dockerfile.dev'

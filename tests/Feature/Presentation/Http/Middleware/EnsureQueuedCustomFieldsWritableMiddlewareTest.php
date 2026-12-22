@@ -60,6 +60,8 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
 
     private SaleReconciliationDispatcherInterface&MockInterface $saleReconciliationDispatcher;
 
+    private SaleSettingsRepositoryInterface&MockInterface $saleSettingsRepository;
+
     private MockInterface $securityLogger;
 
     #[Override]
@@ -206,17 +208,20 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
     }
 
     #[Test]
-    public function manager_sending_a_malformed_camel_case_sale_date_gets_422_not_500(): void
+    public function a_camel_case_sale_date_never_reaches_the_sale_write(): void
     {
-        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchReconciliation');
+        $this->saleReconciliationDispatcher->expects('dispatchReconciliation')->once();
+        $body = self::saleSettingsBody();
+        $body['sale_settings']['saleStartDate'] = 'not-a-date';
 
         $this->asRole('manager')
-            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', [
-                'sku_updates' => [['sku' => self::MASTER_SKU, 'sale_price' => 15.00]],
-                'saleSettings' => ['saleReason' => 'Clearance', 'saleStartDate' => 'not-a-date'],
-            ])
-            ->assertUnprocessable()
-            ->assertJsonPath('error.type', 'validation_error');
+            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', $body)
+            ->assertSuccessful();
+
+        $this->saleSettingsRepository->shouldHaveReceived('save')->once()->with(
+            Mockery::type(IntId::class),
+            Mockery::on(static fn(SaleSettings $settings): bool => $settings->saleReason === 'Clearance' && $settings->saleStartDate === null),
+        );
     }
 
     /**
@@ -318,12 +323,12 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
         ]));
         $this->app->instance(PriceUpdateClientInterface::class, $priceClient);
 
-        $saleSettingsRepository = Mockery::mock(SaleSettingsRepositoryInterface::class);
-        $saleSettingsRepository->shouldReceive('save')->with(
+        $this->saleSettingsRepository = Mockery::mock(SaleSettingsRepositoryInterface::class);
+        $this->saleSettingsRepository->shouldReceive('save')->with(
             Mockery::on(static fn(IntId $id): bool => $id->value === self::PRODUCT_ID),
             Mockery::type(SaleSettings::class),
         );
-        $this->app->instance(SaleSettingsRepositoryInterface::class, $saleSettingsRepository);
+        $this->app->instance(SaleSettingsRepositoryInterface::class, $this->saleSettingsRepository);
 
         $productSync = Mockery::mock(ProductSyncService::class);
         $productSync->shouldReceive('refreshById');

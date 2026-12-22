@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\DevTools\Catalog\ProductList;
 
 use DateTimeInterface;
+use ReflectionException;
 use ReflectionObject;
 use ReflectionProperty;
 use UnitEnum;
 
 final class SnapshotValueNormalizer
 {
+    /**
+     * @throws ReflectionException
+     */
     public static function normalize(mixed $value): mixed
     {
         return match (true) {
@@ -24,6 +28,8 @@ final class SnapshotValueNormalizer
 
     /**
      * @return array<string, mixed>
+     *
+     * @throws ReflectionException
      */
     private static function normalizeObject(object $value): array
     {
@@ -38,6 +44,9 @@ final class SnapshotValueNormalizer
         return $normalized;
     }
 
+    /**
+     * @throws ReflectionException
+     */
     private static function isStoredValue(ReflectionProperty $property, object $owner): bool
     {
         return ! $property->isStatic() && ! $property->isVirtual() && $property->isInitialized($owner);

@@ -17,7 +17,7 @@ final class UnsupportedConversionTypeException extends LogicException
     }
 
     /**
-     * @return array<string, string>
+     * @return array{conversion_type: string, platform: string}
      */
     public function context(): array
     {

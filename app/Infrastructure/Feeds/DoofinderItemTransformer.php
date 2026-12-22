@@ -122,7 +122,8 @@ final readonly class DoofinderItemTransformer
             return false;
         }
 
-        $elements['titleElement'][0] = $displayTitle;
+        $titleElement = $elements['titleElement'];
+        $titleElement[0] = $displayTitle;
 
         return true;
     }

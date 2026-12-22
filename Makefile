@@ -1,4 +1,4 @@
-.PHONY: git-hooks-check linear-id-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker capture-product-view-readers test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve serve-admin db-up stack-down stack-logs pail
+.PHONY: git-hooks-check linear-id-check help install migrate db-reset-full seed-fake pint pint-test test test-changed test-integration test-seed-command test-redis test-docker capture-product-view-readers test-quickbooks-sandbox test-quick test-coverage coverage-html pest-mutate test-ai test-mutate lint lint-sequential lint-full fix analyse phparkitect deptrac tlint tlint-full psalm psalm-ci psalm-baseline psalm-baseline-check stan rector rector-dry-run refactor check ide-helper test-domain test-domain-coverage test-app test-app-coverage mutate-canary mutate-domain mutate-app pair unpair supabase-start supabase-stop supabase-status supabase-reset supabase-seed-users redis serve serve-admin db-up stack-down stack-logs pail
 
 SHELL := bash
 # intentional: macOS make 3.81 ignores .SHELLFLAGS (no -e, no pipefail), so join a step that must not run after a failure with &&, never ;
@@ -37,6 +37,9 @@ DOCKER_AVAILABLE := $(shell docker info > /dev/null 2>&1 && echo yes)
 
 EXEC = php
 COMPOSER = composer
+# intentional: no process-count option. Pest hands it to each mutant's own run, which exits 2 on it, and counts that as a caught mutant.
+# intentional: --no-coverage only stops phpunit.xml's Clover report, which every mutant run would write at about three times the CPU cost.
+MUTATE_FLAGS = --mutate --parallel --no-coverage
 
 ifeq ($(CI),true)
 	MODE = $(BLUE)[CI Mode]$(NC)
@@ -155,20 +158,26 @@ tlint-full: ## Run TLint on entire codebase (~7s)
 	@echo "$(MODE)"
 	vendor/bin/tlint
 
-psalm: ## Run Psalm taint analysis (local macOS only - use psalm-ci in CI)
-	@echo "$(MODE)"
-	@# PHP_INI_SCAN_DIR=/dev/null prevents JIT segfaults on ARM64 macOS (PHP 8.4+)
-	@# See: https://github.com/vimeo/psalm/issues/11310
-	@# It breaks CI, where shivammathur/setup-php loads extensions via the scan dir.
-	PHP_INI_SCAN_DIR=/dev/null $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis
+# PHP_INI_SCAN_DIR=/dev/null prevents JIT segfaults on ARM64 macOS (PHP 8.4+): https://github.com/vimeo/psalm/issues/11310
+# It breaks Linux and CI, where extensions load through the scan dir.
+PSALM_ENV := $(if $(filter Darwin,$(shell uname -s)),PHP_INI_SCAN_DIR=/dev/null)
 
-psalm-ci: ## Run Psalm taint analysis (CI only - extensions loaded via ini scan dir)
+psalm: psalm-baseline-check ## Run Psalm taint analysis (skips the PHP ini scan dir on macOS)
+	@echo "$(MODE)"
+	$(PSALM_ENV) $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis
+
+psalm-ci: psalm-baseline-check ## Run Psalm taint analysis (CI only - extensions loaded via ini scan dir)
 	@echo "$(MODE)"
 	$(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis
 
-psalm-baseline: ## Generate Psalm baseline for existing issues
+# Psalm exits 2 when it adds findings to the baseline, so the check runs after that exit too.
+psalm-baseline: ## Generate Psalm baseline for existing issues (never for a Tainted one)
 	@echo "$(MODE)"
-	PHP_INI_SCAN_DIR=/dev/null $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis --set-baseline=psalm-baseline.xml
+	$(PSALM_ENV) $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis --set-baseline=psalm-baseline.xml || [ $$? -eq 2 ]
+	@$(MAKE) psalm-baseline-check
+
+psalm-baseline-check: ## Fail when psalm-baseline.xml hides a security finding
+	@! grep '<Tainted' psalm-baseline.xml || { echo "psalm-baseline.xml hides a Tainted finding: fix it or suppress it inline with its reason, then remove the entry"; exit 1; }
 
 stan: ## Alias for analyse (PHPStan)
 	@echo "$(MODE)"
@@ -263,21 +272,27 @@ coverage-html: ## Generate HTML coverage report (open coverage-report/index.html
 
 pest-mutate: ## Run Pest mutation testing
 	@echo "$(MODE)"
-	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate --everything --covered-only --min=85 --parallel --processes=9 --exclude-group=quickbooks-sandbox --exclude-group=list-parity --exclude-group=docker
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest $(MUTATE_FLAGS) --everything --covered-only --min=85 --exclude-group=quickbooks-sandbox --exclude-group=list-parity --exclude-group=docker
 
-mutate-domain: ## Run Pest mutation testing on Domain layer (90%+ min score)
+mutate-canary: ## Prove mutation runs still report a mutant no test catches (needs pcov)
 	@echo "$(MODE)"
-	BYPASS_FINALS=1 $(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate \
+	$(EXEC) -d xdebug.mode=off vendor/bin/pest $(MUTATE_FLAGS) \
+		--path=app/DevTools/MutationCanary --everything \
+		tests/Unit/DevTools/MutationCanary/BoundaryCheckTest.php | bin/mutation-canary-check
+
+mutate-domain: mutate-canary ## Run Pest mutation testing on Domain layer (90%+ min score)
+	@echo "$(MODE)"
+	BYPASS_FINALS=1 $(EXEC) -d xdebug.mode=off vendor/bin/pest $(MUTATE_FLAGS) \
 		--path=app/Domain \
 		--ignore=app/Domain/Exceptions,app/Domain/**/Exceptions \
-		--everything --min=90 --parallel --processes=9 \
+		--everything --min=90 \
 		--testsuite=Domain --ignore-min-score-on-zero-mutations
 
-mutate-app: ## Run Pest mutation testing on Application layer (70%+ min score)
+mutate-app: mutate-canary ## Run Pest mutation testing on Application layer (70%+ min score)
 	@echo "$(MODE)"
-	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest --mutate \
+	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest $(MUTATE_FLAGS) \
 		--path=app/Application \
-		--covered-only --min=70 --parallel --processes=9 \
+		--covered-only --min=70 \
 		--testsuite=Application --ignore-min-score-on-zero-mutations
 
 test-ai: ## Validate AI-generated tests with mutation testing

@@ -31,6 +31,7 @@ use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 use Throwable;
@@ -49,6 +50,10 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
     private const string MSCLKID = 'cdd4afcccb1c9a4cad9544dd7e5006d5-1';
 
     private const string CALLER_PHONE = '+447911123456';
+
+    private const string VISIT_TIME = '2026-05-01T09:30:00+00:00';
+
+    private const string CALL_TIME = '2026-05-02T14:05:00+00:00';
 
     private CallTrackingVisitRepositoryInterface&MockInterface $visitRepository;
 
@@ -70,6 +75,10 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
 
         $this->visitRepository = Mockery::mock(CallTrackingVisitRepositoryInterface::class);
         $this->actionRepository = Mockery::mock(CallTrackingActionRepositoryInterface::class);
+        $this->actionRepository->allows('findCallTime')
+            ->with(self::ACTION_ID)
+            ->andReturn(new DateTimeImmutable(self::CALL_TIME))
+            ->byDefault();
         $this->uploads = new ArrayObject();
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
@@ -166,7 +175,7 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function uploads_a_google_lead_with_the_visit_click_id_time_and_caller_phone(): void
+    public function uploads_a_google_lead_with_the_visit_click_id_and_caller_phone(): void
     {
         $this->expectClaim();
         $this->visitRepository->expects('findById')
@@ -184,7 +193,22 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
         self::assertSame(self::CALLER_PHONE, $data->phone);
         self::assertNull($data->email);
         self::assertNull($data->value);
-        self::assertSame('2026-05-01T09:30:00+00:00', $data->convertedAt->format(DATE_ATOM));
+    }
+
+    #[Test]
+    #[TestWith([AdPlatform::Google])]
+    #[TestWith([AdPlatform::Bing])]
+    public function uploads_the_call_time_not_the_visit_time(AdPlatform $platform): void
+    {
+        $this->expectClaim();
+        $this->visitRepository->expects('findById')->andReturn(self::visit());
+        $this->actionRepository->expects('completeClaim')->andReturn(ClaimedWrite::Written);
+
+        $this->useCase->execute(self::VISIT_ID, self::ACTION_ID, self::CALLER_PHONE, $platform);
+
+        self::assertCount(1, $this->uploads);
+        self::assertSame($platform, $this->uploads[0][0]);
+        self::assertSame(self::CALL_TIME, $this->uploads[0][2]->convertedAt->format(DATE_ATOM));
     }
 
     #[Test]
@@ -218,17 +242,18 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function throws_insufficient_data_when_the_visit_has_no_timestamp(): void
+    public function fails_an_action_with_no_linked_call_without_uploading(): void
     {
         $this->expectClaim();
-        $this->visitRepository->expects('findById')->andReturn(self::visit(createdAt: null));
+        $this->visitRepository->expects('findById')->andReturn(self::visit());
+        $this->actionRepository->expects('findCallTime')->with(self::ACTION_ID)->andReturnNull();
         $this->expectFailClaim(Mockery::type('string'));
 
         try {
-            $this->useCase->execute(self::VISIT_ID, self::ACTION_ID, self::CALLER_PHONE, AdPlatform::Google);
+            $this->execute();
             self::fail('Expected InsufficientDataException');
         } catch (InsufficientDataException $e) {
-            self::assertSame('a visit timestamp for conversion time', $e->requirement);
+            self::assertSame('a linked call for the conversion time', $e->requirement);
         }
 
         self::assertCount(0, $this->uploads);
@@ -256,10 +281,8 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
             ->andReturn(ClaimedWrite::Written);
     }
 
-    private static function visit(
-        ?string $gclid = self::GCLID,
-        ?DateTimeImmutable $createdAt = new DateTimeImmutable('2026-05-01T09:30:00+00:00'),
-    ): CallTrackingVisit {
+    private static function visit(?string $gclid = self::GCLID): CallTrackingVisit
+    {
         return new CallTrackingVisit(
             attribution: new MarketingAttribution(gclid: $gclid, msclkid: self::MSCLKID),
             marketingConsentGranted: true,
@@ -267,7 +290,7 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
             ipAddress: IpAddress::from('127.0.0.1'),
             userAgent: null,
             id: new Uuid(self::VISIT_ID),
-            createdAt: $createdAt,
+            createdAt: new DateTimeImmutable(self::VISIT_TIME),
         );
     }
 

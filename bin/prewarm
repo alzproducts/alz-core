@@ -25,6 +25,7 @@ fi
 SRC="$(mktemp -d)"
 trap 'rm -rf "$SRC"' EXIT
 git -C "$ROOT" archive --format=tar HEAD | tar -x -C "$SRC"
+"$ROOT/.agents/skills/verify/cloud-composer-cache" "$SRC"
 
 RUNTIME_IMAGE=alz-core-prewarm-runtime:latest
 echo "prewarm: building the runtime image (Dockerfile)"

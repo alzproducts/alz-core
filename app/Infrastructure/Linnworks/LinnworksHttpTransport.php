@@ -211,6 +211,7 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
      */
     private function createBaseRequest(LinnworksSession $session, string $endpoint): PendingRequest
     {
+        /** @psalm-suppress TaintedSSRF Linnworks names each session's API server in its auth response, so the host comes from Linnworks, never from a request to us. */
         return Http::baseUrl(self::resolveBaseUrl($session->serverUrl, $endpoint))
             ->withHeaders(['Authorization' => $session->token])
             ->timeout($this->config->timeout)

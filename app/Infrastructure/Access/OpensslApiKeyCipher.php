@@ -23,6 +23,8 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
 
     private const int IV_LENGTH_BYTES = 12;
 
+    private const int MAX_OPENSSL_IV_LENGTH_BYTES = 128;
+
     private const int TAG_LENGTH_BYTES = 16;
 
     private readonly string $keyBinary;
@@ -143,7 +145,14 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
      */
     private static function hexDecode(string $ivHex, string $tagHex, string $dataHex): array
     {
-        if (!\ctype_xdigit($ivHex) || !\ctype_xdigit($tagHex) || !\ctype_xdigit($dataHex)) {
+        if (
+            // intentional: no fixed IV length. alz-admin encrypts keys with a 16-byte IV, and this class with a 12-byte one.
+            !self::isWholeByteHex($ivHex)
+            || \mb_strlen($ivHex) > self::MAX_OPENSSL_IV_LENGTH_BYTES * 2
+            || !self::isWholeByteHex($tagHex)
+            || \mb_strlen($tagHex) !== self::TAG_LENGTH_BYTES * 2
+            || !self::isWholeByteHex($dataHex)
+        ) {
             Log::error('API key decryption failed: hex decode error');
             throw new CorruptApiKeyException();
         }
@@ -153,5 +162,10 @@ final readonly class OpensslApiKeyCipher implements ApiKeyCipherInterface
             (string) \hex2bin($tagHex),
             (string) \hex2bin($dataHex),
         ];
+    }
+
+    private static function isWholeByteHex(string $hex): bool
+    {
+        return \ctype_xdigit($hex) && \mb_strlen($hex) % 2 === 0;
     }
 }

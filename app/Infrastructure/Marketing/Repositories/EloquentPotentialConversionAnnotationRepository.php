@@ -10,6 +10,7 @@ use App\Domain\ContactSubmission\Enums\ContactSubmissionAnnotationField;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Infrastructure\Conversion\CallTracking\CallAttributionWindowSql;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Marketing\Models\PotentialConversionAnnotationModel;
 use App\Infrastructure\Persistence\EloquentGateway;
@@ -60,7 +61,10 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
     #[Override]
     public function markDismissed(string $sourceId): void
     {
-        $this->databaseGateway->runSql($this->dismissSql(), [$sourceId, $sourceId, $sourceId]);
+        $this->databaseGateway->runSql(
+            self::dismissSql(),
+            [$sourceId, $sourceId, $this->attributionWindowHours, $sourceId, $this->attributionWindowHours],
+        );
     }
 
     /**
@@ -76,10 +80,10 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
         return $this->databaseGateway->runSql(self::noQuoteExpectedSql(), [$sourceId]) > 0;
     }
 
-    private function dismissSql(): string
+    private static function dismissSql(): string
     {
-        $newRowHasNoLead = $this->noLeadActionFor('?');
-        $existingRowHasNoLead = $this->noLeadActionFor('marketing.potential_conversion_annotations.source_id');
+        $newRowHasNoLead = self::noLeadActionFor('?');
+        $existingRowHasNoLead = self::noLeadActionFor('marketing.potential_conversion_annotations.source_id');
 
         return <<<SQL
             INSERT INTO marketing.potential_conversion_annotations
@@ -93,9 +97,9 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
             SQL;
     }
 
-    private function noLeadActionFor(string $sourceIdExpr): string
+    private static function noLeadActionFor(string $sourceIdExpr): string
     {
-        $windowHours = $this->attributionWindowHours;
+        $callFallsInVisitWindow = CallAttributionWindowSql::callFallsInVisitWindow('ctc', 'ctv');
 
         return <<<SQL
             NOT EXISTS (
@@ -108,8 +112,7 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
                 INNER JOIN customer_service.call_tracking_visits ctv ON ctv.id = cta.call_tracking_visit_id
                 INNER JOIN customer_service.call_tracking_calls ctc
                     ON ctc.tracking_number_dialled = ctv.tracking_number_shown
-                   AND ctc.created_at >= ctv.created_at
-                   AND ctc.created_at < ctv.created_at + make_interval(hours => {$windowHours})
+                   AND {$callFallsInVisitWindow}
                 WHERE ctc.id = {$sourceIdExpr}
             )
             SQL;

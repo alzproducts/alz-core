@@ -1,5 +1,5 @@
 ARG RUNTIME_IMAGE
-ARG NODE_IMAGE=node:22.23.5-trixie-slim
+ARG NODE_IMAGE=node:26.15.1-trixie-slim
 
 FROM ${NODE_IMAGE} AS node
 

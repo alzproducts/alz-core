@@ -8,7 +8,6 @@ use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
-use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use Exception;
 use Illuminate\Http\Client\ConnectionException;
@@ -52,7 +51,6 @@ final readonly class ClickUpHttpTransport
      *
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
-     * @throws InvalidApiResponseException
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */

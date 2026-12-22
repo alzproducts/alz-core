@@ -22,7 +22,6 @@ use App\Infrastructure\QuickBooks\QuickBooksEnvironment;
 use App\Infrastructure\QuickBooks\QuickBooksMappingCandidateReader;
 use App\Infrastructure\QuickBooks\QuickBooksOrderChunkSlot;
 use App\Providers\QuickBooksServiceProvider;
-use Illuminate\Support\Env;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -103,7 +102,9 @@ final class QuickBooksServiceProviderTest extends TestCase
     #[Test]
     public function one_chunk_runs_at_a_time_unless_configured(): void
     {
-        Env::getRepository()->clear('QUICKBOOKS_ORDER_SYNC_CONCURRENCY');
+        // Env's repository is immutable: it cannot clear a value a parallel worker inherited from its parent process.
+        unset($_SERVER['QUICKBOOKS_ORDER_SYNC_CONCURRENCY'], $_ENV['QUICKBOOKS_ORDER_SYNC_CONCURRENCY']);
+        \putenv('QUICKBOOKS_ORDER_SYNC_CONCURRENCY');
 
         $config = require \config_path('quickbooks.php');
 

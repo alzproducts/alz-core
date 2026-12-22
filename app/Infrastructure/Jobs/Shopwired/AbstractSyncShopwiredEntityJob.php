@@ -11,10 +11,16 @@ use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 
-abstract class AbstractSyncShopwiredEntityJob extends AbstractJob implements ShouldBeUnique
+abstract class AbstractSyncShopwiredEntityJob extends AbstractJob implements ShouldBeUniqueUntilProcessing
 {
+    private const int OVERLAP_RELEASE_SECONDS = 5;
+
+    // intentional: outlives $timeout, so a crashed worker's lock frees itself without cutting a live job short.
+    private const int OVERLAP_LOCK_EXPIRE_SECONDS = 120;
+
     public int $tries = 6;
 
     public int $maxExceptions = 3;
@@ -42,6 +48,10 @@ abstract class AbstractSyncShopwiredEntityJob extends AbstractJob implements Sho
     {
         return [
             ...parent::middleware(),
+            // intentional: a sync queued during a run must wait, or the older snapshot could be saved last.
+            new WithoutOverlapping($this->uniqueId())
+                ->releaseAfter(self::OVERLAP_RELEASE_SECONDS)
+                ->expireAfter(self::OVERLAP_LOCK_EXPIRE_SECONDS),
             ServiceRateLimiter::shopwiredApi(),
             ServiceCircuitBreaker::shopwired(),
             new HandleApiExceptions(),

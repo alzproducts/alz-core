@@ -58,7 +58,7 @@ final class FilterGroupDefinitionModel extends Model implements EloquentDomainMa
     /**
      * @param FilterGroupDefinition $entity
      *
-     * @return array<string, mixed>
+     * @return array{title: string, option_no: int, sort_order: int}
      */
     public static function fromDomainAttributes(object $entity): array
     {

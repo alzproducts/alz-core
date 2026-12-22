@@ -51,21 +51,16 @@ final readonly class AssignTrackingNumberUseCase
             return $this->defaultResult('Marketing consent denied, returning default tracking number');
         }
 
-        $deduped = $this->dedupedResultFor($command->attribution);
-        if ($deduped !== null) {
-            return $deduped;
-        }
+        $now = new DateTimeImmutable();
 
-        $pool = $this->numberRepository->findAllActive();
-        if ($pool === []) {
-            return $this->poolEmptyResult($command);
-        }
-
-        return $this->rotateAndPersist($command, $pool);
+        return $this->dbGateway->transact(
+            fn(): AssignTrackingNumberResult => $this->reusedResultFor($command->attribution, $now)
+                ?? $this->assignFromPool($command, $now),
+        );
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{has_consent: bool, has_gclid: bool, has_msclkid: bool}
      */
     private function requestLogContext(AssignTrackingNumberCommand $command): array
     {
@@ -96,22 +91,28 @@ final readonly class AssignTrackingNumberUseCase
      * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException
      */
-    private function dedupedResultFor(MarketingAttribution $attribution): ?AssignTrackingNumberResult
+    private function reusedResultFor(MarketingAttribution $attribution, DateTimeImmutable $now): ?AssignTrackingNumberResult
     {
         $clickId = $attribution->primaryClickId();
         if ($clickId === null) {
             return null;
         }
 
-        $after = new DateTimeImmutable("-{$this->attributionWindowHours} hours");
-        $existing = $this->visitRepository->findRecentByClickIdForUpdate($clickId, $after);
+        $existing = $this->visitRepository->findRecentByClickIdForUpdate($clickId, $this->windowStart($now));
 
-        return $existing === null ? null : $this->reuseExistingVisit($existing);
+        return $existing === null ? null : $this->reuseExistingVisit($existing, $now);
     }
 
-    private function reuseExistingVisit(CallTrackingVisit $existing): AssignTrackingNumberResult
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function reuseExistingVisit(CallTrackingVisit $existing, DateTimeImmutable $now): AssignTrackingNumberResult
     {
         Assert::notNull($existing->id);
+
+        $this->visitRepository->markSeen($existing->id, $now);
 
         $this->logger->info('Reusing tracking number from recent visit within attribution window', [
             'visit_id' => $existing->id->value,
@@ -121,40 +122,93 @@ final readonly class AssignTrackingNumberUseCase
     }
 
     /**
-     * @param non-empty-list<PhoneNumberE164> $pool
-     *
      * @throws DatabaseOperationFailedException
+     * @throws DateMalformedStringException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidFormatException
      * @throws RuntimeException
      */
-    private function rotateAndPersist(AssignTrackingNumberCommand $command, array $pool): AssignTrackingNumberResult
+    private function assignFromPool(AssignTrackingNumberCommand $command, DateTimeImmutable $now): AssignTrackingNumberResult
     {
-        return $this->dbGateway->transact(function () use ($command, $pool): AssignTrackingNumberResult {
-            $selected = $this->selectFromPool($pool);
-            $visit = self::buildVisit($command, $selected);
-            $visitId = $this->visitRepository->save($visit);
+        $pool = $this->numberRepository->findAllActive();
+        if ($pool === []) {
+            return $this->poolEmptyResult($command);
+        }
 
-            $this->logger->info('Tracking number assigned and visit persisted', [
-                'visit_id' => $visitId->value,
-            ]);
+        $selected = $this->selectFromPool($pool, $now);
+        $visitId = $this->visitRepository->save(self::buildVisit($command, $selected));
 
-            return new AssignTrackingNumberResult($selected, $visitId);
-        });
+        $this->logger->info('Tracking number assigned and visit persisted', [
+            'visit_id' => $visitId->value,
+        ]);
+
+        return new AssignTrackingNumberResult($selected, $visitId);
     }
 
     /**
      * @param non-empty-list<PhoneNumberE164> $pool
      *
      * @throws DatabaseOperationFailedException
+     * @throws DateMalformedStringException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidFormatException
      */
-    private function selectFromPool(array $pool): PhoneNumberE164
+    private function selectFromPool(array $pool, DateTimeImmutable $now): PhoneNumberE164
     {
-        $index = $this->numberRepository->incrementAndGetCounterAtomically() % \count($pool);
+        // intentional: the counter update locks its row until commit, so it must run before the live-number read to stop two requests picking one number
+        $counter = $this->numberRepository->incrementAndGetCounterAtomically();
+        $candidates = $this->withoutLiveNumbers($pool, $now);
 
-        return $pool[$index] ?? throw new LogicException('Pool index out of bounds — unreachable given modulo math.');
+        return $candidates[$counter % \count($candidates)]
+            ?? throw new LogicException('Pool index out of bounds — unreachable given modulo math.');
+    }
+
+    /**
+     * @param non-empty-list<PhoneNumberE164> $pool
+     *
+     * @return non-empty-list<PhoneNumberE164>
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DateMalformedStringException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidFormatException
+     */
+    private function withoutLiveNumbers(array $pool, DateTimeImmutable $now): array
+    {
+        $live = \array_map(
+            static fn(PhoneNumberE164 $number): string => $number->value,
+            $this->visitRepository->findNumbersShownSince($this->windowStart($now)),
+        );
+
+        $free = \array_values(\array_filter(
+            $pool,
+            static fn(PhoneNumberE164 $number): bool => ! \in_array($number->value, $live, true),
+        ));
+
+        return $free === [] ? $this->sharedPool($pool) : $free;
+    }
+
+    /**
+     * @param non-empty-list<PhoneNumberE164> $pool
+     *
+     * @return non-empty-list<PhoneNumberE164>
+     */
+    private function sharedPool(array $pool): array
+    {
+        $this->logger->warning('Every tracking number has a live visit, sharing one', [
+            'pool_size' => \count($pool),
+        ]);
+
+        return $pool;
+    }
+
+    /** @throws DateMalformedStringException */
+    private function windowStart(DateTimeImmutable $now): DateTimeImmutable
+    {
+        return $now->modify("-{$this->attributionWindowHours} hours");
     }
 
     private static function buildVisit(AssignTrackingNumberCommand $command, PhoneNumberE164 $selected): CallTrackingVisit

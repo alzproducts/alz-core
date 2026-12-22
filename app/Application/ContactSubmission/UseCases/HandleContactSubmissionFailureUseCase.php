@@ -52,7 +52,7 @@ final readonly class HandleContactSubmissionFailureUseCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{submission_id: string, action_id: string}
      */
     private function logContext(string $submissionId, string $actionId): array
     {

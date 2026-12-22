@@ -7,7 +7,6 @@ use App\Domain\CustomerService\ValueObjects\ConversationAssignee;
 use App\Domain\CustomerService\ValueObjects\ConversationCustomer;
 use App\Domain\CustomerService\ValueObjects\ConversationSnooze;
 use App\Domain\CustomerService\ValueObjects\ConversationTag;
-use App\Domain\CustomerService\ValueObjects\EscalationsConfig;
 use App\Domain\CustomerService\ValueObjects\Mailbox;
 use App\Domain\CustomerService\ValueObjects\SupportAgent;
 use App\Infrastructure\BingAds\BingAdsSession;
@@ -98,15 +97,6 @@ it('round-trips a cached object', function (object $value): void {
             firstName: 'Alan',
             lastName: 'Turing',
             role: 'admin',
-        ),
-    ],
-    'EscalationsConfig' => [
-        new EscalationsConfig(
-            lateThresholdHours: 24,
-            latePriorityThresholdHours: 4,
-            priorityTags: ['vip', 'urgent'],
-            excludedTags: ['spam'],
-            assignedTag: 'assigned',
         ),
     ],
     'Mailbox' => [

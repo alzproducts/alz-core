@@ -1,6 +1,6 @@
-# intentional: PHP patch pinned as the floor for CVE-2026-109618 / CVE-2026-109619 — bump on each PHP security release
+# intentional: PHP patch pinned as the floor for CVE-2024-8928 / CVE-2026-150690 / CVE-2026-150739 — bump on each PHP security release
 # A Dockerfile because Railpack cannot build Swoole.
-FROM serversideup/php:8.4.27-cli AS extensions
+FROM serversideup/php:8.4.29-cli AS extensions
 
 USER root
 
@@ -32,19 +32,19 @@ RUN docker-php-ext-install -j$(nproc) \
     soap
 
 # PHP 8.4 needs Swoole 6.0+.
-RUN pecl install swoole-6.1.2 && \
+RUN pecl install swoole-6.3.2 && \
     docker-php-ext-enable swoole
 
 # The pure-PHP protobuf runtime costs about 145 KB per decoded Google Ads row; the extension decodes the same rows natively.
 # Pinned to composer.lock's google/protobuf version (ProtobufExtensionPinTest).
-RUN pecl install protobuf-5.36.2 && \
+RUN pecl install protobuf-5.37.1 && \
     docker-php-ext-enable protobuf
 
 RUN php -m | grep redis || (echo "ERROR: Redis extension not found in base image!" && exit 1)
 
 FROM extensions AS builder
 
-COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.11 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
@@ -59,7 +59,7 @@ RUN composer install \
     --optimize-autoloader
 
 # The PHP runtime without the app; the local dev stack builds on it and bind-mounts the worktree (Dockerfile.local).
-FROM serversideup/php:8.4.27-cli AS php-runtime
+FROM serversideup/php:8.4.29-cli AS php-runtime
 
 USER root
 

@@ -51,8 +51,7 @@ final class ValidationResultMustNotOverrideOrFailRule implements Rule
             return false;
         }
 
-        return $classReflection->getNativeReflection()
-            ->implementsInterface(DescribableValidationResultInterface::class);
+        return $classReflection->implementsInterface(DescribableValidationResultInterface::class);
     }
 
     /**

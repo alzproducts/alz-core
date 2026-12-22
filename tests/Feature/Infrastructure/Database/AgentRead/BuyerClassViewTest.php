@@ -28,6 +28,10 @@ final class BuyerClassViewTest extends TestCase
 
     private const string CARE_HOME_GROUP_DOMAIN = 'brightwaterhomes.example';
 
+    private const string TRADE_DOMAIN = 'resellerco.example';
+
+    private const string TRADE_DOMAIN_CONTAINING_CARE = 'careresellers.example';
+
     private int $nextExternalId = 2_147_400_000;
 
     protected function setUp(): void
@@ -38,6 +42,8 @@ final class BuyerClassViewTest extends TestCase
         $this->db()->table('catalog.buyer_class_rules')->insertOrIgnore([
             ['pattern' => self::STAFF_DOMAIN, 'match_type' => 'exact', 'buyer_class' => 'staff', 'priority' => 10],
             ['pattern' => self::CARE_HOME_GROUP_DOMAIN, 'match_type' => 'exact', 'buyer_class' => 'care_home', 'priority' => 50],
+            ['pattern' => self::TRADE_DOMAIN, 'match_type' => 'exact', 'buyer_class' => 'trade', 'priority' => 55],
+            ['pattern' => self::TRADE_DOMAIN_CONTAINING_CARE, 'match_type' => 'exact', 'buyer_class' => 'trade', 'priority' => 55],
         ]);
     }
 
@@ -132,6 +138,51 @@ final class BuyerClassViewTest extends TestCase
             'SELECT buyer_class FROM catalog.customers_view WHERE external_id = ?',
             [$customer],
         ));
+    }
+
+    #[Test]
+    public function an_order_at_a_trade_domain_is_classed_trade(): void
+    {
+        $this->assertSame('trade', $this->orderClass($this->order('buying@' . self::TRADE_DOMAIN, self::GUEST)));
+    }
+
+    #[Test]
+    public function a_customer_at_a_trade_domain_is_classed_trade(): void
+    {
+        $customer = $this->customer('buying@' . self::TRADE_DOMAIN);
+
+        $this->assertSame('trade', $this->db()->scalar(
+            'SELECT buyer_class FROM catalog.customers_view WHERE external_id = ?',
+            [$customer],
+        ));
+    }
+
+    #[Test]
+    public function a_trade_domain_containing_care_is_classed_trade(): void
+    {
+        $order = $this->order('buying@' . self::TRADE_DOMAIN_CONTAINING_CARE, self::GUEST);
+
+        $this->assertSame('trade', $this->orderClass($order));
+    }
+
+    #[Test]
+    public function the_added_domain_rules_give_their_class(): void
+    {
+        $expected = [
+            ...\array_fill_keys([
+                'virgin.net', 'onetel.com', 'freeuk.com', 'madasafish.com', 'manx.net', 'phonecoop.coop', 'clara.co.uk',
+                'tinyworld.co.uk', 'doctors.org.uk', 'xtra.co.nz', 'bigpond.com', 'email.com',
+            ], 'personal'),
+            ...\array_fill_keys(['gov.gg', 'gov.im', 'health.gov.gg', 'treasury.gov.im'], 'government'),
+            'alzpoducts.co.uk' => 'staff',
+        ];
+
+        $actual = [];
+        foreach (\array_keys($expected) as $domain) {
+            $actual[$domain] = $this->db()->scalar('SELECT catalog.buyer_class_for_email(?)', ['someone@' . $domain]);
+        }
+
+        $this->assertSame($expected, $actual);
     }
 
     #[Test]

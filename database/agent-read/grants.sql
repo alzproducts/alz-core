@@ -39,6 +39,11 @@ GRANT USAGE ON SCHEMA catalog, checkout, customer_service, linnworks, marketing,
 -- (reasons, property values, admin comments). Supplier business names and system-written error text stay readable.
 
 GRANT SELECT (
+    domain, buyer_class, order_count, total_inc_vat, average_order_inc_vat, first_order_on, last_order_on,
+    order_count_last_12_months, total_inc_vat_last_12_months, median_days_between_orders, buyer_count, line_count,
+    unit_count, distinct_product_count, top_product_sku, top_product_title
+) ON TABLE catalog.business_domains_view TO agent_readonly;
+GRANT SELECT (
     id, sku, supplier_id, supplier_name, old_cost_price, new_cost_price, changed_at
 ) ON TABLE catalog.cost_price_changes TO agent_readonly;
 GRANT SELECT (
@@ -202,7 +207,8 @@ GRANT SELECT (
     id, counter, updated_at
 ) ON TABLE customer_service.call_tracking_rotation_counter TO agent_readonly;
 GRANT SELECT (
-    id, utm_source, utm_medium, utm_campaign, marketing_consent_granted, tracking_number_shown, created_at
+    id, utm_source, utm_medium, utm_campaign, marketing_consent_granted, tracking_number_shown, created_at,
+    last_seen_at
 ) ON TABLE customer_service.call_tracking_visits TO agent_readonly;
 GRANT SELECT (
     id, contact_submission_id, action_type, status, error_message, attempts, created_at, updated_at,
@@ -406,9 +412,13 @@ GRANT SELECT (
 GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_related_orders_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_lines_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_line_items_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_despatch_costs_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.order_line_costs_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_profit_line_adjustments_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_profit_exceptions_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_lines_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_ad_spend_between(date, date, text[], bigint[]) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_report(timestamptz, timestamptz, date, date, text, boolean, text[], text[], bigint[], text, text, bigint, bigint) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.buyer_class_for_email(text) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.ads_exclude_decisions(date, date, date, bigint, numeric, bigint, text[]) TO agent_readonly;
 

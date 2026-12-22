@@ -7,7 +7,8 @@ namespace App\Infrastructure\Catalog\Queries\ProductList;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Every json_agg pins an ORDER BY on a unique key: the hash covers the aggregate's text.
+ * Every json_agg, here and in the catalog.product_list_* functions, pins an ORDER BY on a unique key: the hash covers
+ * the aggregate's text.
  */
 final class ProductListSql
 {
@@ -33,37 +34,7 @@ final class ProductListSql
         'shopwired_created_at' => 'p.shopwired_created_at', 'shopwired_updated_at' => 'p.shopwired_updated_at',
         'available_stock' => 'p.available_stock', 'physical_stock' => 'p.physical_stock',
         'price_last_updated_at' => 'p.price_last_updated_at', 'cost_price_last_updated_at' => 'p.cost_price_last_updated_at',
-        'stock_item' => 'sj.stock_item', 'variations' => "coalesce(vj.variations, '[]'::json)",
-    ];
-
-    /** @var array<string, string> variation JSON key => SQL expression */
-    public const array VARIATION_FIELDS = [
-        'external_id' => 'v.external_id', 'sku' => 'v.sku', 'gtin' => 'v.gtin', 'price' => 'v.price',
-        'cost_price' => 'v.cost_price', 'sale_price' => 'v.sale_price', 'rrp' => 'e.rrp',
-        'effective_price' => 'v.effective_price', 'is_on_sale' => 'v.is_on_sale', 'profit_margin' => 'v.profit_margin',
-        'available_stock' => 'v.available_stock', 'physical_stock' => 'v.physical_stock', 'weight' => 'v.weight',
-        'mpn' => 'v.mpn', 'image_index' => 'v.image_index', 'options' => 'v.options', 'created_at' => 'v.created_at',
-        'updated_at' => 'v.updated_at', 'popularity_rank' => 'v.popularity_rank', 'popularity_max' => 'v.popularity_max',
-        'stock_value' => 'v.stock_value', 'stock_item' => 'sj.stock_item',
-    ];
-
-    /** @var list<string> */
-    public const array VARIATION_VIEW_COLUMNS = [
-        'external_id', 'sku', 'gtin', 'price', 'cost_price', 'sale_price', 'effective_price', 'is_on_sale',
-        'profit_margin', 'available_stock', 'physical_stock', 'weight', 'mpn', 'image_index', 'options', 'created_at',
-        'updated_at', 'popularity_rank', 'popularity_max', 'stock_value',
-    ];
-
-    /** @var list<string> linnworks.stock_items columns */
-    public const array STOCK_ITEM_FIELDS = [
-        'barcode', 'minimum_level', 'weight', 'weight_unit', 'height', 'width', 'depth', 'is_composite',
-        'category_name', 'quantity', 'available', 'in_order', 'due', 'jit',
-    ];
-
-    /** @var list<string> linnworks.stock_item_suppliers columns */
-    public const array SUPPLIER_FIELDS = [
-        'supplier_name', 'purchase_price', 'is_default', 'code', 'supplier_barcode', 'lead_time',
-        'supplier_min_order_qty', 'supplier_pack_size', 'min_price', 'max_price', 'average_price', 'average_lead_time',
+        'stock_item' => 's.stock_item', 'variations' => "coalesce(v.variations, '[]'::json)",
     ];
 
     /** @var list<string> shopwired.custom_field_definitions columns */
@@ -86,46 +57,15 @@ final class ProductListSql
         WITH page AS MATERIALIZED (
         {page}
         ),
-        page_variations AS MATERIALIZED (
-          SELECT pv.product_id, {variation_columns}
-          FROM catalog.product_variations_view pv WHERE pv.product_id IN (SELECT id FROM page)
-        ),
-        page_skus AS MATERIALIZED (
-          SELECT sku FROM page WHERE sku IS NOT NULL UNION SELECT sku FROM page_variations WHERE sku IS NOT NULL
-        ),
-        stock_item_json AS MATERIALIZED (
-          SELECT DISTINCT ON (si.item_number) si.item_number, {stock_item_object} AS stock_item
-          FROM linnworks.stock_items si
-          LEFT JOIN (
-            SELECT DISTINCT ON (ss.stock_item_id) ss.stock_item_id, {supplier_object} AS supplier
-            FROM linnworks.stock_item_suppliers ss WHERE ss.is_default
-            ORDER BY ss.stock_item_id, ss.id
-          ) sp ON sp.stock_item_id = si.stock_item_id
-          WHERE si.item_number IN (SELECT sku FROM page_skus)
-          ORDER BY si.item_number, si.id
-        ),
-        page_extra AS MATERIALIZED (
-          SELECT e.sku, e.rrp FROM catalog.product_extra_data e WHERE e.sku IN (SELECT sku FROM page_skus)
-        ),
-        variations_json AS MATERIALIZED (
-          SELECT v.product_id, json_agg({variation_object} ORDER BY v.external_id) AS variations
-          FROM page_variations v
-          LEFT JOIN page_extra e ON e.sku = v.sku
-          LEFT JOIN stock_item_json sj ON sj.item_number = v.sku
-          GROUP BY v.product_id
-        ),
         list_inputs AS (
           SELECT {list_input_columns}
           FROM page p
-          LEFT JOIN page_extra e ON e.sku = p.sku
-          LEFT JOIN stock_item_json sj ON sj.item_number = p.sku
-          LEFT JOIN variations_json vj ON vj.product_id = p.id
-        ),
-        shared_inputs AS (
-        {shared_inputs}
+          LEFT JOIN catalog.product_extra_data e ON e.sku = p.sku
+          LEFT JOIN catalog.product_list_stock_items(ARRAY(SELECT sku FROM page WHERE sku IS NOT NULL)) s ON s.sku = p.sku
+          LEFT JOIN catalog.product_list_variations(ARRAY(SELECT id FROM page)) v ON v.product_id = p.id
         ),
         shared_hash AS MATERIALIZED (
-          SELECT md5(row_to_json(s)::text) AS h FROM shared_inputs s
+          SELECT md5(row_to_json(s)::text) AS h FROM ({shared_inputs}) s
         ),
         hashed AS MATERIALIZED (
           SELECT x.product_id, x.page_pos, x.page_total, x.inputs, md5(x.inputs::text || ? || sh.h) AS fingerprint
@@ -166,10 +106,6 @@ final class ProductListSql
     {
         return \strtr(self::TEMPLATE, [
             '{page}' => $pageSql,
-            '{variation_columns}' => self::prefixed('pv', self::VARIATION_VIEW_COLUMNS),
-            '{stock_item_object}' => self::object(self::keyedQualify('si', self::STOCK_ITEM_FIELDS) + ['default_supplier' => 'sp.supplier']),
-            '{supplier_object}' => self::object(self::keyedQualify('ss', self::SUPPLIER_FIELDS)),
-            '{variation_object}' => self::object(self::VARIATION_FIELDS),
             '{list_input_columns}' => self::aliased(self::LIST_INPUT_COLUMNS),
             '{shared_inputs}' => self::sharedInputs(),
             '{fragment_join}' => $fragmentJoin,
@@ -184,20 +120,6 @@ final class ProductListSql
     private static function sharedInputs(): string
     {
         return \strtr(self::SHARED_INPUTS, ['{definition_columns}' => self::prefixed('c', self::CUSTOM_FIELD_DEFINITION_FIELDS)]);
-    }
-
-    /**
-     * @param array<string, string> $fields
-     */
-    private static function object(array $fields): string
-    {
-        $pairs = [];
-
-        foreach ($fields as $key => $expression) {
-            $pairs[] = "'{$key}', {$expression}";
-        }
-
-        return 'json_build_object(' . \implode(', ', $pairs) . ')';
     }
 
     /**
@@ -219,32 +141,6 @@ final class ProductListSql
      */
     private static function prefixed(string $alias, array $columns): string
     {
-        return \implode(', ', self::qualify($alias, $columns));
-    }
-
-    /**
-     * @param list<string> $columns
-     *
-     * @return list<string>
-     */
-    private static function qualify(string $alias, array $columns): array
-    {
-        return \array_map(static fn(string $column): string => "{$alias}.{$column}", $columns);
-    }
-
-    /**
-     * @param list<string> $columns
-     *
-     * @return array<string, string>
-     */
-    private static function keyedQualify(string $alias, array $columns): array
-    {
-        $keyed = [];
-
-        foreach ($columns as $column) {
-            $keyed[$column] = "{$alias}.{$column}";
-        }
-
-        return $keyed;
+        return \implode(', ', \array_map(static fn(string $column): string => "{$alias}.{$column}", $columns));
     }
 }

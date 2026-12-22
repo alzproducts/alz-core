@@ -40,16 +40,14 @@ final readonly class ShopwiredErrorHandler
 
     private static function handleBadRequest(RequestException $e, string $endpoint): InvalidApiRequestException
     {
-        $body = $e->response->json();
+        $message = $e->response->json('message');
 
         Log::error(self::SERVICE_NAME . ' API invalid request', [
             'status' => $e->response->status(),
             'endpoint' => $endpoint,
             'error' => $e->getMessage(),
-            'response' => $body,
+            'response_message' => \is_string($message) ? $message : 'No message provided',
         ]);
-
-        $message = \is_array($body) ? ($body['message'] ?? null) : null;
 
         return new InvalidApiRequestException(
             self::SERVICE_NAME,

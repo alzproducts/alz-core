@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Application\Contracts\EscalationsConfigRepositoryInterface;
 use App\Application\Contracts\HelpScout\AgentsClientInterface;
 use App\Application\Contracts\HelpScout\ConnectivityClientInterface;
 use App\Application\Contracts\HelpScout\ContactConversationLookupInterface;
@@ -38,6 +39,7 @@ final class HelpScoutServiceProvider extends ServiceProvider implements Deferrab
         $this->registerContactConversationLookup();
         $this->registerSystemUserId();
         $this->registerUseCases();
+        $this->registerEmailAliasResolver();
     }
 
     private function registerClients(): void
@@ -100,12 +102,16 @@ final class HelpScoutServiceProvider extends ServiceProvider implements Deferrab
             GetEscalationsUseCase::class,
             static fn(Application $app): GetEscalationsUseCase => new GetEscalationsUseCase(
                 $app->make(CachingHelpScoutService::class),
+                $app->make(EscalationsConfigRepositoryInterface::class),
                 Config::integer('helpscout.mailboxes.support'),
                 Config::integer('helpscout.mailboxes.purchase_orders'),
                 $app->make(LoggerInterface::class),
             ),
         );
+    }
 
+    private function registerEmailAliasResolver(): void
+    {
         $this->app->when(CachingHelpScoutService::class)
             ->needs(EmailAliasResolver::class)
             ->give(static function (): EmailAliasResolver {

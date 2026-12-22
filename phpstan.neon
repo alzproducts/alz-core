@@ -16,6 +16,7 @@ includes:
     - vendor/staabm/phpstan-todo-by/extension.neon
     - vendor/kcs/phpstan-strict-rules/phpstan-strict-rules.neon
     # Services must be included before rules (PHPStan auto-discovery loads after manual includes)
+    - vendor/symplify/phpstan-rules/config/phpstan-extensions.neon
     - vendor/symplify/phpstan-rules/config/services/services.neon
     - vendor/symplify/phpstan-rules/config/static-rules.neon
     - vendor/symplify/phpstan-rules/config/naming-rules.neon
@@ -25,6 +26,10 @@ includes:
 parameters:
     level: max
     phpVersion: 80400
+
+    symplify:
+        static: true
+        naming: true
 
     shipmonkRules:
         enforceClosureParamNativeTypehint:
@@ -110,19 +115,6 @@ parameters:
         property: 99
 
     ignoreErrors:
-        # Long SQL heredocs written before the rule; moving them into views or functions is tracked separately.
-        -
-            identifier: alz.longSqlHeredoc
-            path: app/Infrastructure/Catalog/Queries/ProductList/ProductListSql.php
-            count: 1
-        -
-            identifier: alz.longSqlHeredoc
-            path: app/Infrastructure/Catalog/Repositories/ProductProfitReportQueryRepository.php
-            count: 1
-        -
-            identifier: alz.longSqlHeredoc
-            path: app/Infrastructure/Mixpanel/LookupTables/ProductLookupTableProvider.php
-            count: 1
         # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.
         -
             identifier: alz.noEcho
@@ -230,33 +222,29 @@ parameters:
             identifier: missingType.checkedException
             message: '#throws checked exception App\\Domain\\Exceptions\\Api\\#'
             path: app/Infrastructure/Jobs/*
-        # Laravel route files use closures for route grouping and definitions.
-        # All exceptions are handled by Laravel's exception handler, not the closure caller.
+        # In an advanced test and its runner an unexpected exception fails the test or ends the run, so none is declared.
         -
-            identifier: shipmonk.checkedExceptionInCallable
-            path: routes/*
+            identifiers:
+                - missingType.checkedException
+                - shipmonk.checkedExceptionInCallable
+            path: tests/Advanced/*
+        # Advanced tests must not end in Test: that suffix is what the normal gates select.
+        -
+            identifier: symplify.classNameRespectsParentSuffix
+            path: tests/Advanced/*Properties.php
+        # PHPUnit marks TestCase::name() and AssertionFailedError internal, but Eris shrinks only that error, and a property's result needs its name.
+        -
+            identifiers:
+                - instanceof.internalClass
+                - method.internal
+                - method.internalClass
+                - new.internalClass
+            path: tests/Advanced/Runner/AbstractPropertyTestCase.php
         - identifier: shipmonk.nonNormalizedType
-        # DateTimeZone constructor throws ValueError for invalid timezone, but we use hardcoded constant.
-        # DateTimeImmutable::createFromFormat throws ValueError for invalid format, but 'U' is always valid.
-        -
-            identifier: missingType.checkedException
-            path: app/Domain/Catalog/CustomFields/ValueObjects/DateTimeCustomFieldValue.php
         # DateInterval constructor throws DateMalformedIntervalStringException, but chunk size is a validated positive-int.
         -
             identifier: missingType.checkedException
             path: app/Domain/ValueObjects/DateRange.php
-        # Popularity::level() division throws DivisionByZeroError only if max=0, but the constructor
-        # asserts max ∈ [2, 100]. PHPStan can't narrow promoted int properties across the fromRank()
-        # factory boundary without breaking the ?int input contract.
-        -
-            identifier: missingType.checkedException
-            path: app/Domain/Catalog/Product/ValueObjects/Popularity.php
-        # BcMath\Number declares ValueError and ArithmeticError; inputs are asserted decimal strings and non-zero divisors.
-        -
-            identifier: missingType.checkedException
-            paths:
-                - app/Domain/Shared/Money/ValueObjects/DecimalMoney.php
-                - app/Domain/Shared/Money/ValueObjects/VatMultiplier.php
         -
             identifier: symplify.explicitAbstractPrefixName
             paths:
@@ -433,6 +421,7 @@ parameters:
         - config/
         - database/
         - routes/
+        - tests/Advanced/
 
     tmpDir: storage/framework/phpstan
 
@@ -440,7 +429,13 @@ parameters:
         - bootstrap/cache/
         - storage/
         - vendor/
-        - tests/
+        # Every other tests folder, by name: an excluded tests/ would hide tests/Advanced/ too.
+        - tests/Feature/
+        - tests/Fixtures/
+        - tests/Integration/
+        - tests/Support/
+        - tests/Unit/
+        - tests/TestCase.php
         - node_modules (?)
         - examples (?)
         - database/migrations/

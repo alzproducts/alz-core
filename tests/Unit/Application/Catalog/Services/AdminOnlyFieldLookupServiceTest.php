@@ -35,6 +35,7 @@ final class AdminOnlyFieldLookupServiceTest extends TestCase
             self::definition(2, 'secret', adminOnly: true),
             self::definition(3, 'cost_note', adminOnly: true),
             self::definition(4, 'no_settings', adminOnly: null),
+            self::definition(5, 'secret', adminOnly: false),
         ]);
 
         $this->service = new AdminOnlyFieldLookupService($this->repository);
@@ -62,6 +63,12 @@ final class AdminOnlyFieldLookupServiceTest extends TestCase
         self::assertNull(
             $this->service->firstAdminOnlyName(CustomFieldItemType::Product, ['public_note', 'no_settings', 'unknown']),
         );
+    }
+
+    #[Test]
+    public function it_lists_every_name_with_an_admin_only_definition_despite_a_later_public_duplicate(): void
+    {
+        self::assertSame(['secret', 'cost_note'], $this->service->adminOnlyNames(CustomFieldItemType::Product));
     }
 
     #[Test]

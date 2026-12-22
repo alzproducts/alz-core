@@ -71,12 +71,66 @@ final class EloquentCallTrackingVisitRepositoryFindByCallIdTest extends TestCase
         $this->repository->findByCallId(new Uuid($callId));
     }
 
+    #[Test]
+    public function a_call_after_a_reuse_resolves_to_the_reused_visit_past_its_first_window(): void
+    {
+        $trackingNumber = self::trackingNumber();
+        $visitId = $this->insertVisit($trackingNumber, self::at('10:00'), lastSeenAt: self::at('15:30'));
+        $callId = $this->insertCall($trackingNumber, self::at('16:20'));
+
+        $visit = $this->repository->findByCallId(new Uuid($callId));
+
+        self::assertSame($visitId, $visit->id?->value);
+    }
+
+    #[Test]
+    public function a_call_is_ambiguous_when_a_reused_visit_and_a_newer_visit_are_both_live(): void
+    {
+        $trackingNumber = self::trackingNumber();
+        $this->insertVisit($trackingNumber, self::at('10:00'), lastSeenAt: self::at('15:30'));
+        $this->insertVisit($trackingNumber, self::at('16:10'));
+        $callId = $this->insertCall($trackingNumber, self::at('16:20'));
+
+        $this->expectException(AmbiguousCallAttributionException::class);
+
+        $this->repository->findByCallId(new Uuid($callId));
+    }
+
+    #[Test]
+    public function a_call_made_before_the_reuse_still_resolves_to_the_visit(): void
+    {
+        $trackingNumber = self::trackingNumber();
+        $visitId = $this->insertVisit($trackingNumber, self::at('10:00'), lastSeenAt: self::at('15:30'));
+        $callId = $this->insertCall($trackingNumber, self::at('12:00'));
+
+        $visit = $this->repository->findByCallId(new Uuid($callId));
+
+        self::assertSame($visitId, $visit->id?->value);
+    }
+
+    #[Test]
+    public function a_call_past_the_window_of_the_last_reuse_is_not_found(): void
+    {
+        $trackingNumber = self::trackingNumber();
+        $this->insertVisit($trackingNumber, self::at('10:00'), lastSeenAt: self::at('15:30'));
+        $callId = $this->insertCall($trackingNumber, self::at('21:31'));
+
+        $this->expectException(RecordNotFoundException::class);
+
+        $this->repository->findByCallId(new Uuid($callId));
+    }
+
+    private static function at(string $time): CarbonImmutable
+    {
+        return CarbonImmutable::parse("2026-03-02 {$time}", 'UTC');
+    }
+
     private static function trackingNumber(): string
     {
         return '+4479' . \random_int(10_000_000, 99_999_999);
     }
 
-    private function insertVisit(string $trackingNumber, CarbonImmutable $createdAt): string
+    private function insertVisit(string $trackingNumber, CarbonImmutable $createdAt, ?CarbonImmutable $lastSeenAt = null): string
     {
         $id = Str::uuid()->toString();
 
@@ -86,6 +140,7 @@ final class EloquentCallTrackingVisitRepositoryFindByCallIdTest extends TestCase
             'tracking_number_shown' => $trackingNumber,
             'ip_address' => '127.0.0.1',
             'created_at' => $createdAt->toIso8601String(),
+            'last_seen_at' => $lastSeenAt?->toIso8601String(),
         ]);
 
         return $id;

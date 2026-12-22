@@ -49,6 +49,7 @@ final readonly class WorktreeDbFixture
             elif [ -f .env ]; then sed -n "s/^$1=//p" .env | tail -1 | tr -d '\n'; fi
         }
         echo "$* | host=$(val DB_HOST) port=$(val DB_PORT) user=$(val DB_USERNAME) password=$(val DB_PASSWORD) url=$(val DB_URL)" >>"$S/php-calls"
+        case "$*" in *MutationCanary*) echo '  Mutations: 1 untested, 1 tested' ;; esac
         exit 0
         SH;
 
@@ -283,7 +284,7 @@ final readonly class WorktreeDbFixture
             \copy("{$repo}/{$file}", "{$root}/main/{$file}");
         }
 
-        foreach (['worktree-db', 'supabase-pair', 'stack', 'install-env', 'install-git-hooks'] as $script) {
+        foreach (['worktree-db', 'supabase-pair', 'stack', 'install-env', 'install-git-hooks', 'mutation-canary-check'] as $script) {
             WarmExecutables::link((string) \file_get_contents("{$repo}/bin/{$script}"), "{$root}/main/bin/{$script}", (int) \fileperms("{$repo}/bin/{$script}") & 0o777);
         }
 

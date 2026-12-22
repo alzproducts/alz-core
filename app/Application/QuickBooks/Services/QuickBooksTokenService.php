@@ -9,6 +9,8 @@ use App\Application\Contracts\QuickBooks\QuickBooksAccessTokenCacheInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksOAuthClientInterface;
 use App\Application\Inventory\Enums\LockName;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
+use App\Application\QuickBooks\Results\QuickBooksTokenGrantDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
@@ -18,8 +20,6 @@ use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksTokenGrant;
 use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 
@@ -177,7 +177,7 @@ final readonly class QuickBooksTokenService
      * @throws DuplicateRecordException
      * @throws CorruptApiKeyException
      */
-    private function storedConnection(): QuickBooksConnection
+    private function storedConnection(): QuickBooksConnectionDTO
     {
         return $this->connections->find()
             ?? throw new AuthenticationExpiredException(self::SERVICE_NAME, 'No QuickBooks connection; run quickbooks:connect');
@@ -189,7 +189,7 @@ final readonly class QuickBooksTokenService
      * @throws ExternalServiceUnavailableException
      * @throws KeyEncryptionFailedException
      */
-    private function saveRotated(QuickBooksTokenGrant $grant): void
+    private function saveRotated(QuickBooksTokenGrantDTO $grant): void
     {
         try {
             $this->connections->save($grant->connection);

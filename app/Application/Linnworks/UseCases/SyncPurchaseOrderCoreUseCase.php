@@ -120,7 +120,7 @@ final readonly class SyncPurchaseOrderCoreUseCase
     /**
      * @param list<Guid> $purchaseOrderIds
      *
-     * @return array{0: array<string, array{header: PurchaseOrderHeader, noteCount: int}>, 1: array<string, list<PurchaseOrderItem>>}
+     * @return array{array<string, array{header: PurchaseOrderHeader, noteCount: int}>, array<string, list<PurchaseOrderItem>>}
      *
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException

@@ -7,13 +7,16 @@ namespace App\Infrastructure\Conversion\CallTracking\Repositories;
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingVisitRepositoryInterface;
 use App\Domain\Conversion\CallTracking\Exceptions\AmbiguousCallAttributionException;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingVisit;
+use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Data\InvalidFormatException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
+use App\Infrastructure\Conversion\CallTracking\CallAttributionWindowSql;
 use App\Infrastructure\Conversion\CallTracking\Models\CallTrackingVisitModel;
+use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Persistence\EloquentGateway;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,12 +25,15 @@ use Override;
 
 final readonly class EloquentCallTrackingVisitRepository implements CallTrackingVisitRepositoryInterface
 {
+    private const string TABLE = 'customer_service.call_tracking_visits';
+
     private const array CLICK_ID_COLUMNS = ['gclid', 'msclkid'];
 
     private const int MATCHES_PROVING_AMBIGUITY = 2;
 
     public function __construct(
         private EloquentGateway $gateway,
+        private DatabaseGateway $databaseGateway,
         private int $attributionWindowHours,
     ) {}
 
@@ -73,21 +79,85 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
      */
     public function findRecentByClickIdForUpdate(string $clickId, DateTimeImmutable $after): ?CallTrackingVisit
     {
+        $this->serialiseRequestsFor($clickId);
+
+        $lastShownAt = CallAttributionWindowSql::visitLastShownAt(self::TABLE);
+
         /** @var CallTrackingVisit|null */
-        return $this->gateway->query(static function () use ($clickId, $after): ?CallTrackingVisit {
+        return $this->gateway->query(static function () use ($clickId, $after, $lastShownAt): ?CallTrackingVisit {
             $model = CallTrackingVisitModel::query()
                 ->where(static function (Builder $q) use ($clickId): void {
                     foreach (self::CLICK_ID_COLUMNS as $column) {
                         $q->orWhere($column, $clickId);
                     }
                 })
-                ->where('created_at', '>', $after)
-                ->orderByDesc('created_at')
+                ->whereRaw("{$lastShownAt} > ?", [self::timestampTz($after)])
+                ->orderByRaw("{$lastShownAt} DESC")
                 ->lockForUpdate()
                 ->first();
 
             return $model?->toDomain();
         });
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    #[Override]
+    public function markSeen(Uuid $id, DateTimeImmutable $seenAt): void
+    {
+        $this->gateway->updateWhere(
+            CallTrackingVisitModel::class,
+            'id',
+            $id->value,
+            ['last_seen_at' => self::timestampTz($seenAt)],
+        );
+    }
+
+    /**
+     * @return list<PhoneNumberE164>
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidFormatException If stored data bypasses VO guards
+     */
+    #[Override]
+    public function findNumbersShownSince(DateTimeImmutable $after): array
+    {
+        $lastShownAt = CallAttributionWindowSql::visitLastShownAt(self::TABLE);
+
+        return $this->gateway->query(static fn(): array => \array_values(
+            CallTrackingVisitModel::query()
+                ->select('tracking_number_shown')
+                ->distinct()
+                ->whereRaw("{$lastShownAt} > ?", [self::timestampTz($after)])
+                ->get()
+                ->map(static fn(CallTrackingVisitModel $visit): PhoneNumberE164 => PhoneNumberE164::from($visit->tracking_number_shown))
+                ->all(),
+        ));
+    }
+
+    /**
+     * Two first requests for one click ID find no row to lock, so the lock is on the click ID itself.
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function serialiseRequestsFor(string $clickId): void
+    {
+        $this->databaseGateway->runSql('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$clickId]);
+    }
+
+    /**
+     * Keeps the offset: Laravel formats a DateTimeInterface binding without one.
+     */
+    private static function timestampTz(DateTimeImmutable $moment): string
+    {
+        return $moment->format('Y-m-d H:i:s.uP');
     }
 
     /**
@@ -140,13 +210,8 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
                 '=',
                 'customer_service.call_tracking_visits.tracking_number_shown',
             )
-            ->whereColumn(
-                'customer_service.call_tracking_calls.created_at',
-                '>=',
-                'customer_service.call_tracking_visits.created_at',
-            )
             ->whereRaw(
-                "customer_service.call_tracking_calls.created_at < customer_service.call_tracking_visits.created_at + (?::text || ' hours')::interval",
+                CallAttributionWindowSql::callFallsInVisitWindow('customer_service.call_tracking_calls', self::TABLE),
                 [$windowHours],
             );
     }

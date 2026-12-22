@@ -746,6 +746,9 @@ prepare_mount() {
         mkdir -p "$REPO/$dir"
         chmod 0777 "$REPO/$dir"
     done
+    # intentional: the seed's migrate ends by writing this ignored file as www-data; unwritable, it fails the whole up.
+    touch "$REPO/_ide_helper_models.php"
+    chmod 0666 "$REPO/_ide_helper_models.php"
 }
 
 ping_paired_db() {

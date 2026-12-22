@@ -83,6 +83,59 @@ final class OpensslApiKeyCipherTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('envelopePartProvider')]
+    public function odd_length_envelope_part_throws_CorruptApiKeyException(int $part): void
+    {
+        $parts = \explode(':', $this->cipher->encrypt(new ApiKeyToken('secret_key')));
+        $parts[$part] .= 'a';
+
+        $this->expectException(CorruptApiKeyException::class);
+
+        $this->cipher->decrypt(\implode(':', $parts));
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function envelopePartProvider(): array
+    {
+        return ['iv' => [0], 'tag' => [1], 'data' => [2]];
+    }
+
+    #[Test]
+    public function wrong_length_tag_throws_CorruptApiKeyException(): void
+    {
+        $parts = \explode(':', $this->cipher->encrypt(new ApiKeyToken('secret_key')));
+        $parts[1] = \str_repeat('ab', 20);
+
+        $this->expectException(CorruptApiKeyException::class);
+
+        $this->cipher->decrypt(\implode(':', $parts));
+    }
+
+    #[Test]
+    public function iv_longer_than_openssl_accepts_throws_CorruptApiKeyException(): void
+    {
+        $parts = \explode(':', $this->cipher->encrypt(new ApiKeyToken('secret_key')));
+        $parts[0] = \str_repeat('ab', 129);
+
+        $this->expectException(CorruptApiKeyException::class);
+
+        $this->cipher->decrypt(\implode(':', $parts));
+    }
+
+    #[Test]
+    public function decrypts_a_key_alz_admin_encrypted_with_a_16_byte_iv(): void
+    {
+        $iv = \str_repeat("\x01", 16);
+        $data = (string) \openssl_encrypt('secret_key', 'aes-256-gcm', (string) \hex2bin(self::TEST_KEY_HEX), \OPENSSL_RAW_DATA, $iv, $tag);
+
+        $decrypted = $this->cipher->decrypt(\implode(':', \array_map(\bin2hex(...), [$iv, $tag, $data])));
+
+        $this->assertSame('secret_key', $decrypted->value);
+    }
+
+    #[Test]
     public function decrypt_throws_when_key_does_not_match(): void
     {
         $token = new ApiKeyToken('secret_key');

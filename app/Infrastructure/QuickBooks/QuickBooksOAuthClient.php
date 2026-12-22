@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Infrastructure\QuickBooks;
 
 use App\Application\Contracts\QuickBooks\QuickBooksOAuthClientInterface;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
+use App\Application\QuickBooks\Results\QuickBooksTokenGrantDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksTokenGrant;
 use Carbon\CarbonImmutable;
 use SensitiveParameter;
 
@@ -42,7 +42,7 @@ final readonly class QuickBooksOAuthClient implements QuickBooksOAuthClientInter
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function refresh(#[SensitiveParameter] ApiKeyToken $refreshToken): QuickBooksTokenGrant
+    public function refresh(#[SensitiveParameter] ApiKeyToken $refreshToken): QuickBooksTokenGrantDTO
     {
         return $this->grantFrom($this->transport->requestToken([
             'grant_type' => 'refresh_token',
@@ -55,7 +55,7 @@ final readonly class QuickBooksOAuthClient implements QuickBooksOAuthClientInter
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function exchangeCode(#[SensitiveParameter] string $code): QuickBooksTokenGrant
+    public function exchangeCode(#[SensitiveParameter] string $code): QuickBooksTokenGrantDTO
     {
         return $this->grantFrom($this->transport->requestToken([
             'grant_type' => 'authorization_code',
@@ -78,15 +78,15 @@ final readonly class QuickBooksOAuthClient implements QuickBooksOAuthClientInter
      *
      * @throws InvalidApiResponseException
      */
-    private function grantFrom(#[SensitiveParameter] array $body): QuickBooksTokenGrant
+    private function grantFrom(#[SensitiveParameter] array $body): QuickBooksTokenGrantDTO
     {
         $now = CarbonImmutable::now();
         $hardExpiresIn = $body['x_refresh_token_hard_expires_in'] ?? null;
 
-        return new QuickBooksTokenGrant(
+        return new QuickBooksTokenGrantDTO(
             accessToken: new ApiKeyToken(self::requiredToken($body, 'access_token')),
             accessTokenExpiresAt: $now->addSeconds(self::requiredSeconds($body, 'expires_in')),
-            connection: new QuickBooksConnection(
+            connection: new QuickBooksConnectionDTO(
                 refreshToken: new ApiKeyToken(self::requiredToken($body, 'refresh_token')),
                 refreshTokenExpiresAt: $now->addSeconds(self::requiredSeconds($body, 'x_refresh_token_expires_in')),
                 refreshTokenHardExpiresAt: $hardExpiresIn === null

@@ -73,6 +73,7 @@ final readonly class DoofinderFeedFetcher
      */
     private function fetchAndFollowRedirects(string $sourceUrl, int $redirectDepth): string
     {
+        /** @psalm-suppress TaintedSSRF The start URL is ours (config/feeds.php). We trust the feed host to name where its file is, which is on another host, up to MAX_REDIRECT_DEPTH. */
         $response = Http::timeout(self::HTTP_TIMEOUT_SECONDS)->get($sourceUrl);
 
         if ($response->failed()) {

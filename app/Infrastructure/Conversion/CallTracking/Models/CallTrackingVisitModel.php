@@ -33,6 +33,7 @@ use Override;
  * @property string $ip_address
  * @property string|null $user_agent
  * @property CarbonImmutable $created_at
+ * @property CarbonImmutable|null $last_seen_at
  */
 final class CallTrackingVisitModel extends Model
 {
@@ -59,6 +60,7 @@ final class CallTrackingVisitModel extends Model
         return [
             'marketing_consent_granted' => 'boolean',
             'created_at' => 'immutable_datetime',
+            'last_seen_at' => 'immutable_datetime',
         ];
     }
 

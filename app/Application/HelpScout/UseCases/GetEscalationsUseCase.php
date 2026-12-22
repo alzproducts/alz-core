@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\HelpScout\UseCases;
 
+use App\Application\Contracts\EscalationsConfigRepositoryInterface;
 use App\Application\HelpScout\Queries\ConversationQueryParams;
 use App\Application\HelpScout\Services\CachingHelpScoutService;
 use App\Application\HelpScout\Support\ConversationSorter;
@@ -23,6 +24,7 @@ final readonly class GetEscalationsUseCase
 {
     public function __construct(
         private CachingHelpScoutService $helpScout,
+        private EscalationsConfigRepositoryInterface $escalationsConfig,
         private int $supportMailboxId,
         private int $purchaseOrdersMailboxId,
         private LoggerInterface $logger,
@@ -44,7 +46,7 @@ final readonly class GetEscalationsUseCase
     {
         $this->logger->info('Getting HelpScout escalations', ['force_refresh' => $forceRefresh]);
 
-        $config = $this->helpScout->getEscalationsConfig();
+        $config = $this->escalationsConfig->get();
         $queries = $this->buildQueries($config);
 
         if ($forceRefresh) {
@@ -75,7 +77,7 @@ final readonly class GetEscalationsUseCase
      * @param list<string> $priorityTags
      * @param list<string> $excludedTags
      *
-     * @return list<ConversationQueryParams>
+     * @return array{ConversationQueryParams, ConversationQueryParams}
      */
     private function buildMailboxQueries(
         int $mailboxId,

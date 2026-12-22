@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Catalog\Enums;
 
+/**
+ * intentional: these are single-select string fields; treating them as value-list fields once caused a silent-write bug.
+ */
 enum CustomLabelField: string
 {
     case CreditTier = 'custom_label_0';
