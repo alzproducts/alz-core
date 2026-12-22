@@ -98,12 +98,13 @@ final readonly class MixpanelHttpTransport implements MixpanelTransportInterface
 
     private function handleBadRequest(RequestException $e): InvalidApiRequestException
     {
-        $message = $e->response->json('message');
+        $message = $e->response->json('error');
 
         Log::error(self::SERVICE_NAME . ' API invalid request', [
             'status' => $e->response->status(),
             'error' => $e->getMessage(),
             'response_message' => \is_string($message) ? $message : 'No message provided',
+            'first_failure' => $e->response->json('failed_records.0.message'),
         ]);
 
         return new InvalidApiRequestException(
