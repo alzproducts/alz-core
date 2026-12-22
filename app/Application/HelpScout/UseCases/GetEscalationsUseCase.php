@@ -75,7 +75,7 @@ final readonly class GetEscalationsUseCase
      * @param list<string> $priorityTags
      * @param list<string> $excludedTags
      *
-     * @return list<ConversationQueryParams>
+     * @return array{ConversationQueryParams, ConversationQueryParams}
      */
     private function buildMailboxQueries(
         int $mailboxId,

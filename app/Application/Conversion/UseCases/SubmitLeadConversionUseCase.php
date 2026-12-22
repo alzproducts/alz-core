@@ -66,7 +66,7 @@ final readonly class SubmitLeadConversionUseCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{submission_id: string, is_potential_quote: bool}
      */
     private function startLogContext(Uuid $submissionId, bool $isPotentialQuote): array
     {

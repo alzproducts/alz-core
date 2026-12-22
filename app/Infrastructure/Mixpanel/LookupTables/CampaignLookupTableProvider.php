@@ -28,7 +28,7 @@ final readonly class CampaignLookupTableProvider implements LookupTableProviderI
     }
 
     /**
-     * @return list<string>
+     * @return array{string, string, string}
      */
     public function getHeaders(): array
     {

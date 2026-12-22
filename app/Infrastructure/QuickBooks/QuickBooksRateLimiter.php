@@ -36,7 +36,7 @@ final readonly class QuickBooksRateLimiter
     /**
      * QBO allows 10 calls a second and 500 a minute per realm, and 40 batch calls a minute.
      *
-     * @return non-empty-list<QuickBooksRateLimitBucket>
+     * @return array{QuickBooksRateLimitBucket, QuickBooksRateLimitBucket, QuickBooksRateLimitBucket}
      */
     public static function defaultBuckets(): array
     {

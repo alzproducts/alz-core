@@ -14,7 +14,7 @@ A checked exception thrown inside a closure, arrow function or first-class calla
 1. You own the method taking the closure and it calls it immediately: add `@param-immediately-invoked-callable` to the parameter. Canonical: `ResilientCacheInterface::remember`.
 2. A third-party method propagates the closure's exceptions safely without calling it immediately: add it to `allowedCheckedExceptionCallables` under `shipmonkRules.forbidCheckedExceptionInCallable` in `phpstan.neon`.
 3. One-off case: inline `@phpstan-ignore` with the reason in parentheses.
-4. A whole directory follows the pattern (`app/Providers/*`, `routes/*`): a path-based entry in `phpstan.neon`.
+4. A whole directory follows the pattern (`app/Providers/*`): a path-based entry in `phpstan.neon`.
 5. Otherwise refactor the closure to avoid the checked exception.
 
 ## missingType.checkedException with @param-immediately-invoked-callable

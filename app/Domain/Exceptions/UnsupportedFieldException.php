@@ -16,7 +16,7 @@ final class UnsupportedFieldException extends LogicException
     }
 
     /**
-     * @return array<string, string>
+     * @return array{field_name: string, entity_type: string}
      */
     public function context(): array
     {

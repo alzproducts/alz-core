@@ -90,7 +90,7 @@ final readonly class SyncAdProductDailySpendUseCase
     }
 
     /**
-     * @return array<string, string>
+     * @return array{platform: string, from: string, to: string}
      */
     private static function logContext(AdPlatform $platform, DateRange $range): array
     {

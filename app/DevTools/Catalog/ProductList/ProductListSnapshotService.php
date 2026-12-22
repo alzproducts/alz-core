@@ -7,6 +7,7 @@ namespace App\DevTools\Catalog\ProductList;
 use Carbon\CarbonImmutable;
 use Illuminate\Process\Factory as ProcessFactory;
 use JsonException;
+use ReflectionException;
 use RuntimeException;
 
 final readonly class ProductListSnapshotService
@@ -25,6 +26,7 @@ final readonly class ProductListSnapshotService
      *
      * @throws RuntimeException
      * @throws JsonException
+     * @throws ReflectionException
      */
     public function capture(string $label): array
     {

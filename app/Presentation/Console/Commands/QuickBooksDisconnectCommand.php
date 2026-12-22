@@ -28,7 +28,7 @@ final class QuickBooksDisconnectCommand extends Command
     public function handle(DisconnectQuickBooksUseCase $useCase): int
     {
         try {
-            $result = $useCase->execute((bool) $this->option('force'), (bool) $this->option('dry-run'));
+            $result = $useCase->execute($this->option('force'), $this->option('dry-run'));
         } catch (AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
             return $this->failWith('Intuit did not revoke the grant: ' . $e->getMessage(), 'Intuit is reachable, or rerun with --force to delete the connection anyway');
         } catch (CorruptApiKeyException $e) {

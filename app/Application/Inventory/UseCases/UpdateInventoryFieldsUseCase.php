@@ -63,9 +63,9 @@ final readonly class UpdateInventoryFieldsUseCase
      * @param non-empty-list<UpdateInventoryFieldsCommand> $commands
      *
      * @return array{
-     *     0: list<UpdateInventoryFieldsCommand>,
-     *     1: list<array{identifier: string, error: string}>,
-     *     2: list<array{identifier: string, error: string}>
+     *     list<UpdateInventoryFieldsCommand>,
+     *     list<array{identifier: string, error: string}>,
+     *     list<array{identifier: string, error: string}>
      * }
      */
     private function performApiUpdates(array $commands): array

@@ -122,6 +122,23 @@ final class CheckoutSnapshotControllerTest extends TestCase
     }
 
     #[Test]
+    public function a_camel_case_gift_note_is_ignored(): void
+    {
+        $this->postJson('/api/checkout/snapshot', [
+            'basket_total' => '50.00',
+            'shipping_method_id' => 'camel-gift-note',
+            'giftNote' => \str_repeat('a', 501),
+        ])->assertStatus(Response::HTTP_CREATED);
+
+        $snapshot = BasketSnapshotModel::query()
+            ->where('shipping_method_id', 'camel-gift-note')
+            ->sole();
+        $this->createdSnapshotIds[] = $snapshot->id;
+
+        self::assertNull($snapshot->gift_note);
+    }
+
+    #[Test]
     public function invalid_delivery_date_format_returns_422(): void
     {
         $response = $this->postJson('/api/checkout/snapshot', [

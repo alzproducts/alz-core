@@ -13,7 +13,7 @@ final class MergePatchMapper
      * @template TField of BackedEnum
      *
      * @param  list<array{0: TField, 1: Optional|string|int|bool|null}> $properties
-     * @return array{0: array<string, scalar>, 1: list<TField>}
+     * @return array{array<string, scalar>, list<TField>}
      */
     public static function buildMaps(array $properties): array
     {

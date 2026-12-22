@@ -31,7 +31,7 @@ final readonly class GetPurchaseOrdersWithStockItemsRequest
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{StockItemId: string, LocationIds: list<string>}
      */
     public function toArray(): array
     {

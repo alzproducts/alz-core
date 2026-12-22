@@ -1,0 +1,432 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="7.47.0@653bc555899e52ff7a4a390966031f03bc60b5ae">
+  <file src="app/Application/QuickBooks/OrderSync/Resolvers/SyncOutcomeResolver.php">
+    <PossiblyNullPropertyFetch>
+      <code><![CDATA[$match->currency]]></code>
+    </PossiblyNullPropertyFetch>
+  </file>
+  <file src="app/Application/Support/CsvParser.php">
+    <PossiblyNullArgument>
+      <code><![CDATA[$row]]></code>
+    </PossiblyNullArgument>
+  </file>
+  <file src="app/DevTools/Catalog/ProductList/BenchRequestLoad.php">
+    <InvalidOperand>
+      <code><![CDATA[($index - $from + 1) * $interval]]></code>
+      <code><![CDATA[1 / self::REQUESTS_PER_SECOND]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/DevTools/Catalog/ProductList/BenchStatistics.php">
+    <InvalidOperand>
+      <code><![CDATA[$percent / 100]]></code>
+      <code><![CDATA[\hrtime(true) / 1e6]]></code>
+      <code><![CDATA[\hrtime(true) / 1e6]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/DevTools/Catalog/ProductList/BenchWriterPool.php">
+    <PossiblyFalseOperand>
+      <code><![CDATA[\getmypid()]]></code>
+    </PossiblyFalseOperand>
+    <RedundantCondition>
+      <code><![CDATA[$exitCode]]></code>
+    </RedundantCondition>
+    <TypeDoesNotContainType>
+      <code><![CDATA[! \is_int($status)]]></code>
+      <code><![CDATA[$exitCode === false]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/DevTools/Catalog/ProductList/ProductListBenchService.php">
+    <InvalidOperand>
+      <code><![CDATA[$warmup / BenchRequestLoad::REQUESTS_PER_SECOND]]></code>
+      <code><![CDATA[($warmup + $requests) / BenchRequestLoad::REQUESTS_PER_SECOND]]></code>
+      <code><![CDATA[BenchRequestLoad::REQUESTS_PER_SECOND]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/DevTools/GitHooks/AbstractPreCommitProcessHook.php">
+    <CliOnlyCall>
+      <code><![CDATA[error]]></code>
+      <code><![CDATA[info]]></code>
+      <code><![CDATA[info]]></code>
+      <code><![CDATA[line]]></code>
+      <code><![CDATA[line]]></code>
+    </CliOnlyCall>
+  </file>
+  <file src="app/DevTools/GitHooks/AbstractProcessHook.php">
+    <CliOnlyCall>
+      <code><![CDATA[error]]></code>
+      <code><![CDATA[info]]></code>
+      <code><![CDATA[info]]></code>
+      <code><![CDATA[line]]></code>
+      <code><![CDATA[line]]></code>
+    </CliOnlyCall>
+  </file>
+  <file src="app/DevTools/GitHooks/DotenvProcessEnvironment.php">
+    <TooManyArguments>
+      <code><![CDATA[static fn(): false => false]]></code>
+    </TooManyArguments>
+  </file>
+  <file src="app/DevTools/GitHooks/PHPStanPrePushHook.php">
+    <CliOnlyCall>
+      <code><![CDATA[error]]></code>
+      <code><![CDATA[info]]></code>
+      <code><![CDATA[line]]></code>
+    </CliOnlyCall>
+  </file>
+  <file src="app/DevTools/PHPStan/Rules/Architecture/MonthWindowRule.php">
+    <UndefinedPropertyFetch>
+      <code><![CDATA[$first->value->value]]></code>
+    </UndefinedPropertyFetch>
+  </file>
+  <file src="app/DevTools/PHPStan/Rules/Architecture/NoEventListenOutsideEventServiceProviderRule.php">
+    <PossiblyNullReference>
+      <code><![CDATA[getName]]></code>
+    </PossiblyNullReference>
+  </file>
+  <file src="app/DevTools/PHPStan/Rules/Architecture/NoTryCatchInControllerRule.php">
+    <PossiblyNullReference>
+      <code><![CDATA[getName]]></code>
+    </PossiblyNullReference>
+  </file>
+  <file src="app/DevTools/PHPStan/Rules/Architecture/SchemaQualifiedTableNameRule.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA['Illuminate\\Database\\Eloquent\\Model']]></code>
+      <code><![CDATA['Illuminate\\Database\\Eloquent\\Model']]></code>
+    </ArgumentTypeCoercion>
+    <PossiblyNullReference>
+      <code><![CDATA[getNativeReflection]]></code>
+    </PossiblyNullReference>
+  </file>
+  <file src="app/DevTools/PHPStan/Rules/Exceptions/DomainExceptionMustExtendBaseRule.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA['App\\Domain\\Exceptions\\AbstractDomainException']]></code>
+      <code><![CDATA['App\\Domain\\Exceptions\\AbstractDomainException']]></code>
+      <code><![CDATA['LogicException']]></code>
+      <code><![CDATA['LogicException']]></code>
+    </ArgumentTypeCoercion>
+  </file>
+  <file src="app/DevTools/PHPStan/Rules/Infrastructure/ShopwiredModelMustImplementMappableRule.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA['Illuminate\\Database\\Eloquent\\Model']]></code>
+      <code><![CDATA['Illuminate\\Database\\Eloquent\\Model']]></code>
+    </ArgumentTypeCoercion>
+  </file>
+  <file src="app/DevTools/PHPStan/Rules/Jobs/JobHandleMustCatchThrowableRule.php">
+    <PossiblyNullReference>
+      <code><![CDATA[getName]]></code>
+    </PossiblyNullReference>
+  </file>
+  <file src="app/Domain/Catalog/Product/ValueObjects/Popularity.php">
+    <InvalidOperand>
+      <code><![CDATA[$strength / $this->max * $segments]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Domain/Catalog/Product/ValueObjects/ProductViewPricing.php">
+    <InvalidOperand>
+      <code><![CDATA[($commonEffective->toNet() - $commonCost->toNet()) / $commonEffective->toNet() * 100]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Domain/Inventory/Enums/WeightUnit.php">
+    <InvalidOperand>
+      <code><![CDATA[$value * 1000]]></code>
+      <code><![CDATA[$value / 1000]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Domain/Inventory/ValueObjects/Weight.php">
+    <InvalidOperand>
+      <code><![CDATA[$valueInGrams / 1000]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Domain/Shared/Money/ValueObjects/Money.php">
+    <InvalidOperand>
+      <code><![CDATA[1 + $rate]]></code>
+      <code><![CDATA[1 + $rate]]></code>
+      <code><![CDATA[1 + $rate->toDecimal()]]></code>
+      <code><![CDATA[1 + $rate->toDecimal()]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Domain/ValueObjects/TaxRate.php">
+    <InvalidOperand>
+      <code><![CDATA[$decimal * 100]]></code>
+      <code><![CDATA[$this->percentage / 100]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Infrastructure/BingAds/BingAdsTransport.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA[$e->detail]]></code>
+      <code><![CDATA[$e->detail]]></code>
+    </ArgumentTypeCoercion>
+    <InvalidArgument>
+      <code><![CDATA[$oauthTokens]]></code>
+    </InvalidArgument>
+    <InvalidPropertyAssignmentValue>
+      <code><![CDATA[$reportRequest]]></code>
+      <code><![CDATA[ReportAggregation::Daily]]></code>
+      <code><![CDATA[ReportFormat::Csv]]></code>
+      <code><![CDATA[self::REPORT_COLUMNS]]></code>
+    </InvalidPropertyAssignmentValue>
+    <PossiblyNullPropertyAssignmentValue>
+      <code><![CDATA[null]]></code>
+    </PossiblyNullPropertyAssignmentValue>
+  </file>
+  <file src="app/Infrastructure/BingAds/Transformers/BingAdsProductSpendCsvTransformer.php">
+    <DuplicateArrayKey>
+      <code><![CDATA['clicks' => $a['clicks'] + $b['clicks']]]></code>
+      <code><![CDATA['impressions' => $a['impressions'] + $b['impressions']]]></code>
+      <code><![CDATA['spend' => \bcadd($a['spend'], $b['spend'], self::SPEND_SCALE)]]></code>
+    </DuplicateArrayKey>
+    <InvalidReturnStatement>
+      <code><![CDATA[$lines]]></code>
+    </InvalidReturnStatement>
+    <InvalidReturnType>
+      <code><![CDATA[list<list<string|null>>]]></code>
+    </InvalidReturnType>
+  </file>
+  <file src="app/Infrastructure/Catalog/Product/Repositories/EloquentVariationQueryRepository.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA[$q]]></code>
+      <code><![CDATA[$q]]></code>
+    </ArgumentTypeCoercion>
+  </file>
+  <file src="app/Infrastructure/Catalog/Queries/ProductList/PostgresProductListFragmentStore.php">
+    <RedundantFunctionCall>
+      <code><![CDATA[\array_values]]></code>
+    </RedundantFunctionCall>
+  </file>
+  <file src="app/Infrastructure/Catalog/Queries/ProductList/ProductListScope.php">
+    <PossiblyNullArgument>
+      <code><![CDATA[ProductFilterField::tryFrom($field)]]></code>
+    </PossiblyNullArgument>
+  </file>
+  <file src="app/Infrastructure/ClickUp/ClickUpHttpTransport.php">
+    <InvalidReturnStatement>
+      <code><![CDATA[$this->httpFactory
+            ->withToken($token->value)
+            ->timeout($this->config->timeoutSeconds)
+            ->acceptJson()]]></code>
+    </InvalidReturnStatement>
+    <InvalidReturnType>
+      <code><![CDATA[PendingRequest]]></code>
+    </InvalidReturnType>
+  </file>
+  <file src="app/Infrastructure/HelpScout/HelpScoutHttpTransport.php">
+    <InvalidReturnStatement>
+      <code><![CDATA[$this->httpFactory->withHeaders($authHeaders)
+            ->retry(
+                times: $this->config->retryAttempts,
+                sleepMilliseconds: 100,
+                when: ApiRetryStrategy::defaultRetry(),
+            )
+            ->timeout($this->config->timeoutSeconds)]]></code>
+    </InvalidReturnStatement>
+    <InvalidReturnType>
+      <code><![CDATA[PendingRequest]]></code>
+    </InvalidReturnType>
+  </file>
+  <file src="app/Infrastructure/Linnworks/LoggingLinnworksTransport.php">
+    <InvalidOperand>
+      <code><![CDATA[$duration * 1000]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Infrastructure/Mixpanel/LoggingMixpanelTransport.php">
+    <InvalidOperand>
+      <code><![CDATA[$duration * 1000]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Infrastructure/Notifications/Slack/ProductPricingUpdatedNotification.php">
+    <InvalidOperand>
+      <code><![CDATA[(($base - $sale) / $base) * 100]]></code>
+    </InvalidOperand>
+    <PossiblyNullArgument>
+      <code><![CDATA[$this->productUrl]]></code>
+    </PossiblyNullArgument>
+  </file>
+  <file src="app/Infrastructure/QuickBooks/QuickBooksClient.php">
+    <LessSpecificReturnStatement>
+      <code><![CDATA[\mb_trim((string) $value) !== '' ? (string) $value : null]]></code>
+    </LessSpecificReturnStatement>
+    <MoreSpecificReturnType>
+      <code><![CDATA[non-empty-string|null]]></code>
+    </MoreSpecificReturnType>
+  </file>
+  <file src="app/Infrastructure/QuickBooks/QuickBooksDataServiceFactory.php">
+    <InvalidArgument>
+      <code><![CDATA[false]]></code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Infrastructure/QuickBooks/QuickBooksFaultMapper.php">
+    <InvalidReturnStatement>
+      <code><![CDATA[$status > 0 ? $status : null]]></code>
+    </InvalidReturnStatement>
+    <InvalidReturnType>
+      <code><![CDATA[?int]]></code>
+    </InvalidReturnType>
+    <UndefinedDocblockClass>
+      <code><![CDATA[$fault->getHttpStatusCode()]]></code>
+      <code><![CDATA[$response->isSuccess()]]></code>
+    </UndefinedDocblockClass>
+  </file>
+  <file src="app/Infrastructure/QuickBooks/QuickBooksTransport.php">
+    <InvalidOperand>
+      <code><![CDATA[$step / 2]]></code>
+      <code><![CDATA[$step / 2]]></code>
+      <code><![CDATA[$waitSeconds * 1000]]></code>
+      <code><![CDATA[self::BACKOFF_BASE_SECONDS * (2 ** \min($retry, 6))]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Infrastructure/Sentry/SentrySpanScrubber.php">
+    <InternalMethod>
+      <code><![CDATA[new Span($context)]]></code>
+    </InternalMethod>
+  </file>
+  <file src="app/Infrastructure/Shopwired/Factories/ProductDomainFactory.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[$response->customFields instanceof Optional]]></code>
+      <code><![CDATA[$response->filters instanceof Optional]]></code>
+      <code><![CDATA[$response->images instanceof Optional]]></code>
+      <code><![CDATA[$response->variations instanceof Optional]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Infrastructure/Shopwired/LoggingShopwiredTransport.php">
+    <InvalidOperand>
+      <code><![CDATA[$duration * 1000]]></code>
+      <code><![CDATA[$duration * 1000]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Infrastructure/Shopwired/Responses/BrandWebhookResponse.php">
+    <InvalidParamDefault>
+      <code><![CDATA[array<string, mixed>]]></code>
+    </InvalidParamDefault>
+    <RedundantCondition>
+      <code><![CDATA[$this->customFields instanceof Optional]]></code>
+    </RedundantCondition>
+    <TypeDoesNotContainType>
+      <code><![CDATA[$this->customFields instanceof Optional]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Infrastructure/Shopwired/Responses/CategoryWebhookResponse.php">
+    <InvalidParamDefault>
+      <code><![CDATA[array<string, mixed>]]></code>
+      <code><![CDATA[list<CategoryResponse>]]></code>
+    </InvalidParamDefault>
+    <RedundantCondition>
+      <code><![CDATA[$this->customFields instanceof Optional]]></code>
+      <code><![CDATA[$this->parents instanceof Optional]]></code>
+    </RedundantCondition>
+    <TypeDoesNotContainType>
+      <code><![CDATA[$this->customFields instanceof Optional]]></code>
+      <code><![CDATA[$this->parents instanceof Optional]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Infrastructure/Shopwired/Responses/CustomerWebhookResponse.php">
+    <InvalidParamDefault>
+      <code><![CDATA[array<string, mixed>]]></code>
+      <code><![CDATA[list<CustomerWishlistResponse>]]></code>
+    </InvalidParamDefault>
+    <RedundantCondition>
+      <code><![CDATA[$this->customFields instanceof Optional]]></code>
+      <code><![CDATA[$this->wishlists instanceof Optional]]></code>
+    </RedundantCondition>
+    <TypeDoesNotContainType>
+      <code><![CDATA[$this->customFields instanceof Optional]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Infrastructure/Shopwired/Responses/ProductWebhookResponse.php">
+    <InvalidParamDefault>
+      <code><![CDATA[array<int|string, list<string>>]]></code>
+      <code><![CDATA[array<string, mixed>]]></code>
+      <code><![CDATA[list<ProductImageResponse>]]></code>
+      <code><![CDATA[list<ProductVariationResponse>]]></code>
+      <code><![CDATA[list<array{id: int, title: string, ...}>]]></code>
+    </InvalidParamDefault>
+    <RedundantCondition>
+      <code><![CDATA[$this->categories instanceof Optional]]></code>
+      <code><![CDATA[$this->customFields instanceof Optional]]></code>
+      <code><![CDATA[$this->filters instanceof Optional]]></code>
+      <code><![CDATA[$this->images instanceof Optional]]></code>
+      <code><![CDATA[$this->variations instanceof Optional]]></code>
+    </RedundantCondition>
+    <TypeDoesNotContainType>
+      <code><![CDATA[$this->categories instanceof Optional]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="app/Infrastructure/Shopwired/ShopwiredHttpTransport.php">
+    <InvalidOperand>
+      <code><![CDATA[$baseMs * (2 ** ($attempt - 1))]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Infrastructure/Storage/S3StorageClient.php">
+    <RedundantCondition>
+      <code><![CDATA[isInstanceOf]]></code>
+    </RedundantCondition>
+  </file>
+  <file src="app/Infrastructure/Support/TransientLogThrottle.php">
+    <InvalidOperand>
+      <code><![CDATA[self::INITIAL_WINDOW_MINUTES * (2 ** $escalationCount)]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Presentation/Console/Commands/BackfillAdSpendCommand.php">
+    <RedundantCondition>
+      <code><![CDATA[$option]]></code>
+    </RedundantCondition>
+    <TypeDoesNotContainNull>
+      <code><![CDATA['']]></code>
+    </TypeDoesNotContainNull>
+  </file>
+  <file src="app/Presentation/Console/Commands/Dev/QuickBooksSandboxRowParser.php">
+    <InvalidOperand>
+      <code><![CDATA[(float) self::text($row, $field) * 100]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Presentation/Console/Commands/GenerateVariantSkusCommand.php">
+    <PossiblyFalseOperand>
+      <code><![CDATA[\json_encode($ctx)]]></code>
+      <code><![CDATA[\json_encode($ctx)]]></code>
+    </PossiblyFalseOperand>
+  </file>
+  <file src="app/Presentation/Console/Commands/UpdateSkusCommand.php">
+    <PossiblyFalseOperand>
+      <code><![CDATA[\json_encode($ctx)]]></code>
+    </PossiblyFalseOperand>
+  </file>
+  <file src="app/Presentation/Console/Traits/FormatsExceptionContextTrait.php">
+    <PossiblyFalseOperand>
+      <code><![CDATA[\json_encode($ctx)]]></code>
+    </PossiblyFalseOperand>
+  </file>
+  <file src="app/Providers/QueueObservabilityServiceProvider.php">
+    <InvalidOperand>
+      <code><![CDATA[($startedAt - (float) $pushedAt) * 1000]]></code>
+      <code><![CDATA[(\microtime(true) - $startedAt) * 1000]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="vendor/laravel/framework/src/Illuminate/Queue/InteractsWithQueue.php">
+    <NoInterfaceProperties>
+      <code><![CDATA[$this->job->failedWith]]></code>
+      <code><![CDATA[$this->job->failedWith]]></code>
+      <code><![CDATA[$this->job->failedWith]]></code>
+      <code><![CDATA[$this->job->failedWith]]></code>
+      <code><![CDATA[$this->job->releaseDelay]]></code>
+      <code><![CDATA[$this->job->releaseDelay]]></code>
+    </NoInterfaceProperties>
+    <PossiblyInvalidArgument>
+      <code><![CDATA[$delay]]></code>
+    </PossiblyInvalidArgument>
+    <PossiblyInvalidCast>
+      <code><![CDATA[$delay]]></code>
+    </PossiblyInvalidCast>
+    <PossiblyNullPropertyFetch>
+      <code><![CDATA[$this->job->failedWith]]></code>
+      <code><![CDATA[$this->job->failedWith]]></code>
+      <code><![CDATA[$this->job->failedWith]]></code>
+      <code><![CDATA[$this->job->failedWith]]></code>
+    </PossiblyNullPropertyFetch>
+    <PossiblyNullReference>
+      <code><![CDATA[hasFailed]]></code>
+      <code><![CDATA[hasFailed]]></code>
+      <code><![CDATA[isDeleted]]></code>
+      <code><![CDATA[isDeleted]]></code>
+      <code><![CDATA[isReleased]]></code>
+      <code><![CDATA[isReleased]]></code>
+    </PossiblyNullReference>
+  </file>
+</files>
