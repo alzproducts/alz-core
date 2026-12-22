@@ -115,6 +115,40 @@ parameters:
         property: 99
 
     ignoreErrors:
+        # Migrations are analysed only for raw ShopWired table reads: merged ones are never edited, so no other rule can be fixed there.
+        -
+            message: '#^(?!SQL reads the raw table )#'
+            path: database/migrations/*
+        # The orphan check runs beside the fragment delete and needs only that the product row still exists.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: app/Infrastructure/Catalog/Queries/ProductList/PostgresProductListFragmentStore.php
+            count: 1
+        # The exceptions function already returns surviving orders; the join only adds the reference by unique external ID.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: app/Infrastructure/Catalog/Repositories/ProductProfitExceptionQueryRepository.php
+            count: 1
+        # Report titles for SKUs with ad spend but no sales; written before the rule.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: app/Infrastructure/Catalog/Repositories/ProductProfitReportQueryRepository.php
+            count: 2
+        # Finds products whose stored sort order the sync must rewrite; written before the rule.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: app/Infrastructure/Catalog/Repositories/ProductSortOrderQueryRepository.php
+            count: 1
+        # The product sync's own repository reads the tables it writes.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php
+            count: 2
+        # The stock sync's own repository reads the tables it writes.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: app/Infrastructure/Shopwired/Repositories/EloquentProductStockRepository.php
+            count: 6
         # A long SQL heredoc written before the rule; moving it into a view or function is tracked separately.
         -
             identifier: alz.longSqlHeredoc
@@ -443,7 +477,6 @@ parameters:
         - tests/TestCase.php
         - node_modules (?)
         - examples (?)
-        - database/migrations/
         - .rector-cache (?)
         - build (?)
         - coverage-report (?)
