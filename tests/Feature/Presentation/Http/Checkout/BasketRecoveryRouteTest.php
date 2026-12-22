@@ -103,6 +103,32 @@ final class BasketRecoveryRouteTest extends TestCase
     }
 
     #[Test]
+    public function basket_recovery_keeps_an_order_whose_details_are_only_on_its_resend(): void
+    {
+        $original = $this->linnworksOrderWithNotes([]);
+        $resend = $this->linnworksOrder(null, 'RESEND');
+        $this->relation(self::RESEND, $original, $resend);
+        $this->setNotes($resend, [self::GIFT, self::DELIVERY, self::VAT]);
+
+        self::assertSame([(string) self::REFERENCE], $this->listed());
+    }
+
+    #[Test]
+    public function basket_recovery_keeps_two_orders_for_one_basket_until_linnworks_has_the_details_for_both(): void
+    {
+        $this->placeOrder(self::ORDER_ID + 1, self::REFERENCE + 1, CarbonImmutable::now()->subMinutes(50));
+        $this->linnworksOrderWithNotes([self::GIFT, self::DELIVERY, self::VAT]);
+        $second = $this->linnworksOrder((string) (self::ORDER_ID + 1), 'A' . (self::REFERENCE + 1));
+        $both = self::REFERENCE . ', ' . (self::REFERENCE + 1);
+
+        self::assertSame([$both], $this->listed());
+
+        $this->setNotes($second, [self::GIFT, self::DELIVERY, self::VAT]);
+
+        self::assertSame([], $this->listed());
+    }
+
+    #[Test]
     public function basket_recovery_keeps_an_order_linnworks_does_not_have(): void
     {
         self::assertSame([(string) self::REFERENCE], $this->listed());
@@ -111,9 +137,7 @@ final class BasketRecoveryRouteTest extends TestCase
     private function loseAllThreeDetails(): void
     {
         $placedAt = CarbonImmutable::now()->subHour();
-        $this->shopwiredOrder(self::ORDER_ID, self::REFERENCE, placedAt: $placedAt->toIso8601String());
-        DB::table('shopwired.orders')->where('external_id', self::ORDER_ID)
-            ->update(['customer_device_info' => '{"ipAddress":"198.51.100.87"}']);
+        $this->placeOrder(self::ORDER_ID, self::REFERENCE, $placedAt);
         DB::table('checkout.basket_snapshots')->insert([
             'ip_address' => '198.51.100.87',
             'user_agent' => 'test',
@@ -123,6 +147,13 @@ final class BasketRecoveryRouteTest extends TestCase
             'vat_relief' => '{"eligible":true,"name":"Ada Example","condition":"Arthritis"}',
             'created_at' => $placedAt->subMinutes(5)->toIso8601String(),
         ]);
+    }
+
+    private function placeOrder(int $externalId, int $reference, CarbonImmutable $placedAt): void
+    {
+        $this->shopwiredOrder($externalId, $reference, placedAt: $placedAt->toIso8601String());
+        DB::table('shopwired.orders')->where('external_id', $externalId)
+            ->update(['customer_device_info' => '{"ipAddress":"198.51.100.87"}']);
     }
 
     /**
@@ -147,7 +178,7 @@ final class BasketRecoveryRouteTest extends TestCase
     }
 
     /**
-     * @return list<string> this test's order when the page lists it
+     * @return list<string> this test's entry when the page lists it
      */
     private function listed(string $query = ''): array
     {
@@ -156,6 +187,9 @@ final class BasketRecoveryRouteTest extends TestCase
         /** @var list<string> $references */
         $references = $response->json('data.*.order_number');
 
-        return \array_values(\array_intersect($references, [(string) self::REFERENCE]));
+        return \array_values(\array_filter(
+            $references,
+            static fn(string $listed): bool => \str_contains($listed, (string) self::REFERENCE),
+        ));
     }
 }

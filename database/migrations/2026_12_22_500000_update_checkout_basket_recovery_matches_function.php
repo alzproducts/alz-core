@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The default (needs update) filter of checkout.basket_recovery_matches leaves out an order once its Linnworks orders'
- * notes hold every detail it lost. Columns and the order_missing_* flags are unchanged: they describe the ShopWired order.
+ * notes hold every detail it lost; when several orders fit one basket, each of them needs its own notes. Columns and the order_missing_* flags are unchanged: they describe the ShopWired order.
  *
  * @see 2026_06_19_100000_create_checkout_basket_recovery_matches_function
  */
@@ -61,11 +61,11 @@ return new class extends Migration {
                 SQL,
             linnworksJoin: <<<'SQL'
                 CROSS JOIN LATERAL (
-                    SELECT COALESCE(bool_or(d.has_vat_relief), false)    AS linnworks_has_vat_relief,
-                           COALESCE(bool_or(d.has_gift_note), false)     AS linnworks_has_gift_note,
-                           COALESCE(bool_or(d.has_delivery_date), false) AS linnworks_has_delivery_date
-                    FROM linnworks_details d
-                    WHERE d.reference = ANY (matched.order_references)
+                    SELECT bool_and(COALESCE(d.has_vat_relief, false))    AS linnworks_has_vat_relief,
+                           bool_and(COALESCE(d.has_gift_note, false))     AS linnworks_has_gift_note,
+                           bool_and(COALESCE(d.has_delivery_date, false)) AS linnworks_has_delivery_date
+                    FROM unnest(matched.order_references) r (reference)
+                    LEFT JOIN linnworks_details d ON d.reference = r.reference
                 ) linnworks
                 SQL,
             needsUpdate: <<<'SQL'
