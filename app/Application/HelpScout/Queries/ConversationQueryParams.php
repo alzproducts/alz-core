@@ -8,12 +8,15 @@ use App\Application\HelpScout\Queries\Conversation\Enums\SortField;
 use App\Application\HelpScout\Queries\Conversation\Enums\SortOrder;
 use DateTimeImmutable;
 use DateTimeZone;
+use Webmozart\Assert\Assert;
 
 final readonly class ConversationQueryParams
 {
     private const string CACHE_PREFIX = 'helpscout:conversations';
 
     private const int DEFAULT_TTL_SECONDS = 300;
+
+    private const string QUERY_SAFE_CALL_SID_PATTERN = '/^[A-Za-z0-9]+$/D';
 
     private function __construct(
         public string $queryName,
@@ -140,6 +143,21 @@ final readonly class ConversationQueryParams
             query: "(email:\"{$email->value}\" AND createdAt:[{$since} TO *])",
             sortField: SortField::CreatedAt,
             sortOrder: SortOrder::Desc,
+        );
+    }
+
+    public static function inboundCallRetry(string $callSid, int $mailboxId): self
+    {
+        Assert::regex($callSid, self::QUERY_SAFE_CALL_SID_PATTERN, 'Call SID must be alphanumeric to search by it');
+
+        return new self(
+            queryName: 'inbound-call-retry',
+            ttlSeconds: self::DEFAULT_TTL_SECONDS,
+            status: 'all',
+            mailboxId: $mailboxId,
+            query: "(body:\"{$callSid}\")",
+            sortField: SortField::CreatedAt,
+            sortOrder: SortOrder::Asc,
         );
     }
 

@@ -15,11 +15,13 @@ use App\Domain\ValueObjects\Uuid;
 interface CallTrackingCallRepositoryInterface
 {
     /**
+     * @return bool False when the call SID was already saved
+     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function saveOrIgnore(CallTrackingCall $call): void;
+    public function saveOrIgnore(CallTrackingCall $call): bool;
 
     /**
      * @throws DatabaseOperationFailedException

@@ -78,6 +78,7 @@ final class ProductProfitReportRouteTest extends TestCase
 
         self::assertSame(2, $this->report(['PPR-A'])->json('data.0.orders'));
         self::assertSame(1, $this->report(['PPR-A'], 'payment_type=account')->json('data.0.orders'));
+        self::assertSame(1, $this->report(['PPR-A'], 'payment_type=ACCOUNT')->json('data.0.orders'));
     }
 
     #[Test]
