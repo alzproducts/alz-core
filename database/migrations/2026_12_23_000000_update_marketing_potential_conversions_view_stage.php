@@ -51,6 +51,7 @@ return new class extends Migration {
         $callSource = self::CALL_SOURCE;
         $submissionStatus = self::shownStatus('a');
         $callStatus = self::shownStatus('cta');
+        $callWasSent = self::callWasSent('cta', 'attributed', 'annotations');
         $stage = self::stage('leads');
 
         DB::statement(<<<SQL
@@ -88,7 +89,8 @@ return new class extends Migration {
                     (submissions.gclid IS NOT NULL
                         OR submissions.msclkid IS NOT NULL
                         OR submissions.fbclid IS NOT NULL) AS has_ad_id,
-                    NULL::text                   AS caller_phone_number
+                    NULL::text                   AS caller_phone_number,
+                    (lead_action.status IS NOT NULL OR quote_action.status IS NOT NULL) AS was_sent
                 FROM public_ingest.contact_submissions submissions
                 LEFT JOIN marketing.potential_conversion_annotations annotations
                     ON annotations.source_id = submissions.id
@@ -141,7 +143,8 @@ return new class extends Migration {
                     (attributed.gclid IS NOT NULL
                         OR attributed.msclkid IS NOT NULL
                         OR attributed.fbclid IS NOT NULL)       AS has_ad_id,
-                    attributed.caller_phone_number
+                    attributed.caller_phone_number,
+                    lead_action.was_sent
                 FROM (
                     SELECT
                         calls.id                                       AS call_id,
@@ -166,7 +169,8 @@ return new class extends Migration {
                     ON annotations.source_id = attributed.call_id
                 LEFT JOIN LATERAL (
                     SELECT
-                        {$callStatus} AS status
+                        {$callStatus} AS status,
+                        {$callWasSent} AS was_sent
                     FROM customer_service.call_tracking_actions cta
                     WHERE cta.call_tracking_visit_id = attributed.visit_id
                 ) lead_action ON TRUE
@@ -193,9 +197,16 @@ return new class extends Migration {
     }
 
     /**
-     * The first matching line wins, and the ELSE leaves no combination without a stage. Calls on one visit share a
-     * lead_status, and sending a call always sets its is_potential_quote, so a call without one was never sent itself.
+     * Calls on one visit share a lead_status, so this tells which of them was sent. Older actions name no call; there,
+     * a quote answer marks the sent call, because sending always sets one.
      */
+    private static function callWasSent(string $actions, string $calls, string $annotations): string
+    {
+        return "COALESCE(bool_or({$actions}.call_tracking_call_id = {$calls}.call_id"
+            . " OR ({$actions}.call_tracking_call_id IS NULL AND {$annotations}.is_potential_quote IS NOT NULL)), FALSE)";
+    }
+
+    /** The first matching line wins, and the ELSE leaves no combination without a stage. */
     private static function stage(string $leads): string
     {
         $failedStatus = self::FAILED_STATUS;
@@ -210,8 +221,7 @@ return new class extends Migration {
 
         return <<<SQL
             CASE
-                    WHEN {$leads}.source = '{$callSource}' AND {$leads}.is_potential_quote IS NULL
-                        AND {$leads}.dismissed_at IS NOT NULL THEN '{$dismissed}'
+                    WHEN {$leads}.dismissed_at IS NOT NULL AND NOT {$leads}.was_sent THEN '{$dismissed}'
                     WHEN {$leads}.lead_status = '{$failedStatus}' OR {$leads}.quote_status = '{$failedStatus}' THEN '{$failed}'
                     WHEN {$leads}.lead_status IN ({$sendingStatuses}) THEN '{$triage}'
                     WHEN {$leads}.quote_status = '{$completedStatus}' THEN '{$completed}'
@@ -219,7 +229,6 @@ return new class extends Migration {
                     WHEN {$leads}.lead_status = '{$completedStatus}'
                         AND ({$leads}.source = '{$callSource}' OR {$leads}.is_potential_quote IS FALSE) THEN '{$completed}'
                     WHEN {$leads}.lead_status = '{$completedStatus}' THEN '{$awaitingQuote}'
-                    WHEN {$leads}.dismissed_at IS NOT NULL THEN '{$dismissed}'
                     ELSE '{$triage}'
                 END
             SQL;

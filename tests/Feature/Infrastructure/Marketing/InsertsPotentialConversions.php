@@ -85,6 +85,7 @@ trait InsertsPotentialConversions
         if ($lead !== null) {
             DB::table('customer_service.call_tracking_actions')->insert([
                 'call_tracking_visit_id' => $visitId,
+                'call_tracking_call_id' => $callId,
                 'ad_platform' => 'google',
                 'status' => $lead->value,
             ]);

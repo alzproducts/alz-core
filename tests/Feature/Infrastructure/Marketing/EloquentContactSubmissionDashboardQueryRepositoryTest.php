@@ -127,14 +127,38 @@ final class EloquentContactSubmissionDashboardQueryRepositoryTest extends TestCa
     }
 
     #[Test]
-    public function a_dismissed_call_stays_hidden_when_another_call_on_its_visit_is_sent(): void
+    #[DataProvider('everyQuoteAnswer')]
+    public function a_dismissed_call_stays_hidden_when_another_call_on_its_visit_is_sent(?bool $isPotentialQuote): void
     {
         $sentCall = $this->insertLead(PotentialConversionSource::Call, ActionStatus::Completed, isPotentialQuote: false);
         $dismissedCall = $this->insertSecondCallOnVisitOf($sentCall);
-        PotentialConversionAnnotationModel::query()->insert(['source_id' => $dismissedCall, 'dismissed_at' => CarbonImmutable::now()]);
+        PotentialConversionAnnotationModel::query()->insert([
+            'source_id' => $dismissedCall,
+            'is_potential_quote' => $isPotentialQuote,
+            'dismissed_at' => CarbonImmutable::now(),
+        ]);
 
         self::assertSame([], $this->tabsShowing($dismissedCall));
         $this->assertOnlyInTab(ContactSubmissionView::Completed, $sentCall);
+    }
+
+    #[Test]
+    public function a_call_sent_after_dismissal_by_an_older_action_that_names_no_call_shows_its_send_status(): void
+    {
+        $id = $this->insertLead(PotentialConversionSource::Call, ActionStatus::Completed, isPotentialQuote: false, dismissed: true);
+        DB::table('customer_service.call_tracking_actions')->where('call_tracking_call_id', $id)->update(['call_tracking_call_id' => null]);
+
+        $this->assertOnlyInTab(ContactSubmissionView::Completed, $id);
+    }
+
+    /**
+     * @return iterable<string, array{bool|null}>
+     */
+    public static function everyQuoteAnswer(): iterable
+    {
+        yield 'no answer' => [null];
+        yield 'potential quote' => [true];
+        yield 'no quote expected' => [false];
     }
 
     /**
