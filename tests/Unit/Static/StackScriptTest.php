@@ -1261,7 +1261,7 @@ final class StackScriptTest extends TestCase
         $this->assertSame(0, $again->getExitCode(), $again->getErrorOutput());
         $second = (int) $this->run->read('tmp/stack/admin.pid');
         $this->assertNotSame($first, $second);
-        $this->assertSame(1, (new Process(['kill', '-0', "{$first}"]))->run(), 'the first admin server is gone');
+        $this->assertProcessGone($first, 'the first admin server is gone');
         $this->assertStringContainsString("\nCORE_API_URL=http://127.0.0.1:5001/api\n", "\n{$this->run->adminEnv()}");
         $this->assertStringContainsString('recreated app and worker only', $again->getErrorOutput());
     }
@@ -1722,6 +1722,15 @@ final class StackScriptTest extends TestCase
         \fclose($server);
 
         return $port;
+    }
+
+    private function assertProcessGone(int $pid, string $message): void
+    {
+        $status = new Process(['ps', '-o', 'stat=', '-p', (string) $pid]);
+        $status->run();
+
+        // intentional: a cloud session's init reaps orphans late, so an exited server lingers as a zombie (Z).
+        $this->assertMatchesRegularExpression('/\A(Z.*)?\z/', \mb_trim($status->getOutput()), $message);
     }
 
     private function assertRefusal(Process $process, int $code, string $message): void
