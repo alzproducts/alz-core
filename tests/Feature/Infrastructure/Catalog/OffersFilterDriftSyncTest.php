@@ -65,6 +65,22 @@ final class OffersFilterDriftSyncTest extends TestCase
     }
 
     #[Test]
+    public function an_update_still_waiting_in_the_queue_is_not_queued_again(): void
+    {
+        self::insertProduct(self::SIBLING_PRODUCT, onSale: true, offersSlot: []);
+        Queue::fake();
+
+        \app(SyncOffersFiltersUseCase::class)->execute();
+        \app(SyncOffersFiltersUseCase::class)->execute();
+
+        $queued = Queue::pushed(
+            UpdateProductFilterJob::class,
+            static fn(UpdateProductFilterJob $job): bool => $job->productId->value === self::SIBLING_PRODUCT,
+        );
+        self::assertCount(1, $queued);
+    }
+
+    #[Test]
     public function the_shopwired_slot_ends_with_the_sibling_value_and_on_sale(): void
     {
         self::insertProduct(self::SIBLING_PRODUCT, onSale: true, offersSlot: ['Free Delivery']);

@@ -140,6 +140,9 @@ GRANT SELECT (
 ) ON TABLE catalog.products_view TO agent_readonly;
 GRANT SELECT (
     product_id
+) ON TABLE catalog.products_with_changed_availability_filters TO agent_readonly;
+GRANT SELECT (
+    product_id
 ) ON TABLE catalog.products_with_changed_offers_filters TO agent_readonly;
 GRANT SELECT (
     product_id, desired_filter_values
@@ -424,6 +427,7 @@ GRANT EXECUTE ON FUNCTION catalog.ads_exclude_decisions(date, date, date, bigint
 
 GRANT SELECT (options, parent_main_category_ids) ON TABLE catalog.product_variations_view TO agent_readonly;
 GRANT SELECT (category_ids, images, custom_fields, filters, main_category_ids) ON TABLE catalog.products_view TO agent_readonly;
+GRANT SELECT (desired_filter_values) ON TABLE catalog.products_with_changed_availability_filters TO agent_readonly;
 GRANT SELECT (desired_filter_values) ON TABLE catalog.products_with_changed_offers_filters TO agent_readonly;
 GRANT SELECT (desired_filter_values) ON TABLE catalog.products_with_changed_shipping_offers_filters TO agent_readonly;
 GRANT SELECT (desired_filter_values) ON TABLE catalog.products_with_changed_shipping_options_filters TO agent_readonly;
