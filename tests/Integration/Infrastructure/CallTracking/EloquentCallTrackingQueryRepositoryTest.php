@@ -85,6 +85,19 @@ final class EloquentCallTrackingQueryRepositoryTest extends TestCase
         self::assertSame([], $this->collisionsForCall($collisions, $callId));
     }
 
+    #[Test]
+    public function reports_an_overlap_with_a_visit_kept_open_by_a_reuse(): void
+    {
+        $now = CarbonImmutable::now();
+        $callId = $this->insertCall(trackingNumber: '+447900000014', createdAt: $now);
+        $this->insertVisit(trackingNumber: '+447900000014', createdAt: $now->subHours(7), lastSeenAt: $now->subHour());
+        $this->insertVisit(trackingNumber: '+447900000014', createdAt: $now->subMinutes(10));
+
+        $collisions = $this->repository->findAttributionCollisions();
+
+        self::assertCount(2, $this->collisionsForCall($collisions, $callId)[0]['visit_ids'] ?? []);
+    }
+
     private function insertCall(string $trackingNumber, CarbonImmutable $createdAt): string
     {
         $id = (string) DB::connection('pgsql')->selectOne('SELECT gen_random_uuid() AS id')->id;
@@ -101,7 +114,7 @@ final class EloquentCallTrackingQueryRepositoryTest extends TestCase
         return $id;
     }
 
-    private function insertVisit(string $trackingNumber, CarbonImmutable $createdAt): string
+    private function insertVisit(string $trackingNumber, CarbonImmutable $createdAt, ?CarbonImmutable $lastSeenAt = null): string
     {
         $id = (string) DB::connection('pgsql')->selectOne('SELECT gen_random_uuid() AS id')->id;
 
@@ -111,6 +124,7 @@ final class EloquentCallTrackingQueryRepositoryTest extends TestCase
             'tracking_number_shown' => $trackingNumber,
             'ip_address' => '127.0.0.1',
             'created_at' => $createdAt->toIso8601String(),
+            'last_seen_at' => $lastSeenAt?->toIso8601String(),
         ]);
 
         return $id;

@@ -207,7 +207,8 @@ GRANT SELECT (
     id, counter, updated_at
 ) ON TABLE customer_service.call_tracking_rotation_counter TO agent_readonly;
 GRANT SELECT (
-    id, utm_source, utm_medium, utm_campaign, marketing_consent_granted, tracking_number_shown, created_at
+    id, utm_source, utm_medium, utm_campaign, marketing_consent_granted, tracking_number_shown, created_at,
+    last_seen_at
 ) ON TABLE customer_service.call_tracking_visits TO agent_readonly;
 GRANT SELECT (
     id, contact_submission_id, action_type, status, error_message, attempts, created_at, updated_at,
