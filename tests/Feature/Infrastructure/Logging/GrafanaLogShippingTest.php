@@ -347,6 +347,74 @@ final class GrafanaLogShippingTest extends TestCase
     }
 
     #[Test]
+    public function a_batch_is_delivered_on_the_second_attempt_after_one_connection_failure(): void
+    {
+        $this->configure();
+        $this->endpoint = fn() => \count($this->requests) === 1
+            ? throw new ConnectionException('cURL error 28: timed out')
+            : Http::response(status: 204);
+
+        Log::channel('grafana')->info('kept');
+        $this->flush();
+
+        self::assertCount(2, $this->requests);
+        self::assertSame(['kept'], $this->sentMessages(1));
+        self::assertSame($this->sentStreams(0), $this->sentStreams(1));
+        self::assertSame([], $this->stderrLines());
+        self::assertSame([], $this->reports);
+
+        Log::channel('grafana')->info('next');
+        $this->flush();
+
+        self::assertSame(['next'], $this->sentMessages(2));
+    }
+
+    #[Test]
+    #[DataProvider('attemptsPerFailure')]
+    public function only_a_connection_failure_is_attempted_twice(string $failure, int $attempts): void
+    {
+        $this->configure();
+
+        [$kind, $details] = self::failures()[$failure];
+        $this->failWith($kind);
+
+        self::assertCount($attempts, $this->requests);
+        self::assertCount(1, $this->stderrLines());
+        self::assertCount(1, $this->reports);
+        self::assertSame($details, $this->reports[0][1]);
+    }
+
+    #[Test]
+    public function a_connection_failure_that_overran_its_timeout_is_not_retried(): void
+    {
+        $this->configure();
+        $this->endpoint = function (): never {
+            $this->travel(10)->seconds();
+
+            throw new ConnectionException('cURL error 28: Resolving timed out');
+        };
+
+        Log::channel('grafana')->info('lost');
+        $this->flush();
+
+        self::assertCount(1, $this->requests);
+        self::assertCount(1, $this->reports);
+    }
+
+    /**
+     * @return array<string, array{string, int}>
+     */
+    public static function attemptsPerFailure(): array
+    {
+        return [
+            'connection error' => ['connection error', 2],
+            'timeout' => ['timeout', 2],
+            '4xx' => ['4xx', 1],
+            '5xx' => ['5xx', 1],
+        ];
+    }
+
+    #[Test]
     public function a_redactor_failure_sends_no_record_of_its_batch(): void
     {
         $this->configure();
@@ -428,7 +496,7 @@ final class GrafanaLogShippingTest extends TestCase
 
         $elapsed = $this->assertFlushReturnsWithin(2.0, 'http://' . \stream_socket_get_name($server, false) . '/push');
 
-        self::assertGreaterThan(0.5, $elapsed);
+        self::assertGreaterThan(1.2, $elapsed);
         \fclose($server);
     }
 
