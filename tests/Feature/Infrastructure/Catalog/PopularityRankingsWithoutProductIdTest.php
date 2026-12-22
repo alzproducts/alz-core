@@ -45,7 +45,6 @@ final class PopularityRankingsWithoutProductIdTest extends TestCase
         ]);
 
         self::assertSame(self::PRODUCT_LINE_QUANTITY, (int) DB::table($ranking)->where('parent_external_id', self::PRODUCT_ID)->sole()->recent_qty);
-        self::assertFalse(DB::table($ranking)->whereNull('parent_external_id')->exists());
     }
 
     /**

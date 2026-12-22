@@ -24,7 +24,7 @@ final readonly class MixpanelOrderLineDTO
         $lines = [];
         $seenProductIds = [];
 
-        foreach (\array_values($order->products ?? []) as $index => $product) {
+        foreach (self::inStableOrder($order->products ?? []) as $index => $product) {
             $insertId = self::productInsertId($orderIdHashed, $product->productId);
 
             // intentional: Mixpanel drops events that share an insert ID; a product's first line keeps the ID already sent.
@@ -37,6 +37,28 @@ final readonly class MixpanelOrderLineDTO
         }
 
         return $lines;
+    }
+
+    /**
+     * intentional: the database returns an order's lines in no fixed order, and a resent line must keep its insert ID.
+     *
+     * @param array<int, OrderProduct> $products
+     *
+     * @return list<OrderProduct>
+     */
+    private static function inStableOrder(array $products): array
+    {
+        \usort($products, static fn(OrderProduct $a, OrderProduct $b): int => self::sortKey($a) <=> self::sortKey($b));
+
+        return $products;
+    }
+
+    /**
+     * @return array{int, string, string, float, int, float}
+     */
+    private static function sortKey(OrderProduct $product): array
+    {
+        return [$product->productId ?? 0, $product->sku, $product->title, $product->price, $product->quantity, $product->total];
     }
 
     private static function productInsertId(string $orderIdHashed, ?int $productId): string

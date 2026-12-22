@@ -74,6 +74,23 @@ final class OrderLineEventsTest extends TestCase
         self::assertSame(self::FIRST_LINE_INSERT_ID, $events[1]['$insert_id']);
     }
 
+    #[Test]
+    public function a_line_keeps_its_insert_id_when_the_order_lines_come_back_in_another_order(): void
+    {
+        $lines = [
+            ShopwiredOrderPayload::product(101, ['title' => 'Small']),
+            ShopwiredOrderPayload::product(0, ['title' => 'Gift voucher', 'sku' => '']),
+            ShopwiredOrderPayload::product(101, ['title' => 'Large']),
+        ];
+
+        $sent = \array_column($this->syncedProductEvents($lines), '$insert_id', 'name');
+        $resent = \array_column($this->syncedProductEvents(\array_reverse($lines)), '$insert_id', 'name');
+        \ksort($sent);
+        \ksort($resent);
+
+        self::assertSame($sent, $resent);
+    }
+
     /**
      * @param list<array<string, mixed>> $lines
      *
@@ -98,10 +115,10 @@ final class OrderLineEventsTest extends TestCase
             ->execute(new DateTimeImmutable('2026-03-15'), new DateTimeImmutable('2026-03-16'));
 
         $imports = Http::recorded(static fn(Request $request): bool => \str_contains($request->url(), '/import'));
-        self::assertCount(1, $imports);
+        self::assertNotEmpty($imports);
 
         return \array_values(\array_column(
-            \array_filter($imports->first()[0]->data(), static fn(array $event): bool => $event['event'] === 'Product Purchased'),
+            \array_filter($imports->last()[0]->data(), static fn(array $event): bool => $event['event'] === 'Product Purchased'),
             'properties',
         ));
     }
