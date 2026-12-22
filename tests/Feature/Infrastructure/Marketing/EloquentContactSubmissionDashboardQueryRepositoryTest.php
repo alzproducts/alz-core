@@ -9,8 +9,10 @@ use App\Domain\ContactSubmission\Enums\ActionStatus;
 use App\Domain\ContactSubmission\Enums\ContactSubmissionView;
 use App\Domain\ContactSubmission\Enums\PotentialConversionSource;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
+use App\Infrastructure\Marketing\Models\PotentialConversionAnnotationModel;
 use App\Infrastructure\Marketing\Queries\ContactSubmissionDashboardQuery;
 use App\Infrastructure\Marketing\Repositories\EloquentContactSubmissionDashboardQueryRepository;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -122,6 +124,17 @@ final class EloquentContactSubmissionDashboardQueryRepositoryTest extends TestCa
         self::assertSame([], $this->tabsShowing($dismissed));
         self::assertSame([], $this->tabsShowing($dismissedCall));
         $this->assertOnlyInTab(ContactSubmissionView::AwaitingQuote, $sentAfterDismissal);
+    }
+
+    #[Test]
+    public function a_dismissed_call_stays_hidden_when_another_call_on_its_visit_is_sent(): void
+    {
+        $sentCall = $this->insertLead(PotentialConversionSource::Call, ActionStatus::Completed, isPotentialQuote: false);
+        $dismissedCall = $this->insertSecondCallOnVisitOf($sentCall);
+        PotentialConversionAnnotationModel::query()->insert(['source_id' => $dismissedCall, 'dismissed_at' => CarbonImmutable::now()]);
+
+        self::assertSame([], $this->tabsShowing($dismissedCall));
+        $this->assertOnlyInTab(ContactSubmissionView::Completed, $sentCall);
     }
 
     /**

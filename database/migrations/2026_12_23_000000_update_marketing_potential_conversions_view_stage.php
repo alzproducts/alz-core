@@ -192,7 +192,10 @@ return new class extends Migration {
         return 'CASE ' . implode(' ', $cases) . ' END';
     }
 
-    /** The first matching line wins, and the ELSE leaves no combination without a stage. */
+    /**
+     * The first matching line wins, and the ELSE leaves no combination without a stage. Calls on one visit share a
+     * lead_status, and sending a call always sets its is_potential_quote, so a call without one was never sent itself.
+     */
     private static function stage(string $leads): string
     {
         $failedStatus = self::FAILED_STATUS;
@@ -207,6 +210,8 @@ return new class extends Migration {
 
         return <<<SQL
             CASE
+                    WHEN {$leads}.source = '{$callSource}' AND {$leads}.is_potential_quote IS NULL
+                        AND {$leads}.dismissed_at IS NOT NULL THEN '{$dismissed}'
                     WHEN {$leads}.lead_status = '{$failedStatus}' OR {$leads}.quote_status = '{$failedStatus}' THEN '{$failed}'
                     WHEN {$leads}.lead_status IN ({$sendingStatuses}) THEN '{$triage}'
                     WHEN {$leads}.quote_status = '{$completedStatus}' THEN '{$completed}'

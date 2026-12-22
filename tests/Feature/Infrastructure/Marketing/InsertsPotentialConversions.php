@@ -70,9 +70,7 @@ trait InsertsPotentialConversions
 
     private function insertCallLead(?ActionStatus $lead): string
     {
-        $now = CarbonImmutable::now();
         $visitId = Str::uuid()->toString();
-        $callId = Str::uuid()->toString();
         $trackingNumber = \sprintf('+447999%06d', ++$this->trackingNumberSequence);
 
         DB::table('customer_service.call_tracking_visits')->insert([
@@ -80,17 +78,10 @@ trait InsertsPotentialConversions
             'marketing_consent_granted' => true,
             'tracking_number_shown' => $trackingNumber,
             'ip_address' => '127.0.0.1',
-            'created_at' => $now->subHour(),
+            'created_at' => CarbonImmutable::now()->subHour(),
             'gclid' => 'CjwKCAjwTestGclid12345',
         ]);
-        DB::table('customer_service.call_tracking_calls')->insert([
-            'id' => $callId,
-            'call_sid' => 'CA' . \str_replace('-', '', $callId),
-            'tracking_number_dialled' => $trackingNumber,
-            'caller_phone_number' => '+447911123456',
-            'call_status' => 'initiated',
-            'created_at' => $now,
-        ]);
+        $callId = $this->insertCall($trackingNumber);
         if ($lead !== null) {
             DB::table('customer_service.call_tracking_actions')->insert([
                 'call_tracking_visit_id' => $visitId,
@@ -98,6 +89,29 @@ trait InsertsPotentialConversions
                 'status' => $lead->value,
             ]);
         }
+
+        return $callId;
+    }
+
+    private function insertSecondCallOnVisitOf(string $callId): string
+    {
+        $trackingNumber = DB::table('customer_service.call_tracking_calls')->where('id', $callId)->value('tracking_number_dialled');
+        self::assertIsString($trackingNumber);
+
+        return $this->insertCall($trackingNumber);
+    }
+
+    private function insertCall(string $trackingNumber): string
+    {
+        $callId = Str::uuid()->toString();
+        DB::table('customer_service.call_tracking_calls')->insert([
+            'id' => $callId,
+            'call_sid' => 'CA' . \str_replace('-', '', $callId),
+            'tracking_number_dialled' => $trackingNumber,
+            'caller_phone_number' => '+447911123456',
+            'call_status' => 'initiated',
+            'created_at' => CarbonImmutable::now(),
+        ]);
 
         return $callId;
     }
