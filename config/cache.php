@@ -7,7 +7,6 @@ use App\Domain\CustomerService\ValueObjects\ConversationAssignee;
 use App\Domain\CustomerService\ValueObjects\ConversationCustomer;
 use App\Domain\CustomerService\ValueObjects\ConversationSnooze;
 use App\Domain\CustomerService\ValueObjects\ConversationTag;
-use App\Domain\CustomerService\ValueObjects\EscalationsConfig;
 use App\Domain\CustomerService\ValueObjects\Mailbox;
 use App\Domain\CustomerService\ValueObjects\SupportAgent;
 use App\Infrastructure\BingAds\BingAdsSession;
@@ -65,7 +64,6 @@ return [
         BingAdsSession::class,
         LinnworksSession::class,
         SupportAgent::class,
-        EscalationsConfig::class,
         Conversation::class,
         Mailbox::class,
         DateTimeImmutable::class,
