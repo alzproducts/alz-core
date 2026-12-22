@@ -133,6 +133,34 @@ final class VerifyUpTest extends TestCase
     }
 
     #[Test]
+    public function a_no_outbound_run_loads_dummy_vendor_settings_instead_of_the_env_file(): void
+    {
+        $this->run->commit();
+        $this->run->env("MIXPANEL_PROJECT_ID=4242\n");
+
+        $this->run->verify('up', '--no-outbound');
+
+        $environment = (string) \file_get_contents("{$this->run->evidence}/.verify/run.env");
+        $this->assertStringContainsString("\nMIXPANEL_PROJECT_ID='1'\n", $environment);
+        $this->assertStringContainsString("\nHELPSCOUT_APP_SECRET=''\n", $environment);
+        $this->assertStringNotContainsString('/repo/.env', (string) \file_get_contents("{$this->run->evidence}/.verify/compose.env"));
+        $this->assertStringContainsString('compose.no-outbound.yaml', $this->run->calls());
+        $this->assertStringContainsString(' build outbound-guard', $this->run->calls());
+    }
+
+    #[Test]
+    public function a_no_outbound_run_refuses_a_caller_supplied_supabase(): void
+    {
+        $this->run->commit();
+
+        $up = $this->run->verify('up', '--no-outbound', '--supabase-url', 'http://127.0.0.1:61001', '--supabase-db-url', 'postgresql://postgres:x@127.0.0.1:61002/postgres');
+
+        $this->assertSame(64, $up->getExitCode());
+        $this->assertStringContainsString('--no-outbound cannot be used with', $up->getErrorOutput());
+        $this->assertSame('', $this->run->calls());
+    }
+
+    #[Test]
     public function a_refused_evidence_dir_can_be_used_again(): void
     {
         $this->run->commit();

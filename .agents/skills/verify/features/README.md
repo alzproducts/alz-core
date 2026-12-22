@@ -24,3 +24,6 @@ Each feature file has an H1 title, one paragraph on the user-visible behaviour, 
 - [Products performance](./products-perf.md): product-list p99 under write load, and writer timings against a baseline commit.
 - [ClickUp tasks](./clickup.md): saving a ClickUp key, listing the team's tasks and completing one, against the ClickUp vendor fake.
 - [Response parity](./parity.md): a change's responses match those of the commit it was built on.
+- [Client resolution](./client-resolution.md): no vendor client resolves to a real one with blank credentials.
+- [No outbound calls](./no-outbound.md): contact and lead complete without a connection leaving the run.
+- [Local set-up](./local-setup.md): the documented start, seed and test commands run to completion.

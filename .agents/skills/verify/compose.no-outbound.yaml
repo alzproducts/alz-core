@@ -1,0 +1,54 @@
+# Added by `up --no-outbound`: the app and the worker share outbound-guard's network namespace, where every connection that
+# leaves the run is refused and counted.
+
+services:
+    outbound-guard:
+        image: '${VERIFY_OUTBOUND_GUARD_IMAGE:?}'
+        build:
+            # intentional: nothing is copied from it; any narrow context without secrets would do.
+            context: ./src/database/baseline
+            dockerfile_inline: |
+                FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+                RUN apk add --no-cache iptables
+        init: true
+        cap_add:
+            - NET_ADMIN
+        # intentional: a reserved address nothing answers on, so Docker's resolver has to leave the namespace to look up an
+        # outside name, and that lookup is refused and counted; the run's own names never leave it.
+        dns: 192.0.2.53
+        command:
+            - sh
+            - '-ec'
+            - |
+                iptables -A OUTPUT -o lo -j ACCEPT
+                ip -4 route show | awk '/ scope link / { print $$1 }' | while read -r subnet; do
+                    iptables -A OUTPUT -d "$$subnet" -j ACCEPT
+                done
+                iptables -A OUTPUT -j REJECT
+                exec sleep infinity
+        ports:
+            - '127.0.0.1::8000'
+        healthcheck:
+            test:
+                - CMD
+                - iptables
+                - '-C'
+                - OUTPUT
+                - '-j'
+                - REJECT
+            interval: 1s
+            timeout: 5s
+            retries: 30
+
+    app:
+        network_mode: 'service:outbound-guard'
+        depends_on:
+            outbound-guard:
+                condition: service_healthy
+        ports: !reset []
+
+    worker:
+        network_mode: 'service:outbound-guard'
+        depends_on:
+            outbound-guard:
+                condition: service_healthy

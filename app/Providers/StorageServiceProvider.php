@@ -16,6 +16,11 @@ use Psr\Log\LoggerInterface;
 
 final class StorageServiceProvider extends ServiceProvider implements DeferrableProvider
 {
+    private const array S3_CREDENTIALS = [
+        'key' => 'AWS_ACCESS_KEY_ID',
+        'secret' => 'AWS_SECRET_ACCESS_KEY',
+    ];
+
     #[Override]
     public function register(): void
     {
@@ -37,11 +42,27 @@ final class StorageServiceProvider extends ServiceProvider implements Deferrable
             );
         }
 
+        self::requireS3Credentials($disk);
+
         return new S3StorageClient(
             disk: $disk,
             filesystemFactory: $app->make(FilesystemFactory::class),
             logger: $app->make(LoggerInterface::class),
         );
+    }
+
+    private static function requireS3Credentials(string $disk): void
+    {
+        if (\config("filesystems.disks.{$disk}.driver") !== 's3') {
+            return;
+        }
+
+        foreach (self::S3_CREDENTIALS as $key => $variable) {
+            // intentional: with a blank key the AWS SDK falls back to the machine's own AWS profile.
+            if (\in_array(\config("filesystems.disks.{$disk}.{$key}"), [null, ''], true)) {
+                throw new InvalidConfigurationException("filesystems.disks.{$disk}.{$key}", "{$variable} is blank");
+            }
+        }
     }
 
     /**

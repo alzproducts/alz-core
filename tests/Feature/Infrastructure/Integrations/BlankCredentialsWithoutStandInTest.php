@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure\Integrations;
 
+use App\Application\Contracts\HelpScout\ConversationsClientInterface;
 use App\Application\Contracts\Linnworks\InventoryClientInterface;
 use App\Application\Contracts\MixpanelClientInterface;
+use App\Application\Contracts\RemoteStorageInterface;
 use App\Application\Contracts\ReviewsIoClientInterface;
 use App\Application\Contracts\Shopwired\OrderClientInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
@@ -30,6 +32,11 @@ final class BlankCredentialsWithoutStandInTest extends TestCase
         'mixpanel.project_id' => '',
         'reviewsio.api_key' => '',
         'reviewsio.store_id' => '',
+        'helpscout.auth.appSecret' => '',
+        'helpscout.mailboxes' => ['support' => 1],
+        'filesystems.remote' => 's3',
+        'filesystems.disks.s3.key' => '',
+        'filesystems.disks.s3.secret' => '',
     ];
 
     #[Override]
@@ -51,6 +58,8 @@ final class BlankCredentialsWithoutStandInTest extends TestCase
         yield 'Linnworks' => [InventoryClientInterface::class];
         yield 'Mixpanel' => [MixpanelClientInterface::class];
         yield 'Reviews.io' => [ReviewsIoClientInterface::class];
+        yield 'HelpScout reads' => [ConversationsClientInterface::class];
+        yield 'S3' => [RemoteStorageInterface::class];
     }
 
     /**
