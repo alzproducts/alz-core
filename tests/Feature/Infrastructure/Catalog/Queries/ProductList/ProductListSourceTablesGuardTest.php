@@ -79,10 +79,54 @@ final class ProductListSourceTablesGuardTest extends TestCase
             'The list statement did not run',
         );
 
-        \preg_match_all('/"?([a-z_][a-z0-9_]*)"?\."?([a-z_][a-z0-9_]*)"?/i', \implode("\n", $statements), $matches, \PREG_SET_ORDER);
-        $names = \array_unique(\array_map(static fn(array $match): string => "{$match[1]}.{$match[2]}", $matches));
+        return self::relationsNamedIn(\implode("\n", $statements));
+    }
 
-        return \array_values(\array_filter($names, static fn(string $name): bool => self::relkind($name) !== null));
+    /**
+     * Follows each function the SQL calls into its body: Postgres records no dependencies for a string body.
+     *
+     * @return list<string>
+     */
+    private static function relationsNamedIn(string $sql): array
+    {
+        $relations = [];
+        $visited = [];
+        $pending = [$sql];
+
+        while ($pending !== []) {
+            foreach (self::qualifiedNames(\array_pop($pending)) as $name) {
+                if (isset($visited[$name])) {
+                    continue;
+                }
+                $visited[$name] = true;
+
+                if (self::relkind($name) !== null) {
+                    $relations[] = $name;
+                }
+                \array_push($pending, ...self::functionBodies($name));
+            }
+        }
+
+        return $relations;
+    }
+
+    /** @return list<string> */
+    private static function qualifiedNames(string $sql): array
+    {
+        \preg_match_all('/"?([a-z_][a-z0-9_]*)"?\."?([a-z_][a-z0-9_]*)"?/i', $sql, $matches, \PREG_SET_ORDER);
+
+        return \array_values(\array_unique(\array_map(static fn(array $match): string => "{$match[1]}.{$match[2]}", $matches)));
+    }
+
+    /** @return list<string> */
+    private static function functionBodies(string $function): array
+    {
+        [$schema, $name] = \explode('.', $function, 2);
+
+        return \array_map(static fn(object $row): string => (string) $row->prosrc, DB::select(
+            'SELECT p.prosrc FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = ? AND p.proname = ?',
+            [$schema, $name],
+        ));
     }
 
     /**
