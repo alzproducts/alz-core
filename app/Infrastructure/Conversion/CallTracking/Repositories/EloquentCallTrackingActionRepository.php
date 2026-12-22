@@ -81,6 +81,25 @@ final readonly class EloquentCallTrackingActionRepository implements CallTrackin
      * @throws ExternalServiceUnavailableException
      */
     #[Override]
+    public function findCallTime(string $actionId): ?DateTimeImmutable
+    {
+        return $this->gateway->query(
+            static fn(): ?DateTimeImmutable => CallTrackingActionModel::query()
+                ->with('trackedCall')
+                ->where('id', $actionId)
+                ->first()
+                ?->trackedCall
+                ?->created_at
+                ->toDateTimeImmutable(),
+        );
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    #[Override]
     public function completeClaim(string $actionId, string $claimToken): ClaimedWrite
     {
         return $this->updateClaimed($actionId, $claimToken, [

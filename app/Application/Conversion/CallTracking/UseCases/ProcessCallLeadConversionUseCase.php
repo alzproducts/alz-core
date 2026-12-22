@@ -61,7 +61,7 @@ final readonly class ProcessCallLeadConversionUseCase
         }
 
         try {
-            $this->upload($visitId, $callerPhone, $platform);
+            $this->upload($visitId, $actionId, $callerPhone, $platform);
         } catch (TransientApiFailure|PermanentApiFailure|AbstractDataException|UnsupportedConversionTypeException $e) {
             $this->handleUploadFailure($visitId, $actionId, $claim, $e);
 
@@ -110,13 +110,15 @@ final readonly class ProcessCallLeadConversionUseCase
      * @throws InsufficientDataException
      * @throws InvalidFormatException
      */
-    private function upload(string $visitId, string $callerPhone, AdPlatform $platform): void
+    private function upload(string $visitId, string $actionId, string $callerPhone, AdPlatform $platform): void
     {
         $visit = $this->visitRepository->findById(new Uuid($visitId));
         $phone = PhoneNumberE164::from($callerPhone);
         $adapter = $this->adapterResolver->adapterFor($platform);
 
-        $adapter->upload(ConversionType::LeadReceived, self::buildConversionUploadDTO($adapter, $visit, $phone));
+        $calledAt = $this->requireCallTime($actionId);
+
+        $adapter->upload(ConversionType::LeadReceived, self::buildConversionUploadDTO($adapter, $visit, $phone, $calledAt));
     }
 
     /**
@@ -212,6 +214,7 @@ final readonly class ProcessCallLeadConversionUseCase
         AdPlatformConversionAdapterInterface $adapter,
         CallTrackingVisit $visit,
         PhoneNumberE164 $phone,
+        DateTimeImmutable $calledAt,
     ): ConversionUploadDTO {
         $clickId = $adapter->extractUnvalidatedClickId($visit->attribution);
         if ($clickId === null) {
@@ -221,7 +224,7 @@ final readonly class ProcessCallLeadConversionUseCase
         return new ConversionUploadDTO(
             clickId: $clickId,
             email: null,
-            convertedAt: self::requireCreatedAt($visit),
+            convertedAt: $calledAt,
             value: null,
             phone: $phone->value,
         );
@@ -229,14 +232,13 @@ final readonly class ProcessCallLeadConversionUseCase
 
     /**
      * @throws InsufficientDataException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
-    private static function requireCreatedAt(CallTrackingVisit $visit): DateTimeImmutable
+    private function requireCallTime(string $actionId): DateTimeImmutable
     {
-        $createdAt = $visit->createdAt;
-        if ($createdAt === null) {
-            throw new InsufficientDataException('CallTrackingVisit', 'a visit timestamp for conversion time');
-        }
-
-        return $createdAt;
+        return $this->actionRepository->findCallTime($actionId)
+            ?? throw new InsufficientDataException('CallTrackingAction', 'a linked call for the conversion time');
     }
 }
