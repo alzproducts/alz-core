@@ -3,6 +3,7 @@ set -euo pipefail
 
 MAX_FILES=100
 APPLICATION_DATABASE_CHECK=tests/Unit/Static/ApplicationSuiteDatabaseTest.php
+UNIQUE_JOB_CHECK=tests/Unit/Static/UniqueJobAssertionTest.php
 
 config=''
 case "${1:-}" in
@@ -41,6 +42,9 @@ select_tests() {
             tests/Unit/Application/*.php | tests/Feature/Application/*.php)
                 printf '%s\n' "$APPLICATION_DATABASE_CHECK"
                 ;;
+        esac
+        case "$path" in
+            tests/*) printf '%s\n' "$UNIQUE_JOB_CHECK" ;;
         esac
         case "$path" in
             tests/*Test.php)

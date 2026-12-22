@@ -17,6 +17,8 @@ use Tests\Unit\Static\Support\GitHooksInstalledCheck;
 #[Group('repo-static')]
 final class ChangedTestsSelectionTest extends TestCase
 {
+    private const string UNIQUE_JOB_CHECK = 'tests/Unit/Static/UniqueJobAssertionTest.php';
+
     private string $sandbox = '';
 
     private string $repo = '';
@@ -91,32 +93,42 @@ final class ChangedTestsSelectionTest extends TestCase
         $process = $this->runInRepo(['bin/changed-tests']);
 
         $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput());
-        $this->assertSame("tests/A/FooTest.php\ntests/B/BarTest.php\n", $process->getOutput());
+        $this->assertSame("tests/A/FooTest.php\ntests/B/BarTest.php\n" . self::UNIQUE_JOB_CHECK . "\n", $process->getOutput());
     }
 
     /** @return iterable<string, array{string, string}> */
     public static function applicationSuiteChanges(): iterable
     {
         $check = "tests/Unit/Static/ApplicationSuiteDatabaseTest.php\n";
+        $unique = self::UNIQUE_JOB_CHECK . "\n";
 
-        yield 'feature test' => ['tests/Feature/Application/A/FooTest.php', "tests/Feature/Application/A/FooTest.php\n" . $check];
-        yield 'unit test' => ['tests/Unit/Application/A/FooTest.php', "tests/Unit/Application/A/FooTest.php\n" . $check];
-        yield 'shared base class' => ['tests/Unit/Application/A/FooTestCase.php', $check];
-        yield 'non-PHP file' => ['tests/Feature/Application/A/foo.json', ''];
-        yield 'another suite' => ['tests/Feature/Infrastructure/A/FooTest.php', "tests/Feature/Infrastructure/A/FooTest.php\n"];
+        yield 'feature test' => ['tests/Feature/Application/A/FooTest.php', "tests/Feature/Application/A/FooTest.php\n" . $check . $unique];
+        yield 'unit test' => ['tests/Unit/Application/A/FooTest.php', "tests/Unit/Application/A/FooTest.php\n" . $check . $unique];
+        yield 'shared base class' => ['tests/Unit/Application/A/FooTestCase.php', $check . $unique];
+        yield 'non-PHP file' => ['tests/Feature/Application/A/foo.json', $unique];
+        yield 'another suite' => ['tests/Feature/Infrastructure/A/FooTest.php', "tests/Feature/Infrastructure/A/FooTest.php\n" . $unique];
     }
 
     #[Test]
     #[DataProvider('applicationSuiteChanges')]
     public function application_test_change_selects_the_database_check(string $changed, string $selection): void
     {
-        $this->write($changed, "<?php\n");
-        $this->commit('branch');
+        $this->assertSelectionAfterChanging($changed, $selection);
+    }
 
-        $process = $this->runInRepo(['bin/changed-tests']);
+    /** @return iterable<string, array{string, string}> */
+    public static function uniqueJobCheckChanges(): iterable
+    {
+        yield 'test file' => ['tests/A/FooTest.php', "tests/A/FooTest.php\n" . self::UNIQUE_JOB_CHECK . "\n"];
+        yield 'shared trait' => ['tests/Support/DispatchesJobs.php', self::UNIQUE_JOB_CHECK . "\n"];
+        yield 'application code' => ['app/X/Unmatched.php', ''];
+    }
 
-        $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput());
-        $this->assertSame($selection, $process->getOutput());
+    #[Test]
+    #[DataProvider('uniqueJobCheckChanges')]
+    public function changed_tests_run_the_unique_job_assertion(string $changed, string $selection): void
+    {
+        $this->assertSelectionAfterChanging($changed, $selection);
     }
 
     #[Test]
@@ -136,7 +148,7 @@ final class ChangedTestsSelectionTest extends TestCase
     #[Test]
     public function make_test_changed_skips_pest_above_100_selected_files(): void
     {
-        for ($i = 1; $i <= 101; $i++) {
+        for ($i = 1; $i <= 100; $i++) {
             $this->write("tests/Many/Many{$i}Test.php", "<?php\n");
         }
         $this->commit('many');
@@ -166,7 +178,7 @@ final class ChangedTestsSelectionTest extends TestCase
         $config = (string) \file_get_contents($this->repo . '/pest-config.xml');
         \preg_match('#<testsuites>.*</testsuites>#s', $config, $suites);
         \preg_match_all('#<file>([^<]+)</file>#', $suites[0] ?? '', $files);
-        $this->assertSame(['tests/A/FooTest.php', 'tests/B/BarTest.php'], $files[1]);
+        $this->assertSame(['tests/A/FooTest.php', 'tests/B/BarTest.php', self::UNIQUE_JOB_CHECK], $files[1]);
         $this->assertSame(1, \mb_substr_count($config, '<testsuite '));
         $this->assertStringContainsString('bootstrap="vendor/autoload.php"', $config);
         $this->assertSame([], \glob($this->repo . '/phpunit-changed.*'));
@@ -193,6 +205,17 @@ final class ChangedTestsSelectionTest extends TestCase
         $this->assertNotSame(0, $process->getExitCode());
         $this->assertStringContainsString('git remote set-head origin --auto', $process->getErrorOutput());
         $this->assertFileDoesNotExist($this->repo . '/pest-args');
+    }
+
+    private function assertSelectionAfterChanging(string $changed, string $selection): void
+    {
+        $this->write($changed, "<?php\n");
+        $this->commit('branch');
+
+        $process = $this->runInRepo(['bin/changed-tests']);
+
+        $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        $this->assertSame($selection, $process->getOutput());
     }
 
     private function write(string $path, string $contents): void
