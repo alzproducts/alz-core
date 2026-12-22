@@ -169,6 +169,8 @@ psalm-ci: ## Run Psalm taint analysis (CI only - extensions loaded via ini scan 
 psalm-baseline: ## Generate Psalm baseline for existing issues
 	@echo "$(MODE)"
 	PHP_INI_SCAN_DIR=/dev/null $(EXEC) -d xdebug.mode=off vendor/bin/psalm --taint-analysis --set-baseline=psalm-baseline.xml
+	@# Baselining a security finding would hide it from psalm-ci for good.
+	@! grep '<Tainted' psalm-baseline.xml || { echo "psalm-baseline.xml hides a Tainted finding: fix it or suppress it inline with its reason, then rerun"; exit 1; }
 
 stan: ## Alias for analyse (PHPStan)
 	@echo "$(MODE)"

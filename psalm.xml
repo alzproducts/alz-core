@@ -8,10 +8,16 @@
     findUnusedBaselineEntry="true"
     findUnusedCode="false"
     cacheDirectory="storage/framework/psalm"
+    errorBaseline="psalm-baseline.xml"
 >
     <projectFiles>
         <directory name="app/"/>
     </projectFiles>
+
+    <issueHandlers>
+        <!-- Psalm runs here for its security analysis; PHPStan checks types. -->
+        <MissingOverrideAttribute errorLevel="suppress"/>
+    </issueHandlers>
 
     <plugins>
         <pluginClass class="Psalm\LaravelPlugin\Plugin"/>
