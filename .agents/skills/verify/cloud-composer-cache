@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Usage: cloud-composer-cache <src dir>. Edits the staged copy of Dockerfile, never the tracked one.
+# In a cloud session (CLAUDE_CODE_REMOTE=true) GitHub refuses Composer's dist downloads and Composer 2.11 no longer
+# falls back to git, so the builder stage's composer install reads the cache mount that cloud-php seed --buildkit fills.
+# intentional: not in Dockerfile itself, because Railway accepts a cache mount only with a service id in its mount id.
+set -euo pipefail
+
+[ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0
+
+DOCKERFILE="$1/Dockerfile"
+[ -f "$DOCKERFILE" ] || exit 0
+
+# The mount matches Dockerfile.dev's and Dockerfile.verify's (id = target), the ones the seed fills.
+sed 's#^RUN composer install#RUN --mount=type=cache,target=/tmp/composer-cache COMPOSER_CACHE_DIR=/tmp/composer-cache composer install#' \
+    "$DOCKERFILE" >"$DOCKERFILE.cached"
+mv "$DOCKERFILE.cached" "$DOCKERFILE"
