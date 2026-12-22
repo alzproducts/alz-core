@@ -18,6 +18,8 @@ final class PrewarmScriptTest extends TestCase
 {
     private const string SCRIPT = __DIR__ . '/../../../bin/prewarm';
 
+    private const string COMPOSER_CACHE = __DIR__ . '/../../../.agents/skills/verify/cloud-composer-cache';
+
     private const string LOGGER = <<<'SH'
         #!/bin/sh
         echo "$(basename "$0") $*" >>"$PREWARM_TEST_CALLS"
@@ -40,6 +42,9 @@ final class PrewarmScriptTest extends TestCase
         \mkdir("{$this->root}/stubs");
         \copy(self::SCRIPT, "{$this->repo}/bin/prewarm");
         \chmod("{$this->repo}/bin/prewarm", 0o755);
+        \mkdir("{$this->repo}/.agents/skills/verify", 0o777, true);
+        \copy(self::COMPOSER_CACHE, "{$this->repo}/.agents/skills/verify/cloud-composer-cache");
+        \chmod("{$this->repo}/.agents/skills/verify/cloud-composer-cache", 0o755);
         \file_put_contents("{$this->repo}/Dockerfile", "FROM scratch\n");
         \file_put_contents("{$this->repo}/Dockerfile.verify", "ARG RUNTIME_IMAGE\nFROM scratch AS vendor\n" . 'FROM ${RUNTIME_IMAGE}' . "\n");
 

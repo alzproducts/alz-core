@@ -421,6 +421,10 @@ extract_source() {
         SOURCE_ERROR="git archive of $1 failed"
         return 1
     fi
+    if ! "$SKILL_DIR/cloud-composer-cache" "$src"; then
+        SOURCE_ERROR='cannot point the staged Dockerfile at the seeded Composer cache'
+        return 1
+    fi
     PG_VERSION="$(sed -n 's/^SUPABASE_POSTGRES_VERSION=//p' "$src/database/baseline/versions.env")" || PG_VERSION=''
     AUTH_VERSION="$(sed -n 's/^SUPABASE_AUTH_VERSION=//p' "$src/database/baseline/versions.env")" || AUTH_VERSION=''
     REALTIME_VERSION="$(sed -n 's/^SUPABASE_REALTIME_VERSION=//p' "$src/database/baseline/versions.env")" || REALTIME_VERSION=''
