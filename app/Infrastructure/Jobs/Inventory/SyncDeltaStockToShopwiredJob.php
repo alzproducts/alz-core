@@ -11,17 +11,20 @@ use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
+use App\Infrastructure\Jobs\Middleware\ReleaseOnLockTimeout;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncDeltaStockToShopwiredJob extends AbstractJob implements ShouldBeUnique
 {
+    private const int RETRY_DELAY_SECONDS = 30;
+
     public int $tries = 4;
     public int $maxExceptions = 2;
 
     /** @var array<int> */
-    public array $backoff = [30];
+    public array $backoff = [self::RETRY_DELAY_SECONDS];
 
     public int $timeout = 60;
 
@@ -45,6 +48,7 @@ final class SyncDeltaStockToShopwiredJob extends AbstractJob implements ShouldBe
             ServiceCircuitBreaker::linnworks(),
             ServiceCircuitBreaker::shopwired(),
             new HandleApiExceptions(),
+            new ReleaseOnLockTimeout(self::RETRY_DELAY_SECONDS),
         ];
     }
 

@@ -122,22 +122,48 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ->once()
             ->andReturn(new StockLevelDeltaBatchDTO([]));
 
-        $this->lockManager->shouldNotReceive('withLock');
-        $this->lockManager = Mockery::mock(LockManagerInterface::class);
-
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
         $this->cursorRepository->shouldNotReceive('updateLastSyncDate');
 
-        $useCase = new SyncDeltaStockToShopwiredUseCase(
+        $this->useCase->execute();
+    }
+
+    #[Test]
+    public function delta_sync_does_not_push_a_quantity_older_than_one_stored_while_it_waited(): void
+    {
+        $sku = Sku::fromTrusted('SKU-A');
+        $linnworksQuantity = 10;
+        $localQuantity = 10;
+        $lockManager = Mockery::mock(LockManagerInterface::class);
+        $lockManager->shouldReceive('withLock')->andReturnUsing(
+            static function (string $name, int $timeout, int $hold, callable $callback) use (&$linnworksQuantity, &$localQuantity): mixed {
+                $linnworksQuantity = $localQuantity = 7;
+
+                return $callback();
+            },
+        );
+        $this->cursorRepository->shouldReceive('getLastSyncDate')->andReturn(new DateTimeImmutable('-5 minutes'));
+        $this->cursorRepository->shouldReceive('updateLastSyncDate');
+        $this->linnworksClient->shouldReceive('getStockLevelsSince')
+            ->andReturnUsing(static function () use ($sku, &$linnworksQuantity): StockLevelDeltaBatchDTO {
+                return new StockLevelDeltaBatchDTO([new StockLevelDeltaDTO($sku, $linnworksQuantity, new DateTimeImmutable('-1 minute'))]);
+            });
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')
+            ->andReturnUsing(static function () use ($sku, &$localQuantity): array {
+                return [new ItemStockLevel($sku, $localQuantity)];
+            });
+
+        $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
+        $this->stockRepository->shouldNotReceive('updateStockLevels');
+
+        new SyncDeltaStockToShopwiredUseCase(
             $this->linnworksClient,
             $this->stockRepository,
             $this->cursorRepository,
             $this->shopwiredClient,
-            $this->lockManager,
+            $lockManager,
             $this->logger,
-        );
-
-        $useCase->execute();
+        )->execute();
     }
 
     #[Test]

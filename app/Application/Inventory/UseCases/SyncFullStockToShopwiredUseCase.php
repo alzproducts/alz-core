@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
 
 final readonly class SyncFullStockToShopwiredUseCase
 {
-    private const int LOCK_TIMEOUT_SECONDS = 90;
+    private const int LOCK_TIMEOUT_SECONDS = 30;
 
     /**
      * Worst case 120 s: SyncFullStockToShopwiredJob, the only caller, is killed at its 90 s timeout, which a blocking
@@ -48,16 +48,10 @@ final readonly class SyncFullStockToShopwiredUseCase
     {
         $this->logger->info('Full stock sync: starting');
 
-        $linnworksStock = $this->linnworksClient->getAllStockLevels();
-
-        $this->logger->debug('Full stock sync: fetched from Linnworks', [
-            'linnworks_count' => \count($linnworksStock),
-        ]);
-
-        $outcome = $this->runSyncUnderLock($linnworksStock);
+        $outcome = $this->runSyncUnderLock();
 
         $this->logCompletionOutcome(
-            \count($linnworksStock),
+            $outcome['linnworks_count'],
             $outcome['local_count'],
             $outcome['toUpdate'],
             $outcome['result'],
@@ -65,9 +59,7 @@ final readonly class SyncFullStockToShopwiredUseCase
     }
 
     /**
-     * @param list<ItemStockLevel> $linnworksStock
-     *
-     * @return array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null, local_count: int}
+     * @return array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null, linnworks_count: int, local_count: int}
      *
      * @throws LockAcquisitionException
      * @throws AbstractApiException
@@ -75,14 +67,14 @@ final readonly class SyncFullStockToShopwiredUseCase
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    private function runSyncUnderLock(array $linnworksStock): array
+    private function runSyncUnderLock(): array
     {
-        /** @var array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null, local_count: int} $outcome */
+        /** @var array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null, linnworks_count: int, local_count: int} $outcome */
         $outcome = $this->lockManager->withLock(
             LockName::StockSync->value,
             self::LOCK_TIMEOUT_SECONDS,
             self::LOCK_HOLD_SECONDS,
-            fn(): array => $this->syncUnderLock($linnworksStock),
+            fn(): array => $this->syncUnderLock(),
         );
 
         return $outcome;
@@ -111,28 +103,31 @@ final readonly class SyncFullStockToShopwiredUseCase
     }
 
     /**
-     * @param list<ItemStockLevel> $linnworksStock
-     *
-     * @return array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null, local_count: int}
+     * @return array{toUpdate: list<ItemStockLevel>, result: StockUpdateResult|null, linnworks_count: int, local_count: int}
      *
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    private function syncUnderLock(array $linnworksStock): array
+    private function syncUnderLock(): array
     {
+        // intentional: fetched under the lock, so a delta sync that held it cannot leave this snapshot out of date
+        $linnworksStock = $this->linnworksClient->getAllStockLevels();
+
+        $this->logger->debug('Full stock sync: fetched from Linnworks', [
+            'linnworks_count' => \count($linnworksStock),
+        ]);
+
         $localStock = $this->stockRepository->getAllStockLevelsFlooredAtZero();
-        $localCount = \count($localStock);
         $toUpdate = self::findDifferences($linnworksStock, $localStock);
 
-        if ($toUpdate === []) {
-            return ['toUpdate' => [], 'result' => null, 'local_count' => $localCount];
-        }
-
-        $result = $this->applyStockDiff($toUpdate);
-
-        return ['toUpdate' => $toUpdate, 'result' => $result, 'local_count' => $localCount];
+        return [
+            'toUpdate' => $toUpdate,
+            'result' => $toUpdate === [] ? null : $this->applyStockDiff($toUpdate),
+            'linnworks_count' => \count($linnworksStock),
+            'local_count' => \count($localStock),
+        ];
     }
 
     /**
