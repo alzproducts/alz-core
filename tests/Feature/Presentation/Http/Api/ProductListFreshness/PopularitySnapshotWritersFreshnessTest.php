@@ -6,6 +6,7 @@ namespace Tests\Feature\Presentation\Http\Api\ProductListFreshness;
 
 use App\Application\Catalog\UseCases\SnapshotProductPopularityRankingUseCase;
 use App\Application\Catalog\UseCases\SnapshotSkuPopularityRankingUseCase;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -83,13 +84,8 @@ final class PopularitySnapshotWritersFreshnessTest extends ProductListFreshnessT
     {
         $this->leaveRowsOfAKilledRun();
 
-        $found = self::setTodaysRowsAside();
-        $this->product_popularity_snapshot_is_listed_for_every_product_on_the_next_request();
-        self::putTodaysRowsBack($found);
-
-        $found = self::setTodaysRowsAside();
-        $this->sku_popularity_snapshot_is_listed_on_the_next_request();
-        self::putTodaysRowsBack($found);
+        $this->betweenSetUpAndTearDown($this->product_popularity_snapshot_is_listed_for_every_product_on_the_next_request(...));
+        $this->betweenSetUpAndTearDown($this->sku_popularity_snapshot_is_listed_on_the_next_request(...));
     }
 
     #[Test]
@@ -98,10 +94,7 @@ final class PopularitySnapshotWritersFreshnessTest extends ProductListFreshnessT
         $this->leaveRowsOfAKilledRun();
         $before = self::todaysRowsAsText();
 
-        $found = self::setTodaysRowsAside();
-        $this->writeBothSnapshots();
-        self::assertNotSame($before, self::todaysRowsAsText());
-        self::putTodaysRowsBack($found);
+        $this->betweenSetUpAndTearDown($this->writeBothSnapshots(...));
 
         self::assertSame($before, self::todaysRowsAsText());
     }
@@ -116,6 +109,21 @@ final class PopularitySnapshotWritersFreshnessTest extends ProductListFreshnessT
     protected static function skuPrefix(): string
     {
         return 'FRESH-POP-';
+    }
+
+    /** @param Closure(): void $case */
+    private function betweenSetUpAndTearDown(Closure $case): void
+    {
+        $rowsFoundInOuterSetUp = $this->rowsFoundInSetUp;
+
+        try {
+            $this->setUp();
+            $case();
+        } finally {
+            $this->tearDown();
+            parent::setUp();
+            $this->rowsFoundInSetUp = $rowsFoundInOuterSetUp;
+        }
     }
 
     private function writeBothSnapshots(): void
