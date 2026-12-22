@@ -29,7 +29,7 @@ return new class extends Migration {
                     (
                         COALESCE(p.stock, 0) > 0
                         OR EXISTS (
-                            SELECT 1 FROM shopwired.product_variations v
+                            SELECT 1 FROM catalog.product_variations_view v
                             WHERE v.product_external_id = p.external_id
                               AND v.stock > 0
                         )
