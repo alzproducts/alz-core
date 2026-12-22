@@ -152,6 +152,23 @@ final class ShopwiredPassthroughTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('writeMethods')]
+    public function an_upstream_503_to_a_write_answers_504_so_the_caller_does_not_repeat_it(string $method): void
+    {
+        Http::fake(['*' => Http::response([], 503)]);
+
+        $this->send($method, 'orders', '{}')->assertStatus(504);
+
+        Http::assertSentCount(1);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function writeMethods(): array
+    {
+        return ['POST' => ['POST'], 'PUT' => ['PUT'], 'DELETE' => ['DELETE']];
+    }
+
+    #[Test]
     #[DataProvider('refusedTokens')]
     public function it_refuses_a_missing_or_wrong_token(?string $token): void
     {

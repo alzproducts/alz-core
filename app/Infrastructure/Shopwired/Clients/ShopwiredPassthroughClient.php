@@ -26,6 +26,8 @@ final readonly class ShopwiredPassthroughClient implements ShopwiredPassthroughC
 
     private const int TOO_MANY_REQUESTS = 429;
 
+    private const int SERVICE_UNAVAILABLE = 503;
+
     private const array RELAYED_HEADERS = ['content-type', 'retry-after', 'x-rate-limit-*'];
 
     public function __construct(
@@ -48,6 +50,11 @@ final readonly class ShopwiredPassthroughClient implements ShopwiredPassthroughC
         try {
             $response = $this->send($request);
         } catch (Throwable) {
+            return new ShopwiredPassthroughFailureResult(ShopwiredPassthroughFailure::OutcomeUnknown);
+        }
+
+        // intentional: the caller retries a 503, and ShopWired may have carried out part of this write.
+        if ($response->status() === self::SERVICE_UNAVAILABLE && $request->method !== 'GET') {
             return new ShopwiredPassthroughFailureResult(ShopwiredPassthroughFailure::OutcomeUnknown);
         }
 

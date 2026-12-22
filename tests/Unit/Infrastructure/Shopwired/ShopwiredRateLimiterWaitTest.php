@@ -35,29 +35,29 @@ final class ShopwiredRateLimiterWaitTest extends TestCase
     #[Test]
     public function a_background_job_waits_for_the_next_window(): void
     {
-        ScriptedLimiterRedis::limiter([9_000, 10_000, 0])->acquire(ShopwiredTraffic::Background);
+        ScriptedLimiterRedis::limiter([9_000, 3_000, 0])->acquire(ShopwiredTraffic::Background);
 
-        Sleep::assertSequence([Sleep::for(9_000)->milliseconds(), Sleep::for(10_000)->milliseconds()]);
+        Sleep::assertSequence([Sleep::for(9_000)->milliseconds(), Sleep::for(3_000)->milliseconds()]);
     }
 
     #[Test]
     public function a_background_job_fails_once_its_wait_is_spent(): void
     {
-        $this->assertRefusedAfterSleeping(ShopwiredTraffic::Background, [10_000, 10_000, 1], 2);
+        $this->assertRefusedAfterSleeping(ShopwiredTraffic::Background, [10_000, 10_000], 1);
     }
 
     #[Test]
-    public function a_web_request_waits_out_the_last_moments_of_a_window(): void
+    public function a_web_request_waits_out_the_end_of_a_window(): void
     {
-        ScriptedLimiterRedis::limiter([1_500, 0])->acquire(ShopwiredTraffic::Web);
+        ScriptedLimiterRedis::limiter([4_000, 0])->acquire(ShopwiredTraffic::Web);
 
-        Sleep::assertSequence([Sleep::for(1_500)->milliseconds()]);
+        Sleep::assertSequence([Sleep::for(4_000)->milliseconds()]);
     }
 
     #[Test]
-    public function a_web_request_fails_at_once_when_the_next_window_is_over_2_seconds_away(): void
+    public function a_web_request_fails_at_once_when_the_next_window_is_over_5_seconds_away(): void
     {
-        $this->assertRefusedAfterSleeping(ShopwiredTraffic::Web, [2_001], 0);
+        $this->assertRefusedAfterSleeping(ShopwiredTraffic::Web, [5_001], 0);
     }
 
     #[Test]

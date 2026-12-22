@@ -128,6 +128,18 @@ final class ShopwiredTransportLimiterTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    #[Test]
+    public function a_pool_request_that_got_no_slot_says_when_to_retry(): void
+    {
+        Http::fake(['*' => Http::response([])]);
+        $redis = new ScriptedLimiterRedis([10_000, 10_000]);
+
+        $failure = self::transport($redis)->poolPost(self::poolRequests(1))->transportFailures[0];
+
+        $this->assertInstanceOf(ExternalServiceUnavailableException::class, $failure);
+        $this->assertSame(10, $failure->retryAfter);
+    }
+
     /** @return array<string, array{endpoint: string, data: array<string, mixed>}> */
     private static function poolRequests(int $count): array
     {

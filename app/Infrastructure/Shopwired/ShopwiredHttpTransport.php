@@ -227,7 +227,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
                 throw $this->errorHandler->handleRequestException($result, $requests[$key]['endpoint'] ?? 'unknown');
             }
 
-            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $result);
+            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, $result instanceof ExternalServiceUnavailableException ? $result->retryAfter : null, $result);
         }
 
         if ($result->failed()) {
