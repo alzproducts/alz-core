@@ -65,8 +65,7 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
 
     private function assertReadsStayFreshDuringWrites(int $writerStartDelayMicroseconds): void
     {
-        [$product] = $this->warm(0);
-        $versionBeforeWrites = $this->listedVersion($product);
+        $this->warm(0);
         $repository = $this->app->make(ProductRepositoryInterface::class);
         $sockets = \stream_socket_pair(\STREAM_PF_UNIX, \STREAM_SOCK_STREAM, \STREAM_IPPROTO_IP);
         self::assertIsArray($sockets);
@@ -87,8 +86,8 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
         \fclose($childSocket);
 
         $deadline = \microtime(true) + self::DEADLINE_SECONDS;
-        $this->awaitFirstSave($pid, $parentSocket, $deadline);
-        $seen = [$versionBeforeWrites, ...$this->readWhileWriting($pid, $parentSocket, $deadline)];
+        $this->awaitSaveAfter(0, $pid, $parentSocket, $deadline);
+        $seen = $this->readWhileWriting($pid, $parentSocket, $deadline);
         $this->awaitExit($pid, $deadline);
         $this->childPid = null;
 
@@ -102,11 +101,11 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
     /**
      * @param resource $socket
      */
-    private function awaitFirstSave(int $pid, $socket, float $deadline): void
+    private function awaitSaveAfter(int $version, int $pid, $socket, float $deadline): void
     {
-        while (self::committedVersion() === 0) {
+        while (self::committedVersion() <= $version) {
             $this->assertWriterRunning($pid, $socket);
-            self::assertLessThan($deadline, \microtime(true), 'The writer child never made its first save');
+            self::assertLessThan($deadline, \microtime(true), "The writer child made no save after version {$version}");
             \usleep(10_000);
         }
     }
@@ -124,6 +123,11 @@ final class ConcurrentWriterFreshnessTest extends ProductListFreshnessTestCase
         while (\count($seen) < self::READS) {
             $this->assertWriterRunning($pid, $socket);
             self::assertLessThan($deadline, \microtime(true), \sprintf('Only %d of %d reads finished within %.0fs', \count($seen), self::READS, self::DEADLINE_SECONDS));
+
+            // intentional: a save must land between the first and last read, however slow the writer is
+            if (\count($seen) === self::READS - 1) {
+                $this->awaitSaveAfter($seen[0], $pid, $socket, $deadline);
+            }
 
             $floor = self::committedVersion();
             $version = $this->listedVersion($this->listedProduct(0));
