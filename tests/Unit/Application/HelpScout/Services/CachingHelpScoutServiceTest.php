@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\HelpScout\Services;
 
-use App\Application\Contracts\EscalationsConfigRepositoryInterface;
 use App\Application\Contracts\HelpScout\AgentsClientInterface;
 use App\Application\Contracts\HelpScout\ConversationsClientInterface;
 use App\Application\Contracts\HelpScout\MailboxesClientInterface;
@@ -15,7 +14,6 @@ use App\Application\HelpScout\Support\MailboxEnrichmentService;
 use App\Application\Support\EmailAliasResolver;
 use App\Domain\CustomerService\Exceptions\CustomerServiceAgentNotFoundException;
 use App\Domain\CustomerService\ValueObjects\Conversation;
-use App\Domain\CustomerService\ValueObjects\EscalationsConfig;
 use App\Domain\CustomerService\ValueObjects\Mailbox;
 use App\Domain\CustomerService\ValueObjects\SupportAgent;
 use Closure;
@@ -37,8 +35,6 @@ final class CachingHelpScoutServiceTest extends TestCase
 
     private MailboxesClientInterface&MockInterface $mockMailboxesClient;
 
-    private EscalationsConfigRepositoryInterface&MockInterface $mockEscalationsConfigRepository;
-
     private MailboxEnrichmentService&MockInterface $mockEnricher;
 
     private ResilientCacheInterface&MockInterface $mockCache;
@@ -54,7 +50,6 @@ final class CachingHelpScoutServiceTest extends TestCase
         $this->mockConversationsClient = Mockery::mock(ConversationsClientInterface::class);
         $this->mockAgentsClient = Mockery::mock(AgentsClientInterface::class);
         $this->mockMailboxesClient = Mockery::mock(MailboxesClientInterface::class);
-        $this->mockEscalationsConfigRepository = Mockery::mock(EscalationsConfigRepositoryInterface::class);
         $this->mockEnricher = Mockery::mock(MailboxEnrichmentService::class);
         $this->mockCache = Mockery::mock(ResilientCacheInterface::class);
         $this->emailResolver = new EmailAliasResolver([]);
@@ -63,7 +58,6 @@ final class CachingHelpScoutServiceTest extends TestCase
             $this->mockConversationsClient,
             $this->mockAgentsClient,
             $this->mockMailboxesClient,
-            $this->mockEscalationsConfigRepository,
             $this->mockEnricher,
             $this->mockCache,
             $this->emailResolver,
@@ -111,7 +105,6 @@ final class CachingHelpScoutServiceTest extends TestCase
             $this->mockConversationsClient,
             $this->mockAgentsClient,
             $this->mockMailboxesClient,
-            $this->mockEscalationsConfigRepository,
             $this->mockEnricher,
             $this->mockCache,
             $resolver,
@@ -177,21 +170,6 @@ final class CachingHelpScoutServiceTest extends TestCase
         $this->assertCount(1, $result);
     }
 
-    #[Test]
-    public function get_escalations_config_caches_for_five_minutes(): void
-    {
-        $config = $this->createEscalationsConfig();
-
-        $this->mockCache->expects('remember')
-            ->with('helpscout:escalation-config', 300, Mockery::type(Closure::class))
-            ->once()
-            ->andReturn($config);
-
-        $result = $this->service->getEscalationsConfig();
-
-        $this->assertSame(24, $result->lateThresholdHours);
-    }
-
     private function createSupportAgent(int $id, string $email, ?string $role = null): SupportAgent
     {
         return new SupportAgent(
@@ -219,17 +197,6 @@ final class CachingHelpScoutServiceTest extends TestCase
             tags: [],
             customer: null,
             assignee: null,
-        );
-    }
-
-    private function createEscalationsConfig(): EscalationsConfig
-    {
-        return new EscalationsConfig(
-            lateThresholdHours: 24,
-            latePriorityThresholdHours: 4,
-            priorityTags: ['urgent'],
-            excludedTags: [],
-            assignedTag: 'server to-do',
         );
     }
 }
