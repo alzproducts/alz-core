@@ -42,6 +42,8 @@ final class SyncShopwiredOrderJobTest extends TestCase
     {
         parent::setUp();
 
+        // intentional: the unique lock is under test, so it lives in this process, out of reach of parallel workers.
+        \config(['cache.default' => 'array']);
         Queue::fake();
 
         $this->repository = Mockery::mock(OrderRepositoryInterface::class);
@@ -59,7 +61,7 @@ final class SyncShopwiredOrderJobTest extends TestCase
 
         $this->work($this->queuedJob(0));
 
-        Queue::assertPushed(SyncShopwiredOrderJob::class, 2);
+        self::assertCount(2, Queue::pushed(SyncShopwiredOrderJob::class));
     }
 
     #[Test]
@@ -68,7 +70,7 @@ final class SyncShopwiredOrderJobTest extends TestCase
         $this->dispatchOrderSync();
         $this->dispatchOrderSync();
 
-        Queue::assertPushed(SyncShopwiredOrderJob::class, 1);
+        self::assertCount(1, Queue::pushed(SyncShopwiredOrderJob::class));
     }
 
     #[Test]
