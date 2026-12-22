@@ -13,10 +13,10 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncChunkDTO;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use App\Application\QuickBooks\OrderSync\Results\BatchItemOutcomeResult;
 use App\Application\QuickBooks\OrderSync\UseCases\RunOrderChunkUseCase;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Domain\Shared\ValueObjects\Deadline;
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderChunkJob;
 use Carbon\CarbonImmutable;
@@ -387,7 +387,7 @@ final class UnsentOrderRetryTest extends TestCase
 
     private function connect(): void
     {
-        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnection(
+        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('test-refresh-token'),
             refreshTokenExpiresAt: CarbonImmutable::now()->addDays(100),
             refreshTokenHardExpiresAt: null,

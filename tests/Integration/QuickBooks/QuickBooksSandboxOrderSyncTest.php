@@ -18,9 +18,9 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncChunkDTO;
 use App\Application\QuickBooks\OrderSync\Enums\MappingKey;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use App\Application\QuickBooks\OrderSync\UseCases\SyncOrderChunkUseCase;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Domain\Shared\ValueObjects\Deadline;
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderChunkJob;
 use App\Infrastructure\QuickBooks\QuickBooksCall;
@@ -204,7 +204,7 @@ final class QuickBooksSandboxOrderSyncTest extends TestCase
         $this->app->instance(QuickBooksOrderPostingInterface::class, $posting);
         $this->mock(QuickBooksRealmInterface::class)->shouldReceive('realmId')->andReturn('9130000000000001');
         $this->mock(QuickBooksAccessTokenCacheInterface::class)->shouldReceive('get')->andReturn(new ApiKeyToken('dry-access-token'));
-        $this->mock(QuickBooksConnectionRepositoryInterface::class)->shouldReceive('find')->andReturn(new QuickBooksConnection(
+        $this->mock(QuickBooksConnectionRepositoryInterface::class)->shouldReceive('find')->andReturn(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('dry-refresh-token'),
             refreshTokenExpiresAt: CarbonImmutable::now()->addDays(100),
             refreshTokenHardExpiresAt: null,

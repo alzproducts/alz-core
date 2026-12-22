@@ -9,14 +9,14 @@ use App\Application\Contracts\QuickBooks\QuickBooksAccessTokenCacheInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksOAuthClientInterface;
 use App\Application\Inventory\Enums\LockName;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
+use App\Application\QuickBooks\Results\QuickBooksTokenGrantDTO;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksTokenGrant;
 use Closure;
 use DateTimeImmutable;
 use Mockery;
@@ -32,7 +32,7 @@ final class QuickBooksTokenServiceTest extends TestCase
 {
     private ?ApiKeyToken $cachedAccessToken = null;
 
-    private ?QuickBooksConnection $storedConnection = null;
+    private ?QuickBooksConnectionDTO $storedConnection = null;
 
     /** @var list<string> */
     private array $sentRefreshTokens = [];
@@ -232,11 +232,11 @@ final class QuickBooksTokenServiceTest extends TestCase
     private function oauthClient(): QuickBooksOAuthClientInterface
     {
         $client = Mockery::mock(QuickBooksOAuthClientInterface::class);
-        $client->shouldReceive('refresh')->andReturnUsing(function (ApiKeyToken $refreshToken): QuickBooksTokenGrant {
+        $client->shouldReceive('refresh')->andReturnUsing(function (ApiKeyToken $refreshToken): QuickBooksTokenGrantDTO {
             $this->sentRefreshTokens[] = $refreshToken->value;
             $n = \count($this->sentRefreshTokens);
 
-            return new QuickBooksTokenGrant(
+            return new QuickBooksTokenGrantDTO(
                 accessToken: new ApiKeyToken("access-{$n}"),
                 accessTokenExpiresAt: new DateTimeImmutable('2026-11-18T11:00:00+00:00'),
                 connection: self::connection("refresh-{$n}"),
@@ -249,8 +249,8 @@ final class QuickBooksTokenServiceTest extends TestCase
     private function connections(): QuickBooksConnectionRepositoryInterface
     {
         $repository = Mockery::mock(QuickBooksConnectionRepositoryInterface::class);
-        $repository->shouldReceive('find')->andReturnUsing(fn(): ?QuickBooksConnection => $this->storedConnection);
-        $repository->shouldReceive('save')->andReturnUsing(function (QuickBooksConnection $connection): void {
+        $repository->shouldReceive('find')->andReturnUsing(fn(): ?QuickBooksConnectionDTO => $this->storedConnection);
+        $repository->shouldReceive('save')->andReturnUsing(function (QuickBooksConnectionDTO $connection): void {
             if ($this->saveFails) {
                 throw new DatabaseOperationFailedException('upsert', 'quickbooks_connections');
             }
@@ -294,9 +294,9 @@ final class QuickBooksTokenServiceTest extends TestCase
         return $lock;
     }
 
-    private static function connection(string $refreshToken): QuickBooksConnection
+    private static function connection(string $refreshToken): QuickBooksConnectionDTO
     {
-        return new QuickBooksConnection(
+        return new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken($refreshToken),
             refreshTokenExpiresAt: new DateTimeImmutable('2027-02-26T10:00:00+00:00'),
             refreshTokenHardExpiresAt: null,

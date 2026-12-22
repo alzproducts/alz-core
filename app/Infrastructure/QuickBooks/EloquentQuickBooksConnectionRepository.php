@@ -6,12 +6,12 @@ namespace App\Infrastructure\QuickBooks;
 
 use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Persistence\Models\QuickBooks\QuickBooksConnectionModel;
 
@@ -29,7 +29,7 @@ final readonly class EloquentQuickBooksConnectionRepository implements QuickBook
      * @throws ExternalServiceUnavailableException
      * @throws CorruptApiKeyException
      */
-    public function find(): ?QuickBooksConnection
+    public function find(): ?QuickBooksConnectionDTO
     {
         $model = $this->eloquentGateway->firstWhereAll(QuickBooksConnectionModel::class, $this->scope());
 
@@ -37,7 +37,7 @@ final readonly class EloquentQuickBooksConnectionRepository implements QuickBook
             return null;
         }
 
-        return new QuickBooksConnection(
+        return new QuickBooksConnectionDTO(
             refreshToken: $this->cipher->decrypt($model->encrypted_refresh_token),
             refreshTokenExpiresAt: $model->refresh_token_expires_at,
             refreshTokenHardExpiresAt: $model->refresh_token_hard_expires_at,
@@ -50,7 +50,7 @@ final readonly class EloquentQuickBooksConnectionRepository implements QuickBook
      * @throws ExternalServiceUnavailableException
      * @throws KeyEncryptionFailedException
      */
-    public function save(QuickBooksConnection $connection): void
+    public function save(QuickBooksConnectionDTO $connection): void
     {
         $this->eloquentGateway->upsertOne(
             modelClass: QuickBooksConnectionModel::class,

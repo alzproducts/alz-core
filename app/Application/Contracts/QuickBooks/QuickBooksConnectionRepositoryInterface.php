@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Application\Contracts\QuickBooks;
 
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 
 interface QuickBooksConnectionRepositoryInterface
 {
@@ -19,7 +19,7 @@ interface QuickBooksConnectionRepositoryInterface
      * @throws ExternalServiceUnavailableException
      * @throws CorruptApiKeyException
      */
-    public function find(): ?QuickBooksConnection;
+    public function find(): ?QuickBooksConnectionDTO;
 
     /**
      * @throws DatabaseOperationFailedException
@@ -27,7 +27,7 @@ interface QuickBooksConnectionRepositoryInterface
      * @throws ExternalServiceUnavailableException
      * @throws KeyEncryptionFailedException
      */
-    public function save(QuickBooksConnection $connection): void;
+    public function save(QuickBooksConnectionDTO $connection): void;
 
     /**
      * @throws DatabaseOperationFailedException

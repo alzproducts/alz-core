@@ -21,10 +21,10 @@ use App\Application\QuickBooks\OrderSync\Results\CatchUpOrderSyncResult;
 use App\Application\QuickBooks\OrderSync\Results\OrderSyncResultsResult;
 use App\Application\QuickBooks\OrderSync\UseCases\RunCatchUpOrderSyncUseCase;
 use App\Application\QuickBooks\OrderSync\UseCases\SyncOrderChunkUseCase;
+use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
-use App\Domain\QuickBooks\ValueObjects\QuickBooksConnection;
 use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderCatchUpJob;
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderChunkJob;
@@ -638,7 +638,7 @@ final class SyncQuickBooksOrderCatchUpJobTest extends TestCase
 
     private function saveConnection(): void
     {
-        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnection(
+        $this->app->make(QuickBooksConnectionRepositoryInterface::class)->save(new QuickBooksConnectionDTO(
             refreshToken: new ApiKeyToken('test-refresh-token'),
             refreshTokenExpiresAt: CarbonImmutable::now()->addDays(100),
             refreshTokenHardExpiresAt: null,
