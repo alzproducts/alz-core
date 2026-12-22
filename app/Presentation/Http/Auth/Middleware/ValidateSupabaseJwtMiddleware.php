@@ -7,10 +7,14 @@ namespace App\Presentation\Http\Auth\Middleware;
 use App\Application\Auth\TestUserPersonaResolver;
 use App\Application\Contracts\Access\AccessTokenVerifierInterface;
 use App\Application\Contracts\Access\ConnectionPeerResolverInterface;
+use App\Application\Contracts\Access\UserAccessRepositoryInterface;
 use App\Domain\Access\Exceptions\InvalidAccessTokenException;
 use App\Domain\Access\ValueObjects\AccessTokenClaims;
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\ValueObjects\Guid;
 use App\Presentation\Http\Api\Responses\ApiErrorResponseDTO;
 use App\Presentation\Http\Api\Responses\ApiErrorTypeEnum;
 use Closure;
@@ -19,6 +23,10 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Takes identity from the token but approval and role from the database, so a change to either
+ * holds from the next request.
+ */
 final readonly class ValidateSupabaseJwtMiddleware
 {
     private const string LOCAL_BYPASS_HEADER = 'X-Local-Bypass';
@@ -26,13 +34,16 @@ final readonly class ValidateSupabaseJwtMiddleware
     public function __construct(
         private AccessTokenVerifierInterface $verifier,
         private ConnectionPeerResolverInterface $peerResolver,
+        private UserAccessRepositoryInterface $userAccess,
     ) {}
 
     /**
      * @param Closure(Request): Response $next
      *
      * @throws RuntimeException If local bypass is enabled but persona not configured
-     * @throws ExternalServiceUnavailableException When the signing keys cannot be fetched (rendered as 503)
+     * @throws ExternalServiceUnavailableException When the signing keys or the database cannot be reached (rendered as 503)
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -58,6 +69,10 @@ final readonly class ValidateSupabaseJwtMiddleware
 
     /**
      * @param Closure(Request): Response $next
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
     private function enforceMfaAndAuthenticate(Request $request, Closure $next, AccessTokenClaims $claims): Response
     {
@@ -65,7 +80,8 @@ final readonly class ValidateSupabaseJwtMiddleware
             return $this->rejectMfaRequired($request, $claims);
         }
 
-        $request->attributes->set(AuthenticatedUser::REQUEST_ATTRIBUTE, $claims->toAuthenticatedUser());
+        $access = $this->userAccess->accessForUser(new Guid($claims->userId));
+        $request->attributes->set(AuthenticatedUser::REQUEST_ATTRIBUTE, $claims->toAuthenticatedUser($access));
 
         return $next($request);
     }
