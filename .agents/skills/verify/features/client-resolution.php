@@ -161,7 +161,7 @@ function verdict(string $abstract, Application $app): array
         $outside !== [] => [false, 'production-url ' . implode(' ', $outside)],
         $found['standIns'] !== [] => [true, 'stand-in ' . implode(' ', $found['standIns'])],
         !isClient($abstract) => [true, 'not-a-client'],
-        $found['hosts'] === [ClientNames::VENDOR_FAKE] => [true, 'vendor-fake ' . ClientNames::VENDOR_FAKE],
+        $found['hosts'] === [ClientNames::VENDOR_FAKE] => [true, 'vendor-fake ' . ClientNames::VENDOR_FAKE . " (production by default; needs a user's own key)"],
         default => [false, 'real client ' . get_debug_type($resolved) . ', with no missing-config error'],
     };
 }

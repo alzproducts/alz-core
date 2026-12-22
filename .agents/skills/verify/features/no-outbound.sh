@@ -56,10 +56,13 @@ if [[ "$submission" =~ ^[0-9a-f-]{36}$ ]]; then
     v http --expect 202 POST /api/conversions/lead --data "{\"id\":\"$submission\",\"is_potential_quote\":false}" >/dev/null || fail 'lead: the request was refused'
     drain lead
     # intentional: the three actions this submission must create; a missing row fails like an unfinished one.
-    rows="$(v db "select action_type || ' ' || coalesce(ad_platform, '-') || ' ' || status as action from customer_service.contact_submission_actions where contact_submission_id = '$submission'" || true)"
-    for action in 'helpscout -' 'lead_received bing' 'lead_received google'; do
-        if printf '%s\n' "$rows" | grep -q "^ *$action completed *\$"; then echo "ok $action: completed"; else fail "$action: not completed"; fi
-    done
+    if rows="$(v db "select action_type || ' ' || coalesce(ad_platform, '-') || ' ' || status as action from customer_service.contact_submission_actions where contact_submission_id = '$submission'")"; then
+        for action in 'helpscout -' 'lead_received bing' 'lead_received google'; do
+            if printf '%s\n' "$rows" | grep -q "^ *$action completed *\$"; then echo "ok $action: completed"; else fail "$action: not completed"; fi
+        done
+    else
+        fail "actions: cannot read them: $rows"
+    fi
 else
     fail "contact: no submission id in the response: $response"
 fi

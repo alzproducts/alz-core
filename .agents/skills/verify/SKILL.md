@@ -51,7 +51,7 @@ Verbs, flags and exit codes: run `.agents/skills/verify/verify --help`. Every ve
 
 ## Local set-up journeys
 
-These prove the local set-up cannot reach production. Each script exits 0 only on a pass and prints a `FAIL` line for each problem.
+These prove the local set-up cannot reach production, except ClickUp once a user saves their own key. Each script exits 0 only on a pass and prints a `FAIL` line for each problem.
 
 - [`features/client-resolution.md`](features/client-resolution.md): every vendor client resolved with blank credentials is a stand-in, a vendor fake or a missing-setting error.
 - [`features/no-outbound.md`](features/no-outbound.md): contact and lead complete with no connection attempted outside the run.
