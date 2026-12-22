@@ -87,7 +87,7 @@ final class OffersFilterDriftSyncTest extends TestCase
     {
         self::insertProduct(self::SIBLING_PRODUCT, onSale: true, offersSlot: ['Free Delivery']);
         $job = self::runSync()[self::SIBLING_PRODUCT];
-        $this->fakeShopwired([self::SIBLING_PRODUCT => ['2' => ['Yes'], '14' => ['Clearance', 'Free Gift']]]);
+        $this->fakeShopwired([self::SIBLING_PRODUCT => ['2' => ['Yes'], '14' => ['Clearance', 'On sale', 'Free Gift']]]);
 
         $this->runAsWorker($job);
 

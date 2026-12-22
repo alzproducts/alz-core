@@ -25,14 +25,13 @@ final readonly class FilterValueChange
     }
 
     /**
-     * Matches the value in any letter case, as the drift views do, so an old "On sale" is replaced, not doubled.
-     *
      * @param list<string> $slotValues
      *
      * @return list<string>
      */
     public function applyTo(array $slotValues): array
     {
+        // intentional: ignores letter case, as the Offers drift view does, so an old "On sale" is replaced, not doubled.
         $siblings = \array_values(\array_filter(
             $slotValues,
             fn(string $slotValue): bool => \mb_strtolower($slotValue) !== \mb_strtolower($this->value),
