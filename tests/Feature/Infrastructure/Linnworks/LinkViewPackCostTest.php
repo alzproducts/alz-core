@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SeedsRelatedLinnworksOrders;
 use Tests\TestCase;
 
-/** Pack P holds one A and two B; pack Q holds one A. */
+/** Pack P holds one A and two B; pack Q holds one A; pack R holds one A and one B. */
 #[CoversNothing]
 final class LinkViewPackCostTest extends TestCase
 {
@@ -25,6 +25,8 @@ final class LinkViewPackCostTest extends TestCase
     private const int OTHER_ORDER = 2_140_000_002;
 
     private const string PLACED_AT = '2026-10-15 10:00:00+00';
+
+    private const string PART_SUPPLIER = 'linnworks_despatch_and_default_supplier';
 
     private int $nextNumOrderId = 950_000_000;
 
@@ -38,12 +40,14 @@ final class LinkViewPackCostTest extends TestCase
     {
         parent::setUp();
 
-        foreach (['PACK-P', 'PACK-Q', 'COMP-A', 'COMP-B'] as $sku) {
+        foreach (['PACK-P', 'PACK-Q', 'PACK-R', 'COMP-A', 'COMP-B'] as $sku) {
             $this->stock[$sku] = $this->stockItem($sku);
         }
         $this->definition('PACK-P', 'COMP-A', 1);
         $this->definition('PACK-P', 'COMP-B', 2);
         $this->definition('PACK-Q', 'COMP-A', 1);
+        $this->definition('PACK-R', 'COMP-A', 1);
+        $this->definition('PACK-R', 'COMP-B', 1);
         $this->shopwiredOrder(self::ORDER, 5_140_001, placedAt: self::PLACED_AT);
         $this->linnworks = $this->linnworksOrder((string) self::ORDER, 'A5140001');
     }
@@ -220,21 +224,68 @@ final class LinkViewPackCostTest extends TestCase
     public function the_component_cost_outranks_the_packs_default_supplier_cost(): void
     {
         $pack = $this->shopwiredLine(self::ORDER, 'PACK-Q');
-        DB::table('linnworks.stock_item_suppliers')->insert([
-            'id' => (string) Str::uuid(),
-            'stock_item_id' => $this->stock['PACK-Q'],
-            'supplier_id' => (string) Str::uuid(),
-            'supplier_name' => 'Supplier',
-            'purchase_price' => '20.0000',
-            'is_default' => true,
-            'supplier_currency' => 'GBP',
-            'created_at' => self::PLACED_AT,
-            'updated_at' => self::PLACED_AT,
-        ]);
+        $this->supplierCost('PACK-Q', '20.0000');
         $this->assertSame(['20.0000', 'default_supplier'], $this->lineCost($pack));
 
         $this->despatch('COMP-A', '4.0000');
         $this->assertSame(['4.0000', 'linnworks_despatch'], $this->lineCost($pack));
+    }
+
+    #[Test]
+    public function a_component_with_no_line_costs_its_default_supplier_cost(): void
+    {
+        $this->supplierCost('PACK-R', '20.0000');
+        $this->supplierCost('COMP-B', '3.0000');
+        $pack = $this->shopwiredLine(self::ORDER, 'PACK-R');
+        $this->despatch('COMP-A', '4.0000');
+
+        $this->assertSame(['7.0000', self::PART_SUPPLIER], $this->lineCost($pack));
+        $this->assertNull($this->cost($pack));
+    }
+
+    #[Test]
+    public function a_component_with_no_line_and_no_supplier_cost_leaves_the_pack_to_its_own_supplier_cost(): void
+    {
+        $pack = $this->shopwiredLine(self::ORDER, 'PACK-R');
+        $this->despatch('COMP-A', '4.0000');
+        $this->assertSame([null, null], $this->lineCost($pack));
+
+        $this->supplierCost('PACK-R', '20.0000');
+        $this->assertSame(['20.0000', 'default_supplier'], $this->lineCost($pack));
+    }
+
+    #[Test]
+    public function a_component_short_of_units_costs_all_its_units_at_supplier_cost(): void
+    {
+        $this->supplierCost('COMP-B', '2.5000');
+        $pack = $this->shopwiredLine(self::ORDER, 'PACK-P');
+        $this->despatch('COMP-A', '4.0000');
+        $this->despatch('COMP-B', '3.0000');
+
+        $this->assertSame(['9.0000', self::PART_SUPPLIER], $this->lineCost($pack));
+    }
+
+    #[Test]
+    public function a_pack_with_every_component_covered_ignores_their_supplier_costs(): void
+    {
+        $this->supplierCost('COMP-A', '50.0000');
+        $this->supplierCost('COMP-B', '50.0000');
+        $pack = $this->shopwiredLine(self::ORDER, 'PACK-P');
+        $this->despatch('COMP-A', '4.0000');
+        $this->despatch('COMP-B', '3.0000', 2);
+
+        $this->assertSame(['10.0000', 'linnworks_despatch'], $this->lineCost($pack));
+    }
+
+    #[Test]
+    public function a_pack_with_no_component_lines_keeps_its_own_supplier_cost(): void
+    {
+        $this->supplierCost('PACK-P', '20.0000');
+        $this->supplierCost('COMP-A', '4.0000');
+        $this->supplierCost('COMP-B', '3.0000');
+        $pack = $this->shopwiredLine(self::ORDER, 'PACK-P');
+
+        $this->assertSame(['20.0000', 'default_supplier'], $this->lineCost($pack));
     }
 
     #[Test]
@@ -282,6 +333,21 @@ final class LinkViewPackCostTest extends TestCase
     private function despatch(string $sku, string $cost, int $quantity = 1, ?string $parentRowId = null, ?string $order = null): string
     {
         return $this->linnworksItem($order ?? $this->linnworks, $sku, $cost, $quantity, $this->stock[$sku], $parentRowId);
+    }
+
+    private function supplierCost(string $sku, string $purchasePrice): void
+    {
+        DB::table('linnworks.stock_item_suppliers')->insert([
+            'id' => (string) Str::uuid(),
+            'stock_item_id' => $this->stock[$sku],
+            'supplier_id' => (string) Str::uuid(),
+            'supplier_name' => 'Supplier',
+            'purchase_price' => $purchasePrice,
+            'is_default' => true,
+            'supplier_currency' => 'GBP',
+            'created_at' => self::PLACED_AT,
+            'updated_at' => self::PLACED_AT,
+        ]);
     }
 
     private function definition(string $pack, string $component, int $quantity): void
