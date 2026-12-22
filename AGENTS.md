@@ -5,6 +5,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 ## Important Rules
 
 - **Migration business rules at the top** — put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the migration as named values, so the names and values alone say what it does; the SQL body refers only to those names.
+- **Code comments** — none by default (except doc tags, type annotations, tool directives and comments a `.claude/rules/` rule requires). Put the reason in a type, constant or test where possible; otherwise write a one-line `intentional:` comment, only for something a reader would get wrong without it. A clean-up never deletes an `intentional:` comment unless its fact is now covered elsewhere or no longer true.
 
 ## Production
 
