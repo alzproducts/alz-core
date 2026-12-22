@@ -14,14 +14,17 @@ use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Support\Facades\Log;
 
 final class SyncDeltaStockToShopwiredJob extends AbstractJob implements ShouldBeUnique
 {
+    private const int RETRY_DELAY_SECONDS = 30;
+
     public int $tries = 4;
     public int $maxExceptions = 2;
 
     /** @var array<int> */
-    public array $backoff = [30];
+    public array $backoff = [self::RETRY_DELAY_SECONDS];
 
     public int $timeout = 60;
 
@@ -56,10 +59,15 @@ final class SyncDeltaStockToShopwiredJob extends AbstractJob implements ShouldBe
     /**
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
-     * @throws LockAcquisitionException
      */
     public function handle(SyncDeltaStockToShopwiredUseCase $useCase): void
     {
-        $useCase->execute();
+        try {
+            $useCase->execute();
+        } catch (LockAcquisitionException $e) {
+            // intentional: released, not rethrown, so waiting for the other stock sync never counts towards $maxExceptions
+            Log::info('Stock sync lock unavailable, releasing for retry', ['job' => self::class, ...$e->context()]);
+            $this->release(self::RETRY_DELAY_SECONDS);
+        }
     }
 }
