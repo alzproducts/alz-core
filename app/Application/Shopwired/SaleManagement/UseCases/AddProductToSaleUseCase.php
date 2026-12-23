@@ -48,17 +48,17 @@ final readonly class AddProductToSaleUseCase
         $this->logger->info('Adding product to sale', ['product_id' => $productId->value]);
 
         $saleSettings = $this->saleSettingsRepo->findByProduct($productId);
-
-        $liveCategoryIds = $this->productClient->getProductById($productId->value)->categoryIds;
-        $fieldUpdates = self::buildFieldUpdates($liveCategoryIds, $this->saleCategoryId);
-        if ($fieldUpdates !== []) {
-            $this->fieldUpdateClient->update($productId->value, ...$fieldUpdates);
-        }
+        $categoryChanged = $this->addSaleCategory($productId);
 
         $this->productUpdateClient->updateCustomFields(
             $productId->value,
             SaleSettings::toCustomFieldsArray($saleSettings, new DateTimeImmutable()),
         );
+
+        $this->logger->info('Added product to sale', [
+            'product_id' => $productId->value,
+            'category_changed' => $categoryChanged,
+        ]);
 
         if ($saleSettings === null) {
             throw new SaleAppliedWithoutSettingsException($productId->value);
@@ -66,16 +66,24 @@ final readonly class AddProductToSaleUseCase
     }
 
     /**
-     * @param list<int> $liveCategoryIds
-     *
-     * @return list<ProductFieldUpdate>
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
-    private static function buildFieldUpdates(array $liveCategoryIds, int $saleCategoryId): array
+    private function addSaleCategory(IntId $productId): bool
     {
-        if (\in_array($saleCategoryId, $liveCategoryIds, true)) {
-            return [];
+        $liveCategoryIds = $this->productClient->getProductById($productId->value)->categoryIds;
+        if (\in_array($this->saleCategoryId, $liveCategoryIds, true)) {
+            return false;
         }
 
-        return [ProductFieldUpdate::categories([...$liveCategoryIds, $saleCategoryId])];
+        $this->fieldUpdateClient->update(
+            $productId->value,
+            ProductFieldUpdate::categories([...$liveCategoryIds, $this->saleCategoryId]),
+        );
+
+        return true;
     }
 }

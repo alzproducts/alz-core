@@ -44,34 +44,37 @@ final readonly class RemoveProductFromSaleUseCase
     {
         $this->logger->info('Removing product from sale', ['product_id' => $productId->value]);
 
-        $liveCategoryIds = $this->productClient->getProductById($productId->value)->categoryIds;
-        $fieldUpdates = self::buildRemovalFieldUpdates($liveCategoryIds, $this->saleCategoryId);
-
-        if ($fieldUpdates !== []) {
-            $this->fieldUpdateClient->update($productId->value, ...$fieldUpdates);
-        }
+        $categoryChanged = $this->removeSaleCategory($productId);
 
         $this->productUpdateClient->updateCustomFields($productId->value, SaleCustomField::emptyValues());
 
         $this->saleSettingsRepo->delete($productId);
+
+        $this->logger->info('Removed product from sale', [
+            'product_id' => $productId->value,
+            'category_changed' => $categoryChanged,
+        ]);
     }
 
     /**
-     * @param list<int> $liveCategoryIds
-     *
-     * @return list<ProductFieldUpdate>
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
-    private static function buildRemovalFieldUpdates(array $liveCategoryIds, int $saleCategoryId): array
+    private function removeSaleCategory(IntId $productId): bool
     {
-        if (! \in_array($saleCategoryId, $liveCategoryIds, true)) {
-            return [];
+        $liveCategoryIds = $this->productClient->getProductById($productId->value)->categoryIds;
+        if (! \in_array($this->saleCategoryId, $liveCategoryIds, true)) {
+            return false;
         }
 
-        $filteredCategories = \array_values(\array_filter(
-            $liveCategoryIds,
-            static fn(int $id): bool => $id !== $saleCategoryId,
-        ));
+        $this->fieldUpdateClient->update(
+            $productId->value,
+            ProductFieldUpdate::categories(\array_values(\array_diff($liveCategoryIds, [$this->saleCategoryId]))),
+        );
 
-        return [ProductFieldUpdate::categories($filteredCategories)];
+        return true;
     }
 }
