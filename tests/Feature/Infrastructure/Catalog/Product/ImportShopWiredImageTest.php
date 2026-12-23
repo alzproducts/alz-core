@@ -172,7 +172,7 @@ final class ImportShopWiredImageTest extends TestCase
     }
 
     #[Test]
-    public function a_server_error_leaves_the_image_waiting_for_a_retry(): void
+    public function an_import_that_runs_out_of_attempts_saves_a_reason(): void
     {
         $this->shop->noFileStatus = 503;
 
@@ -180,7 +180,7 @@ final class ImportShopWiredImageTest extends TestCase
             $this->import();
             $this->fail('The import finished.');
         } catch (ExternalServiceUnavailableException) {
-            $this->assertNull($this->record()['upload_failure_reason']);
+            $this->assertSame('The import failed on every attempt.', $this->record()['upload_failure_reason']);
             $this->assertSame([], $this->masters());
         }
     }
