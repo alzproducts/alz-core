@@ -20,6 +20,16 @@
 - A migration that needs a `realtime` schema object fails when it is missing. Canonical: `2026_11_30_100000_create_quickbooks_order_syncs_failed_orders_ping.php`.
 - Bumping the Supabase pin in `database/baseline/versions.env`: take `SUPABASE_AUTH_VERSION` from `supabase/.temp/gotrue-version` in `${FRONTEND_APP}` after `supabase link`; a human reads production's newest `realtime.schema_migrations` version, and `SUPABASE_REALTIME_VERSION` is the newest `supabase/realtime` release tag whose newest tenant migration has that version. `bin/supabase-hosted-version <${FRONTEND_APP} root>` prints the Postgres version.
 
+## Views and functions
+
+- Every view and query function in the `SqlObjectFolder::SCHEMAS` schemas has one file with its current definition: `database/views/<schema>.<name>.sql` or `database/functions/<schema>.<name>.sql`. Change one by editing its file, add one by adding a file and drop one by deleting its file, never in a migration. Materialized views, trigger functions, policies and the `access`, `public` and `utils` schemas stay in migrations.
+- After its migrations, `php artisan migrate` drops and re-creates each object whose file, or a file it reads, changed. All of them change in one transaction or none do, and a failure names the file.
+- A file holds a plain `CREATE`, then the `COMMENT ON`, then the full access: `REVOKE ALL … FROM PUBLIC, anon, authenticated, service_role`, then each `GRANT`. `agent_readonly` access stays in `database/agent-read/grants.sql`.
+- Declare each business value at the top as `-- value STANDARD_VAT_RATE = 0.20` and use it as `{STANDARD_VAT_RATE}`.
+- Name every column a view reads from a table, never `*`: a re-create would add the table's new columns to the view.
+- Edit the file by hand, never paste `pg_get_viewdef` or `pg_dump` output, which loses the comments, value names and layout.
+- Removing a view's column or changing a function's arguments can break the previous release for the seconds it still runs: first release the code that no longer uses them.
+
 ## Data
 
 - When a ShopWired order is edited, a new order is created with the same `reference` and a different `external_id`, and the original is cancelled. `catalog.orders_view`, built on `shopwired.orders_deduplicated` (`DISTINCT ON (reference)`), keeps one order per reference; which to read is in the root `AGENTS.md` (Canonical SQL sources).
