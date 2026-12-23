@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\Shopwired\SaleManagement\UseCases;
 
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
+use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
+use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
+use App\Application\Shopwired\PricingUpdate\Results\SkippedPriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesUseCase;
 use App\Application\Shopwired\SaleManagement\UseCases\CheckExpiredSalesUseCase;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
@@ -83,7 +86,8 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
             ->with(
                 Mockery::on(static fn(array $commands): bool => \count($commands) === 1 && $commands[0]->sku->value === 'SKU-001'),
                 Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::ProductInactive),
-            );
+            )
+            ->andReturn(self::acceptedUpdate());
 
         $result = $this->useCase->execute();
 
@@ -105,7 +109,8 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
             ->with(
                 Mockery::type('array'),
                 Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::EndDateReached),
-            );
+            )
+            ->andReturn(self::acceptedUpdate());
 
         $result = $this->useCase->execute();
 
@@ -168,7 +173,8 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
             ->with(
                 Mockery::type('array'),
                 Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::EndDateReached),
-            );
+            )
+            ->andReturn(self::acceptedUpdate());
 
         $result = $this->useCase->execute();
 
@@ -251,7 +257,8 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
             ->with(
                 Mockery::type('array'),
                 Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::SaleUnitsSold),
-            );
+            )
+            ->andReturn(self::acceptedUpdate());
 
         $result = $this->useCase->execute();
 
@@ -271,7 +278,8 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
             ->with(
                 Mockery::type('array'),
                 Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::ProductInactive),
-            );
+            )
+            ->andReturn(self::acceptedUpdate());
 
         $result = $this->useCase->execute();
 
@@ -303,7 +311,8 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
             ->with(
                 Mockery::type('array'),
                 Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::OutOfStockDiscontinued),
-            );
+            )
+            ->andReturn(self::acceptedUpdate());
 
         $result = $this->useCase->execute();
 
@@ -349,7 +358,8 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
             ->with(
                 Mockery::type('array'),
                 Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::SaleUnitsSold),
-            );
+            )
+            ->andReturn(self::acceptedUpdate());
 
         $result = $this->useCase->execute();
 
@@ -364,7 +374,7 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         ]);
         $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
 
-        $this->updatePricesUseCase->shouldReceive('execute')->once();
+        $this->updatePricesUseCase->shouldReceive('execute')->once()->andReturn(self::acceptedUpdate());
 
         $result = $this->useCase->execute();
 
@@ -454,7 +464,8 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
             ->with(
                 Mockery::on(static fn(array $c): bool => $c[0]->sku->value === 'OK-001'),
                 Mockery::type(SaleSettings::class),
-            );
+            )
+            ->andReturn(self::acceptedUpdate());
 
         $this->logger->shouldReceive('error')
             ->once()
@@ -482,11 +493,75 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
             ->with(
                 Mockery::type('array'),
                 Mockery::on(static fn(SaleSettings $s): bool => $s->removalReason === SaleRemovalReason::ProductInactive),
-            );
+            )
+            ->andReturn(self::acceptedUpdate());
 
         $result = $this->useCase->execute();
 
         self::assertSame(1, $result['removed']);
+    }
+
+    #[Test]
+    public function counts_a_skipped_removal_as_failed(): void
+    {
+        $view = self::createView(id: 19, sku: 'SKU-019', isActive: false);
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+        $this->updatePricesUseCase->shouldReceive('execute')->once()->andReturn(new PriceUpdateResult(
+            total: 1,
+            succeeded: 0,
+            skipped: [new SkippedPriceUpdateResult(Sku::fromTrusted('SKU-019'), 'Prices unchanged')],
+        ));
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 1], $this->useCase->execute());
+    }
+
+    #[Test]
+    public function counts_a_partly_refused_removal_as_failed(): void
+    {
+        $view = self::createView(id: 20, sku: 'SKU-020', isActive: false, variationSku: 'SKU-020-A');
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+        $this->updatePricesUseCase->shouldReceive('execute')->once()->andReturn(new PriceUpdateResult(
+            total: 2,
+            succeeded: 1,
+            permanentFailures: [new FailedPriceUpdateResult(Sku::fromTrusted('SKU-020-A'), 'SKU not updated')],
+        ));
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 1], $this->useCase->execute());
+    }
+
+    #[Test]
+    public function logs_the_skus_that_stay_on_sale(): void
+    {
+        $view = self::createView(id: 21, sku: 'SKU-021', isActive: false, variationSku: 'SKU-021-A');
+        $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
+        $this->updatePricesUseCase->shouldReceive('execute')->once()->andReturn(new PriceUpdateResult(
+            total: 2,
+            succeeded: 0,
+            skipped: [new SkippedPriceUpdateResult(Sku::fromTrusted('SKU-021'), 'Prices unchanged')],
+            permanentFailures: [new FailedPriceUpdateResult(Sku::fromTrusted('SKU-021-A'), 'SKU not updated')],
+            temporaryFailures: [new FailedPriceUpdateResult(null, 'ShopWired timed out')],
+        ));
+
+        $this->logger->shouldReceive('error')
+            ->once()
+            ->with('Sale not removed: ShopWired did not accept the change for every SKU', [
+                'product_id' => 21,
+                'skus' => ['SKU-021', 'SKU-021-A'],
+                'reason' => 'product_inactive',
+                'not_removed' => [
+                    ['sku' => 'SKU-021', 'reason' => 'Prices unchanged'],
+                    ['sku' => 'SKU-021-A', 'reason' => 'SKU not updated'],
+                    ['sku' => null, 'reason' => 'ShopWired timed out'],
+                ],
+            ]);
+        $this->logger->shouldNotReceive('info')->with('Auto-removed product from sale', Mockery::any());
+
+        $this->useCase->execute();
+    }
+
+    private static function acceptedUpdate(): PriceUpdateResult
+    {
+        return new PriceUpdateResult(total: 1, succeeded: 1);
     }
 
     /**
@@ -498,9 +573,10 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         bool $isActive = true,
         int $availableStock = 100,
         array $customFields = [],
+        ?string $variationSku = null,
     ): ProductView&MockInterface {
         $typedFields = self::buildTypedCustomFields($customFields);
-        $onSaleSkus = $sku !== null && $sku !== '' ? [Sku::fromTrusted($sku)] : [];
+        $onSaleSkus = \array_map(Sku::fromTrusted(...), \array_values(\array_filter([$sku, $variationSku])));
 
         $view = Mockery::mock(ProductView::class);
         $view->id = IntId::from($id);

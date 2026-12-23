@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Application\Shopwired\SaleManagement\UseCases;
 
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
+use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
+use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
+use App\Application\Shopwired\PricingUpdate\Results\SkippedPriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesUseCase;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\CustomFields\ValueObjects\DateTimeCustomFieldValue;
@@ -122,9 +125,28 @@ final readonly class CheckExpiredSalesUseCase
     private function attemptRemoval(array $onSaleSkus, SaleRemovalReason $reason, array $context): string
     {
         try {
-            $this->removeSale($onSaleSkus, $reason);
+            $result = $this->removeSale($onSaleSkus, $reason);
         } catch (ResourceNotFoundException|InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
             $this->logger->error('Failed to auto-remove product from sale', [...$context, 'exception' => $e instanceof ValidationFailedException ? $e->reason : $e->getMessage()]);
+
+            return 'failed';
+        }
+
+        return $this->logOutcome($result, $context);
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     *
+     * @return 'removed'|'failed'
+     */
+    private function logOutcome(PriceUpdateResult $result, array $context): string
+    {
+        if (! $result->allSucceeded()) {
+            $this->logger->error('Sale not removed: ShopWired did not accept the change for every SKU', [
+                ...$context,
+                'not_removed' => self::describeNotRemoved($result),
+            ]);
 
             return 'failed';
         }
@@ -132,6 +154,23 @@ final readonly class CheckExpiredSalesUseCase
         $this->logger->info('Auto-removed product from sale', $context);
 
         return 'removed';
+    }
+
+    /**
+     * @return list<array{sku: string|null, reason: string}> sku is null when a whole request failed
+     */
+    private static function describeNotRemoved(PriceUpdateResult $result): array
+    {
+        return [
+            ...\array_map(
+                static fn(SkippedPriceUpdateResult $skip): array => ['sku' => $skip->sku->value, 'reason' => $skip->reason],
+                $result->skipped,
+            ),
+            ...\array_map(
+                static fn(FailedPriceUpdateResult $failure): array => ['sku' => $failure->sku?->value, 'reason' => $failure->error],
+                [...$result->permanentFailures, ...$result->temporaryFailures],
+            ),
+        ];
     }
 
     private function evaluateRemovalConditions(ProductView $view, ?DateTimeImmutable $lastSaleDay, DateTimeImmutable $today): ?SaleRemovalReason
@@ -211,7 +250,7 @@ final readonly class CheckExpiredSalesUseCase
      * @throws ValidationFailedException
      * @throws MissingRequiredDataException
      */
-    private function removeSale(array $skus, SaleRemovalReason $reason): void
+    private function removeSale(array $skus, SaleRemovalReason $reason): PriceUpdateResult
     {
         $commands = \array_map(
             static fn(Sku $sku): UpdatePriceCommand => new UpdatePriceCommand(
@@ -221,7 +260,7 @@ final readonly class CheckExpiredSalesUseCase
             $skus,
         );
 
-        $this->updatePricesUseCase->execute(
+        return $this->updatePricesUseCase->execute(
             skuUpdates: $commands,
             saleSettings: SaleSettings::forRemoval($reason),
         );
