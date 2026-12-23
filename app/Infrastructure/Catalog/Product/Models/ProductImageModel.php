@@ -29,6 +29,7 @@ use Override;
  * @property CarbonImmutable|null $last_associated_at When the image was last known to be on its product
  * @property CarbonImmutable|null $removed_at When staff removed the image
  * @property string|null $removal_failure_reason Why the image is still on the product after staff tried to remove it
+ * @property bool $awaits_sync Whether no product sync has listed the current ShopWired ID yet
  * @property CarbonImmutable|null $pending_cleanup_at When the image and its files may be deleted
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
@@ -55,6 +56,7 @@ final class ProductImageModel extends Model
             'shop_copy_made_at' => 'immutable_datetime',
             'last_associated_at' => 'immutable_datetime',
             'removed_at' => 'immutable_datetime',
+            'awaits_sync' => 'boolean',
             'pending_cleanup_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

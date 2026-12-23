@@ -54,7 +54,7 @@ final readonly class ProductImageWorkFinisherService
     }
 
     /**
-     * @param Uuid|null $wantedId The image whose refusal is thrown; that of another one is only saved on its record
+     * @param Uuid|null $wantedId The image whose refusal is thrown; that of another one is only logged
      *
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
