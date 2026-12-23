@@ -260,6 +260,109 @@ final class UploadToShopWiredTest extends TestCase
     }
 
     #[Test]
+    public function an_upload_whose_new_image_staff_deleted_is_marked_failed_and_the_next_copy_is_added_afresh(): void
+    {
+        $this->givenFourShopImages();
+        $stopped = $this->imageWithCopy(replaces: 9402);
+        $this->stopBeforePlacing($stopped);
+        unset($this->shop->images[self::NEW]);
+
+        $this->derived($this->imageWithCopy(replaces: 9403));
+
+        $this->assertSame([9401 => 0, self::NEW + 1 => 2, 9404 => 3], $this->shop->positions());
+        $this->assertSame([null, null, 'The uploaded image is no longer in ShopWired'], $this->uploadStatus($stopped));
+
+        $this->giveCopy($stopped, version: 2);
+        $this->derived($stopped);
+
+        $this->assertSame([9401 => 0, self::NEW + 1 => 2, 9404 => 3, self::NEW + 2 => 4], $this->shop->positions());
+        $this->assertSame([2, 1, null], $this->uploadStatus($stopped));
+    }
+
+    #[Test]
+    public function a_refusal_of_another_images_stopped_upload_does_not_stop_this_one(): void
+    {
+        $this->givenFourShopImages();
+        $stopped = $this->imageWithCopy(replaces: 9402);
+        $next = $this->imageWithCopy(replaces: 9403);
+        $this->stopBeforePlacing($stopped);
+        $this->shop->onWrite = static fn(FakeShopwiredProduct $shop, string $call, Closure $carryOut): PromiseInterface => $call === 'PUT images/' . self::NEW ? Http::response(['message' => 'Refused'], 422) : $carryOut();
+
+        $this->derived($next);
+
+        $this->assertSame([null, null, 'Refused'], $this->uploadStatus($stopped));
+        $this->assertSame([1, 1, null], $this->uploadStatus($next));
+        $this->assertSame(self::NEW + 1, $this->shopwiredFields($next)[0]);
+    }
+
+    #[Test]
+    public function a_variation_keeps_its_picture_when_staff_put_an_image_first_before_the_retry(): void
+    {
+        $this->givenShopImages([9401 => 1, 9402 => 2, 9403 => 3]);
+        $this->shop->variations = [self::VARIATION => 3];
+        $image = $this->imageWithCopy(replaces: 9402);
+        $this->stopBeforePlacing($image);
+        $this->shop->images = [9900 => ['description' => 'By staff', 'sortOrder' => 0]] + $this->shop->images;
+
+        $this->derived($image);
+
+        $this->assertSame([9900 => 0, 9401 => 1, self::NEW => 2, 9403 => 3], $this->shop->positions());
+        $this->assertSame([self::VARIATION => 4], $this->shop->variations);
+    }
+
+    #[Test]
+    public function a_variation_is_left_alone_until_shopwired_lists_the_new_image(): void
+    {
+        $this->givenFourShopImages();
+        $this->shop->variations = [self::VARIATION => 4];
+        $image = $this->imageWithCopy(replaces: 9402);
+        $this->shop->unlistedImageId = self::NEW;
+
+        $this->derived($image);
+
+        $this->assertSame([self::VARIATION => 4], $this->shop->variations);
+        $this->assertSame([null, null, null], $this->uploadStatus($image));
+
+        $this->shop->unlistedImageId = null;
+        $this->derived($image);
+
+        $this->assertSame([self::VARIATION => 4], $this->shop->variations);
+        $this->assertSame([1, 1, null], $this->uploadStatus($image));
+    }
+
+    #[Test]
+    public function a_replaced_image_keeps_its_place_when_all_images_share_one_position(): void
+    {
+        $this->givenShopImages([9401 => 0, 9402 => 0, 9403 => 0]);
+        $this->shop->variations = [self::VARIATION => 3];
+
+        $this->derived($this->imageWithCopy(replaces: 9402));
+
+        $this->assertSame([9401 => 0, self::NEW => 1, 9403 => 2], $this->shop->positions());
+        $this->assertSame([self::VARIATION => 3], $this->shop->variations);
+    }
+
+    #[Test]
+    public function an_image_that_another_images_later_add_call_made_is_left_to_that_one(): void
+    {
+        $first = $this->imageWithCopy();
+        $second = $this->imageWithCopy();
+        $this->shop->onWrite = static fn(): PromiseInterface => Http::response(null, 503);
+        $this->assertStopped($first);
+        $this->minutePasses();
+        $this->loseTheAnswerToTheNextAdd();
+        $this->assertStopped($second);
+        $this->minutePasses();
+
+        $this->derived($first);
+        $this->derived($second);
+
+        $this->assertSame(self::NEW + 1, $this->shopwiredFields($first)[0]);
+        $this->assertSame(self::NEW, $this->shopwiredFields($second)[0]);
+        $this->assertCount(2, $this->shop->images);
+    }
+
+    #[Test]
     public function the_new_id_moves_to_the_original_record_when_the_webhook_came_first(): void
     {
         $this->givenFourShopImages();
@@ -462,6 +565,16 @@ final class UploadToShopWiredTest extends TestCase
         $this->fail('The job was not stopped.');
     }
 
+    /**
+     * Stops the upload once the old image is gone and the new one is still last.
+     */
+    private function stopBeforePlacing(Uuid $image): void
+    {
+        $this->shop->onWrite = static fn(FakeShopwiredProduct $shop, string $call, Closure $carryOut): PromiseInterface => \str_starts_with($call, 'PUT') ? Http::response(null, 503) : $carryOut();
+        $this->assertStopped($image);
+        $this->shop->onWrite = null;
+    }
+
     /** @param Closure(FakeShopwiredProduct): void $change */
     private function afterDelete(Closure $change): void
     {
@@ -486,7 +599,7 @@ final class UploadToShopWiredTest extends TestCase
 
     private function minutePasses(): void
     {
-        DB::table('catalog.product_image_uploads')->update(['attempted_at' => \now()->subSeconds(61)]);
+        DB::table('catalog.product_image_uploads')->update(['attempted_at' => DB::raw("attempted_at - interval '61 seconds'")]);
     }
 
     private function recordOf(int $shopwiredImageId): Uuid

@@ -53,6 +53,20 @@ interface ProductImageUploadRepositoryInterface
     public function recordFailure(Uuid $imageId, string $reason): void;
 
     /**
+     * Drops the saved progress of an upload whose new image ShopWired no longer has, so that the next copy is added afresh.
+     *
+     * @throws DatabaseExceptionInterface
+     */
+    public function forget(Uuid $imageId): void;
+
+    /**
+     * @return list<ProductImageUploadAttemptDTO> Add calls for the product's other images that came after this one and whose result was never saved
+     *
+     * @throws DatabaseExceptionInterface
+     */
+    public function openAttemptsAfter(ProductImageUploadSubjectDTO $subject, ProductImageUploadAttemptDTO $attempt): array;
+
+    /**
      * @return list<int> ShopWired images of the product that were replaced or removed, which ShopWired may still list
      *
      * @throws DatabaseExceptionInterface

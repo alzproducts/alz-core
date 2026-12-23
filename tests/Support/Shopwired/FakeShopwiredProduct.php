@@ -37,6 +37,9 @@ final class FakeShopwiredProduct
     /** Images that are deleted but still listed. */
     public bool $listsDeletedImages = false;
 
+    /** An image that is added but not listed yet. */
+    public ?int $unlistedImageId = null;
+
     /** @var array<int, string> image ID => file bytes */
     private array $files = [];
 
@@ -176,6 +179,7 @@ final class FakeShopwiredProduct
     private function product(): array
     {
         $listed = $this->listsDeletedImages ? $this->images + $this->deleted : $this->images;
+        unset($listed[$this->unlistedImageId ?? 0]);
         \uasort($listed, static fn(array $a, array $b): int => $a['sortOrder'] <=> $b['sortOrder']);
 
         return [
