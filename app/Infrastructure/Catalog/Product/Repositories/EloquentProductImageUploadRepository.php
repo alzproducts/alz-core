@@ -20,8 +20,10 @@ use App\Infrastructure\Catalog\Product\Mappers\ProductImageModelMapper;
 use App\Infrastructure\Catalog\Product\Mappers\ProductImageUploadModelMapper;
 use App\Infrastructure\Catalog\Product\Models\ProductImageMasterModel;
 use App\Infrastructure\Catalog\Product\Models\ProductImageModel;
+use App\Infrastructure\Catalog\Product\Models\ProductImageRemovalModel;
 use App\Infrastructure\Catalog\Product\Models\ProductImageUploadModel;
 use App\Infrastructure\Persistence\EloquentGateway;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 final readonly class EloquentProductImageUploadRepository implements ProductImageUploadRepositoryInterface
@@ -59,6 +61,7 @@ final readonly class EloquentProductImageUploadRepository implements ProductImag
             shopwiredImageId: $image->shopwired_image_id,
             waitingShopCopy: $this->waitingShopCopy($image),
             attempt: $attempt === null ? null : ProductImageUploadModelMapper::toAttempt($attempt),
+            altText: $this->newAltText($image),
         );
     }
 
@@ -69,17 +72,17 @@ final readonly class EloquentProductImageUploadRepository implements ProductImag
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function unfinished(ProductImageUploadSubjectDTO $subject): array
+    public function unfinished(IntId $productId, ?Uuid $wantedId): array
     {
         return $this->eloquentGateway->query(static fn(): array => \array_values(
             ProductImageUploadModel::query()
                 ->with('image')
                 ->whereNotNull('shopwired_image_id')
                 ->whereHas('image', static fn(Builder $image): Builder => $image
-                    ->where('product_external_id', $subject->productId->value)
+                    ->where('product_external_id', $productId->value)
                     ->where(static fn(Builder $wanted): Builder => $wanted
                         ->whereNull('upload_failure_reason')
-                        ->orWhere('id', $subject->imageId->value)))
+                        ->orWhere('id', $wantedId?->value)))
                 ->orderBy('created_at')
                 ->get()
                 ->map(ProductImageUploadModelMapper::toUpload(...))
@@ -124,6 +127,7 @@ final readonly class EloquentProductImageUploadRepository implements ProductImag
 
             $updated = ProductImageModel::query()->whereKey($upload->imageId->value)->update([
                 'shopwired_image_id' => $upload->image->id,
+                'last_associated_at' => CarbonImmutable::now(),
                 ...ProductImageModelMapper::toModelAttributes($upload->image),
             ]);
 
@@ -230,6 +234,28 @@ final readonly class EloquentProductImageUploadRepository implements ProductImag
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
+    public function deletedShopwiredImageIds(IntId $productId): array
+    {
+        $waiting = $this->eloquentGateway->query(static function () use ($productId): array {
+            /** @var list<int> */
+            return ProductImageModel::query()
+                ->where('product_external_id', $productId->value)
+                ->whereNotNull('shopwired_image_id')
+                ->whereIn('id', ProductImageRemovalModel::query()->select('product_image_id')->whereNull('shopwired_image_ids'))
+                ->pluck('shopwired_image_id')
+                ->all();
+        });
+
+        return \array_values(\array_diff($this->retiredShopwiredImageIds($productId), $waiting));
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
     public function shopwiredImageIdsOfOtherMasters(ProductImageUploadSubjectDTO $subject): array
     {
         return $this->eloquentGateway->query(static function () use ($subject): array {
@@ -255,7 +281,7 @@ final readonly class EloquentProductImageUploadRepository implements ProductImag
     {
         $shopCopy = ProductImageModelMapper::toShopCopyVersion($image);
 
-        if ($shopCopy === null || self::isLive($image, $shopCopy)) {
+        if ($image->removed_at !== null || $shopCopy === null || self::isLive($image, $shopCopy)) {
             return null;
         }
 
@@ -267,6 +293,27 @@ final readonly class EloquentProductImageUploadRepository implements ProductImag
             ->exists());
 
         return $isUpload ? $shopCopy : null;
+    }
+
+    /**
+     * The latest alt text that came with a master and has not been in the shop.
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function newAltText(ProductImageModel $image): ?string
+    {
+        return $this->eloquentGateway->query(static function () use ($image): ?string {
+            /** @var string|null */
+            return ProductImageMasterModel::query()
+                ->where('product_image_id', $image->id)
+                ->where('version', '>', $image->live_master_version ?? 0)
+                ->where('version', '<=', $image->shop_copy_master_version ?? 0)
+                ->whereNotNull('alt_text')
+                ->orderByDesc('version')
+                ->value('alt_text');
+        });
     }
 
     private static function isLive(ProductImageModel $image, ProductImageShopCopyVersionDTO $shopCopy): bool

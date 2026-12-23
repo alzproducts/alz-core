@@ -67,6 +67,7 @@ final class FakeShopwiredProduct
         $http = \app(Factory::class);
         $fake = new self($http, $bucket, $productId, $nextImageId);
         $http->fake($fake->answer(...));
+        $http->preventStrayRequests();
         \app()->instance(ShopwiredRateLimiter::class, ScriptedLimiterRedis::limiter());
         \config(['shopwired.api_key' => 'test-key', 'shopwired.api_secret' => 'test-secret', 'shopwired.base_url' => null]);
 
@@ -106,10 +107,15 @@ final class FakeShopwiredProduct
         return Factory::failedConnection('timed out')(new Request(new \GuzzleHttp\Psr7\Request('POST', '/')));
     }
 
-    private function answer(Request $request): PromiseInterface
+    /** Null leaves a request to another host to the test's other fakes. */
+    private function answer(Request $request): ?PromiseInterface
     {
         if (\str_starts_with($request->url(), 'https://cdn.ecommercedns.uk/')) {
             return $this->serve((int) \basename($request->url(), '.jpg'));
+        }
+
+        if (! \str_starts_with($request->url(), self::API)) {
+            return null;
         }
 
         $path = \explode('?', \mb_substr($request->url(), \mb_strlen(self::API . $this->productId)))[0];

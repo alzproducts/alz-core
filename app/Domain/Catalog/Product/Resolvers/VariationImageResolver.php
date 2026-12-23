@@ -18,6 +18,21 @@ final readonly class VariationImageResolver
     }
 
     /**
+     * @param list<int> $imageIds
+     * @param list<ProductVariation> $variations
+     * @param list<ProductImage> $parentImages
+     *
+     * @return list<ProductVariation> The variations that show one of the images
+     */
+    public function variationsShowing(array $imageIds, array $variations, array $parentImages): array
+    {
+        return \array_values(\array_filter(
+            $variations,
+            fn(ProductVariation $variation): bool => \in_array($this->resolve($variation, $parentImages)?->id, $imageIds, true),
+        ));
+    }
+
+    /**
      * @param list<ProductImage> $parentImages
      */
     public function resolveUrl(ProductVariation $variation, array $parentImages): ?string

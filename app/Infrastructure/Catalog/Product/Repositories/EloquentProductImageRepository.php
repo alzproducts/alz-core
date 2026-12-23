@@ -21,6 +21,7 @@ use App\Infrastructure\Catalog\Product\Models\ProductImageMasterModel;
 use App\Infrastructure\Catalog\Product\Models\ProductImageModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 
 final readonly class EloquentProductImageRepository implements ProductImageRepositoryInterface
 {
@@ -45,9 +46,14 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
                 modelClass: ProductImageModel::class,
                 rows: self::associatedRows($productId, $images, $this->retiredImages->shopwiredImageIds($productId)),
                 uniqueBy: ['product_external_id', 'shopwired_image_id'],
-                update: ['shopwired_url', 'position', 'last_associated_at', 'updated_at'],
+                update: ['shopwired_url', 'position', 'alt_text', 'last_associated_at', 'updated_at'],
             );
         });
+    }
+
+    public function newId(): Uuid
+    {
+        return new Uuid(Str::uuid7()->toString());
     }
 
     /**
@@ -106,6 +112,7 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
             static fn(): ?ProductImageModel => ProductImageModel::query()
                 ->whereKey($imageId->value)
                 ->where('product_external_id', $productId->value)
+                ->whereNull('removed_at')
                 ->lockForUpdate()
                 ->first(),
         );

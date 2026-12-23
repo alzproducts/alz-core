@@ -37,6 +37,7 @@ final readonly class EloquentProductImageImportRepository implements ProductImag
             ProductImageModel::query()
                 ->whereNotNull('shopwired_image_id')
                 ->whereNotNull('shopwired_url')
+                ->whereNull('removed_at')
                 ->whereNotIn('id', ProductImageMasterModel::query()->select('product_image_id'))
                 ->orderBy('created_at')
                 ->orderBy('id')
@@ -75,7 +76,7 @@ final readonly class EloquentProductImageImportRepository implements ProductImag
     {
         $image = $this->eloquentGateway->findOrFail(ProductImageModel::class, 'id', $imageId->value, entityTypeName: 'Product image');
 
-        return $this->hasMaster($imageId) ? null : ProductImageModelMapper::toImport($image);
+        return $image->removed_at !== null || $this->hasMaster($imageId) ? null : ProductImageModelMapper::toImport($image);
     }
 
     /**

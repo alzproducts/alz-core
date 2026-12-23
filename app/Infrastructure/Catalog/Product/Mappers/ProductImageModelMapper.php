@@ -15,13 +15,14 @@ use Carbon\CarbonImmutable;
 final class ProductImageModelMapper
 {
     /**
-     * @return array{shopwired_url: string, position: int}
+     * @return array{shopwired_url: string, position: int, alt_text: string|null}
      */
     public static function toModelAttributes(ProductImage $image): array
     {
         return [
             'shopwired_url' => $image->url,
             'position' => $image->sortOrder,
+            'alt_text' => $image->description === '' ? null : $image->description,
         ];
     }
 
