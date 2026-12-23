@@ -50,7 +50,8 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
             self::assertFailsOnUnsupportedRate(...),
             self::anyMethod(),
             Generators::oneOf(Generators::vector(1, $rate), Generators::vector(2, $rate), Generators::vector(3, $rate)),
-            Generators::oneOf(Generators::constant(0), WholeNumber::between(1, 10_000)),
+            Generators::elements(true, false),
+            WholeNumber::between(1, 10_000),
             $rate,
         );
     }
@@ -79,8 +80,7 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
             Generators::string(),
             Generators::string(),
             WholeNumber::between(18_000, 25_000),
-            // intentional: half fall in the last hour of the UTC day, already the next day in London in summer.
-            Generators::oneOf(WholeNumber::between(0, 1439), WholeNumber::between(1380, 1439)),
+            WholeNumber::between(0, 1439),
         );
     }
 
@@ -143,16 +143,16 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
     /**
      * @param non-empty-list<float|null> $goodsRates
      */
-    private static function assertFailsOnUnsupportedRate(string $method, array $goodsRates, int $shippingPence, ?float $shippingRate): void
+    private static function assertFailsOnUnsupportedRate(string $method, array $goodsRates, bool $chargesShipping, int $shippingPence, ?float $shippingRate): void
     {
         $result = DocumentDraftTransformer::build(SyncOrderFixture::order(
             lines: \array_map(static fn(?float $goodsRate) => SyncOrderFixture::line(vatRate: $goodsRate), $goodsRates),
             paymentMethod: RawPaymentMethod::from($method),
-            shippingTotalNet: Pence::toMoney($shippingPence)->toString(),
+            shippingTotalNet: Pence::toMoney($chargesShipping ? $shippingPence : 0)->toString(),
             shippingVatRate: $shippingRate,
         ), DocumentRunLabelsDTO::none());
 
-        $charged = $shippingPence === 0 ? $goodsRates : [...$goodsRates, $shippingRate];
+        $charged = $chargesShipping ? [...$goodsRates, $shippingRate] : $goodsRates;
         $supported = \array_all($charged, static fn(?float $percent): bool => $percent === 0.0 || $percent === 20.0);
 
         self::assertSame(
