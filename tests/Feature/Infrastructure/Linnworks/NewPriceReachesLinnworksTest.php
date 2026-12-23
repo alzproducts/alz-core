@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature\BugHunt;
+namespace Tests\Feature\Infrastructure\Linnworks;
 
 use App\Application\Contracts\Linnworks\InventoryUpdateClientInterface;
 use App\Application\Contracts\Shopwired\PriceUpdateClientInterface;
