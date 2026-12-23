@@ -315,7 +315,7 @@ GRANT SELECT (
     created_at
 ) ON TABLE operations.price_periods TO agent_readonly;
 GRANT SELECT (
-    id, old_sku, new_sku, reason, error_message, created_at, completed_at
+    id, old_sku, new_sku, reason, status, error_message, created_at, completed_at
 ) ON TABLE operations.sku_changes TO agent_readonly;
 GRANT SELECT (
     id, key, qbo_entity, qbo_ref_id, qbo_ref_name, realm_id, resolved_at, created_at, updated_at
@@ -416,6 +416,9 @@ GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_despatch_costs_between(tim
 GRANT EXECUTE ON FUNCTION catalog.order_line_costs_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_profit_line_adjustments_between(timestamptz, timestamptz) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.product_profit_exceptions_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_lines_between(timestamptz, timestamptz) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_ad_spend_between(date, date, text[], bigint[]) TO agent_readonly;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_report(timestamptz, timestamptz, date, date, text, boolean, text[], text[], bigint[], text, text, bigint, bigint) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.buyer_class_for_email(text) TO agent_readonly;
 GRANT EXECUTE ON FUNCTION catalog.ads_exclude_decisions(date, date, date, bigint, numeric, bigint, text[]) TO agent_readonly;
 

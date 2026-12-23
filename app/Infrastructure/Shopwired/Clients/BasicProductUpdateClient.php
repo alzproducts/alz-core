@@ -20,6 +20,7 @@ use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
+use App\Infrastructure\Shopwired\RetryStrategy;
 
 final readonly class BasicProductUpdateClient implements BasicProductUpdateClientInterface
 {
@@ -43,7 +44,7 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
      * @throws MissingRequiredDataException
      * @throws DuplicateRecordException
      */
-    public function update(UpdateBasicProductCommand $command): void
+    public function update(UpdateBasicProductCommand $command, bool $urgent = false): void
     {
         if (! $command->hasAnyUpdate()) {
             return;
@@ -51,11 +52,12 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
 
         $entity = $this->resolveEntity($command);
         $payload = $this->buildPayload($command);
+        $strategy = $urgent ? RetryStrategy::Urgent : RetryStrategy::Background;
 
         if ($entity instanceof Product) {
-            $this->updateProduct($entity->id, $payload);
+            $this->updateProduct($entity->id, $payload, $strategy);
         } else {
-            $this->updateVariation($entity, $payload);
+            $this->updateVariation($entity, $payload, $strategy);
         }
     }
 
@@ -110,11 +112,12 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
      * @throws ResourceNotAvailableException
      * @throws ExternalServiceUnavailableException
      */
-    private function updateProduct(int $productId, array $payload): void
+    private function updateProduct(int $productId, array $payload, RetryStrategy $strategy): void
     {
         $this->transport->put(
             self::ENDPOINT_PRODUCTS . '/' . $productId,
             $payload,
+            strategy: $strategy,
         );
     }
 
@@ -126,7 +129,7 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
      * @throws ResourceNotAvailableException
      * @throws ExternalServiceUnavailableException
      */
-    private function updateVariation(ProductVariation $variation, array $payload): void
+    private function updateVariation(ProductVariation $variation, array $payload, RetryStrategy $strategy): void
     {
         $endpoint = \sprintf(
             '%s/%d/variations/%d',
@@ -135,6 +138,6 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
             $variation->id,
         );
 
-        $this->transport->put($endpoint, $payload);
+        $this->transport->put($endpoint, $payload, strategy: $strategy);
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\HelpScout\Services;
 
-use App\Application\Contracts\EscalationsConfigRepositoryInterface;
 use App\Application\Contracts\HelpScout\AgentsClientInterface;
 use App\Application\Contracts\HelpScout\ConversationsClientInterface;
 use App\Application\Contracts\HelpScout\MailboxesClientInterface;
@@ -15,17 +14,12 @@ use App\Application\Support\CacheTimesTrait;
 use App\Application\Support\EmailAliasResolver;
 use App\Domain\CustomerService\Exceptions\CustomerServiceAgentNotFoundException;
 use App\Domain\CustomerService\ValueObjects\Conversation;
-use App\Domain\CustomerService\ValueObjects\EscalationsConfig;
 use App\Domain\CustomerService\ValueObjects\Mailbox;
 use App\Domain\CustomerService\ValueObjects\SupportAgent;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
-use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\ConfigurationNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use LogicException;
 
 final readonly class CachingHelpScoutService
@@ -38,13 +32,10 @@ final readonly class CachingHelpScoutService
 
     private const string KEY_MAILBOXES = self::CACHE_PREFIX . ':mailboxes';
 
-    private const string KEY_ESCALATION_CONFIG = self::CACHE_PREFIX . ':escalation-config';
-
     public function __construct(
         private ConversationsClientInterface $conversationsClient,
         private AgentsClientInterface $agentsClient,
         private MailboxesClientInterface $mailboxesClient,
-        private EscalationsConfigRepositoryInterface $escalationsConfigRepository,
         private MailboxEnrichmentService $enricher,
         private ResilientCacheInterface $cache,
         private EmailAliasResolver $emailResolver,
@@ -216,22 +207,6 @@ final readonly class CachingHelpScoutService
             self::KEY_MAILBOXES,
             self::SEVEN_DAYS,
             fn(): array => $this->mailboxesClient->list(),
-        );
-    }
-
-    /**
-     * @throws ConfigurationNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     * @throws MalformedStoredDataException
-     */
-    public function getEscalationsConfig(): EscalationsConfig
-    {
-        return $this->cache->remember(
-            self::KEY_ESCALATION_CONFIG,
-            self::FIVE_MINUTES,
-            fn(): EscalationsConfig => $this->escalationsConfigRepository->get(),
         );
     }
 }
