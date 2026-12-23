@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Schedule;
 
+use App\Infrastructure\Jobs\Catalog\ReconcileMissingMastersJob;
 use App\Infrastructure\Jobs\Catalog\ReconcileStaleShopCopiesJob;
 use App\Infrastructure\Jobs\Catalog\SyncAdsExcludeLabelJob;
 use App\Infrastructure\Jobs\Catalog\SyncAvailabilityFiltersJob;
@@ -29,6 +30,8 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
 
     private const string EVERY_TEN_MINUTES_AFTER_SHIPPING_OPTIONS_SYNC = '7-59/10 * * * *';
 
+    private const string EVERY_SIX_HOURS_FROM_MIDNIGHT_BEFORE_THE_GOOGLE_PRODUCT_FEED = '0 0,6,12,18 * * *';
+
     /**
      * @throws RuntimeException
      */
@@ -49,6 +52,7 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
         $this->registerAdsExcludeLabelSchedule();
         $this->registerProductListFragmentDriftSchedule();
         $this->registerStaleShopCopySchedule();
+        $this->registerMissingMasterSchedule();
     }
 
     /**
@@ -241,6 +245,19 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
         Schedule::job(new ReconcileStaleShopCopiesJob())
             ->name('reconcile-stale-shop-copies')
             ->hourly()
+            ->timezone('Europe/London')
+            ->onOneServer()
+            ->withoutOverlapping(30);
+    }
+
+    /**
+     * @throws RuntimeException
+     */
+    private function registerMissingMasterSchedule(): void
+    {
+        Schedule::job(new ReconcileMissingMastersJob())
+            ->name('reconcile-missing-masters')
+            ->cron(self::EVERY_SIX_HOURS_FROM_MIDNIGHT_BEFORE_THE_GOOGLE_PRODUCT_FEED)
             ->timezone('Europe/London')
             ->onOneServer()
             ->withoutOverlapping(30);
