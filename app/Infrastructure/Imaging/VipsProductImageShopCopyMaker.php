@@ -106,6 +106,9 @@ final readonly class VipsProductImageShopCopyMaker implements ProductImageShopCo
             'export_profile' => self::SRGB,
         ]);
 
+        // intentional: a 16-bit master with a profile is still 16-bit here, where a background of 255 is almost black.
+        $image = $image->colourspace(Interpretation::SRGB);
+
         // intentional: in memory, so each quality tried does not decode the master again.
         return ($image->hasAlpha() ? $image->flatten(['background' => $settings->background]) : $image)->copyMemory();
     }
