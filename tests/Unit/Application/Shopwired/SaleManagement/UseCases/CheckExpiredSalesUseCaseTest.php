@@ -544,7 +544,7 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
 
         $this->logger->shouldReceive('error')
             ->once()
-            ->with('Sale not removed: ShopWired did not accept the change for every SKU', [
+            ->with('Sale removal not confirmed for every SKU', [
                 'product_id' => 21,
                 'skus' => ['SKU-021', 'SKU-021-A'],
                 'reason' => 'product_inactive',

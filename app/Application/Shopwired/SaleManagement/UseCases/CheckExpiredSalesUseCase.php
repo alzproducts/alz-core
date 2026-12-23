@@ -143,7 +143,7 @@ final readonly class CheckExpiredSalesUseCase
     private function logOutcome(PriceUpdateResult $result, array $context): string
     {
         if (! $result->allSucceeded()) {
-            $this->logger->error('Sale not removed: ShopWired did not accept the change for every SKU', [
+            $this->logger->error('Sale removal not confirmed for every SKU', [
                 ...$context,
                 'not_removed' => self::describeNotRemoved($result),
             ]);
