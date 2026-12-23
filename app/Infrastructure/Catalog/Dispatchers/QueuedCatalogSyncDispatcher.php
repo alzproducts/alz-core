@@ -9,6 +9,7 @@ use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Domain\Catalog\Product\ValueObjects\FilterValueChange;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
+use App\Infrastructure\Jobs\Catalog\RecordImportedProductImageJob;
 use App\Infrastructure\Jobs\Catalog\SetProductLabelJob;
 use App\Infrastructure\Jobs\Catalog\UpdateProductFilterJob;
 use App\Infrastructure\Jobs\Catalog\UpdateProductImageShopCopyJob;
@@ -52,5 +53,11 @@ final readonly class QueuedCatalogSyncDispatcher implements CatalogSyncDispatche
     public function dispatchShopCopyUpload(Uuid $imageId, IntId $productId): void
     {
         UpdateShopwiredProductImageJob::dispatch($imageId, $productId);
+    }
+
+    #[Override]
+    public function dispatchImageImport(Uuid $imageId, int $delaySeconds): void
+    {
+        RecordImportedProductImageJob::dispatch($imageId)->delay($delaySeconds);
     }
 }
