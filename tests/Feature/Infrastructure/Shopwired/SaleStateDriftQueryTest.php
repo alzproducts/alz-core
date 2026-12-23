@@ -147,12 +147,18 @@ final class SaleStateDriftQueryTest extends TestCase
     }
 
     #[Test]
-    public function sale_fields_left_over_wait_while_a_new_sale_may_be_starting(): void
+    public function clearing_left_over_sale_fields_keeps_the_settings_row_of_a_sale_that_may_be_starting(): void
     {
         $this->insertProduct(self::PRODUCT_ID, onSale: false, customFields: self::FILLED_SALE_FIELDS);
         $this->saveSettings(self::PRODUCT_ID, CarbonImmutable::now()->subHours(23));
+        $this->fakeShopwired(false, self::FILLED_SALE_FIELDS);
+        self::assertSame([self::PRODUCT_ID], $this->foundByHourlyCheck());
+
+        $this->app->make(ReconcileProductSaleStateUseCase::class)->execute(IntId::from(self::PRODUCT_ID));
 
         self::assertSame([], $this->foundByHourlyCheck());
+        self::assertSame('', $this->shopwiredCustomFields[SaleCustomField::Reason->value]);
+        self::assertNotNull($this->saleSettings->findByProduct(IntId::from(self::PRODUCT_ID)));
     }
 
     /** @return iterable<string, array{bool, array<string, mixed>, bool}> */
@@ -161,6 +167,8 @@ final class SaleStateDriftQueryTest extends TestCase
         yield 'sale fields left after a sale' => [false, self::FILLED_SALE_FIELDS, false];
         yield 'settings row left after a sale' => [false, self::EMPTY_SALE_FIELDS, true];
         yield 'on sale with no settings row' => [true, self::FILLED_SALE_FIELDS, false];
+        yield 'on sale with no sale fields' => [true, self::EMPTY_SALE_FIELDS, true];
+        yield 'on sale with sale fields ShopWired never had' => [true, [], true];
     }
 
     /** @param array<string, mixed> $customFields */

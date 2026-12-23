@@ -38,7 +38,6 @@ final readonly class ReconcileProductSaleStateUseCase
 
     /**
      * @throws ResourceNotFoundException
-     * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
@@ -60,7 +59,7 @@ final readonly class ReconcileProductSaleStateUseCase
         }
 
         if (! $this->isDriftedAfterRefresh($productId)) {
-            $this->logger->debug('Sale state drift gone after refreshing the product', ['product_id' => $productId->value]);
+            $this->logger->debug('No sale state drift to correct after refreshing the product', ['product_id' => $productId->value]);
 
             return;
         }
@@ -69,7 +68,6 @@ final readonly class ReconcileProductSaleStateUseCase
     }
 
     /**
-     * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
@@ -79,7 +77,13 @@ final readonly class ReconcileProductSaleStateUseCase
      */
     private function isDriftedAfterRefresh(IntId $productId): bool
     {
-        $this->productSync->refreshById($productId->value);
+        try {
+            $this->productSync->refreshById($productId->value);
+        } catch (ResourceNotAvailableException) {
+            $this->logger->info('Product is not in ShopWired, sale state left as it is', ['product_id' => $productId->value]);
+
+            return false;
+        }
 
         return $this->productRepo->hasSaleStateDrift($productId, $this->saleCategoryId);
     }

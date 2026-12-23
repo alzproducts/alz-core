@@ -22,6 +22,7 @@ use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductView;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
+use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
 use DateTimeImmutable;
@@ -121,6 +122,16 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
         $this->productRepo->expects('save')->with($refreshed)->andReturnUsing(static function () use (&$saleFieldsInLocalCopy): void {
             $saleFieldsInLocalCopy = false;
         });
+        $this->expectNoCorrection();
+
+        $this->reconcile();
+    }
+
+    #[Test]
+    public function a_product_shopwired_no_longer_has_is_left_alone(): void
+    {
+        $this->productRepo->allows('hasSaleStateDrift')->andReturnTrue();
+        $this->productClient->expects('getProductById')->andThrow(new ResourceNotAvailableException('ShopWired', 'Product', self::PRODUCT_ID));
         $this->expectNoCorrection();
 
         $this->reconcile();

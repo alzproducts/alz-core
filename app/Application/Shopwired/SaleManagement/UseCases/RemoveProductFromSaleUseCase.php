@@ -50,7 +50,7 @@ final readonly class RemoveProductFromSaleUseCase
 
         $this->productUpdateClient->updateCustomFields($productId->value, SaleCustomField::emptyValues());
 
-        $this->saleSettingsRepo->delete($productId);
+        $this->saleSettingsRepo->deleteUnlessSaleStarting($productId);
 
         $this->productSync->refreshById($productId->value);
 

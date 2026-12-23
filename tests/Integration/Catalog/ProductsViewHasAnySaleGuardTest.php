@@ -41,16 +41,10 @@ final class ProductsViewHasAnySaleGuardTest extends TestCase
                 SELECT 1 FROM shopwired.product_sale_settings s
                 WHERE s.product_external_id = p.external_id AND s.updated_at <= now() - interval '24 hours'
             ))
-            OR (NOT p.has_any_sale
-                AND concat(
-                    p.custom_fields->>'sale_date_start', p.custom_fields->>'sale_date_end', p.custom_fields->>'sale_reason',
-                    p.custom_fields->>'sale_comments', p.custom_fields->>'sale_ends_stock'
-                ) <> ''
-                AND NOT EXISTS (
-                    SELECT 1 FROM shopwired.product_sale_settings s
-                    WHERE s.product_external_id = p.external_id AND s.updated_at > now() - interval '24 hours'
-                )
-            )
+            OR p.has_any_sale = (concat(
+                p.custom_fields->>'sale_date_start', p.custom_fields->>'sale_date_end', p.custom_fields->>'sale_reason',
+                p.custom_fields->>'sale_comments', p.custom_fields->>'sale_ends_stock'
+            ) = '')
         )
         SQL;
 
