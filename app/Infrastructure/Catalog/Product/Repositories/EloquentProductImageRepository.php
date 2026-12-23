@@ -8,6 +8,7 @@ use App\Application\Catalog\Commands\AddProductImageMasterCommand;
 use App\Application\Catalog\Commands\RecordProductImageShopCopyCommand;
 use App\Application\Catalog\DTOs\ProductImageMasterDTO;
 use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
+use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
@@ -23,6 +24,7 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
 {
     public function __construct(
         private EloquentGateway $eloquentGateway,
+        private RetiredProductImageRegister $retiredImages,
     ) {}
 
     /**
@@ -31,6 +33,26 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
      * @throws DatabaseExceptionInterface
      */
     public function recordAssociated(IntId $productId, array $images): void
+    {
+        $this->eloquentGateway->transact(function () use ($productId, $images): void {
+            $this->retiredImages->lockProduct($productId);
+
+            $this->eloquentGateway->upsertMany(
+                modelClass: ProductImageModel::class,
+                rows: self::associatedRows($productId, $images, $this->retiredImages->shopwiredImageIds($productId)),
+                uniqueBy: ['product_external_id', 'shopwired_image_id'],
+                update: ['shopwired_url', 'position', 'last_associated_at', 'updated_at'],
+            );
+        });
+    }
+
+    /**
+     * @param list<ProductImage> $images
+     * @param list<int> $retiredIds
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function associatedRows(IntId $productId, array $images, array $retiredIds): array
     {
         $associatedAt = CarbonImmutable::now();
         $rows = [];
@@ -45,12 +67,7 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
             ];
         }
 
-        $this->eloquentGateway->upsertMany(
-            modelClass: ProductImageModel::class,
-            rows: \array_values($rows),
-            uniqueBy: ['product_external_id', 'shopwired_image_id'],
-            update: ['shopwired_url', 'position', 'last_associated_at', 'updated_at'],
-        );
+        return \array_values(\array_diff_key($rows, \array_flip($retiredIds)));
     }
 
     /**

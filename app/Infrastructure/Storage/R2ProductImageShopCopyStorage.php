@@ -12,6 +12,8 @@ use Psr\Log\LoggerInterface;
 
 final readonly class R2ProductImageShopCopyStorage implements ProductImageShopCopyStorageInterface
 {
+    private const int LINK_MINUTES = 15;
+
     private S3StorageClient $storage;
 
     public function __construct(FilesystemFactory $filesystemFactory, LoggerInterface $logger)
@@ -31,6 +33,16 @@ final readonly class R2ProductImageShopCopyStorage implements ProductImageShopCo
         $this->storage->put($key, $contents);
 
         return $key;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws StorageOperationFailedException
+     */
+    public function temporaryUrl(Uuid $imageId): string
+    {
+        return $this->storage->temporaryUrl(self::key($imageId), \now()->addMinutes(self::LINK_MINUTES)->toDateTimeImmutable());
     }
 
     /**
