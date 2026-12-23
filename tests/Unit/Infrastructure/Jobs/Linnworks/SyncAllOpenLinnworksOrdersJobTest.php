@@ -8,9 +8,6 @@ use App\Application\Contracts\Linnworks\OrderDashboardsClientInterface;
 use App\Application\Linnworks\UseCases\BackfillLinnworksOrdersUseCase;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Jobs\Linnworks\SyncAllOpenLinnworksOrdersJob;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\MemoryTrackingMiddleware;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -41,18 +38,6 @@ final class SyncAllOpenLinnworksOrdersJobTest extends TestCase
     {
         $job = new SyncAllOpenLinnworksOrdersJob();
         $this->assertSame('sync-all-open-linnworks-orders', $job->uniqueId());
-    }
-
-    #[Test]
-    public function it_returns_correct_middleware(): void
-    {
-        $job = new SyncAllOpenLinnworksOrdersJob();
-        $middleware = $job->middleware();
-
-        $this->assertCount(3, $middleware);
-        $this->assertInstanceOf(MemoryTrackingMiddleware::class, $middleware[0]);
-        $this->assertInstanceOf(ServiceCircuitBreaker::class, $middleware[1]);
-        $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
 
     #[Test]

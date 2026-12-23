@@ -24,8 +24,19 @@ trait RunsQueuedJobs
      */
     private function work(ShouldQueue $job, int $delivery = 1): SyncJob
     {
-        $queued = $this->queued($job, $delivery);
+        return $this->process($this->queued($job, $delivery));
+    }
 
+    /**
+     * Hands out again the payload of a job the worker released.
+     */
+    private function workAgain(SyncJob $released): SyncJob
+    {
+        return $this->process($this->delivered($released->getRawBody(), $released->attempts() + 1));
+    }
+
+    private function process(SyncJob $queued): SyncJob
+    {
         try {
             $this->worker()->process('redis-long', $queued, new WorkerOptions(maxTries: 3));
         } catch (Throwable $e) {
@@ -65,7 +76,12 @@ trait RunsQueuedJobs
         };
         $queue->setContainer($this->app);
 
-        $queued = new class ($this->app, $queue->payloadOf($job), 'redis-long', 'low') extends SyncJob {
+        return $this->delivered($queue->payloadOf($job), $delivery);
+    }
+
+    private function delivered(string $payload, int $delivery): SyncJob
+    {
+        $queued = new class ($this->app, $payload, 'redis-long', 'low') extends SyncJob {
             public int $delivery = 1;
 
             #[Override]

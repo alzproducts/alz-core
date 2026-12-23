@@ -8,25 +8,19 @@ use App\Application\Contracts\Linnworks\PurchaseDashboardsClientInterface;
 use App\Application\Linnworks\UseCases\SyncPurchaseOrderFullUseCase;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use DateTimeImmutable;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncAllPurchaseOrdersJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 3;
-
-    public int $maxExceptions = 2;
-    /** @var array<int> */
-    public array $backoff = [120, 600];
-
     public int $timeout = 21600;
 
     public int $uniqueFor = 28800;
 
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Background->value);
     }
 
@@ -35,21 +29,15 @@ final class SyncAllPurchaseOrdersJob extends AbstractJob implements ShouldBeUniq
         return 'sync-all-purchase-orders';
     }
 
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceCircuitBreaker::linnworks(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Import;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(24)->toDateTimeImmutable();
+        return [Vendor::Linnworks];
     }
 
     public function handle(

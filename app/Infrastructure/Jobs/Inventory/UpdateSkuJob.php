@@ -13,10 +13,9 @@ use App\Domain\Exceptions\Inventory\SkuUpdateFailedException;
 use App\Domain\Inventory\Commands\UpdateSkuCommand;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
-use DateTimeImmutable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Throwable;
 
@@ -34,41 +33,24 @@ final class UpdateSkuJob extends AbstractJob
     /** Outlives $timeout, so a crashed worker's lock frees itself without cutting a live job short. */
     private const int LOCK_EXPIRE_SECONDS = 120;
 
-    public int $tries = 3;
-
-    public int $maxExceptions = 3;
-
     public int $timeout = 110;
-    /**
-     * @var array<int>
-     */
-    public array $backoff = [30, 120, 300];
 
     public function __construct(
         public readonly UpdateSkuCommand $command,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Default->value);
     }
 
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            new WithoutOverlapping(self::LINNWORKS_NEW_ITEM_NUMBER_LOCK)
-                ->releaseAfter(self::LOCK_WAIT_RELEASE_SECONDS)
-                ->expireAfter(self::LOCK_EXPIRE_SECONDS),
-            ServiceRateLimiter::shopwiredApi(),
-            ServiceCircuitBreaker::linnworks(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Change;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return [Vendor::Linnworks, Vendor::Shopwired];
     }
 
     /**
@@ -81,5 +63,23 @@ final class UpdateSkuJob extends AbstractJob
         } catch (SkuUpdateFailedException|InvalidSkuException|SkuGenerationFailedException|DatabaseOperationFailedException|DuplicateRecordException $e) {
             $this->fail($e);
         }
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            new WithoutOverlapping(self::LINNWORKS_NEW_ITEM_NUMBER_LOCK)
+                ->releaseAfter(self::LOCK_WAIT_RELEASE_SECONDS)
+                ->expireAfter(self::LOCK_EXPIRE_SECONDS),
+        ];
+    }
+
+    /** @return list<object> */
+    protected function innerMiddleware(): array
+    {
+        return [
+            ServiceRateLimiter::shopwiredApi(),
+        ];
     }
 }

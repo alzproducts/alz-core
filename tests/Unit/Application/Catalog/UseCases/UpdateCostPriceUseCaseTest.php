@@ -156,7 +156,7 @@ final class UpdateCostPriceUseCaseTest extends TestCase
         self::assertSame(2, $result->total);
         self::assertSame(2, $result->succeeded);
         self::assertSame([], $result->failures);
-        self::assertFalse($result->isRetryableLinnworksOutage());
+        self::assertNull($result->linnworksOutage);
     }
 
     #[Test]
@@ -303,7 +303,7 @@ final class UpdateCostPriceUseCaseTest extends TestCase
         self::assertSame('SKU-001', $result->failures[0]->sku->value);
         self::assertStringContainsString('Local DB update failed', $result->failures[0]->error);
         self::assertNotNull($result->failures[0]->stockItemId);
-        self::assertFalse($result->isRetryableLinnworksOutage());
+        self::assertNull($result->linnworksOutage);
     }
 
     #[Test]
@@ -347,10 +347,11 @@ final class UpdateCostPriceUseCaseTest extends TestCase
                 $stockId2 => [$this->makeSupplierStat($stockId2, $supplierGuid)],
             ]);
 
+        $outage = new ExternalServiceUnavailableException('Linnworks', 20);
         $this->inventoryUpdateClient
             ->shouldReceive('updateStockSupplierStats')
             ->once()
-            ->andThrow(new ExternalServiceUnavailableException('Linnworks'));
+            ->andThrow($outage);
 
         $this->logger
             ->shouldReceive('warning')
@@ -365,7 +366,7 @@ final class UpdateCostPriceUseCaseTest extends TestCase
         self::assertSame(0, $result->succeeded);
         self::assertCount(2, $result->failures);
         self::assertStringContainsString('Linnworks API error:', $result->failures[0]->error);
-        self::assertTrue($result->isRetryableLinnworksOutage());
+        self::assertSame($outage, $result->linnworksOutage);
     }
 
     #[Test]

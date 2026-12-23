@@ -7,9 +7,6 @@ namespace Tests\Unit\Infrastructure\Jobs\Linnworks;
 use App\Application\Linnworks\Enums\OrderSyncTier;
 use App\Application\Linnworks\UseCases\SyncLinnworksOrdersUseCase;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrdersJob;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\MemoryTrackingMiddleware;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
@@ -54,18 +51,6 @@ final class SyncLinnworksOrdersJobTest extends TestCase
     {
         $job = new SyncLinnworksOrdersJob(OrderSyncTier::Daily);
         $this->assertSame(OrderSyncTier::Daily, $job->tier);
-    }
-
-    #[Test]
-    public function it_returns_correct_middleware(): void
-    {
-        $job = new SyncLinnworksOrdersJob(OrderSyncTier::Hourly);
-        $middleware = $job->middleware();
-
-        $this->assertCount(3, $middleware);
-        $this->assertInstanceOf(MemoryTrackingMiddleware::class, $middleware[0]);
-        $this->assertInstanceOf(ServiceCircuitBreaker::class, $middleware[1]);
-        $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
 
     #[Test]

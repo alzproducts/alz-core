@@ -10,21 +10,14 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\ReleaseOnLockTimeout;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncFullStockToShopwiredJob extends AbstractJob implements ShouldBeUnique
 {
-    private const int RETRY_DELAY_SECONDS = 60;
-
-    public int $tries = 4;
-    public int $maxExceptions = 2;
-
-    /** @var array<int> */
-    public array $backoff = [self::RETRY_DELAY_SECONDS];
+    private const int LOCK_WAIT_RELEASE_SECONDS = 60;
 
     public int $timeout = 90;
 
@@ -37,24 +30,19 @@ final class SyncFullStockToShopwiredJob extends AbstractJob implements ShouldBeU
 
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Default->value);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceCircuitBreaker::linnworks(),
-            ServiceCircuitBreaker::shopwired(),
-            new HandleApiExceptions(),
-            new ReleaseOnLockTimeout(self::RETRY_DELAY_SECONDS),
-        ];
+        return RetryProfile::Frequent;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return [Vendor::Linnworks, Vendor::Shopwired];
     }
 
     /**
@@ -65,5 +53,13 @@ final class SyncFullStockToShopwiredJob extends AbstractJob implements ShouldBeU
     public function handle(SyncFullStockToShopwiredUseCase $useCase): void
     {
         $useCase->execute();
+    }
+
+    /** @return list<object> */
+    protected function innerMiddleware(): array
+    {
+        return [
+            new ReleaseOnLockTimeout(self::LOCK_WAIT_RELEASE_SECONDS),
+        ];
     }
 }

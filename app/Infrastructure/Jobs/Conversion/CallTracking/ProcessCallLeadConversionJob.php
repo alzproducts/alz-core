@@ -12,9 +12,8 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractClaimedActionJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
-use Override;
 
 final class ProcessCallLeadConversionJob extends AbstractClaimedActionJob implements ShouldBeEncrypted
 {
@@ -26,6 +25,7 @@ final class ProcessCallLeadConversionJob extends AbstractClaimedActionJob implem
         public readonly string $callerPhone,
         public readonly AdPlatform $platform,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Default->value);
     }
 
@@ -34,10 +34,10 @@ final class ProcessCallLeadConversionJob extends AbstractClaimedActionJob implem
         return $this->visitId . ':' . $this->platform->value;
     }
 
-    #[Override]
-    protected function circuitBreaker(): ServiceCircuitBreaker
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return ServiceCircuitBreaker::forAdPlatform($this->platform);
+        return [Vendor::forAdPlatform($this->platform)];
     }
 
     /**

@@ -18,19 +18,12 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
-use DateTimeImmutable;
 
 final class UpdateProductCategoryMembershipJob extends AbstractJob
 {
-    public int $tries = 6;
-
-    public int $maxExceptions = 3;
-    /** @var array<int> */
-    public array $backoff = [60, 300, 900];
-
     public int $timeout = 60;
 
     /**
@@ -42,23 +35,19 @@ final class UpdateProductCategoryMembershipJob extends AbstractJob
         public readonly array $addCategoryIds,
         public readonly array $removeCategoryIds,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Bulk->value);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceRateLimiter::shopwiredApiBulk(),
-            ServiceCircuitBreaker::shopwired(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Change;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return [Vendor::Shopwired];
     }
 
     /**
@@ -76,5 +65,13 @@ final class UpdateProductCategoryMembershipJob extends AbstractJob
     public function handle(UpdateProductCategoryMembershipUseCase $useCase): void
     {
         $useCase->execute($this->productId, $this->addCategoryIds, $this->removeCategoryIds);
+    }
+
+    /** @return list<object> */
+    protected function innerMiddleware(): array
+    {
+        return [
+            ServiceRateLimiter::shopwiredApiBulk(),
+        ];
     }
 }

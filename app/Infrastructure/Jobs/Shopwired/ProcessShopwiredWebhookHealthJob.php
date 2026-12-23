@@ -7,27 +7,20 @@ namespace App\Infrastructure\Jobs\Shopwired;
 use App\Application\Shopwired\UseCases\CheckShopwiredWebhookHealthUseCase;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
-use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class ProcessShopwiredWebhookHealthJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 6;
-
-    public int $maxExceptions = 3;
-
     public int $uniqueFor = 3600;
-
-    /** @var array<int> */
-    public array $backoff = [60, 300, 3600];
 
     public int $timeout = 60;
 
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Default->value);
     }
 
@@ -36,24 +29,27 @@ final class ProcessShopwiredWebhookHealthJob extends AbstractJob implements Shou
         return 'check-shopwired-webhook-health';
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceRateLimiter::shopwiredApi(),
-            ServiceCircuitBreaker::shopwired(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Import;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return [Vendor::Shopwired];
     }
 
     public function handle(CheckShopwiredWebhookHealthUseCase $useCase): void
     {
         $useCase->execute();
+    }
+
+    /** @return list<object> */
+    protected function innerMiddleware(): array
+    {
+        return [
+            ServiceRateLimiter::shopwiredApi(),
+        ];
     }
 }
