@@ -45,9 +45,6 @@ return new class extends Migration {
 
     private const string DESCENDING = "'desc'";
 
-    /** Joins a variation's product title to its option names. */
-    private const string VARIATION_TITLE_SEPARATOR = "' - '";
-
     private const int TWELVE_MONTH_LINES = 50_000;
 
     private const string LINES = 'catalog.product_profit_lines_between(timestamptz, timestamptz)';
@@ -224,7 +221,6 @@ return new class extends Migration {
     private function createEntries(): void
     {
         $rows = self::TWELVE_MONTH_LINES;
-        $titleSeparator = self::VARIATION_TITLE_SEPARATOR;
 
         DB::statement(<<<SQL
             CREATE FUNCTION catalog.product_profit_entries_between(
@@ -304,21 +300,12 @@ return new class extends Migration {
                 catalog_sku AS (
                     SELECT DISTINCT ON (t.sku) t.sku, t.shopwired_product_id, t.title
                     FROM (
-                        SELECT
-                            v.sku,
-                            p.external_id AS shopwired_product_id,
-                            coalesce(p.title || {$titleSeparator} || o.option_names, p.title) AS title,
-                            1 AS preference
-                        FROM shopwired.product_variations v
-                        JOIN shopwired.products p ON p.id = v.product_id
-                        CROSS JOIN LATERAL (
-                            SELECT string_agg(e.option->>'value_name', ' ' ORDER BY e.position) AS option_names
-                            FROM jsonb_array_elements(v.options) WITH ORDINALITY AS e(option, position)
-                        ) o
+                        SELECT v.sku, v.product_external_id AS shopwired_product_id, v.variation_title AS title, 1 AS preference
+                        FROM catalog.product_variations_view v
                         WHERE v.sku IS NOT NULL
                         UNION ALL
                         SELECT p.sku, p.external_id, p.title, 2
-                        FROM shopwired.products p
+                        FROM catalog.products_view p
                         WHERE p.sku IS NOT NULL
                     ) t
                     ORDER BY t.sku, t.preference, t.shopwired_product_id
@@ -416,7 +403,12 @@ return new class extends Migration {
                     count(DISTINCT e.sku) FILTER (WHERE e.shopwired_order_line_id IS NOT NULL) AS sku_count,
                     {figures}
                 FROM entry e
-                LEFT JOIN shopwired.products p ON p.external_id = e.shopwired_product_id
+                LEFT JOIN (
+                    -- intentional: grouped, as the view can repeat a product and a repeat would double the sums.
+                    SELECT v.external_id, min(v.title) AS title
+                    FROM catalog.products_view v
+                    GROUP BY v.external_id
+                ) p ON p.external_id = e.shopwired_product_id
                 WHERE e.shopwired_product_id IS NOT NULL
                 GROUP BY e.shopwired_product_id
                 SQL,
