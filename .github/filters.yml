@@ -35,6 +35,7 @@ prod_image:
   - 'Dockerfile'
   - '.dockerignore'
   - 'docker-entrypoint.sh'
+  - 'bin/check-container-boot'
   - 'composer.json'
   - 'composer.lock'
   - 'bootstrap/**'
