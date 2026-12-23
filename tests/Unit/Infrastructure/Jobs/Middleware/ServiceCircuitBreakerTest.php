@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\Jobs\Middleware;
 
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\TransientApiFailure;
 use App\Infrastructure\BingAds\BingAdsReportRateLimiter;
@@ -105,6 +106,31 @@ final class ServiceCircuitBreakerTest extends TestCase
         $delay = $this->heldFor(Vendor::Linnworks);
         self::assertGreaterThanOrEqual(self::WINDOW_SECONDS - 60, $delay);
         self::assertLessThanOrEqual(self::WINDOW_SECONDS - 57, $delay);
+    }
+
+    #[Test]
+    public function our_own_retry_delay_never_shortens_a_hold(): void
+    {
+        for ($i = 0; $i < 10; ++$i) {
+            $this->runUnderBreaker(Vendor::HelpScout, static fn(): never => throw new ExternalServiceUnavailableException(
+                'HelpScout',
+                60,
+                new ExternalServiceUnavailableException('HelpScout'),
+            ));
+        }
+
+        self::assertSame(self::WINDOW_SECONDS + 3, $this->heldFor(Vendor::HelpScout));
+    }
+
+    #[Test]
+    public function a_refused_request_is_never_counted(): void
+    {
+        $this->runUnderBreaker(Vendor::Linnworks, static fn(): never => throw new ExternalServiceUnavailableException(
+            'Linnworks',
+            previous: new InvalidApiRequestException('Linnworks', 'bad price'),
+        ));
+
+        self::assertSame(0, self::failures(Vendor::Linnworks));
     }
 
     #[Test]

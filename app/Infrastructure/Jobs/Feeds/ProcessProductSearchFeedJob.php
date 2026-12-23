@@ -11,6 +11,7 @@ use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
 use App\Infrastructure\Jobs\Enums\Vendor;
+use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use RuntimeException;
 
@@ -53,5 +54,14 @@ final class ProcessProductSearchFeedJob extends AbstractJob implements ShouldBeU
         } catch (MalformedFeedDataException $e) {
             $this->fail($e);
         }
+    }
+
+    /** @return list<object> */
+    protected function innerMiddleware(): array
+    {
+        return [
+            // intentional: calls Doofinder, which has no breaker to name in vendors().
+            new HandleApiExceptions(),
+        ];
     }
 }

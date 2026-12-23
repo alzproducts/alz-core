@@ -42,11 +42,21 @@ final readonly class ServiceCircuitBreaker
             $next($job);
         } catch (ExternalServiceUnavailableException $e) {
             if ($this->vendor->caused($e)) {
-                $this->countFailure($limiter, $e->retryAfter);
+                $this->countFailure($limiter, self::waitAsked($e));
             }
 
             throw $e;
         }
+    }
+
+    private static function waitAsked(ExternalServiceUnavailableException $failure): ?int
+    {
+        // intentional: a claimed action wraps the vendor's failure in one that names our own retry delay.
+        while ($failure->getPrevious() instanceof ExternalServiceUnavailableException) {
+            $failure = $failure->getPrevious();
+        }
+
+        return $failure->retryAfter;
     }
 
     private function countFailure(RateLimiter $limiter, ?int $wait): void

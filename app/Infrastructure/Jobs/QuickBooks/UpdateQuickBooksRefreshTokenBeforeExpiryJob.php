@@ -17,6 +17,7 @@ use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
 use App\Infrastructure\Jobs\Enums\Vendor;
+use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 
 final class UpdateQuickBooksRefreshTokenBeforeExpiryJob extends AbstractJob
 {
@@ -52,5 +53,14 @@ final class UpdateQuickBooksRefreshTokenBeforeExpiryJob extends AbstractJob
     public function handle(UpdateQuickBooksConnectionTokenUseCase $useCase): void
     {
         $useCase->execute();
+    }
+
+    /** @return list<object> */
+    protected function innerMiddleware(): array
+    {
+        return [
+            // intentional: calls QuickBooks, which has no breaker to name in vendors().
+            new HandleApiExceptions(),
+        ];
     }
 }

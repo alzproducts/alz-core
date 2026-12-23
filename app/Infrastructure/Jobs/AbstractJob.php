@@ -66,12 +66,17 @@ abstract class AbstractJob implements ShouldQueue
         return [
             new MemoryTrackingMiddleware(),
             ...$this->outerMiddleware(),
-            // intentional: releasing a job that has one try would fail it later with the real failure lost.
-            ...($this->retryProfile() === RetryProfile::Once ? [] : [new HandleApiExceptions()]),
+            ...($this->releasesOnWait() ? [new HandleApiExceptions()] : []),
             // intentional: inside HandleApiExceptions, which releases a failure that names a wait before anything outside sees it.
             ...\array_map(static fn(Vendor $vendor): ServiceCircuitBreaker => new ServiceCircuitBreaker($vendor), $this->vendors()),
             ...$this->innerMiddleware(),
         ];
+    }
+
+    private function releasesOnWait(): bool
+    {
+        // intentional: a release is never counted, so one try loses the real failure and a slow query repeats until the window ends.
+        return $this->retryProfile() !== RetryProfile::Once && $this->vendors() !== [];
     }
 
     /**

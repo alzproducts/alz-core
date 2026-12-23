@@ -6,6 +6,7 @@ namespace App\Infrastructure\Jobs\Enums;
 
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\PermanentApiFailure;
 
 enum Vendor: string
 {
@@ -27,7 +28,9 @@ enum Vendor: string
 
     public function caused(ExternalServiceUnavailableException $failure): bool
     {
-        return ! $failure->refusedByOwnLimiter && \in_array($failure->serviceName, $this->serviceNames(), true);
+        return ! $failure->refusedByOwnLimiter
+            && ! $failure->getPrevious() instanceof PermanentApiFailure
+            && \in_array($failure->serviceName, $this->serviceNames(), true);
     }
 
     /**
