@@ -28,6 +28,7 @@ use Override;
  * @property string|null $upload_failure_reason Why the image is stuck: it could not be imported, no copy can be made from its current master, or ShopWired refused the copy
  * @property CarbonImmutable|null $last_associated_at When the image was last known to be on its product
  * @property CarbonImmutable|null $removed_at When staff removed the image
+ * @property string|null $removal_failure_reason Why the image is still on the product after staff tried to remove it
  * @property CarbonImmutable|null $pending_cleanup_at When the image and its files may be deleted
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at

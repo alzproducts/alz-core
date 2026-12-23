@@ -9,7 +9,12 @@ use App\Application\Catalog\UseCases\RemoveProductImageUseCase;
 use App\Application\Catalog\UseCases\UploadProductImageUseCase;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Exceptions\ProductImageInUseException;
+use App\Domain\Exceptions\Api\AuthenticationExpiredException;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\StorageOperationFailedException;
@@ -64,9 +69,14 @@ final readonly class ProductImageController
     /**
      * @throws ProductImageInUseException When a variation uses the image (409)
      * @throws RecordNotFoundException When the image is not on the product (404)
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiResponseException
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      */
     public function destroy(int $productId, string $imageId): JsonResponse
     {

@@ -55,6 +55,18 @@ final class ProductImageListEndpointTest extends ProductImageEndpointTestCase
     }
 
     #[Test]
+    public function a_replaced_only_image_stays_listed_when_the_product_changes_before_its_next_image_sync(): void
+    {
+        $this->givenShopImages(9401);
+        $image = $this->imageId(9401);
+        $this->replace($image, self::jpeg())->assertAccepted();
+
+        DB::table('shopwired.products')->where('external_id', self::PRODUCT_ID)->update(['stock' => 4, 'updated_at' => \now()->addMinute()]);
+
+        $this->assertSame([[$image, 'live']], \array_map(static fn(array $row): array => [$row['id'], $row['status']], $this->images()->json('data')));
+    }
+
+    #[Test]
     public function an_image_that_was_deleted_in_shopwired_is_left_out(): void
     {
         $this->givenShopImages(9401, 9402);
