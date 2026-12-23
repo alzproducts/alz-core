@@ -24,12 +24,12 @@ trait AddsProductImageMasters
         return new Uuid(DB::table('catalog.product_images')->where('shopwired_image_id', $shopwiredImageId)->value('id'));
     }
 
-    protected function addMaster(Uuid $imageId, int $version, int $width, int $height): void
+    protected function addMaster(Uuid $imageId, int $version, int $width, int $height, ?string $storageKey = null): void
     {
         $this->app->make(ProductImageRepositoryInterface::class)->addMaster(new AddProductImageMasterCommand(
             imageId: $imageId,
             version: $version,
-            storageKey: "masters/{$imageId->value}/{$version}.jpg",
+            storageKey: $storageKey ?? "masters/{$imageId->value}/{$version}.jpg",
             width: $width,
             height: $height,
             fileSize: 123_456,

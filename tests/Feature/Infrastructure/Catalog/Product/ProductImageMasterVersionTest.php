@@ -44,7 +44,7 @@ final class ProductImageMasterVersionTest extends TestCase
 
         $this->expectException(DuplicateRecordException::class);
 
-        $this->addMaster($imageId, version: 1, width: 3000, height: 2000);
+        $this->addMaster($imageId, version: 1, width: 3000, height: 2000, storageKey: 'masters/another-key.jpg');
     }
 
     private function nextVersion(Uuid $imageId): int
