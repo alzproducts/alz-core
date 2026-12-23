@@ -10,37 +10,32 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
-use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class ReconcileCallAttributionCollisionsJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 6;
-
-    public int $maxExceptions = 3;
-
     public int $timeout = 120;
-
-    /** @var array<int> */
-    public array $backoff = [60, 300];
 
     public int $uniqueFor = 300;
 
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Low->value);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [...parent::middleware(), new FailOnPermanentFailures()];
+        return RetryProfile::Frequent;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return [];
     }
 
     /**
@@ -51,5 +46,13 @@ final class ReconcileCallAttributionCollisionsJob extends AbstractJob implements
     public function handle(DetectCallAttributionCollisionsUseCase $useCase): void
     {
         $useCase->execute();
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            new FailOnPermanentFailures(),
+        ];
     }
 }

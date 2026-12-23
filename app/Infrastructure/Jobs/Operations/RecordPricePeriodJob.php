@@ -11,31 +11,31 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
 
 final class RecordPricePeriodJob extends AbstractJob
 {
-    public int $tries = 4;
-
-    /** @var list<int> */
-    public array $backoff = [60, 300, 1200];
-
     public int $timeout = 30;
 
     public function __construct(
         public readonly Sku $sku,
         public readonly ProductRetailPricing $newPrices,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Default->value);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            new FailOnPermanentFailures(),
-        ];
+        return RetryProfile::PriceWrite;
+    }
+
+    /** @return list<Vendor> */
+    public function vendors(): array
+    {
+        return [];
     }
 
     /**
@@ -45,5 +45,13 @@ final class RecordPricePeriodJob extends AbstractJob
     public function handle(RecordPricePeriodUseCase $useCase): void
     {
         $useCase->execute($this->sku, $this->newPrices);
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            new FailOnPermanentFailures(),
+        ];
     }
 }

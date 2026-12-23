@@ -90,7 +90,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
             $this->logBulkApiFailure($supplierName, \count($mergedStats), $apiError);
             $apiFailures = CostPriceBySupplierTransformer::buildApiFailures($resolved, 'Linnworks API error: ' . $apiError->getMessage(), $skuToGuid);
 
-            return new LinnworksCostPriceWriteDTO(CostPriceUpdateResult::linnworksBatchWriteFailed(\count($commands), [...$allFailures, ...$apiFailures]), $skuToGuid, $matchedStatBySku);
+            return new LinnworksCostPriceWriteDTO(CostPriceUpdateResult::linnworksBatchWriteFailed(\count($commands), [...$allFailures, ...$apiFailures], self::asOutage($apiError)), $skuToGuid, $matchedStatBySku);
         }
 
         return new LinnworksCostPriceWriteDTO(new CostPriceUpdateResult(\count($commands), \count($mergedStats), $allFailures), $skuToGuid, $matchedStatBySku);
@@ -134,6 +134,13 @@ final readonly class UpdateCostPriceBySupplierUseCase
         } catch (AbstractApiException $e) {
             return $e;
         }
+    }
+
+    private static function asOutage(AbstractApiException $e): ExternalServiceUnavailableException
+    {
+        return $e instanceof ExternalServiceUnavailableException
+            ? $e
+            : new ExternalServiceUnavailableException($e->serviceName, previous: $e);
     }
 
     private function logBulkApiFailure(string $supplierName, int $resolvedCount, AbstractApiException $e): void

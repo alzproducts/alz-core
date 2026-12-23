@@ -10,20 +10,12 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use DateTimeImmutable;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 3;
-
-    public int $maxExceptions = 2;
-
-    /** @var array<int> */
-    public array $backoff = [60, 300];
-
     public int $timeout = 3600;
 
     public int $uniqueFor = 7200;
@@ -31,6 +23,7 @@ final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements Should
     public function __construct(
         public readonly ?DateRange $window = null,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Low->value);
     }
 
@@ -40,21 +33,15 @@ final class SyncLinnworksRefundsReturnsJob extends AbstractJob implements Should
         return 'sync-linnworks-refunds-returns';
     }
 
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceCircuitBreaker::linnworks(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Import;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(6)->toDateTimeImmutable();
+        return [Vendor::Linnworks];
     }
 
     /**

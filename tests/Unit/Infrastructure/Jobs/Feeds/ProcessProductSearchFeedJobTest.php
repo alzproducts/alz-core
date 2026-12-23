@@ -6,8 +6,6 @@ namespace Tests\Unit\Infrastructure\Jobs\Feeds;
 
 use App\Application\Feeds\ProcessProductSearchFeedUseCase;
 use App\Infrastructure\Jobs\Feeds\ProcessProductSearchFeedJob;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\MemoryTrackingMiddleware;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -31,16 +29,6 @@ final class ProcessProductSearchFeedJobTest extends TestCase
 
         $this->mockUseCase = Mockery::mock(ProcessProductSearchFeedUseCase::class);
         $this->job = new ProcessProductSearchFeedJob();
-    }
-
-    #[Test]
-    public function it_returns_correct_middleware(): void
-    {
-        $middleware = $this->job->middleware();
-
-        $this->assertCount(2, $middleware);
-        $this->assertInstanceOf(MemoryTrackingMiddleware::class, $middleware[0]);
-        $this->assertInstanceOf(HandleApiExceptions::class, $middleware[1]);
     }
 
     #[Test]

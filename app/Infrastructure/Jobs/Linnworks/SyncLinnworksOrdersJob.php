@@ -8,21 +8,12 @@ use App\Application\Linnworks\Enums\OrderSyncTier;
 use App\Application\Linnworks\UseCases\SyncLinnworksOrdersUseCase;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use DateTimeImmutable;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncLinnworksOrdersJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 4;
-
-    public int $maxExceptions = 2;
-    /**
-     * @var array<int>
-     */
-    public array $backoff = [60];
-
     public int $timeout = 3600;
 
     public int $uniqueFor = 4200;
@@ -30,6 +21,7 @@ final class SyncLinnworksOrdersJob extends AbstractJob implements ShouldBeUnique
     public function __construct(
         public readonly OrderSyncTier $tier,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Low->value);
     }
 
@@ -38,21 +30,15 @@ final class SyncLinnworksOrdersJob extends AbstractJob implements ShouldBeUnique
         return 'sync-linnworks-orders-' . $this->tier->value;
     }
 
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceCircuitBreaker::linnworks(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Import;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(24)->toDateTimeImmutable();
+        return [Vendor::Linnworks];
     }
 
     public function handle(SyncLinnworksOrdersUseCase $useCase): void

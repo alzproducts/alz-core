@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Jobs\Middleware;
 
-use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\Vendor;
@@ -25,36 +24,6 @@ final readonly class ServiceCircuitBreaker
     private const int RELEASE_MARGIN_SECONDS = 3;
 
     public function __construct(private Vendor $vendor) {}
-
-    public static function shopwired(): self
-    {
-        return new self(Vendor::Shopwired);
-    }
-
-    public static function helpscout(): self
-    {
-        return new self(Vendor::HelpScout);
-    }
-
-    public static function linnworks(): self
-    {
-        return new self(Vendor::Linnworks);
-    }
-
-    public static function mixpanel(): self
-    {
-        return new self(Vendor::Mixpanel);
-    }
-
-    public static function reviewsio(): self
-    {
-        return new self(Vendor::ReviewsIo);
-    }
-
-    public static function forAdPlatform(AdPlatform $platform): self
-    {
-        return new self(Vendor::forAdPlatform($platform));
-    }
 
     /**
      * @throws ExternalServiceUnavailableException

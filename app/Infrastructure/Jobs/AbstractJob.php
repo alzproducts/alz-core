@@ -4,12 +4,20 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Jobs;
 
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
+use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\MemoryTrackingMiddleware;
+use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use DateTimeImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 
+/**
+ * A job names the vendors it calls and one retry profile; its tries, delays, window and middleware order follow from them.
+ */
 abstract class AbstractJob implements ShouldQueue
 {
     use Dispatchable;
@@ -18,9 +26,75 @@ abstract class AbstractJob implements ShouldQueue
 
     public bool $failOnTimeout = true;
 
-    /** @return list<object> */
+    // intentional: real properties, never hooks, as unserialize() returns false for a queued payload that holds a hooked one.
+    public int $tries = 0;
+
+    // intentional: Laravel reads this limit only from a property, so a maxExceptions() method would be ignored.
+    public ?int $maxExceptions = null;
+
+    /** @var list<int> */
+    public array $backoff = [];
+
+    public function __construct()
+    {
+        $profile = $this->retryProfile();
+
+        $this->tries = $profile->tries();
+        $this->maxExceptions = $profile->maxFailures();
+        $this->backoff = $profile->delays();
+    }
+
+    abstract public function retryProfile(): RetryProfile;
+
+    /**
+     * @return list<Vendor> the vendors whose failures hold this job
+     */
+    abstract public function vendors(): array;
+
+    public function retryUntil(): ?DateTimeImmutable
+    {
+        $seconds = $this->retryWindowSeconds();
+
+        return $seconds === null ? null : \now()->addSeconds($seconds)->toDateTimeImmutable();
+    }
+
+    /**
+     * @return list<object>
+     */
     public function middleware(): array
     {
-        return [new MemoryTrackingMiddleware()];
+        return [
+            new MemoryTrackingMiddleware(),
+            ...$this->outerMiddleware(),
+            // intentional: releasing a job that has one try would fail it later with the real failure lost.
+            ...($this->retryProfile() === RetryProfile::Once ? [] : [new HandleApiExceptions()]),
+            // intentional: inside HandleApiExceptions, which releases a failure that names a wait before anything outside sees it.
+            ...\array_map(static fn(Vendor $vendor): ServiceCircuitBreaker => new ServiceCircuitBreaker($vendor), $this->vendors()),
+            ...$this->innerMiddleware(),
+        ];
+    }
+
+    /**
+     * Overridden only with an `intentional:` reason.
+     */
+    protected function retryWindowSeconds(): ?int
+    {
+        return $this->retryProfile()->windowSeconds();
+    }
+
+    /**
+     * @return list<object> the job's own locks and skips, and FailOnPermanentFailures
+     */
+    protected function outerMiddleware(): array
+    {
+        return [];
+    }
+
+    /**
+     * @return list<object> what a held job must not reach: a start limiter, or ReleaseOnLockTimeout
+     */
+    protected function innerMiddleware(): array
+    {
+        return [];
     }
 }
