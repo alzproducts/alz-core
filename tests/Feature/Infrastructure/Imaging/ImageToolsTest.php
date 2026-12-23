@@ -62,6 +62,7 @@ final class ImageToolsTest extends TestCase
 
     private static function pixels(string $path): string
     {
-        return Image::newFromFile($path)->writeToMemory();
+        // intentional: from a buffer, as libvips caches a file it opened by path and would return the pixels from before the rewrite
+        return Image::newFromBuffer(File::get($path))->writeToMemory();
     }
 }

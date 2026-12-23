@@ -124,6 +124,7 @@ exec "$@"
 EOF
 
 ENV ALZ_CONTAINER=1
+ENV VIPS_BLOCK_UNTRUSTED=1
 
 ENTRYPOINT ["/usr/local/bin/dev-entrypoint"]
 CMD ["bash"]
