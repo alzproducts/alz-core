@@ -217,7 +217,7 @@ final class NewVariantSkuUnclearAnswerTest extends TestCase
     private function shopwiredReader(): ProductClientInterface&MockInterface
     {
         $client = Mockery::mock(ProductClientInterface::class);
-        $client->allows('getProductById')->with(self::PRODUCT_ID, false)->andReturnUsing(
+        $client->allows('getProductById')->with(self::PRODUCT_ID)->andReturnUsing(
             fn(): Product => $this->shopwiredReadError === null
                 ? self::product([self::variation($this->shopwiredSku)])
                 : throw $this->shopwiredReadError,

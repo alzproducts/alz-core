@@ -104,7 +104,7 @@ final readonly class GenerateStockItemFromVariationService
      */
     private function readLiveSku(ProductVariation $variation): ?string
     {
-        $live = $this->shopwiredProductClient->getProductById($variation->productExternalId, retry: false);
+        $live = $this->shopwiredProductClient->getProductById($variation->productExternalId);
 
         return \array_find(
             $live->variations ?? [],
