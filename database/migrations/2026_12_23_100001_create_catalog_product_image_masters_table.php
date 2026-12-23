@@ -8,10 +8,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    /** Smallest longest side, in pixels, of each quality tier. */
-    private const int GOOD_MIN_LONGEST_SIDE = 2048;
+    /** Quality tier => its smallest longest side in pixels, best tier first. */
+    private const array TIER_MIN_LONGEST_SIDES = ['good' => 2048, 'acceptable' => 1000];
 
-    private const int ACCEPTABLE_MIN_LONGEST_SIDE = 1000;
+    /** The tier of a master below every minimum. */
+    private const string LOWEST_TIER = 'poor';
 
     private const array FORMATS = ['jpeg', 'png'];
 
@@ -31,11 +32,7 @@ return new class extends Migration {
             $table->integer('file_size');
             $table->string('format', 16);
             $table->string('source', 16);
-            $table->string('quality_tier', 16)->storedAs(sprintf(
-                "CASE WHEN greatest(width, height) >= %d THEN 'good' WHEN greatest(width, height) >= %d THEN 'acceptable' ELSE 'poor' END",
-                self::GOOD_MIN_LONGEST_SIDE,
-                self::ACCEPTABLE_MIN_LONGEST_SIDE,
-            ));
+            $table->string('quality_tier', 16)->storedAs(self::qualityTierSql());
             $table->timestampTz('created_at')->useCurrent();
             $table->unique(['product_image_id', 'version']);
         });
@@ -61,5 +58,15 @@ return new class extends Migration {
     public function down(): void
     {
         Schema::dropIfExists('catalog.product_image_masters');
+    }
+
+    private static function qualityTierSql(): string
+    {
+        $sql = 'CASE';
+        foreach (self::TIER_MIN_LONGEST_SIDES as $tier => $minimum) {
+            $sql .= sprintf(" WHEN greatest(width, height) >= %d THEN '%s'", $minimum, $tier);
+        }
+
+        return $sql . sprintf(" ELSE '%s' END", self::LOWEST_TIER);
     }
 };
