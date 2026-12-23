@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Catalog;
 
 use App\Application\Catalog\UseCases\ImportShopwiredImageUseCase;
+use App\Application\Contracts\Catalog\ProductImageImportRepositoryInterface;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
@@ -18,10 +19,13 @@ use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Throwable;
 
 final class RecordImportedProductImageJob extends AbstractJob implements ShouldBeUnique
 {
     private const int RETRY_WINDOW_SECONDS = 4 * 3600;
+
+    private const string GAVE_UP_REASON = 'The import failed on every attempt.';
 
     public int $tries = 3;
 
@@ -74,5 +78,15 @@ final class RecordImportedProductImageJob extends AbstractJob implements ShouldB
         } catch (RecordNotFoundException $e) {
             $this->fail($e);
         }
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function failed(Throwable $exception): void
+    {
+        \app(ProductImageImportRepositoryInterface::class)->recordFailure($this->imageId, self::GAVE_UP_REASON);
     }
 }

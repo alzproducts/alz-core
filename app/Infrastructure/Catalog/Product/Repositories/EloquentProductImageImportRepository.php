@@ -73,13 +73,7 @@ final readonly class EloquentProductImageImportRepository implements ProductImag
      */
     public function toImport(Uuid $imageId): ?ProductImageToImportDTO
     {
-        $image = $this->eloquentGateway->query(
-            static fn(): ?ProductImageModel => ProductImageModel::query()->find($imageId->value),
-        );
-
-        if ($image === null) {
-            throw new RecordNotFoundException('Product image', $imageId->value);
-        }
+        $image = $this->eloquentGateway->findOrFail(ProductImageModel::class, 'id', $imageId->value, entityTypeName: 'Product image');
 
         return $this->hasMaster($imageId) ? null : ProductImageModelMapper::toImport($image);
     }
