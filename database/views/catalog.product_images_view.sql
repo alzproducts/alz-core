@@ -1,6 +1,6 @@
 -- The source of a master that staff uploaded.
 -- value UPLOADED_SOURCE = 'uploaded'
--- The only quality tier that needs no work.
+-- The only quality tier that needs no work. It comes from the longest side, so a long, thin image can be good and still too small for Google.
 -- value GOOD_TIER = 'good'
 -- Google Merchant Center refuses an image with a shorter side from 31 January 2027.
 -- value GOOGLE_MIN_SIDE_PX = 500
@@ -26,7 +26,7 @@ SELECT
         OR EXISTS (SELECT 1 FROM catalog.product_image_uploads u WHERE u.product_image_id = i.id) AS is_on_product,
     coalesce(m.source = {UPLOADED_SOURCE}, false) AS has_uploaded_master,
     coalesce(least(m.width, m.height) < {GOOGLE_MIN_SIDE_PX}, false) AS has_small_side,
-    (m.source = {UPLOADED_SOURCE} AND m.quality_tier = {GOOD_TIER}) IS NOT TRUE AS needs_work
+    (m.source = {UPLOADED_SOURCE} AND m.quality_tier = {GOOD_TIER} AND least(m.width, m.height) >= {GOOGLE_MIN_SIDE_PX}) IS NOT TRUE AS needs_work
 FROM catalog.product_images i
 LEFT JOIN catalog.products_view p ON p.external_id = i.product_external_id
 LEFT JOIN LATERAL (

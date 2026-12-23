@@ -183,6 +183,17 @@ final class ImageQualityReportTest extends TestCase
     }
 
     #[Test]
+    public function a_long_thin_good_image_with_a_side_under_500_px_needs_work(): void
+    {
+        $this->givenImages(self::FIRST, [2400, 499, ProductImageMasterSource::Uploaded], [2400, 500, ProductImageMasterSource::Uploaded]);
+
+        $report = $this->report();
+
+        $this->assertSame([1], $report->json('data.*.images_needing_work'));
+        $report->assertJsonPath('data.0.lowest_tier', 'good')->assertJsonPath('data.0.master_height', 499);
+    }
+
+    #[Test]
     public function an_image_that_was_removed_or_deleted_in_shopwired_does_not_count(): void
     {
         [, $removed] = $this->givenImages(self::FIRST, [600, 600, ProductImageMasterSource::Uploaded], [400, 400, ProductImageMasterSource::Uploaded]);
