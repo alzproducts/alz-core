@@ -19,6 +19,7 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use App\Infrastructure\Shopwired\Mappers\OrderModelMapper;
+use App\Infrastructure\Shopwired\Mappers\StatusTypeToLifecycleMapper;
 use App\Infrastructure\Shopwired\Models\OrderAdminCommentModel;
 use App\Infrastructure\Shopwired\Models\OrderDiscountModel;
 use App\Infrastructure\Shopwired\Models\OrderModel;
@@ -94,20 +95,32 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
                 ->where('external_id', $order->id)
                 ->value('id');
 
-            $this->syncProducts($orderUuid, $order);
-
-            if ($order->discounts !== null) {
-                $this->syncDiscounts($orderUuid, $order);
-            }
-
-            if ($order->refunds !== null) {
-                $this->syncRefunds($orderUuid, $order);
-            }
-
-            if ($order->adminComments !== null) {
-                $this->syncAdminComments($orderUuid, $order);
-            }
+            $this->syncPresentSections($orderUuid, $order);
         }, attempts: 3);
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function syncPresentSections(string $orderUuid, Order $order): void
+    {
+        if ($order->products !== null) {
+            $this->syncProducts($orderUuid, $order);
+        }
+
+        if ($order->discounts !== null) {
+            $this->syncDiscounts($orderUuid, $order);
+        }
+
+        if ($order->refunds !== null) {
+            $this->syncRefunds($orderUuid, $order);
+        }
+
+        if ($order->adminComments !== null) {
+            $this->syncAdminComments($orderUuid, $order);
+        }
     }
 
     /**
@@ -184,6 +197,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
                 'status_name' => $status->name->value,
                 'status_type' => $status->type,
                 'status_sort_order' => $status->sortOrder,
+                'lifecycle_status' => StatusTypeToLifecycleMapper::toLifecycle($status->name)->value,
             ],
         );
 
