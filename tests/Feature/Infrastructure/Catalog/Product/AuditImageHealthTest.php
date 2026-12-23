@@ -161,12 +161,15 @@ final class AuditImageHealthTest extends TestCase
         $this->assertSame(['last_check' => \mb_strlen($first, '8bit'), 'found' => \mb_strlen($second, '8bit')], $this->warnings()[0]->context['file_size']);
 
         $this->log->clear();
+        $this->travel(1)->weeks();
         $this->audit();
         $this->assertSame([], $this->findings());
 
         $this->record($image, ['checked_shopwired_image_id' => self::OTHER_IMAGE, 'checked_file_size' => 1]);
+        $this->travel(1)->weeks();
         $this->audit();
         $this->assertSame([], $this->findings());
+        $this->assertCount(4, $this->shop->downloads);
     }
 
     #[Test]
