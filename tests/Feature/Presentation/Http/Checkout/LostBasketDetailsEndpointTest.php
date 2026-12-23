@@ -156,6 +156,18 @@ final class LostBasketDetailsEndpointTest extends TestCase
         $this->assertAnswer(['status' => 'found', 'gift_note' => self::GIFT_NOTE] + self::NOTHING);
     }
 
+    #[Test]
+    public function an_order_an_edit_replaced_still_makes_the_basket_unsure(): void
+    {
+        $this->placeOrder();
+        $this->placeOrder(self::ORDER_ID + 1, self::REFERENCE + 1, '10:05', ['lifecycle_status' => 'cancelled']);
+        $this->placeOrder(self::ORDER_ID + 2, self::REFERENCE + 1, '10:05', ['total' => '12.000000']);
+        $this->logBasket('09:50', giftNote: self::GIFT_NOTE);
+
+        $this->assertAnswer(['status' => 'unsure'] + self::NOTHING);
+        $this->assertAnswer(['status' => 'unsure'] + self::NOTHING, self::ORDER_ID + 1);
+    }
+
     /**
      * @return array<string, array{string, string, string}>
      */
