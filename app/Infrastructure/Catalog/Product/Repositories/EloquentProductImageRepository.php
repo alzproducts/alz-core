@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Product\Repositories;
 
 use App\Application\Catalog\Commands\AddProductImageMasterCommand;
+use App\Application\Catalog\Commands\RecordProductImageShopCopyCommand;
+use App\Application\Catalog\DTOs\ProductImageMasterDTO;
 use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
@@ -105,5 +107,47 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
             'product_image_id' => $command->imageId->value,
             ...ProductImageMasterModelMapper::toModelAttributes($command),
         ]);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws RecordNotFoundException
+     * @throws DatabaseExceptionInterface
+     */
+    public function currentMaster(Uuid $imageId): ProductImageMasterDTO
+    {
+        $master = $this->eloquentGateway->query(
+            static fn(): ?ProductImageMasterModel => ProductImageMasterModel::query()
+                ->where('product_image_id', $imageId->value)
+                ->orderByDesc('version')
+                ->first(),
+        );
+
+        if ($master === null) {
+            throw new RecordNotFoundException('Product image master', $imageId->value);
+        }
+
+        return ProductImageMasterModelMapper::toDto($master);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws RecordNotFoundException
+     * @throws DatabaseExceptionInterface
+     */
+    public function recordShopCopy(RecordProductImageShopCopyCommand $command): void
+    {
+        $updated = $this->eloquentGateway->updateWhere(
+            modelClass: ProductImageModel::class,
+            column: 'id',
+            value: $command->imageId->value,
+            data: ProductImageModelMapper::toShopCopyAttributes($command),
+        );
+
+        if ($updated === 0) {
+            throw new RecordNotFoundException('Product image', $command->imageId->value);
+        }
     }
 }

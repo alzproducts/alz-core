@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Storage;
+
+use App\Application\Contracts\Catalog\ProductImageShopCopyStorageInterface;
+use App\Domain\Exceptions\Infrastructure\StorageOperationFailedException;
+use App\Domain\ValueObjects\Uuid;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
+use Psr\Log\LoggerInterface;
+
+final readonly class R2ProductImageShopCopyStorage implements ProductImageShopCopyStorageInterface
+{
+    private S3StorageClient $storage;
+
+    public function __construct(FilesystemFactory $filesystemFactory, LoggerInterface $logger)
+    {
+        $this->storage = new S3StorageClient('r2', $filesystemFactory, $logger);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws StorageOperationFailedException
+     */
+    public function store(Uuid $imageId, string $contents): string
+    {
+        $key = "products/{$imageId->value}/product.jpg";
+
+        $this->storage->put($key, $contents);
+
+        return $key;
+    }
+}

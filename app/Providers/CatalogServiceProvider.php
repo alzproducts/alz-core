@@ -18,6 +18,8 @@ use App\Application\Contracts\Catalog\ProductExtraDataRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageFileInspectorInterface;
 use App\Application\Contracts\Catalog\ProductImageMasterStorageInterface;
 use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
+use App\Application\Contracts\Catalog\ProductImageShopCopyMakerInterface;
+use App\Application\Contracts\Catalog\ProductImageShopCopyStorageInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
@@ -62,7 +64,9 @@ use App\Infrastructure\Catalog\Repositories\ShippingOptionsFilterQueryRepository
 use App\Infrastructure\Catalog\Repositories\SkuPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\VatReliefFilterQueryRepository;
 use App\Infrastructure\Imaging\VipsProductImageFileInspector;
+use App\Infrastructure\Imaging\VipsProductImageShopCopyMaker;
 use App\Infrastructure\Storage\R2ProductImageMasterStorage;
+use App\Infrastructure\Storage\R2ProductImageShopCopyStorage;
 use App\Presentation\Http\Api\Responses\ProductListFragmentBodyFactory;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
@@ -111,6 +115,8 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductImageFileInspectorInterface::class,
             ProductImageMasterStorageInterface::class,
             ProductImageRepositoryInterface::class,
+            ProductImageShopCopyMakerInterface::class,
+            ProductImageShopCopyStorageInterface::class,
             ProductPopularityRankingSnapshotRepositoryInterface::class,
             CreditProductPopularityRankingSnapshotRepositoryInterface::class,
             SkuPopularityRankingSnapshotRepositoryInterface::class,
@@ -160,6 +166,16 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->registerBestSellersRepositories();
         $this->registerPopularitySnapshotRepositories();
         $this->registerProductRepositories();
+        $this->registerProductImageServices();
+    }
+
+    private function registerProductImageServices(): void
+    {
+        $this->app->scoped(ProductImageRepositoryInterface::class, EloquentProductImageRepository::class);
+        $this->app->scoped(ProductImageFileInspectorInterface::class, VipsProductImageFileInspector::class);
+        $this->app->scoped(ProductImageMasterStorageInterface::class, R2ProductImageMasterStorage::class);
+        $this->app->scoped(ProductImageShopCopyMakerInterface::class, VipsProductImageShopCopyMaker::class);
+        $this->app->scoped(ProductImageShopCopyStorageInterface::class, R2ProductImageShopCopyStorage::class);
     }
 
     private function registerProductRepositories(): void
@@ -168,13 +184,6 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductExtraDataRepositoryInterface::class,
             EloquentProductExtraDataRepository::class,
         );
-
-        $this->app->scoped(
-            ProductImageRepositoryInterface::class,
-            EloquentProductImageRepository::class,
-        );
-        $this->app->scoped(ProductImageFileInspectorInterface::class, VipsProductImageFileInspector::class);
-        $this->app->scoped(ProductImageMasterStorageInterface::class, R2ProductImageMasterStorage::class);
 
         $this->app->scoped(
             VariationQueryRepositoryInterface::class,

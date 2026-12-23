@@ -106,8 +106,8 @@ GRANT SELECT (
 ) ON TABLE catalog.product_image_masters TO agent_readonly;
 GRANT SELECT (
     id, product_external_id, shopwired_image_id, shopwired_url, position, shop_copy_key, shop_copy_width,
-    shop_copy_height, shop_copy_file_size, shop_copy_settings_version, last_associated_at, pending_cleanup_at,
-    created_at, updated_at
+    shop_copy_height, shop_copy_file_size, shop_copy_settings_version, shop_copy_master_version, last_associated_at,
+    pending_cleanup_at, created_at, updated_at
 ) ON TABLE catalog.product_images TO agent_readonly;
 GRANT SELECT (
     product_id, shape, fingerprint, body, built_at
