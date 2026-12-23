@@ -79,7 +79,7 @@ final class ImportShopWiredImageTest extends TestCase
         $copyKey = "products/{$this->imageId->value}/product.jpg";
         $this->assertSame([$masters[0]->storage_key, $copyKey], \array_keys($this->bucket->objects));
         $this->assertSame($photo, $this->bucket->objects[$masters[0]->storage_key]);
-        $this->assertSame([$copyKey, 1, null, null], \array_values($this->record()));
+        $this->assertSame([$copyKey, 1, null, null, null], \array_values($this->record()));
 
         Http::assertSentCount(1);
         Http::assertSent(static fn(Request $request): bool => $request->url() === FakeShopwiredProduct::url(self::SHOPWIRED_ID) && $request->hasHeader('Accept', 'image/jpeg'));
