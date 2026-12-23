@@ -17,6 +17,7 @@ use App\Infrastructure\Catalog\Product\Mappers\ProductImageModelMapper;
 use App\Infrastructure\Catalog\Product\Models\ProductImageMasterModel;
 use App\Infrastructure\Catalog\Product\Models\ProductImageModel;
 use App\Infrastructure\Persistence\EloquentGateway;
+use Carbon\CarbonImmutable;
 
 final readonly class EloquentProductImageImportRepository implements ProductImageImportRepositoryInterface
 {
@@ -41,10 +42,10 @@ final readonly class EloquentProductImageImportRepository implements ProductImag
                 ->whereNotIn('id', ProductImageMasterModel::query()->select('product_image_id'))
                 ->orderBy('created_at')
                 ->orderBy('id')
-                ->get(['id', 'upload_failure_reason'])
+                ->get(['id', 'import_failed_at'])
                 ->map(static fn(ProductImageModel $image): ProductImageWithoutMasterDTO => new ProductImageWithoutMasterDTO(
                     imageId: new Uuid($image->id),
-                    failureReason: $image->upload_failure_reason,
+                    importFailedAt: $image->import_failed_at,
                 ))
                 ->all(),
         ));
@@ -93,7 +94,7 @@ final readonly class EloquentProductImageImportRepository implements ProductImag
             $image = ProductImageModel::query()->lockForUpdate()->find($imageId->value);
 
             if ($image !== null && ! $this->hasMaster($imageId)) {
-                $image->update(['upload_failure_reason' => $reason]);
+                $image->update(['upload_failure_reason' => $reason, 'import_failed_at' => CarbonImmutable::now()]);
             }
         });
     }

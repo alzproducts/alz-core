@@ -45,7 +45,7 @@ interface ProductImageImportRepositoryInterface
     public function toImport(Uuid $imageId): ?ProductImageToImportDTO;
 
     /**
-     * Marks the image as failed until it gets a master. An image that already has one is left as it is.
+     * Marks the image as failed now, until it gets a master. An image that already has one is left as it is.
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
