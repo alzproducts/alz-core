@@ -40,6 +40,13 @@
             "files": ["tests/Advanced/Catalog/SaleDateProperties.php"]
         },
         {
+            "id": "stock-sync",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 10000,
+            "files": ["tests/Advanced/Stock/StockSyncProperties.php"]
+        },
+        {
             "id": "domain-mutation",
             "type": "mutation",
             "engine": "pest-mutate",

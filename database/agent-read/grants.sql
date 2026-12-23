@@ -405,6 +405,7 @@ GRANT SELECT (
     is_active, vat_exclusive, vat_relief, weight, meta_title, meta_description, gtin, shopwired_created_at,
     shopwired_updated_at, created_at, updated_at, sort_order
 ) ON TABLE shopwired.products TO agent_readonly;
+GRANT SELECT (sku, unconfirmed_since) ON TABLE shopwired.unconfirmed_stock_pushes TO agent_readonly;
 GRANT SELECT (
     id, subject_id, topic, webhook_id, event_time, created_at, updated_at
 ) ON TABLE shopwired.webhook_events TO agent_readonly;

@@ -59,6 +59,9 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
         $this->lockManager->shouldReceive('withLock')
             ->andReturnUsing(static fn(string $name, int $timeout, int $hold, callable $callback) => $callback());
 
+        $this->stockRepository->shouldReceive('getUnconfirmedPushSkus')->andReturn([])->byDefault();
+        $this->stockRepository->shouldReceive('markPushUnconfirmed')->byDefault();
+
         $this->useCase = new SyncDeltaStockToShopwiredUseCase(
             $this->linnworksClient,
             $this->stockRepository,
@@ -97,7 +100,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ->once()
             ->andReturn(new StockUpdateResult(pushed: $pushed));
 
-        $this->stockRepository->shouldReceive('updateStockLevels')
+        $this->stockRepository->shouldReceive('recordConfirmedPush')
             ->once()
             ->with($pushed);
 
@@ -110,6 +113,28 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
         $this->lockManager->shouldHaveReceived('withLock')
             ->once()
             ->with(LockName::StockSync->value, Mockery::any(), Mockery::any(), Mockery::any());
+    }
+
+    #[Test]
+    public function an_unconfirmed_sku_is_pushed_even_when_the_numbers_match(): void
+    {
+        $sku = Sku::fromTrusted('SKU-A');
+        $level = new ItemStockLevel($sku, 10);
+
+        $this->cursorRepository->shouldReceive('getLastSyncDate')->andReturn(new DateTimeImmutable('-5 minutes'));
+        $this->cursorRepository->shouldReceive('updateLastSyncDate');
+        $this->linnworksClient->shouldReceive('getStockLevelsSince')
+            ->andReturn(new StockLevelDeltaBatchDTO([new StockLevelDeltaDTO($sku, 10, new DateTimeImmutable('-1 minute'))]));
+        $this->stockRepository->shouldReceive('getStockLevelsFlooredAtZeroBySkus')->andReturn([$level]);
+        $this->stockRepository->shouldReceive('getUnconfirmedPushSkus')->andReturn([$sku]);
+        $this->stockRepository->shouldReceive('recordConfirmedPush');
+
+        $this->shopwiredClient->shouldReceive('updateStockQuantity')
+            ->once()
+            ->with([$level])
+            ->andReturn(new StockUpdateResult(pushed: [$level]));
+
+        $this->useCase->execute();
     }
 
     #[Test]
@@ -154,7 +179,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             });
 
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
-        $this->stockRepository->shouldNotReceive('updateStockLevels');
+        $this->stockRepository->shouldNotReceive('recordConfirmedPush');
 
         new SyncDeltaStockToShopwiredUseCase(
             $this->linnworksClient,
@@ -185,7 +210,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ]);
 
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
-        $this->stockRepository->shouldNotReceive('updateStockLevels');
+        $this->stockRepository->shouldNotReceive('recordConfirmedPush');
 
         $this->cursorRepository->shouldReceive('updateLastSyncDate')
             ->once()
@@ -279,7 +304,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ->withArgs(static fn(array $items): bool => \count($items) === 1 && $items[0]->quantity === 10)
             ->andReturn(new StockUpdateResult(pushed: [new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10)]));
 
-        $this->stockRepository->shouldReceive('updateStockLevels')->once();
+        $this->stockRepository->shouldReceive('recordConfirmedPush')->once();
 
         $this->cursorRepository->shouldReceive('updateLastSyncDate')
             ->once()
@@ -311,7 +336,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ->withArgs(static fn(array $items): bool => \count($items) === 1 && $items[0]->quantity === 10)
             ->andReturn(new StockUpdateResult(pushed: [new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10)]));
 
-        $this->stockRepository->shouldReceive('updateStockLevels')->once();
+        $this->stockRepository->shouldReceive('recordConfirmedPush')->once();
 
         $this->cursorRepository->shouldReceive('updateLastSyncDate')
             ->once()
@@ -337,7 +362,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ->andReturn([]);
 
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
-        $this->stockRepository->shouldNotReceive('updateStockLevels');
+        $this->stockRepository->shouldNotReceive('recordConfirmedPush');
 
         $this->cursorRepository->shouldReceive('updateLastSyncDate')
             ->once();
@@ -372,7 +397,7 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ->once()
             ->andReturn(new StockUpdateResult(pushed: $pushed, transportFailures: [$transportFailure]));
 
-        $this->stockRepository->shouldReceive('updateStockLevels')
+        $this->stockRepository->shouldReceive('recordConfirmedPush')
             ->once()
             ->with($pushed);
 
