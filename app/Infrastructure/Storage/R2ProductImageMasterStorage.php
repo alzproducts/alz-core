@@ -90,6 +90,11 @@ final readonly class R2ProductImageMasterStorage implements ProductImageMasterSt
         }
     }
 
+    /**
+     * intentional: safe as a path, because Uuid accepts nothing but a UUID.
+     *
+     * @psalm-taint-escape file
+     */
     private static function directory(Uuid $imageId): string
     {
         return self::KEY_PREFIX . '/' . $imageId->value;
