@@ -26,10 +26,20 @@ final readonly class R2ProductImageShopCopyStorage implements ProductImageShopCo
      */
     public function store(Uuid $imageId, string $contents): string
     {
-        $key = "products/{$imageId->value}/product.jpg";
+        $key = self::key($imageId);
 
         $this->storage->put($key, $contents);
 
         return $key;
+    }
+
+    /**
+     * intentional: safe as a path, because Uuid accepts nothing but a UUID.
+     *
+     * @psalm-taint-escape file
+     */
+    private static function key(Uuid $imageId): string
+    {
+        return "products/{$imageId->value}/product.jpg";
     }
 }
