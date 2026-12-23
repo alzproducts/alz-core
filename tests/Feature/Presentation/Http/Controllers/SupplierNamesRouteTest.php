@@ -84,7 +84,12 @@ final class SupplierNamesRouteTest extends TestCase
     public function every_name_returned_matches_the_variation_filter(): void
     {
         $productId = $this->product('SNR-P');
-        $skuBySupplier = ['SNR ACME' => 'SNR-1', 'SNR Acme' => 'SNR-2', "SNR O'Neil & Sons 50%+" => 'SNR-3'];
+        $skuBySupplier = [
+            'SNR ACME' => 'SNR-1',
+            'SNR Acme' => 'SNR-2',
+            "SNR O'Neil & Sons 50%+" => 'SNR-3',
+            'SNR Padded ' => 'SNR-4',
+        ];
         foreach ($skuBySupplier as $supplier => $sku) {
             $this->variation($productId, $sku);
             $this->stockItem($sku, default: $supplier);
