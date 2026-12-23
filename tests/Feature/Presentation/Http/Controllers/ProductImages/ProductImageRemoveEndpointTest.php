@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Http\Controllers\ProductImages;
 
 use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
-use App\Domain\Catalog\Product\Events\ProductVersionDerivedEvent;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
@@ -54,7 +53,7 @@ final class ProductImageRemoveEndpointTest extends ProductImageEndpointTestCase
         Queue::fakeFor(fn() => $this->app->call([new UpdateProductImageShopCopyJob(new Uuid($image)), 'handle']));
 
         $this->remove($image)->assertNoContent();
-        \event(new ProductVersionDerivedEvent(new Uuid($image)));
+        UpdateShopwiredProductImageJob::dispatch(new Uuid($image), IntId::from(self::PRODUCT_ID));
 
         $this->assertSame([], $this->shop->writes);
     }
