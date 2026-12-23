@@ -31,6 +31,9 @@ final readonly class ProductImageClient implements ProductImageClientInterface
 
     private const string IMAGE_HOST = 'https://cdn.ecommercedns.uk/';
 
+    /** The image host answers 403, not 404, for a file it does not have. */
+    private const array NO_FILE_STATUSES = [403, 404];
+
     public function __construct(
         private ShopwiredTransportInterface $transport,
     ) {}
@@ -103,6 +106,7 @@ final readonly class ProductImageClient implements ProductImageClientInterface
     /**
      * {@inheritDoc}
      *
+     * @throws ResourceNotAvailableException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
@@ -114,6 +118,10 @@ final readonly class ProductImageClient implements ProductImageClientInterface
             // intentional: the file is on ShopWired's image host, outside the API's rate limit and sign-in.
             return Http::timeout(self::DOWNLOAD_TIMEOUT_SECONDS)->accept('image/jpeg')->get($url)->throw()->body();
         } catch (ConnectionException|RequestException $e) {
+            if ($e instanceof RequestException && \in_array($e->response->status(), self::NO_FILE_STATUSES, true)) {
+                throw new ResourceNotAvailableException(self::SERVICE_NAME, 'Image file', $image->id, previous: $e);
+            }
+
             throw new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
         }
     }

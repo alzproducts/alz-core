@@ -97,6 +97,7 @@ final readonly class ProductImageUploadSenderService
     /**
      * @param list<ProductImage> $listed
      *
+     * @throws ResourceNotAvailableException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
@@ -124,6 +125,7 @@ final readonly class ProductImageUploadSenderService
     }
 
     /**
+     * @throws ResourceNotAvailableException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
@@ -152,6 +154,7 @@ final readonly class ProductImageUploadSenderService
     }
 
     /**
+     * @throws ResourceNotAvailableException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */

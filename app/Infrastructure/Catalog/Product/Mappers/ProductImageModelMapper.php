@@ -6,7 +6,9 @@ namespace App\Infrastructure\Catalog\Product\Mappers;
 
 use App\Application\Catalog\Commands\RecordProductImageShopCopyCommand;
 use App\Application\Catalog\DTOs\ProductImageShopCopyVersionDTO;
+use App\Application\Catalog\DTOs\ProductImageToImportDTO;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
+use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Catalog\Product\Models\ProductImageModel;
 use Carbon\CarbonImmutable;
 
@@ -53,6 +55,23 @@ final class ProductImageModelMapper
             settingsVersion: $model->shop_copy_settings_version,
             width: $model->shop_copy_width,
             height: $model->shop_copy_height,
+        );
+    }
+
+    public static function toImport(ProductImageModel $model): ?ProductImageToImportDTO
+    {
+        if ($model->shopwired_image_id === null || $model->shopwired_url === null) {
+            return null;
+        }
+
+        return new ProductImageToImportDTO(
+            productId: IntId::from($model->product_external_id),
+            image: new ProductImage(
+                id: $model->shopwired_image_id,
+                url: $model->shopwired_url,
+                description: null,
+                sortOrder: (int) $model->position,
+            ),
         );
     }
 }

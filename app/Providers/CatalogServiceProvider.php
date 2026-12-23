@@ -16,6 +16,7 @@ use App\Application\Contracts\Catalog\CustomFieldProductSettingsRepositoryInterf
 use App\Application\Contracts\Catalog\OffersFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductExtraDataRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageFileInspectorInterface;
+use App\Application\Contracts\Catalog\ProductImageImportRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageMasterStorageInterface;
 use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageShopCopyMakerInterface;
@@ -44,6 +45,7 @@ use App\Infrastructure\Catalog\CustomFields\Repositories\EloquentCustomFieldProd
 use App\Infrastructure\Catalog\Dispatchers\QueuedCatalogSyncDispatcher;
 use App\Infrastructure\Catalog\Product\Mappers\ProductVariationViewModelMapper;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductExtraDataRepository;
+use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageImportRepository;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageRepository;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageUploadRepository;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentVariationQueryRepository;
@@ -117,6 +119,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             CustomFieldProductSettingsRepositoryInterface::class,
             ProductExtraDataRepositoryInterface::class,
             ProductImageFileInspectorInterface::class,
+            ProductImageImportRepositoryInterface::class,
             ProductImageMasterStorageInterface::class,
             ProductImageRepositoryInterface::class,
             ProductImageShopCopyMakerInterface::class,
@@ -178,6 +181,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
     private function registerProductImageServices(): void
     {
         $this->app->scoped(ProductImageRepositoryInterface::class, EloquentProductImageRepository::class);
+        $this->app->scoped(ProductImageImportRepositoryInterface::class, EloquentProductImageImportRepository::class);
         $this->app->scoped(ProductImageUploadRepositoryInterface::class, EloquentProductImageUploadRepository::class);
         $this->app->scoped(StaleProductImageQueryRepositoryInterface::class, StaleProductImageQueryRepository::class);
         $this->app->scoped(ProductImageFileInspectorInterface::class, VipsProductImageFileInspector::class);

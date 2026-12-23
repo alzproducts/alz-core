@@ -39,7 +39,17 @@ interface ProductImageRepositoryInterface
     public function lockOrCreate(Uuid $imageId, IntId $productId): void;
 
     /**
-     * Only reserved while the caller holds lockOrCreate()'s lock: otherwise addMaster() refuses a version taken meanwhile.
+     * Locks the image's record until the caller's transaction ends.
+     *
+     * @throws RecordNotFoundException When the record is gone or belongs to another product
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function lock(Uuid $imageId, IntId $productId): void;
+
+    /**
+     * Only reserved while the caller holds the record's lock: otherwise addMaster() refuses a version taken meanwhile.
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

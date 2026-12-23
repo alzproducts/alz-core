@@ -16,10 +16,10 @@ use Illuminate\Support\Str;
 
 trait AddsProductImageMasters
 {
-    protected function productImage(int $shopwiredImageId): Uuid
+    protected function productImage(int $shopwiredImageId, string $url = 'https://cdn.example.test/master.jpg'): Uuid
     {
         $this->app->make(ProductImageRepositoryInterface::class)->recordAssociated(IntId::from(2147462001), [
-            new ProductImage(id: $shopwiredImageId, url: 'https://cdn.example.test/master.jpg', description: null, sortOrder: 0),
+            new ProductImage(id: $shopwiredImageId, url: $url, description: null, sortOrder: 0),
         ]);
 
         return new Uuid(DB::table('catalog.product_images')->where('shopwired_image_id', $shopwiredImageId)->value('id'));

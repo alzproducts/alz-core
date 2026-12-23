@@ -26,6 +26,11 @@ final readonly class UpdateShopwiredProductImageListener
      */
     public function handle(ProductVersionDerivedEvent $event): void
     {
-        UpdateShopwiredProductImageJob::dispatch($event->imageId, $this->uploads->subject($event->imageId)->productId);
+        $subject = $this->uploads->subject($event->imageId);
+
+        // intentional: an imported image has nothing to send, and a job for each would use up the ShopWired limit.
+        if ($subject->waitingShopCopy !== null) {
+            UpdateShopwiredProductImageJob::dispatch($event->imageId, $subject->productId);
+        }
     }
 }
