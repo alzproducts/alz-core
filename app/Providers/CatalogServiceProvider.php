@@ -35,6 +35,7 @@ use App\Application\Contracts\Catalog\RelatedProductsQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ShippingOffersFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ShippingOptionsFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\SkuPopularityRankingSnapshotRepositoryInterface;
+use App\Application\Contracts\Catalog\StaleProductImageQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\VariationQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\VatReliefFilterQueryRepositoryInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
@@ -64,6 +65,7 @@ use App\Infrastructure\Catalog\Repositories\RelatedProductsQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ShippingOffersFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ShippingOptionsFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\SkuPopularityRankingSnapshotRepository;
+use App\Infrastructure\Catalog\Repositories\StaleProductImageQueryRepository;
 use App\Infrastructure\Catalog\Repositories\VatReliefFilterQueryRepository;
 use App\Infrastructure\Imaging\VipsProductImageFileInspector;
 use App\Infrastructure\Imaging\VipsProductImageShopCopyMaker;
@@ -120,6 +122,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductImageShopCopyMakerInterface::class,
             ProductImageShopCopyStorageInterface::class,
             ProductImageUploadRepositoryInterface::class,
+            StaleProductImageQueryRepositoryInterface::class,
             ProductPopularityRankingSnapshotRepositoryInterface::class,
             CreditProductPopularityRankingSnapshotRepositoryInterface::class,
             SkuPopularityRankingSnapshotRepositoryInterface::class,
@@ -176,6 +179,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
     {
         $this->app->scoped(ProductImageRepositoryInterface::class, EloquentProductImageRepository::class);
         $this->app->scoped(ProductImageUploadRepositoryInterface::class, EloquentProductImageUploadRepository::class);
+        $this->app->scoped(StaleProductImageQueryRepositoryInterface::class, StaleProductImageQueryRepository::class);
         $this->app->scoped(ProductImageFileInspectorInterface::class, VipsProductImageFileInspector::class);
         $this->app->scoped(ProductImageMasterStorageInterface::class, R2ProductImageMasterStorage::class);
         $this->app->scoped(ProductImageShopCopyMakerInterface::class, VipsProductImageShopCopyMaker::class);

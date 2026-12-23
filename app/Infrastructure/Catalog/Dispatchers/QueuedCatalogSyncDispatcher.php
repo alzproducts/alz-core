@@ -8,9 +8,12 @@ use App\Application\Catalog\Enums\CustomLabelField;
 use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Domain\Catalog\Product\ValueObjects\FilterValueChange;
 use App\Domain\ValueObjects\IntId;
+use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\Jobs\Catalog\SetProductLabelJob;
 use App\Infrastructure\Jobs\Catalog\UpdateProductFilterJob;
+use App\Infrastructure\Jobs\Catalog\UpdateProductImageShopCopyJob;
 use App\Infrastructure\Jobs\Catalog\UpdateProductSortOrderJob;
+use App\Infrastructure\Jobs\Catalog\UpdateShopwiredProductImageJob;
 use Override;
 
 final readonly class QueuedCatalogSyncDispatcher implements CatalogSyncDispatcherInterface
@@ -37,5 +40,17 @@ final readonly class QueuedCatalogSyncDispatcher implements CatalogSyncDispatche
     public function dispatchSortOrderUpdate(IntId $productId, int $sortOrder): void
     {
         UpdateProductSortOrderJob::dispatch($productId, $sortOrder);
+    }
+
+    #[Override]
+    public function dispatchShopCopyUpdate(Uuid $imageId): void
+    {
+        UpdateProductImageShopCopyJob::dispatch($imageId);
+    }
+
+    #[Override]
+    public function dispatchShopCopyUpload(Uuid $imageId, IntId $productId): void
+    {
+        UpdateShopwiredProductImageJob::dispatch($imageId, $productId);
     }
 }

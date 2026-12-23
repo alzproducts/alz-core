@@ -7,6 +7,7 @@ namespace App\Application\Contracts\Catalog;
 use App\Application\Catalog\Enums\CustomLabelField;
 use App\Domain\Catalog\Product\ValueObjects\FilterValueChange;
 use App\Domain\ValueObjects\IntId;
+use App\Domain\ValueObjects\Uuid;
 
 interface CatalogSyncDispatcherInterface
 {
@@ -20,4 +21,11 @@ interface CatalogSyncDispatcherInterface
     public function dispatchFilterValueChange(IntId $productId, int $optionNo, FilterValueChange $change): void;
 
     public function dispatchSortOrderUpdate(IntId $productId, int $sortOrder): void;
+
+    /**
+     * Makes the image's shop copy again, from its current master.
+     */
+    public function dispatchShopCopyUpdate(Uuid $imageId): void;
+
+    public function dispatchShopCopyUpload(Uuid $imageId, IntId $productId): void;
 }

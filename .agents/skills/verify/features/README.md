@@ -19,6 +19,7 @@ Each feature file has an H1 title, one paragraph on the user-visible behaviour, 
 
 - [Auth smoke](./auth-smoke.md): the authenticated-user endpoint resolves the bypass persona.
 - [Products](./products.md): product list and product detail reads.
+- [Product images](./product-images.md): the ShopWired fake's image list, add, update and delete calls.
 - [Categories](./categories.md): category list and category detail reads.
 - [Contact and lead](./contact-lead.md): contact submission and lead conversion against the integration stand-ins.
 - [Products performance](./products-perf.md): product-list p99 under write load, and writer timings against a baseline commit.

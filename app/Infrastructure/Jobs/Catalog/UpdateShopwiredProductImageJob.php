@@ -19,6 +19,7 @@ use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
 use App\Infrastructure\Jobs\Enums\Vendor;
+use App\Infrastructure\Jobs\Middleware\AddLogContext;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 
@@ -72,6 +73,7 @@ final class UpdateShopwiredProductImageJob extends AbstractJob
     protected function outerMiddleware(): array
     {
         return [
+            new AddLogContext(['image_id' => $this->imageId->value]),
             // intentional: per product, because each upload changes the positions of the product's other images.
             new WithoutOverlapping((string) $this->productId->value)
                 ->releaseAfter(self::OVERLAP_RELEASE_SECONDS)
