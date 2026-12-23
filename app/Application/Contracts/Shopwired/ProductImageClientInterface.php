@@ -60,6 +60,7 @@ interface ProductImageClientInterface
      * @return string The bytes of the image file that ShopWired serves
      *
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function download(ProductImage $image): string;
 }

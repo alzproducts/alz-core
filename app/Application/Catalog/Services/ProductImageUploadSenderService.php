@@ -98,6 +98,7 @@ final readonly class ProductImageUploadSenderService
      * @param list<ProductImage> $listed
      *
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
@@ -124,6 +125,7 @@ final readonly class ProductImageUploadSenderService
 
     /**
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
@@ -151,6 +153,7 @@ final readonly class ProductImageUploadSenderService
 
     /**
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function hasSizeOf(ProductImage $image, ProductImageShopCopyVersionDTO $shopCopy): bool
     {

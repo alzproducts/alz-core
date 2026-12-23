@@ -13,10 +13,12 @@ use App\Application\Catalog\Services\ProductImageUploadSenderService;
 use App\Application\Catalog\UseCases\UploadToShopwiredUseCase;
 use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageShopCopyStorageInterface;
+use App\Application\Contracts\Shopwired\ProductImageClientInterface;
 use App\Domain\Catalog\Product\Events\ImageUploadedToShopwiredEvent;
 use App\Domain\Catalog\Product\Events\ProductVersionDerivedEvent;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use App\Domain\Catalog\Product\ValueObjects\ProductImageLayout;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\TransientApiFailure;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
@@ -435,6 +437,17 @@ final class UploadToShopWiredTest extends TestCase
         $this->derived($image);
 
         $this->assertSame([2, 1, null], $this->uploadStatus($image));
+    }
+
+    #[Test]
+    public function an_image_file_on_another_host_is_never_requested(): void
+    {
+        try {
+            $this->app->make(ProductImageClientInterface::class)->download(new ProductImage(1, 'https://cdn.ecommercedns.uk.example.test/1.jpg', null, 0));
+            $this->fail('The download was not refused.');
+        } catch (InvalidApiResponseException) {
+            Http::assertNothingSent();
+        }
     }
 
     #[Test]
