@@ -23,6 +23,7 @@ use Mockery\Matcher\Closure as ClosureMatcher;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
@@ -53,9 +54,8 @@ final class SaleStatePersistenceServiceTest extends TestCase
     public function a_price_update_without_sale_settings_touches_no_sale_state(): void
     {
         $this->saleSettingsRepo->shouldNotReceive('save');
-        $this->saleSettingsRepo->shouldNotReceive('delete');
 
-        self::assertNull($this->persist(null, self::product(['A' => true]), [self::clearSale('A')]));
+        self::assertNull($this->persist(null));
     }
 
     #[Test]
@@ -63,26 +63,21 @@ final class SaleStatePersistenceServiceTest extends TestCase
     {
         $settings = new SaleSettings(saleReason: 'Clearance');
         $this->saleSettingsRepo->expects('save')->with(self::productId(), $settings);
-        $this->saleSettingsRepo->shouldNotReceive('delete');
 
-        self::assertNull($this->persist($settings, self::product(['A' => false]), []));
+        self::assertNull($this->persist($settings));
     }
 
     #[Test]
-    public function removing_every_on_sale_sku_deletes_the_settings_and_returns_what_they_held(): void
+    public function a_removal_returns_what_the_settings_held_and_leaves_them_in_place(): void
     {
         $endDate = new DateTimeImmutable('2026-12-31');
         $this->saleSettingsRepo->expects('findByProduct')->with(self::productId())->andReturn(
             new SaleSettings(saleReason: 'Clearance', saleEndDate: $endDate, saleEndsStock: 7),
         );
-        $this->saleSettingsRepo->expects('delete')->with(self::productId());
         $this->saleSettingsRepo->shouldNotReceive('save');
+        $this->saleSettingsRepo->shouldNotReceive('deleteUnlessSavedAfter');
 
-        $context = $this->persist(
-            SaleSettings::forRemoval(SaleRemovalReason::EndDateReached),
-            self::product(['A' => true, 'B' => true, 'C' => false]),
-            [self::clearSale('A'), self::clearSale('B')],
-        );
+        $context = $this->persist(SaleSettings::forRemoval(SaleRemovalReason::EndDateReached));
 
         self::assertNotNull($context);
         self::assertSame(SaleRemovalReason::EndDateReached, $context->removalReason);
@@ -92,53 +87,11 @@ final class SaleStatePersistenceServiceTest extends TestCase
     }
 
     #[Test]
-    public function preserves_sale_settings_while_another_sku_stays_on_sale(): void
-    {
-        $this->saleSettingsRepo->expects('findByProduct')->andReturn(new SaleSettings(saleReason: 'Clearance'));
-        $this->saleSettingsRepo->shouldNotReceive('delete');
-
-        $context = $this->persist(
-            SaleSettings::forRemoval(SaleRemovalReason::Manual),
-            self::product(['A' => true, 'B' => true]),
-            [self::clearSale('A')],
-        );
-
-        self::assertSame('Clearance', $context?->saleReason);
-    }
-
-    #[Test]
-    public function repricing_a_sale_does_not_count_as_removing_it(): void
-    {
-        $this->saleSettingsRepo->expects('findByProduct')->andReturn(new SaleSettings(saleReason: 'Clearance'));
-        $this->saleSettingsRepo->shouldNotReceive('delete');
-
-        $this->persist(
-            SaleSettings::forRemoval(SaleRemovalReason::Manual),
-            self::product(['A' => true, 'B' => true]),
-            [self::clearSale('A'), new UpdatePriceCommand(Sku::fromTrusted('B'), salePrice: Money::inclusive(5.00))],
-        );
-    }
-
-    #[Test]
-    public function removing_a_sale_with_no_sku_on_sale_still_deletes_leftover_settings(): void
-    {
-        $this->saleSettingsRepo->expects('findByProduct')->andReturn(new SaleSettings(saleReason: 'Clearance'));
-        $this->saleSettingsRepo->expects('delete')->with(self::productId());
-
-        $this->persist(SaleSettings::forRemoval(SaleRemovalReason::Manual), self::product(['A' => false]), []);
-    }
-
-    #[Test]
     public function a_removal_without_stored_settings_returns_only_the_reason(): void
     {
         $this->saleSettingsRepo->expects('findByProduct')->andReturnNull();
-        $this->saleSettingsRepo->expects('delete');
 
-        $context = $this->persist(
-            SaleSettings::forRemoval(SaleRemovalReason::SaleUnitsSold),
-            self::product(['A' => true]),
-            [self::clearSale('A')],
-        );
+        $context = $this->persist(SaleSettings::forRemoval(SaleRemovalReason::SaleUnitsSold));
 
         self::assertNotNull($context);
         self::assertSame(SaleRemovalReason::SaleUnitsSold, $context->removalReason);
@@ -148,16 +101,42 @@ final class SaleStatePersistenceServiceTest extends TestCase
     }
 
     /**
-     * @param list<UpdatePriceCommand> $skuUpdates
+     * @return iterable<string, array{array<string, bool>, list<UpdatePriceCommand>, list<string>, bool}>
      */
-    private function persist(?SaleSettings $settings, Product $product, array $skuUpdates): ?SaleSubmissionContext
+    public static function removals(): iterable
     {
-        return $this->service->persistSaleStateBeforePriceWrite(
-            IntId::from(self::PRODUCT_ID),
-            $settings,
-            $product,
+        $reprice = new UpdatePriceCommand(Sku::fromTrusted('B'), salePrice: Money::inclusive(5.00));
+
+        yield 'every on-sale SKU cleared' => [['A' => true, 'B' => true, 'C' => false], [self::clearSale('A'), self::clearSale('B')], ['A', 'B'], true];
+        yield 'another SKU not in the request' => [['A' => true, 'B' => true], [self::clearSale('A')], ['A'], false];
+        yield 'another SKU only repriced' => [['A' => true, 'B' => true], [self::clearSale('A'), $reprice], ['A', 'B'], false];
+        yield 'one SKU refused by ShopWired' => [['A' => true, 'B' => true], [self::clearSale('A'), self::clearSale('B')], ['A'], false];
+        yield 'nothing was on sale' => [['A' => false], [], [], true];
+    }
+
+    /**
+     * @param array<string, bool> $variationsOnSale
+     * @param list<UpdatePriceCommand> $skuUpdates
+     * @param list<string> $updatedSkus
+     */
+    #[Test]
+    #[DataProvider('removals')]
+    public function a_removal_deletes_the_settings_only_when_no_sku_stays_on_sale(array $variationsOnSale, array $skuUpdates, array $updatedSkus, bool $deleted): void
+    {
+        $startedAt = new DateTimeImmutable();
+        $this->saleSettingsRepo->expects('deleteUnlessSavedAfter')->with(self::productId(), $startedAt)->times($deleted ? 1 : 0);
+
+        $this->service->deleteSettingsOnceSaleEnded(
+            self::product($variationsOnSale),
             $skuUpdates,
+            \array_map(static fn(string $sku): Sku => Sku::fromTrusted($sku), $updatedSkus),
+            $startedAt,
         );
+    }
+
+    private function persist(?SaleSettings $settings): ?SaleSubmissionContext
+    {
+        return $this->service->persistSaleStateBeforePriceWrite(IntId::from(self::PRODUCT_ID), $settings);
     }
 
     private static function clearSale(string $sku): UpdatePriceCommand

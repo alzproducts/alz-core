@@ -7,6 +7,7 @@ namespace Tests\Advanced\Sales;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 use Override;
 
 /**
@@ -32,7 +33,7 @@ final class SavedSettings implements SaleSettingsRepositoryInterface
     }
 
     #[Override]
-    public function delete(IntId $productId): void
+    public function deleteUnlessSavedAfter(IntId $productId, DateTimeImmutable $time): void
     {
         $this->settings = null;
     }
@@ -41,7 +42,7 @@ final class SavedSettings implements SaleSettingsRepositoryInterface
     public function deleteUnlessSaleStarting(IntId $productId): void
     {
         if ($this->isLeftFromAnEarlierDay()) {
-            $this->delete($productId);
+            $this->settings = null;
         }
     }
 
