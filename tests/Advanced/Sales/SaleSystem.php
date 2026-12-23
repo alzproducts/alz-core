@@ -12,7 +12,6 @@ use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesUseCase;
-use App\Application\Shopwired\SaleManagement\Resolvers\ProductSaleStateResolver;
 use App\Application\Shopwired\SaleManagement\UseCases\AddProductToSaleUseCase;
 use App\Application\Shopwired\SaleManagement\UseCases\CheckExpiredSalesUseCase;
 use App\Application\Shopwired\SaleManagement\UseCases\ReconcileBulkSaleStateUseCase;
@@ -56,8 +55,8 @@ final readonly class SaleSystem
     public function __construct(ProductState $product)
     {
         $this->shop = new ShopwiredShop($product);
-        $this->localCopy = new LocalCopy($product);
         $this->settings = new SavedSettings();
+        $this->localCopy = new LocalCopy($product, $this->settings);
         $this->queue = new JobQueue();
         $this->productId = IntId::from(ProductShapes::PRODUCT_ID);
         $this->container = $this->wire();
@@ -178,7 +177,6 @@ final readonly class SaleSystem
             RemoveProductFromSaleUseCase::class,
             ReconcileProductSaleStateUseCase::class,
             ReconcileBulkSaleStateUseCase::class,
-            ProductSaleStateResolver::class,
         ])->needs('$saleCategoryId')->give(static fn(): int => self::SALE_CATEGORY);
 
         return $container;

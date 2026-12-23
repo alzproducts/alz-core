@@ -23,6 +23,7 @@ final class LocalCopy implements ProductRepositoryInterface
 {
     public function __construct(
         public private(set) ProductState $product,
+        private readonly SavedSettings $settings,
     ) {}
 
     public function letADayPass(): void
@@ -63,7 +64,12 @@ final class LocalCopy implements ProductRepositoryInterface
     #[Override]
     public function hasSaleStateDrift(IntId $productId, int $saleCategoryId): bool
     {
-        return ($this->product->onSaleSkus() !== []) !== $this->product->isInCategory($saleCategoryId);
+        $isInCategory = $this->product->isInCategory($saleCategoryId);
+        $hasSaleFields = $this->product->customFields !== [];
+
+        return $this->product->onSaleSkus() !== []
+            ? ! $isInCategory || ! $hasSaleFields || $this->settings->isMissing()
+            : $isInCategory || $hasSaleFields || $this->settings->isLeftFromAnEarlierDay();
     }
 
     #[Override]
