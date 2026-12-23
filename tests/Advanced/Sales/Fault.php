@@ -19,6 +19,8 @@ enum Fault
 
     case CategoriesRefused;
 
+    case CategoriesRefusedOnEveryTry;
+
     case CategoryReplyLost;
 
     case FieldsRefused;
@@ -38,6 +40,14 @@ enum Fault
      */
     public static function onJobs(): array
     {
-        return [self::None, self::None, self::CategoriesRefused, self::CategoryReplyLost, self::FieldsRefused, self::FieldReplyLost];
+        return [
+            self::None,
+            self::None,
+            self::CategoriesRefused,
+            self::CategoriesRefusedOnEveryTry,
+            self::CategoryReplyLost,
+            self::FieldsRefused,
+            self::FieldReplyLost,
+        ];
     }
 }

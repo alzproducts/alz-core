@@ -12,6 +12,7 @@ use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\CustomFields\ValueObjects\DateTimeCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\StringCustomFieldValue;
+use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductLinks;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
@@ -83,7 +84,10 @@ final class ProductShapes
         );
     }
 
-    public static function view(ProductState $state): ProductView
+    /**
+     * @param list<ProductInclude> $includes what the caller asked for; the rest is left out, as production does
+     */
+    public static function view(ProductState $state, array $includes): ProductView
     {
         $parent = SaleSku::Parent;
         $variations = \array_map(
@@ -113,9 +117,9 @@ final class ProductShapes
             metaTitle: null,
             metaDescription: null,
             categoryIds: $state->categoryIds,
-            variations: $variations,
+            variations: \in_array(ProductInclude::Variations, $includes, true) ? $variations : null,
             images: [],
-            customFields: self::customFields($state),
+            customFields: \in_array(ProductInclude::CustomFields, $includes, true) ? self::customFields($state) : CustomFieldValueList::empty(),
             filters: [],
             sortOrder: null,
             createdAt: self::createdAt(),
@@ -124,6 +128,7 @@ final class ProductShapes
             hasAnySale: $state->onSaleSkus() !== [],
             parentAvailableStock: self::STOCK,
             parentPhysicalStock: self::STOCK,
+            derivationVariations: $variations,
         );
     }
 

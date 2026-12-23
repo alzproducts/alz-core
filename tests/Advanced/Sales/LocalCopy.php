@@ -7,6 +7,7 @@ namespace Tests\Advanced\Sales;
 use App\Application\Catalog\Queries\ProductDetailQueryParams;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Results\SaveManyResult;
+use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\ProductView;
@@ -50,13 +51,13 @@ final class LocalCopy implements ProductRepositoryInterface
     #[Override]
     public function findDetailedProductView(IntId $productId, array $includes = []): ProductView
     {
-        return ProductShapes::view($this->product);
+        return ProductShapes::view($this->product, $includes);
     }
 
     #[Override]
     public function findProductViewsOnSale(): array
     {
-        return $this->product->onSaleSkus() === [] ? [] : [ProductShapes::view($this->product)];
+        return $this->product->onSaleSkus() === [] ? [] : [ProductShapes::view($this->product, [ProductInclude::Variations, ProductInclude::CustomFields])];
     }
 
     #[Override]

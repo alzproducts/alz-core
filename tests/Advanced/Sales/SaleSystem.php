@@ -95,15 +95,16 @@ final readonly class SaleSystem
         try {
             $this->run($queued->job);
         } catch (ExternalServiceUnavailableException|SaleAppliedWithoutSettingsException $failure) {
-            $retry = $failure instanceof TransientApiFailure ? $queued->afterFailure() : null;
-            if ($retry !== null) {
-                $this->queue->add($retry);
+            if ($failure instanceof TransientApiFailure && ! $this->shop->refusesEveryTry()) {
+                $this->queue->retry($queued);
+            } else {
+                $this->queue->lose();
             }
         }
     }
 
     /**
-     * ShopWired works again, every job runs and the local copy catches up. A lost job or reply is left to the daily clean-up.
+     * ShopWired works again, every job runs and the local copy catches up. Only what no queued job can put right is left to the hourly clean-up.
      */
     public function settle(): void
     {
@@ -111,10 +112,12 @@ final readonly class SaleSystem
         $this->emptyQueue();
         $this->refreshLocalCopy();
 
-        if ($this->shop->hasFailed) {
+        if ($this->shop->hasLostPriceReply || $this->queue->hasLostJob) {
             $this->container->make(ReconcileBulkSaleStateUseCase::class)->execute();
             $this->emptyQueue();
             $this->refreshLocalCopy();
+            $this->shop->forgetLostPriceReply();
+            $this->queue->forgetLostJobs();
         }
     }
 

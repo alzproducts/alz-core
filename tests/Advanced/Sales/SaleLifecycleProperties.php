@@ -148,14 +148,12 @@ final class SaleLifecycleProperties extends AbstractPropertyTestCase
 
     private static function assertCheckEndsOnlyAnExpiredSale(SaleScenario $scenario, SaleStep $check): void
     {
-        // intentional: the daily check runs long after the queue has copied a saved end date to ShopWired.
+        // intentional: the check reads the end date from the local copy, which a saved one reaches only through the queue and ShopWired.
         $scenario->system->settle();
-        $onSaleBefore = $scenario->system->shop->product->onSaleSkus();
-
         $scenario->play($check);
 
         self::assertSame(
-            $scenario->isPastEndDate() ? [] : $onSaleBefore,
+            $scenario->expectedOnSaleSkus(),
             $scenario->system->shop->product->onSaleSkus(),
             $scenario->story(),
         );

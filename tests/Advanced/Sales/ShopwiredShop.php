@@ -24,7 +24,11 @@ use Override;
  */
 final class ShopwiredShop implements PriceUpdateClientInterface, ProductClientInterface, ProductFieldUpdateClientInterface, ProductUpdateClientInterface
 {
+    /** Whether the fault of the current step has happened. */
     public private(set) bool $hasFailed = false;
+
+    /** alz-core then queues no check of the sale category, as it does not know the price changed. */
+    public private(set) bool $hasLostPriceReply = false;
 
     private Fault $fault = Fault::None;
 
@@ -38,11 +42,22 @@ final class ShopwiredShop implements PriceUpdateClientInterface, ProductClientIn
     {
         $this->fault = $fault;
         $this->refusedSku = $refusedSku;
+        $this->hasFailed = false;
     }
 
     public function recover(): void
     {
         $this->fault = Fault::None;
+    }
+
+    public function forgetLostPriceReply(): void
+    {
+        $this->hasLostPriceReply = false;
+    }
+
+    public function refusesEveryTry(): bool
+    {
+        return $this->fault === Fault::CategoriesRefusedOnEveryTry;
     }
 
     public function letADayPass(): void
@@ -64,9 +79,13 @@ final class ShopwiredShop implements PriceUpdateClientInterface, ProductClientIn
 
         $results = \array_map($this->updatePrice(...), $commands);
 
-        return $this->failsWith(Fault::PriceReplyLost)
-            ? new PriceUpdateClientResult([], [self::unavailable()])
-            : new PriceUpdateClientResult($results);
+        if ($this->failsWith(Fault::PriceReplyLost)) {
+            $this->hasLostPriceReply = true;
+
+            return new PriceUpdateClientResult([], [self::unavailable()]);
+        }
+
+        return new PriceUpdateClientResult($results);
     }
 
     #[Override]
@@ -79,6 +98,7 @@ final class ShopwiredShop implements PriceUpdateClientInterface, ProductClientIn
     public function update(int $productId, ProductFieldUpdate ...$updates): void
     {
         $this->failOn(Fault::CategoriesRefused);
+        $this->failOn(Fault::CategoriesRefusedOnEveryTry);
 
         foreach ($updates as $update) {
             if ($update->field !== ProductUpdatableField::Categories || ! \is_array($update->value)) {

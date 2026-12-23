@@ -44,6 +44,9 @@ final class SaleScenario
     /** @var list<int> every category but the sale category */
     public private(set) array $otherCategories = [11, 12];
 
+    /** @var array<string, bool> by SaleSku value: whether the SKU's own sale price is set or cleared; a SKU missing here takes the parent's */
+    private array $ownSales = [];
+
     private ?int $daysUntilEnd = null;
 
     /** @var list<string> */
@@ -69,7 +72,7 @@ final class SaleScenario
             SaleStepKind::ChangeBasePrices => $this->changeBasePrices($step),
             SaleStepKind::AddShopCategory => $this->addShopCategory($step),
             SaleStepKind::RunQueuedJob => $this->system->runQueuedJob($step->amount),
-            SaleStepKind::CheckExpiredSales => $this->system->checkExpiredSales(),
+            SaleStepKind::CheckExpiredSales => $this->checkExpiredSales(),
             SaleStepKind::RefreshLocalCopy => $this->system->refreshLocalCopy(),
             SaleStepKind::LetADayPass => $this->letADayPass(),
         };
@@ -77,9 +80,15 @@ final class SaleScenario
         $this->system->shop->recover();
     }
 
-    public function isPastEndDate(): bool
+    /**
+     * @return list<SaleSku> right only when no step had a fault
+     */
+    public function expectedOnSaleSkus(): array
     {
-        return $this->daysUntilEnd !== null && $this->daysUntilEnd < 0;
+        return \array_values(\array_filter(
+            SaleSku::cases(),
+            fn(SaleSku $sku): bool => $this->ownSales[$sku->value] ?? $this->ownSales[SaleSku::Parent->value] ?? false,
+        ));
     }
 
     public function story(): string
@@ -93,6 +102,7 @@ final class SaleScenario
         foreach ($step->skus as $place => $sku) {
             $price = self::price(self::LOWEST_SALE_PENCE, $step->amount + $place);
             $this->askedSalePrices[$sku->value][] = $price;
+            $this->ownSales[$sku->value] = true;
             $commands[] = new UpdatePriceCommand(Sku::fromTrusted($sku->value), salePrice: Money::inclusive($price));
         }
 
@@ -112,6 +122,17 @@ final class SaleScenario
 
         if ($commands !== []) {
             $this->system->savePrices($commands, $this->settings($step));
+        }
+    }
+
+    private function checkExpiredSales(): void
+    {
+        $this->system->checkExpiredSales();
+
+        if ($this->daysUntilEnd !== null && $this->daysUntilEnd < 0) {
+            foreach ($this->expectedOnSaleSkus() as $sku) {
+                $this->ownSales[$sku->value] = false;
+            }
         }
     }
 

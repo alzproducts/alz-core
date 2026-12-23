@@ -13,6 +13,8 @@ final class JobQueue implements SaleReconciliationDispatcherInterface
     /** @var list<QueuedJob> */
     private array $waiting = [];
 
+    public private(set) bool $hasLostJob = false;
+
     #[Override]
     public function dispatchAddToSale(IntId $productId): void
     {
@@ -34,7 +36,27 @@ final class JobQueue implements SaleReconciliationDispatcherInterface
         }
     }
 
-    public function add(QueuedJob $job): void
+    public function retry(QueuedJob $failed): void
+    {
+        $retry = $failed->afterFailure();
+        if ($retry === null) {
+            $this->lose();
+        } else {
+            $this->add($retry);
+        }
+    }
+
+    public function lose(): void
+    {
+        $this->hasLostJob = true;
+    }
+
+    public function forgetLostJobs(): void
+    {
+        $this->hasLostJob = false;
+    }
+
+    private function add(QueuedJob $job): void
     {
         $this->waiting[] = $job;
     }
