@@ -9,8 +9,10 @@ use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Domain\Catalog\Product\ValueObjects\FilterValueChange;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
+use App\Infrastructure\Jobs\Catalog\CleanupOrphanedProductImageJob;
 use App\Infrastructure\Jobs\Catalog\CleanupRemovedProductImageJob;
 use App\Infrastructure\Jobs\Catalog\RecordImportedProductImageJob;
+use App\Infrastructure\Jobs\Catalog\RecordProductImageHealthJob;
 use App\Infrastructure\Jobs\Catalog\SetProductLabelJob;
 use App\Infrastructure\Jobs\Catalog\UpdateProductFilterJob;
 use App\Infrastructure\Jobs\Catalog\UpdateProductImageShopCopyJob;
@@ -66,5 +68,17 @@ final readonly class QueuedCatalogSyncDispatcher implements CatalogSyncDispatche
     public function dispatchImageImport(Uuid $imageId, int $delaySeconds): void
     {
         RecordImportedProductImageJob::dispatch($imageId)->delay($delaySeconds);
+    }
+
+    #[Override]
+    public function dispatchImageHealthCheck(Uuid $imageId, int $delaySeconds): void
+    {
+        RecordProductImageHealthJob::dispatch($imageId)->delay($delaySeconds);
+    }
+
+    #[Override]
+    public function dispatchOrphanedImageCleanup(Uuid $imageId): void
+    {
+        CleanupOrphanedProductImageJob::dispatch($imageId);
     }
 }
