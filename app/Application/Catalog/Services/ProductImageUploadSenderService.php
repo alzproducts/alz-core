@@ -95,6 +95,8 @@ final readonly class ProductImageUploadSenderService
     /**
      * @param list<ProductImage> $listed
      *
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      * @throws DatabaseExceptionInterface
      */
     private function findEarlierUpload(ProductImageUploadSubjectDTO $subject, array $listed): ?ProductImage
@@ -119,6 +121,8 @@ final readonly class ProductImageUploadSenderService
     }
 
     /**
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      * @throws DatabaseExceptionInterface
      */
     private function isFrom(ProductImageUploadAttemptDTO $attempt, ProductImageUploadSubjectDTO $subject, ProductImage $image): bool
@@ -143,6 +147,7 @@ final readonly class ProductImageUploadSenderService
 
     /**
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     private function hasSizeOf(ProductImage $image, ProductImageShopCopyVersionDTO $shopCopy): bool
     {

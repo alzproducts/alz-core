@@ -13,7 +13,7 @@ use LogicException;
 use Tests\Support\Storage\InMemoryS3Bucket;
 
 /**
- * One ShopWired product behind the HTTP client, with images that behave as the live test on COR-108 found.
+ * One ShopWired product behind the HTTP client, with images that behave as ShopWired's did in a live test.
  */
 final class FakeShopwiredProduct
 {
@@ -66,7 +66,7 @@ final class FakeShopwiredProduct
 
     public static function url(int $imageId): string
     {
-        return "https://cdn.example.test/{$imageId}.jpg";
+        return "https://cdn.ecommercedns.uk/{$imageId}.jpg";
     }
 
     /** @return array<int, int> image ID => position */
@@ -94,7 +94,7 @@ final class FakeShopwiredProduct
 
     private function answer(Request $request): PromiseInterface
     {
-        if (\str_starts_with($request->url(), 'https://cdn.example.test/')) {
+        if (\str_starts_with($request->url(), 'https://cdn.ecommercedns.uk/')) {
             return $this->http->response($this->files[(int) \basename($request->url(), '.jpg')]);
         }
 

@@ -29,6 +29,8 @@ final readonly class ProductImageClient implements ProductImageClientInterface
 
     private const int DOWNLOAD_TIMEOUT_SECONDS = 20;
 
+    private const string IMAGE_HOST = 'https://cdn.ecommercedns.uk/';
+
     public function __construct(
         private ShopwiredTransportInterface $transport,
     ) {}
@@ -102,15 +104,34 @@ final readonly class ProductImageClient implements ProductImageClientInterface
      * {@inheritDoc}
      *
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function download(ProductImage $image): string
     {
+        $url = self::urlOnImageHost($image);
+
         try {
             // intentional: the file is on ShopWired's image host, outside the API's rate limit and sign-in.
-            return Http::timeout(self::DOWNLOAD_TIMEOUT_SECONDS)->accept('image/jpeg')->get($image->url)->throw()->body();
+            return Http::timeout(self::DOWNLOAD_TIMEOUT_SECONDS)->accept('image/jpeg')->get($url)->throw()->body();
         } catch (ConnectionException|RequestException $e) {
             throw new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
         }
+    }
+
+    /**
+     * intentional: safe to request, because any other host is refused.
+     *
+     * @throws InvalidApiResponseException
+     *
+     * @psalm-taint-escape ssrf
+     */
+    private static function urlOnImageHost(ProductImage $image): string
+    {
+        if (! \str_starts_with($image->url, self::IMAGE_HOST)) {
+            throw new InvalidApiResponseException(self::SERVICE_NAME, "Image {$image->id} is not on ShopWired's image host");
+        }
+
+        return $image->url;
     }
 
     private static function imageEndpoint(IntId $productId, int $imageId): string
