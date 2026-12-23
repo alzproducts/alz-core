@@ -14,6 +14,7 @@ final class ProductImageMasterModelMapper
     public static function toModelAttributes(AddProductImageMasterCommand $command): array
     {
         return [
+            'id' => $command->id->value,
             'version' => $command->version,
             'storage_key' => $command->storageKey,
             'width' => $command->width,
