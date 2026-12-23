@@ -7,10 +7,8 @@ namespace App\Infrastructure\Shopwired\Repositories;
 use App\Application\Contracts\Shopwired\CustomerRepositoryInterface;
 use App\Application\Results\SaveManyResult;
 use App\Domain\Customer\ValueObjects\Customer;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use App\Infrastructure\Shopwired\Mappers\CustomerModelMapper;
@@ -27,9 +25,7 @@ final class EloquentCustomerRepository extends AbstractEloquentRepository implem
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getTradeStatusByIds(array $customerIds): array
     {
@@ -67,9 +63,7 @@ final class EloquentCustomerRepository extends AbstractEloquentRepository implem
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function saveFromWebhook(Customer $customer, array $presentEmbeds = []): void
     {
@@ -89,9 +83,7 @@ final class EloquentCustomerRepository extends AbstractEloquentRepository implem
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteByExternalId(IntId $externalId): void
     {

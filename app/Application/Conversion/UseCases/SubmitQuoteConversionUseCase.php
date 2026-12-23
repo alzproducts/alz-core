@@ -13,12 +13,10 @@ use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\Conversion\Enums\ConversionType;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\Uuid;
 use DateTimeImmutable;
@@ -37,10 +35,8 @@ final readonly class SubmitQuoteConversionUseCase
     /**
      * @throws RecordNotFoundException
      * @throws InsufficientDataException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
      */
     public function execute(string $submissionId, Money $value, DateTimeImmutable $convertedAt): void
     {
@@ -65,9 +61,7 @@ final readonly class SubmitQuoteConversionUseCase
     }
 
     /**
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function dispatchForPlatform(string $submissionId, Money $value, DateTimeImmutable $convertedAt, AdPlatform $platform): void
     {
@@ -118,9 +112,7 @@ final readonly class SubmitQuoteConversionUseCase
 
     /**
      * @throws InsufficientDataException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function ensureLeadCompleted(string $submissionId): void
     {

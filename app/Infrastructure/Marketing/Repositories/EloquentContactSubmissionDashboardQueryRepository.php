@@ -7,10 +7,8 @@ namespace App\Infrastructure\Marketing\Repositories;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionDashboardQueryRepositoryInterface;
 use App\Domain\ContactSubmission\Enums\ContactSubmissionView;
 use App\Domain\ContactSubmission\ValueObjects\PotentialConversionStage;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Domain\ValueObjects\PaginatedList;
 use App\Infrastructure\Marketing\Models\ContactSubmissionDashboardViewModel;
@@ -28,9 +26,7 @@ final readonly class EloquentContactSubmissionDashboardQueryRepository implement
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function paginateView(ContactSubmissionView $view, PageRequest $pagination): PaginatedList
@@ -51,9 +47,7 @@ final readonly class EloquentContactSubmissionDashboardQueryRepository implement
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findStageById(string $sourceId): PotentialConversionStage

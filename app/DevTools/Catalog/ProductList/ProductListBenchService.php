@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DevTools\Catalog\ProductList;
 
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Filesystem\Filesystem;
@@ -32,6 +33,7 @@ final readonly class ProductListBenchService
      *
      * @throws RuntimeException
      * @throws JsonException
+     * @throws DatabaseExceptionInterface
      */
     public function run(int $warmup, int $requests, Closure $report): array
     {

@@ -5,18 +5,14 @@ declare(strict_types=1);
 namespace App\Application\Contracts\Linnworks;
 
 use App\Domain\Catalog\Product\ValueObjects\ProductSupplier;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 
 interface StockItemSupplierRepositoryInterface
 {
     /**
      * @param array<string, float> $purchasePricesBySku
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function bulkUpdatePurchasePrices(string $supplierName, array $purchasePricesBySku): void;
 
@@ -25,9 +21,7 @@ interface StockItemSupplierRepositoryInterface
      *
      * @return array<string, list<ProductSupplier>>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getSuppliersBySkus(array $skus): array;
 }

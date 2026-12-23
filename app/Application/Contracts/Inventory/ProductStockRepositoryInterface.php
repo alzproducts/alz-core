@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Contracts\Inventory;
 
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 
 interface ProductStockRepositoryInterface
@@ -17,9 +15,7 @@ interface ProductStockRepositoryInterface
     /**
      * @return list<ItemStockLevel>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function getAllStockLevelsFlooredAtZero(): array;
 
@@ -28,9 +24,7 @@ interface ProductStockRepositoryInterface
      *
      * @return list<ItemStockLevel>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function getStockLevelsFlooredAtZeroBySkus(array $skus): array;
 
@@ -51,9 +45,7 @@ interface ProductStockRepositoryInterface
      *
      * @param list<ItemStockLevel> $items
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function markPushUnconfirmed(array $items): void;
 

@@ -6,7 +6,8 @@ namespace App\Application\ClaimedActions\Services;
 
 use App\Application\Contracts\ClaimedActionRepositoryInterface;
 use App\Application\Contracts\RecoverableActionInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Closure;
@@ -35,9 +36,7 @@ final readonly class StaleActionSweeperService
      *
      * @param-immediately-invoked-callable $dispatch
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function sweep(ClaimedActionRepositoryInterface $repository, string $label, Closure $dispatch): void
     {
@@ -58,9 +57,7 @@ final readonly class StaleActionSweeperService
      *
      * @param-immediately-invoked-callable $dispatch
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function releaseExpiredLeases(ClaimedActionRepositoryInterface $repository, string $label, Closure $dispatch): int
     {
@@ -90,9 +87,7 @@ final readonly class StaleActionSweeperService
      *
      * @param-immediately-invoked-callable $dispatch
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function redispatchOverduePending(ClaimedActionRepositoryInterface $repository, string $label, Closure $dispatch): int
     {
@@ -123,7 +118,7 @@ final readonly class StaleActionSweeperService
      * @param-immediately-invoked-callable $recover
      *
      * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseUnavailableException
      */
     private function recoverEach(array $actions, string $label, Closure $recover): int
     {
@@ -149,9 +144,7 @@ final readonly class StaleActionSweeperService
      *
      * @param-immediately-invoked-callable $dispatch
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function dispatchOrFail(
         ClaimedActionRepositoryInterface $repository,

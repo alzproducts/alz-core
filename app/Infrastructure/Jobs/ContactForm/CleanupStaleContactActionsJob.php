@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\ContactForm;
 
 use App\Application\ContactSubmission\UseCases\CleanupStaleContactActionsUseCase;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
@@ -42,8 +41,7 @@ final class CleanupStaleContactActionsJob extends AbstractJob implements ShouldB
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(CleanupStaleContactActionsUseCase $useCase): void
     {

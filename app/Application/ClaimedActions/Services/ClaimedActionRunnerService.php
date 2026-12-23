@@ -13,9 +13,8 @@ use App\Domain\Conversion\Exceptions\UnsupportedConversionTypeException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\TransientApiFailure;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\AbstractDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Closure;
 use Psr\Log\LoggerInterface;
 
@@ -33,12 +32,11 @@ final readonly class ClaimedActionRunnerService
     /**
      * @param Closure(ActionClaimDTO): FinishedWorkDTO $work
      *
-     * @throws ExternalServiceUnavailableException Carries the delay when the action went back to pending
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws PermanentApiFailure
      * @throws AbstractDataException
      * @throws UnsupportedConversionTypeException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function run(ClaimedActionParams $action, Closure $work): void
     {
@@ -59,9 +57,7 @@ final readonly class ClaimedActionRunnerService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function claimWithinLimit(ClaimedActionParams $action): ?ActionClaimDTO
     {
@@ -86,8 +82,7 @@ final readonly class ClaimedActionRunnerService
      * @throws PermanentApiFailure
      * @throws AbstractDataException
      * @throws UnsupportedConversionTypeException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      */
     private function settleFailure(
@@ -107,8 +102,7 @@ final readonly class ClaimedActionRunnerService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      */
     private function retryOrFail(ClaimedActionParams $action, ActionClaimDTO $claim, TransientApiFailure $e): void
@@ -128,9 +122,7 @@ final readonly class ClaimedActionRunnerService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function fail(ClaimedActionParams $action, ActionClaimDTO $claim, string $cause, string $storedPrefix = ''): bool
     {
@@ -150,9 +142,7 @@ final readonly class ClaimedActionRunnerService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function complete(ClaimedActionParams $action, ActionClaimDTO $claim, FinishedWorkDTO $finished): void
     {

@@ -18,9 +18,7 @@ use App\Domain\Catalog\CustomFields\ValueObjects\ProductListCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\StringCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\ToggleCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\ValueListCustomFieldValue;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Shopwired\CustomFields\ClearedCustomField;
 use App\Infrastructure\Shopwired\CustomFields\CustomFieldDefinitionRegistry;
 
@@ -38,9 +36,7 @@ final class CustomFieldValueFactory implements CustomFieldValueFactoryInterface
      *
      * @throws CustomFieldNotFoundException
      * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function fromRawFields(array $rawFields): CustomFieldValueList
     {
@@ -198,9 +194,7 @@ final class CustomFieldValueFactory implements CustomFieldValueFactoryInterface
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function registry(): CustomFieldDefinitionRegistry
     {

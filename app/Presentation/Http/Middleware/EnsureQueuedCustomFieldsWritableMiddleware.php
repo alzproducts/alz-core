@@ -7,9 +7,7 @@ namespace App\Presentation\Http\Middleware;
 use App\Application\Catalog\Services\AdminOnlyFieldLookupService;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Presentation\Http\Api\Support\RequestCallerMapper;
 use Closure;
 use Illuminate\Http\Request;
@@ -40,9 +38,7 @@ final readonly class EnsureQueuedCustomFieldsWritableMiddleware
      *
      * @throws ValueError When the route's write parameter names no QueuedCustomFieldWriteEnum
      * @throws TypeError When the route's write parameter names no QueuedCustomFieldWriteEnum
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(Request $request, Closure $next, string $write): Response
     {

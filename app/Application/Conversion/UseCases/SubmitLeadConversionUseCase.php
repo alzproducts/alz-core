@@ -16,12 +16,10 @@ use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\Conversion\Enums\ConversionType;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
@@ -41,10 +39,8 @@ final readonly class SubmitLeadConversionUseCase
      * @throws InvalidActionStageException When the lead is dismissed
      * @throws RecordNotFoundException
      * @throws InsufficientDataException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
      */
     public function execute(Uuid $submissionId, bool $isPotentialQuote): void
     {
@@ -95,9 +91,7 @@ final readonly class SubmitLeadConversionUseCase
      * @return array<value-of<AdPlatform>, string>
      *
      * @throws InvalidActionStageException When the lead is dismissed
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function writeActionsAndAnnotation(string $submissionId, bool $isPotentialQuote, array $platforms): array
     {
@@ -119,9 +113,7 @@ final readonly class SubmitLeadConversionUseCase
 
     /**
      * @throws InvalidActionStageException When the lead is dismissed
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function claimLead(string $submissionId, bool $isPotentialQuote): void
     {

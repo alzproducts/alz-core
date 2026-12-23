@@ -9,9 +9,7 @@ use App\Application\Catalog\Queries\ProductProfitReportQueryParams;
 use App\Application\Catalog\Results\ProductProfitReportResult;
 use App\Application\Catalog\Results\ProductProfitReportRowDTO;
 use App\Application\Contracts\Catalog\ProductProfitReportQueryRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Psr\Log\LoggerInterface;
 
 final readonly class GetProductProfitReportUseCase
@@ -24,9 +22,7 @@ final readonly class GetProductProfitReportUseCase
     /**
      * @return ProductProfitReportResult<ProductProfitReportRowDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(ProductProfitReportQueryParams $params, ProductProfitReportSortField $sortField): ProductProfitReportResult
     {

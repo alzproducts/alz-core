@@ -9,10 +9,8 @@ use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Application\Contracts\Catalog\OffersFilterQueryRepositoryInterface;
 use App\Domain\Catalog\Product\Enums\OffersFilterValue;
 use App\Domain\Catalog\Product\ValueObjects\FilterValueChange;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Override;
 use Psr\Log\LoggerInterface;
 
@@ -30,9 +28,7 @@ final readonly class SyncOffersFiltersUseCase extends AbstractDriftSyncUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException
      */
     public function execute(): void

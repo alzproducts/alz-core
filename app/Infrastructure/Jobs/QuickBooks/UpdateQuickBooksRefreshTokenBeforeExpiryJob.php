@@ -10,8 +10,7 @@ use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
@@ -42,11 +41,10 @@ final class UpdateQuickBooksRefreshTokenBeforeExpiryJob extends AbstractJob
 
     /**
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws LockAcquisitionException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws CorruptApiKeyException
      * @throws KeyEncryptionFailedException
      */

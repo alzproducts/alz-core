@@ -17,11 +17,9 @@ use App\Application\QuickBooks\OrderSync\Services\OrderSyncRunService;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\Exceptions\ValidationFailedException;
@@ -46,9 +44,7 @@ final readonly class SyncOrdersByReferenceUseCase
      *
      * @throws AuthenticationExpiredException
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiResponseException
      * @throws InvalidConfigurationException
      * @throws KeyEncryptionFailedException
@@ -81,9 +77,7 @@ final readonly class SyncOrdersByReferenceUseCase
     /**
      * @param non-empty-list<int> $references
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidConfigurationException
      * @throws ValidationFailedException
      */

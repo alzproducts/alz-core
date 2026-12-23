@@ -6,9 +6,8 @@ namespace App\Infrastructure\Jobs\ContactForm;
 
 use App\Application\ContactSubmission\UseCases\ProcessContactSubmissionUseCase;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\AbstractDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractClaimedActionJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\Vendor;
@@ -40,8 +39,7 @@ final class ProcessContactSubmissionJob extends AbstractClaimedActionJob
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws RuntimeException
      */
     public function handle(ProcessContactSubmissionUseCase $useCase): void

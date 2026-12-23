@@ -23,7 +23,7 @@ use App\Application\QuickBooks\OrderSync\Results\OrderClaimResult;
 use App\Application\QuickBooks\OrderSync\Services\OrderSyncClaimService;
 use App\Application\QuickBooks\OrderSync\Services\OrderSyncRecoveryService;
 use App\Domain\Catalog\Order\ValueObjects\OrderLifecycleStatus;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\Shared\ValueObjects\Deadline;
 use DateTimeImmutable;
@@ -196,7 +196,7 @@ final class OrderSyncClaimServiceTest extends TestCase
     #[Test]
     public function a_failure_mid_chunk_hands_the_claims_so_far_to_recovery_and_rethrows(): void
     {
-        $failure = new ExternalServiceUnavailableException('database');
+        $failure = new DatabaseUnavailableException();
         $this->givenSource([1 => self::row(1), 2 => self::row(2)], []);
         $this->orderSyncs->expects('claim')->with(self::REALM, 1, 5001, Mockery::any())->andReturn(self::claim(1));
         $this->orderSyncs->expects('claim')->with(self::REALM, 2, 5002, Mockery::any())->andThrow($failure);

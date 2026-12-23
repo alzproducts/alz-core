@@ -14,8 +14,7 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\MissingApiKeyException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use App\Presentation\Http\Api\DTOs\ClickUp\GetMyClickUpTasksRequestDTO;
 use App\Presentation\Http\Api\Resources\ClickUp\ClickUpTaskResource;
@@ -36,9 +35,8 @@ final readonly class ClickUpTaskController
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws ResourceNotFoundException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws CorruptApiKeyException
      */
     public function index(GetMyClickUpTasksRequestDTO $data, AuthenticatedUser $user): ResourceCollection
@@ -56,9 +54,8 @@ final readonly class ClickUpTaskController
      * @throws ResourceNotFoundException
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws CorruptApiKeyException
      */
     public function complete(string $taskId, AuthenticatedUser $user): JsonResponse

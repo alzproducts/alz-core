@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Linnworks\Repositories;
 
 use App\Application\Contracts\Linnworks\StockItemSupplierRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Linnworks\Models\StockItemModel;
 use App\Infrastructure\Linnworks\Models\StockItemSupplierModel;
@@ -24,9 +22,7 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function bulkUpdatePurchasePrices(string $supplierName, array $purchasePricesBySku): void
     {
@@ -80,9 +76,7 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getSuppliersBySkus(array $skus): array
     {
@@ -116,9 +110,7 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
      *
      * @return array<string, string> SKU → stock_item_id
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function resolveStockItemIds(array $skus): array
     {
@@ -136,9 +128,7 @@ final readonly class EloquentStockItemSupplierRepository implements StockItemSup
      *
      * @return Collection<int, StockItemSupplierModel>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function fetchSuppliersForStockItems(array $stockItemIds): Collection
     {

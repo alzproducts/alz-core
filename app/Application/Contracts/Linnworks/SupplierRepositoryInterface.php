@@ -6,9 +6,8 @@ namespace App\Application\Contracts\Linnworks;
 
 use App\Application\Contracts\RepositoryWriteInterface;
 use App\Application\Results\SaveManyResult;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Inventory\ValueObjects\Supplier;
 
 /**
@@ -19,16 +18,14 @@ interface SupplierRepositoryInterface extends RepositoryWriteInterface
     /**
      * @param list<Supplier> $suppliers
      *
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseUnavailableException
      */
     public function saveSuppliersBulk(array $suppliers): SaveManyResult;
 
     /**
      * @param list<string> $pkSupplierIds
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteWhereNotIn(array $pkSupplierIds): int;
 }

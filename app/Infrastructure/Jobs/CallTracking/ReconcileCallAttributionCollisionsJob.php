@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\CallTracking;
 
 use App\Application\Conversion\CallTracking\UseCases\DetectCallAttributionCollisionsUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
@@ -39,9 +37,7 @@ final class ReconcileCallAttributionCollisionsJob extends AbstractJob implements
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(DetectCallAttributionCollisionsUseCase $useCase): void
     {

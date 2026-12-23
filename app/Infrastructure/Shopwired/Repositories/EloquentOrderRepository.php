@@ -14,10 +14,8 @@ use App\Domain\Catalog\Order\ValueObjects\OrderProduct;
 use App\Domain\Catalog\Order\ValueObjects\OrderRefund;
 use App\Domain\Catalog\Order\ValueObjects\OrderStatus;
 use App\Domain\Customer\ValueObjects\CustomerKeyIdentity;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Customer\CustomerKeyHasher;
 use App\Infrastructure\Persistence\EloquentGateway;
@@ -59,9 +57,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      *
      * @param Order $entity
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function save(object $entity): void
@@ -74,9 +70,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function saveFromWebhook(Order $order): void
     {
@@ -84,9 +78,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function performSave(Order $order, bool $keepOmittedSections): void
     {
@@ -107,9 +99,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncSections(string $orderUuid, Order $order, bool $keepOmittedSections): void
     {
@@ -134,9 +124,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getByReference(int $reference): Order
     {
@@ -160,9 +148,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      *
      * @return list<Order>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getOrdersInDateRange(DateTimeImmutable $from, DateTimeImmutable $to, OrderQueryMode $mode): array
     {
@@ -189,9 +175,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function updateStatus(IntId $externalId, OrderStatus $status): void
     {
@@ -217,9 +201,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function addRefund(IntId $orderExternalId, OrderRefund $refund): void
     {
@@ -249,9 +231,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteRefund(IntId $orderExternalId, IntId $refundExternalId): void
     {
@@ -272,9 +252,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteByExternalId(IntId $externalId): void
     {
@@ -371,9 +349,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      * external_id when ordering product variations (e.g., "Magiplug - Basin" +
      * "Magiplug - Kitchen Sink" both use the Magiplug product ID).
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncProducts(string $orderUuid, Order $order): void
     {
@@ -403,9 +379,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncDiscounts(string $orderUuid, Order $order): void
     {
@@ -434,9 +408,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncRefunds(string $orderUuid, Order $order): void
     {
@@ -465,9 +437,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncAdminComments(string $orderUuid, Order $order): void
     {

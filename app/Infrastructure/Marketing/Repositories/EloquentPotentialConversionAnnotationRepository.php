@@ -7,9 +7,7 @@ namespace App\Infrastructure\Marketing\Repositories;
 use App\Application\Contracts\Conversion\PotentialConversion\PotentialConversionAnnotationRepositoryInterface;
 use App\Application\Conversion\PotentialConversion\Commands\UpsertAnnotationCommand;
 use App\Domain\ContactSubmission\Enums\ContactSubmissionAnnotationField;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Conversion\CallTracking\CallAttributionWindowSql;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Marketing\Models\PotentialConversionAnnotationModel;
@@ -27,9 +25,7 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function upsert(UpsertAnnotationCommand $command): void
@@ -54,9 +50,7 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function markDismissed(string $sourceId): void
@@ -70,9 +64,7 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function claimForSending(string $sourceId, bool $isPotentialQuote): bool
@@ -83,9 +75,7 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function markNoQuoteExpected(string $sourceId): bool

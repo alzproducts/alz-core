@@ -6,9 +6,8 @@ namespace App\Infrastructure\Jobs\CallTracking;
 
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingCallRepositoryInterface;
 use App\Application\Conversion\CallTracking\UseCases\ProcessInboundCallUseCase;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InsufficientDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
@@ -52,8 +51,7 @@ final class ProcessInboundCallJob extends AbstractJob implements ShouldBeEncrypt
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws InsufficientDataException
      */
     public function handle(ProcessInboundCallUseCase $useCase): void

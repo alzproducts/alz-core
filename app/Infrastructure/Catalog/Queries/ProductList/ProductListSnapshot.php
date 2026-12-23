@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Catalog\Queries\ProductList;
 
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Database\DatabaseGateway;
 use Closure;
 use Illuminate\Database\ConnectionInterface;
@@ -29,9 +27,7 @@ final readonly class ProductListSnapshot
      *
      * @return T
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public static function read(DatabaseGateway $gateway, Closure $reads): mixed
     {

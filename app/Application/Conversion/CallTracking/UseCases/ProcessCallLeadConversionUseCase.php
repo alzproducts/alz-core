@@ -23,11 +23,10 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\AbstractDataException;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\InvalidFormatException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
@@ -43,12 +42,11 @@ final readonly class ProcessCallLeadConversionUseCase
     ) {}
 
     /**
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws PermanentApiFailure
      * @throws AbstractDataException
      * @throws UnsupportedConversionTypeException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function execute(string $visitId, string $actionId, string $callerPhone, AdPlatform $platform): void
     {
@@ -61,14 +59,13 @@ final readonly class ProcessCallLeadConversionUseCase
     }
 
     /**
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws UnsupportedConversionTypeException
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws InsufficientDataException
      * @throws InvalidFormatException
      */
@@ -110,9 +107,7 @@ final readonly class ProcessCallLeadConversionUseCase
 
     /**
      * @throws InsufficientDataException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function requireCallTime(string $actionId): DateTimeImmutable
     {

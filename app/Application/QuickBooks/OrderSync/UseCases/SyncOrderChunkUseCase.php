@@ -11,10 +11,8 @@ use App\Application\QuickBooks\OrderSync\Services\OrderSyncAttemptService;
 use App\Application\QuickBooks\OrderSync\Services\OrderSyncClaimService;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use App\Domain\Shared\ValueObjects\Deadline;
@@ -32,9 +30,7 @@ final readonly class SyncOrderChunkUseCase
 
     /**
      * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidConfigurationException
      * @throws QuickBooksFaultException
      * @throws UnexpectedApiResultException

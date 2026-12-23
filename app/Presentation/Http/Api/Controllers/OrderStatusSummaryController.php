@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Api\Controllers;
 
 use App\Application\Shopwired\UseCases\GetOrderStatusSummaryUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Presentation\Http\Api\Resources\OrderStatusSummaryResource;
 
 final readonly class OrderStatusSummaryController
@@ -17,9 +15,7 @@ final readonly class OrderStatusSummaryController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function __invoke(): OrderStatusSummaryResource
     {

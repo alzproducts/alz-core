@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders\ProductSlice;
 
 use App\DevTools\Catalog\LocalSeedTarget;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Catalog\Models\CostPriceChangeLogModel;
 use App\Infrastructure\Catalog\Product\Models\ProductExtraDataModel;
 use App\Infrastructure\Catalog\Product\Models\ProductModel;
@@ -59,9 +57,7 @@ final class ProductSliceSeeder extends Seeder
 
     /**
      * @throws BindingResolutionException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws JsonException
      * @throws RuntimeException
      */
@@ -130,9 +126,7 @@ final class ProductSliceSeeder extends Seeder
      * Plain TRUNCATE without CASCADE, never Laravel's `truncate()`: custom-field definitions stay, and their
      * cascading settings tables with them.
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function truncateSlice(): void
     {
@@ -142,9 +136,7 @@ final class ProductSliceSeeder extends Seeder
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function write(SliceRows $rows): void
     {
@@ -166,9 +158,7 @@ final class ProductSliceSeeder extends Seeder
     /**
      * @param list<array<string, mixed>> $chunk
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function insertChunk(string $table, array $chunk): void
     {

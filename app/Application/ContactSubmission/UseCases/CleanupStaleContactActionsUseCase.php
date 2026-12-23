@@ -12,9 +12,7 @@ use App\Application\Contracts\Conversion\ConversionDispatcherInterface;
 use App\Application\Conversion\Commands\LeadConversionCommand;
 use App\Application\Conversion\Commands\QuoteConversionCommand;
 use App\Domain\ContactSubmission\Enums\ActionType;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
@@ -29,9 +27,7 @@ final readonly class CleanupStaleContactActionsUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(): void
     {

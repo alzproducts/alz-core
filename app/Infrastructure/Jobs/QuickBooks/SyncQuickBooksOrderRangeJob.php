@@ -7,9 +7,7 @@ namespace App\Infrastructure\Jobs\QuickBooks;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderRangeRunDTO;
 use App\Application\QuickBooks\OrderSync\UseCases\HandleOrderSyncRunFailureUseCase;
 use App\Application\QuickBooks\OrderSync\UseCases\RunOrderRangeSyncUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
@@ -39,9 +37,7 @@ final class SyncQuickBooksOrderRangeJob extends AbstractJob
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(RunOrderRangeSyncUseCase $useCase): void
     {

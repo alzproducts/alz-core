@@ -16,9 +16,8 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 use App\Infrastructure\Shopwired\RetryStrategy;
 
@@ -39,10 +38,9 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
      * @throws InvalidCustomFieldValueException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
      * @throws MissingRequiredDataException
-     * @throws DuplicateRecordException
      */
     public function update(UpdateBasicProductCommand $command, bool $urgent = false): void
     {
@@ -64,10 +62,8 @@ final readonly class BasicProductUpdateClient implements BasicProductUpdateClien
     /**
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MissingRequiredDataException
-     * @throws DuplicateRecordException
      */
     private function resolveEntity(UpdateBasicProductCommand $command): Product|ProductVariation
     {

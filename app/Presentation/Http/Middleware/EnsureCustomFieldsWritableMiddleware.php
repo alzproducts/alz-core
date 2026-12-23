@@ -7,9 +7,7 @@ namespace App\Presentation\Http\Middleware;
 use App\Application\Catalog\Services\AdminOnlyFieldLookupService;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Presentation\Http\Api\Responses\ApiErrorResponseDTO;
 use App\Presentation\Http\Api\Responses\ApiErrorTypeEnum;
 use App\Presentation\Http\Api\Support\RequestCallerMapper;
@@ -43,9 +41,7 @@ final readonly class EnsureCustomFieldsWritableMiddleware
      *
      * @throws ValueError When the route's item-type parameter names no CustomFieldItemType
      * @throws TypeError When the route's item-type parameter names no CustomFieldItemType
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(Request $request, Closure $next, string $itemType): Response
     {
@@ -55,9 +51,7 @@ final readonly class EnsureCustomFieldsWritableMiddleware
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function firstAdminOnlyField(Request $request, CustomFieldItemType $itemType): ?string
     {

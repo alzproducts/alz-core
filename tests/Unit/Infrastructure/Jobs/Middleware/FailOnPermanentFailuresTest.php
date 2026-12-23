@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\Jobs\Middleware;
 
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Infrastructure\Jobs\AbstractJob;
@@ -55,6 +56,16 @@ final class FailOnPermanentFailuresTest extends TestCase
         $this->middleware->handle($this->mockJob, static function () use ($exception): void {
             throw $exception;
         });
+    }
+
+    #[Test]
+    public function a_database_outage_is_thrown_on(): void
+    {
+        $this->mockJob->shouldNotReceive('fail');
+
+        $this->expectException(DatabaseUnavailableException::class);
+
+        $this->middleware->handle($this->mockJob, static fn(): never => throw new DatabaseUnavailableException(retryAfter: 30));
     }
 
     #[Test]

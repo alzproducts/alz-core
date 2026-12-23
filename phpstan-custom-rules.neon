@@ -69,6 +69,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Exceptions\DomainExceptionShapeRule
     - App\DevTools\PHPStan\Rules\Exceptions\DomainExceptionContextRule
     - App\DevTools\PHPStan\Rules\Exceptions\ImplementationThrowsSubsetOfInterfaceRule
+    - App\DevTools\PHPStan\Rules\Exceptions\DatabaseThrowsUseParentRule
     - App\DevTools\PHPStan\Rules\Application\MergePatchCommandAssertsColumnsRule
     - App\DevTools\PHPStan\Rules\Application\UseCaseExecuteOpensWithInfoLogRule
     - App\DevTools\PHPStan\Rules\Domain\ValueObjectConstructionPathRule

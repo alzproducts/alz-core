@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http\ContactForm\Controllers;
 
 use App\Application\ContactSubmission\UseCases\SubmitContactFormUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
@@ -22,9 +22,7 @@ final readonly class ContactFormController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException On insert failure (permanent)
-     * @throws DuplicateRecordException On unique constraint violation (permanent)
-     * @throws ExternalServiceUnavailableException On transient database failure (retry)
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException When enum values don't match expected values
      */
     public function __invoke(Request $request): ContactSubmissionReceivedResponseDTO

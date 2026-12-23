@@ -8,11 +8,9 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderCatchUpRunDTO;
 use App\Application\QuickBooks\OrderSync\UseCases\HandleOrderSyncRunFailureUseCase;
 use App\Application\QuickBooks\OrderSync\UseCases\RunCatchUpOrderSyncUseCase;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Integrations\IntegrationCredentials;
@@ -54,9 +52,7 @@ final class SyncQuickBooksOrderCatchUpJob extends AbstractJob implements ShouldB
 
     /**
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiResponseException
      * @throws InvalidConfigurationException
      * @throws KeyEncryptionFailedException

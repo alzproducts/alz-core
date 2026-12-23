@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Checkout\Controllers;
 
 use App\Application\Checkout\UseCases\GetLostBasketDetailsUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Presentation\Http\Checkout\Resources\LostBasketDetailsResource;
 
@@ -19,9 +17,7 @@ final readonly class LostBasketDetailsController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
      */
     public function __invoke(int $shopwiredOrderId): LostBasketDetailsResource
