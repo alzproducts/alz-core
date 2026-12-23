@@ -17,6 +17,7 @@ use App\Domain\ContactSubmission\Events\ContactFormProcessedEvent;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
 use App\Domain\ContactSubmission\ValueObjects\ActionAttempts;
 use App\Domain\ContactSubmission\ValueObjects\ContactSubmission;
+use App\Domain\ContactSubmission\ValueObjects\FormReference;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -166,7 +167,9 @@ final readonly class ProcessContactSubmissionUseCase
     {
         return $claim->externalId
             ?? $this->existingConversation->resolve($submissionId, $actionId, $claim, $submission)
-            ?? (string) $this->helpScoutClient->createConversationFromCustomer($this->transformer->transform($submission));
+            ?? (string) $this->helpScoutClient->createConversationFromCustomer(
+                $this->transformer->transform($submission, FormReference::fromSubmissionId($submissionId)),
+            );
     }
 
     /**
