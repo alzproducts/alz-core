@@ -27,7 +27,7 @@ final class UpdateProductImageShopCopyJob extends AbstractJob implements ShouldB
 
     public int $timeout = 110;
 
-    public int $uniqueFor = 3600;
+    public int $uniqueFor = 4 * 3600;
 
     public function __construct(
         public readonly Uuid $imageId,

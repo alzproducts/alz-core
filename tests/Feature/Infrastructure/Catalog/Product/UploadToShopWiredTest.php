@@ -478,7 +478,7 @@ final class UploadToShopWiredTest extends TestCase
         $this->assertSame([], $this->shop->writes);
 
         $lock->release();
-        $this->derived($image);
+        UpdateShopwiredProductImageJob::dispatchSync($image, IntId::from(self::PRODUCT_ID));
         $this->assertSame(['POST images'], $this->shop->writes);
     }
 
