@@ -4,114 +4,113 @@ declare(strict_types=1);
 
 namespace App\Application\Shopwired\SaleManagement\UseCases;
 
+use App\Application\Contracts\Shopwired\ProductFieldUpdateClientInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
-use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
+use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
-use App\Domain\Catalog\Product\Enums\ProductInclude;
-use App\Domain\Catalog\Product\ValueObjects\ProductView;
-use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
+use App\Domain\Catalog\Product\Resolvers\SaleStateResolver;
+use App\Domain\Catalog\Product\ValueObjects\Product;
+use App\Domain\Catalog\Product\ValueObjects\ProductFieldUpdate;
+use App\Domain\Catalog\Product\ValueObjects\SaleStateCorrection;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
-use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
 final readonly class ReconcileProductSaleStateUseCase
 {
     public function __construct(
         private ProductRepositoryInterface $productRepo,
-        private SaleReconciliationDispatcherInterface $dispatcher,
         private SaleSettingsRepositoryInterface $saleSettingsRepo,
+        private SaleStateResolver $saleState,
+        private ProductFieldUpdateClientInterface $fieldUpdateClient,
+        private ProductUpdateClientInterface $productUpdateClient,
         private ProductSyncService $productSync,
         private LoggerInterface $logger,
         private int $saleCategoryId,
     ) {}
 
     /**
-     * @throws ResourceNotFoundException
-     * @throws InvalidApiRequestException
-     * @throws InvalidApiResponseException
-     * @throws AuthenticationExpiredException
      * @throws InvalidCustomFieldValueException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
-     * @throws RecordNotFoundException
+     * @throws InvalidApiResponseException
      * @throws MissingRequiredDataException
      */
     public function execute(IntId $productId): void
     {
         $this->logger->info('Reconciling product sale state', ['product_id' => $productId->value]);
 
-        if (! $this->productRepo->hasSaleStateDrift($productId, $this->saleCategoryId)) {
-            $this->logger->debug('No sale state drift detected', ['product_id' => $productId->value]);
+        if ($this->localCopyAgrees($productId)) {
+            $this->logger->debug('No sale state to correct', ['product_id' => $productId->value]);
 
             return;
         }
 
-        if (! $this->isDriftedAfterRefresh($productId)) {
-            $this->logger->debug('No sale state drift to correct after refreshing the product', ['product_id' => $productId->value]);
-
-            return;
-        }
-
-        $this->dispatchCorrection($productId);
+        $this->correctLiveProduct($productId);
     }
 
     /**
-     * @throws InvalidApiRequestException
-     * @throws InvalidApiResponseException
-     * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function isDriftedAfterRefresh(IntId $productId): bool
-    {
-        try {
-            $this->productSync->refreshById($productId->value);
-        } catch (ResourceNotAvailableException) {
-            $this->logger->info('Product is not in ShopWired, sale state left as it is', ['product_id' => $productId->value]);
-
-            return false;
-        }
-
-        return $this->productRepo->hasSaleStateDrift($productId, $this->saleCategoryId);
-    }
-
-    /**
-     * @throws ResourceNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
-     * @throws RecordNotFoundException
      * @throws MissingRequiredDataException
      */
-    private function dispatchCorrection(IntId $productId): void
+    private function localCopyAgrees(IntId $productId): bool
     {
-        $view = $this->productRepo->findDetailedProductView($productId, [ProductInclude::CustomFields]);
+        try {
+            return $this->resolve($this->productRepo->getProduct($productId))->isEmpty();
+        } catch (RecordNotFoundException) {
+            $this->logger->info('Product is no longer stored, sale state left as it is', ['product_id' => $productId->value]);
 
-        if ($view->hasAnySale) {
-            $this->addMissingSaleSettings($view);
-            $this->dispatcher->dispatchAddToSale($productId);
-        } else {
-            $this->dispatcher->dispatchRemoveFromSale($productId);
+            return true;
+        }
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     */
+    private function correctLiveProduct(IntId $productId): void
+    {
+        try {
+            $product = $this->productSync->refreshById($productId->value);
+        } catch (ResourceNotAvailableException) {
+            $this->logger->info('Product is not in ShopWired, sale state left as it is', ['product_id' => $productId->value]);
+
+            return;
         }
 
-        $this->logger->info('Sale state drift detected, dispatched correction', [
-            'product_id' => $productId->value,
-            'correction' => $view->hasAnySale ? 'add_to_sale' : 'remove_from_sale',
-        ]);
+        $correction = $this->resolve($product);
+        if ($correction->isEmpty()) {
+            $this->logger->debug('No sale state to correct after refreshing the product', ['product_id' => $productId->value]);
+
+            return;
+        }
+
+        $this->apply($productId, $correction);
+        $this->productSync->refreshById($productId->value);
+        $this->logCorrection($productId, $correction);
     }
 
     /**
@@ -119,19 +118,51 @@ final readonly class ReconcileProductSaleStateUseCase
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function addMissingSaleSettings(ProductView $view): void
+    private function resolve(Product $product): SaleStateCorrection
     {
-        if ($this->saleSettingsRepo->findByProduct($view->id) !== null) {
-            return;
-        }
-
-        $this->saleSettingsRepo->save($view->id, self::backfillLegacySaleSettingsFromView($view));
-
-        $this->logger->info('Added missing sale settings from the sale fields', ['product_id' => $view->id->value]);
+        return $this->saleState->resolve(
+            $product,
+            $this->saleSettingsRepo->findByProduct(IntId::from($product->id)),
+            $this->saleCategoryId,
+            new DateTimeImmutable(),
+        );
     }
 
-    private static function backfillLegacySaleSettingsFromView(ProductView $view): SaleSettings
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     */
+    private function apply(IntId $productId, SaleStateCorrection $correction): void
     {
-        return SaleSettings::fromTypedCustomFieldsOrReason($view->customFields, 'Reconciliation');
+        if ($correction->missingSettings !== null) {
+            $this->saleSettingsRepo->save($productId, $correction->missingSettings);
+        }
+
+        if ($correction->categoryIds !== null) {
+            $this->fieldUpdateClient->update($productId->value, ProductFieldUpdate::categories($correction->categoryIds));
+        }
+
+        if ($correction->customFields !== []) {
+            $this->productUpdateClient->updateCustomFields($productId->value, $correction->customFields);
+        }
+
+        if ($correction->hasSettingsLeft) {
+            $this->saleSettingsRepo->deleteUnlessSaleStarting($productId);
+        }
+    }
+    private function logCorrection(IntId $productId, SaleStateCorrection $correction): void
+    {
+        $this->logger->info('Corrected product sale state', [
+            'product_id' => $productId->value,
+            'category_changed' => $correction->categoryIds !== null,
+            'fields_changed' => \array_keys($correction->customFields),
+            'settings_added' => $correction->missingSettings !== null,
+            'settings_left' => $correction->hasSettingsLeft,
+        ]);
     }
 }

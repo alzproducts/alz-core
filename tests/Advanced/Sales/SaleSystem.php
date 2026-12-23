@@ -12,17 +12,13 @@ use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesUseCase;
-use App\Application\Shopwired\SaleManagement\UseCases\AddProductToSaleUseCase;
 use App\Application\Shopwired\SaleManagement\UseCases\CheckExpiredSalesUseCase;
 use App\Application\Shopwired\SaleManagement\UseCases\ReconcileBulkSaleStateUseCase;
 use App\Application\Shopwired\SaleManagement\UseCases\ReconcileProductSaleStateUseCase;
-use App\Application\Shopwired\SaleManagement\UseCases\RemoveProductFromSaleUseCase;
 use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
-use App\Domain\Catalog\Product\Exceptions\SaleAppliedWithoutSettingsException;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Api\TransientApiFailure;
 use App\Domain\ValueObjects\IntId;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher as DispatcherContract;
@@ -92,12 +88,12 @@ final readonly class SaleSystem
         }
 
         try {
-            $this->run($queued->job);
-        } catch (ExternalServiceUnavailableException|SaleAppliedWithoutSettingsException $failure) {
-            if ($failure instanceof TransientApiFailure && ! $this->shop->refusesEveryTry()) {
-                $this->queue->retry($queued);
-            } else {
+            $this->container->make(ReconcileProductSaleStateUseCase::class)->execute($this->productId);
+        } catch (ExternalServiceUnavailableException) {
+            if ($this->shop->refusesEveryTry()) {
                 $this->queue->lose();
+            } else {
+                $this->queue->retry($queued);
             }
         }
     }
@@ -142,24 +138,6 @@ final readonly class SaleSystem
         }
     }
 
-    /**
-     * @throws ExternalServiceUnavailableException
-     * @throws SaleAppliedWithoutSettingsException
-     */
-    private function run(SaleJob $job): void
-    {
-        // intentional: the Skip::when middleware of the production add and remove jobs.
-        $isOnSale = $this->localCopy->product->onSaleSkus() !== [];
-
-        if ($job === SaleJob::Reconcile) {
-            $this->container->make(ReconcileProductSaleStateUseCase::class)->execute($this->productId);
-        } elseif ($job === SaleJob::AddToSale && $isOnSale) {
-            $this->container->make(AddProductToSaleUseCase::class)->execute($this->productId);
-        } elseif ($job === SaleJob::RemoveFromSale && ! $isOnSale) {
-            $this->container->make(RemoveProductFromSaleUseCase::class)->execute($this->productId);
-        }
-    }
-
     private function wire(): Container
     {
         $container = new Container();
@@ -173,8 +151,6 @@ final readonly class SaleSystem
         $container->instance(DispatcherContract::class, new Dispatcher($container));
         $container->instance(LoggerInterface::class, new NullLogger());
         $container->when([
-            AddProductToSaleUseCase::class,
-            RemoveProductFromSaleUseCase::class,
             ReconcileProductSaleStateUseCase::class,
             ReconcileBulkSaleStateUseCase::class,
         ])->needs('$saleCategoryId')->give(static fn(): int => self::SALE_CATEGORY);

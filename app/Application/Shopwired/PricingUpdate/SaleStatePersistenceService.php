@@ -105,8 +105,8 @@ final readonly class SaleStatePersistenceService
             return;
         }
 
-        // intentional: no on-sale check here; the add-to-sale job skips a product that is not on sale when it runs.
-        $this->saleReconciliationDispatcher->dispatchAddToSale($productId);
+        // intentional: no on-sale check here; the queued check goes by the product's price when it runs.
+        $this->saleReconciliationDispatcher->dispatchNow($productId);
     }
 
     /**

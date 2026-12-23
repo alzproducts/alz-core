@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 final class SaleStateDriftQuery
 {
-    // intentional: the local custom_fields lag ShopWired writes, so a caller refreshes the product and asks again before it corrects anything.
+    // intentional: the local custom_fields lag ShopWired writes, so a product found here is read live before anything is corrected.
     /** @return Builder<ProductViewModel> */
     public static function forSaleCategory(int $saleCategoryId): Builder
     {

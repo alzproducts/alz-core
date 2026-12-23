@@ -175,13 +175,6 @@ interface ProductRepositoryInterface extends RepositoryWriteInterface
     public function findExternalIdsInCategory(int $categoryId): array;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    public function hasSaleStateDrift(IntId $productId, int $saleCategoryId): bool;
-
-    /**
      * @return list<int>
      *
      * @throws DatabaseOperationFailedException

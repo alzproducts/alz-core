@@ -9,11 +9,8 @@ use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Application\Contracts\Shopwired\ProductFieldUpdateClientInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
-use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
-use App\Application\Shopwired\SaleManagement\UseCases\AddProductToSaleUseCase;
 use App\Application\Shopwired\SaleManagement\UseCases\ReconcileProductSaleStateUseCase;
-use App\Application\Shopwired\SaleManagement\UseCases\RemoveProductFromSaleUseCase;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
@@ -21,6 +18,7 @@ use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\Enums\SaleCustomField;
 use App\Domain\Catalog\Product\ValueObjects\Product;
+use App\Domain\Catalog\Product\ValueObjects\ProductFieldUpdate;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
@@ -80,6 +78,9 @@ final class SaleStateDriftQueryTest extends TestCase
 
     /** @var array<string, mixed> */
     private array $shopwiredCustomFields = [];
+
+    /** @var list<int> */
+    private array $shopwiredCategories = [];
 
     #[Override]
     protected function setUp(): void
@@ -175,7 +176,7 @@ final class SaleStateDriftQueryTest extends TestCase
         self::assertNotNull($this->saleSettings->findByProduct(IntId::from(self::OTHER_PRODUCT_ID)));
     }
 
-    /** @return iterable<string, array{bool, array<string, mixed>, bool}> */
+    /** @return iterable<string, array{0: bool, 1: array<string, mixed>, 2: bool, 3?: bool}> */
     public static function mismatches(): iterable
     {
         yield 'sale fields left after a sale' => [false, self::FILLED_SALE_FIELDS, false];
@@ -183,18 +184,20 @@ final class SaleStateDriftQueryTest extends TestCase
         yield 'on sale with no settings row' => [true, self::FILLED_SALE_FIELDS, false];
         yield 'on sale with no sale fields' => [true, self::EMPTY_SALE_FIELDS, true];
         yield 'on sale with sale fields ShopWired never had' => [true, [], true];
+        yield 'on sale outside the sale category' => [true, self::FILLED_SALE_FIELDS, true, false];
+        yield 'off sale in the sale category' => [false, self::EMPTY_SALE_FIELDS, false, true];
     }
 
     /** @param array<string, mixed> $customFields */
     #[Test]
     #[DataProvider('mismatches')]
-    public function a_corrected_product_is_not_found_again(bool $onSale, array $customFields, bool $hasOldSettingsRow): void
+    public function a_corrected_product_is_not_found_again(bool $onSale, array $customFields, bool $hasOldSettingsRow, ?bool $inSaleCategory = null): void
     {
-        $this->insertProduct(self::PRODUCT_ID, $onSale, $customFields);
+        $this->insertProduct(self::PRODUCT_ID, $onSale, $customFields, $inSaleCategory);
         if ($hasOldSettingsRow) {
             $this->saveSettings(self::PRODUCT_ID, CarbonImmutable::now()->subDays(2));
         }
-        $this->fakeShopwired($onSale, $customFields);
+        $this->fakeShopwired($onSale, $customFields, $inSaleCategory);
         self::assertSame([self::PRODUCT_ID], $this->foundByHourlyCheck());
 
         $this->app->make(ReconcileProductSaleStateUseCase::class)->execute(IntId::from(self::PRODUCT_ID));
@@ -204,19 +207,12 @@ final class SaleStateDriftQueryTest extends TestCase
         self::assertSame($onSale ? 'Clearance' : '', $this->shopwiredCustomFields[SaleCustomField::Reason->value]);
     }
 
-    /** @return list<int> the test's own products the bulk query returns; each is also checked one by one */
+    /** @return list<int> the test's own products the hourly check finds */
     private function foundByHourlyCheck(): array
     {
         $ids = [self::PRODUCT_ID, self::OTHER_PRODUCT_ID, self::AGREEING_ON_SALE_ID, self::AGREEING_OFF_SALE_ID];
-        $found = \array_values(\array_intersect($ids, $this->repository->getAllProductsWithSaleStateDrift(self::SALE_CATEGORY_ID)));
 
-        $foundOneByOne = \array_values(\array_filter(
-            $ids,
-            fn(int $id): bool => $this->repository->hasSaleStateDrift(IntId::from($id), self::SALE_CATEGORY_ID),
-        ));
-        self::assertSame($found, $foundOneByOne);
-
-        return $found;
+        return \array_values(\array_intersect($ids, $this->repository->getAllProductsWithSaleStateDrift(self::SALE_CATEGORY_ID)));
     }
 
     private function saveSettings(int $productId, ?CarbonImmutable $savedAt = null): void
@@ -228,7 +224,7 @@ final class SaleStateDriftQueryTest extends TestCase
     }
 
     /** @param array<string, mixed> $customFields */
-    private function insertProduct(int $externalId, bool $onSale, array $customFields): void
+    private function insertProduct(int $externalId, bool $onSale, array $customFields, ?bool $inSaleCategory = null): void
     {
         $now = \now();
         DB::table('shopwired.products')->insert([
@@ -242,7 +238,7 @@ final class SaleStateDriftQueryTest extends TestCase
             'stock' => 0,
             'is_active' => true,
             'vat_exclusive' => false,
-            'category_ids' => \json_encode(self::categoryIds($onSale)),
+            'category_ids' => \json_encode(self::categoryIds($inSaleCategory ?? $onSale)),
             'custom_fields' => \json_encode($customFields),
             'shopwired_created_at' => $now,
             'shopwired_updated_at' => $now,
@@ -252,18 +248,19 @@ final class SaleStateDriftQueryTest extends TestCase
     }
 
     /** @return list<int> */
-    private static function categoryIds(bool $onSale): array
+    private static function categoryIds(bool $inSaleCategory): array
     {
-        return $onSale ? [self::SALE_CATEGORY_ID] : [];
+        return $inSaleCategory ? [self::SALE_CATEGORY_ID] : [];
     }
 
     /**
-     * ShopWired holding the product's custom fields, with the correction jobs run at once.
+     * ShopWired holding the product's categories and custom fields.
      *
      * @param array<string, mixed> $customFields
      */
-    private function fakeShopwired(bool $onSale, array $customFields): void
+    private function fakeShopwired(bool $onSale, array $customFields, ?bool $inSaleCategory = null): void
     {
+        $this->shopwiredCategories = self::categoryIds($inSaleCategory ?? $onSale);
         $this->shopwiredCustomFields = $customFields;
 
         $this->mock(ProductClientInterface::class, function (MockInterface $mock) use ($onSale): void {
@@ -274,11 +271,11 @@ final class SaleStateDriftQueryTest extends TestCase
                 $this->shopwiredCustomFields = [...$this->shopwiredCustomFields, ...$fields];
             });
         });
-        $this->mock(SaleReconciliationDispatcherInterface::class, function (MockInterface $mock): void {
-            $mock->allows('dispatchAddToSale')->andReturnUsing(fn(IntId $id) => $this->app->make(AddProductToSaleUseCase::class)->execute($id));
-            $mock->allows('dispatchRemoveFromSale')->andReturnUsing(fn(IntId $id) => $this->app->make(RemoveProductFromSaleUseCase::class)->execute($id));
+        $this->mock(ProductFieldUpdateClientInterface::class, function (MockInterface $mock): void {
+            $mock->allows('update')->andReturnUsing(function (int $productId, ProductFieldUpdate $update): void {
+                $this->shopwiredCategories = $update->value;
+            });
         });
-        $this->mock(ProductFieldUpdateClientInterface::class)->shouldNotReceive('update');
     }
 
     /** @return list<ConfiguredFieldDefinition> */
@@ -323,7 +320,7 @@ final class SaleStateDriftQueryTest extends TestCase
             weight: null,
             metaTitle: null,
             metaDescription: null,
-            categoryIds: self::categoryIds($onSale),
+            categoryIds: $this->shopwiredCategories,
             variations: null,
             images: [],
             rawCustomFields: $this->shopwiredCustomFields,

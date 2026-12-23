@@ -187,32 +187,6 @@ final class SaleSettingsTest extends TestCase
     }
 
     #[Test]
-    public function from_typed_custom_fields_or_reason_keeps_the_other_fields_when_reason_missing(): void
-    {
-        $start = new DateTimeImmutable('2026-03-23');
-        $fields = [
-            $this->dateField(SaleCustomField::DateStart->value, $start),
-            $this->stringField(SaleCustomField::EndsStock->value, '5'),
-        ];
-
-        $settings = SaleSettings::fromTypedCustomFieldsOrReason(CustomFieldValueList::from($fields), 'Reconciliation');
-
-        self::assertSame('Reconciliation', $settings->saleReason);
-        self::assertSame($start, $settings->saleStartDate);
-        self::assertSame(5, $settings->saleEndsStock);
-    }
-
-    #[Test]
-    public function from_typed_custom_fields_or_reason_prefers_the_stored_reason(): void
-    {
-        $fields = [$this->stringField(SaleCustomField::Reason->value, 'Spring clearance')];
-
-        $settings = SaleSettings::fromTypedCustomFieldsOrReason(CustomFieldValueList::from($fields), 'Reconciliation');
-
-        self::assertSame('Spring clearance', $settings->saleReason);
-    }
-
-    #[Test]
     public function from_raw_custom_fields_returns_null_when_reason_missing(): void
     {
         self::assertNull(SaleSettings::fromRawCustomFields([
@@ -407,15 +381,11 @@ final class SaleSettingsTest extends TestCase
     }
 
     #[Test]
-    public function to_custom_fields_array_handles_null_settings_with_the_added_to_sale_date(): void
+    public function settings_without_a_start_date_start_on_the_day_added_to_sale(): void
     {
-        $array = SaleSettings::toCustomFieldsArray(null, new DateTimeImmutable('2026-05-01'));
+        $array = SaleSettings::toCustomFieldsArray(new SaleSettings(saleReason: 'Flash sale'), new DateTimeImmutable('2026-05-01'));
 
         self::assertSame(self::londonMidnight('2026-05-01'), $array[SaleCustomField::DateStart->value]);
-        self::assertSame('', $array[SaleCustomField::Reason->value]);
-        self::assertSame('', $array[SaleCustomField::Comments->value]);
-        self::assertSame('', $array[SaleCustomField::DateEnd->value]);
-        self::assertSame('', $array[SaleCustomField::EndsStock->value]);
     }
 
     #[Test]

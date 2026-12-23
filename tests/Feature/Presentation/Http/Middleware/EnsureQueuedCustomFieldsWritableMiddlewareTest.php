@@ -142,8 +142,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
     public function standard_role_sending_sale_settings_gets_403_and_no_sale_job_is_queued(): void
     {
         $this->saleReconciliationDispatcher->shouldNotReceive('dispatchReconciliation');
-        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchAddToSale');
-        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchRemoveFromSale');
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchNow');
 
         $this->asRole('standard')
             ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', self::saleSettingsBody())
@@ -235,7 +234,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
     #[Test]
     public function manager_sending_sale_settings_without_sku_updates_is_accepted(): void
     {
-        $this->saleReconciliationDispatcher->expects('dispatchAddToSale');
+        $this->saleReconciliationDispatcher->expects('dispatchNow');
 
         $this->asRole('manager')
             ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', ['sku_updates' => [], 'sale_settings' => ['sale_reason' => 'Clearance']])
@@ -374,7 +373,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
         $this->app->instance(ProductSyncService::class, $productSync);
 
         $this->saleReconciliationDispatcher = Mockery::mock(SaleReconciliationDispatcherInterface::class);
-        $this->saleReconciliationDispatcher->allows('dispatchAddToSale')->byDefault();
+        $this->saleReconciliationDispatcher->allows('dispatchNow')->byDefault();
         $this->app->instance(SaleReconciliationDispatcherInterface::class, $this->saleReconciliationDispatcher);
     }
 
