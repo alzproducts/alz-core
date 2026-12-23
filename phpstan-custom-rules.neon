@@ -41,6 +41,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Architecture\MonthWindowRule
     - App\DevTools\PHPStan\Rules\Architecture\NoEchoRule
     - App\DevTools\PHPStan\Rules\Architecture\LongSqlHeredocRule
+    - App\DevTools\PHPStan\Rules\Architecture\RawShopwiredTableReadRule
     - App\DevTools\PHPStan\Rules\Architecture\DomainPurityRule
     - App\DevTools\PHPStan\Rules\Architecture\NoDecimalMoneyIdentityComparisonRule
     - App\DevTools\PHPStan\Rules\Architecture\NoBorrowedModelConnectionRule
