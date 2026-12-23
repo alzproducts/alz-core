@@ -10,6 +10,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
+use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
 use App\Infrastructure\Support\ApiRetryStrategy;
 use Closure;
 use Exception;
@@ -22,6 +23,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use LogicException;
+use Psr\Http\Message\RequestInterface;
 use RuntimeException;
 use Throwable;
 
@@ -34,6 +36,8 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
     public function __construct(
         private ShopwiredConfig $config,
         private ShopwiredErrorHandler $errorHandler,
+        private ShopwiredRateLimiter $limiter,
+        private ShopwiredTraffic $traffic,
     ) {}
 
     /**
@@ -58,6 +62,8 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
             throw $this->errorHandler->handleRequestException($e, $endpoint);
         } catch (ConnectionException $e) {
             throw $this->errorHandler->handleConnectionException($e);
+        } catch (ExternalServiceUnavailableException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw $this->errorHandler->handleUnexpectedException($e);
         }
@@ -85,6 +91,8 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
             throw $this->errorHandler->handleRequestException($e, $endpoint);
         } catch (ConnectionException $e) {
             throw $this->errorHandler->handleConnectionException($e);
+        } catch (ExternalServiceUnavailableException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw $this->errorHandler->handleUnexpectedException($e);
         }
@@ -112,6 +120,8 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
             throw $this->errorHandler->handleRequestException($e, $endpoint);
         } catch (ConnectionException $e) {
             throw $this->errorHandler->handleConnectionException($e);
+        } catch (ExternalServiceUnavailableException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw $this->errorHandler->handleUnexpectedException($e);
         }
@@ -150,10 +160,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
         }
 
         try {
-            /**
-             * @var array<string, Response|Throwable> $poolResults
-             */
-            $poolResults = Http::pool(fn(Pool $pool): array => $this->buildPoolRequests($pool, $requests));
+            $poolResults = $this->sendPools($requests);
         } catch (RuntimeException $e) {
             throw $this->errorHandler->handleUnexpectedException($e);
         }
@@ -172,6 +179,27 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
         }
 
         return new PoolPostResult($responses, $failures);
+    }
+
+    /**
+     * @param array<string, array{endpoint: string, data: array<string, mixed>}> $requests
+     *
+     * @return array<string, Response|Throwable>
+     *
+     * @throws RuntimeException
+     */
+    private function sendPools(array $requests): array
+    {
+        $results = [];
+
+        // intentional: one window's slots per pool, as a request waiting for a slot stalls the others in its pool.
+        foreach (\array_chunk($requests, ShopwiredRateLimiter::BACKGROUND_REQUESTS_PER_WINDOW, preserve_keys: true) as $chunk) {
+            /** @var array<string, Response|Throwable> $chunkResults */
+            $chunkResults = Http::pool(fn(Pool $pool): array => $this->buildPoolRequests($pool, $chunk));
+            $results += $chunkResults;
+        }
+
+        return $results;
     }
 
     /**
@@ -199,7 +227,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
                 throw $this->errorHandler->handleRequestException($result, $requests[$key]['endpoint'] ?? 'unknown');
             }
 
-            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $result);
+            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, $result instanceof ExternalServiceUnavailableException ? $result->retryAfter : null, $result);
         }
 
         if ($result->failed()) {
@@ -232,6 +260,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
                 ->baseUrl($this->config->baseUrl)
                 ->withBasicAuth($this->config->apiKey, $this->config->apiSecret)
                 ->timeout($this->config->timeout)
+                ->withRequestMiddleware($this->takeSlot(...))
                 ->retry(
                     times: RetryStrategy::Background->times(),
                     sleepMilliseconds: $this->buildSleepClosure(RetryStrategy::Background),
@@ -253,7 +282,8 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
                 $this->config->apiKey,
                 $this->config->apiSecret,
             )
-            ->timeout($this->config->timeout);
+            ->timeout($this->config->timeout)
+            ->withRequestMiddleware($this->takeSlot(...));
 
         if ($retry) {
             $request = $request->retry(
@@ -262,6 +292,18 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
                 when: ApiRetryStrategy::defaultRetry(),
             );
         }
+
+        return $request;
+    }
+
+    /**
+     * Runs on every attempt, retries included.
+     *
+     * @throws ExternalServiceUnavailableException
+     */
+    private function takeSlot(RequestInterface $request): RequestInterface
+    {
+        $this->limiter->acquire($this->traffic);
 
         return $request;
     }

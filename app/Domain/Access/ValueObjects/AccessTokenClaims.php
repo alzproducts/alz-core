@@ -17,8 +17,6 @@ final readonly class AccessTokenClaims
         public string $userId,
         public string $email,
         public string $aal,
-        public bool $isApproved,
-        public ?string $roleName,
         public ?array $departments,
     ) {
         Assert::uuid($userId, 'User ID must be a valid UUID');
@@ -30,13 +28,13 @@ final readonly class AccessTokenClaims
         return $this->aal === self::MFA_ASSURANCE_LEVEL;
     }
 
-    public function toAuthenticatedUser(): AuthenticatedUser
+    public function toAuthenticatedUser(UserAccess $access): AuthenticatedUser
     {
         return new AuthenticatedUser(
             id: $this->userId,
             email: $this->email,
-            isApproved: $this->isApproved,
-            roleName: $this->roleName,
+            isApproved: $access->isApproved,
+            roleName: $access->roleName,
             departments: $this->departments,
         );
     }

@@ -15,6 +15,7 @@ use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Throwable;
@@ -59,6 +60,7 @@ final class UpdateSkuJob extends AbstractJob
             new WithoutOverlapping(self::LINNWORKS_NEW_ITEM_NUMBER_LOCK)
                 ->releaseAfter(self::LOCK_WAIT_RELEASE_SECONDS)
                 ->expireAfter(self::LOCK_EXPIRE_SECONDS),
+            ServiceRateLimiter::shopwiredApi(),
             ServiceCircuitBreaker::linnworks(),
             new HandleApiExceptions(),
         ];
