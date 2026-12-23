@@ -28,6 +28,7 @@ final readonly class ApiBodyRedactor
 
     private const int JSON_FLAGS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION;
 
+    /** @var non-empty-string */
     private string $listedFields;
 
     /**
