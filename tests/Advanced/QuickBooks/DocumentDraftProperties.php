@@ -14,6 +14,7 @@ use App\Application\QuickBooks\OrderSync\Transformers\DocumentDraftTransformer;
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\OrderSync\Enums\PaymentKey;
+use DateTimeImmutable;
 use Eris\Generator;
 use Eris\Generators;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -59,19 +60,17 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
     {
         $this->property(
             static function (string $method, int $reference, string $prefix, string $email, int $day, int $minute): void {
-                $date = \gmdate('Y-m-d', $day * 86_400);
-                // intentional: 01:00 to 22:59 UTC, when London is on the same date all year.
-                $time = \gmdate('H:i:s', 3600 + $minute * 60);
+                $placedAt = $day * 86_400 + $minute * 60;
 
                 $core = self::draft(GeneratedOrder::of(
                     RawPaymentMethod::from($method),
                     reference: (string) $reference,
-                    createdAt: "{$date} {$time}",
+                    createdAt: \gmdate('Y-m-d H:i:s', $placedAt),
                     email: $email,
                 ), new DocumentRunLabelsDTO($prefix, ''))->core;
 
                 self::assertSame(
-                    ["{$prefix}A{$reference}", $date, $email],
+                    ["{$prefix}A{$reference}", self::londonDate($placedAt), $email],
                     [$core->docNumber, $core->txnDate->format('Y-m-d'), $core->billEmail],
                 );
             },
@@ -80,7 +79,8 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
             Generators::string(),
             Generators::string(),
             WholeNumber::between(18_000, 25_000),
-            WholeNumber::between(0, 1319),
+            // intentional: half fall in the last hour of the UTC day, already the next day in London in summer.
+            Generators::oneOf(WholeNumber::between(0, 1439), WholeNumber::between(1380, 1439)),
         );
     }
 
@@ -294,6 +294,18 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
         self::assertNotNull($draft);
 
         return $draft;
+    }
+
+    /**
+     * London is an hour ahead of UTC from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of October.
+     */
+    private static function londonDate(int $timestamp): string
+    {
+        $year = \gmdate('Y', $timestamp);
+        $isSummer = $timestamp >= new DateTimeImmutable("last sunday of march {$year} 01:00 UTC")->getTimestamp()
+            && $timestamp < new DateTimeImmutable("last sunday of october {$year} 01:00 UTC")->getTimestamp();
+
+        return \gmdate('Y-m-d', $timestamp + ($isSummer ? 3600 : 0));
     }
 
     private static function withoutFirstColonAndSemicolon(string $text): string
