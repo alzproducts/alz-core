@@ -20,7 +20,7 @@ use Psr\Log\NullLogger;
 use Tests\Advanced\Runner\AbstractPropertyTestCase;
 
 /**
- * Known gap, left out: a forced retry by a person, made before a timed-out post lands, can create a second document (COR-347).
+ * Known gap, left out: a forced retry by a person, made before a timed-out post lands, can create a second document.
  */
 #[CoversNothing]
 final class OrderSyncOnceProperties extends AbstractPropertyTestCase
