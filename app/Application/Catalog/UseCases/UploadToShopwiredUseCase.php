@@ -51,7 +51,7 @@ final readonly class UploadToShopwiredUseCase
 
         // intentional: a stopped upload left the product's images out of order, so it is finished before the order is read again.
         foreach ($this->uploads->unfinished($this->uploads->subject($imageId)) as $unfinished) {
-            $this->finish($unfinished);
+            $this->finishStopped($unfinished, $imageId);
         }
 
         $subject = $this->uploads->subject($imageId);
@@ -84,6 +84,28 @@ final readonly class UploadToShopwiredUseCase
             $this->uploads->recordFailure($subject->imageId, $e->detail);
 
             throw $e;
+        }
+    }
+
+    /**
+     * @throws InvalidApiRequestException When ShopWired refuses the wanted image; a refusal of another one is only saved on that one's record
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function finishStopped(ProductImageUploadDTO $upload, Uuid $wantedId): void
+    {
+        try {
+            $this->finish($upload);
+        } catch (InvalidApiRequestException $e) {
+            if ($upload->imageId->equals($wantedId)) {
+                throw $e;
+            }
+
+            $this->logger->warning('ShopWired refused an earlier upload of another image', ['refused_image_id' => $upload->imageId->value, 'reason' => $e->detail]);
         }
     }
 

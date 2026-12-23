@@ -26,6 +26,8 @@ use Illuminate\Contracts\Events\Dispatcher;
  */
 final readonly class ProductImageUploadFinisherService
 {
+    private const int UNLISTED_RETRY_SECONDS = 30;
+
     public function __construct(
         private ProductImageUploadRepositoryInterface $uploads,
         private ProductClientInterface $products,
@@ -49,8 +51,8 @@ final readonly class ProductImageUploadFinisherService
         }
 
         if ($upload->layout !== null) {
-            $this->images->update($upload->productId, $upload->image);
-            $this->restore($upload->productId, $upload->layout);
+            $this->place($upload);
+            $this->restore($upload, $upload->layout);
         }
 
         $this->uploads->recordLive($upload);
@@ -66,21 +68,69 @@ final readonly class ProductImageUploadFinisherService
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    private function restore(IntId $productId, ProductImageLayout $layout): void
+    private function place(ProductImageUploadDTO $upload): void
     {
+        try {
+            $this->images->update($upload->productId, $upload->image);
+        } catch (ResourceNotAvailableException $e) {
+            if (self::lists($this->products->getProductById($upload->productId->value)->images, $upload->image)) {
+                throw $e;
+            }
+
+            $this->uploads->forget($upload->imageId);
+
+            throw new InvalidApiRequestException('Shopwired', 'The uploaded image is no longer in ShopWired', $e);
+        }
+    }
+
+    /** @param list<ProductImage> $listed */
+    private static function lists(array $listed, ProductImage $wanted): bool
+    {
+        return \array_any($listed, static fn(ProductImage $image): bool => $image->id === $wanted->id);
+    }
+
+    /**
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function restore(ProductImageUploadDTO $upload, ProductImageLayout $layout): void
+    {
+        $productId = $upload->productId;
         $product = $this->products->getProductById($productId->value);
-        $retired = $this->uploads->retiredShopwiredImageIds($productId);
-        $present = \array_values(\array_filter(
-            $product->images,
-            static fn(ProductImage $image): bool => ! \in_array($image->id, $retired, true),
-        ));
+        $present = $this->withoutRetired($productId, $product->images);
+
+        // intentional: variations point to a place in the list, which cannot be counted until the new image is in it.
+        if (! self::lists($present, $upload->image)) {
+            throw new ExternalServiceUnavailableException('Shopwired', self::UNLISTED_RETRY_SECONDS);
+        }
 
         foreach ($layout->imagesOutOfPlace($present) as $image) {
             $this->images->update($productId, $image);
         }
 
-        foreach ($layout->variationsToRelink(\array_column($present, 'id'), $product->variations ?? []) as $variationId => $position) {
+        foreach ($layout->variationsToRelink($present, $product->variations ?? []) as $variationId => $position) {
             $this->images->linkVariation($productId, IntId::from($variationId), $position);
         }
+    }
+
+    /**
+     * @param list<ProductImage> $listed
+     *
+     * @return list<ProductImage>
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function withoutRetired(IntId $productId, array $listed): array
+    {
+        $retired = $this->uploads->retiredShopwiredImageIds($productId);
+
+        return \array_values(\array_filter($listed, static fn(ProductImage $image): bool => ! \in_array($image->id, $retired, true)));
     }
 }

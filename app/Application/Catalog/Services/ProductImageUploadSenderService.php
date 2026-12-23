@@ -114,12 +114,39 @@ final readonly class ProductImageUploadSenderService
         ];
 
         foreach ($listed as $image) {
-            if (! \in_array($image->id, $explained, true) && $this->hasSizeOf($image, $subject->attempt->shopCopy)) {
+            if (! \in_array($image->id, $explained, true) && $this->isFrom($subject->attempt, $subject, $image)) {
                 return $image;
             }
         }
 
         return null;
+    }
+
+    /**
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function isFrom(ProductImageUploadAttemptDTO $attempt, ProductImageUploadSubjectDTO $subject, ProductImage $image): bool
+    {
+        return ! $this->isFromLaterAttempt($image, $subject, $attempt) && $this->hasSizeOf($image, $attempt->shopCopy);
+    }
+
+    /**
+     * An image of this attempt would have been on the product already when another image's later attempt listed it.
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function isFromLaterAttempt(ProductImage $image, ProductImageUploadSubjectDTO $subject, ProductImageUploadAttemptDTO $attempt): bool
+    {
+        return \array_any(
+            $this->uploads->openAttemptsAfter($subject, $attempt),
+            static fn(ProductImageUploadAttemptDTO $later): bool => ! \in_array($image->id, $later->knownShopwiredImageIds, true)
+                && $later->shopCopy->width === $attempt->shopCopy->width
+                && $later->shopCopy->height === $attempt->shopCopy->height,
+        );
     }
 
     /**

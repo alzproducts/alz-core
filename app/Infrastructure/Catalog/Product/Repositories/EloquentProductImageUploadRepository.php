@@ -183,6 +183,41 @@ final readonly class EloquentProductImageUploadRepository implements ProductImag
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
+    public function forget(Uuid $imageId): void
+    {
+        $this->eloquentGateway->query(static fn(): mixed => ProductImageUploadModel::query()
+            ->where('product_image_id', $imageId->value)
+            ->delete());
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function openAttemptsAfter(ProductImageUploadSubjectDTO $subject, ProductImageUploadAttemptDTO $attempt): array
+    {
+        return $this->eloquentGateway->query(static fn(): array => \array_values(
+            ProductImageUploadModel::query()
+                ->whereNull('shopwired_image_id')
+                ->where('product_image_id', '!=', $subject->imageId->value)
+                ->where('attempted_at', '>', $attempt->attemptedAt)
+                ->whereHas('image', static fn(Builder $image): Builder => $image->where('product_external_id', $subject->productId->value))
+                ->get()
+                ->map(ProductImageUploadModelMapper::toAttempt(...))
+                ->all(),
+        ));
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
     public function retiredShopwiredImageIds(IntId $productId): array
     {
         return $this->retiredImages->shopwiredImageIds($productId);
