@@ -20,6 +20,7 @@ use App\Presentation\Http\Api\Controllers\CustomFieldDefinitionController;
 use App\Presentation\Http\Api\Controllers\CustomFieldGeneralSettingsController;
 use App\Presentation\Http\Api\Controllers\CustomFieldProductSettingsController;
 use App\Presentation\Http\Api\Controllers\FilterGroupController;
+use App\Presentation\Http\Api\Controllers\ImageQualityReportController;
 use App\Presentation\Http\Api\Controllers\ListFailedQuickBooksOrdersController;
 use App\Presentation\Http\Api\Controllers\ListQuickBooksOrderSyncRunsController;
 use App\Presentation\Http\Api\Controllers\OrderStatusSummaryController;
@@ -195,6 +196,7 @@ Route::middleware([
         Route::put('products/cost-prices', [ProductPricingUpdateController::class, 'updateCostPrices']);
         Route::put('products/inventory', [ProductInventoryUpdateController::class, 'update']);
 
+        Route::get('reports/image-quality', ImageQualityReportController::class);
         Route::prefix('reports/product-profit')
             ->middleware(EnsureRoleTierMiddleware::using(RoleTier::AdminOnly))
             ->group(static function (): void {

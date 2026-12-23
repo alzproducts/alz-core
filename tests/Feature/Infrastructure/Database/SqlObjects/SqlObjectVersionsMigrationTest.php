@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use ReflectionClass;
 use Tests\TestCase;
 
 #[CoversNothing]
@@ -22,6 +23,12 @@ final class SqlObjectVersionsMigrationTest extends TestCase
 
     /** @var list<string> */
     protected array $connectionsToTransact = ['pgsql'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->dropObjectsNewerThanTheMigration();
+    }
 
     #[Test]
     public function a_fresh_build_starts_later_migrations_without_the_old_copies(): void
@@ -48,15 +55,37 @@ final class SqlObjectVersionsMigrationTest extends TestCase
 
         $this->migrate();
 
-        self::assertSame(\array_keys($before), \array_keys($this->oids()));
+        self::assertSame([], \array_diff_key($before, $this->oids()));
         self::assertSame([], \array_intersect($before, $this->oids()));
     }
 
     private function rerunTheMigration(): void
     {
-        /** @var Migration&object{up: callable, down: callable} $migration */
-        $migration = require \database_path(self::MIGRATION);
+        $migration = self::migration();
         $migration->down();
         $migration->up();
+    }
+
+    /**
+     * A database that reaches the migration does not hold the views and functions whose files were added after it.
+     */
+    private function dropObjectsNewerThanTheMigration(): void
+    {
+        /** @var array{VIEWS: list<string>, FUNCTIONS: list<string>} $constants */
+        $constants = new ReflectionClass(self::migration())->getConstants();
+        $known = [...$constants['VIEWS'], ...$constants['FUNCTIONS']];
+
+        foreach ($this->liveObjects() as $object) {
+            if (! \in_array($object->name, $known, true)) {
+                $this->db()->statement("DROP {$object->kind->value} {$object->identity}");
+            }
+        }
+    }
+
+    /** @return Migration&object{up: callable, down: callable} */
+    private static function migration(): Migration
+    {
+        /** @var Migration&object{up: callable, down: callable} */
+        return require \database_path(self::MIGRATION);
     }
 }
