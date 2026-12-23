@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Api\Controllers;
 
 use App\Application\QuickBooks\OrderSync\UseCases\ListOrderSyncRunsUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Presentation\Http\Api\DTOs\ListQuickBooksOrderSyncRunsQueryDTO;
 use App\Presentation\Http\Api\Resources\QuickBooksOrderSyncRunResource;
@@ -15,9 +13,7 @@ use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
+ * @throws DatabaseExceptionInterface
  */
 final readonly class ListQuickBooksOrderSyncRunsController
 {
@@ -28,9 +24,7 @@ final readonly class ListQuickBooksOrderSyncRunsController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function __invoke(ListQuickBooksOrderSyncRunsQueryDTO $data): ResourceCollection
     {

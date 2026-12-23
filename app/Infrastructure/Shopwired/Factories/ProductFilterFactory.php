@@ -6,9 +6,7 @@ namespace App\Infrastructure\Shopwired\Factories;
 
 use App\Application\Contracts\Shopwired\FilterGroupRepositoryInterface;
 use App\Domain\Catalog\Filters\ValueObjects\ProductFilter;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Shopwired\Filters\FilterGroupRegistry;
 use App\Infrastructure\Shopwired\Filters\UnknownFilterGroupReporter;
 
@@ -26,9 +24,7 @@ final class ProductFilterFactory
      *
      * @return list<ProductFilter>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function fromRawFilters(array $rawFilters): array
     {
@@ -56,9 +52,7 @@ final class ProductFilterFactory
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function registry(): FilterGroupRegistry
     {

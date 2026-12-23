@@ -12,9 +12,8 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
@@ -57,9 +56,8 @@ final class UpdateProductCategoryMembershipJob extends AbstractJob
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws MissingRequiredDataException
      */
     public function handle(UpdateProductCategoryMembershipUseCase $useCase): void

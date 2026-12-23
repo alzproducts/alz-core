@@ -16,8 +16,7 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\MissingApiKeyException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
@@ -38,9 +37,8 @@ final readonly class GetMyClickUpTasksUseCase
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws ResourceNotFoundException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws CorruptApiKeyException
      */
     public function execute(Guid $userId, ClickUpTaskQueryParams $params): array

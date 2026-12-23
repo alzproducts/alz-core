@@ -8,11 +8,9 @@ use App\Application\Contracts\Conversion\CallTracking\CallTrackingVisitRepositor
 use App\Domain\Conversion\CallTracking\Exceptions\AmbiguousCallAttributionException;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingVisit;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidFormatException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\Conversion\CallTracking\CallAttributionWindowSql;
 use App\Infrastructure\Conversion\CallTracking\Models\CallTrackingVisitModel;
@@ -38,9 +36,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function save(CallTrackingVisit $visit): Uuid
     {
@@ -53,9 +49,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidFormatException If stored data bypasses VO guards
      * @throws RecordNotFoundException
      */
@@ -72,9 +66,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidFormatException If stored data bypasses VO guards
      */
     public function findRecentByClickIdForUpdate(string $clickId, DateTimeImmutable $after): ?CallTrackingVisit
@@ -101,9 +93,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function markSeen(Uuid $id, DateTimeImmutable $seenAt): void
@@ -119,9 +109,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
     /**
      * @return list<PhoneNumberE164>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidFormatException If stored data bypasses VO guards
      */
     #[Override]
@@ -143,9 +131,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
     /**
      * Two first requests for one click ID find no row to lock, so the lock is on the click ID itself.
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function serialiseRequestsFor(string $clickId): void
     {
@@ -163,9 +149,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
     /**
      * @throws RecordNotFoundException When no unique visit matches the call
      * @throws AmbiguousCallAttributionException When more than one visit matches within the attribution window
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidFormatException If stored data bypasses VO guards
      */
     #[Override]
@@ -179,9 +163,7 @@ final readonly class EloquentCallTrackingVisitRepository implements CallTracking
     /**
      * @return list<CallTrackingVisitModel>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function fetchVisitsMatchingCall(Uuid $callId): array
     {

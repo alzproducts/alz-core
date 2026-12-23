@@ -6,9 +6,7 @@ namespace App\Application\QuickBooks\OrderSync\UseCases;
 
 use App\Application\Contracts\QuickBooks\OrderSyncRunQueryRepositoryInterface;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncRunDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Domain\ValueObjects\PaginatedList;
 use Psr\Log\LoggerInterface;
@@ -23,9 +21,7 @@ final readonly class ListOrderSyncRunsUseCase
     /**
      * @return PaginatedList<OrderSyncRunDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(PageRequest $page): PaginatedList
     {

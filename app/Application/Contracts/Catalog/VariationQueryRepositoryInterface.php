@@ -6,9 +6,7 @@ namespace App\Application\Contracts\Catalog;
 
 use App\Application\Catalog\Queries\VariationListQueryParams;
 use App\Domain\Catalog\Product\ValueObjects\VariationListItem;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\PaginatedList;
 
 interface VariationQueryRepositoryInterface
@@ -16,9 +14,7 @@ interface VariationQueryRepositoryInterface
     /**
      * @return PaginatedList<VariationListItem>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function paginate(VariationListQueryParams $query): PaginatedList;
 
@@ -27,9 +23,7 @@ interface VariationQueryRepositoryInterface
      *
      * @return list<string>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function defaultSupplierNames(): array;
 }

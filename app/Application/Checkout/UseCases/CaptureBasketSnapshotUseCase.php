@@ -6,9 +6,7 @@ namespace App\Application\Checkout\UseCases;
 
 use App\Application\Checkout\Commands\BasketSnapshotCommand;
 use App\Application\Contracts\Checkout\BasketSnapshotRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Psr\Log\LoggerInterface;
 
 final readonly class CaptureBasketSnapshotUseCase
@@ -19,9 +17,7 @@ final readonly class CaptureBasketSnapshotUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(BasketSnapshotCommand $snapshot): void
     {

@@ -7,9 +7,7 @@ namespace App\Infrastructure\Catalog\Queries\ProductList;
 use App\Application\Catalog\Results\ProductListFragmentDTO;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\ErrorReporterInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Database\DatabaseGateway;
 
 final readonly class PostgresProductListFragmentStore implements ProductListFragmentStoreInterface
@@ -36,7 +34,7 @@ final readonly class PostgresProductListFragmentStore implements ProductListFrag
 
         try {
             $this->gateway->runSql(self::upsertSql(\count($rows)), self::upsertBindings($rows));
-        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+        } catch (DatabaseExceptionInterface $e) {
             // intentional: fail open like ResilientCache; every read rechecks the fingerprint.
             $this->errorReporter->report($e, ['operation' => 'store_product_list_fragments', 'fragments' => \count($rows)]);
         }
@@ -45,9 +43,7 @@ final readonly class PostgresProductListFragmentStore implements ProductListFrag
     /**
      * @return list<ProductListFragmentDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function sample(int $limit): array
     {
@@ -70,9 +66,7 @@ final readonly class PostgresProductListFragmentStore implements ProductListFrag
     /**
      * @param list<array{productId: string, shape: string}> $keys
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteMany(array $keys): void
     {
@@ -87,9 +81,7 @@ final readonly class PostgresProductListFragmentStore implements ProductListFrag
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteOrphans(): int
     {

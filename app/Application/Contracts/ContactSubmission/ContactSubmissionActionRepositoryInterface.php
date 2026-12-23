@@ -9,9 +9,7 @@ use App\Application\Contracts\ClaimedActionRepositoryInterface;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\ContactSubmission\Enums\ActionStatus;
 use App\Domain\ContactSubmission\Enums\ActionType;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use DateTimeImmutable;
 
@@ -21,37 +19,27 @@ use DateTimeImmutable;
 interface ContactSubmissionActionRepositoryInterface extends ClaimedActionRepositoryInterface
 {
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function create(string $submissionId, ActionType $actionType, ?AdPlatform $adPlatform = null): string;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function createQuoteAction(string $submissionId, AdPlatform $platform, Money $value, DateTimeImmutable $convertedAt): string;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findActionType(string $actionId): ?ActionType;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getStatus(string $actionId): ?ActionStatus;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function hasCompletedAction(string $submissionId, ActionType $actionType): bool;
 
@@ -61,9 +49,7 @@ interface ContactSubmissionActionRepositoryInterface extends ClaimedActionReposi
      * intentional: one platform's success counts as completed, so another
      * platform's failure never blocks staff.
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findActionStatus(string $submissionId, ActionType $actionType): ?ActionStatus;
 }

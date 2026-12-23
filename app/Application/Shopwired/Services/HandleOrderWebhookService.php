@@ -15,13 +15,11 @@ use App\Application\Shopwired\UseCases\Webhooks\DeleteOrderUseCase;
 use App\Application\Shopwired\UseCases\Webhooks\SyncOrderUseCase;
 use App\Application\Shopwired\UseCases\Webhooks\UpdateOrderStatusUseCase;
 use App\Domain\Catalog\Order\Enums\OrderWebhookIntent;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
@@ -39,11 +37,9 @@ final readonly class HandleOrderWebhookService
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiResponseException
      * @throws InvalidEnumValueException
-     * @throws ExternalServiceUnavailableException
      * @throws RecordNotFoundException
      * @throws ResourceNotFoundException
      */
@@ -84,9 +80,7 @@ final readonly class HandleOrderWebhookService
     /**
      * @param array<string, mixed> $data
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiResponseException
      */
     private function handleOrderSync(WebhookContextDTO $context, IntId $orderId, array $data): void
@@ -107,8 +101,7 @@ final readonly class HandleOrderWebhookService
     /**
      * @param array<string, mixed> $data
      *
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiResponseException
      * @throws RecordNotFoundException
      * @throws ResourceNotFoundException
@@ -130,9 +123,7 @@ final readonly class HandleOrderWebhookService
      *
      * @param array<string, mixed> $data
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiResponseException
      */
     private function handleRefundDeleted(int $webhookId, array $data): void

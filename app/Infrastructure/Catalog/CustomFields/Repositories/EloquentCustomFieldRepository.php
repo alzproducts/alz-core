@@ -7,10 +7,8 @@ namespace App\Infrastructure\Catalog\CustomFields\Repositories;
 use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Shopwired\Models\CustomFieldDefinitionModel;
@@ -31,9 +29,7 @@ final readonly class EloquentCustomFieldRepository implements CustomFieldReposit
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findByItemType(CustomFieldItemType $itemType): array
     {
@@ -52,9 +48,7 @@ final readonly class EloquentCustomFieldRepository implements CustomFieldReposit
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findAll(): array
     {
@@ -74,9 +68,7 @@ final readonly class EloquentCustomFieldRepository implements CustomFieldReposit
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findByExternalId(int $externalId): ConfiguredFieldDefinition
     {
@@ -94,9 +86,7 @@ final readonly class EloquentCustomFieldRepository implements CustomFieldReposit
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findByInternalId(Uuid $internalId): ConfiguredFieldDefinition
     {

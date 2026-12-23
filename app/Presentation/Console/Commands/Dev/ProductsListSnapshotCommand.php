@@ -8,6 +8,7 @@ use App\DevTools\Catalog\LocalSeedTarget;
 use App\DevTools\Catalog\ProductList\ProductListSnapshotService;
 use App\DevTools\Catalog\ProductList\SnapshotComparator;
 use App\DevTools\Catalog\ProductList\SnapshotStore;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 use JsonException;
@@ -22,6 +23,9 @@ final class ProductsListSnapshotCommand extends Command
 
     protected $description = 'Capture the products list and its sibling readers for a field-level parity check';
 
+    /**
+     * @throws DatabaseExceptionInterface
+     */
     public function handle(ProductListSnapshotService $snapshot, SnapshotComparator $comparator, SnapshotStore $store): int
     {
         $label = $this->option('out');
@@ -41,6 +45,9 @@ final class ProductsListSnapshotCommand extends Command
         return $this->capture($snapshot, $comparator, $store, $label);
     }
 
+    /**
+     * @throws DatabaseExceptionInterface
+     */
     private function capture(ProductListSnapshotService $snapshot, SnapshotComparator $comparator, SnapshotStore $store, string $label): int
     {
         try {

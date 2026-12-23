@@ -8,10 +8,8 @@ use App\Application\BingAds\Results\BingAdsConnectionDTO;
 use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\BingAds\BingAdsConnectionRepositoryInterface;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Persistence\Models\BingAds\BingAdsConnectionModel;
 
@@ -24,9 +22,7 @@ final readonly class EloquentBingAdsConnectionRepository implements BingAdsConne
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws CorruptApiKeyException
      */
     public function find(): ?BingAdsConnectionDTO
@@ -44,9 +40,7 @@ final readonly class EloquentBingAdsConnectionRepository implements BingAdsConne
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws KeyEncryptionFailedException
      */
     public function save(BingAdsConnectionDTO $connection): void

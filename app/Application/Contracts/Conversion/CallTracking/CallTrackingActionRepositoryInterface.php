@@ -7,9 +7,7 @@ namespace App\Application\Contracts\Conversion\CallTracking;
 use App\Application\Contracts\ClaimedActionRepositoryInterface;
 use App\Application\Conversion\CallTracking\DTOs\RecoverableCallActionDTO;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Uuid;
 use DateTimeImmutable;
 
@@ -19,18 +17,14 @@ use DateTimeImmutable;
 interface CallTrackingActionRepositoryInterface extends ClaimedActionRepositoryInterface
 {
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function create(Uuid $visitId, Uuid $callId, AdPlatform $platform): Uuid;
 
     /**
      * @return DateTimeImmutable|null Null when the action has no linked call
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findCallTime(string $actionId): ?DateTimeImmutable;
 }

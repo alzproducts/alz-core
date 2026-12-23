@@ -16,8 +16,7 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use App\Presentation\Http\Api\DTOs\ClickUp\SaveClickUpApiKeyRequestDTO;
 use App\Presentation\Http\Api\Resources\ClickUp\ClickUpApiKeyInfoResource;
@@ -30,9 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
  * @throws InvalidApiRequestException
  * @throws InvalidApiResponseException
  * @throws ResourceNotFoundException
- * @throws ExternalServiceUnavailableException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
+ * @throws DatabaseExceptionInterface
  * @throws KeyEncryptionFailedException
  * @throws CorruptApiKeyException
  */
@@ -49,9 +46,8 @@ final readonly class ClickUpAuthController
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws ResourceNotFoundException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws KeyEncryptionFailedException
      */
     public function save(Request $request, SaveClickUpApiKeyRequestDTO $data, AuthenticatedUser $user): JsonResponse
@@ -66,8 +62,7 @@ final readonly class ClickUpAuthController
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws CorruptApiKeyException
      */
@@ -79,9 +74,7 @@ final readonly class ClickUpAuthController
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function delete(AuthenticatedUser $user): JsonResponse
     {

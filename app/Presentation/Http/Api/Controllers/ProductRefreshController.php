@@ -12,9 +12,8 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\PartialPersistenceFailureException;
 use App\Domain\ValueObjects\IntId;
 use App\Presentation\Http\Api\Responses\AsyncRefreshAcceptedResponseDTO;
@@ -34,9 +33,8 @@ final readonly class ProductRefreshController
      * @throws AuthenticationExpiredException When credentials invalid (401/403)
      * @throws InvalidApiRequestException When request parameters invalid (400)
      * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws DatabaseOperationFailedException When database save fails
-     * @throws DuplicateRecordException When unique constraint violated
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws MissingRequiredDataException When product has no SKUs or no matching stock items
      * @throws PartialPersistenceFailureException When some stock items fail to persist
      */

@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions\Infrastructure;
 
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Override;
 use Throwable;
 
-final class DatabaseOperationFailedException extends AbstractInfrastructureException
+final class DatabaseOperationFailedException extends AbstractInfrastructureException implements DatabaseExceptionInterface
 {
     public function __construct(
         public readonly string $operation,

@@ -13,8 +13,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Inventory\ValueObjects\Supplier;
 use Psr\Log\LoggerInterface;
 
@@ -30,12 +29,11 @@ final readonly class SyncSuppliersUseCase
      * @return SyncResult
      *
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws ResourceNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function execute(): SyncResult
     {
@@ -97,9 +95,7 @@ final readonly class SyncSuppliersUseCase
     /**
      * @param list<Supplier> $suppliers
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function reconcileStaleSuppliers(array $suppliers): int
     {

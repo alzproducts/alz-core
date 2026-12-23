@@ -9,9 +9,7 @@ use App\Application\Contracts\QuickBooks\OrderSyncRunRepositoryInterface;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderChunkRunDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderRangeRunDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\RequestedOrderSyncRunDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Throwable;
 
 final readonly class OrderSyncRunService
@@ -22,9 +20,7 @@ final readonly class OrderSyncRunService
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws Throwable
      */
     public function open(RequestedOrderSyncRunDTO $run, OrderRangeRunDTO|OrderChunkRunDTO $firstJob): void

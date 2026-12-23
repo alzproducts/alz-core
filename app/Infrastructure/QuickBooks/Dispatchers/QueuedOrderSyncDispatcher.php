@@ -8,9 +8,7 @@ use App\Application\Contracts\QuickBooks\OrderSyncDispatcherInterface;
 use App\Application\Contracts\QuickBooks\OrderSyncRunRepositoryInterface;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderChunkRunDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderRangeRunDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderChunkJob;
 use App\Infrastructure\Jobs\QuickBooks\SyncQuickBooksOrderRangeJob;
@@ -43,9 +41,7 @@ final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInt
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function dispatchRange(OrderRangeRunDTO $run): void
@@ -56,9 +52,7 @@ final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInt
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function dispatchChunk(OrderChunkRunDTO $run): void
@@ -91,9 +85,7 @@ final readonly class QueuedOrderSyncDispatcher implements OrderSyncDispatcherInt
     /**
      * @param Closure(): void $push
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function countOpenThenPush(?string $runId, Closure $push): void
     {

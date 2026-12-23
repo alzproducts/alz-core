@@ -312,6 +312,11 @@ parameters:
                 - app/Domain/Exceptions/Api/TransientApiFailure.php
                 - app/Infrastructure/Exceptions/InfrastructureException.php
                 - app/Infrastructure/Exceptions/ApiException.php
+        # DatabaseUnavailableException extends it, so every catch and instanceof written for an outage still matches a database one.
+        -
+            identifier: alz.domainExceptionShape
+            path: app/Domain/Exceptions/Api/ExternalServiceUnavailableException.php
+            count: 1
         - identifier: symplify.requireExceptionNamespace
         # Symplify requires explicit parameter names on all attributes, but Spatie Data
         # and other libraries use positional arguments: #[MapInputName(SnakeCaseMapper::class)]

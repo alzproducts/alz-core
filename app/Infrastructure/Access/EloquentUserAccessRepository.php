@@ -6,9 +6,7 @@ namespace App\Infrastructure\Access;
 
 use App\Application\Contracts\Access\UserAccessRepositoryInterface;
 use App\Domain\Access\ValueObjects\UserAccess;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Persistence\Models\Access\UserProfileViewModel;
@@ -20,9 +18,7 @@ final readonly class EloquentUserAccessRepository implements UserAccessRepositor
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function accessForUser(Guid $userId): UserAccess
     {

@@ -8,6 +8,8 @@ use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\BingAds\BingAdsConnectionRepositoryInterface;
 use App\Application\Contracts\LockableCacheInterface;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Infrastructure\BingAds\BingAdsConfig;
 use App\Infrastructure\BingAds\BingAdsSessionManager;
 use App\Infrastructure\BingAds\EloquentBingAdsConnectionRepository;
@@ -16,6 +18,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -156,7 +159,25 @@ final class BingAdsRefreshTokenRotationTest extends TestCase
         $this->assertSame('rotated-1', $this->storedRefreshToken());
     }
 
-    private function sessionManager(string $configuredRefreshToken): BingAdsSessionManager
+    #[Test]
+    public function a_database_outage_reading_the_token_is_thrown_on_unchanged(): void
+    {
+        $outage = new DatabaseUnavailableException(retryAfter: 30);
+        $connections = Mockery::mock(BingAdsConnectionRepositoryInterface::class);
+        $connections->expects('find')->andThrow($outage);
+
+        try {
+            $this->refresh($this->sessionManager('env-token-a', $connections));
+            $this->fail('Expected the outage');
+        } catch (ExternalServiceUnavailableException $e) {
+            $this->assertSame('Database', $e->serviceName);
+            $this->assertSame($outage, $e);
+        }
+
+        $this->assertSame([], $this->sentRefreshTokens);
+    }
+
+    private function sessionManager(string $configuredRefreshToken, ?BingAdsConnectionRepositoryInterface $connections = null): BingAdsSessionManager
     {
         $config = new BingAdsConfig(
             clientId: 'client-id',
@@ -171,7 +192,7 @@ final class BingAdsRefreshTokenRotationTest extends TestCase
         return new BingAdsSessionManager(
             $config,
             $this->app->make(LockableCacheInterface::class),
-            $this->repository(),
+            $connections ?? $this->repository(),
         );
     }
 

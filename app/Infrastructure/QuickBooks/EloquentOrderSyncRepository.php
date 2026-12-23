@@ -12,9 +12,9 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncFailureDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncPostedDTO;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncRowStatus;
 use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Persistence\Models\QuickBooks\OrderSyncErrorLogModel;
 use App\Infrastructure\Persistence\Models\QuickBooks\OrderSyncModel;
@@ -53,9 +53,7 @@ final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryI
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function claim(string $realmId, int $reference, int $orderExternalId, OrderSyncClaimRulesDTO $rules): ?OrderSyncClaimDTO
@@ -76,9 +74,7 @@ final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryI
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function recordSynced(string $orderSyncId, string $claimToken, OrderSyncPostedDTO $posted): ClaimedWrite
@@ -94,9 +90,7 @@ final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryI
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function recordFailed(string $orderSyncId, string $claimToken, OrderSyncFailureDTO $failure): ClaimedWrite
@@ -108,15 +102,13 @@ final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryI
             );
         } catch (DatabaseOperationFailedException $e) {
             throw self::withoutChain($e);
-        } catch (ExternalServiceUnavailableException $e) {
+        } catch (DatabaseUnavailableException $e) {
             throw self::unavailableWithoutChain($e);
         }
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function release(string $orderSyncId, string $claimToken): ClaimedWrite
@@ -168,17 +160,15 @@ final readonly class EloquentOrderSyncRepository implements OrderSyncRepositoryI
         return new DatabaseOperationFailedException($e->operation, 'Recording a failed order sync failed');
     }
 
-    private static function unavailableWithoutChain(ExternalServiceUnavailableException $e): ExternalServiceUnavailableException
+    private static function unavailableWithoutChain(DatabaseUnavailableException $e): DatabaseUnavailableException
     {
-        return new ExternalServiceUnavailableException($e->serviceName, $e->retryAfter);
+        return new DatabaseUnavailableException($e->retryAfter);
     }
 
     /**
      * @param array<string, mixed> $data
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function updateClaimed(string $orderSyncId, string $claimToken, array $data): ClaimedWrite
     {

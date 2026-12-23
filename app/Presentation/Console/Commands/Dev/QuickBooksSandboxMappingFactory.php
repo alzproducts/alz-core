@@ -14,6 +14,7 @@ use App\Application\QuickBooks\OrderSync\Enums\MappingKey;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use App\Domain\Shared\ValueObjects\Deadline;
 use App\Infrastructure\QuickBooks\QuickBooksCall;
@@ -39,6 +40,7 @@ final readonly class QuickBooksSandboxMappingFactory
      * @return list<array{MappingKey, string}>
      *
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     public function resolveAll(): array
     {
@@ -62,6 +64,7 @@ final readonly class QuickBooksSandboxMappingFactory
      * @return list<array{MappingKey, string}>
      *
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     public function pending(): array
     {
@@ -76,6 +79,7 @@ final readonly class QuickBooksSandboxMappingFactory
      * @return MappingCandidateDTO|string
      *
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function targetOrReasonLeft(MappingKey $key, array $candidates): MappingCandidateDTO|string
     {
@@ -94,6 +98,7 @@ final readonly class QuickBooksSandboxMappingFactory
 
     /**
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function createdOrReasonLeft(MappingKey $key, string $name): MappingCandidateDTO|string
     {
@@ -118,6 +123,7 @@ final readonly class QuickBooksSandboxMappingFactory
      * @return list<array{MappingKey, string}>
      *
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function withoutRow(): array
     {

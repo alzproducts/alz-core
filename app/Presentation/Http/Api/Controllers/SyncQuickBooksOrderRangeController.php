@@ -7,11 +7,9 @@ namespace App\Presentation\Http\Api\Controllers;
 use App\Application\QuickBooks\OrderSync\UseCases\RequestOrderRangeSyncUseCase;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksMappingsUnresolvedException;
@@ -24,9 +22,7 @@ use Illuminate\Support\Str;
 /**
  * @throws AuthenticationExpiredException
  * @throws CorruptApiKeyException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
+ * @throws DatabaseExceptionInterface
  * @throws InvalidApiResponseException
  * @throws KeyEncryptionFailedException
  * @throws LockAcquisitionException
@@ -42,9 +38,7 @@ final readonly class SyncQuickBooksOrderRangeController
     /**
      * @throws AuthenticationExpiredException
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiResponseException
      * @throws KeyEncryptionFailedException
      * @throws LockAcquisitionException

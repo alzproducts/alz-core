@@ -6,9 +6,7 @@ namespace App\Infrastructure\Database\Repositories;
 
 use App\Application\Contracts\Inventory\SyncCursorRepositoryInterface;
 use App\Application\Enums\SyncCursorType;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Database\Models\SyncCursorModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use DateTimeImmutable;
@@ -22,9 +20,7 @@ final readonly class EloquentSyncCursorRepository implements SyncCursorRepositor
     /**
      * {@inheritDoc}
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function getLastSyncDate(SyncCursorType $syncType): ?DateTimeImmutable
     {
@@ -41,9 +37,7 @@ final readonly class EloquentSyncCursorRepository implements SyncCursorRepositor
     /**
      * {@inheritDoc}
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function updateLastSyncDate(SyncCursorType $syncType, DateTimeImmutable $date): void
     {

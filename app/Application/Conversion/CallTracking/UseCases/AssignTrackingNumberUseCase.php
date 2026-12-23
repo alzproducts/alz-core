@@ -13,10 +13,8 @@ use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\Conversion\CallTracking\Exceptions\CallTrackingNumberPoolEmptyException;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingVisit;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidFormatException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use LogicException;
@@ -36,10 +34,8 @@ final readonly class AssignTrackingNumberUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      * @throws DateMalformedStringException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException
      * @throws RuntimeException
      */
@@ -85,10 +81,8 @@ final readonly class AssignTrackingNumberUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      * @throws DateMalformedStringException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException
      */
     private function reusedResultFor(MarketingAttribution $attribution, DateTimeImmutable $now): ?AssignTrackingNumberResult
@@ -104,9 +98,7 @@ final readonly class AssignTrackingNumberUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function reuseExistingVisit(CallTrackingVisit $existing, DateTimeImmutable $now): AssignTrackingNumberResult
     {
@@ -122,10 +114,8 @@ final readonly class AssignTrackingNumberUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      * @throws DateMalformedStringException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException
      * @throws RuntimeException
      */
@@ -149,10 +139,8 @@ final readonly class AssignTrackingNumberUseCase
     /**
      * @param non-empty-list<PhoneNumberE164> $pool
      *
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      * @throws DateMalformedStringException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException
      */
     private function selectFromPool(array $pool, DateTimeImmutable $now): PhoneNumberE164
@@ -170,10 +158,8 @@ final readonly class AssignTrackingNumberUseCase
      *
      * @return non-empty-list<PhoneNumberE164>
      *
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      * @throws DateMalformedStringException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException
      */
     private function withoutLiveNumbers(array $pool, DateTimeImmutable $now): array

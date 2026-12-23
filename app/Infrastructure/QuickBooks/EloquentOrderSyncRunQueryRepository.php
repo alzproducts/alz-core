@@ -7,9 +7,7 @@ namespace App\Infrastructure\QuickBooks;
 use App\Application\Contracts\QuickBooks\OrderSyncRunQueryRepositoryInterface;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncRunDTO;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Domain\ValueObjects\PaginatedList;
 use App\Infrastructure\Persistence\EloquentGateway;
@@ -26,9 +24,7 @@ final readonly class EloquentOrderSyncRunQueryRepository implements OrderSyncRun
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function paginate(PageRequest $page): PaginatedList
@@ -48,9 +44,7 @@ final readonly class EloquentOrderSyncRunQueryRepository implements OrderSyncRun
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function latestFor(OrderSyncTrigger $trigger): ?OrderSyncRunDTO

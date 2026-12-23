@@ -11,13 +11,11 @@ use App\Application\Conversion\CallTracking\UseCases\SubmitCallLeadConversionUse
 use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\Conversion\CallTracking\Exceptions\AmbiguousCallAttributionException;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\InvalidFormatException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
@@ -37,10 +35,8 @@ final readonly class ConversionSubmissionOrchestratorService
      * @throws InvalidActionStageException When the lead is dismissed
      * @throws AmbiguousCallAttributionException
      * @throws InsufficientDataException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException
      */
     public function execute(Uuid $id, bool $isPotentialQuote): void
@@ -65,10 +61,8 @@ final readonly class ConversionSubmissionOrchestratorService
      * @throws RecordNotFoundException
      * @throws InvalidActionStageException When the lead is dismissed
      * @throws InsufficientDataException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
      */
     private function tryFormPath(Uuid $id, bool $isPotentialQuote): bool
     {
@@ -86,9 +80,7 @@ final readonly class ConversionSubmissionOrchestratorService
      * @throws InvalidActionStageException When the lead is dismissed
      * @throws AmbiguousCallAttributionException
      * @throws InsufficientDataException
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidFormatException
      */
     private function routeCallPath(Uuid $id, bool $isPotentialQuote): void

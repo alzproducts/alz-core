@@ -9,6 +9,7 @@ use App\DevTools\Catalog\ProductList\BenchPhpRuntime;
 use App\DevTools\Catalog\ProductList\BenchStatistics;
 use App\DevTools\Catalog\ProductList\ProductListBenchService;
 use App\DevTools\Catalog\ProductList\WriterTimingService;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Illuminate\Console\Command;
 use JsonException;
 use RuntimeException;
@@ -22,6 +23,9 @@ final class BenchProductsListCommand extends Command
 
     protected $description = 'Benchmark the products list p99 under write load and time its heaviest writers';
 
+    /**
+     * @throws DatabaseExceptionInterface
+     */
     public function handle(BenchPhpRuntime $runtime, WriterTimingService $timings, ProductListBenchService $bench): int
     {
         if ($this->refusedOutsideLocal()) {
@@ -82,6 +86,7 @@ final class BenchProductsListCommand extends Command
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     private function timeWriters(WriterTimingService $timings): int
     {
@@ -105,6 +110,7 @@ final class BenchProductsListCommand extends Command
     /**
      * @throws RuntimeException
      * @throws JsonException
+     * @throws DatabaseExceptionInterface
      */
     private function runLoad(ProductListBenchService $bench): int
     {

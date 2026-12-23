@@ -6,9 +6,7 @@ namespace App\Infrastructure\Customer\Repositories;
 
 use App\Application\Contracts\Customer\CustomerKeyBackfillRepositoryInterface;
 use App\Domain\Customer\ValueObjects\CustomerKeyIdentity;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Customer\CustomerKeyHasher;
 use App\Infrastructure\Linnworks\Models\LinnworksOrderModel;
@@ -31,9 +29,7 @@ final readonly class EloquentCustomerKeyBackfillRepository implements CustomerKe
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidConfigurationException
      */
     public function fillMissing(): int
@@ -46,9 +42,7 @@ final readonly class EloquentCustomerKeyBackfillRepository implements CustomerKe
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function fillShopwiredOrders(): int
     {
@@ -67,9 +61,7 @@ final readonly class EloquentCustomerKeyBackfillRepository implements CustomerKe
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function fillLinnworksOrders(): int
     {
@@ -92,9 +84,7 @@ final readonly class EloquentCustomerKeyBackfillRepository implements CustomerKe
      * @param Closure(?string): Collection<int, TOrder> $batchAfter
      * @param Closure(TOrder): CustomerKeyIdentity      $identity
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function fillInBatches(Closure $batchAfter, Closure $identity): int
     {

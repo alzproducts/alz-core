@@ -16,6 +16,7 @@ use App\Application\QuickBooks\OrderSync\UseCases\RunOrderChunkUseCase;
 use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksDeadlineExceededException;
@@ -204,7 +205,7 @@ final class OrderChunkRunTest extends TestCase
     #[Test]
     public function a_failed_connection_read_behind_a_cached_token_re_attempts_the_whole_chunk(): void
     {
-        $this->connectionReadThrows(new ExternalServiceUnavailableException('Database'));
+        $this->connectionReadThrows(new DatabaseUnavailableException());
 
         $this->runChunk(self::chunkRun([self::REFERENCE, self::OTHER_REFERENCE], false));
 
@@ -215,7 +216,7 @@ final class OrderChunkRunTest extends TestCase
     #[Test]
     public function the_last_attempt_fails_on_a_failed_connection_read_behind_a_cached_token(): void
     {
-        $failure = new ExternalServiceUnavailableException('Database');
+        $failure = new DatabaseUnavailableException();
         $this->connectionReadThrows($failure);
 
         try {

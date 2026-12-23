@@ -4,6 +4,7 @@
 
 - Name domain exceptions for business concepts (insufficient stock, authentication expired, invalid state), never technical details.
 - Report a failed external service as `ExternalServiceUnavailableException` with `retryAfter`.
+- Declare and catch a failed database as `DatabaseExceptionInterface`. To handle only the permanent failures, rethrow `DatabaseUnavailableException` first: jobs retry it.
 - Report an API contract violation as `InvalidApiResponseException`; it is never retried, since it stays broken until the code changes.
 
 ## Assertions vs Exceptions

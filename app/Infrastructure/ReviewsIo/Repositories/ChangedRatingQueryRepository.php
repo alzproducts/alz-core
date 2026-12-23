@@ -6,9 +6,7 @@ namespace App\Infrastructure\ReviewsIo\Repositories;
 
 use App\Application\Catalog\Commands\ProductRatingChangeCommand;
 use App\Application\Contracts\ReviewsIo\ChangedRatingQueryRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Database\DatabaseGateway;
 
@@ -23,9 +21,7 @@ final class ChangedRatingQueryRepository implements ChangedRatingQueryRepository
      *
      * @return list<ProductRatingChangeCommand>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getProductsWithChangedRatings(): array
     {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DevTools\Catalog\ProductList;
 
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Closure;
 use RuntimeException;
 
@@ -23,6 +24,7 @@ final readonly class WriterTimingService
      * @return array{variation_replace: list<float>, stock_mirror: list<float>}
      *
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function measure(Closure $onRun): array
     {
@@ -45,6 +47,7 @@ final readonly class WriterTimingService
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     private function restore(): void
     {

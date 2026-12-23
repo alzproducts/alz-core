@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Linnworks\Repositories;
 
 use App\Application\Contracts\Linnworks\PurchaseOrderSyncRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Linnworks\ValueObjects\PurchaseOrderAdditionalCost;
 use App\Domain\Linnworks\ValueObjects\PurchaseOrderCore;
 use App\Domain\Linnworks\ValueObjects\PurchaseOrderDeliveredRecord;
@@ -33,9 +31,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     /**
      * @param object $entity
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function save(object $entity): void
@@ -59,9 +55,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function saveCore(PurchaseOrderCore $purchaseOrder): void
     {
@@ -81,9 +75,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     /**
      * @param list<PurchaseOrderCore> $purchaseOrders
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function saveCoresBatch(array $purchaseOrders): void
     {
@@ -184,9 +176,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     /**
      * @param list<PurchaseOrderItem> $items
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncItems(string $purchaseId, array $items): void
     {
@@ -219,9 +209,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     /**
      * @param list<PurchaseOrderAdditionalCost> $costs
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncAdditionalCosts(string $purchaseId, array $costs): void
     {
@@ -257,9 +245,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     /**
      * @param list<PurchaseOrderDeliveredRecord> $records
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncDeliveredRecords(string $purchaseId, array $records): void
     {
@@ -292,9 +278,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     /**
      * @param list<PurchaseOrderNote> $notes
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncNotes(string $purchaseId, array $notes): void
     {
@@ -327,9 +311,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     /**
      * @param list<PurchaseOrderExtendedProperty> $extendedProperties
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncExtendedProperties(string $purchaseId, array $extendedProperties): void
     {
@@ -365,9 +347,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
     /**
      * @param class-string<Model> $modelClass
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function deleteAllChildrenForParent(string $modelClass, string $purchaseId): void
     {
@@ -382,9 +362,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
      * @param class-string<Model> $modelClass
      * @param list<array<string, mixed>> $rows
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function upsertChildRows(string $modelClass, array $rows, string $uniqueColumn): void
     {
@@ -399,9 +377,7 @@ final class EloquentPurchaseOrderSyncRepository extends AbstractEloquentReposito
      * @param class-string<Model> $modelClass
      * @param list<string|int> $childIds
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function deleteOrphansByParent(
         string $modelClass,

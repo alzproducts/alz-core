@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DevTools\Catalog\ProductList;
 
 use App\Domain\Catalog\Product\Enums\ProductInclude;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Catalog\Repositories\CreditTierDriftSql;
 use App\Infrastructure\Catalog\Repositories\MarginTierDriftSql;
@@ -47,6 +48,7 @@ final readonly class ReaderSnapshotCapture
      *
      * @throws ReflectionException
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function capture(): array
     {
@@ -64,6 +66,7 @@ final readonly class ReaderSnapshotCapture
      *
      * @throws ReflectionException
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     private function detailViews(): array
     {
@@ -81,6 +84,7 @@ final readonly class ReaderSnapshotCapture
      * @return array<int, list<int>>
      *
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     private function relatedProducts(): array
     {
@@ -97,6 +101,7 @@ final readonly class ReaderSnapshotCapture
      * @return list<array<mixed>>
      *
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     private function probedRows(string $probeSql, string $sql): array
     {
@@ -116,6 +121,7 @@ final readonly class ReaderSnapshotCapture
      * @return list<array<mixed>>
      *
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     private function rows(string $sql): array
     {

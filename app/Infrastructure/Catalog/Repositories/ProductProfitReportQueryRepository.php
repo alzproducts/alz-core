@@ -12,9 +12,7 @@ use App\Application\Catalog\Results\ProductProfitFiguresDTO;
 use App\Application\Catalog\Results\ProductProfitReportResult;
 use App\Application\Catalog\Results\ProductProfitReportRowDTO;
 use App\Application\Contracts\Catalog\ProductProfitReportQueryRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 use App\Domain\ValueObjects\PaginatedList;
 use App\Infrastructure\Database\DatabaseGateway;
@@ -55,9 +53,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     /**
      * @return ProductProfitReportResult<ProductProfitReportRowDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function report(ProductProfitReportQueryParams $params, ProductProfitReportSortField $sortField): ProductProfitReportResult
@@ -82,9 +78,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     /**
      * @return ProductProfitReportResult<ProductProfitByProductRowDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function reportByProduct(ProductProfitReportQueryParams $params, ProductProfitByProductSortField $sortField): ProductProfitReportResult
@@ -109,9 +103,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     /**
      * @return array<array-key, mixed>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function select(string $function, ProductProfitReportQueryParams $params, string $sortField): array
     {

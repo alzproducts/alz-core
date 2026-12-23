@@ -8,9 +8,7 @@ use App\Application\Catalog\Services\AdminOnlyFieldLookupService;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Enums\FieldAccess;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Illuminate\Http\Request;
 
 /**
@@ -24,9 +22,7 @@ final readonly class VisibleCustomFieldsMapper
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function filter(Request $request, CustomFieldItemType $itemType, CustomFieldValueList $fields): CustomFieldValueList
     {

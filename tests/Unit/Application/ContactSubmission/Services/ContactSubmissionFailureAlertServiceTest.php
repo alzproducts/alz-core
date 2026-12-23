@@ -14,7 +14,7 @@ use App\Domain\ContactSubmission\ValueObjects\ContactFormData;
 use App\Domain\ContactSubmission\ValueObjects\ContactSubmission;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\ContactSubmission\ValueObjects\SubmissionContext;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Event;
@@ -80,7 +80,7 @@ final class ContactSubmissionFailureAlertServiceTest extends TestCase
     public function it_fires_the_event_with_unknown_email_validity_when_the_lookup_fails(): void
     {
         $this->submissionRepository->expects('findById')
-            ->andThrow(new ExternalServiceUnavailableException('Database'));
+            ->andThrow(new DatabaseUnavailableException());
 
         $this->alert->send(self::SUBMISSION_ID, self::MESSAGE);
 

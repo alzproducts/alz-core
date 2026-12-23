@@ -14,8 +14,7 @@ use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use Psr\Log\LoggerInterface;
 use SensitiveParameter;
@@ -33,10 +32,9 @@ final readonly class DisconnectQuickBooksUseCase
     /**
      * @throws LockAcquisitionException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function execute(bool $force, bool $dryRun): QuickBooksDisconnectResult
     {
@@ -56,10 +54,9 @@ final readonly class DisconnectQuickBooksUseCase
 
     /**
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     private function disconnectLocked(bool $force, bool $dryRun): QuickBooksDisconnectResult
     {
@@ -82,8 +79,7 @@ final readonly class DisconnectQuickBooksUseCase
 
     /**
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      */
     private function removeUnreadable(CorruptApiKeyException $e, bool $force, bool $dryRun): QuickBooksDisconnectResult
@@ -119,8 +115,7 @@ final readonly class DisconnectQuickBooksUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      */
     private function remove(QuickBooksDisconnectResult $result): QuickBooksDisconnectResult

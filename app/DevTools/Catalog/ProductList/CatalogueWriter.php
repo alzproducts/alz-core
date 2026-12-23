@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DevTools\Catalog\ProductList;
 
 use App\Domain\Catalog\Product\ValueObjects\Product;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Shopwired\Models\CategoryModel;
 use App\Infrastructure\Shopwired\Repositories\EloquentCategoryRepository;
@@ -25,6 +26,7 @@ final class CatalogueWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function captureBaseline(): void
     {
@@ -35,6 +37,7 @@ final class CatalogueWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function webhookUpsert(): void
     {
@@ -48,6 +51,7 @@ final class CatalogueWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function categoryWebhook(): void
     {
@@ -63,6 +67,7 @@ final class CatalogueWriter
      * @return list<Product>
      *
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function loadCatalogue(): array
     {
@@ -73,6 +78,7 @@ final class CatalogueWriter
      * @param list<Product> $catalogue
      *
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function replaceVariations(array $catalogue): void
     {

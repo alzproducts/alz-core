@@ -7,7 +7,7 @@ namespace App\Domain\Exceptions\Api;
 use Override;
 use Throwable;
 
-final class ExternalServiceUnavailableException extends TransientApiFailure
+class ExternalServiceUnavailableException extends TransientApiFailure
 {
     /** True when one of our own request limiters refused the call, so the service itself did not fail. */
     public readonly bool $refusedByOwnLimiter;

@@ -6,10 +6,10 @@ namespace App\Infrastructure\Persistence;
 
 use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Results\SaveManyResult;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\PaginatedList;
 use Closure;
 use Generator;
@@ -32,9 +32,7 @@ final readonly class EloquentGateway
      *
      * @return T
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function query(Closure $callback): mixed
     {
@@ -50,9 +48,7 @@ final readonly class EloquentGateway
      *
      * @return T
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function transact(Closure $callback, int $attempts = 1): mixed
     {
@@ -62,9 +58,7 @@ final readonly class EloquentGateway
     /**
      * @param class-string<Model> $modelClass
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function exists(string $modelClass, string $column, int|string $value): bool
     {
@@ -83,9 +77,7 @@ final readonly class EloquentGateway
      *
      * @return TModel|null
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function find(
         string $modelClass,
@@ -119,9 +111,7 @@ final readonly class EloquentGateway
      * @return ($mapper is null ? TModel : TResult)
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findOrFail(
         string $modelClass,
@@ -149,9 +139,7 @@ final readonly class EloquentGateway
      *
      * @return TModel|null
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function firstWhereAll(
         string $modelClass,
@@ -183,9 +171,7 @@ final readonly class EloquentGateway
      *
      * @return Collection<int, Model>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findMany(
         string $modelClass,
@@ -251,9 +237,7 @@ final readonly class EloquentGateway
      *
      * @return PaginatedList<TResult>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function paginate(
         string $modelClass,
@@ -322,9 +306,7 @@ final readonly class EloquentGateway
      * @param array<string, mixed> $attributes
      * @param list<string> $uniqueBy
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function upsertOne(
         string $modelClass,
@@ -349,7 +331,7 @@ final readonly class EloquentGateway
      * @param int $batchSize
      * @param string $identifierColumn
      *
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseUnavailableException
      */
     public function batchUpsertMany(
         string $modelClass,
@@ -384,9 +366,9 @@ final readonly class EloquentGateway
             try {
                 $this->upsertMany($modelClass, $batch, $uniqueBy, $update);
                 $succeeded += \count($batch);
-            } catch (ExternalServiceUnavailableException $e) {
+            } catch (DatabaseUnavailableException $e) {
                 throw $e;
-            } catch (DatabaseOperationFailedException|DuplicateRecordException $e) {
+            } catch (DatabaseExceptionInterface $e) {
                 Log::warning('Bulk upsert failed, falling back to per-row processing', [
                     'model' => $modelName,
                     'batch' => $batchIndex + 1,
@@ -430,9 +412,7 @@ final readonly class EloquentGateway
      *
      * @return int
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function upsertMany(
         string $modelClass,
@@ -461,7 +441,7 @@ final readonly class EloquentGateway
      * @param list<string>|null $update
      * @param string $identifierColumn
      *
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseUnavailableException
      */
     private function upsertOneByOne(
         string $modelClass,
@@ -488,9 +468,9 @@ final readonly class EloquentGateway
                 );
 
                 $succeeded++;
-            } catch (ExternalServiceUnavailableException $e) {
+            } catch (DatabaseUnavailableException $e) {
                 throw $e;
-            } catch (DatabaseOperationFailedException|DuplicateRecordException $e) {
+            } catch (DatabaseExceptionInterface $e) {
                 $failed++;
                 /** @var int|string $identifier */
                 $identifier = $row[$identifierColumn] ?? 'unknown';
@@ -529,9 +509,7 @@ final readonly class EloquentGateway
      * @param class-string<Model> $modelClass
      * @param list<array<string, mixed>> $rows
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function insertMany(string $modelClass, array $rows): bool
     {
@@ -562,9 +540,7 @@ final readonly class EloquentGateway
      * @param class-string<Model> $modelClass
      * @param array<string, mixed> $attributes
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function insertOrIgnore(string $modelClass, array $attributes): bool
     {
@@ -583,9 +559,7 @@ final readonly class EloquentGateway
      *
      * @return string
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function insertOne(string $modelClass, array $attributes): string
     {
@@ -617,9 +591,7 @@ final readonly class EloquentGateway
      *
      * @return int
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function updateWhere(
         string $modelClass,
@@ -652,9 +624,7 @@ final readonly class EloquentGateway
      *
      * @return int
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function updateWhereAll(string $modelClass, array $criteria, array $data): int
     {
@@ -686,9 +656,7 @@ final readonly class EloquentGateway
      *
      * @return int
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteWhere(string $modelClass, string $column, int|string $value): int
     {
@@ -722,9 +690,7 @@ final readonly class EloquentGateway
      *
      * @return int
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteWhereAll(string $modelClass, array $criteria): int
     {
@@ -756,9 +722,7 @@ final readonly class EloquentGateway
      * @param class-string<Model> $modelClass
      * @param array<string, bool|int|string> $criteria
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteWhereAllBetween(string $modelClass, array $criteria, string $column, string $from, string $to): int
     {
@@ -791,9 +755,7 @@ final readonly class EloquentGateway
      *
      * @return int
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteWhereIn(string $modelClass, string $column, array $values): int
     {
@@ -828,9 +790,7 @@ final readonly class EloquentGateway
      *
      * @return int
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteWhereNotIn(
         string $modelClass,
@@ -872,9 +832,7 @@ final readonly class EloquentGateway
      *
      * @return int
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteWhereInAndNotIn(
         string $modelClass,
@@ -920,9 +878,7 @@ final readonly class EloquentGateway
      *
      * @return int
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function reconcileWhereNotIn(string $modelClass, string $column, array $idsToKeep): int
     {

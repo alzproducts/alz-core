@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DevTools\Catalog\ProductList;
 
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use RuntimeException;
 
 final readonly class BenchWriteLoad
@@ -21,6 +22,7 @@ final readonly class BenchWriteLoad
      * @return list<string>
      *
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function captureBaseline(): array
     {
@@ -53,6 +55,7 @@ final readonly class BenchWriteLoad
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function perform(BenchWriteKind $kind): void
     {
@@ -69,6 +72,7 @@ final readonly class BenchWriteLoad
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function restore(): void
     {

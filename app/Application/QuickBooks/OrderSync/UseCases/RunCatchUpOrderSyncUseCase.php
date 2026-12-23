@@ -25,8 +25,7 @@ use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksMappingsUnresolvedException;
@@ -51,9 +50,7 @@ final readonly class RunCatchUpOrderSyncUseCase
 
     /**
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiResponseException
      * @throws KeyEncryptionFailedException
      * @throws LockAcquisitionException
@@ -99,9 +96,7 @@ final readonly class RunCatchUpOrderSyncUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function previousRunOpen(DateTimeImmutable $now): bool
     {
@@ -114,8 +109,7 @@ final readonly class RunCatchUpOrderSyncUseCase
 
     /**
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws KeyEncryptionFailedException
@@ -144,9 +138,7 @@ final readonly class RunCatchUpOrderSyncUseCase
     /**
      * @param non-empty-list<int> $candidates
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws Throwable
      */
     private function queue(string $runId, string $realmId, array $candidates, DateTimeImmutable $now): CatchUpOrderSyncResult

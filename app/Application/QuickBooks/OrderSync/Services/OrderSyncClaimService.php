@@ -17,9 +17,7 @@ use App\Application\QuickBooks\OrderSync\Enums\SyncOutcome;
 use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
 use App\Application\QuickBooks\OrderSync\Resolvers\OrderEligibilityResolver;
 use App\Application\QuickBooks\OrderSync\Results\OrderClaimResult;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\ValueObjects\Deadline;
 use DateTimeImmutable;
 use Throwable;
@@ -34,9 +32,7 @@ final readonly class OrderSyncClaimService
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function claim(OrderChunkRunDTO $run, Deadline $deadline): OrderClaimResult
     {
@@ -61,9 +57,7 @@ final readonly class OrderSyncClaimService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function claimInTime(OrderChunkRunDTO $run, int $reference, ?SourceOrderRowDTO $row, Deadline $deadline): ClaimedOrderDTO|OrderSyncResultDTO
     {
@@ -75,9 +69,7 @@ final readonly class OrderSyncClaimService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function claimOne(OrderChunkRunDTO $run, int $reference, ?SourceOrderRowDTO $row): ClaimedOrderDTO|OrderSyncResultDTO
     {

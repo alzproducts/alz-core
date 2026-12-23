@@ -7,9 +7,7 @@ namespace App\Application\Conversion\CallTracking\UseCases;
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingQueryRepositoryInterface;
 use App\Application\Contracts\ErrorReporterInterface;
 use App\Domain\Conversion\CallTracking\Exceptions\CallAttributionCollisionDetectedException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Psr\Log\LoggerInterface;
 
 final readonly class DetectCallAttributionCollisionsUseCase
@@ -21,9 +19,7 @@ final readonly class DetectCallAttributionCollisionsUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(): void
     {

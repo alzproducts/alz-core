@@ -17,8 +17,7 @@ use App\Application\Results\StockUpdateResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\AbstractApiException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use DateTimeImmutable;
@@ -52,8 +51,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      * @throws LockAcquisitionException
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(): void
     {
@@ -72,8 +70,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     /**
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function syncUnderLock(): void
     {
@@ -105,8 +102,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     /**
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function syncBatch(StockLevelDeltaBatchDTO $batch, DateTimeImmutable $since, DateTimeImmutable $newCursor): void
     {
@@ -164,8 +160,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      *
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function pushDifferences(array $delta): array
     {
@@ -187,8 +182,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      *
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function applyStockDiff(array $toUpdate): StockUpdateResult
     {

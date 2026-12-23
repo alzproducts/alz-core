@@ -6,9 +6,7 @@ namespace App\Infrastructure\Shopwired\Repositories;
 
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Shopwired\Models\ProductSaleSettingsModel;
@@ -26,9 +24,7 @@ final readonly class EloquentSaleSettingsRepository implements SaleSettingsRepos
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function save(IntId $productId, SaleSettings $settings): void
@@ -50,9 +46,7 @@ final readonly class EloquentSaleSettingsRepository implements SaleSettingsRepos
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findByProduct(IntId $productId): ?SaleSettings
@@ -69,9 +63,7 @@ final readonly class EloquentSaleSettingsRepository implements SaleSettingsRepos
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function delete(IntId $productId): void

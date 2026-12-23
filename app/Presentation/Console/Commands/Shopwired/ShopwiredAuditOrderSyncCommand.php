@@ -14,8 +14,7 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\ValueObjects\DateFormat;
 use DateTimeImmutable;
 use Illuminate\Console\Command;
@@ -33,14 +32,13 @@ final class ShopwiredAuditOrderSyncCommand extends Command
 
     /**
      * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws ResourceNotAvailableException
      * @throws ResourceNotFoundException
      * @throws ValueError
-     * @throws DuplicateRecordException
      */
     public function handle(
         OrderClientInterface $orderClient,
@@ -99,9 +97,7 @@ final class ShopwiredAuditOrderSyncCommand extends Command
     /**
      * @return array{list<int>, int}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function fetchAndCountDb(OrderRepositoryInterface $repository, DateTimeImmutable $from, DateTimeImmutable $to): array
     {

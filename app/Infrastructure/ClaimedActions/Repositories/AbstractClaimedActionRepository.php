@@ -9,9 +9,7 @@ use App\Application\Contracts\ClaimedActionRepositoryInterface;
 use App\Application\Contracts\RecoverableActionInterface;
 use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionStatus;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\ClaimedActions\Models\AbstractClaimedActionModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use Carbon\CarbonImmutable;
@@ -48,9 +46,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function claim(string $actionId): ?ActionClaimDTO
@@ -71,9 +67,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function completeClaim(string $actionId, string $claimToken, ?string $externalId): ClaimedWrite
@@ -86,9 +80,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function failClaim(string $actionId, string $claimToken, string $errorMessage): ClaimedWrite
@@ -100,9 +92,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function returnToPending(string $actionId, string $claimToken, int $delaySeconds): ClaimedWrite
@@ -114,9 +104,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function failUnclaimed(string $actionId, string $errorMessage): bool
@@ -131,9 +119,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     /**
      * @return list<T>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findExpiredLeases(DateTimeImmutable $claimedBefore): array
@@ -144,9 +130,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function releaseExpiredLease(string $actionId, DateTimeImmutable $claimedBefore): bool
@@ -165,9 +149,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     /**
      * @return list<T>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findOverduePending(DateTimeImmutable $dueBefore): array
@@ -178,9 +160,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function deferOverduePending(string $actionId, DateTimeImmutable $dueBefore): bool
@@ -193,9 +173,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function claimDuePending(string $actionId, string $token): bool
     {
@@ -219,9 +197,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
     /**
      * @param array<string, mixed> $data
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function updateClaimed(string $actionId, string $claimToken, array $data): ClaimedWrite
     {
@@ -237,9 +213,7 @@ abstract readonly class AbstractClaimedActionRepository implements ClaimedAction
      *
      * @return list<T>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function findRecoverable(Closure $predicate): array
     {

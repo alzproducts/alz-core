@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Product\Validators;
 
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Money\Validators\VatRoundTripAggregateResult;
 use App\Domain\Shared\Money\Validators\VatRoundTripResult;
 use App\Domain\Shared\Money\Validators\VatRoundTripValidator;
@@ -44,9 +42,7 @@ final readonly class PriceCommandsVatRoundTripValidator implements ValidatorInte
     }
 
     /**
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function runFieldValidation(string $sku, string $field, Money $amount): VatRoundTripResult
     {

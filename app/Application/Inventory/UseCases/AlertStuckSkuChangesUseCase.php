@@ -7,9 +7,7 @@ namespace App\Application\Inventory\UseCases;
 use App\Application\Contracts\Operations\SkuChangeRepositoryInterface;
 use App\Application\Inventory\DTOs\OverdueSkuChangeDTO;
 use App\Application\Inventory\Enums\SkuChangeStatus;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
 use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -27,9 +25,7 @@ final readonly class AlertStuckSkuChangesUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(): void
     {

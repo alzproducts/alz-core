@@ -6,9 +6,7 @@ namespace App\Infrastructure\Shopwired\Repositories;
 
 use App\Application\Contracts\Inventory\ProductStockRepositoryInterface;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use App\Infrastructure\Database\DatabaseGateway;
 
@@ -23,9 +21,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      *
      * @return list<ItemStockLevel>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function getAllStockLevelsFlooredAtZero(): array
     {
@@ -54,9 +50,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      *
      * @return list<ItemStockLevel>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function getStockLevelsFlooredAtZeroBySkus(array $skus): array
     {
@@ -93,9 +87,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      *
      * @param list<ItemStockLevel> $items
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function updateStockLevels(array $items): void
     {
@@ -152,9 +144,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      *
      * @return array<string, 'product'|'variation'>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function buildTypeMap(array $skuValues): array
     {

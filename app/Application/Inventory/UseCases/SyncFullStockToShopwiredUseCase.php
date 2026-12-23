@@ -12,8 +12,7 @@ use App\Application\Inventory\Enums\LockName;
 use App\Application\Results\StockUpdateResult;
 use App\Domain\Exceptions\Api\AbstractApiException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use Psr\Log\LoggerInterface;
@@ -41,8 +40,7 @@ final readonly class SyncFullStockToShopwiredUseCase
      * @throws LockAcquisitionException
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(): void
     {
@@ -64,8 +62,7 @@ final readonly class SyncFullStockToShopwiredUseCase
      * @throws LockAcquisitionException
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function runSyncUnderLock(): array
     {
@@ -107,8 +104,7 @@ final readonly class SyncFullStockToShopwiredUseCase
      *
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function syncUnderLock(): array
     {
@@ -135,8 +131,7 @@ final readonly class SyncFullStockToShopwiredUseCase
      *
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function applyStockDiff(array $toUpdate): StockUpdateResult
     {

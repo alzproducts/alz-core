@@ -6,9 +6,7 @@ namespace App\Application\Contracts\Catalog;
 
 use App\Application\Catalog\Queries\ProductProfitExceptionsQueryParams;
 use App\Application\Catalog\Results\ProductProfitExceptionDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\PaginatedList;
 
 interface ProductProfitExceptionQueryRepositoryInterface
@@ -16,9 +14,7 @@ interface ProductProfitExceptionQueryRepositoryInterface
     /**
      * @return PaginatedList<ProductProfitExceptionDTO> most recently placed first
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function exceptions(ProductProfitExceptionsQueryParams $params): PaginatedList;
 }

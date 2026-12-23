@@ -17,10 +17,9 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\Inventory\InvalidTemplateException;
 use App\Domain\Exceptions\ValidationFailedException;
@@ -64,10 +63,9 @@ final readonly class ProductUpdateController
      * @throws ResourceNotAvailableException When product not found (404)
      * @throws InvalidApiRequestException When request parameters are invalid (400)
      * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When the API or database is unavailable, or a connection fails
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException When response parsing fails
-     * @throws DatabaseOperationFailedException When custom field registry fails to load or the mirror upsert fails
-     * @throws DuplicateRecordException On constraint violation
      */
     public function updateCustomFields(int $productId, UpdateCustomFieldsRequestDTO $data): JsonResponse
     {
@@ -107,12 +105,11 @@ final readonly class ProductUpdateController
      * @throws ResourceNotFoundException When template not found in Linnworks (404)
      * @throws RecordNotFoundException When standard sign product not found in local DB (404)
      * @throws AuthenticationExpiredException When credentials invalid (401/403)
-     * @throws ExternalServiceUnavailableException When APIs unavailable (503)
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException When request parameters invalid (400)
      * @throws InvalidApiResponseException When API response malformed
      * @throws LockAcquisitionException When SKU generation lock unavailable (503)
-     * @throws DatabaseOperationFailedException When local refresh fails
-     * @throws DuplicateRecordException When local refresh encounters duplicate
      * @throws MissingRequiredDataException
      */
     public function generateVariantSkus(

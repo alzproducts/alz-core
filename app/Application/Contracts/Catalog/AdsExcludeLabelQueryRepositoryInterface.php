@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Contracts\Catalog;
 
 use App\Application\Catalog\AdsExclude\AdsExcludeLabelChangeDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use DateTimeImmutable;
 
 interface AdsExcludeLabelQueryRepositoryInterface
@@ -18,9 +16,7 @@ interface AdsExcludeLabelQueryRepositoryInterface
      *
      * @return list<AdsExcludeLabelChangeDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findChanges(DateTimeImmutable $today): array;
 }

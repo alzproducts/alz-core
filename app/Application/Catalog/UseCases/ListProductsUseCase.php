@@ -9,10 +9,8 @@ use App\Application\Catalog\Results\ProductListEntryDTO;
 use App\Application\Catalog\Results\ProductListPageResult;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
 final readonly class ListProductsUseCase
@@ -25,9 +23,7 @@ final readonly class ListProductsUseCase
     /**
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(ProductListQueryParams $query): ProductListPageResult
     {

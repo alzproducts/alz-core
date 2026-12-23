@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Api\Controllers;
 
 use App\Application\Inventory\UseCases\UpdateInventoryFieldsUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidSkuException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Inventory\Commands\UpdateInventoryFieldsCommand;
 use App\Presentation\Http\Api\DTOs\UpdateInventoryItemDTO;
 use App\Presentation\Http\Api\DTOs\UpdateInventoryRequestDTO;
@@ -22,9 +20,7 @@ final readonly class ProductInventoryUpdateController
 
     /**
      * @throws InvalidSkuException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function update(UpdateInventoryRequestDTO $data): BulkUpdateResponseDTO
     {

@@ -18,8 +18,7 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
 use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -83,9 +82,7 @@ final readonly class SkuRenameRecoveryService
     /**
      * @return SkuChangeStatus the final status stored for the change
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function recover(SkuRenameDTO $rename, Throwable $shopwiredError): SkuChangeStatus
     {
@@ -101,9 +98,7 @@ final readonly class SkuRenameRecoveryService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function recoverFromUnclearAnswer(SkuRenameDTO $rename, Throwable $shopwiredError): SkuChangeStatus
     {
@@ -147,9 +142,7 @@ final readonly class SkuRenameRecoveryService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function undo(SkuRenameDTO $rename, Throwable $shopwiredError): SkuChangeStatus
     {
@@ -169,9 +162,7 @@ final readonly class SkuRenameRecoveryService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function reportUndoFailed(SkuRenameDTO $rename, Throwable $shopwiredError, Throwable $undoError, string $linnworksSku): SkuChangeStatus
     {
@@ -191,9 +182,7 @@ final readonly class SkuRenameRecoveryService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function reportUnconfirmed(SkuRenameDTO $rename, string $error, string $shopwiredSku): SkuChangeStatus
     {
@@ -209,9 +198,7 @@ final readonly class SkuRenameRecoveryService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function settle(SkuRenameDTO $rename, SkuChangeStatus $status, ?string $errorMessage = null): SkuChangeStatus
     {

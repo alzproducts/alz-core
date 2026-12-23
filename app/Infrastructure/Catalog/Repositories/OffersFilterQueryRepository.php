@@ -7,10 +7,8 @@ namespace App\Infrastructure\Catalog\Repositories;
 use App\Application\Catalog\Commands\ProductFilterChangeCommand;
 use App\Application\Contracts\Catalog\OffersFilterQueryRepositoryInterface;
 use App\Domain\Catalog\Product\Enums\OffersFilterValue;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Shopwired\Enums\FilterGroupOptionNo;
@@ -27,9 +25,7 @@ final class OffersFilterQueryRepository implements OffersFilterQueryRepositoryIn
      *
      * @return list<ProductFilterChangeCommand>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException
      */
     #[Override]
