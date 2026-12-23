@@ -18,6 +18,7 @@ use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Middleware\AddLogContext;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
@@ -51,6 +52,7 @@ final class UpdateShopwiredProductImageJob extends AbstractJob
     public function middleware(): array
     {
         return [
+            new AddLogContext(['image_id' => $this->imageId->value]),
             ...parent::middleware(),
             // intentional: per product, because each upload changes the positions of the product's other images.
             new WithoutOverlapping((string) $this->productId->value)

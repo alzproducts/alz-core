@@ -14,11 +14,13 @@ use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Middleware\AddLogContext;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use DateTimeImmutable;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 
-final class UpdateProductImageShopCopyJob extends AbstractJob
+final class UpdateProductImageShopCopyJob extends AbstractJob implements ShouldBeUniqueUntilProcessing
 {
     private const int OVERLAP_RELEASE_SECONDS = 10;
 
@@ -34,16 +36,27 @@ final class UpdateProductImageShopCopyJob extends AbstractJob
 
     public int $timeout = 110;
 
+    public int $uniqueFor = 3600;
+
     public function __construct(
         public readonly Uuid $imageId,
     ) {
         $this->onQueue(QueueName::Bulk->value);
     }
 
+    /**
+     * A waiting job makes the copy from whichever master is current when it runs, so a second one has nothing to add.
+     */
+    public function uniqueId(): string
+    {
+        return $this->imageId->value;
+    }
+
     /** @return list<object> */
     public function middleware(): array
     {
         return [
+            new AddLogContext(['image_id' => $this->imageId->value]),
             ...parent::middleware(),
             // intentional: a slow run for an older master must not overwrite the copy of a newer one.
             new WithoutOverlapping($this->imageId->value)

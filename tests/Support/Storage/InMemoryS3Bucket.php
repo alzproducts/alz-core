@@ -24,6 +24,9 @@ final class InMemoryS3Bucket
 
     public bool $refusesWrites = false;
 
+    /** Limits refused writes to keys that start with this. */
+    public string $refusedPrefix = '';
+
     /**
      * Points a disk at a new bucket. Call it before the disk is first used.
      */
@@ -55,7 +58,7 @@ final class InMemoryS3Bucket
     {
         $key = self::key($request);
 
-        if ($this->refusesWrites) {
+        if ($this->refusesWrites && \str_starts_with($key, $this->refusedPrefix)) {
             return self::refuse($command, 403, 'AccessDenied');
         }
 

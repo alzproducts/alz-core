@@ -59,6 +59,7 @@ final readonly class CreateMasterUseCase
         $this->events->dispatch(new MasterCreatedEvent($command->imageId));
 
         $this->logger->info('Product image master created', [
+            'image_id' => $command->imageId->value,
             'version' => $version,
             'storage_key' => $stored->storageKey,
         ]);

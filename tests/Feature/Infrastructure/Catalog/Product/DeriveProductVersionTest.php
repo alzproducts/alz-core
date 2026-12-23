@@ -8,7 +8,6 @@ use App\Application\Catalog\Commands\CreateProductImageMasterCommand;
 use App\Application\Catalog\Enums\ProductImageMasterSource;
 use App\Application\Catalog\UseCases\CreateMasterUseCase;
 use App\Application\Catalog\UseCases\DeriveProductVersionUseCase;
-use App\Domain\Catalog\Product\Events\MasterCreatedEvent;
 use App\Domain\Catalog\Product\Events\ProductVersionDerivedEvent;
 use App\Domain\Catalog\Product\ValueObjects\ImageOutputSettings;
 use App\Domain\Exceptions\Infrastructure\StorageOperationFailedException;
@@ -251,7 +250,7 @@ final class DeriveProductVersionTest extends TestCase
         $this->assertArrayNotHasKey($this->shopCopyKey(), $this->bucket->objects);
 
         $lock->release();
-        \event(new MasterCreatedEvent($this->imageId));
+        UpdateProductImageShopCopyJob::dispatchSync($this->imageId);
 
         $this->assertArrayHasKey($this->shopCopyKey(), $this->bucket->objects);
     }
@@ -332,6 +331,7 @@ final class DeriveProductVersionTest extends TestCase
         $job->assertFailedWith(ValidationFailedException::class);
         $this->assertArrayNotHasKey($this->shopCopyKey(), $this->bucket->objects);
         $this->assertNull($this->recordedCopy()['shop_copy_key']);
+        $this->assertSame('The image cannot be read.', DB::table('catalog.product_images')->where('id', $this->imageId->value)->value('upload_failure_reason'));
         Event::assertNotDispatched(ProductVersionDerivedEvent::class);
     }
 
