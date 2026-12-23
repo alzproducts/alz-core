@@ -10,7 +10,7 @@ You judge one PR that `agent-merge check` already found eligible. You may only d
 
 Decline when the change does any of these without approval. A refactor that keeps behaviour, a test-only change and a read-only report count as none of them.
 
-- **Stored data or schema:** a migration that changes, moves or removes stored data, or that drops, renames or retypes a table or column; or application code (a job, command, query or retention period) that starts deleting stored data or deletes more of it. Judge a new table, column or index normally, and a replaced view or function too.
+- **Stored data or schema:** a migration that changes, moves or removes stored data, or that drops, renames or retypes a table or column; or application or database code (a job, command, query, function, trigger or retention period) that starts deleting stored data for good, or deletes more of it. Otherwise judge a new table, column or index normally, and a replaced view or function too.
 - **Commercial data:** what is stored about, or sent to another system for, prices, sales, stock, orders, refunds or payments, or when it is sent.
 - **Access:** who may sign in, see or do what: roles, sessions, tokens, API keys, service callers, webhook signature checks, row policies or database grants. Judge normally a read grant in `database/agent-read/grants.sql` for a new object the issue asks for.
 - **Customer contact:** anything that reaches a customer (an email, a Help Scout reply, a review request or text shown in the shop), including its wording, recipients and timing.
