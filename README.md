@@ -16,7 +16,7 @@ Behind that sit 12 third-party integrations, 80+ queued jobs, and 60+ scheduled 
 
 ### Documentation
 
-- First-time local set-up: PHP 8.4 with the extensions `composer.json` requires (including `pdo_pgsql`, `swoole`, `soap`, `pcntl` and `redis`), Composer, Docker and pnpm; in the main checkout, `ALZ_ADMIN` set to a local checkout of the private `alz-admin` repo, which owns the shared Supabase project. Then run `make install` and `make test` (a git worktree runs `make db-up` between them). `make help` and `bin/stack help` describe every target.
+- First-time local set-up: PHP 8.4 or 8.5 with the extensions `composer.json` requires (including `pdo_pgsql`, `swoole`, `soap`, `pcntl` and `redis`), Composer, Docker and pnpm; in the main checkout, `ALZ_ADMIN` set to a local checkout of the private `alz-admin` repo, which owns the shared Supabase project. Then run `make install` and `make test` (a git worktree runs `make db-up` between them). `make help` and `bin/stack help` describe every target.
 - [`tests/TestingStrategy.md`](tests/TestingStrategy.md) for what is tested at each layer, and what is deliberately not.
 
 ### Code

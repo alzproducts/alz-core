@@ -21,7 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # - soap: Required by microsoft/bingads SDK (SOAP-based API)
 # - zip: Required for Bing Ads report processing (ZIP archives)
-# - OPcache is compiled into PHP 8.5, so it is not installed here
+# intentional: no opcache in this list; PHP 8.5 compiles it in and installing it fails the build.
 RUN docker-php-ext-install -j$(nproc) \
     pdo \
     pdo_pgsql \
