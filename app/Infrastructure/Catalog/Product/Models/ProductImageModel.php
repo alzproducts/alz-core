@@ -21,6 +21,9 @@ use Override;
  * @property int|null $shop_copy_file_size Bytes
  * @property int|null $shop_copy_settings_version Version of the output settings that made the shop copy
  * @property int|null $shop_copy_master_version Version of the master the shop copy was made from
+ * @property int|null $live_master_version Version of the master behind the shop copy that ShopWired shows
+ * @property int|null $live_settings_version Version of the output settings behind the shop copy that ShopWired shows
+ * @property string|null $upload_failure_reason Why ShopWired refused the shop copy, null unless its upload failed
  * @property CarbonImmutable|null $last_associated_at When a sync last saw the image on its product
  * @property CarbonImmutable|null $pending_cleanup_at When the image and its files may be deleted
  * @property CarbonImmutable $created_at

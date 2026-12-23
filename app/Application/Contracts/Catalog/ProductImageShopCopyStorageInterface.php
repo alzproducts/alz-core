@@ -17,4 +17,11 @@ interface ProductImageShopCopyStorageInterface
      * @throws StorageOperationFailedException
      */
     public function store(Uuid $imageId, string $contents): string;
+
+    /**
+     * @return string A link to the image's shop copy that anyone can open for a short time
+     *
+     * @throws StorageOperationFailedException
+     */
+    public function temporaryUrl(Uuid $imageId): string;
 }
