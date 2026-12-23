@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Application\ContactSubmission\UseCases;
+namespace Tests\Unit\Application\ContactSubmission\Services;
 
-use App\Application\ContactSubmission\UseCases\HandleContactSubmissionFailureUseCase;
-use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
+use App\Application\ContactSubmission\Services\ContactSubmissionFailureAlertService;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
 use App\Application\Contracts\EmailValidationServiceInterface;
-use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ContactReason;
 use App\Domain\ContactSubmission\Events\ContactFormProcessingFailedEvent;
 use App\Domain\ContactSubmission\ValueObjects\ConsentStatus;
@@ -28,18 +26,12 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
-#[CoversClass(HandleContactSubmissionFailureUseCase::class)]
-final class HandleContactSubmissionFailureUseCaseTest extends TestCase
+#[CoversClass(ContactSubmissionFailureAlertService::class)]
+final class ContactSubmissionFailureAlertServiceTest extends TestCase
 {
     private const string SUBMISSION_ID = 'submission-uuid-123';
 
-    private const string ACTION_ID = 'action-uuid-456';
-
-    private const string TOKEN = 'claim-token-789';
-
     private const string MESSAGE = 'API request validation failed';
-
-    private ContactSubmissionActionRepositoryInterface&MockInterface $actionRepository;
 
     private ContactSubmissionRepositoryInterface&MockInterface $submissionRepository;
 
@@ -47,7 +39,7 @@ final class HandleContactSubmissionFailureUseCaseTest extends TestCase
 
     private LoggerInterface&MockInterface $logger;
 
-    private HandleContactSubmissionFailureUseCase $useCase;
+    private ContactSubmissionFailureAlertService $alert;
 
     #[Override]
     protected function setUp(): void
@@ -56,13 +48,11 @@ final class HandleContactSubmissionFailureUseCaseTest extends TestCase
 
         Event::fake([ContactFormProcessingFailedEvent::class]);
 
-        $this->actionRepository = Mockery::mock(ContactSubmissionActionRepositoryInterface::class);
         $this->submissionRepository = Mockery::mock(ContactSubmissionRepositoryInterface::class);
         $this->emailValidator = Mockery::mock(EmailValidationServiceInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
-        $this->useCase = new HandleContactSubmissionFailureUseCase(
-            actionRepository: $this->actionRepository,
+        $this->alert = new ContactSubmissionFailureAlertService(
             submissionRepository: $this->submissionRepository,
             emailValidator: $this->emailValidator,
             logger: $this->logger,
@@ -71,15 +61,12 @@ final class HandleContactSubmissionFailureUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function it_fails_the_claim_and_fires_the_failure_event(): void
+    public function it_fires_the_failure_event_with_the_cause_and_email_validity(): void
     {
-        $this->actionRepository->expects('failClaim')
-            ->with(self::ACTION_ID, self::TOKEN, self::MESSAGE)
-            ->andReturn(ClaimedWrite::Written);
         $this->submissionRepository->expects('findById')->with(self::SUBMISSION_ID)->andReturn($this->submission());
         $this->emailValidator->expects('looksDeliverable')->with('test@example.com')->andReturn(false);
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, self::MESSAGE);
+        $this->alert->send(self::SUBMISSION_ID, self::MESSAGE);
 
         Event::assertDispatched(
             ContactFormProcessingFailedEvent::class,
@@ -90,33 +77,12 @@ final class HandleContactSubmissionFailureUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function a_lost_claim_fires_no_event(): void
-    {
-        $this->actionRepository->expects('failClaim')
-            ->with(self::ACTION_ID, self::TOKEN, self::MESSAGE)
-            ->andReturn(ClaimedWrite::ClaimLost);
-        $this->submissionRepository->shouldNotReceive('findById');
-        $this->emailValidator->shouldNotReceive('looksDeliverable');
-
-        $this->logger->expects('warning')
-            ->with(
-                'Contact submission action claim lost',
-                ['submission_id' => self::SUBMISSION_ID, 'action_id' => self::ACTION_ID],
-            );
-
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, self::MESSAGE);
-
-        Event::assertNotDispatched(ContactFormProcessingFailedEvent::class);
-    }
-
-    #[Test]
     public function it_fires_the_event_with_unknown_email_validity_when_the_lookup_fails(): void
     {
-        $this->actionRepository->expects('failClaim')->andReturn(ClaimedWrite::Written);
         $this->submissionRepository->expects('findById')
             ->andThrow(new ExternalServiceUnavailableException('Database'));
 
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, self::MESSAGE);
+        $this->alert->send(self::SUBMISSION_ID, self::MESSAGE);
 
         Event::assertDispatched(
             ContactFormProcessingFailedEvent::class,

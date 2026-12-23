@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Jobs\Middleware;
 
+use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\Api\TransientApiFailure;
 use App\Infrastructure\Jobs\AbstractJob;
 use Closure;
@@ -52,6 +53,14 @@ final class ServiceCircuitBreaker
     public static function bingAdsRest(): self
     {
         return new self('bing-ads-rest');
+    }
+
+    public static function forAdPlatform(AdPlatform $platform): self
+    {
+        return match ($platform) {
+            AdPlatform::Google => self::googleAds(),
+            AdPlatform::Bing => self::bingAdsRest(),
+        };
     }
 
     /**
