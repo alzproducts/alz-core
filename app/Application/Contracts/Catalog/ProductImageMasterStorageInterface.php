@@ -17,4 +17,11 @@ interface ProductImageMasterStorageInterface
      * @throws StorageOperationFailedException
      */
     public function store(Uuid $imageId, ProductImageMasterFormat $format, string $contents): StoredProductImageMasterDTO;
+
+    /**
+     * @return string The master file's exact bytes
+     *
+     * @throws StorageOperationFailedException
+     */
+    public function read(string $storageKey): string;
 }
