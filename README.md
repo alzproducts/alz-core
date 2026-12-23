@@ -112,7 +112,7 @@ Every rule below is a lint failure.
 | No static properties, because Octane persists state across requests | Custom PHPStan rule |
 | Every thrown exception is declared in `@throws` and handled by every caller | PHPStan |
 | SDK exception types never appear in `@throws`; they are translated to Domain exceptions at the Infrastructure boundary | Custom PHPStan rule |
-| Every queue job declares `$tries`, `$timeout`, `backoff()`, `failed()`, implements `ShouldQueue`, and sets `onQueue()` | Custom PHPStan rules |
+| Every queue job names a retry profile and the vendors it calls, declares `$timeout`, sets no retries or middleware of its own, implements `ShouldQueue`, and sets `onQueue()` | Custom PHPStan rules |
 | Every table reference is schema-qualified (`auth.*`, `shopwired.*`, `public.*`) | Custom PHPStan rule |
 
 ### HTTP surfaces
