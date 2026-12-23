@@ -35,6 +35,8 @@ final class FakeShopwiredProduct
     /** @var (Closure(self, string, Closure(): PromiseInterface): PromiseInterface)|null Gets each write as "METHOD path" and the way to carry it out */
     public ?Closure $onWrite = null;
 
+    public bool $isActive = true;
+
     /** Images that are deleted but still listed. */
     public bool $listsDeletedImages = false;
 
@@ -226,7 +228,7 @@ final class FakeShopwiredProduct
         return [
             'id' => $this->productId, 'sku' => 'UPLOAD-P1', 'gtin' => null, 'title' => 'Upload product', 'description' => null,
             'slug' => 'upload-p1', 'url' => '/upload-p1', 'price' => 10, 'costPrice' => null, 'salePrice' => null, 'comparePrice' => null,
-            'stock' => 0, 'sortOrder' => null, 'active' => true, 'vatExclusive' => false, 'vatRelief' => false, 'weight' => null,
+            'stock' => 0, 'sortOrder' => null, 'active' => $this->isActive, 'vatExclusive' => false, 'vatRelief' => false, 'weight' => null,
             'metaTitle' => null, 'metaDescription' => null, 'createdAt' => '2026-12-01T09:00:00+00:00', 'updatedAt' => '2026-12-01T09:00:00+00:00',
             'categories' => [], 'filters' => [], 'customFields' => [],
             'images' => \array_map($this->image(...), \array_keys($listed), $listed),

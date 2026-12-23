@@ -46,6 +46,16 @@ final readonly class R2ProductImageShopCopyStorage implements ProductImageShopCo
     }
 
     /**
+     * {@inheritDoc}
+     *
+     * @throws StorageOperationFailedException
+     */
+    public function delete(Uuid $imageId): void
+    {
+        $this->storage->delete(self::key($imageId));
+    }
+
+    /**
      * intentional: safe as a path, because Uuid accepts nothing but a UUID.
      *
      * @psalm-taint-escape file

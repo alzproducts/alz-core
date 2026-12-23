@@ -24,4 +24,11 @@ interface ProductImageMasterStorageInterface
      * @throws StorageOperationFailedException
      */
     public function read(string $storageKey): string;
+
+    /**
+     * Deletes every master file of the image, those that were never recorded included.
+     *
+     * @throws StorageOperationFailedException When a file cannot be deleted; others may be gone already
+     */
+    public function deleteAll(Uuid $imageId): void;
 }

@@ -38,4 +38,14 @@ interface CatalogSyncDispatcherInterface
      * Gives an image without a master the file that ShopWired serves.
      */
     public function dispatchImageImport(Uuid $imageId, int $delaySeconds): void;
+
+    /**
+     * Compares the file that ShopWired serves for the image with the image's record.
+     */
+    public function dispatchImageHealthCheck(Uuid $imageId, int $delaySeconds): void;
+
+    /**
+     * Deletes an image that nobody has used for years, with its files.
+     */
+    public function dispatchOrphanedImageCleanup(Uuid $imageId): void;
 }
