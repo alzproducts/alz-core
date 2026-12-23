@@ -111,7 +111,7 @@ final class ImportMissingMastersTest extends TestCase
 
         $this->importMissing();
 
-        $this->assertSame(['without_master' => 3, 'imported' => 1, 'waiting' => 2, 'failed' => 1], $logged['Product image imports queued']);
+        $this->assertSame(['queued' => 2, 'without_master' => 3, 'imported' => 1, 'waiting' => 2, 'failed' => 1], $logged['Product image imports queued']);
     }
 
     private function importMissing(): void
@@ -125,7 +125,9 @@ final class ImportMissingMastersTest extends TestCase
             $this->shop->holdFile($shopwiredId, $file);
         }
 
-        return $this->productImage($shopwiredId, FakeShopwiredProduct::url($shopwiredId));
+        $this->shop->addDirectly($shopwiredId);
+
+        return new Uuid(DB::table('catalog.product_images')->where('shopwired_image_id', $shopwiredId)->value('id'));
     }
 
     private static function photo(): string
