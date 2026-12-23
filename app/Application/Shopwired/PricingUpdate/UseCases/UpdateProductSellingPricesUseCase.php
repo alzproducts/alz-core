@@ -87,6 +87,10 @@ final readonly class UpdateProductSellingPricesUseCase
         $preFlight = PriceCommandPreFlightService::validateCommands($skuUpdates, $product, $currentPrices);
 
         if (! $preFlight->hasValidated()) {
+            if ($saleSettings !== null && ($preFlight->permanentFailures === [] || $product->allOnSaleSkus() !== [])) {
+                $this->saleStatePersistence->persistSettingsWithoutPriceWrite($productId, $saleSettings);
+            }
+
             return PriceUpdateResult::fromPhases($total, $preFlight, null);
         }
 
@@ -104,6 +108,7 @@ final readonly class UpdateProductSellingPricesUseCase
         $apiResult = $this->sendToApi($commands);
         $readBack = $this->refreshFromShopwired($productId);
         $apiResult = UnansweredPriceUpdateResolver::resolve($apiResult, $preFlight->resolvedBySku(), $readBack);
+        $this->saleStatePersistence->copySettingsToShopwired($productId, $saleSettings);
 
         if ($apiResult->updatedSkus !== []) {
             $this->dispatchEvents($product, $apiResult->updatedSkus, $preFlight->resolvedBySku(), $saleSubmissionContext);

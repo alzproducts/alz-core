@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Application\Shopwired\PricingUpdate\UseCases;
 
 use App\Application\Catalog\RetailPricing\UseCases\UpdateProductRetailPricesUseCase;
+use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
+use App\Application\Shopwired\PricingUpdate\SaleStatePersistenceService;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Catalog\Product\Commands\UpdateRetailPriceCommand;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
+use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
@@ -27,6 +30,8 @@ final readonly class UpdateProductPricesUseCase
     public function __construct(
         private UpdateProductSellingPricesUseCase $sellingPricesUseCase,
         private UpdateProductRetailPricesUseCase $retailPricesUseCase,
+        private ProductRepositoryInterface $productRepo,
+        private SaleStatePersistenceService $saleStatePersistence,
         private LoggerInterface $logger,
     ) {}
 
@@ -53,16 +58,72 @@ final readonly class UpdateProductPricesUseCase
         ]);
 
         [$sellingCommands, $rrpCommands] = self::partitionCommands($skuUpdates);
-        $result = PriceUpdateResult::merge(
-            $sellingCommands !== [] ? $this->sellingPricesUseCase->execute($sellingCommands, $saleSettings) : null,
-            $rrpCommands !== [] ? $this->executeRetailPrices($productId, $rrpCommands) : null,
-        )->withTotal(\count($skuUpdates));
+        $sellingResult = $this->saveSellingSide($productId, $sellingCommands, $saleSettings);
+        $rrpResult = $rrpCommands !== [] ? $this->executeRetailPrices($productId, $rrpCommands) : null;
+        $savedSkus = self::fullySavedSkus($skuUpdates, $sellingResult, $rrpResult);
+        $result = PriceUpdateResult::merge(\count($skuUpdates), $savedSkus, $sellingResult, $rrpResult);
 
         $this->logger->info('Price update orchestration completed', [
             'product_id' => $productId->value, 'selling_commands' => \count($sellingCommands),
             'rrp_commands' => \count($rrpCommands), 'succeeded' => $result->succeeded,
         ]);
         return $result;
+    }
+
+    /**
+     * @param list<UpdatePriceCommand> $commands
+     *
+     * @throws ResourceNotFoundException
+     * @throws InvalidApiResponseException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws ValidationFailedException
+     * @throws MissingRequiredDataException
+     */
+    private function saveSellingSide(IntId $productId, array $commands, ?SaleSettings $saleSettings): ?PriceUpdateResult
+    {
+        if ($commands !== []) {
+            return $this->sellingPricesUseCase->execute($commands, $saleSettings);
+        }
+
+        if ($saleSettings !== null) {
+            $product = $this->productRepo->getProduct($productId);
+            $this->saleStatePersistence->persistSettingsWithoutPriceWrite(IntId::from($product->id), $saleSettings);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<UpdatePriceCommand> $skuUpdates
+     *
+     * @return list<Sku> the SKUs with something saved and no part left unsaved
+     */
+    private static function fullySavedSkus(array $skuUpdates, ?PriceUpdateResult $sellingResult, ?PriceUpdateResult $rrpResult): array
+    {
+        $saved = [];
+
+        foreach ($skuUpdates as $update) {
+            $parts = \array_filter([
+                self::changesSellingPrice($update) ? $sellingResult : null,
+                $update->rrp !== null ? $rrpResult : null,
+            ]);
+
+            if (\array_any($parts, static fn(PriceUpdateResult $part): bool => $part->saved($update->sku))
+                && \array_all($parts, static fn(PriceUpdateResult $part): bool => $part->settled($update->sku))) {
+                $saved[] = $update->sku;
+            }
+        }
+
+        return $saved;
+    }
+
+    private static function changesSellingPrice(UpdatePriceCommand $command): bool
+    {
+        return $command->price !== null || $command->salePrice !== null;
     }
 
     /**
@@ -78,7 +139,6 @@ final readonly class UpdateProductPricesUseCase
             ]);
             return new PriceUpdateResult(
                 total: \count($commands),
-                succeeded: 0,
                 permanentFailures: \array_map(
                     static fn(UpdateRetailPriceCommand $cmd): FailedPriceUpdateResult => new FailedPriceUpdateResult(
                         sku: $cmd->sku,
@@ -101,7 +161,7 @@ final readonly class UpdateProductPricesUseCase
         $rrp = [];
 
         foreach ($commands as $command) {
-            if ($command->price !== null || $command->salePrice !== null) {
+            if (self::changesSellingPrice($command)) {
                 $selling[] = $command;
             }
             if ($command->rrp !== null) {
