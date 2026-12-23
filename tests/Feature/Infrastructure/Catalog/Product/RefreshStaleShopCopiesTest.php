@@ -164,11 +164,14 @@ final class RefreshStaleShopCopiesTest extends TestCase
     public function a_second_run_adds_no_job_for_an_image_whose_job_is_still_waiting(): void
     {
         $older = $this->liveImage(settings: $this->currentSettings - 1);
+        $notLive = $this->image($this->shopCopy());
+        $this->master($notLive);
 
         $this->refresh();
+        $this->travel(3)->hours();
         $this->refresh();
 
-        $this->assertSame([[$older], []], $this->queued());
+        $this->assertSame([[$older], [[$notLive, self::PRODUCT_ID]]], $this->queued());
     }
 
     #[Test]

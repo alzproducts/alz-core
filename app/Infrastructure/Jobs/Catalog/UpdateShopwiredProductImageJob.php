@@ -23,14 +23,17 @@ use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 
-final class UpdateShopwiredProductImageJob extends AbstractJob
+final class UpdateShopwiredProductImageJob extends AbstractJob implements ShouldBeUniqueUntilProcessing
 {
     private const int OVERLAP_RELEASE_SECONDS = 10;
 
     // intentional: outlives $timeout, so a crashed worker's lock frees itself without cutting a live job short.
     private const int OVERLAP_LOCK_EXPIRE_SECONDS = 120;
+
+    private const int RETRY_WINDOW_SECONDS = 4 * 3600;
 
     public int $tries = 6;
 
@@ -41,11 +44,21 @@ final class UpdateShopwiredProductImageJob extends AbstractJob
 
     public int $timeout = 110;
 
+    public int $uniqueFor = self::RETRY_WINDOW_SECONDS;
+
     public function __construct(
         public readonly Uuid $imageId,
         public readonly IntId $productId,
     ) {
         $this->onQueue(QueueName::Default->value);
+    }
+
+    /**
+     * A waiting job sends whichever copy is current when it runs, so a second one has nothing to add.
+     */
+    public function uniqueId(): string
+    {
+        return $this->imageId->value;
     }
 
     /** @return list<object> */
@@ -66,7 +79,7 @@ final class UpdateShopwiredProductImageJob extends AbstractJob
 
     public function retryUntil(): DateTimeImmutable
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return \now()->addSeconds(self::RETRY_WINDOW_SECONDS)->toDateTimeImmutable();
     }
 
     /**

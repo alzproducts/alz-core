@@ -27,6 +27,8 @@ final class UpdateProductImageShopCopyJob extends AbstractJob implements ShouldB
     // intentional: outlives $timeout, so a crashed worker's lock frees itself without cutting a live job short.
     private const int OVERLAP_LOCK_EXPIRE_SECONDS = 120;
 
+    private const int RETRY_WINDOW_SECONDS = 4 * 3600;
+
     public int $tries = 3;
 
     public int $maxExceptions = 3;
@@ -36,7 +38,7 @@ final class UpdateProductImageShopCopyJob extends AbstractJob implements ShouldB
 
     public int $timeout = 110;
 
-    public int $uniqueFor = 3600;
+    public int $uniqueFor = self::RETRY_WINDOW_SECONDS;
 
     public function __construct(
         public readonly Uuid $imageId,
@@ -68,7 +70,7 @@ final class UpdateProductImageShopCopyJob extends AbstractJob implements ShouldB
 
     public function retryUntil(): DateTimeImmutable
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return \now()->addSeconds(self::RETRY_WINDOW_SECONDS)->toDateTimeImmutable();
     }
 
     /**

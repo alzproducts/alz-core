@@ -39,8 +39,6 @@ final class ImagePipelineTest extends TestCase
     /** The ID ShopWired gives the image. */
     private const int NEW = 9600;
 
-    private const string FIRST_JOB_STARTS = 'Job starting';
-
     private InMemoryS3Bucket $bucket;
 
     private FakeShopwiredProduct $shop;
@@ -99,21 +97,20 @@ final class ImagePipelineTest extends TestCase
 
         $this->upload(self::photo());
 
-        $records = \array_values(\array_filter(
-            $handler->getRecords(),
-            static fn(LogRecord $record): bool => $record->message !== self::FIRST_JOB_STARTS,
-        ));
+        $records = $handler->getRecords();
         $messages = \array_column($records, 'message');
         foreach (['Creating product image master', 'Making product image shop copy', 'Uploading product image to ShopWired'] as $step) {
             $this->assertContains($step, $messages);
         }
-        $this->assertSame(
-            \array_fill_keys($messages, $this->imageId->value),
-            \array_combine($messages, \array_map(
-                static fn(LogRecord $record): mixed => $record->context['image_id'] ?? $record->extra['image_id'] ?? null,
-                $records,
-            )),
+        $this->assertCount(2, \array_keys($messages, 'Job starting', true));
+        // intentional: the first job logs its start before its own middleware can name the image.
+        $chain = \array_slice($records, (int) \array_search('Job starting', $messages, true) + 1);
+        $chain[] = $records[(int) \array_search('Creating product image master', $messages, true)];
+        $unnamed = \array_filter(
+            $chain,
+            fn(LogRecord $record): bool => ($record->context['image_id'] ?? $record->extra['image_id'] ?? null) !== $this->imageId->value,
         );
+        $this->assertSame([], \array_column($unnamed, 'message'));
     }
 
     #[Test]
