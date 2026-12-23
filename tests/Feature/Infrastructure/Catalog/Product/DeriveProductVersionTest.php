@@ -113,13 +113,28 @@ final class DeriveProductVersionTest extends TestCase
         $this->assertColour(self::WHITE, $copy, 100, 260);
     }
 
+    /**
+     * @return iterable<string, array{string, array<string, string>}>
+     */
+    public static function transparentPngs(): iterable
+    {
+        yield '8-bit' => ['srgb', []];
+        yield '16-bit' => ['rgb16', []];
+        yield '16-bit with a colour profile' => ['rgb16', ['profile' => 'srgb']];
+    }
+
+    /**
+     * @param array<string, string> $saveOptions
+     */
     #[Test]
-    public function a_transparent_png_gives_a_jpeg_on_white(): void
+    #[DataProvider('transparentPngs')]
+    public function a_transparent_png_gives_a_jpeg_on_white(string $interpretation, array $saveOptions): void
     {
         $transparent = self::flat(150, 200, [...self::RED, 0]);
         $solid = self::flat(150, 200, [...self::RED, 255]);
+        $master = $transparent->join($solid, 'horizontal')->colourspace($interpretation)->pngsave_buffer($saveOptions);
 
-        $this->upload($transparent->join($solid, 'horizontal')->pngsave_buffer());
+        $this->upload($master);
 
         $copy = Image::newFromBuffer($this->shopCopy());
         $this->assertSame('jpegload_buffer', $copy->get('vips-loader'));
