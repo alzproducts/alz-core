@@ -76,14 +76,13 @@ final class SupabaseJwtVerifierTest extends TestCase
     public function it_returns_the_claims_of_a_valid_es256_token(): void
     {
         $claims = $this->verifier->verify($this->sign($this->supabaseClaims([
-            'app_metadata' => ['is_approved' => true, 'role_name' => 'admin'],
+            'app_metadata' => ['departments_summary' => ['Sales']],
         ])));
 
         $this->assertSame('d9dd22a9-c3ab-413b-8a93-25b462231a98', $claims->userId);
         $this->assertSame('test@example.com', $claims->email);
         $this->assertTrue($claims->isMfaVerified());
-        $this->assertTrue($claims->isApproved);
-        $this->assertSame('admin', $claims->roleName);
+        $this->assertSame(['Sales'], $claims->departments);
     }
 
     #[Test]

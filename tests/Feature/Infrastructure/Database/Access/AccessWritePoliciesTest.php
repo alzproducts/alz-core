@@ -14,6 +14,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
+use Tests\Feature\Concerns\CreatesStaffUsers;
 use Tests\TestCase;
 
 /**
@@ -23,6 +24,7 @@ use Tests\TestCase;
 #[CoversNothing]
 final class AccessWritePoliciesTest extends TestCase
 {
+    use CreatesStaffUsers;
     use DatabaseTransactions;
 
     private const array TABLES = [
@@ -290,70 +292,6 @@ final class AccessWritePoliciesTest extends TestCase
     private static function names(array $policies): array
     {
         return \array_values(\array_map(static fn(stdClass $policy): string => "{$policy->tablename}: {$policy->policyname}", $policies));
-    }
-
-    /**
-     * Runs the write as PostgREST would for the user: role `authenticated`, with their JWT claims.
-     *
-     * @template T
-     *
-     * @param Closure(): T $write
-     *
-     * @return T
-     */
-    private function asUser(string $userId, Closure $write): mixed
-    {
-        $claims = ['sub' => $userId, 'role' => 'authenticated', 'aal' => 'aal2'];
-
-        DB::select("SELECT set_config('request.jwt.claims', ?, true)", [\json_encode($claims, JSON_THROW_ON_ERROR)]);
-        DB::statement('SET LOCAL ROLE authenticated');
-
-        try {
-            return DB::transaction($write);
-        } finally {
-            DB::statement('RESET ROLE');
-        }
-    }
-
-    private function createUser(string $role, bool $approved): string
-    {
-        $id = (string) Str::uuid();
-
-        DB::table('auth.users')->insert([
-            'id' => $id,
-            'email' => "{$id}@example.test",
-            'raw_user_meta_data' => \json_encode(['first_name' => 'Policy', 'last_name' => 'Test'], JSON_THROW_ON_ERROR),
-        ]);
-        // intentional: alz-admin's Supabase creates the profile on signup; the CI baseline has no such trigger.
-        DB::table('public.profiles')->upsert(
-            [['id' => $id, 'first_name' => 'Policy', 'last_name' => 'Test', 'is_approved' => $approved]],
-            ['id'],
-            ['is_approved'],
-        );
-        DB::table('access.user_roles')->insert(['user_id' => $id, 'role_id' => $this->roleIdNamed($role)]);
-
-        return $id;
-    }
-
-    /**
-     * Seeded by alz-admin's Supabase; the CI baseline starts with no roles.
-     */
-    private function roleIdNamed(string $name): int
-    {
-        DB::table('access.roles')->insertOrIgnore(['id' => self::freshId(), 'name' => $name]);
-        $id = DB::table('access.roles')->where('name', $name)->value('id');
-        self::assertIsInt($id);
-
-        return $id;
-    }
-
-    /**
-     * An id given explicitly, since `authenticated` holds no USAGE on the id sequences:
-     * these tests cover the policies, not the sequence grants.
-     */
-    private static function freshId(): int
-    {
-        return \random_int(1_000_000_000, 2_000_000_000);
     }
 
     /**

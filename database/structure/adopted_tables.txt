@@ -207,6 +207,8 @@ access.user_roles policy user_roles_update_by_staff cmd w permissive to authenti
 access.user_roles table rls true force_rls false owner postgres
 access.user_roles trigger CREATE TRIGGER set_user_roles_audit_insert BEFORE INSERT ON access.user_roles FOR EACH ROW EXECUTE FUNCTION public.set_audit_fields_insert()
 access.user_roles trigger CREATE TRIGGER set_user_roles_audit_update BEFORE UPDATE ON access.user_roles FOR EACH ROW EXECUTE FUNCTION public.set_audit_fields_update()
+access.user_roles trigger CREATE TRIGGER user_roles_end_sessions_on_role_change AFTER UPDATE ON access.user_roles FOR EACH ROW WHEN ((old.role_id IS DISTINCT FROM new.role_id)) EXECUTE FUNCTION utils.end_user_sessions('user_id')
+access.user_roles trigger CREATE TRIGGER user_roles_end_sessions_on_role_removal AFTER DELETE ON access.user_roles FOR EACH ROW EXECUTE FUNCTION utils.end_user_sessions('user_id')
 config.dashboard column added_by uuid null default -
 config.dashboard column created_at timestamp with time zone null default now()
 config.dashboard column enabled boolean null default true
@@ -284,6 +286,7 @@ public.profiles policy profiles_update_approval_by_staff cmd w permissive to aut
 public.profiles policy profiles_update_own cmd w permissive to authenticated using (id = auth.uid()) check ((id = auth.uid()) AND (is_approved = utils.current_user_is_approved()))
 public.profiles table rls true force_rls false owner postgres
 public.profiles trigger CREATE TRIGGER profiles_email_from_auth BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION utils.profile_email_from_auth()
+public.profiles trigger CREATE TRIGGER profiles_end_sessions_on_approval_loss AFTER UPDATE ON public.profiles FOR EACH ROW WHEN ((old.is_approved AND (NOT new.is_approved))) EXECUTE FUNCTION utils.end_user_sessions('id')
 public.system_cache column created_at timestamp with time zone null default now()
 public.system_cache column expires_at timestamp with time zone not null default -
 public.system_cache column key text not null default -
