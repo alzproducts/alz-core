@@ -22,12 +22,12 @@
 
 ## Views and functions
 
-- Every view and query function in the `SqlObjectFolder::SCHEMAS` schemas has one file with its current definition: `database/views/<schema>.<name>.sql` or `database/functions/<schema>.<name>.sql`. Change one by editing its file, add one by adding a file and drop one by deleting its file, never in a migration. Materialized views, trigger functions, policies and the `access`, `public` and `utils` schemas stay in migrations.
-- After its migrations, `php artisan migrate` drops and re-creates each object whose file, or a file it reads, changed. All of them change in one transaction or none do, and a failure names the file.
+- Every view and query function in the `SqlObjectFolder::SCHEMAS` schemas has one file: `database/views/<schema>.<name>.sql` or `database/functions/<schema>.<name>.sql`. Add, edit or delete the file, never write a migration. Materialized views, trigger functions, policies and the `access`, `public` and `utils` schemas stay in migrations.
+- `php artisan migrate` ends by dropping and re-creating each object whose file, or a file it reads, changed.
 - A file holds a plain `CREATE`, then the `COMMENT ON`, then the full access: `REVOKE ALL … FROM PUBLIC, anon, authenticated, service_role`, then each `GRANT`. `agent_readonly` access stays in `database/agent-read/grants.sql`.
 - Declare each business value at the top as `-- value STANDARD_VAT_RATE = 0.20` and use it as `{STANDARD_VAT_RATE}`.
 - Name every column a view reads from a table, never `*`: a re-create would add the table's new columns to the view.
-- Edit the file by hand, never paste `pg_get_viewdef` or `pg_dump` output, which loses the comments, value names and layout.
+- Never paste `pg_get_viewdef` or `pg_dump` output into a file: it loses the comments and value names.
 - Removing a view's column or changing a function's arguments can break the previous release for the seconds it still runs: first release the code that no longer uses them.
 
 ## Data
