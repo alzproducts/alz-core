@@ -43,6 +43,21 @@ final class OrderSyncOnceProperties extends AbstractPropertyTestCase
         );
     }
 
+    /**
+     * intentional: the rule above draws this history too rarely to notice a shorter lease margin.
+     */
+    #[Test]
+    public function a_dying_workers_late_post_always_lands_before_its_lease_ends(): void
+    {
+        $this->checkHistories(
+            new SyncStepCodes(
+                [StepAction::ScheduledRun, StepAction::ShortWait, StepAction::WaitPastDeadline],
+                [WorkerFailure::DiesAndLandsLate],
+            ),
+            self::assertAtMostOneDocumentEach(...),
+        );
+    }
+
     #[Test]
     public function one_clean_retry_finishes_every_order(): void
     {

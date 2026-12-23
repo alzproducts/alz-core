@@ -14,7 +14,7 @@ final readonly class SyncStepCodes
 {
     private const array ORDER_CHOICES = [SourceOrders::REFERENCES, [SourceOrders::PAID], [SourceOrders::ON_ACCOUNT]];
 
-    // intentional: a run makes at most 11 calls with 8 moments, so a higher number means an undisturbed run.
+    // intentional: a run makes at most 12 calls with 8 moments, so a higher number means an undisturbed run.
     private const int LAST_CALL = 14;
 
     private const int LAST_MOMENT = 16;
