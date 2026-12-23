@@ -51,6 +51,7 @@ final readonly class RunCatchUpOrderSyncUseCase
     /**
      * @throws CorruptApiKeyException
      * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws KeyEncryptionFailedException
      * @throws LockAcquisitionException

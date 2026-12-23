@@ -23,9 +23,6 @@ final class BenchProductsListCommand extends Command
 
     protected $description = 'Benchmark the products list p99 under write load and time its heaviest writers';
 
-    /**
-     * @throws DatabaseExceptionInterface
-     */
     public function handle(BenchPhpRuntime $runtime, WriterTimingService $timings, ProductListBenchService $bench): int
     {
         if ($this->refusedOutsideLocal()) {
@@ -38,7 +35,7 @@ final class BenchProductsListCommand extends Command
                 $this->option('writers-only') === true => $this->timeWriters($timings),
                 default => $this->runLoad($bench),
             };
-        } catch (RuntimeException|JsonException $e) {
+        } catch (RuntimeException|JsonException|DatabaseExceptionInterface $e) {
             $this->error($e->getMessage());
             $this->line('  Check: local Postgres and Redis are up, no other Octane runs from this checkout, and the seed is loaded.');
 
