@@ -27,7 +27,6 @@ final readonly class ResolvedPriceUpdate
         );
     }
 
-    /** True when the live pricing holds the requested prices and the current pricing did not. */
     public function tookEffectIn(ProductRetailPricing $livePricing): bool
     {
         return $this->holdsRequestedPrices($livePricing) && ! $this->holdsRequestedPrices($this->currentPricing);

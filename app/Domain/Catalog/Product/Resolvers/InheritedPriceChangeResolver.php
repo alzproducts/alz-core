@@ -16,9 +16,7 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 final class InheritedPriceChangeResolver
 {
     /**
-     * The variations whose pricing moves only because their parent's did.
-     *
-     * @param Product $before the product as it stood before the changes
+     * @param Product $before
      * @param list<SkuPriceChange> $changes
      *
      * @return list<SkuPriceChange>

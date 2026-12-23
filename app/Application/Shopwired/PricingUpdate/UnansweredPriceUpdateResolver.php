@@ -13,7 +13,7 @@ use App\Domain\Catalog\Product\ValueObjects\Sku;
 final class UnansweredPriceUpdateResolver
 {
     /**
-     * Counts a price ShopWired saved without answering as updated: a retry would find it unchanged and skip it.
+     * intentional: a price ShopWired saved without answering counts as updated, because a retry finds it unchanged and skips it.
      *
      * @param array<string, ResolvedPriceUpdate> $sentBySku
      * @param Product|null $readBack the product read from ShopWired after the write, null when that read failed

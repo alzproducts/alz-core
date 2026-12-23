@@ -26,8 +26,6 @@ final readonly class ProductRetailPricingTransformer
     }
 
     /**
-     * Each variation's pricing as it would be with this pricing on its parent.
-     *
      * @return array<string, ProductRetailPricing>
      */
     public static function variationsUnderParentPricing(Product $product, ProductRetailPricing $parentPricing): array
