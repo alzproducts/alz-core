@@ -35,9 +35,9 @@ final readonly class GoogleAdsReportRateLimiter
                 ->allow(self::CALLS_PER_MINUTE)->every(60)->block(self::WAIT_SECONDS)
                 ->then(static fn(): bool => true);
         } catch (LimiterTimeoutException $e) {
-            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, 60, $e);
+            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, 60, $e, refusedByOwnLimiter: true);
         } catch (Throwable $e) {
-            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, null, $e);
+            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, null, $e, refusedByOwnLimiter: true);
         }
     }
 }
