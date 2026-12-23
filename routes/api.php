@@ -54,6 +54,7 @@ use App\Presentation\Http\Middleware\ThrottleServiceCallerMiddleware;
 use App\Presentation\Http\Middleware\ThrottleSignedInUserMiddleware;
 use App\Presentation\Http\Middleware\VerifyShopwiredWebhookSignatureMiddleware;
 use App\Presentation\Http\Middleware\VerifyTwilioWebhookSignatureMiddleware;
+use App\Presentation\Http\Shopwired\Passthrough\Controllers\ShopwiredPassthroughController;
 use App\Presentation\Http\Shopwired\Webhooks\Controllers\ShopwiredWebhookBrandController;
 use App\Presentation\Http\Shopwired\Webhooks\Controllers\ShopwiredWebhookCategoryController;
 use App\Presentation\Http\Shopwired\Webhooks\Controllers\ShopwiredWebhookCustomerController;
@@ -100,6 +101,15 @@ Route::middleware([
     ThrottleServiceCallerMiddleware::class,
 ])->group(static function (): void {
     Route::get('orders/status-summary', OrderStatusSummaryController::class);
+});
+
+// intentional: no ThrottleServiceCallerMiddleware, whose 60 a minute is below the ShopWired limiter this route uses.
+Route::middleware([
+    'throttle:global',
+    AuthenticateServiceCallerMiddleware::using('alz_connect'),
+])->group(static function (): void {
+    Route::match(['get', 'post', 'put', 'delete'], 'shopwired/{path}', ShopwiredPassthroughController::class)
+        ->where('path', '.+');
 });
 
 Route::prefix('agent')->middleware([

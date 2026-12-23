@@ -8,6 +8,7 @@ use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
 use App\Infrastructure\Shopwired\ShopwiredClient;
 use App\Infrastructure\Shopwired\ShopwiredConfig;
 use App\Infrastructure\Shopwired\ShopwiredErrorHandler;
@@ -22,6 +23,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\Shopwired\ScriptedLimiterRedis;
 use Tests\TestCase;
 
 #[CoversClass(ShopwiredClient::class)]
@@ -54,7 +56,7 @@ final class ShopwiredClientTest extends TestCase
             timeout: $timeout,
         );
 
-        return new ShopwiredHttpTransport($config, new ShopwiredErrorHandler(\app(TransientLogThrottle::class)));
+        return new ShopwiredHttpTransport($config, new ShopwiredErrorHandler(\app(TransientLogThrottle::class)), ScriptedLimiterRedis::limiter(), ShopwiredTraffic::Background);
     }
 
     #[Test]
@@ -351,7 +353,7 @@ final class ShopwiredClientTest extends TestCase
             baseUrl: $baseUrl,
         );
 
-        $transport = new ShopwiredHttpTransport($config, new ShopwiredErrorHandler(\app(TransientLogThrottle::class)));
+        $transport = new ShopwiredHttpTransport($config, new ShopwiredErrorHandler(\app(TransientLogThrottle::class)), ScriptedLimiterRedis::limiter(), ShopwiredTraffic::Background);
         $client = new ShopwiredClient($transport);
 
         Http::fake(['*' => Http::response(['business_name' => 'Test Store'], 200)]);
