@@ -11,6 +11,8 @@ final readonly class LinnworksConfig
 {
     public const string DEFAULT_AUTH_URL = 'https://api.linnworks.net/api/Auth/AuthorizeByApplication';
 
+    public const array PERSONAL_FIELDS = ['region'];
+
     private const int MAX_TIMEOUT_SECONDS = 300;
 
     private const int MAX_CACHE_TTL_BUFFER = 3600;

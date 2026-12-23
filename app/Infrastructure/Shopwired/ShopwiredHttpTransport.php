@@ -59,7 +59,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
                 ->send('GET', $endpoint, ['query' => $query])
                 ->throw();
         } catch (RequestException $e) {
-            throw $this->errorHandler->handleRequestException($e, $endpoint);
+            throw $this->errorHandler->handleRequestException($e, $endpoint, $query);
         } catch (ConnectionException $e) {
             throw $this->errorHandler->handleConnectionException($e);
         } catch (ExternalServiceUnavailableException $e) {
@@ -88,7 +88,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
                 ->send('POST', $endpoint, ['json' => $data])
                 ->throw();
         } catch (RequestException $e) {
-            throw $this->errorHandler->handleRequestException($e, $endpoint);
+            throw $this->errorHandler->handleRequestException($e, $endpoint, $data);
         } catch (ConnectionException $e) {
             throw $this->errorHandler->handleConnectionException($e);
         } catch (ExternalServiceUnavailableException $e) {
@@ -117,7 +117,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
                 ->send('PUT', $endpoint, ['json' => $data])
                 ->throw();
         } catch (RequestException $e) {
-            throw $this->errorHandler->handleRequestException($e, $endpoint);
+            throw $this->errorHandler->handleRequestException($e, $endpoint, $data);
         } catch (ConnectionException $e) {
             throw $this->errorHandler->handleConnectionException($e);
         } catch (ExternalServiceUnavailableException $e) {
@@ -224,7 +224,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
             }
 
             if ($result instanceof RequestException) {
-                throw $this->errorHandler->handleRequestException($result, $requests[$key]['endpoint'] ?? 'unknown');
+                throw $this->errorHandler->handleRequestException($result, $requests[$key]['endpoint'] ?? 'unknown', $requests[$key]['data'] ?? []);
             }
 
             throw new ExternalServiceUnavailableException(self::SERVICE_NAME, $result instanceof ExternalServiceUnavailableException ? $result->retryAfter : null, $result);
@@ -238,7 +238,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
             try {
                 $result->throw();
             } catch (RequestException $e) {
-                throw $this->errorHandler->handleRequestException($e, $requests[$key]['endpoint']);
+                throw $this->errorHandler->handleRequestException($e, $requests[$key]['endpoint'], $requests[$key]['data']);
             }
         }
 

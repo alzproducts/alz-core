@@ -8,6 +8,7 @@ use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Infrastructure\Support\ApiBodyRedactor;
 use App\Infrastructure\Support\RetryAfterParser;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Exception;
@@ -23,14 +24,19 @@ final readonly class ShopwiredErrorHandler
 
     public function __construct(
         private TransientLogThrottle $logThrottle,
+        private ApiBodyRedactor $redactor = new ApiBodyRedactor(ShopwiredConfig::PERSONAL_FIELDS),
     ) {}
 
+    /**
+     * @param array<array-key, mixed> $sent
+     */
     public function handleRequestException(
         RequestException $e,
         string $endpoint,
+        array $sent,
     ): InvalidApiRequestException|AuthenticationExpiredException|ResourceNotAvailableException|ExternalServiceUnavailableException {
         return match ($e->response->status()) {
-            400, 422 => self::handleBadRequest($e, $endpoint),
+            400, 414, 422 => $this->handleBadRequest($e, $endpoint, $sent),
             401, 403 => self::handleAuthenticationFailure($e),
             404 => self::handleNotFound($e, $endpoint),
             429 => self::handleRateLimit($e),
@@ -38,7 +44,10 @@ final readonly class ShopwiredErrorHandler
         };
     }
 
-    private static function handleBadRequest(RequestException $e, string $endpoint): InvalidApiRequestException
+    /**
+     * @param array<array-key, mixed> $sent
+     */
+    private function handleBadRequest(RequestException $e, string $endpoint, array $sent): InvalidApiRequestException
     {
         $message = $e->response->json('message');
 
@@ -47,6 +56,7 @@ final readonly class ShopwiredErrorHandler
             'endpoint' => $endpoint,
             'error' => $e->getMessage(),
             'response_message' => \is_string($message) ? $message : 'No message provided',
+            'request_body' => $this->redactor->redactData($sent),
         ]);
 
         return new InvalidApiRequestException(
