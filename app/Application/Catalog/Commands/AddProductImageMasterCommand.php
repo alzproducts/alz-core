@@ -11,6 +11,7 @@ use App\Domain\ValueObjects\Uuid;
 final readonly class AddProductImageMasterCommand
 {
     public function __construct(
+        public Uuid $id,
         public Uuid $imageId,
         public int $version,
         public string $storageKey,

@@ -131,6 +131,7 @@ return static function (Config $config): void {
                                'Reflection*',
                                'BackedEnum',
                                'Firebase\JWT',
+                               'Jcupitt\Vips',
                                'stdClass',
                            ],
                        ),

@@ -15,6 +15,8 @@ use App\Application\Contracts\Catalog\CustomFieldGeneralSettingsRepositoryInterf
 use App\Application\Contracts\Catalog\CustomFieldProductSettingsRepositoryInterface;
 use App\Application\Contracts\Catalog\OffersFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductExtraDataRepositoryInterface;
+use App\Application\Contracts\Catalog\ProductImageFileInspectorInterface;
+use App\Application\Contracts\Catalog\ProductImageMasterStorageInterface;
 use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
@@ -59,6 +61,8 @@ use App\Infrastructure\Catalog\Repositories\ShippingOffersFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ShippingOptionsFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\SkuPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\VatReliefFilterQueryRepository;
+use App\Infrastructure\Imaging\VipsProductImageFileInspector;
+use App\Infrastructure\Storage\R2ProductImageMasterStorage;
 use App\Presentation\Http\Api\Responses\ProductListFragmentBodyFactory;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
@@ -104,6 +108,8 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             CustomFieldGeneralSettingsRepositoryInterface::class,
             CustomFieldProductSettingsRepositoryInterface::class,
             ProductExtraDataRepositoryInterface::class,
+            ProductImageFileInspectorInterface::class,
+            ProductImageMasterStorageInterface::class,
             ProductImageRepositoryInterface::class,
             ProductPopularityRankingSnapshotRepositoryInterface::class,
             CreditProductPopularityRankingSnapshotRepositoryInterface::class,
@@ -167,6 +173,8 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductImageRepositoryInterface::class,
             EloquentProductImageRepository::class,
         );
+        $this->app->scoped(ProductImageFileInspectorInterface::class, VipsProductImageFileInspector::class);
+        $this->app->scoped(ProductImageMasterStorageInterface::class, R2ProductImageMasterStorage::class);
 
         $this->app->scoped(
             VariationQueryRepositoryInterface::class,

@@ -12,6 +12,7 @@ use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 trait AddsProductImageMasters
 {
@@ -27,6 +28,7 @@ trait AddsProductImageMasters
     protected function addMaster(Uuid $imageId, int $version, int $width, int $height, ?string $storageKey = null): void
     {
         $this->app->make(ProductImageRepositoryInterface::class)->addMaster(new AddProductImageMasterCommand(
+            id: new Uuid(Str::uuid7()->toString()),
             imageId: $imageId,
             version: $version,
             storageKey: $storageKey ?? "masters/{$imageId->value}/{$version}.jpg",
