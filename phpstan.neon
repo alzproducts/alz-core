@@ -145,6 +145,16 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: app/Infrastructure/Shopwired/Repositories/EloquentProductStockRepository.php
             count: 6
+        # Looks up the exact order ID asked for, which a later edit may have replaced, and must see every order that fitted the basket.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: app/Infrastructure/Ingest/Checkout/Repositories/OrderCheckoutRecordQueryRepository.php
+            count: 3
+        # The function keeps its own one-row-per-reference pick, which prefers a row with an IP address; the join only adds the reference by unique external ID.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_22_500000_update_checkout_basket_recovery_matches_function.php
+            count: 2
         # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.
         -
             identifier: alz.noEcho

@@ -38,6 +38,7 @@ use App\Presentation\Http\Api\Controllers\VariationController;
 use App\Presentation\Http\Auth\Middleware\ValidateSupabaseJwtMiddleware;
 use App\Presentation\Http\Checkout\Controllers\BasketRecoveryController;
 use App\Presentation\Http\Checkout\Controllers\CheckoutSnapshotController;
+use App\Presentation\Http\Checkout\Controllers\LostBasketDetailsController;
 use App\Presentation\Http\ContactForm\Controllers\ContactFormController;
 use App\Presentation\Http\HelpScout\Controllers\ConversationsController;
 use App\Presentation\Http\HelpScout\Controllers\ProfileController;
@@ -101,6 +102,8 @@ Route::middleware([
     ThrottleServiceCallerMiddleware::class,
 ])->group(static function (): void {
     Route::get('orders/status-summary', OrderStatusSummaryController::class);
+    Route::get('orders/{shopwiredOrderId}/lost-basket-details', LostBasketDetailsController::class)
+        ->whereNumber('shopwiredOrderId');
 });
 
 // intentional: no ThrottleServiceCallerMiddleware, whose 60 a minute is below the ShopWired limiter this route uses.
