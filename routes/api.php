@@ -32,6 +32,7 @@ use App\Presentation\Http\Api\Controllers\ProductRefreshController;
 use App\Presentation\Http\Api\Controllers\ProductUpdateController;
 use App\Presentation\Http\Api\Controllers\QuickBooksMappingController;
 use App\Presentation\Http\Api\Controllers\QuickBooksMappingUpdateController;
+use App\Presentation\Http\Api\Controllers\SupplierNamesController;
 use App\Presentation\Http\Api\Controllers\SyncQuickBooksOrderRangeController;
 use App\Presentation\Http\Api\Controllers\SyncQuickBooksOrdersController;
 use App\Presentation\Http\Api\Controllers\VariationController;
@@ -227,6 +228,8 @@ Route::middleware([
             ->whereNumber('brandId');
 
         Route::get('filter-groups', [FilterGroupController::class, 'index']);
+
+        Route::get('suppliers/names', SupplierNamesController::class);
 
         Route::prefix('clickup')->group(static function (): void {
             Route::post('api-key', [ClickUpAuthController::class, 'save']);

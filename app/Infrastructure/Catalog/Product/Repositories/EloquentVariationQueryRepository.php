@@ -52,6 +52,29 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
         );
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * @return list<string>
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function defaultSupplierNames(): array
+    {
+        return $this->eloquentGateway->query(
+            /** @return list<string> */
+            static fn(): array => \array_values(ProductVariationViewModel::query()
+                ->whereNotNull('default_supplier_name')
+                ->groupBy('default_supplier_name')
+                ->orderByRaw('lower(default_supplier_name), default_supplier_name')
+                ->pluck('default_supplier_name')
+                ->filter(static fn(mixed $name): bool => \is_string($name))
+                ->all()),
+        );
+    }
+
     private static function buildScope(VariationListQueryParams $query): Closure
     {
         /** @var list<array{VariationFilterField, mixed}> $resolvedFilters */
