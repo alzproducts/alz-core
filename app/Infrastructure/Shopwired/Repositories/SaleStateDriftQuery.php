@@ -20,7 +20,7 @@ final class SaleStateDriftQuery
             ->where(static function (Builder $drifted) use ($saleCategoryId): void {
                 $drifted
                     ->where(static fn(Builder $onSale): Builder => self::whereOnSaleIncomplete($onSale, $saleCategoryId))
-                    ->orWhere(static fn(Builder $offSale): Builder => self::whereSaleLeftBehind($offSale, $saleCategoryId));
+                    ->orWhere(/** @param Builder<ProductViewModel> $offSale */ static fn(Builder $offSale): Builder => self::whereSaleLeftBehind($offSale, $saleCategoryId));
             });
     }
 
