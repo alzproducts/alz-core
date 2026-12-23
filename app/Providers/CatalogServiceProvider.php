@@ -13,6 +13,7 @@ use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Application\Contracts\Catalog\CreditProductPopularityRankingSnapshotRepositoryInterface;
 use App\Application\Contracts\Catalog\CustomFieldGeneralSettingsRepositoryInterface;
 use App\Application\Contracts\Catalog\CustomFieldProductSettingsRepositoryInterface;
+use App\Application\Contracts\Catalog\ImageQualityReportQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\OffersFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductExtraDataRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageFileInspectorInterface;
@@ -58,6 +59,7 @@ use App\Infrastructure\Catalog\Repositories\AdsExcludeLabelQueryRepository;
 use App\Infrastructure\Catalog\Repositories\AvailabilityFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\BestSellersRankingStateQueryRepository;
 use App\Infrastructure\Catalog\Repositories\CreditProductPopularityRankingSnapshotRepository;
+use App\Infrastructure\Catalog\Repositories\ImageQualityReportQueryRepository;
 use App\Infrastructure\Catalog\Repositories\OffersFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductImageQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductPopularityRankingSnapshotRepository;
@@ -132,6 +134,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductImageShopCopyStorageInterface::class,
             ProductImageUploadRepositoryInterface::class,
             StaleProductImageQueryRepositoryInterface::class,
+            ImageQualityReportQueryRepositoryInterface::class,
             ProductPopularityRankingSnapshotRepositoryInterface::class,
             CreditProductPopularityRankingSnapshotRepositoryInterface::class,
             SkuPopularityRankingSnapshotRepositoryInterface::class,
@@ -192,6 +195,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->app->scoped(ProductImageRemovalRepositoryInterface::class, EloquentProductImageRemovalRepository::class);
         $this->app->scoped(ProductImageQueryRepositoryInterface::class, ProductImageQueryRepository::class);
         $this->app->scoped(StaleProductImageQueryRepositoryInterface::class, StaleProductImageQueryRepository::class);
+        $this->app->scoped(ImageQualityReportQueryRepositoryInterface::class, ImageQualityReportQueryRepository::class);
         $this->app->scoped(ProductImageFileInspectorInterface::class, VipsProductImageFileInspector::class);
         $this->app->scoped(ProductImageMasterStorageInterface::class, R2ProductImageMasterStorage::class);
         $this->app->scoped(ProductImageShopCopyMakerInterface::class, VipsProductImageShopCopyMaker::class);
