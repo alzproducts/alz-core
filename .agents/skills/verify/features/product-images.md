@@ -1,6 +1,6 @@
 # Product images
 
-ShopWired's product image calls, as the verify run's vendor fake answers them, so the image pipeline can add, replace and remove shop images without reaching live ShopWired.
+ShopWired's product image calls as the verify run's vendor fake answers them.
 
 ## Sub-features
 
@@ -15,7 +15,7 @@ ShopWired's product image calls, as the verify run's vendor fake answers them, s
 
 ## Driving it with verify
 
-Preconditions: `php`, `curl`, `jq` and Docker on the host. No `up`: the script starts the fake by itself, beside a throwaway Postgres, and removes both.
+Preconditions: `php`, `curl`, `jq` and Docker on the host. No `up`: the script starts its own fake and Postgres.
 
 ```bash
 .agents/skills/verify/features/product-images.sh
@@ -25,7 +25,7 @@ Preconditions: `php`, `curl`, `jq` and Docker on the host. No `up`: the script s
 
 ## Gotchas
 
-- The fake keeps image writes in `/tmp/shopwired-fake-images.json` in its container, never in `shopwired.products`, and they last as long as the container.
-- `DELETED_IMAGE_LISTED_SECONDS` sets how long a deleted image stays listed. Live ShopWired sometimes drops it at once and sometimes takes minutes.
+- Image writes stay in the fake's container (`/tmp/shopwired-fake-images.json`), never in `shopwired.products`.
+- `DELETED_IMAGE_LISTED_SECONDS` sets how long a deleted image stays listed.
 - An added image's URL serves no file. A retry after a lost add call downloads that file, so it cannot be driven here; `UploadToShopWiredTest` covers it.
 - What a delete does to variation image links in live ShopWired is untested, so the fake leaves them alone.

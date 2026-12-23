@@ -9,7 +9,7 @@ The maintained source for verifying alz-core's HTTP API. Read this index, then u
 
 ## Driving conventions
 
-- A journey that writes to an external API reaches it with the env file's live keys ([`SKILL.md`](../SKILL.md) §Env). Drive one only where a vendor fake answers, or where its `up` blanks those keys and a stand-in answers (contact and lead); each feature's `Gotchas` names the journeys it does not drive.
+- A journey that writes to an external API reaches it with the env file's live keys ([`SKILL.md`](../SKILL.md)). Drive one only where a vendor fake answers, or where its `up` blanks those keys and a stand-in answers (contact and lead); each feature's `Gotchas` names the journeys it does not drive.
 
 ## Feature entry contract
 
