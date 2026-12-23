@@ -46,6 +46,7 @@ use App\Application\Contracts\Shopwired\ProductWebhookParserInterface;
 use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Application\Contracts\Shopwired\SellingPriceUpdateDispatcherInterface;
+use App\Application\Contracts\Shopwired\ShopwiredPassthroughClientInterface;
 use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
 use App\Application\Contracts\Shopwired\StockClientInterface;
 use App\Application\Contracts\Shopwired\WebhookClientInterface;
@@ -152,6 +153,7 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
         $this->app->singleton(StockClientInterface::class, static fn(Application $app): StockClientInterface => $app->make(ShopwiredClientFactory::class)->createStockClient($app->make(TransientLogThrottle::class)));
         $this->app->singleton(PriceUpdateClientInterface::class, static fn(Application $app): PriceUpdateClientInterface => $app->make(ShopwiredClientFactory::class)->createPriceUpdateClient($app->make(TransientLogThrottle::class)));
         $this->app->singleton(WebhookClientInterface::class, static fn(Application $app): WebhookClientInterface => $app->make(ShopwiredClientFactory::class)->createWebhookClient($app->make(TransientLogThrottle::class)));
+        $this->app->singleton(ShopwiredPassthroughClientInterface::class, static fn(Application $app): ShopwiredPassthroughClientInterface => $app->make(ShopwiredClientFactory::class)->createPassthroughClient());
     }
 
     private function registerScopedReadClient(): void
@@ -408,6 +410,7 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
             SaleSettingsRepositoryInterface::class,
             SellingPriceUpdateDispatcherInterface::class,
             ShopwiredSyncDispatcherInterface::class,
+            ShopwiredPassthroughClientInterface::class,
             StockClientInterface::class,
             UnknownCustomFieldReporter::class,
             UnknownFilterGroupReporter::class,
