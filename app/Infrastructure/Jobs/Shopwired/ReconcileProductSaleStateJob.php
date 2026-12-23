@@ -15,6 +15,9 @@ use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
+use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
+use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
@@ -25,7 +28,7 @@ final class ReconcileProductSaleStateJob extends AbstractJob implements ShouldBe
     /** @var list<int> */
     public array $backoff = [60, 300];
 
-    public int $timeout = 30;
+    public int $timeout = 60;
 
     public int $uniqueFor = 600;
 
@@ -46,6 +49,9 @@ final class ReconcileProductSaleStateJob extends AbstractJob implements ShouldBe
         return [
             ...parent::middleware(),
             new FailOnPermanentFailures(),
+            ServiceRateLimiter::shopwiredApi(),
+            ServiceCircuitBreaker::shopwired(),
+            new HandleApiExceptions(),
         ];
     }
 

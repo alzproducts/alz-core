@@ -8,6 +8,7 @@ use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Application\Contracts\Shopwired\ProductFieldUpdateClientInterface;
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
+use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\Product\Enums\SaleCustomField;
 use App\Domain\Catalog\Product\ValueObjects\ProductFieldUpdate;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
@@ -27,6 +28,7 @@ final readonly class RemoveProductFromSaleUseCase
         private ProductFieldUpdateClientInterface $fieldUpdateClient,
         private ProductUpdateClientInterface $productUpdateClient,
         private SaleSettingsRepositoryInterface $saleSettingsRepo,
+        private ProductSyncService $productSync,
         private int $saleCategoryId,
         private LoggerInterface $logger,
     ) {}
@@ -49,6 +51,8 @@ final readonly class RemoveProductFromSaleUseCase
         $this->productUpdateClient->updateCustomFields($productId->value, SaleCustomField::emptyValues());
 
         $this->saleSettingsRepo->delete($productId);
+
+        $this->productSync->refreshById($productId->value);
 
         $this->logger->info('Removed product from sale', [
             'product_id' => $productId->value,

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Shopwired\SaleManagement\UseCases;
 
+use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
-use App\Application\Shopwired\SaleManagement\Resolvers\ProductSaleStateResolver;
-use App\Application\Shopwired\SaleManagement\Results\ProductSaleStateResult;
 use App\Application\Shopwired\SaleManagement\UseCases\ReconcileProductSaleStateUseCase;
+use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
 use App\Domain\Catalog\CustomFields\ValueObjects\AbstractCustomFieldValue;
@@ -19,35 +19,41 @@ use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\CustomFields\ValueObjects\DateTimeCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\StringCustomFieldValue;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
+use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductView;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
 use DateTimeImmutable;
 use Mockery;
+use Mockery\Matcher\Closure as ClosureMatcher;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Tests\TestCase;
 
 #[CoversClass(ReconcileProductSaleStateUseCase::class)]
 #[Group('bypass-finals')]
 final class ReconcileProductSaleStateUseCaseTest extends TestCase
 {
+    private const int PRODUCT_ID = 42;
+
     private const int SALE_CATEGORY_ID = 999;
+
+    private const string SALE_START = '2026-03-23';
+
+    private const string SALE_END = '2099-12-31';
+
+    private ProductClientInterface&MockInterface $productClient;
 
     private ProductRepositoryInterface&MockInterface $productRepo;
 
     private SaleReconciliationDispatcherInterface&MockInterface $dispatcher;
 
     private SaleSettingsRepositoryInterface&MockInterface $saleSettingsRepo;
-
-    private ProductSaleStateResolver&MockInterface $specification;
-
-    private LoggerInterface&MockInterface $logger;
 
     private ReconcileProductSaleStateUseCase $useCase;
 
@@ -56,263 +62,180 @@ final class ReconcileProductSaleStateUseCaseTest extends TestCase
     {
         parent::setUp();
 
+        $this->productClient = Mockery::mock(ProductClientInterface::class);
         $this->productRepo = Mockery::mock(ProductRepositoryInterface::class);
         $this->dispatcher = Mockery::mock(SaleReconciliationDispatcherInterface::class);
         $this->saleSettingsRepo = Mockery::mock(SaleSettingsRepositoryInterface::class);
-        $this->specification = Mockery::mock(ProductSaleStateResolver::class);
-        $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
         $this->useCase = new ReconcileProductSaleStateUseCase(
             productRepo: $this->productRepo,
             dispatcher: $this->dispatcher,
             saleSettingsRepo: $this->saleSettingsRepo,
-            specification: $this->specification,
-            logger: $this->logger,
+            productSync: new ProductSyncService($this->productClient, $this->productRepo),
+            logger: new NullLogger(),
             saleCategoryId: self::SALE_CATEGORY_ID,
         );
     }
 
     #[Test]
-    public function returns_early_when_no_drift_detected(): void
+    public function a_product_that_agrees_is_neither_refreshed_nor_corrected(): void
     {
-        $productId = IntId::from(42);
+        $this->productRepo->allows('hasSaleStateDrift')->andReturnFalse();
+        $this->productClient->shouldNotReceive('getProductById');
+        $this->expectNoCorrection();
 
-        $this->productRepo->shouldReceive('hasSaleStateDrift')
-            ->once()
-            ->with(
-                Mockery::on(static fn(IntId $id): bool => $id->value === 42),
-                self::SALE_CATEGORY_ID,
-            )
-            ->andReturnFalse();
-
-        $this->productRepo->shouldNotReceive('findDetailedProductView');
-        $this->dispatcher->shouldNotReceive('dispatchAddToSale');
-        $this->dispatcher->shouldNotReceive('dispatchRemoveFromSale');
-        $this->saleSettingsRepo->shouldNotReceive('findByProduct');
-
-        $this->useCase->execute($productId);
+        $this->reconcile();
     }
 
     #[Test]
-    public function dispatches_add_to_sale_when_drift_needs_add_and_settings_in_db(): void
+    public function removes_sale_fields_left_after_a_sale(): void
     {
-        $productId = IntId::from(10);
-        $view = self::createView();
-        $dbSettings = new SaleSettings(saleReason: 'Flash Sale');
+        $this->driftedBeforeAndAfterRefresh(self::createView(hasAnySale: false, categoryIds: [], customFields: [
+            self::stringField('sale_reason', 'Clearance'),
+        ]));
 
-        $result = new ProductSaleStateResult(
-            productId: $productId,
-            shouldBeOnSale: true,
-            needsAddToSale: true,
-            needsRemoveFromSale: false,
-        );
+        $this->expectRemoval();
 
-        $this->productRepo->shouldReceive('hasSaleStateDrift')->once()->andReturnTrue();
-        $this->productRepo->shouldReceive('findDetailedProductView')
-            ->once()
-            ->with(
-                Mockery::on(static fn(IntId $id): bool => $id->value === 10),
-                [ProductInclude::CustomFields],
-            )
-            ->andReturn($view);
-
-        $this->specification->shouldReceive('evaluate')
-            ->once()
-            ->with($view)
-            ->andReturn($result);
-
-        $this->saleSettingsRepo->shouldReceive('findByProduct')
-            ->once()
-            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 10))
-            ->andReturn($dbSettings);
-        $this->saleSettingsRepo->shouldNotReceive('save');
-
-        $this->dispatcher->shouldReceive('dispatchAddToSale')
-            ->once()
-            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 10));
-
-        $this->dispatcher->shouldNotReceive('dispatchRemoveFromSale');
-
-        $this->useCase->execute($productId);
+        $this->reconcile();
     }
 
     #[Test]
-    public function dispatches_remove_from_sale_and_sku_updates_when_drift_needs_remove(): void
+    public function removes_a_product_with_no_sale_price_from_the_sale_category(): void
     {
-        $productId = IntId::from(20);
-        $view = self::createView();
+        $this->driftedBeforeAndAfterRefresh(self::createView(hasAnySale: false, categoryIds: [self::SALE_CATEGORY_ID]));
 
-        $result = new ProductSaleStateResult(
-            productId: $productId,
-            shouldBeOnSale: false,
-            needsAddToSale: false,
-            needsRemoveFromSale: true,
-        );
+        $this->expectRemoval();
 
-        $this->productRepo->shouldReceive('hasSaleStateDrift')->once()->andReturnTrue();
-        $this->productRepo->shouldReceive('findDetailedProductView')
-            ->once()
-            ->with(
-                Mockery::on(static fn(IntId $id): bool => $id->value === 20),
-                [ProductInclude::CustomFields],
-            )
-            ->andReturn($view);
-
-        $this->specification->shouldReceive('evaluate')
-            ->once()
-            ->with($view)
-            ->andReturn($result);
-
-        $this->dispatcher->shouldNotReceive('dispatchAddToSale');
-        $this->saleSettingsRepo->shouldNotReceive('findByProduct');
-
-        $this->dispatcher->shouldReceive('dispatchRemoveFromSale')
-            ->once()
-            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 20));
-
-        $this->useCase->execute($productId);
+        $this->reconcile();
     }
 
     #[Test]
-    public function does_not_dispatch_when_specification_says_no_correction_needed(): void
+    public function refreshes_the_product_before_clearing_sale_fields(): void
     {
-        $productId = IntId::from(30);
-        $view = self::createView();
+        $saleFieldsInLocalCopy = true;
+        $this->productRepo->allows('hasSaleStateDrift')->andReturnUsing(static function () use (&$saleFieldsInLocalCopy): bool {
+            return $saleFieldsInLocalCopy;
+        });
+        $refreshed = Mockery::mock(Product::class);
+        $this->productClient->expects('getProductById')->with(self::PRODUCT_ID)->andReturn($refreshed);
+        $this->productRepo->expects('save')->with($refreshed)->andReturnUsing(static function () use (&$saleFieldsInLocalCopy): void {
+            $saleFieldsInLocalCopy = false;
+        });
+        $this->expectNoCorrection();
 
-        $result = new ProductSaleStateResult(
-            productId: $productId,
-            shouldBeOnSale: true,
-            needsAddToSale: false,
-            needsRemoveFromSale: false,
-        );
-
-        $this->productRepo->shouldReceive('hasSaleStateDrift')->once()->andReturnTrue();
-        $this->productRepo->shouldReceive('findDetailedProductView')->once()->andReturn($view);
-        $this->specification->shouldReceive('evaluate')->once()->andReturn($result);
-
-        $this->dispatcher->shouldNotReceive('dispatchAddToSale');
-        $this->dispatcher->shouldNotReceive('dispatchRemoveFromSale');
-        $this->saleSettingsRepo->shouldNotReceive('findByProduct');
-
-        $this->useCase->execute($productId);
+        $this->reconcile();
     }
 
     #[Test]
-    public function reconstructs_and_persists_sale_settings_from_custom_fields_when_no_db_row(): void
+    public function adds_a_missing_settings_row_for_a_product_on_sale(): void
     {
-        $productId = IntId::from(40);
-        $view = self::createView(customFields: [
+        $this->driftedBeforeAndAfterRefresh(self::createView(hasAnySale: true, categoryIds: [self::SALE_CATEGORY_ID], customFields: [
             self::stringField('sale_reason', 'Clearance'),
             self::stringField('sale_comments', 'End of line'),
-            self::dateField('sale_date_end', new DateTimeImmutable('2099-12-31')),
+            self::dateField('sale_date_start', new DateTimeImmutable(self::SALE_START)),
+            self::dateField('sale_date_end', new DateTimeImmutable(self::SALE_END)),
             self::stringField('sale_ends_stock', '10'),
-        ]);
+        ]));
 
-        $result = new ProductSaleStateResult(
-            productId: $productId,
-            shouldBeOnSale: true,
-            needsAddToSale: true,
-            needsRemoveFromSale: false,
-        );
-
-        $this->productRepo->shouldReceive('hasSaleStateDrift')->once()->andReturnTrue();
-        $this->productRepo->shouldReceive('findDetailedProductView')->once()->andReturn($view);
-        $this->specification->shouldReceive('evaluate')->once()->andReturn($result);
-
-        $this->saleSettingsRepo->shouldReceive('findByProduct')
-            ->once()
-            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 40))
-            ->andReturnNull();
-
-        $this->saleSettingsRepo->shouldReceive('save')
-            ->once()
-            ->with(
-                Mockery::on(static fn(IntId $id): bool => $id->value === 40),
-                Mockery::on(static fn(SaleSettings $s): bool => $s->saleReason === 'Clearance'
-                    && $s->saleComments === 'End of line'
-                    && $s->saleEndDate instanceof DateTimeImmutable
-                    && $s->saleEndDate->format('Y-m-d') === '2099-12-31'
-                    && $s->saleEndsStock === 10),
-            );
-
-        $this->dispatcher->shouldReceive('dispatchAddToSale')
-            ->once()
-            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 40));
-
-        $this->useCase->execute($productId);
-    }
-
-    #[Test]
-    public function uses_fallback_reconciliation_reason_when_no_db_row_and_no_custom_fields(): void
-    {
-        $productId = IntId::from(50);
-        $view = self::createView(customFields: []);
-
-        $result = new ProductSaleStateResult(
-            productId: $productId,
-            shouldBeOnSale: true,
-            needsAddToSale: true,
-            needsRemoveFromSale: false,
-        );
-
-        $this->productRepo->shouldReceive('hasSaleStateDrift')->once()->andReturnTrue();
-        $this->productRepo->shouldReceive('findDetailedProductView')->once()->andReturn($view);
-        $this->specification->shouldReceive('evaluate')->once()->andReturn($result);
-
-        $this->saleSettingsRepo->shouldReceive('findByProduct')
-            ->once()
-            ->andReturnNull();
-
-        $this->saleSettingsRepo->shouldReceive('save')
-            ->once()
-            ->with(
-                Mockery::any(),
-                Mockery::on(static fn(SaleSettings $s): bool => $s->saleReason === 'Reconciliation'
-                    && $s->saleComments === null
-                    && $s->saleEndDate === null
-                    && $s->saleEndsStock === null),
-            );
-
-        $this->dispatcher->shouldReceive('dispatchAddToSale')
-            ->once()
-            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 50));
-
-        $this->useCase->execute($productId);
-    }
-
-    #[Test]
-    public function fallback_reason_keeps_the_stored_sale_start_date(): void
-    {
-        $productId = IntId::from(51);
-        $view = self::createView(customFields: [self::dateField('sale_date_start', new DateTimeImmutable('2026-03-23'))]);
-
-        $this->productRepo->shouldReceive('hasSaleStateDrift')->once()->andReturnTrue();
-        $this->productRepo->shouldReceive('findDetailedProductView')->once()->andReturn($view);
-        $this->specification->shouldReceive('evaluate')->once()->andReturn(new ProductSaleStateResult(
-            productId: $productId,
-            shouldBeOnSale: true,
-            needsAddToSale: true,
-            needsRemoveFromSale: false,
+        $this->saleSettingsRepo->allows('findByProduct')->andReturnNull();
+        $this->expectSavedSettings(new SaleSettings(
+            saleReason: 'Clearance',
+            saleComments: 'End of line',
+            saleStartDate: new DateTimeImmutable(self::SALE_START),
+            saleEndDate: new DateTimeImmutable(self::SALE_END),
+            saleEndsStock: 10,
         ));
-        $this->saleSettingsRepo->shouldReceive('findByProduct')->once()->andReturnNull();
-        $this->saleSettingsRepo->shouldReceive('save')
-            ->once()
-            ->with(
-                Mockery::any(),
-                Mockery::on(static fn(SaleSettings $s): bool => $s->saleReason === 'Reconciliation'
-                    && $s->saleStartDate?->format('Y-m-d') === '2026-03-23'),
-            );
-        $this->dispatcher->shouldReceive('dispatchAddToSale')->once();
+        $this->expectAddition();
 
-        $this->useCase->execute($productId);
+        $this->reconcile();
+    }
+
+    #[Test]
+    public function a_missing_settings_row_without_a_sale_reason_gets_a_fallback_reason_and_keeps_the_start_date(): void
+    {
+        $this->driftedBeforeAndAfterRefresh(self::createView(hasAnySale: true, categoryIds: [], customFields: [
+            self::dateField('sale_date_start', new DateTimeImmutable(self::SALE_START)),
+        ]));
+
+        $this->saleSettingsRepo->allows('findByProduct')->andReturnNull();
+        $this->expectSavedSettings(new SaleSettings(
+            saleReason: 'Reconciliation',
+            saleStartDate: new DateTimeImmutable(self::SALE_START),
+        ));
+        $this->expectAddition();
+
+        $this->reconcile();
+    }
+
+    #[Test]
+    public function a_product_on_sale_outside_the_sale_category_keeps_its_settings_row(): void
+    {
+        $this->driftedBeforeAndAfterRefresh(self::createView(hasAnySale: true, categoryIds: []));
+
+        $this->saleSettingsRepo->allows('findByProduct')->andReturn(new SaleSettings(saleReason: 'Flash Sale'));
+        $this->saleSettingsRepo->shouldNotReceive('save');
+        $this->expectAddition();
+
+        $this->reconcile();
+    }
+
+    private function reconcile(): void
+    {
+        $this->useCase->execute(IntId::from(self::PRODUCT_ID));
+    }
+
+    private function driftedBeforeAndAfterRefresh(ProductView $view): void
+    {
+        $this->productRepo->allows('hasSaleStateDrift')->with(self::productIdArgument(), self::SALE_CATEGORY_ID)->andReturnTrue();
+        $this->productClient->allows('getProductById')->andReturn(Mockery::mock(Product::class));
+        $this->productRepo->allows('save');
+        $this->productRepo->allows('findDetailedProductView')
+            ->with(self::productIdArgument(), [ProductInclude::CustomFields])
+            ->andReturn($view);
+    }
+
+    private function expectNoCorrection(): void
+    {
+        $this->saleSettingsRepo->shouldNotReceive('save');
+        $this->dispatcher->shouldNotReceive('dispatchAddToSale');
+        $this->dispatcher->shouldNotReceive('dispatchRemoveFromSale');
+    }
+
+    private function expectAddition(): void
+    {
+        $this->dispatcher->expects('dispatchAddToSale')->with(self::productIdArgument());
+        $this->dispatcher->shouldNotReceive('dispatchRemoveFromSale');
+    }
+
+    private function expectRemoval(): void
+    {
+        $this->dispatcher->expects('dispatchRemoveFromSale')->with(self::productIdArgument());
+        $this->dispatcher->shouldNotReceive('dispatchAddToSale');
+    }
+
+    private function expectSavedSettings(SaleSettings $expected): void
+    {
+        $this->saleSettingsRepo->expects('save')->with(
+            self::productIdArgument(),
+            Mockery::on(static fn(SaleSettings $saved): bool => $saved->toArray() === $expected->toArray()),
+        );
+    }
+
+    private static function productIdArgument(): ClosureMatcher
+    {
+        return Mockery::on(static fn(IntId $id): bool => $id->value === self::PRODUCT_ID);
     }
 
     /**
+     * @param list<int> $categoryIds
      * @param list<AbstractCustomFieldValue> $customFields
      */
-    private static function createView(array $customFields = []): ProductView&MockInterface
+    private static function createView(bool $hasAnySale, array $categoryIds, array $customFields = []): ProductView&MockInterface
     {
         $view = Mockery::mock(ProductView::class);
+        $view->id = IntId::from(self::PRODUCT_ID);
+        $view->hasAnySale = $hasAnySale;
+        $view->categoryIds = \array_map(static fn(int $id): IntId => IntId::from($id), $categoryIds);
         $view->customFields = CustomFieldValueList::from($customFields);
 
         return $view;
