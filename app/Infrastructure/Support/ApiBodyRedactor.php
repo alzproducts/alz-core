@@ -58,7 +58,17 @@ final readonly class ApiBodyRedactor
     public function redactText(string $body): string
     {
         // intentional: cut last, as a cut body is no longer valid JSON and its fields can't be found.
-        return self::cut($this->redactJson($body));
+        return self::isUnreadableJson($body) ? '[unreadable JSON]' : self::cut($this->redactJson($body));
+    }
+
+    private static function isUnreadableJson(string $body): bool
+    {
+        return \preg_match('/^(?:\xEF\xBB\xBF)?\s*[{\[]/', $body) === 1 && ! \is_array(self::decode($body));
+    }
+
+    private static function decode(string $text): mixed
+    {
+        return \json_decode($text, true, flags: JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     /**
@@ -66,7 +76,7 @@ final readonly class ApiBodyRedactor
      */
     private function redactJson(string $text): string
     {
-        $decoded = \json_decode($text, true);
+        $decoded = self::decode($text);
 
         if (! \is_array($decoded)) {
             return $text;

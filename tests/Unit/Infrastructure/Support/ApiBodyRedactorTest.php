@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\Support;
 
+use App\Infrastructure\Linnworks\LinnworksConfig;
+use App\Infrastructure\Shopwired\ShopwiredConfig;
 use App\Infrastructure\Support\ApiBodyRedactor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ApiBodyRedactor::class)]
@@ -89,6 +92,30 @@ final class ApiBodyRedactorTest extends TestCase
 
         self::assertSame('{"vatNumber":"GB123"}', new ApiBodyRedactor()->redactData($body));
         self::assertSame('{"vatNumber":"[REDACTED]"}', new ApiBodyRedactor(['vat number'])->redactData($body));
+    }
+
+    #[Test]
+    public function redacts_the_personal_fields_each_api_returns(): void
+    {
+        self::assertSame(
+            '{"ContactName":"[REDACTED]","SecondaryTelNumber":"[REDACTED]","FaxNumber":"[REDACTED]","ChannelBuyerName":"[REDACTED]"}',
+            new ApiBodyRedactor(LinnworksConfig::PERSONAL_FIELDS)->redactText(
+                '{"ContactName":"Jo","SecondaryTelNumber":"01","FaxNumber":"02","ChannelBuyerName":"jo99"}',
+            ),
+        );
+        self::assertSame(
+            '{"date_of_birth":"[REDACTED]"}',
+            new ApiBodyRedactor(ShopwiredConfig::PERSONAL_FIELDS)->redactText('{"date_of_birth":"1950-01-02"}'),
+        );
+    }
+
+    #[Test]
+    #[TestWith(["{\"name\":\"Caf\xE9\",\"email\":\"jo@example.test\"}"])]
+    #[TestWith(["\xEF\xBB\xBF{\"email\":\"jo@example.test\"}"])]
+    #[TestWith(['{"email":"jo@example.test"'])]
+    public function never_logs_a_listed_value_from_json_it_struggles_to_read(string $body): void
+    {
+        self::assertStringNotContainsString('jo@', new ApiBodyRedactor()->redactText($body));
     }
 
     #[Test]

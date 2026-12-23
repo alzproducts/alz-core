@@ -11,7 +11,7 @@ final readonly class ShopwiredConfig
 {
     public const string DEFAULT_BASE_URL = 'https://api.ecommerceapi.uk/v1';
 
-    public const array PERSONAL_FIELDS = ['province', 'vat number'];
+    public const array PERSONAL_FIELDS = ['province', 'vat number', 'date of birth'];
 
     private const int MAX_TIMEOUT_SECONDS = 300;
 
