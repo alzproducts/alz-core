@@ -25,7 +25,9 @@ includes:
 
 parameters:
     level: max
-    phpVersion: 80400
+    phpVersion:
+        min: 80400
+        max: 80500
 
     symplify:
         static: true

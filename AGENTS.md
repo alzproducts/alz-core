@@ -28,7 +28,7 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 
 ## Local environment
 
-- Native PHP 8.4 for host tooling (`make test`, `make lint`) and Redis in Docker. The main checkout uses the local Supabase PostgreSQL shared with the frontend repo.
+- Native PHP 8.4 or 8.5 for host tooling (`make test`, `make lint`) and Redis in Docker. The main checkout uses the local Supabase PostgreSQL shared with the frontend repo.
 - A worktree runs its own compose Postgres (`make db-up`, or `make serve`), or with `make pair WITH=<alz-admin worktree>` that worktree's own Supabase stack. Serve, run queued jobs and call the API (`bin/stack curl`, which sends `X-Local-Bypass`) through the worktree's `bin/stack` (`bin/stack help`).
 - Prove an alz-core HTTP API runtime criterion with the verify skill ([`.agents/skills/verify/SKILL.md`](.agents/skills/verify/SKILL.md)), never `bin/stack`, `make test` or the developer's Supabase. Dev-stack and tooling criteria run on `bin/stack`, `repo-static` and `docker` group tests through their `make` targets, and QuickBooks connect or alz-admin UI journeys on the paired `bin/stack`.
 - In a worktree, every host DB route (Pest, the pre-push hook, `make migrate`, seeds, raw `php artisan`) uses the worktree's own or paired database or refuses (raw `php artisan` reaches no database; the rest name `make db-up`). The `supabase-*` targets need `make pair`.

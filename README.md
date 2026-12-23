@@ -2,7 +2,7 @@
 
 ![PHPStan Level max](https://img.shields.io/badge/PHPStan-level%20max-brightgreen)
 ![CI](https://github.com/alzproducts/alz-core/actions/workflows/ci.yml/badge.svg?branch=main&event=push)
-![PHP 8.4](https://img.shields.io/badge/PHP-8.4-blue)
+![PHP 8.5](https://img.shields.io/badge/PHP-8.5-blue)
 
 Production backend for a UK e-commerce business selling disability aids to individuals, businesses, and the public sector. One Laravel application serves two audiences: the Admin Dashboard that staff work in, and the public endpoints the storefront calls for contact submissions, basket snapshots, and call-tracking numbers.
 
@@ -195,7 +195,7 @@ Each service has its own authentication model, rate limits, and data-format quir
 
 | Concern | Technology | Notes |
 |---------|-----------|-------|
-| Language | PHP 8.4 | Strict types, readonly properties, enums |
+| Language | PHP 8.5 | Strict types, readonly properties, enums |
 | Framework | Laravel 13 | Octane (Swoole) for HTTP serving |
 | Database | PostgreSQL | Via Supabase, shared with the Admin Dashboard |
 | Queue | Redis + Laravel Horizon | 5 priority tiers |
