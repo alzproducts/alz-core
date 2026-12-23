@@ -111,7 +111,8 @@ remove app/DevTools/PHPStan tests/Unit/DevTools \
     phpstan-custom-rules.neon phpstan-complexity-baseline.neon
 
 cut_lines phpstan.neon '^    - phpstan-(custom-rules|complexity-baseline)\.neon$|^    # (Complexity baseline|Project-specific custom rules)'
-drop_phpstan_ignores phpstan.neon 'identifier: alz\.'
+drop_phpstan_ignores phpstan.neon 'identifier: alz\.|SQL reads the raw table'
+subst phpstan.neon 's{^        - node_modules \(\?\)\n}{        - database/migrations/\n$&}m'
 cut_block phpunit.xml '<testsuite name="DevTools">' '</testsuite>'
 
 remove tests/Integration
