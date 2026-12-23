@@ -20,9 +20,9 @@ final readonly class VipsProductImageFileInspector implements ProductImageFileIn
 
     /**
      * intentional: without fail_on, libvips fills the missing part of a truncated file with grey and reports success.
-     * Not 'error', which accepts a PNG with a bad checksum, nor 'warning', which refuses phone photos with stray bytes.
+     * Not 'warning', which also refuses usable phone photos with stray bytes.
      */
-    private const array LOAD_OPTIONS = ['access' => 'sequential', 'fail_on' => 'truncated'];
+    private const array LOAD_OPTIONS = ['access' => 'sequential', 'fail_on' => 'error'];
 
     /**
      * {@inheritDoc}
