@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Conversion\CallTracking\UseCases;
 
+use App\Application\ClaimedActions\Services\StaleActionSweeperService;
 use App\Application\Contracts\Conversion\CallTracking\CallConversionDispatcherInterface;
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingActionRepositoryInterface;
 use App\Application\Conversion\CallTracking\Commands\CallLeadConversionCommand;
@@ -46,7 +47,12 @@ final class CleanupStaleCallTrackingActionsUseCaseTest extends TestCase
         $this->repository = Mockery::mock(CallTrackingActionRepositoryInterface::class);
         $this->dispatcher = Mockery::mock(CallConversionDispatcherInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
-        $this->useCase = new CleanupStaleCallTrackingActionsUseCase($this->repository, $this->dispatcher, $this->logger);
+        $this->useCase = new CleanupStaleCallTrackingActionsUseCase(
+            new StaleActionSweeperService($this->logger),
+            $this->repository,
+            $this->dispatcher,
+            $this->logger,
+        );
     }
 
     #[Test]

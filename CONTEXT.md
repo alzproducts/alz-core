@@ -190,19 +190,25 @@ An offline conversion whose click ID comes from a call-tracking visit rather tha
 **Collision**:
 More than one visit for the same tracking number within the **attribution window**.
 
-**Contact submission action**:
-One side effect owed for a contact submission.
+**Customer action**:
+One side effect owed for a customer's contact: a **contact submission action** or a **call tracking action**.
 _Avoid_: "job" (the queued job is only a delivery attempt; the action is the obligation)
 
+**Contact submission action**:
+A **customer action** owed for a contact submission.
+
+**Call tracking action**:
+A **customer action** owed for a **call-attributed conversion**.
+
 **Action claim**:
-A worker's time-limited hold on a **contact submission action**; only the claim holder may complete or fail it.
+A worker's time-limited hold on a **customer action**; only the claim holder may complete or fail it.
 _Avoid_: "processing" for an action that is waiting out a retry delay
 
 **Retry-due action**:
-A **contact submission action** waiting to be tried again after a transient failure.
+A **customer action** waiting to be tried again after a transient failure.
 
 **Stale action sweep**:
-The scheduled recovery that re-dispatches each **contact submission action** whose **action claim** expired or whose attempt is overdue.
+The scheduled recovery that re-dispatches each **customer action** whose **action claim** expired or whose attempt is overdue.
 
 ### Checkout
 
@@ -272,8 +278,8 @@ _Avoid_: offering an inactive entity as a candidate
 - A database on the **Supabase baseline** already holds every Supabase-owned object, so no migration needs a **Supabase look-alike**
 - A tracking number is shown to at most one visitor within the **attribution window**
 - A contact submission has at most one **contact submission action** per action type (and per ad platform for conversions)
-- A **contact submission action** has at most one **action claim** at a time
-- The attempt limit belongs to the **contact submission action**, not to any single queued job
+- A **customer action** has at most one **action claim** at a time
+- The attempt limit belongs to the **customer action**, not to any single queued job
 - A **basket recovery match** flags each checkout detail the order is missing
 - A ShopWired order **reference** has at most one **order sync** per QBO company
 - A **catch-up run** waits out an unfinished earlier **catch-up run**, but runs alongside staff runs

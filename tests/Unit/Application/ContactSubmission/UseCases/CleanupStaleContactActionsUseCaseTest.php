@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\ContactSubmission\UseCases;
 
+use App\Application\ClaimedActions\Services\StaleActionSweeperService;
 use App\Application\ContactSubmission\DTOs\RecoverableActionDTO;
 use App\Application\ContactSubmission\UseCases\CleanupStaleContactActionsUseCase;
 use App\Application\Contracts\ContactSubmission\ContactFormDispatcherInterface;
@@ -26,6 +27,7 @@ use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 #[CoversClass(CleanupStaleContactActionsUseCase::class)]
+#[CoversClass(StaleActionSweeperService::class)]
 final class CleanupStaleContactActionsUseCaseTest extends TestCase
 {
     private const string ACTION_ID = '0b9d3f2e-6a41-4c55-9d7e-1f2a3b4c5d6e';
@@ -55,6 +57,7 @@ final class CleanupStaleContactActionsUseCaseTest extends TestCase
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
         $this->useCase = new CleanupStaleContactActionsUseCase(
+            new StaleActionSweeperService($this->logger),
             $this->repository,
             $this->contactFormDispatcher,
             $this->conversionDispatcher,
