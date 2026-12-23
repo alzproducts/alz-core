@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Catalog\Product\Models;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Override;
+
+/**
+ * @property string $id Internal UUID, kept when the image gets a new ShopWired ID
+ * @property int $product_external_id ShopWired product ID
+ * @property int|null $shopwired_image_id Current ShopWired image ID
+ * @property string|null $shopwired_url Current ShopWired image URL
+ * @property int|null $position ShopWired sort order
+ * @property string|null $shop_copy_key Storage key of the copy made for the shop
+ * @property int|null $shop_copy_width Pixels
+ * @property int|null $shop_copy_height Pixels
+ * @property int|null $shop_copy_file_size Bytes
+ * @property int|null $shop_copy_settings_version Version of the output settings that made the shop copy
+ * @property CarbonImmutable|null $last_associated_at When a sync last saw the image on its product
+ * @property CarbonImmutable|null $pending_cleanup_at When the image and its files may be deleted
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+final class ProductImageModel extends Model
+{
+    use HasUuids;
+
+    protected $table = 'catalog.product_images';
+
+    protected $guarded = [];
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
+    /**
+     * @return array<string, string>
+     */
+    #[Override]
+    protected function casts(): array
+    {
+        return [
+            'last_associated_at' => 'immutable_datetime',
+            'pending_cleanup_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}
