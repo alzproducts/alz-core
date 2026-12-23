@@ -28,6 +28,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  * @throws AuthenticationExpiredException
  * @throws CorruptApiKeyException
  * @throws DatabaseExceptionInterface
+ * @throws ExternalServiceUnavailableException
  * @throws InvalidApiResponseException
  * @throws KeyEncryptionFailedException
  * @throws LockAcquisitionException

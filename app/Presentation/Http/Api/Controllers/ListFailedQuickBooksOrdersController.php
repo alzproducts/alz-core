@@ -22,6 +22,7 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
  * @throws AuthenticationExpiredException
  * @throws CorruptApiKeyException
  * @throws DatabaseExceptionInterface
+ * @throws ExternalServiceUnavailableException
  * @throws InvalidApiResponseException
  * @throws KeyEncryptionFailedException
  * @throws LockAcquisitionException

@@ -29,6 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
  * @throws InvalidApiResponseException
  * @throws ResourceNotFoundException
  * @throws DatabaseExceptionInterface
+ * @throws ExternalServiceUnavailableException
  * @throws CorruptApiKeyException
  */
 final readonly class ClickUpTaskController

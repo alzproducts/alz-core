@@ -30,6 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
  * @throws InvalidApiResponseException
  * @throws ResourceNotFoundException
  * @throws DatabaseExceptionInterface
+ * @throws ExternalServiceUnavailableException
  * @throws KeyEncryptionFailedException
  * @throws CorruptApiKeyException
  */

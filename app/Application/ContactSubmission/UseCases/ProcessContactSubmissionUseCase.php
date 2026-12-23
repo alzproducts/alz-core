@@ -53,6 +53,7 @@ final readonly class ProcessContactSubmissionUseCase
     /**
      * @throws ActionTypeMismatchException
      * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws PermanentApiFailure
      * @throws AbstractDataException
      * @throws RuntimeException

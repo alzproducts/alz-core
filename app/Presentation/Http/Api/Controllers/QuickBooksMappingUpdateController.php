@@ -29,6 +29,7 @@ use Illuminate\Http\Request;
  * @throws AuthenticationExpiredException
  * @throws CorruptApiKeyException
  * @throws DatabaseExceptionInterface
+ * @throws ExternalServiceUnavailableException
  * @throws InvalidApiResponseException
  * @throws KeyEncryptionFailedException
  * @throws LockAcquisitionException

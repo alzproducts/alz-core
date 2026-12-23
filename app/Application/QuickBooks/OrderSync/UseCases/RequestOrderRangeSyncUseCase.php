@@ -18,6 +18,7 @@ use App\Application\QuickBooks\OrderSync\Services\OrderSyncRunService;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
@@ -43,6 +44,7 @@ final readonly class RequestOrderRangeSyncUseCase
      * @throws AuthenticationExpiredException
      * @throws CorruptApiKeyException
      * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws KeyEncryptionFailedException
      * @throws LockAcquisitionException

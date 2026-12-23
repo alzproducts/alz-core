@@ -21,9 +21,6 @@ final class SetupQuickBooksSandboxCommand extends Command
 
     protected $description = 'Set up the QuickBooks sandbox company for the order sync';
 
-    /**
-     * @throws DatabaseExceptionInterface
-     */
     public function handle(): int
     {
         if (!\app()->environment('local', 'testing')) {
@@ -32,7 +29,7 @@ final class SetupQuickBooksSandboxCommand extends Command
 
         try {
             return $this->option('dry-run') === true ? $this->report() : $this->setUp();
-        } catch (AbstractDomainException $e) {
+        } catch (AbstractDomainException|DatabaseExceptionInterface $e) {
             return $this->stopped($e);
         }
     }
@@ -174,7 +171,7 @@ final class SetupQuickBooksSandboxCommand extends Command
             : $this->fails("{$failed} proof(s) failed", 'the proof documents in QuickBooks');
     }
 
-    private function stopped(AbstractDomainException $e): int
+    private function stopped(AbstractDomainException|DatabaseExceptionInterface $e): int
     {
         if ($e instanceof AuthenticationExpiredException) {
             $this->forgetToken();

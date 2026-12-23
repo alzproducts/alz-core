@@ -18,6 +18,7 @@ use Illuminate\Http\Response;
 /**
  * @throws AuthenticationExpiredException
  * @throws DatabaseExceptionInterface
+ * @throws ExternalServiceUnavailableException
  * @throws InvalidApiResponseException
  * @throws KeyEncryptionFailedException
  */

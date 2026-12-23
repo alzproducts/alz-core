@@ -20,6 +20,7 @@ use Illuminate\Http\Response;
  * @throws LockAcquisitionException
  * @throws AuthenticationExpiredException
  * @throws DatabaseExceptionInterface
+ * @throws ExternalServiceUnavailableException
  * @throws InvalidApiResponseException
  * @throws KeyEncryptionFailedException
  */

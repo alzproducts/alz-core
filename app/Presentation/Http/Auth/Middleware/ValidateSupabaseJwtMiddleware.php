@@ -11,6 +11,7 @@ use App\Application\Contracts\Access\UserAccessRepositoryInterface;
 use App\Domain\Access\Exceptions\InvalidAccessTokenException;
 use App\Domain\Access\ValueObjects\AccessTokenClaims;
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use App\Presentation\Http\Api\Responses\ApiErrorResponseDTO;
@@ -37,6 +38,7 @@ final readonly class ValidateSupabaseJwtMiddleware
      *
      * @throws RuntimeException If local bypass is enabled but persona not configured
      * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException When the signing keys cannot be reached
      */
     public function handle(Request $request, Closure $next): Response
     {
