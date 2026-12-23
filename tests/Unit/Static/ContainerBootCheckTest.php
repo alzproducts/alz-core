@@ -6,14 +6,11 @@ namespace Tests\Unit\Static;
 
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
-use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
-// intentional: grouped although it reads no git. The verify test image ships no bin/.
 #[CoversNothing]
-#[Group('repo-static')]
 final class ContainerBootCheckTest extends TestCase
 {
     private const string SCRIPT = __DIR__ . '/../../../bin/check-container-boot';

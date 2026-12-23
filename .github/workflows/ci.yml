@@ -340,6 +340,7 @@ jobs:
             --env "APP_KEY=base64:$(openssl rand -base64 32)" \
             --env DB_CONNECTION=pgsql \
             --env SKIP_DB_CHECK=true \
+            --env LOG_CHANNEL=stderr \
             alz-core-prod:ci
 
       - name: Check production image boots
