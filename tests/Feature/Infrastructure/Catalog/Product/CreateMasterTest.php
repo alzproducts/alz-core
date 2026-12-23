@@ -7,6 +7,7 @@ namespace Tests\Feature\Infrastructure\Catalog\Product;
 use App\Application\Catalog\Commands\CreateProductImageMasterCommand;
 use App\Application\Catalog\Enums\ProductImageMasterSource;
 use App\Application\Catalog\UseCases\CreateMasterUseCase;
+use App\Application\Contracts\Catalog\ProductImageFileInspectorInterface;
 use App\Domain\Catalog\Product\Events\MasterCreatedEvent;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\StorageOperationFailedException;
@@ -144,6 +145,37 @@ final class CreateMasterTest extends TestCase
         } catch (ValidationFailedException) {
             $this->assertNothingKept();
         }
+    }
+
+    /**
+     * @return iterable<string, array{string, int, string}>
+     */
+    public static function damagedFiles(): iterable
+    {
+        yield 'JPEG without its last 1%' => ['photo-640x480.jpg', 28_287, ''];
+        yield 'PNG without its last 10%' => [self::PNG, 9_226, ''];
+        yield 'PNG with a wrong byte halfway' => [self::PNG, 5_000, '?'];
+    }
+
+    #[Test]
+    #[DataProvider('damagedFiles')]
+    public function a_slightly_damaged_file_is_refused_on_every_attempt(string $fixture, int $keptBytes, string $wrongByte): void
+    {
+        $original = self::fixture($fixture);
+        $damaged = \mb_strcut($original, 0, $keptBytes, '8bit')
+            . ($wrongByte === '' ? '' : $wrongByte . \mb_strcut($original, $keptBytes + 1, null, '8bit'));
+
+        $refusals = 0;
+        for ($attempt = 0; $attempt < 20; $attempt++) {
+            try {
+                $this->app->make(ProductImageFileInspectorInterface::class)->inspect($damaged);
+            } catch (ValidationFailedException) {
+                $refusals++;
+            }
+        }
+
+        $this->assertNotSame($original, $damaged);
+        $this->assertSame(20, $refusals);
     }
 
     #[Test]
