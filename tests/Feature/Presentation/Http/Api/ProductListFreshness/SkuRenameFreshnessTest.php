@@ -7,6 +7,7 @@ namespace Tests\Feature\Presentation\Http\Api\ProductListFreshness;
 use App\Application\Contracts\Linnworks\InventoryClientInterface;
 use App\Application\Contracts\Linnworks\InventoryUpdateClientInterface;
 use App\Application\Contracts\Shopwired\BasicProductUpdateClientInterface;
+use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Application\Inventory\UseCases\UpdateSkuUseCase;
 use App\Application\Linnworks\UseCases\SyncStockItemUseCase;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
@@ -43,6 +44,7 @@ final class SkuRenameFreshnessTest extends ProductListFreshnessTestCase
         $this->mock(BasicProductUpdateClientInterface::class, static function (MockInterface $mock): void {
             $mock->expects('update')->once();
         });
+        $this->mock(ProductClientInterface::class);
         $this->mock(InventoryClientInterface::class, static function (MockInterface $mock): void {
             $mock->expects('getStockItemFull')->andReturn(self::stockItemFull(0, self::sku('P0R'), 3));
         });

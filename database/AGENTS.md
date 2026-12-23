@@ -22,4 +22,4 @@
 
 ## Data
 
-- When a ShopWired order is edited, a new order is created with the same `reference` and a different `external_id`, and the original is cancelled. Use `shopwired.orders_deduplicated` (`DISTINCT ON (reference)`) for one order per reference, and `shopwired.orders` for audit and history queries.
+- When a ShopWired order is edited, a new order is created with the same `reference` and a different `external_id`, and the original is cancelled. `catalog.orders_view`, built on `shopwired.orders_deduplicated` (`DISTINCT ON (reference)`), keeps one order per reference; which to read is in the root `AGENTS.md` (Canonical SQL sources).
