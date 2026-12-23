@@ -134,6 +134,11 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: app/Infrastructure/Catalog/Repositories/ProductSortOrderQueryRepository.php
             count: 1
+        # Unchanged from the ranking view it replaces: the catalogue views carry this ranking's own snapshots.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_22_500001_update_catalog_sku_popularity_ranking_view_product_lines_only.php
+            count: 2
         # The product sync's own repository reads the tables it writes.
         -
             identifier: alz.rawShopwiredTableRead
