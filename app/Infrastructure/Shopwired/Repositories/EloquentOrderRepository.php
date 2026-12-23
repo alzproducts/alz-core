@@ -55,7 +55,8 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     public function save(object $entity): void
     {
         /** @var Order $entity */
-        $this->performSave($entity);
+        // intentional: a full API sync requests every section, so an omitted one is empty
+        $this->performSave($entity, keepOmittedSections: false);
     }
 
     /**
@@ -67,7 +68,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      */
     public function saveFromWebhook(Order $order): void
     {
-        $this->performSave($order);
+        $this->performSave($order, keepOmittedSections: true);
     }
 
     /**
@@ -77,9 +78,9 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function performSave(Order $order, array $extra = []): void
+    private function performSave(Order $order, bool $keepOmittedSections, array $extra = []): void
     {
-        $this->eloquentGateway->transact(function () use ($order, $extra): void {
+        $this->eloquentGateway->transact(function () use ($order, $keepOmittedSections, $extra): void {
             $this->eloquentGateway->upsertOne(
                 modelClass: self::MODEL_CLASS,
                 attributes: [
@@ -95,7 +96,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
                 ->where('external_id', $order->id)
                 ->value('id');
 
-            $this->syncPresentSections($orderUuid, $order);
+            $this->syncSections($orderUuid, $order, $keepOmittedSections);
         }, attempts: 3);
     }
 
@@ -104,21 +105,21 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function syncPresentSections(string $orderUuid, Order $order): void
+    private function syncSections(string $orderUuid, Order $order, bool $keepOmittedSections): void
     {
-        if ($order->products !== null) {
+        if ($order->products !== null || ! $keepOmittedSections) {
             $this->syncProducts($orderUuid, $order);
         }
 
-        if ($order->discounts !== null) {
+        if ($order->discounts !== null || ! $keepOmittedSections) {
             $this->syncDiscounts($orderUuid, $order);
         }
 
-        if ($order->refunds !== null) {
+        if ($order->refunds !== null || ! $keepOmittedSections) {
             $this->syncRefunds($orderUuid, $order);
         }
 
-        if ($order->adminComments !== null) {
+        if ($order->adminComments !== null || ! $keepOmittedSections) {
             $this->syncAdminComments($orderUuid, $order);
         }
     }

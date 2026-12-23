@@ -105,6 +105,18 @@ final class OrderWebhookLosesDataTest extends TestCase
         self::assertSame(0, DB::table('shopwired.order_refunds')->where('order_external_id', self::ORDER_ID)->count());
     }
 
+    #[Test]
+    public function a_full_sync_without_refunds_clears_the_stored_refunds(): void
+    {
+        $this->storeFullOrder();
+        $body = $this->fullOrder();
+        unset($body['refunds']);
+
+        $this->repository()->save(OrderResponse::from($body)->toDomain());
+
+        self::assertSame(0, DB::table('shopwired.order_refunds')->where('order_external_id', self::ORDER_ID)->count());
+    }
+
     private function saveWebhookWithout(string $embed): void
     {
         $body = $this->fullOrder();
