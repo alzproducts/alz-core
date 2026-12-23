@@ -18,8 +18,11 @@ final readonly class VipsProductImageFileInspector implements ProductImageFileIn
 
     private const string PNG_SIGNATURE = "\x89PNG\r\n\x1A\n";
 
-    /** intentional: without fail_on, libvips fills the missing part of a truncated file with grey and reports success. */
-    private const array LOAD_OPTIONS = ['access' => 'sequential', 'fail_on' => 'error'];
+    /**
+     * intentional: without fail_on, libvips fills the missing part of a truncated file with grey and reports success.
+     * Not 'error', which accepts a PNG with a bad checksum, nor 'warning', which refuses phone photos with stray bytes.
+     */
+    private const array LOAD_OPTIONS = ['access' => 'sequential', 'fail_on' => 'truncated'];
 
     /**
      * {@inheritDoc}
@@ -39,13 +42,25 @@ final readonly class VipsProductImageFileInspector implements ProductImageFileIn
                 ProductImageMasterFormat::Png => Image::pngload_buffer($contents, self::LOAD_OPTIONS),
             };
 
-            // intentional: loading reads only the header; the average needs every pixel.
-            $image->avg();
+            self::decodeEveryPixel($image);
 
             return new ProductImageFileDetailsDTO($format, $image->width, $image->height, \mb_strlen($contents, '8bit'));
         } catch (VipsException $e) {
-            throw new ValidationFailedException('The image cannot be read.', ['error' => $e->getMessage()], $e);
+            throw new ValidationFailedException('The image cannot be read.', previous: $e);
         }
+    }
+
+    /**
+     * @throws VipsException
+     */
+    private static function decodeEveryPixel(Image $image): void
+    {
+        // intentional: one thread, because with several libvips can finish without reporting an error in the last rows.
+        $singleThreaded = $image->copy();
+        $singleThreaded->set('concurrency', 1);
+
+        // intentional: loading reads only the header; the average needs every pixel.
+        $singleThreaded->avg();
     }
 
     /**

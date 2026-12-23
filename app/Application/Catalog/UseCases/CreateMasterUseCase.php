@@ -69,10 +69,8 @@ final readonly class CreateMasterUseCase
      */
     private static function refuseOversized(string $contents): void
     {
-        $fileSize = \mb_strlen($contents, '8bit');
-
-        if ($fileSize > self::MAX_FILE_BYTES) {
-            throw new ValidationFailedException('The image is over 20 MB.', ['file_size' => $fileSize]);
+        if (\mb_strlen($contents, '8bit') > self::MAX_FILE_BYTES) {
+            throw new ValidationFailedException('The image is over 20 MB.');
         }
     }
 
