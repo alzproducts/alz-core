@@ -115,7 +115,7 @@ GRANT SELECT (
     id, product_external_id, shopwired_image_id, shopwired_url, position, alt_text, shop_copy_key, shop_copy_width,
     shop_copy_height, shop_copy_file_size, shop_copy_settings_version, shop_copy_master_version, shop_copy_made_at,
     live_master_version, live_settings_version, upload_failure_reason, last_associated_at, removed_at, removal_failure_reason,
-    pending_cleanup_at, created_at, updated_at
+    awaits_sync, pending_cleanup_at, created_at, updated_at
 ) ON TABLE catalog.product_images TO agent_readonly;
 GRANT SELECT (
     product_id, shape, fingerprint, body, built_at

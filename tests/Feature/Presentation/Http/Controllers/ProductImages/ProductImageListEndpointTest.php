@@ -55,22 +55,30 @@ final class ProductImageListEndpointTest extends ProductImageEndpointTestCase
     }
 
     #[Test]
-    public function a_replaced_only_image_stays_listed_when_the_product_changes_before_its_next_image_sync(): void
+    public function only_images_that_no_sync_has_listed_yet_stay_while_the_synced_list_is_behind(): void
     {
+        $this->givenShopImages(9401, 9402);
+        $deletedInShopwired = $this->imageId(9402);
+        $replaced = $this->imageId(9401);
         $this->givenShopImages(9401);
-        $image = $this->imageId(9401);
-        $this->replace($image, self::jpeg())->assertAccepted();
+        $this->replace($replaced, self::jpeg())->assertAccepted();
+        $added = $this->upload(self::jpeg())->json('data.id');
 
-        DB::table('shopwired.products')->where('external_id', self::PRODUCT_ID)->update(['stock' => 4, 'updated_at' => \now()->addMinute()]);
+        $this->assertSame([$replaced, $added], $this->images()->json('data.*.id'));
 
-        $this->assertSame([[$image, 'live']], \array_map(static fn(array $row): array => [$row['id'], $row['status']], $this->images()->json('data')));
+        $this->givenShopImages(self::NEW);
+        $this->assertNotContains($deletedInShopwired, $this->images()->json('data.*.id'));
+        $this->assertContains($added, $this->images()->json('data.*.id'));
+
+        $this->givenShopImages(self::NEW, self::NEW + 1);
+        $this->givenShopImages(self::NEW);
+        $this->assertSame([$replaced], $this->images()->json('data.*.id'));
     }
 
     #[Test]
     public function an_image_that_was_deleted_in_shopwired_is_left_out(): void
     {
         $this->givenShopImages(9401, 9402);
-        DB::table('catalog.product_images')->where('shopwired_image_id', 9402)->update(['last_associated_at' => '2026-10-01 10:00:00+00']);
         DB::table('shopwired.products')->where('external_id', self::PRODUCT_ID)->update(['images' => '[{"id": 9401, "url": "https://cdn.example.test/9401.jpg", "sort_order": 0}]']);
 
         $this->assertSame([$this->imageId(9401)], $this->images()->json('data.*.id'));

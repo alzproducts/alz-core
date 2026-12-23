@@ -16,6 +16,9 @@ return new class extends Migration {
     /** Why the image is still on the product after staff tried to remove it. */
     private const string REMOVAL_FAILURE_COLUMN = 'removal_failure_reason';
 
+    /** True from the moment ShopWired gives an image its ID until a product sync lists that ID. */
+    private const string AWAITS_SYNC_COLUMN = 'awaits_sync';
+
     private const string ALT_TEXT_COLUMN = 'alt_text';
 
     public function up(): void
@@ -23,6 +26,7 @@ return new class extends Migration {
         Schema::table(self::TABLE, static function (Blueprint $table): void {
             $table->timestampTz(self::REMOVED_AT_COLUMN)->nullable();
             $table->text(self::REMOVAL_FAILURE_COLUMN)->nullable();
+            $table->boolean(self::AWAITS_SYNC_COLUMN)->default(false);
             $table->text(self::ALT_TEXT_COLUMN)->nullable();
         });
 
@@ -42,7 +46,7 @@ return new class extends Migration {
     public function down(): void
     {
         Schema::table(self::TABLE, static function (Blueprint $table): void {
-            $table->dropColumn([self::REMOVED_AT_COLUMN, self::REMOVAL_FAILURE_COLUMN, self::ALT_TEXT_COLUMN]);
+            $table->dropColumn([self::REMOVED_AT_COLUMN, self::REMOVAL_FAILURE_COLUMN, self::AWAITS_SYNC_COLUMN, self::ALT_TEXT_COLUMN]);
         });
     }
 };

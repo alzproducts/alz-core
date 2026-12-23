@@ -46,7 +46,7 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
                 modelClass: ProductImageModel::class,
                 rows: self::associatedRows($productId, $images, $this->retiredImages->shopwiredImageIds($productId)),
                 uniqueBy: ['product_external_id', 'shopwired_image_id'],
-                update: ['shopwired_url', 'position', 'alt_text', 'last_associated_at', 'updated_at'],
+                update: ['shopwired_url', 'position', 'alt_text', 'last_associated_at', 'awaits_sync', 'updated_at'],
             );
         });
     }
@@ -73,6 +73,7 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
                 'product_external_id' => $productId->value,
                 'shopwired_image_id' => $image->id,
                 'last_associated_at' => $associatedAt,
+                'awaits_sync' => false,
                 ...ProductImageModelMapper::toModelAttributes($image),
             ];
         }

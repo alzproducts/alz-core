@@ -128,6 +128,7 @@ final readonly class EloquentProductImageUploadRepository implements ProductImag
             $updated = ProductImageModel::query()->whereKey($upload->imageId->value)->update([
                 'shopwired_image_id' => $upload->image->id,
                 'last_associated_at' => CarbonImmutable::now(),
+                'awaits_sync' => true,
                 ...ProductImageModelMapper::toModelAttributes($upload->image),
             ]);
 

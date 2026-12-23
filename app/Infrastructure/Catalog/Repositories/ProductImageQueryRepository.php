@@ -26,7 +26,7 @@ use Override;
 final readonly class ProductImageQueryRepository implements ProductImageQueryRepositoryInterface
 {
     private const string IMAGES_SQL = <<<'SQL'
-        SELECT i.id, i.shopwired_image_id, i.position, i.shopwired_url, i.upload_failure_reason, i.removal_failure_reason, i.created_at, i.last_associated_at,
+        SELECT i.id, i.shopwired_image_id, i.position, i.shopwired_url, i.upload_failure_reason, i.removal_failure_reason, i.created_at, i.awaits_sync,
             coalesce(new_alt_text.alt_text, i.alt_text) AS alt_text,
             m.quality_tier, m.width, m.height, m.source,
             coalesce(m.source = :uploaded AND m.version IS DISTINCT FROM i.live_master_version, false) AS is_waiting
@@ -48,18 +48,14 @@ final readonly class ProductImageQueryRepository implements ProductImageQueryRep
         WHERE i.product_external_id = :product_id AND i.removed_at IS NULL
         SQL;
 
-    /** The product's row comes back without an image when it has none. An image newer than the product's last sync, which refreshed each image it listed, is not in its list yet. */
+    /** The product's row comes back without an image when it has none. One that is neither waiting nor listed was deleted in ShopWired. */
     private const string PRODUCT_SQL = 'WITH image AS (' . self::IMAGES_SQL . <<<'SQL'
         )
         SELECT image.*
         FROM catalog.products_view p
         LEFT JOIN image ON image.is_waiting
             OR p.images @> jsonb_build_array(jsonb_build_object('id', image.shopwired_image_id))
-            OR image.last_associated_at >= (
-                SELECT coalesce(max(listed.last_associated_at), CASE p.images WHEN '[]' THEN p.updated_at ELSE '-infinity' END)
-                FROM image listed
-                WHERE p.images @> jsonb_build_array(jsonb_build_object('id', listed.shopwired_image_id))
-            )
+            OR image.awaits_sync
             OR EXISTS (SELECT 1 FROM catalog.product_image_uploads u WHERE u.product_image_id = image.id)
         WHERE p.external_id = :product_id
         ORDER BY image.position NULLS LAST, image.created_at, image.id
