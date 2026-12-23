@@ -92,6 +92,9 @@ RUN echo "post_max_size = 100M" > /usr/local/etc/php/conf.d/uploads.ini && \
 RUN echo "ffi.enable=true" > /usr/local/etc/php/conf.d/vips.ini && \
     echo "zend.max_allowed_stack_size=-1" >> /usr/local/etc/php/conf.d/vips.ini
 
+# intentional: libvips picks a loader by content, so an upload named .jpg could otherwise reach its SVG, PDF or ImageMagick loaders
+ENV VIPS_BLOCK_UNTRUSTED=1
+
 # intentional: the base image sets OPcache from PHP_OPCACHE_*; its validate_timestamps=0 means code changes need a rebuild
 ENV PHP_OPCACHE_ENABLE=1
 
