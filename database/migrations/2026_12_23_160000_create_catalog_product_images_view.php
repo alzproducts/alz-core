@@ -9,7 +9,7 @@ return new class extends Migration {
     /** The source of a master that staff uploaded. */
     private const string UPLOADED = 'uploaded';
 
-    /** The only quality tier that needs no work. */
+    /** The only quality tier that needs no work. It comes from the longest side, so a long, thin image can be good and still too small for Google. */
     private const string GOOD = 'good';
 
     /** Google Merchant Center refuses an image with a shorter side from 31 January 2027. */
@@ -44,7 +44,7 @@ return new class extends Migration {
                     OR EXISTS (SELECT 1 FROM catalog.product_image_uploads u WHERE u.product_image_id = i.id) AS is_on_product,
                 coalesce(m.source = '{$uploaded}', false) AS has_uploaded_master,
                 coalesce(least(m.width, m.height) < {$minSide}, false) AS has_small_side,
-                (m.source = '{$uploaded}' AND m.quality_tier = '{$good}') IS NOT TRUE AS needs_work
+                (m.source = '{$uploaded}' AND m.quality_tier = '{$good}' AND least(m.width, m.height) >= {$minSide}) IS NOT TRUE AS needs_work
             FROM catalog.product_images i
             LEFT JOIN catalog.products_view p ON p.external_id = i.product_external_id
             LEFT JOIN LATERAL (
