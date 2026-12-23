@@ -2,6 +2,10 @@
 
 Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in `.claude/settings.local.json`.
 
+## Project Stage
+
+Live backend that holds the business's data and feeds alz-admin. Internal code can change boldly; database and API changes need care.
+
 ## Important Rules
 
 - **Migration business rules at the top** — put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the migration as named values, so the names and values alone say what it does; the SQL body refers only to those names.
