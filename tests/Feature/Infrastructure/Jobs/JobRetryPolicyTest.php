@@ -8,6 +8,7 @@ use App\Application\Contracts\Conversion\CallTracking\CallTrackingCallRepository
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Infrastructure\Jobs\AbstractJob;
+use App\Infrastructure\Jobs\Catalog\SyncProductPopularityRankingSnapshotJob;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
 use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Mixpanel\SyncGoogleAdsToMixpanelJob;
@@ -58,6 +59,12 @@ final class JobRetryPolicyTest extends TestCase
 
         self::assertSame(1, self::failures(Vendor::GoogleAds));
         self::assertSame(0, self::failures(Vendor::Mixpanel));
+    }
+
+    #[Test]
+    public function a_database_timeout_is_a_counted_failure_of_a_job_that_calls_no_vendor(): void
+    {
+        self::assertNull($this->failWith(new SyncProductPopularityRankingSnapshotJob(), new ExternalServiceUnavailableException('Database', 10)));
     }
 
     /** @param class-string<AbstractJob> $class */
