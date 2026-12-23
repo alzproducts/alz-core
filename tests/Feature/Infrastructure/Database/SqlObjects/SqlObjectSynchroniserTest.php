@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\File;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -19,6 +20,7 @@ use Tests\TestCase;
 #[CoversClass(SqlObjectException::class)]
 #[CoversClass(SqlObjectSynchroniser::class)]
 #[CoversClass(SqlObjectVersions::class)]
+#[Group('exclusive-database')]
 final class SqlObjectSynchroniserTest extends TestCase
 {
     use DatabaseTransactions;

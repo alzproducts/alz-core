@@ -13,12 +13,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Sleep;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(RunAgentReadGrantsListener::class)]
 #[CoversClass(SqlObjectFolder::class)]
 #[CoversClass(SqlObjectTransaction::class)]
+#[Group('exclusive-database')]
 final class SqlObjectFilesTest extends TestCase
 {
     use DatabaseTransactions;

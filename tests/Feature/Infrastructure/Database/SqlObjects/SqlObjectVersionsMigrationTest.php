@@ -7,10 +7,12 @@ namespace Tests\Feature\Infrastructure\Database\SqlObjects;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversNothing]
+#[Group('exclusive-database')]
 final class SqlObjectVersionsMigrationTest extends TestCase
 {
     use DatabaseTransactions;
