@@ -102,16 +102,20 @@ GRANT SELECT (
     id, sku, rrp, created_at, updated_at
 ) ON TABLE catalog.product_extra_data TO agent_readonly;
 GRANT SELECT (
-    id, product_image_id, version, storage_key, width, height, file_size, format, source, quality_tier, created_at
+    id, product_image_id, version, storage_key, width, height, file_size, format, source, alt_text, quality_tier, created_at
 ) ON TABLE catalog.product_image_masters TO agent_readonly;
+GRANT SELECT (
+    id, product_image_id, shopwired_image_ids, variation_image_ids, created_at, updated_at
+) ON TABLE catalog.product_image_removals TO agent_readonly;
 GRANT SELECT (
     id, product_image_id, master_version, settings_version, width, height, known_shopwired_image_ids, attempted_at,
     shopwired_image_id, replaced_shopwired_image_id, image_layout, created_at, updated_at
 ) ON TABLE catalog.product_image_uploads TO agent_readonly;
 GRANT SELECT (
-    id, product_external_id, shopwired_image_id, shopwired_url, position, shop_copy_key, shop_copy_width,
+    id, product_external_id, shopwired_image_id, shopwired_url, position, alt_text, shop_copy_key, shop_copy_width,
     shop_copy_height, shop_copy_file_size, shop_copy_settings_version, shop_copy_master_version, shop_copy_made_at,
-    live_master_version, live_settings_version, upload_failure_reason, last_associated_at, pending_cleanup_at, created_at, updated_at
+    live_master_version, live_settings_version, upload_failure_reason, last_associated_at, removed_at, pending_cleanup_at,
+    created_at, updated_at
 ) ON TABLE catalog.product_images TO agent_readonly;
 GRANT SELECT (
     product_id, shape, fingerprint, body, built_at

@@ -15,6 +15,7 @@ use Override;
  * @property int|null $shopwired_image_id Current ShopWired image ID
  * @property string|null $shopwired_url Current ShopWired image URL
  * @property int|null $position ShopWired sort order
+ * @property string|null $alt_text ShopWired's alt text
  * @property string|null $shop_copy_key Storage key of the copy made for the shop
  * @property int|null $shop_copy_width Pixels
  * @property int|null $shop_copy_height Pixels
@@ -25,7 +26,8 @@ use Override;
  * @property int|null $live_master_version Version of the master behind the shop copy that ShopWired shows
  * @property int|null $live_settings_version Version of the output settings behind the shop copy that ShopWired shows
  * @property string|null $upload_failure_reason Why the image is stuck: it could not be imported, no copy can be made from its current master, or ShopWired refused the copy
- * @property CarbonImmutable|null $last_associated_at When a sync last saw the image on its product
+ * @property CarbonImmutable|null $last_associated_at When the image was last known to be on its product
+ * @property CarbonImmutable|null $removed_at When staff removed the image
  * @property CarbonImmutable|null $pending_cleanup_at When the image and its files may be deleted
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
@@ -51,6 +53,7 @@ final class ProductImageModel extends Model
         return [
             'shop_copy_made_at' => 'immutable_datetime',
             'last_associated_at' => 'immutable_datetime',
+            'removed_at' => 'immutable_datetime',
             'pending_cleanup_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

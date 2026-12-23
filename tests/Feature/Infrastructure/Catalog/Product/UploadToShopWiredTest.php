@@ -30,7 +30,6 @@ use App\Infrastructure\Shopwired\Clients\ProductImageClient;
 use Closure;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -471,7 +470,7 @@ final class UploadToShopWiredTest extends TestCase
         $image = $this->imageWithCopy();
         $job = new UpdateShopwiredProductImageJob($image, IntId::from(self::PRODUCT_ID));
         $this->assertSame('default', $job->queue);
-        $lock = Cache::lock(new WithoutOverlapping((string) self::PRODUCT_ID)->getLockKey($job), 60);
+        $lock = Cache::lock(UpdateShopwiredProductImageJob::oneJobPerProduct(IntId::from(self::PRODUCT_ID))->getLockKey($job), 60);
         $lock->get();
 
         $this->derived($image);

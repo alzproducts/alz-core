@@ -24,6 +24,7 @@ final class ProductImageMasterModelMapper
             'file_size' => $command->fileSize,
             'format' => $command->format,
             'source' => $command->source,
+            'alt_text' => $command->altText,
         ];
     }
 

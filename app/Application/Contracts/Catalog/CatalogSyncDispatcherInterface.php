@@ -30,6 +30,11 @@ interface CatalogSyncDispatcherInterface
     public function dispatchShopCopyUpload(Uuid $imageId, IntId $productId): void;
 
     /**
+     * Deletes a removed image from ShopWired.
+     */
+    public function dispatchImageRemoval(Uuid $imageId, IntId $productId): void;
+
+    /**
      * Gives an image without a master the file that ShopWired serves.
      */
     public function dispatchImageImport(Uuid $imageId, int $delaySeconds): void;

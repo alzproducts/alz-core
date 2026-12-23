@@ -7,6 +7,7 @@ namespace App\Application\Catalog\UseCases;
 use App\Application\Catalog\DTOs\StaleProductImageDTO;
 use App\Application\Catalog\Enums\ProductImageStep;
 use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
+use App\Application\Contracts\Catalog\ProductImageRemovalRepositoryInterface;
 use App\Application\Contracts\Catalog\StaleProductImageQueryRepositoryInterface;
 use App\Domain\Catalog\Product\ValueObjects\ImageOutputSettings;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
@@ -16,7 +17,7 @@ use Override;
 use Psr\Log\LoggerInterface;
 
 /**
- * Takes staff-uploaded masters the rest of the way to the shop when the settings changed or a step was lost.
+ * Takes staff-uploaded masters the rest of the way to the shop, and removed images out of it, when the settings changed or a step was lost.
  *
  * @extends AbstractDriftSyncUseCase<StaleProductImageDTO>
  */
@@ -26,6 +27,7 @@ final readonly class RefreshStaleShopCopiesUseCase extends AbstractDriftSyncUseC
 
     public function __construct(
         private StaleProductImageQueryRepositoryInterface $staleImages,
+        private ProductImageRemovalRepositoryInterface $removals,
         private CatalogSyncDispatcherInterface $dispatcher,
         LoggerInterface $logger,
     ) {
@@ -47,10 +49,12 @@ final readonly class RefreshStaleShopCopiesUseCase extends AbstractDriftSyncUseC
     #[Override]
     protected function fetchDrift(): array
     {
-        return $this->staleImages->staleImages(
-            ImageOutputSettings::current()->version,
-            new DateTimeImmutable('-' . self::UNFINISHED_AFTER_HOURS . ' hours'),
-        );
+        $unfinishedSince = new DateTimeImmutable('-' . self::UNFINISHED_AFTER_HOURS . ' hours');
+
+        return [
+            ...$this->staleImages->staleImages(ImageOutputSettings::current()->version, $unfinishedSince),
+            ...$this->removals->openSince($unfinishedSince),
+        ];
     }
 
     #[Override]
@@ -60,6 +64,7 @@ final readonly class RefreshStaleShopCopiesUseCase extends AbstractDriftSyncUseC
         match ($item->missingStep) {
             ProductImageStep::MakeShopCopy => $this->dispatcher->dispatchShopCopyUpdate($item->imageId),
             ProductImageStep::UploadToShopwired => $this->dispatcher->dispatchShopCopyUpload($item->imageId, $item->productId),
+            ProductImageStep::RemoveFromShopwired => $this->dispatcher->dispatchImageRemoval($item->imageId, $item->productId),
         };
     }
 

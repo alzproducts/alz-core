@@ -9,7 +9,7 @@ use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
 
 /**
- * An image whose current master is not in the shop as the current settings make it.
+ * An image whose current master is not in the shop as the current settings make it, or a removed one that may still be there.
  */
 final readonly class StaleProductImageDTO
 {

@@ -10,6 +10,9 @@ use App\Domain\ValueObjects\Uuid;
 
 final readonly class AddProductImageMasterCommand
 {
+    /**
+     * @param string|null $altText For the shop image once this master is live, null to keep the one it has
+     */
     public function __construct(
         public Uuid $id,
         public Uuid $imageId,
@@ -20,5 +23,6 @@ final readonly class AddProductImageMasterCommand
         public int $fileSize,
         public ProductImageMasterFormat $format,
         public ProductImageMasterSource $source,
+        public ?string $altText = null,
     ) {}
 }
