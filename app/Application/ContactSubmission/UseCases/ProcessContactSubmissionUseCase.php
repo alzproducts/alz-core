@@ -155,8 +155,6 @@ final readonly class ProcessContactSubmissionUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException

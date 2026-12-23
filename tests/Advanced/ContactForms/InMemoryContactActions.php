@@ -70,6 +70,7 @@ final class InMemoryContactActions implements ContactSubmissionActionRepositoryI
     {
         $this->faults->dieAt(Fault::WorkerDiesBeforeSave);
 
+        // intentional: no death after this save. The failure report follows it and nothing resends one lost in between.
         return $this->row($actionId)->fail($claimToken);
     }
 
