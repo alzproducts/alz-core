@@ -15,12 +15,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libzip-dev \
     libpng-dev \
     libxml2-dev \
+    libffi-dev \
     git \
     unzip \
     && rm -rf /var/lib/apt/lists/*
 
 # - soap: Required by microsoft/bingads SDK (SOAP-based API)
 # - zip: Required for Bing Ads report processing (ZIP archives)
+# - ffi: Required by jcupitt/vips, which calls libvips through it
 RUN docker-php-ext-install -j$(nproc) \
     pdo \
     pdo_pgsql \
@@ -29,7 +31,8 @@ RUN docker-php-ext-install -j$(nproc) \
     zip \
     bcmath \
     opcache \
-    soap
+    soap \
+    ffi
 
 # PHP 8.4 needs Swoole 6.0+.
 RUN pecl install swoole-6.3.2 && \
@@ -71,6 +74,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpng16-16t64 \
     libcurl4t64 \
     libxml2 \
+    libvips42t64 \
+    jpegoptim \
     curl \
     tini \
     && rm -rf /var/lib/apt/lists/*
@@ -82,6 +87,10 @@ COPY --from=extensions /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
 RUN echo "post_max_size = 100M" > /usr/local/etc/php/conf.d/uploads.ini && \
     echo "upload_max_filesize = 100M" >> /usr/local/etc/php/conf.d/uploads.ini && \
     echo "variables_order = EGPCS" > /usr/local/etc/php/conf.d/variables.ini
+
+# intentional: libvips calls back into PHP from its own threads, which PHP's stack check mistakes for an overflow
+RUN echo "ffi.enable=true" > /usr/local/etc/php/conf.d/vips.ini && \
+    echo "zend.max_allowed_stack_size=-1" >> /usr/local/etc/php/conf.d/vips.ini
 
 # intentional: the base image sets OPcache from PHP_OPCACHE_*; its validate_timestamps=0 means code changes need a rebuild
 ENV PHP_OPCACHE_ENABLE=1

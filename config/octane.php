@@ -40,6 +40,7 @@ return [
             'worker_num' => env('OCTANE_WORKERS', 4),
             'task_worker_num' => env('OCTANE_TASK_WORKERS', 6),
             'max_request' => env('OCTANE_MAX_REQUESTS', 500),
+            'package_max_length' => 25 * 1024 * 1024,
         ],
     ],
 
