@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Shopwired;
 
+use App\Application\Shopwired\Services\ProductSyncService;
 use App\Infrastructure\Shopwired\ShopwiredRateLimiter;
 use Closure;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -82,6 +83,18 @@ final class FakeShopwiredProduct
     public function holdFile(int $imageId, string $contents): void
     {
         $this->files[$imageId] = $contents;
+    }
+
+    /** Lists the image as if it was added in ShopWired itself, then syncs the product. */
+    public function addDirectly(int $imageId): void
+    {
+        $this->images[$imageId] = ['description' => '', 'sortOrder' => \count($this->images)];
+        $this->syncProduct();
+    }
+
+    public function syncProduct(): void
+    {
+        \app(ProductSyncService::class)->refreshById($this->productId);
     }
 
     /** @return array<int, int> image ID => position */

@@ -40,20 +40,35 @@ final readonly class ImportMissingMastersUseCase
         $this->logger->info('Importing product images that have no master');
 
         $images = $this->images->withoutMaster();
+        $due = self::due($images, $now);
 
-        foreach (self::due($images, $now) as $index => $image) {
+        foreach ($due as $index => $image) {
             // intentional: spread out, because the download limit alone would make every waiting job retry each few seconds.
             $this->dispatcher->dispatchImageImport($image->imageId, delaySeconds: \intdiv($index, self::DOWNLOADS_PER_SECOND));
         }
 
+        $this->logger->info('Product image imports queued', ['queued' => \count($due), ...$this->progress($images)]);
+    }
+
+    /**
+     * @param list<ProductImageWithoutMasterDTO> $images
+     *
+     * @return array{without_master: int, imported: int, waiting: int, failed: int}
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function progress(array $images): array
+    {
         $failed = \count(\array_filter($images, static fn(ProductImageWithoutMasterDTO $image): bool => $image->importFailedAt !== null));
 
-        $this->logger->info('Product image imports queued', [
+        return [
             'without_master' => \count($images),
             'imported' => $this->images->importedCount(),
             'waiting' => \count($images) - $failed,
             'failed' => $failed,
-        ]);
+        ];
     }
 
     /**

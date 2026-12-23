@@ -15,7 +15,7 @@ use App\Domain\ValueObjects\Uuid;
 interface ProductImageImportRepositoryInterface
 {
     /**
-     * Every image that ShopWired holds, that has no master and that was not removed, oldest record first.
+     * Every image that its product still lists, that has no master and that was not removed, oldest record first.
      *
      * @return list<ProductImageWithoutMasterDTO>
      *

@@ -228,7 +228,7 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
             modelClass: ProductImageModel::class,
             column: 'id',
             value: $imageId->value,
-            data: ['upload_failure_reason' => $reason, 'removal_failure_reason' => null],
+            data: ['upload_failure_reason' => $reason, 'import_failed_at' => null, 'removal_failure_reason' => null],
         );
     }
 }

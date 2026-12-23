@@ -18,6 +18,7 @@ use App\Infrastructure\Catalog\Product\Models\ProductImageMasterModel;
 use App\Infrastructure\Catalog\Product\Models\ProductImageModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 
 final readonly class EloquentProductImageImportRepository implements ProductImageImportRepositoryInterface
 {
@@ -39,6 +40,10 @@ final readonly class EloquentProductImageImportRepository implements ProductImag
                 ->whereNotNull('shopwired_image_id')
                 ->whereNotNull('shopwired_url')
                 ->whereNull('removed_at')
+                ->whereExists(static fn(Builder $product): Builder => $product
+                    ->from('catalog.products_view', 'p')
+                    ->whereColumn('p.external_id', 'catalog.product_images.product_external_id')
+                    ->whereRaw("p.images @> jsonb_build_array(jsonb_build_object('id', shopwired_image_id))"))
                 ->whereNotIn('id', ProductImageMasterModel::query()->select('product_image_id'))
                 ->orderBy('created_at')
                 ->orderBy('id')

@@ -168,6 +168,7 @@ final class ImportShopWiredImageTest extends TestCase
         $this->import();
 
         $this->assertNull($this->record()['upload_failure_reason']);
+        $this->assertNull($this->record()['import_failed_at']);
         $this->assertCount(1, $this->masters());
     }
 
@@ -205,7 +206,7 @@ final class ImportShopWiredImageTest extends TestCase
     {
         return (array) DB::table('catalog.product_images')
             ->where('id', $this->imageId->value)
-            ->first(['shop_copy_key', 'shop_copy_master_version', 'live_master_version', 'upload_failure_reason']);
+            ->first(['shop_copy_key', 'shop_copy_master_version', 'live_master_version', 'upload_failure_reason', 'import_failed_at']);
     }
 
     private static function photo(): string
