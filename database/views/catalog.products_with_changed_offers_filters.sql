@@ -1,6 +1,8 @@
 -- ShopWired filter group id.
 -- value OFFERS_FILTER = '14'
 -- value ON_SALE_VALUE = 'On Sale'
+-- ON_SALE_VALUE in lower case: a stored value matches in any case.
+-- value ON_SALE_LOWERCASE = 'on sale'
 CREATE VIEW catalog.products_with_changed_offers_filters AS
 
 WITH product_sale_state AS (
@@ -35,7 +37,7 @@ diff AS (
                 FROM (
                     SELECT value
                     FROM jsonb_array_elements_text(pss.slot14) AS value
-                    WHERE LOWER(value) <> 'on sale'
+                    WHERE LOWER(value) <> {ON_SALE_LOWERCASE}
                     UNION ALL
                     SELECT {ON_SALE_VALUE} WHERE pss.is_on_sale
                 ) AS combined(value)
