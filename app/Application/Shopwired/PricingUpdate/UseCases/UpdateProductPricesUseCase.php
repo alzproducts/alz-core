@@ -89,12 +89,9 @@ final readonly class UpdateProductPricesUseCase
             return $this->sellingPricesUseCase->execute($commands, $saleSettings);
         }
 
-        if ($saleSettings !== null) {
-            $product = $this->productRepo->getProduct($productId);
-            $this->saleStatePersistence->persistSettingsWithoutPriceWrite(IntId::from($product->id), $saleSettings);
-        }
-
-        return null;
+        return $saleSettings !== null
+            ? $this->saleStatePersistence->persistSettingsWithoutPriceWrite($this->productRepo->getProduct($productId), $saleSettings)
+            : null;
     }
 
     /**

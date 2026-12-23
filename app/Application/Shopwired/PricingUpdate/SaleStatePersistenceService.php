@@ -6,6 +6,8 @@ namespace App\Application\Shopwired\PricingUpdate;
 
 use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
+use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
+use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Catalog\Product\Enums\SaleRemovalReason;
 use App\Domain\Catalog\Product\ValueObjects\Product;
@@ -51,20 +53,31 @@ final readonly class SaleStatePersistenceService
     }
 
     /**
-     * Stores and copies the sale settings of a request that writes no selling price. Removal settings are ignored: only clearing sale prices ends a sale.
+     * Stores and copies the sale settings of a request that writes no selling price, or reports a failure when there is no sale to apply them to.
+     * Removal settings are ignored: only clearing sale prices ends a sale.
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function persistSettingsWithoutPriceWrite(IntId $productId, SaleSettings $saleSettings): void
+    public function persistSettingsWithoutPriceWrite(Product $product, ?SaleSettings $saleSettings): PriceUpdateResult
     {
-        if ($saleSettings->removalReason !== null) {
-            return;
+        if ($saleSettings === null || $saleSettings->removalReason !== null) {
+            return new PriceUpdateResult(total: 0);
         }
+
+        if ($product->allOnSaleSkus() === []) {
+            return new PriceUpdateResult(total: 0, permanentFailures: [
+                new FailedPriceUpdateResult(sku: null, error: 'Sale settings not saved: the product is not on sale'),
+            ]);
+        }
+
+        $productId = IntId::from($product->id);
 
         $this->handleSaleAddition($productId, $saleSettings);
         $this->copySettingsToShopwired($productId, $saleSettings);
+
+        return new PriceUpdateResult(total: 0);
     }
 
     public function copySettingsToShopwired(IntId $productId, ?SaleSettings $saleSettings): void

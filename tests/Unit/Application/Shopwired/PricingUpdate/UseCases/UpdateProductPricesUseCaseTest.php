@@ -277,6 +277,18 @@ final class UpdateProductPricesUseCaseTest extends TestCase
     }
 
     #[Test]
+    public function sale_settings_for_a_product_not_on_sale_are_reported_as_not_saved(): void
+    {
+        $this->productRepo->expects('getProduct')->andReturn(self::product(salePrice: null));
+        $this->saleSettingsRepo->shouldNotReceive('save');
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchAddToSale');
+
+        $result = $this->useCase->execute(IntId::from(self::PRODUCT_ID), [], new SaleSettings(saleReason: 'Clearance'));
+
+        self::assertSame(['Sale settings not saved: the product is not on sale'], \array_column($result->permanentFailures, 'error'));
+    }
+
+    #[Test]
     public function sale_settings_for_an_unknown_product_are_refused(): void
     {
         $this->productRepo->expects('getProduct')->andThrow(new RecordNotFoundException('Product', self::PRODUCT_ID));
@@ -307,7 +319,7 @@ final class UpdateProductPricesUseCaseTest extends TestCase
         $this->saleReconciliationDispatcher->expects('dispatchAddToSale')->with(Mockery::on($isProduct));
     }
 
-    private static function product(): Product
+    private static function product(?float $salePrice = 15.00): Product
     {
         return new Product(
             id: self::PRODUCT_ID,
@@ -319,7 +331,7 @@ final class UpdateProductPricesUseCaseTest extends TestCase
             url: 'https://example.com/test',
             price: 20.00,
             costPrice: null,
-            salePrice: 15.00,
+            salePrice: $salePrice,
             comparePrice: null,
             stock: 100,
             isActive: true,

@@ -475,14 +475,14 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         $rejected = new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(25.00));
 
         yield 'unchanged price, running sale' => [$unchanged, 15.00, true];
-        yield 'unchanged price, no sale' => [$unchanged, null, true];
+        yield 'unchanged price, no sale' => [$unchanged, null, false];
         yield 'rejected sale price, running sale' => [$rejected, 15.00, true];
         yield 'rejected sale price, no sale' => [$rejected, null, false];
     }
 
     #[Test]
     #[DataProvider('requestsThatWriteNoPrice')]
-    public function settings_survive_a_request_that_writes_no_price_unless_its_new_sale_was_rejected(
+    public function settings_in_a_request_that_writes_no_price_apply_only_to_a_running_sale(
         UpdatePriceCommand $command,
         ?float $currentSalePrice,
         bool $stored,
@@ -492,7 +492,27 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         $this->saleSettingsRepo->expects('save')->times($stored ? 1 : 0);
         $this->saleReconciliationDispatcher->expects('dispatchAddToSale')->times($stored ? 1 : 0);
 
-        self::assertSame(0, $this->useCase->execute([$command], $settings)->succeeded);
+        $failures = $this->useCase->execute([$command], $settings)->permanentFailures;
+
+        self::assertSame(! $stored, \in_array(
+            'Sale settings not saved: the product is not on sale',
+            \array_column($failures, 'error'),
+            true,
+        ));
+    }
+
+    #[Test]
+    public function stored_settings_are_copied_even_when_the_price_write_throws(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00));
+        $this->priceClient->expects('updatePrices')->andThrow(new ExternalServiceUnavailableException('Shopwired'));
+        $this->saleReconciliationDispatcher->expects('dispatchAddToSale');
+        $this->expectException(ExternalServiceUnavailableException::class);
+
+        $this->useCase->execute(
+            [new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(12.00))],
+            new SaleSettings(saleReason: 'Clearance'),
+        );
     }
 
     #[Test]

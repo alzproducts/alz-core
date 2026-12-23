@@ -352,7 +352,8 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
     private function bindPriceWriteSeams(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        $productRepository->shouldReceive('getProductByAnySku', 'getProduct')->andReturn(self::product());
+        $productRepository->shouldReceive('getProductByAnySku')->andReturn(self::product());
+        $productRepository->shouldReceive('getProduct')->andReturn(self::product(salePrice: 15.00));
         $this->app->instance(ProductRepositoryInterface::class, $productRepository);
 
         $priceClient = Mockery::mock(PriceUpdateClientInterface::class);
@@ -403,7 +404,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
         );
     }
 
-    private static function product(): Product
+    private static function product(?float $salePrice = null): Product
     {
         return new Product(
             id: self::PRODUCT_ID,
@@ -415,7 +416,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
             url: 'https://example.com/test',
             price: 20.00,
             costPrice: null,
-            salePrice: null,
+            salePrice: $salePrice,
             comparePrice: null,
             stock: 100,
             isActive: true,

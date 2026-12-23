@@ -17,6 +17,7 @@ use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldDefinition;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\CustomFields\ValueObjects\DateTimeCustomFieldValue;
 use App\Domain\Catalog\Product\Enums\FreeDeliveryType;
+use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\Enums\SaleCustomField;
 use App\Domain\Catalog\Product\Exceptions\SaleAppliedWithoutSettingsException;
 use App\Domain\Catalog\Product\ValueObjects\Product;
@@ -152,7 +153,7 @@ final class AddProductToSaleUseCaseTest extends TestCase
             productSettings: null,
         );
 
-        $this->productRepo->allows('findDetailedProductView')->andReturn(
+        $this->productRepo->allows('findDetailedProductView')->with(Mockery::type(IntId::class), [ProductInclude::CustomFields])->andReturn(
             self::productView(CustomFieldValueList::from([DateTimeCustomFieldValue::fromDateString($definition, $startDate)])),
         );
     }
