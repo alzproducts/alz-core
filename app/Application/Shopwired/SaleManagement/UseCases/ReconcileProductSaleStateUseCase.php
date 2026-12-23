@@ -155,6 +155,7 @@ final readonly class ReconcileProductSaleStateUseCase
             $this->saleSettingsRepo->deleteUnlessSaleStarting($productId);
         }
     }
+
     private function logCorrection(IntId $productId, SaleStateCorrection $correction): void
     {
         $this->logger->info('Corrected product sale state', [

@@ -30,6 +30,8 @@ final class SaleStateResolverTest extends TestCase
 
     private const int FIRST_OF_JUNE = 1780268400;
 
+    private const string HALF_PAST_MIDNIGHT_ON_THE_FIRST_OF_JUNE = '2026-05-31T23:30:00+00:00';
+
     private const int LAST_OF_JULY = 1785452400;
 
     private const array ON_SALE_CATEGORIES = [self::OTHER_CATEGORY, self::SALE_CATEGORY];
@@ -118,7 +120,7 @@ final class SaleStateResolverTest extends TestCase
     }
 
     #[Test]
-    public function a_sale_with_no_start_date_anywhere_starts_today(): void
+    public function a_sale_with_no_start_date_anywhere_starts_today_in_london(): void
     {
         $correction = self::resolve(
             self::onSale(rawCustomFields: [SaleCustomField::Reason->value => 'Flash sale']),
@@ -210,7 +212,7 @@ final class SaleStateResolverTest extends TestCase
 
     private static function resolve(Product $product, ?SaleSettings $saved): SaleStateCorrection
     {
-        return new SaleStateResolver()->resolve($product, $saved, self::SALE_CATEGORY, new DateTimeImmutable('2026-06-01 12:00'));
+        return new SaleStateResolver()->resolve($product, $saved, self::SALE_CATEGORY, new DateTimeImmutable(self::HALF_PAST_MIDNIGHT_ON_THE_FIRST_OF_JUNE));
     }
 
     private static function savedSale(string $startDate = '2026-05-01'): SaleSettings

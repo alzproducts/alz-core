@@ -10,6 +10,7 @@ use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Catalog\Product\ValueObjects\SaleStateCorrection;
 use DateTimeImmutable;
+use DateTimeZone;
 
 /**
  * The one rule for a product's sale: its price says whether it is on sale, and its category, sale fields and saved settings must follow.
@@ -25,7 +26,7 @@ final readonly class SaleStateResolver
         $isOnSale = self::isOnSale($product);
 
         $wantedFields = $isOnSale
-            ? SaleSettings::toCustomFieldsArray($saved ?? $shown, addedToSaleOn: $shown->saleStartDate ?? $now)
+            ? SaleSettings::toCustomFieldsArray($saved ?? $shown, addedToSaleOn: $shown->saleStartDate ?? $now->setTimezone(new DateTimeZone(SaleSettings::DATE_TIMEZONE)))
             : SaleCustomField::emptyValues();
 
         return new SaleStateCorrection(
