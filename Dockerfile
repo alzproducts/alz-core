@@ -83,7 +83,7 @@ RUN echo "post_max_size = 100M" > /usr/local/etc/php/conf.d/uploads.ini && \
     echo "upload_max_filesize = 100M" >> /usr/local/etc/php/conf.d/uploads.ini && \
     echo "variables_order = EGPCS" > /usr/local/etc/php/conf.d/variables.ini
 
-# intentional: the base image reads only PHP_OPCACHE_*, and its validate_timestamps=0 means code changes need a rebuild
+# intentional: the base image sets OPcache from PHP_OPCACHE_*; its validate_timestamps=0 means code changes need a rebuild
 ENV PHP_OPCACHE_ENABLE=1
 
 WORKDIR /var/www/html
