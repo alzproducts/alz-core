@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\Shopwired\FakeShopwiredProduct;
 
 #[CoversNothing]
@@ -84,6 +85,21 @@ final class ProductImageRemoveEndpointTest extends ProductImageEndpointTestCase
     }
 
     #[Test]
+    public function a_replaced_image_that_a_variation_uses_answers_409_before_the_next_sync(): void
+    {
+        $this->givenShopImages(9401, 9402);
+        $this->variationShows(2);
+        $this->shop->variations = [self::VARIATION => 2];
+        $image = $this->imageId(9402);
+        $this->replace($image, self::jpeg())->assertAccepted();
+        $this->shop->writes = [];
+
+        $this->remove($image)->assertConflict()->assertJsonPath('error.errors.variation_skus', ['UPLOAD-V71']);
+
+        $this->assertSame([], $this->shop->writes);
+    }
+
+    #[Test]
     public function a_variation_keeps_its_picture_when_an_image_before_it_goes(): void
     {
         $this->givenShopImages(9401, 9402, 9403);
@@ -106,17 +122,39 @@ final class ProductImageRemoveEndpointTest extends ProductImageEndpointTestCase
         $kept = $this->images()->json('data.1');
         $this->assertSame([$this->imageId(9402), 'failed'], [$kept['id'], $kept['status']]);
         $this->assertStringContainsString('UPLOAD-V71', $kept['failure_reason']);
+        $this->assertNull(DB::table('catalog.product_images')->where('id', $kept['id'])->value('upload_failure_reason'));
     }
 
     #[Test]
-    public function a_removal_that_stopped_after_the_delete_still_relinks_the_variation_on_the_next_run(): void
+    public function an_image_that_shopwired_refuses_to_delete_is_put_back_with_the_reason_and_can_be_removed_again(): void
+    {
+        $this->givenShopImages(9401);
+        $image = $this->imageId(9401);
+        $this->shop->onWrite = static fn(): PromiseInterface => Http::response(['message' => 'Image is locked'], 422);
+        $this->remove($image);
+
+        $kept = $this->images()->json('data.0');
+        $this->assertSame([$image, 'failed'], [$kept['id'], $kept['status']]);
+        $this->assertStringContainsString('Image is locked', $kept['failure_reason']);
+
+        $this->shop->onWrite = null;
+        $this->remove($image)->assertNoContent();
+        $this->assertSame([], $this->shop->images);
+        $this->assertSame([], $this->images()->json('data'));
+    }
+
+    #[Test]
+    #[TestWith([503])]
+    #[TestWith([422])]
+    public function a_removal_that_stopped_after_the_delete_still_relinks_the_variation_on_the_next_run(int $status): void
     {
         $this->givenShopImages(9401, 9402, 9403);
         $this->shop->variations = [self::VARIATION => 3];
         $image = $this->imageId(9401);
-        $this->shop->onWrite = static fn(FakeShopwiredProduct $shop, string $call, Closure $carryOut): PromiseInterface => \str_starts_with($call, 'PUT variations') ? Http::response(null, 503) : $carryOut();
+        $this->shop->onWrite = static fn(FakeShopwiredProduct $shop, string $call, Closure $carryOut): PromiseInterface => \str_starts_with($call, 'PUT variations') ? Http::response(null, $status) : $carryOut();
         $this->remove($image);
         $this->assertSame([self::VARIATION => 3], $this->shop->variations);
+        $this->assertSame([$this->imageId(9402), $this->imageId(9403)], $this->images()->json('data.*.id'));
 
         $this->shop->onWrite = null;
         CleanupRemovedProductImageJob::dispatch(new Uuid($image), IntId::from(self::PRODUCT_ID));

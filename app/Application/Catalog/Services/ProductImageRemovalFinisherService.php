@@ -22,6 +22,7 @@ use App\Domain\ValueObjects\IntId;
 
 /**
  * Deletes a removed image from ShopWired and points each variation back to the picture it showed. Every step can be repeated.
+ * Puts the image back on the product's list when ShopWired refuses to delete it.
  */
 final readonly class ProductImageRemovalFinisherService
 {
@@ -43,15 +44,35 @@ final readonly class ProductImageRemovalFinisherService
      */
     public function finish(ProductImageRemovalDTO $removal): void
     {
-        foreach ($removal->shopwiredImageIds as $shopwiredImageId) {
-            $this->images->delete($removal->productId, $shopwiredImageId);
-        }
+        $this->delete($removal);
 
         if ($removal->shopwiredImageIds !== [] && $removal->variationImageIds !== []) {
             $this->relinkVariations($removal);
         }
 
         $this->removals->recordFinished($removal->imageId);
+    }
+
+    /**
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function delete(ProductImageRemovalDTO $removal): void
+    {
+        foreach ($removal->shopwiredImageIds as $index => $shopwiredImageId) {
+            try {
+                $this->images->delete($removal->productId, $shopwiredImageId);
+            } catch (InvalidApiRequestException $e) {
+                if ($index === 0) {
+                    $this->removals->putBack($removal->imageId, $e->detail);
+                }
+
+                throw $e;
+            }
+        }
     }
 
     /**

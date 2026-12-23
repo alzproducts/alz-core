@@ -7,6 +7,7 @@ namespace Tests\Feature\Presentation\Http\Controllers\ProductImages;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Jcupitt\Vips\Image;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -72,6 +73,19 @@ final class ProductImageUploadEndpointTest extends ProductImageEndpointTestCase
 
         yield '20,000,001 bytes' => ['big.jpg', \mb_str_pad($jpeg, self::MAX_FILE_BYTES + 1, "\0", encoding: '8bit')];
         yield 'a GIF' => ['photo.gif', self::GIF];
+    }
+
+    #[Test]
+    public function a_small_file_with_over_100_megapixels_is_refused(): void
+    {
+        $png = Image::black(20_000, 5_001)->pngsave_buffer(['bitdepth' => 1]);
+        $this->assertLessThan(100_000, \mb_strlen($png, '8bit'));
+
+        $this->upload(UploadedFile::fake()->createWithContent('huge.png', $png))
+            ->assertUnprocessable()
+            ->assertJsonPath('error.message', 'The image is over 100 megapixels.');
+
+        $this->assertSame([], $this->bucket->objects);
     }
 
     #[Test]

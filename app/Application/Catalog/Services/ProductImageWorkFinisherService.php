@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Catalog\Services;
 
-use App\Application\Catalog\DTOs\ProductImageRemovalDTO;
 use App\Application\Catalog\DTOs\ProductImageUploadDTO;
 use App\Application\Contracts\Catalog\ProductImageRemovalRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageUploadRepositoryInterface;
@@ -20,7 +19,7 @@ use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
 /**
- * Finishes started uploads and removals, and saves the reason on the image's record when ShopWired refuses one.
+ * Finishes started uploads and removals, and saves the reason on the image's record when ShopWired refuses an upload.
  *
  * A stopped one left the product's images out of order, so finish those before the order is read again.
  */
@@ -69,9 +68,9 @@ final readonly class ProductImageWorkFinisherService
      */
     public function finishStoppedRemovals(IntId $productId, ?Uuid $wantedId): void
     {
-        foreach ($this->removals->started($productId, $wantedId) as $removal) {
+        foreach ($this->removals->started($productId) as $removal) {
             try {
-                $this->finishRemoval($removal);
+                $this->removalFinisher->finish($removal);
             } catch (InvalidApiRequestException $e) {
                 $this->throwWhenWanted($e, $removal->imageId, $wantedId);
             }
@@ -93,26 +92,6 @@ final readonly class ProductImageWorkFinisherService
             $this->uploadFinisher->finish($upload);
         } catch (InvalidApiRequestException $e) {
             $this->uploads->recordFailure($upload->imageId, $e->detail);
-
-            throw $e;
-        }
-    }
-
-    /**
-     * @throws InvalidApiRequestException
-     * @throws AuthenticationExpiredException
-     * @throws ResourceNotAvailableException
-     * @throws ExternalServiceUnavailableException
-     * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     */
-    public function finishRemoval(ProductImageRemovalDTO $removal): void
-    {
-        try {
-            $this->removalFinisher->finish($removal);
-        } catch (InvalidApiRequestException $e) {
-            $this->uploads->recordFailure($removal->imageId, $e->detail);
 
             throw $e;
         }

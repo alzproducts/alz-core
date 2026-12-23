@@ -50,7 +50,7 @@ final readonly class EloquentProductImageRemovalRepository implements ProductIma
                 ->lockForUpdate()
                 ->first() ?? throw new RecordNotFoundException('Product image', $imageId->value);
 
-            $image->update(['removed_at' => CarbonImmutable::now(), 'upload_failure_reason' => null]);
+            $image->update(['removed_at' => CarbonImmutable::now(), 'upload_failure_reason' => null, 'removal_failure_reason' => null]);
             if ($image->shopwired_image_id !== null) {
                 $this->retiredImages->add($productId, $image->shopwired_image_id);
             }
@@ -100,17 +100,14 @@ final readonly class EloquentProductImageRemovalRepository implements ProductIma
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function started(IntId $productId, ?Uuid $wantedId): array
+    public function started(IntId $productId): array
     {
         return $this->eloquentGateway->query(static fn(): array => \array_values(
             ProductImageRemovalModel::query()
                 ->with('image')
                 ->whereNotNull('shopwired_image_ids')
                 ->whereHas('image', static fn(Builder $image): Builder => $image
-                    ->where('product_external_id', $productId->value)
-                    ->where(static fn(Builder $wanted): Builder => $wanted
-                        ->whereNull('upload_failure_reason')
-                        ->orWhere('id', $wantedId?->value)))
+                    ->where('product_external_id', $productId->value))
                 ->orderBy('created_at')
                 ->get()
                 ->map(ProductImageRemovalModelMapper::toDto(...))
@@ -151,7 +148,6 @@ final readonly class EloquentProductImageRemovalRepository implements ProductIma
         $this->eloquentGateway->transact(static function () use ($imageId): void {
             ProductImageUploadModel::query()->where('product_image_id', $imageId->value)->delete();
             ProductImageRemovalModel::query()->where('product_image_id', $imageId->value)->delete();
-            ProductImageModel::query()->whereKey($imageId->value)->update(['upload_failure_reason' => null]);
         });
     }
 
@@ -172,7 +168,7 @@ final readonly class EloquentProductImageRemovalRepository implements ProductIma
             if ($image->shopwired_image_id !== null) {
                 $this->retiredImages->remove(IntId::from($image->product_external_id), $image->shopwired_image_id);
             }
-            $image->update(['removed_at' => null, 'upload_failure_reason' => $reason]);
+            $image->update(['removed_at' => null, 'removal_failure_reason' => $reason]);
             ProductImageRemovalModel::query()->where('product_image_id', $image->id)->delete();
         });
     }
@@ -191,7 +187,6 @@ final readonly class EloquentProductImageRemovalRepository implements ProductIma
                 ->with('image')
                 ->where('created_at', '<=', $before)
                 ->whereHas('image', static fn(Builder $image): Builder => $image
-                    ->whereNull('upload_failure_reason')
                     ->whereIn('product_external_id', ProductViewModel::query()->select('external_id')))
                 ->orderBy('created_at')
                 ->get()

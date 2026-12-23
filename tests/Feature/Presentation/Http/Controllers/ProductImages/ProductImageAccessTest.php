@@ -39,6 +39,13 @@ final class ProductImageAccessTest extends ProductImageEndpointTestCase
     }
 
     #[Test]
+    public function a_product_id_that_is_not_a_number_answers_404(): void
+    {
+        $this->asRole('admin')->getJson('/api/products/abc/images')->assertNotFound();
+        $this->asRole('admin')->deleteJson('/api/products/abc/images/' . self::UNKNOWN_IMAGE)->assertNotFound();
+    }
+
+    #[Test]
     public function an_unknown_product_answers_404_on_every_route(): void
     {
         $this->images(self::UNKNOWN_PRODUCT_ID)->assertNotFound();

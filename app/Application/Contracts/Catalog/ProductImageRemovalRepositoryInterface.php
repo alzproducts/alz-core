@@ -48,9 +48,7 @@ interface ProductImageRemovalRepositoryInterface
     public function shopwiredImageIds(Uuid $imageId): array;
 
     /**
-     * Removals on the product that stopped after the first delete call may have been made, oldest first. Another image's removal that ShopWired refused is left out.
-     *
-     * @param Uuid|null $wantedId The image whose removal is included even when ShopWired refused it
+     * Removals on the product that stopped after the first delete call may have been made, oldest first.
      *
      * @return list<ProductImageRemovalDTO>
      *
@@ -58,7 +56,7 @@ interface ProductImageRemovalRepositoryInterface
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function started(IntId $productId, ?Uuid $wantedId): array;
+    public function started(IntId $productId): array;
 
     /**
      * Saves what a retry needs once ShopWired no longer holds the image, and retires every ID in it.
@@ -77,7 +75,7 @@ interface ProductImageRemovalRepositoryInterface
     public function recordFinished(Uuid $imageId): void;
 
     /**
-     * Undoes markRemoved() and marks the image as failed.
+     * Undoes markRemoved() and saves why, for staff to read.
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
@@ -86,7 +84,7 @@ interface ProductImageRemovalRepositoryInterface
     public function putBack(Uuid $imageId, string $reason): void;
 
     /**
-     * Removals that began before the given time and are still open, except those that ShopWired refused or whose product is gone.
+     * Removals that began before the given time and are still open, except those whose product is gone.
      *
      * @return list<StaleProductImageDTO>
      *

@@ -14,6 +14,9 @@ use Jcupitt\Vips\Image;
 
 final readonly class VipsProductImageFileInspector implements ProductImageFileInspectorInterface
 {
+    /** Far above any product photo. A PNG of a few hundred kilobytes can hold billions of pixels and block a web worker. */
+    private const int MAX_PIXELS = 100_000_000;
+
     private const string JPEG_SIGNATURE = "\xFF\xD8\xFF";
 
     private const string PNG_SIGNATURE = "\x89PNG\r\n\x1A\n";
@@ -42,11 +45,22 @@ final readonly class VipsProductImageFileInspector implements ProductImageFileIn
                 ProductImageMasterFormat::Png => Image::pngload_buffer($contents, self::LOAD_OPTIONS),
             };
 
+            self::requireDecodableSize($image);
             self::decodeEveryPixel($image);
 
             return new ProductImageFileDetailsDTO($format, $image->width, $image->height, \mb_strlen($contents, '8bit'));
         } catch (VipsException $e) {
             throw new ValidationFailedException('The image cannot be read.', previous: $e);
+        }
+    }
+
+    /**
+     * @throws ValidationFailedException
+     */
+    private static function requireDecodableSize(Image $image): void
+    {
+        if ($image->width * $image->height > self::MAX_PIXELS) {
+            throw new ValidationFailedException('The image is over 100 megapixels.');
         }
     }
 
