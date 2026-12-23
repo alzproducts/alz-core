@@ -144,7 +144,27 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
             return;
         }
 
-        $typeMap = $this->buildTypeMap(self::skuValues($items));
+        $this->dbGateway->transact(function () use ($items): void {
+            $this->updateStockLevels($items);
+            $this->clearUnconfirmed($items);
+        });
+    }
+
+    /**
+     * @param list<ItemStockLevel> $items
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    public function updateStockLevels(array $items): void
+    {
+        if ($items === []) {
+            return;
+        }
+
+        $skuValues = \array_map(static fn(ItemStockLevel $item): string => $item->sku->value, $items);
+        $typeMap = $this->buildTypeMap($skuValues);
 
         $productItems = \array_values(\array_filter(
             $items,
@@ -156,7 +176,11 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
             static fn(ItemStockLevel $i): bool => ($typeMap[$i->sku->value] ?? null) === 'variation',
         ));
 
-        $this->dbGateway->transact(function () use ($items, $productItems, $variationItems): void {
+        if ($productItems === [] && $variationItems === []) {
+            return;
+        }
+
+        $this->dbGateway->transact(function () use ($productItems, $variationItems): void {
             if ($productItems !== []) {
                 $this->bulkUpdateStock('shopwired.products', $productItems);
             }
@@ -164,8 +188,6 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
             if ($variationItems !== []) {
                 $this->bulkUpdateStock('shopwired.product_variations', $variationItems);
             }
-
-            $this->clearUnconfirmed($items);
         });
     }
 

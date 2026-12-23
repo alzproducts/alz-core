@@ -37,16 +37,7 @@ final class StockSyncProperties extends AbstractPropertyTestCase
     public function one_clean_full_sync_makes_the_shop_match_linnworks(): void
     {
         $this->property(
-            static function (array $history): void {
-                $world = new StockSyncWorld();
-                foreach ($history as $step) {
-                    StockSyncStep::applyWithAnyFailure($step, $world);
-                }
-
-                $world->sync(full: true);
-
-                self::assertSame($world->linnworks->stock, $world->shop->stock);
-            },
+            self::assertACleanFullSyncCatchesUp(...),
             Generators::seq(WholeNumber::between(0, StockSyncStep::LAST)),
         );
     }
@@ -55,16 +46,7 @@ final class StockSyncProperties extends AbstractPropertyTestCase
     public function the_changes_sync_alone_catches_up_after_failed_pushes(): void
     {
         $this->property(
-            static function (array $history): void {
-                $world = new StockSyncWorld();
-                foreach ($history as $step) {
-                    StockSyncStep::applyWithAnyFailure($step, $world);
-                }
-
-                $world->sync(full: false);
-
-                self::assertSame($world->linnworks->stock, $world->shop->stock);
-            },
+            self::assertACleanChangesSyncCatchesUp(...),
             Generators::seq(WholeNumber::between(0, StockSyncStep::LAST_WITHOUT_FULL_SYNC)),
         );
     }
@@ -73,15 +55,52 @@ final class StockSyncProperties extends AbstractPropertyTestCase
     public function a_refused_batch_is_never_recorded_as_pushed(): void
     {
         $this->property(
-            static function (array $history): void {
-                $world = new StockSyncWorld();
-                foreach ($history as $step) {
-                    StockSyncStep::applyWithRefusalsOnly($step, $world);
-
-                    self::assertSame($world->shop->stock, $world->local->stock);
-                }
-            },
+            self::assertTheLocalCopyFollowsTheShop(...),
             Generators::seq(WholeNumber::between(0, StockSyncStep::LAST)),
         );
+    }
+
+    /**
+     * @param list<int> $history
+     */
+    private static function assertACleanFullSyncCatchesUp(array $history): void
+    {
+        self::assertACleanSyncCatchesUp($history, full: true);
+    }
+
+    /**
+     * @param list<int> $history
+     */
+    private static function assertACleanChangesSyncCatchesUp(array $history): void
+    {
+        self::assertACleanSyncCatchesUp($history, full: false);
+    }
+
+    /**
+     * @param list<int> $history
+     */
+    private static function assertACleanSyncCatchesUp(array $history, bool $full): void
+    {
+        $world = new StockSyncWorld();
+        foreach ($history as $step) {
+            StockSyncStep::applyWithAnyFailure($step, $world);
+        }
+
+        $world->sync($full);
+
+        self::assertSame($world->linnworks->stock(), $world->shop->stock());
+    }
+
+    /**
+     * @param list<int> $history
+     */
+    private static function assertTheLocalCopyFollowsTheShop(array $history): void
+    {
+        $world = new StockSyncWorld();
+        foreach ($history as $step) {
+            StockSyncStep::applyWithRefusalsOnly($step, $world);
+
+            self::assertSame($world->shop->stock(), $world->local->stock());
+        }
     }
 }

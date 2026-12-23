@@ -96,8 +96,16 @@ final class SyncDeltaStockToShopwiredUseCaseTest extends TestCase
             ]);
 
         $pushed = [new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10)];
+        $this->stockRepository->shouldReceive('markPushUnconfirmed')
+            ->once()
+            ->with($pushed)
+            ->globally()
+            ->ordered();
+
         $this->shopwiredClient->shouldReceive('updateStockQuantity')
             ->once()
+            ->globally()
+            ->ordered()
             ->andReturn(new StockUpdateResult(pushed: $pushed));
 
         $this->stockRepository->shouldReceive('recordConfirmedPush')

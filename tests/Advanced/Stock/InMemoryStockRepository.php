@@ -16,8 +16,16 @@ final class InMemoryStockRepository implements ProductStockRepositoryInterface
      * @param array<string, int> $stock
      */
     public function __construct(
-        public array $stock,
+        private array $stock,
     ) {}
+
+    /**
+     * @return array<string, int>
+     */
+    public function stock(): array
+    {
+        return $this->stock;
+    }
 
     public function getAllStockLevelsFlooredAtZero(): array
     {

@@ -15,11 +15,8 @@ use LogicException;
 
 final class InMemoryLinnworks implements StockDashboardsClientInterface
 {
-    /** @var array<string, int> */
-    public array $stock = [];
-
-    /** @var array<string, DateTimeImmutable> */
-    private array $changedAt = [];
+    /** @var array<string, StockLevelDeltaDTO> the last change of each SKU */
+    private array $changes = [];
 
     public function __construct(
         private DateTimeImmutable $clock,
@@ -29,23 +26,28 @@ final class InMemoryLinnworks implements StockDashboardsClientInterface
     {
         // intentional: Linnworks times are whole seconds, and a change in the same second as the cursor would be missed.
         $this->clock = $this->clock->modify('+1 second');
-        $this->stock[$sku] = $quantity;
-        $this->changedAt[$sku] = $this->clock;
+        $this->changes[$sku] = new StockLevelDeltaDTO(Sku::fromTrusted($sku), $quantity, $this->clock);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function stock(): array
+    {
+        return \array_map(static fn(StockLevelDeltaDTO $change): int => $change->level, $this->changes);
     }
 
     public function getAllStockLevels(): array
     {
-        return ItemLevels::of($this->stock);
+        return ItemLevels::of($this->stock());
     }
 
     public function getStockLevelsSince(DateTimeImmutable $since): StockLevelDeltaBatchDTO
     {
-        $rows = [];
-        foreach (\array_filter($this->changedAt, static fn(DateTimeImmutable $changed): bool => $changed > $since) as $sku => $changed) {
-            $rows[] = new StockLevelDeltaDTO(Sku::fromTrusted($sku), $this->stock[$sku], $changed);
-        }
-
-        return new StockLevelDeltaBatchDTO($rows);
+        return new StockLevelDeltaBatchDTO(\array_values(\array_filter(
+            $this->changes,
+            static fn(StockLevelDeltaDTO $change): bool => $change->lastUpdateDate > $since,
+        )));
     }
 
     public function getModifiedStockItemIdsSince(DateTimeImmutable $since): ModifiedStockItemsPageDTO

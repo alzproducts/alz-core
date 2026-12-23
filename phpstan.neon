@@ -261,6 +261,10 @@ parameters:
         -
             identifier: symplify.classNameRespectsParentSuffix
             path: tests/Advanced/*Properties.php
+        # The stock sync properties run the real StockClient, whose transport contract is internal to its layer.
+        -
+            identifier: class.implementsInternalInterface
+            path: tests/Advanced/Stock/InMemoryShop.php
         # PHPUnit marks TestCase::name() and AssertionFailedError internal, but Eris shrinks only that error, and a property's result needs its name.
         -
             identifiers:

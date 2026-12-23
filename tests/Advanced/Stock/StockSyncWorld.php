@@ -10,6 +10,7 @@ use App\Domain\Exceptions\Api\AbstractApiException;
 use App\Infrastructure\Shopwired\Clients\StockClient;
 use DateTimeImmutable;
 use Psr\Log\NullLogger;
+use Throwable;
 
 /**
  * Linnworks, ShopWired and alz-core's own copy, joined by the real syncs and the real StockClient. The shop starts at
@@ -66,13 +67,15 @@ final readonly class StockSyncWorld
      */
     public function sync(bool $full, array $replies = [], bool $workerDies = false): void
     {
-        $this->shop->replies = $replies;
-        $this->shop->workerDiesAfterPush = $workerDies;
+        $this->shop->prepareNextPush($replies, $workerDies);
 
         try {
             $full ? $this->fullSync->execute() : $this->changesSync->execute();
-        } catch (AbstractApiException|WorkerDiedException) {
-            // intentional: the job fails and a later sync runs, as in production.
+        } catch (Throwable $stopped) {
+            $aLaterSyncRetries = $stopped instanceof AbstractApiException || $stopped instanceof WorkerDiedException;
+            if (! $aLaterSyncRetries) {
+                throw $stopped;
+            }
         }
     }
 }

@@ -54,10 +54,12 @@ final class EloquentProductStockRepositoryTest extends TestCase
     }
 
     /**
-     * @return list<string>
+     * @return list<string> this test's own SKUs, since a sync against the shared local database may have left others
      */
     private static function unconfirmedSkus(EloquentProductStockRepository $repository): array
     {
-        return \array_map(static fn(Sku $sku): string => $sku->value, $repository->getUnconfirmedPushSkus());
+        $skus = \array_map(static fn(Sku $sku): string => $sku->value, $repository->getUnconfirmedPushSkus());
+
+        return \array_values(\array_filter($skus, static fn(string $sku): bool => \str_starts_with($sku, 'STOCK-PUSH-')));
     }
 }

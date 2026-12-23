@@ -82,9 +82,17 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
 
         $pushed = [new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10)];
 
+        $this->stockRepository->shouldReceive('markPushUnconfirmed')
+            ->once()
+            ->with($pushed)
+            ->globally()
+            ->ordered();
+
         $this->shopwiredClient->shouldReceive('updateStockQuantity')
             ->once()
             ->withArgs(static fn(array $items): bool => \count($items) === 1 && $items[0]->sku->value === 'SKU-A' && $items[0]->quantity === 10)
+            ->globally()
+            ->ordered()
             ->andReturn(new StockUpdateResult(pushed: $pushed));
 
         $this->stockRepository->shouldReceive('recordConfirmedPush')

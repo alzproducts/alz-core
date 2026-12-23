@@ -48,7 +48,7 @@ final readonly class StockSyncStep
     }
 
     /**
-     * @param non-empty-list<PushReply> $replies
+     * @param array{PushReply, PushReply, PushReply, PushReply} $replies
      */
     private static function apply(int $number, StockSyncWorld $world, array $replies, bool $workerMayDie): void
     {

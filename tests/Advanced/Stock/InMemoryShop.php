@@ -18,16 +18,33 @@ use LogicException;
 final class InMemoryShop implements ShopwiredTransportInterface
 {
     /** @var list<PushReply> one per batch of the next push; a batch past the end is accepted */
-    public array $replies = [];
+    private array $replies = [];
 
-    public bool $workerDiesAfterPush = false;
+    private bool $workerDiesAfterPush = false;
 
     /**
      * @param array<string, int> $stock
      */
     public function __construct(
-        public array $stock,
+        private array $stock,
     ) {}
+
+    /**
+     * @param list<PushReply> $replies
+     */
+    public function prepareNextPush(array $replies, bool $workerDies): void
+    {
+        $this->replies = $replies;
+        $this->workerDiesAfterPush = $workerDies;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function stock(): array
+    {
+        return $this->stock;
+    }
 
     /**
      * @param array<string, array{endpoint: string, data: array<string, mixed>}> $requests
@@ -39,7 +56,7 @@ final class InMemoryShop implements ShopwiredTransportInterface
 
         foreach (\array_keys($requests) as $index => $key) {
             /** @var list<array{sku: string, quantity: int}> $items */
-            $items = $requests[$key]['data']['items'];
+            $items = $requests[$key]['data']['items'] ?? [];
             $reply = $this->replies[$index] ?? PushReply::Accepted;
 
             if ($reply->reachesShop()) {
