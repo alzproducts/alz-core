@@ -85,8 +85,9 @@ final readonly class StockItemList implements Generator
             static fn(array $option): bool => \array_any($option, static fn(array $item): bool => $item['newPence'] !== null),
         );
 
+        // intentional: Eris skips an option that loosely equals the input, as null does 0 and '', so each carries its exact text.
         return new GeneratedValueOptions(\array_map(
-            static fn(array $option): GeneratedValueSingle => GeneratedValueSingle::fromJustValue($option),
+            static fn(array $option): GeneratedValueSingle => GeneratedValueSingle::fromValueAndInput($option, \json_encode($option, JSON_THROW_ON_ERROR)),
             \array_values($named),
         ));
     }
@@ -124,6 +125,7 @@ final readonly class StockItemList implements Generator
     {
         return [
             'StockItemId' => $id,
+            // intentional: never 0, which the code sends back as no id; whether Linnworks tells the two apart is not known.
             'StockItemIntId' => $rand->rand(0, 3) > 0 ? $rand->rand(1, 99_999) : null,
             'SupplierID' => self::SUPPLIER_IDS[$supplier],
             'Supplier' => $supplier,

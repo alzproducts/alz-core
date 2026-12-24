@@ -32,7 +32,8 @@ use Spatie\LaravelData\LaravelDataServiceProvider;
 use Tests\Advanced\Runner\AbstractPropertyTestCase;
 
 /**
- * Known gap, left out: a minimum, maximum or average price with more than 2 decimals is rounded (COR-553).
+ * Known gaps, left out: a minimum, maximum or average price with more than 2 decimals is rounded (COR-553), and no document
+ * says what a whole-number stock item id of 0 means, or which price wins when a batch names one SKU twice.
  *
  * @phpstan-import-type StockItem from StockItemList
  */
@@ -68,8 +69,8 @@ final class CostPriceUpdateProperties extends AbstractPropertyTestCase
     {
         $this->property(
             /** @param list<StockItem> $items */
-            static function (array $items, bool $findsIdsInCapitals): void {
-                $linnworks = new InMemoryLinnworks($items, $findsIdsInCapitals);
+            static function (array $items, bool $looksUpIdsInCapitals, bool $listsIdsInCapitals): void {
+                $linnworks = new InMemoryLinnworks($items, $looksUpIdsInCapitals, $listsIdsInCapitals);
                 $expected = $linnworks->rows();
                 foreach ($items as $item) {
                     $key = self::namedRowKey($item);
@@ -84,6 +85,7 @@ final class CostPriceUpdateProperties extends AbstractPropertyTestCase
             },
             new StockItemList(),
             Generators::bool(),
+            Generators::bool(),
         );
     }
 
@@ -92,8 +94,8 @@ final class CostPriceUpdateProperties extends AbstractPropertyTestCase
     {
         $this->property(
             /** @param list<StockItem> $items */
-            static function (array $items, bool $findsIdsInCapitals): void {
-                $linnworks = new InMemoryLinnworks($items, $findsIdsInCapitals);
+            static function (array $items, bool $looksUpIdsInCapitals, bool $listsIdsInCapitals): void {
+                $linnworks = new InMemoryLinnworks($items, $looksUpIdsInCapitals, $listsIdsInCapitals);
 
                 $result = self::update($linnworks, $items);
 
@@ -111,6 +113,7 @@ final class CostPriceUpdateProperties extends AbstractPropertyTestCase
                 self::assertSame($withoutPrice, $failed);
             },
             new StockItemList(),
+            Generators::bool(),
             Generators::bool(),
         );
     }

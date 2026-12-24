@@ -23,11 +23,13 @@ final class InMemoryLinnworks
 
     /**
      * @param list<StockItem> $items
-     * @param bool $findsIdsInCapitals whether the SKU and supplier look-ups give ids in capitals, unlike the supplier table
+     * @param bool $looksUpIdsInCapitals whether the SKU and supplier look-ups give ids in capitals
+     * @param bool $listsIdsInCapitals whether the supplier rows give ids in capitals
      */
     public function __construct(
         private readonly array $items,
-        private readonly bool $findsIdsInCapitals,
+        private readonly bool $looksUpIdsInCapitals,
+        private readonly bool $listsIdsInCapitals,
     ) {
         foreach ($items as $item) {
             foreach ($item['rows'] as $row) {
@@ -75,7 +77,7 @@ final class InMemoryLinnworks
         $found = [];
         foreach ($this->items as $item) {
             if ($item['isInLinnworks'] && \in_array($item['sku'], $skus, true)) {
-                $found[] = ['StockItemId' => $this->foundId($item['id']), 'SKU' => $item['sku']];
+                $found[] = ['StockItemId' => self::idText($item['id'], $this->looksUpIdsInCapitals), 'SKU' => $item['sku']];
             }
         }
 
@@ -89,7 +91,7 @@ final class InMemoryLinnworks
     {
         $suppliers = [];
         foreach (StockItemList::SUPPLIER_IDS as $name => $id) {
-            $suppliers[] = ['pkSupplierID' => $this->foundId($id), 'SupplierName' => $name];
+            $suppliers[] = ['pkSupplierID' => self::idText($id, $this->looksUpIdsInCapitals), 'SupplierName' => $name];
         }
 
         return $suppliers;
@@ -104,10 +106,18 @@ final class InMemoryLinnworks
         Assert::allString($stockItemIds);
         $wanted = \array_map(\mb_strtolower(...), $stockItemIds);
 
-        return \array_values(\array_filter(
-            $this->rows,
-            static fn(array $row): bool => \in_array($row['StockItemId'], $wanted, true),
-        ));
+        $found = [];
+        foreach ($this->rows as $row) {
+            if (\in_array($row['StockItemId'], $wanted, true)) {
+                $found[] = [
+                    ...$row,
+                    'StockItemId' => self::idText((string) $row['StockItemId'], $this->listsIdsInCapitals),
+                    'SupplierID' => self::idText((string) $row['SupplierID'], $this->listsIdsInCapitals),
+                ];
+            }
+        }
+
+        return $found;
     }
 
     /**
@@ -145,8 +155,8 @@ final class InMemoryLinnworks
         );
     }
 
-    private function foundId(string $id): string
+    private static function idText(string $id, bool $inCapitals): string
     {
-        return $this->findsIdsInCapitals ? \mb_strtoupper($id) : $id;
+        return $inCapitals ? \mb_strtoupper($id) : $id;
     }
 }
