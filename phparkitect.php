@@ -426,5 +426,19 @@ return static function (Config $config): void {
                    ->should(new NotDependsOnTheseNamespaces(['Microsoft\BingAds']))
                    ->because('the Bing SOAP SDK is deprecated, end of life January 2027: build new Bing calls on the REST SDK (Microsoft\MsAds).');
 
+    $rules[] = Rule::allClasses()
+                   ->that(new ResideInOneOfTheseNamespaces('App'))
+                   ->andThat(new NotResideInTheseNamespaces(
+                       'App\Domain\Shared\Money',
+                       'App\Domain\QuickBooks',
+                       'App\Application\QuickBooks',
+                       'App\Infrastructure\QuickBooks',
+                       'App\DevTools',
+                   ))
+                   ->andThat(new NotHaveNameMatching('ProductProfit*'))
+                   ->andThat(new NotHaveNameMatching('QuickBooks*'))
+                   ->should(new NotDependsOnTheseNamespaces(['App\Domain\Shared\Money\ValueObjects\DecimalMoney']))
+                   ->because('DecimalMoney is for QuickBooks sync money and computed report figures: all other code keeps Money until the planned money unification.');
+
     $config->add($classSet, ...$rules);
 };
