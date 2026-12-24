@@ -6,10 +6,8 @@ namespace App\Infrastructure\CallTracking\Repositories;
 
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingCallRepositoryInterface;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingCall;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\CallTracking\Mappers\CallTrackingCallMapper;
@@ -24,9 +22,7 @@ final readonly class EloquentCallTrackingCallRepository implements CallTrackingC
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function saveOrIgnore(CallTrackingCall $call): bool
@@ -38,9 +34,7 @@ final readonly class EloquentCallTrackingCallRepository implements CallTrackingC
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function isFullyProcessed(string $callSid): bool
@@ -54,9 +48,7 @@ final readonly class EloquentCallTrackingCallRepository implements CallTrackingC
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function setHelpScoutConversationIdByCallSid(string $callSid, IntId $conversationId): void
@@ -71,9 +63,7 @@ final readonly class EloquentCallTrackingCallRepository implements CallTrackingC
 
     /**
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findById(Uuid $id): CallTrackingCall

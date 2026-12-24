@@ -6,10 +6,8 @@ namespace App\Infrastructure\Mixpanel\LookupTables;
 
 use App\Application\Contracts\LookupTableProviderInterface;
 use App\Domain\Catalog\Order\ValueObjects\OrderAnalyticsHash;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Mixpanel\MixpanelConfig;
 use DateMalformedStringException;
@@ -59,9 +57,7 @@ final readonly class OrderLookupTableProvider implements LookupTableProviderInte
     /**
      * @return list<list<string>>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
      */
     public function fetchRows(): array

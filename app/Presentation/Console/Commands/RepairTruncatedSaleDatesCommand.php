@@ -12,9 +12,8 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Shared\ValueObjects\DateFormat;
 use Illuminate\Console\Command;
 
@@ -27,8 +26,7 @@ final class RepairTruncatedSaleDatesCommand extends Command
 
     /**
      * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws MissingRequiredDataException
      * @throws ResourceNotAvailableException

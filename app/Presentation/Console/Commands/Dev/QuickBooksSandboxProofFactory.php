@@ -25,6 +25,7 @@ use App\Application\QuickBooks\OrderSync\Results\ItemLookupResult;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\AbstractDomainException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\OrderSync\Enums\FixedRefKey;
 use App\Domain\QuickBooks\OrderSync\Enums\PaymentKey;
@@ -58,6 +59,7 @@ final readonly class QuickBooksSandboxProofFactory
      * @return array<string, string|null>
      *
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     public function run(): array
     {
@@ -83,6 +85,7 @@ final readonly class QuickBooksSandboxProofFactory
      * @return array<string, string|null>
      *
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function proofs(DocType $type, ExistingDocumentDTO|string $document, ?string $itemId, ?string $taxCodeId): array
     {
@@ -109,6 +112,7 @@ final readonly class QuickBooksSandboxProofFactory
      * @return ExistingDocumentDTO|string
      *
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function create(DocType $type, ResolvedMappingRefsDTO $refs, ItemLookupResult $items): ExistingDocumentDTO|string
     {
@@ -130,6 +134,7 @@ final readonly class QuickBooksSandboxProofFactory
 
     /**
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function fetch(ExistingDocumentDTO $document): ?object
     {

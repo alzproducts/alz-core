@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Catalog;
 
 use App\Application\Catalog\UseCases\SyncRatingFiltersUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
@@ -45,9 +43,7 @@ final class SyncRatingFiltersJob extends AbstractJob implements ShouldBeUnique
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException
      */
     public function handle(SyncRatingFiltersUseCase $useCase): void

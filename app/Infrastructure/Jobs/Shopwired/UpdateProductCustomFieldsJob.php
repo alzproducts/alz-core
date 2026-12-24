@@ -10,8 +10,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
@@ -51,10 +50,9 @@ final class UpdateProductCustomFieldsJob extends AbstractJob
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function handle(UpdateProductCustomFieldsUseCase $useCase): void
     {

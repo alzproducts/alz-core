@@ -9,10 +9,8 @@ use App\Application\Catalog\Enums\CreditTier;
 use App\Application\Catalog\Enums\CustomLabelField;
 use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Application\Contracts\Catalog\ProductViewQueryRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Override;
 use Psr\Log\LoggerInterface;
 
@@ -30,9 +28,7 @@ final readonly class SyncCreditTierLabelUseCase extends AbstractDriftSyncUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException
      */
     public function execute(): void

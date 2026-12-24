@@ -8,9 +8,7 @@ use App\Application\Catalog\Enums\ProductProfitExceptionReason;
 use App\Application\Catalog\Queries\ProductProfitExceptionsQueryParams;
 use App\Application\Catalog\Results\ProductProfitExceptionDTO;
 use App\Application\Contracts\Catalog\ProductProfitExceptionQueryRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 use App\Domain\ValueObjects\PaginatedList;
 use App\Infrastructure\Database\DatabaseGateway;
@@ -71,9 +69,7 @@ final class ProductProfitExceptionQueryRepository implements ProductProfitExcept
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function exceptions(ProductProfitExceptionsQueryParams $params): PaginatedList

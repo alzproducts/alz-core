@@ -7,9 +7,8 @@ namespace App\Infrastructure\Jobs\Conversion\CallTracking;
 use App\Application\Conversion\CallTracking\UseCases\ProcessCallLeadConversionUseCase;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Conversion\Exceptions\UnsupportedConversionTypeException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\AbstractDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractClaimedActionJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\Vendor;
@@ -41,8 +40,7 @@ final class ProcessCallLeadConversionJob extends AbstractClaimedActionJob implem
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(ProcessCallLeadConversionUseCase $useCase): void
     {

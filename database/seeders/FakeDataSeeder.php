@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Database\DatabaseGateway;
 use Database\Seeders\OrderSlice\OrderSliceSeeder;
 use Database\Seeders\ProductSlice\ProductSliceSeeder;
@@ -19,9 +17,7 @@ final class FakeDataSeeder extends Seeder
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function run(): void
     {

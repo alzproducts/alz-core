@@ -7,10 +7,9 @@ namespace App\Application\Contracts\Shopwired;
 use App\Application\Contracts\RepositoryWriteInterface;
 use App\Application\Results\SaveManyResult;
 use App\Domain\Customer\ValueObjects\Customer;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 
 /**
@@ -23,33 +22,27 @@ interface CustomerRepositoryInterface extends RepositoryWriteInterface
      *
      * @return array<int, bool>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function getTradeStatusByIds(array $customerIds): array;
 
     /**
      * @param list<Customer> $customers
      *
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseUnavailableException
      */
     public function saveCustomersBulk(array $customers, int $batchSize = 500): SaveManyResult;
 
     /**
      * @param list<string> $presentEmbeds
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function saveFromWebhook(Customer $customer, array $presentEmbeds = []): void;
 
     /**
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteByExternalId(IntId $externalId): void;
 }

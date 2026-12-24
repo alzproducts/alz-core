@@ -9,17 +9,13 @@ use App\Application\Catalog\Results\ProductListEntryDTO;
 use App\Application\Catalog\Results\ProductListPageResult;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
 interface ProductListReaderInterface
 {
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
@@ -31,9 +27,7 @@ interface ProductListReaderInterface
      *
      * @return list<ProductListEntryDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */

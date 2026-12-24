@@ -13,8 +13,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Linnworks\ValueObjects\PurchaseOrderCore;
 use App\Domain\Linnworks\ValueObjects\PurchaseOrderHeader;
 use App\Domain\Linnworks\ValueObjects\PurchaseOrderItem;
@@ -33,8 +32,7 @@ final readonly class SyncPurchaseOrderCoreUseCase
      * @param list<Guid> $purchaseOrderIds
      *
      * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
@@ -59,8 +57,7 @@ final readonly class SyncPurchaseOrderCoreUseCase
      * @param list<Guid> $purchaseOrderIds
      *
      * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
@@ -83,9 +80,7 @@ final readonly class SyncPurchaseOrderCoreUseCase
      * @param array<string, array{header: PurchaseOrderHeader, noteCount: int}> $headerData
      * @param array<string, list<PurchaseOrderItem>>                            $itemsByPo
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function assembleAndSave(array $headerData, array $itemsByPo): PurchaseOrderSyncTotalsResult
     {

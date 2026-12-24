@@ -13,8 +13,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\MissingApiKeyException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
@@ -32,9 +31,8 @@ final readonly class CompleteClickUpTaskUseCase
      * @throws ResourceNotFoundException
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws CorruptApiKeyException
      */
     public function execute(Guid $userId, string $taskId): void

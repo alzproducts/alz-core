@@ -12,9 +12,7 @@ use App\Application\Catalog\Enums\CreditTier;
 use App\Application\Catalog\Enums\CustomLabelField;
 use App\Application\Catalog\Enums\MarginTier;
 use App\Application\Contracts\Catalog\ProductViewQueryRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Catalog\Product\Models\ProductViewModel;
 use App\Infrastructure\Database\DatabaseGateway;
@@ -36,9 +34,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     /**
      * @return array<int, list<IntId>>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function getCurrentRelatedProducts(): array
@@ -56,9 +52,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findBestSellerLabelChanges(): BestSellerLabelChangesResult
@@ -72,9 +66,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     /**
      * @return list<MarginTierAssignmentDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findMarginTierDrift(): array
@@ -103,9 +95,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     /**
      * @return list<CreditTierLabelChangeDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findCreditTierChanges(): array
@@ -137,9 +127,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     /**
      * @return list<ProductViewModel>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function queryProductsNeedingLabel(): array
     {
@@ -160,9 +148,7 @@ final class ProductViewQueryRepository implements ProductViewQueryRepositoryInte
     /**
      * @return list<ProductViewModel>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function queryProductsLosingLabel(): array
     {

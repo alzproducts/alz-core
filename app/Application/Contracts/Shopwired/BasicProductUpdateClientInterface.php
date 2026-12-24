@@ -11,9 +11,8 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 
 interface BasicProductUpdateClientInterface
 {
@@ -24,11 +23,10 @@ interface BasicProductUpdateClientInterface
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
      * @throws MissingRequiredDataException
-     * @throws DuplicateRecordException
      */
     public function update(UpdateBasicProductCommand $command, bool $urgent = false): void;
 }

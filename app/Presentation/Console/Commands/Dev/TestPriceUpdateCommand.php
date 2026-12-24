@@ -14,9 +14,8 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use DateMalformedStringException;
@@ -97,7 +96,7 @@ final class TestPriceUpdateCommand extends Command
             $this->error("Failed: {$e->reason}");
 
             return self::FAILURE;
-        } catch (InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|ResourceNotFoundException|InvalidCustomFieldValueException $e) {
+        } catch (InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseExceptionInterface|RecordNotFoundException|ResourceNotFoundException|InvalidCustomFieldValueException $e) {
             $this->error("Failed: {$e->getMessage()}");
 
             return self::FAILURE;

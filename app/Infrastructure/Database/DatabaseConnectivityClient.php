@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Database;
 
 use App\Application\Contracts\DatabaseConnectivityInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use InvalidArgumentException;
 
 final readonly class DatabaseConnectivityClient implements DatabaseConnectivityInterface
@@ -17,9 +16,7 @@ final readonly class DatabaseConnectivityClient implements DatabaseConnectivityI
     ) {}
 
     /**
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      */
     public function verifyConnectivity(?string $connection = null): void
     {

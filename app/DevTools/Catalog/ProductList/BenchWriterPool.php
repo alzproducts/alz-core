@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DevTools\Catalog\ProductList;
 
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Filesystem\Filesystem;
 use RuntimeException;
@@ -110,6 +111,7 @@ final class BenchWriterPool
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     private function loop(BenchWriter $writer, BenchWriteLoad $load): int
     {

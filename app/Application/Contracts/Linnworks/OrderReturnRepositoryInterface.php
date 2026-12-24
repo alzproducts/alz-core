@@ -6,9 +6,7 @@ namespace App\Application\Contracts\Linnworks;
 
 use App\Application\Contracts\RepositoryWriteInterface;
 use App\Application\Linnworks\DTOs\LinnworksOrderReturnDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 
 /**
  * @extends RepositoryWriteInterface<LinnworksOrderReturnDTO>
@@ -18,18 +16,14 @@ interface OrderReturnRepositoryInterface extends RepositoryWriteInterface
     /**
      * @param list<LinnworksOrderReturnDTO> $returns
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function upsertAll(array $returns): void;
 
     /**
      * @param list<int> $keepReturnIds
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteAllExcept(array $keepReturnIds): int;
 }

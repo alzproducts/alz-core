@@ -13,7 +13,7 @@ use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Catalog\Product\Commands\UpdateRetailPriceCommand;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\IntId;
@@ -173,7 +173,7 @@ final class UpdateProductPricesUseCaseTest extends TestCase
         $rrpOnly = new UpdatePriceCommand(Sku::fromTrusted('RRP-ONLY'), rrp: Money::inclusive(40.00));
 
         $this->sellingPrices->shouldNotReceive('execute');
-        $this->retailPrices->expects('execute')->andThrow(new ExternalServiceUnavailableException('Supabase'));
+        $this->retailPrices->expects('execute')->andThrow(new DatabaseUnavailableException());
 
         $result = $this->useCase->execute(IntId::from(self::PRODUCT_ID), [$rrpOnly]);
 

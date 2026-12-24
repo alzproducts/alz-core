@@ -8,10 +8,8 @@ use App\Application\Checkout\DTOs\LoggedBasketDTO;
 use App\Application\Checkout\DTOs\OrderCheckoutRecordDTO;
 use App\Application\Checkout\DTOs\VatReliefDeclarationDTO;
 use App\Application\Contracts\Checkout\OrderCheckoutRecordQueryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Database\DatabaseGateway;
 use DateMalformedStringException;
@@ -73,9 +71,7 @@ final readonly class OrderCheckoutRecordQueryRepository implements OrderCheckout
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
      */
     #[Override]
@@ -99,9 +95,7 @@ final readonly class OrderCheckoutRecordQueryRepository implements OrderCheckout
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
      */
     private function findBasket(IntId $shopwiredOrderId, ?string $ipAddress): ?LoggedBasketDTO
@@ -131,9 +125,7 @@ final readonly class OrderCheckoutRecordQueryRepository implements OrderCheckout
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function fitsOnTotal(IntId $shopwiredOrderId): bool
     {
@@ -146,9 +138,7 @@ final readonly class OrderCheckoutRecordQueryRepository implements OrderCheckout
     /**
      * @param list<int|string|null> $bindings
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function selectOne(string $sql, array $bindings): mixed
     {

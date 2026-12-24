@@ -9,9 +9,7 @@ use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositor
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\ContactSubmission\Enums\ActionStatus;
 use App\Domain\ContactSubmission\Enums\ActionType;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Infrastructure\ClaimedActions\Repositories\AbstractClaimedActionRepository;
 use App\Infrastructure\Ingest\ContactSubmission\Models\ContactSubmissionActionModel;
@@ -33,9 +31,7 @@ final readonly class EloquentContactSubmissionActionRepository extends AbstractC
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function create(string $submissionId, ActionType $actionType, ?AdPlatform $adPlatform = null): string
     {
@@ -52,9 +48,7 @@ final readonly class EloquentContactSubmissionActionRepository extends AbstractC
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function createQuoteAction(string $submissionId, AdPlatform $platform, Money $value, DateTimeImmutable $convertedAt): string
     {
@@ -74,9 +68,7 @@ final readonly class EloquentContactSubmissionActionRepository extends AbstractC
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findActionType(string $actionId): ?ActionType
     {
@@ -93,9 +85,7 @@ final readonly class EloquentContactSubmissionActionRepository extends AbstractC
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getStatus(string $actionId): ?ActionStatus
     {
@@ -112,9 +102,7 @@ final readonly class EloquentContactSubmissionActionRepository extends AbstractC
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function hasCompletedAction(string $submissionId, ActionType $actionType): bool
     {
@@ -128,9 +116,7 @@ final readonly class EloquentContactSubmissionActionRepository extends AbstractC
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findActionStatus(string $submissionId, ActionType $actionType): ?ActionStatus
     {

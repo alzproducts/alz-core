@@ -10,11 +10,11 @@ use App\Application\Contracts\LockableCacheInterface;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use Exception;
@@ -98,7 +98,9 @@ final class BingAdsSessionManager
             ]);
 
             return $seedToken;
-        } catch (DatabaseOperationFailedException|DuplicateRecordException $e) {
+        } catch (DatabaseUnavailableException $e) {
+            throw $e;
+        } catch (DatabaseExceptionInterface $e) {
             throw self::tokenStoreUnavailable($e);
         }
 
@@ -172,12 +174,14 @@ final class BingAdsSessionManager
     {
         try {
             $this->connections->save($connection);
-        } catch (DatabaseOperationFailedException|DuplicateRecordException|KeyEncryptionFailedException $e) {
+        } catch (DatabaseUnavailableException $e) {
+            throw $e;
+        } catch (DatabaseExceptionInterface|KeyEncryptionFailedException $e) {
             throw self::tokenStoreUnavailable($e);
         }
     }
 
-    private static function tokenStoreUnavailable(Exception $e): ExternalServiceUnavailableException
+    private static function tokenStoreUnavailable(DatabaseExceptionInterface|KeyEncryptionFailedException $e): ExternalServiceUnavailableException
     {
         Log::error(self::TOKEN_STORE_NAME . ' failed', [
             'exception' => $e::class,

@@ -10,27 +10,21 @@ use App\Application\Catalog\Queries\ProductProfitReportQueryParams;
 use App\Application\Catalog\Results\ProductProfitByProductRowDTO;
 use App\Application\Catalog\Results\ProductProfitReportResult;
 use App\Application\Catalog\Results\ProductProfitReportRowDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 
 interface ProductProfitReportQueryRepositoryInterface
 {
     /**
      * @return ProductProfitReportResult<ProductProfitReportRowDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function report(ProductProfitReportQueryParams $params, ProductProfitReportSortField $sortField): ProductProfitReportResult;
 
     /**
      * @return ProductProfitReportResult<ProductProfitByProductRowDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function reportByProduct(ProductProfitReportQueryParams $params, ProductProfitByProductSortField $sortField): ProductProfitReportResult;
 }

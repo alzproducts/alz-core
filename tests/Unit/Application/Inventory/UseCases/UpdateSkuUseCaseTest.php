@@ -19,6 +19,7 @@ use App\Domain\Catalog\Product\Commands\UpdateBasicProductCommand;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Inventory\SkuGenerationFailedException;
@@ -314,7 +315,7 @@ final class UpdateSkuUseCaseTest extends TestCase
     {
         $this->linnworksRenameIsUnclear();
         $this->linnworksCannotBeRead();
-        $this->auditRepository->expects('transition')->andThrow(new ExternalServiceUnavailableException('Database', retryAfter: 5));
+        $this->auditRepository->expects('transition')->andThrow(new DatabaseUnavailableException(retryAfter: 5));
 
         $this->assertRenameFails();
     }
@@ -449,7 +450,7 @@ final class UpdateSkuUseCaseTest extends TestCase
     public function a_status_that_cannot_be_stored_after_linnworks_is_renamed_is_not_a_retryable_failure(): void
     {
         $this->expectLinnworksRename();
-        $this->auditRepository->expects('transition')->andThrow(new ExternalServiceUnavailableException('Database', retryAfter: 5));
+        $this->auditRepository->expects('transition')->andThrow(new DatabaseUnavailableException(retryAfter: 5));
         $this->shopwiredClient->shouldNotReceive('update');
 
         $this->assertRenameFails();

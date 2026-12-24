@@ -12,8 +12,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Psr\Log\LoggerInterface;
 
 final readonly class ReconcileProductsUseCase
@@ -26,12 +25,11 @@ final readonly class ReconcileProductsUseCase
 
     /**
      * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws ResourceNotAvailableException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DuplicateRecordException
      */
     public function execute(): ReconcileResult
     {

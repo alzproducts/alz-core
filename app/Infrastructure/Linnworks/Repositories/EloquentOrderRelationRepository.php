@@ -6,9 +6,7 @@ namespace App\Infrastructure\Linnworks\Repositories;
 
 use App\Application\Contracts\Linnworks\OrderRelationRepositoryInterface;
 use App\Application\Linnworks\DTOs\LinnworksOrderRelationDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Linnworks\Models\LinnworksOrderModel;
 use App\Infrastructure\Linnworks\Models\LinnworksOrderRelationModel;
@@ -35,9 +33,7 @@ final class EloquentOrderRelationRepository extends AbstractEloquentRepository i
      *
      * @param non-empty-list<LinnworksOrderRelationDTO> $relations
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function mirror(array $relations): int
     {
@@ -57,9 +53,7 @@ final class EloquentOrderRelationRepository extends AbstractEloquentRepository i
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function uncancelledMergeChildOrderIds(): array
     {

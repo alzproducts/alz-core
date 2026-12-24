@@ -19,9 +19,8 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\PayloadSerializationException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
@@ -53,12 +52,11 @@ final readonly class SyncOrdersToMixpanelUseCase
      *
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws UnexpectedApiResultException
      * @throws PayloadSerializationException
-     * @throws DatabaseOperationFailedException
      * @throws MissingRequiredDataException
-     * @throws DuplicateRecordException
      */
     public function execute(DateTimeImmutable $from, DateTimeImmutable $to): SyncOrdersToMixpanelResult
     {
@@ -193,9 +191,7 @@ final readonly class SyncOrdersToMixpanelUseCase
      * @return array<int, bool>
      *
      * @throws MissingRequiredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function getCustomerTradeMap(array $orders): array
     {

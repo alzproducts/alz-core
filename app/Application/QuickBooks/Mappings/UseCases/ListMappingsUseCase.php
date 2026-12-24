@@ -10,9 +10,7 @@ use App\Application\QuickBooks\Mappings\DTOs\MappingDTO;
 use App\Application\QuickBooks\Mappings\DTOs\MappingStatusDTO;
 use App\Application\QuickBooks\Mappings\Results\MappingListResult;
 use App\Application\QuickBooks\OrderSync\Enums\MappingState;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Psr\Log\LoggerInterface;
 
 final readonly class ListMappingsUseCase
@@ -24,9 +22,7 @@ final readonly class ListMappingsUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(): MappingListResult
     {

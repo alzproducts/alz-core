@@ -6,9 +6,7 @@ namespace App\Infrastructure\Catalog\Repositories;
 
 use App\Application\Contracts\Catalog\CreditProductPopularityRankingSnapshotRepositoryInterface;
 use App\Application\Contracts\DatabaseGatewayInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Override;
 
 final readonly class CreditProductPopularityRankingSnapshotRepository implements CreditProductPopularityRankingSnapshotRepositoryInterface
@@ -20,9 +18,7 @@ final readonly class CreditProductPopularityRankingSnapshotRepository implements
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function writeSnapshotForToday(): int

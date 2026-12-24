@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DevTools\Catalog\ProductList;
 
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Database\DatabaseGateway;
 use RuntimeException;
 
@@ -27,6 +28,7 @@ final class CatalogueRowsSnapshot
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function capture(): void
     {
@@ -42,6 +44,7 @@ final class CatalogueRowsSnapshot
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function restore(): void
     {

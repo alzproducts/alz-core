@@ -8,6 +8,7 @@ use App\Application\QuickBooks\OrderSync\DTOs\DryRunOrderDTO;
 use App\Application\QuickBooks\OrderSync\Results\DryRunTotalsResult;
 use App\Application\QuickBooks\OrderSync\UseCases\ReportDryRunTotalsUseCase;
 use App\Domain\Exceptions\AbstractDomainException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Presentation\Console\Traits\ParsesDateOptionTrait;
 use Illuminate\Console\Command;
 
@@ -38,7 +39,7 @@ final class QuickBooksDryRunTotalsCommand extends Command
             $result = $report->execute($from, $to);
             $this->writeCsvToStdout($result);
             $this->writeCountsToStderr($result);
-        } catch (AbstractDomainException $e) {
+        } catch (AbstractDomainException|DatabaseExceptionInterface $e) {
             return $this->fails('Stopped: ' . \class_basename($e), 'the log, then run the command again');
         }
 

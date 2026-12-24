@@ -16,9 +16,7 @@ use App\Application\QuickBooks\OrderSync\Resolvers\OrderTotalsResolver;
 use App\Application\QuickBooks\OrderSync\Results\DryRunTotalsResult;
 use App\Application\QuickBooks\OrderSync\Services\OrderSyncPreparationService;
 use App\Domain\Catalog\Order\ValueObjects\OrderLifecycleStatus;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
@@ -37,9 +35,7 @@ final readonly class ReportDryRunTotalsUseCase
      * @param DateTimeImmutable $from
      * @param DateTimeImmutable $to
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(DateTimeImmutable $from, DateTimeImmutable $to): DryRunTotalsResult
     {
@@ -67,9 +63,7 @@ final readonly class ReportDryRunTotalsUseCase
      *
      * @return list<DryRunOrderDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function reportChunk(array $chunk): array
     {

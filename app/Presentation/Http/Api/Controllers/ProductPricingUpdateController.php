@@ -15,10 +15,9 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use App\Presentation\Http\Api\DTOs\CostPriceItemDTO;
@@ -37,9 +36,8 @@ final readonly class ProductPricingUpdateController
     /**
      * @throws ResourceNotFoundException When the product is not found locally
      * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ExternalServiceUnavailableException When API transport fails
-     * @throws DatabaseOperationFailedException When local product lookup fails
-     * @throws DuplicateRecordException On sale settings DB constraint violation
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws RecordNotFoundException When product row not found in database
      * @throws InvalidCustomFieldValueException When custom field mapping fails
      * @throws ValidationFailedException When any submitted price fails VAT round-trip check
@@ -72,9 +70,8 @@ final readonly class ProductPricingUpdateController
      * @throws InvalidApiRequestException When parameters invalid (400)
      * @throws InvalidApiResponseException When API response malformed
      * @throws AuthenticationExpiredException When credentials invalid
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws DatabaseOperationFailedException On local DB query failure
-     * @throws DuplicateRecordException On local DB constraint violation
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      */
     public function updateCostPrices(
         UpdateCostPricesRequestDTO $data,

@@ -12,13 +12,11 @@ use App\Domain\Catalog\Brand\Enums\BrandInclude;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Presentation\Http\Api\DTOs\GetBrandCustomFieldsRequestDTO;
 use App\Presentation\Http\Api\DTOs\ListBrandsRequestDTO;
 use App\Presentation\Http\Api\DTOs\ShowBrandRequestDTO;
@@ -31,9 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
+ * @throws DatabaseExceptionInterface
  * @throws InvalidCustomFieldValueException
  * @throws InvalidEnumValueException
  * @throws MissingRequiredDataException
@@ -52,9 +48,7 @@ final readonly class BrandController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
@@ -71,9 +65,7 @@ final readonly class BrandController
 
     /**
      * @throws ResourceNotFoundException When brand not found
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseExceptionInterface
      * @throws RecordNotFoundException When brand row not found in database
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
      * @throws InvalidEnumValueException
@@ -100,9 +92,7 @@ final readonly class BrandController
     /**
      * @throws ResourceNotFoundException When brand not found
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseExceptionInterface
      * @throws RecordNotFoundException When brand row not found in database
      * @throws MissingRequiredDataException When custom field definitions table is empty
      */

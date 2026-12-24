@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DevTools\Catalog\ProductList;
 
 use App\Application\Contracts\Linnworks\StockItemRepositoryInterface;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Inventory\ValueObjects\StockItemFull;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Linnworks\Clients\InventoryClient;
@@ -25,6 +26,7 @@ final class SupplierSyncWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function captureBaseline(): void
     {

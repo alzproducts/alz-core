@@ -6,9 +6,7 @@ namespace App\Application\Contracts\AdSpend;
 
 use App\Application\AdSpend\DTOs\ProductDailySpendDTO;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\DateRange;
 
 interface AdProductDailySpendRepositoryInterface
@@ -18,9 +16,7 @@ interface AdProductDailySpendRepositoryInterface
      *
      * @param list<ProductDailySpendDTO> $rows
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function replaceRange(AdPlatform $platform, DateRange $range, array $rows): void;
 }

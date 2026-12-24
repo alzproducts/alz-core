@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\Sentry;
 
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Infrastructure\Sentry\SentryBeforeBreadcrumbCallback;
 use App\Infrastructure\Sentry\SentryBeforeSendCallback;
@@ -25,6 +26,7 @@ use Sentry\Stacktrace;
 use Sentry\Tracing\Span;
 use Sentry\Tracing\SpanContext;
 use Sentry\Tracing\SpanStatus;
+use Throwable;
 
 #[CoversClass(SentryBeforeBreadcrumbCallback::class)]
 #[CoversClass(SentryBeforeSendCallback::class)]
@@ -53,17 +55,13 @@ final class SentryBeforeSendCallbackTest extends TestCase
     #[Test]
     public function a_throttled_exception_is_sent_about_one_time_in_the_sample_rate(): void
     {
-        $callback = new SentryBeforeSendCallback();
-        $hint = EventHint::fromArray(['exception' => new ExternalServiceUnavailableException('Test', 30)]);
-        $attempts = 200 * SentryBeforeSendCallback::THROTTLED_SAMPLE_ONE_IN;
+        self::assertSentAtTheThrottledRate(new ExternalServiceUnavailableException('Test', 30));
+    }
 
-        $sent = 0;
-        for ($i = 0; $i < $attempts; $i++) {
-            $sent += $callback(Event::createEvent(), $hint) === null ? 0 : 1;
-        }
-
-        $this->assertGreaterThan(100, $sent);
-        $this->assertLessThan(300, $sent);
+    #[Test]
+    public function a_database_outage_is_sampled_like_other_outages(): void
+    {
+        self::assertSentAtTheThrottledRate(new DatabaseUnavailableException(retryAfter: 30));
     }
 
     #[Test]
@@ -180,6 +178,21 @@ final class SentryBeforeSendCallbackTest extends TestCase
         $this->assertSame(['http.client', 'auto.http.client'], [$scrubbed->getOp(), $scrubbed->getOrigin()]);
         $this->assertSame($span->getStatus(), $scrubbed->getStatus());
         $this->assertTrue($scrubbed->getSampled());
+    }
+
+    private static function assertSentAtTheThrottledRate(Throwable $exception): void
+    {
+        $callback = new SentryBeforeSendCallback();
+        $hint = EventHint::fromArray(['exception' => $exception]);
+        $attempts = 200 * SentryBeforeSendCallback::THROTTLED_SAMPLE_ONE_IN;
+
+        $sent = 0;
+        for ($i = 0; $i < $attempts; $i++) {
+            $sent += $callback(Event::createEvent(), $hint) === null ? 0 : 1;
+        }
+
+        self::assertGreaterThan(100, $sent);
+        self::assertLessThan(300, $sent);
     }
 
     private static function stacktrace(): Stacktrace

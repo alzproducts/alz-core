@@ -19,6 +19,7 @@ use App\Application\QuickBooks\OrderSync\Results\BatchItemOutcomeResult;
 use App\Application\QuickBooks\OrderSync\UseCases\SyncOrderChunkUseCase;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
@@ -695,7 +696,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
      */
     public static function mappingThrows(): iterable
     {
-        yield 'repository unavailable' => [new ExternalServiceUnavailableException('Database'), 503];
+        yield 'repository unavailable' => [new DatabaseUnavailableException(), 503];
         yield 'cache unavailable' => [new ExternalServiceUnavailableException('QuickBooks token cache'), 503];
         yield 'lock' => [new LockAcquisitionException('test', 1), 503];
         yield 'database' => [new DatabaseOperationFailedException('resolvedRefs', 'test'), 500];
@@ -837,7 +838,7 @@ final class SyncOrderChunkOutcomesTest extends TestCase
      */
     public static function recordThrows(): iterable
     {
-        yield 'unavailable' => [new ExternalServiceUnavailableException('Database'), 503];
+        yield 'unavailable' => [new DatabaseUnavailableException(), 503];
         yield 'database' => [new DatabaseOperationFailedException('recordSynced', 'test'), 500];
         yield 'runtime exception' => [new RuntimeException('test'), 500];
     }

@@ -7,10 +7,8 @@ namespace App\Presentation\Http\Api\Controllers;
 use App\Application\Catalog\UseCases\GetConfiguredFieldDefinitionUseCase;
 use App\Application\Catalog\UseCases\ListConfiguredFieldDefinitionsUseCase;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Presentation\Http\Api\Resources\ConfiguredFieldDefinitionResource;
 use App\Presentation\Http\Api\Support\RequestCallerMapper;
@@ -27,9 +25,7 @@ final readonly class CustomFieldDefinitionController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function index(Request $request): ResourceCollection
     {
@@ -44,9 +40,7 @@ final readonly class CustomFieldDefinitionController
 
     /**
      * @throws RecordNotFoundException When the definition is missing or hidden from the caller
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function show(int $definitionId, Request $request): ConfiguredFieldDefinitionResource
     {

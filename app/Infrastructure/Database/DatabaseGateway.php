@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Database;
 
 use App\Application\Contracts\DatabaseGatewayInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Closure;
@@ -34,9 +35,7 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
      *
      * @phpstan-return T
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      */
     public function query(Closure $operation): mixed
     {
@@ -62,9 +61,7 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
      *
      * @phpstan-return T
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      */
     public function transact(Closure $operation, int $attempts = 1): mixed
     {
@@ -79,9 +76,7 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
     /**
      * @param list<scalar|null> $bindings
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      */
     public function runSql(string $sql, array $bindings = []): int
     {
@@ -102,27 +97,27 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
         return new DuplicateRecordException($table, $constraint, $e);
     }
 
-    private function handleLostConnection(LostConnectionException $e): ExternalServiceUnavailableException
+    private function handleLostConnection(LostConnectionException $e): DatabaseUnavailableException
     {
         $this->logger->error('Database connection lost', [
             'service' => self::SERVICE_NAME,
             'message' => $e->getMessage(),
         ]);
 
-        return new ExternalServiceUnavailableException(self::SERVICE_NAME, retryAfter: 30, previous: $e);
+        return new DatabaseUnavailableException(retryAfter: 30, previous: $e);
     }
 
-    private function handleDeadlock(DeadlockException $e): ExternalServiceUnavailableException
+    private function handleDeadlock(DeadlockException $e): DatabaseUnavailableException
     {
         $this->logger->warning('Database deadlock detected', [
             'service' => self::SERVICE_NAME,
             'message' => $e->getMessage(),
         ]);
 
-        return new ExternalServiceUnavailableException(self::SERVICE_NAME, retryAfter: 5, previous: $e);
+        return new DatabaseUnavailableException(retryAfter: 5, previous: $e);
     }
 
-    private function handleQueryException(QueryException $e): DatabaseOperationFailedException|ExternalServiceUnavailableException
+    private function handleQueryException(QueryException $e): DatabaseOperationFailedException|DatabaseUnavailableException
     {
         $sqlState = self::sqlStateOfQuery($e);
 
@@ -134,7 +129,7 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
         ]);
 
         if ($sqlState !== null && TransientSqlState::matches($sqlState)) {
-            return new ExternalServiceUnavailableException(self::SERVICE_NAME, retryAfter: 10, previous: $e);
+            return new DatabaseUnavailableException(retryAfter: 10, previous: $e);
         }
 
         return new DatabaseOperationFailedException(
@@ -144,7 +139,7 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
         );
     }
 
-    private function handlePdoException(PDOException $e): DatabaseOperationFailedException|ExternalServiceUnavailableException
+    private function handlePdoException(PDOException $e): DatabaseOperationFailedException|DatabaseUnavailableException
     {
         $sqlState = self::sqlStateOf($e);
 
@@ -156,7 +151,7 @@ final readonly class DatabaseGateway implements DatabaseGatewayInterface
         ]);
 
         if ($sqlState !== null && TransientSqlState::matches($sqlState)) {
-            return new ExternalServiceUnavailableException(self::SERVICE_NAME, retryAfter: 30, previous: $e);
+            return new DatabaseUnavailableException(retryAfter: 30, previous: $e);
         }
 
         return new DatabaseOperationFailedException(

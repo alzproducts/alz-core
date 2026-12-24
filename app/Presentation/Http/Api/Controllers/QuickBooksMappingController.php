@@ -14,8 +14,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use App\Presentation\Http\Api\Resources\QuickBooksMappingCandidateResource;
@@ -28,8 +27,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 /**
  * @throws AuthenticationExpiredException
  * @throws CorruptApiKeyException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
+ * @throws DatabaseExceptionInterface
  * @throws ExternalServiceUnavailableException
  * @throws InvalidApiResponseException
  * @throws KeyEncryptionFailedException
@@ -46,9 +44,7 @@ final readonly class QuickBooksMappingController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function index(): AnonymousResourceCollection
     {
@@ -58,8 +54,7 @@ final readonly class QuickBooksMappingController
     /**
      * @throws AuthenticationExpiredException
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws KeyEncryptionFailedException
@@ -77,8 +72,7 @@ final readonly class QuickBooksMappingController
     /**
      * @throws AuthenticationExpiredException
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws KeyEncryptionFailedException

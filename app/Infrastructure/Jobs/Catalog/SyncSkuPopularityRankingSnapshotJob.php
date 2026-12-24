@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Catalog;
 
 use App\Application\Catalog\UseCases\SnapshotSkuPopularityRankingUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
@@ -38,9 +36,7 @@ final class SyncSkuPopularityRankingSnapshotJob extends AbstractJob implements S
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(SnapshotSkuPopularityRankingUseCase $useCase): void
     {

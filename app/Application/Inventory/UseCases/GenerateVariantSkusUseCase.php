@@ -23,10 +23,9 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\Inventory\InvalidTemplateException;
 use App\Domain\Inventory\Events\VariantSkusGeneratedEvent;
@@ -53,12 +52,11 @@ final readonly class GenerateVariantSkusUseCase
      * @throws ResourceNotFoundException
      * @throws RecordNotFoundException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws LockAcquisitionException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws InvalidTemplateException
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
@@ -176,11 +174,9 @@ final readonly class GenerateVariantSkusUseCase
      * @return list<ProductVariation>
      *
      * @throws RecordNotFoundException
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
-     * @throws DuplicateRecordException
      */
     private function loadStandardSignVariations(): array
     {

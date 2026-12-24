@@ -9,9 +9,8 @@ use App\Application\Conversion\QuoteConversionDetailsDTO;
 use App\Application\Conversion\UseCases\ProcessQuoteConversionUseCase;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
 use App\Domain\Conversion\Exceptions\UnsupportedConversionTypeException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\AbstractDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractClaimedActionJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\Vendor;
@@ -41,8 +40,7 @@ final class ProcessQuoteConversionJob extends AbstractClaimedActionJob
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(ProcessQuoteConversionUseCase $useCase): void
     {

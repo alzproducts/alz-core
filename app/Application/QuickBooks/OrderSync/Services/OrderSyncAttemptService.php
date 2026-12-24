@@ -13,10 +13,8 @@ use App\Application\QuickBooks\OrderSync\Resolvers\OrderSyncDeadlineResolver;
 use App\Application\QuickBooks\OrderSync\Results\OrderClaimResult;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use App\Domain\Shared\ValueObjects\Deadline;
@@ -40,9 +38,7 @@ final readonly class OrderSyncAttemptService
      * @return list<OrderSyncResultDTO>
      *
      * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidConfigurationException
      * @throws QuickBooksFaultException
      * @throws UnexpectedApiResultException
@@ -76,9 +72,7 @@ final readonly class OrderSyncAttemptService
      * @return array{list<ReadyOrderDTO>, list<OrderSyncResultDTO>}
      *
      * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidConfigurationException
      * @throws QuickBooksFaultException
      * @throws UnexpectedApiResultException

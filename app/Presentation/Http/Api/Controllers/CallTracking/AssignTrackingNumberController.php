@@ -7,10 +7,8 @@ namespace App\Presentation\Http\Api\Controllers\CallTracking;
 use App\Application\Conversion\CallTracking\Commands\AssignTrackingNumberCommand;
 use App\Application\Conversion\CallTracking\UseCases\AssignTrackingNumberUseCase;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidFormatException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IpAddress;
 use App\Presentation\Http\Api\DTOs\AssignTrackingNumberRequestDTO;
 use DateMalformedStringException;
@@ -26,10 +24,8 @@ final readonly class AssignTrackingNumberController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      * @throws DateMalformedStringException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidFormatException
      * @throws RuntimeException
      */

@@ -6,9 +6,7 @@ namespace App\Application\Contracts\QuickBooks;
 
 use App\Application\QuickBooks\OrderSync\DTOs\FailedOrderSyncDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncStateDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Domain\ValueObjects\PaginatedList;
 
@@ -19,18 +17,14 @@ interface OrderSyncQueryRepositoryInterface
      *
      * @return array<int, OrderSyncStateDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function statesFor(string $realmId, array $references): array;
 
     /**
      * @return PaginatedList<FailedOrderSyncDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function paginateFailed(string $realmId, PageRequest $page): PaginatedList;
 }

@@ -6,9 +6,7 @@ namespace App\Infrastructure\Linnworks\Repositories;
 
 use App\Application\Contracts\Linnworks\SupplierRepositoryInterface;
 use App\Application\Results\SaveManyResult;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Inventory\ValueObjects\Supplier;
 use App\Infrastructure\Linnworks\Mappers\SupplierMapper;
 use App\Infrastructure\Linnworks\Models\SupplierModel;
@@ -39,9 +37,7 @@ final class EloquentSupplierRepository extends AbstractEloquentRepository implem
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteWhereNotIn(array $pkSupplierIds): int
     {

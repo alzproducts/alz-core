@@ -23,12 +23,11 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\AbstractDataException;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\InvalidFormatException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
 final readonly class ProcessQuoteConversionUseCase
@@ -43,12 +42,11 @@ final readonly class ProcessQuoteConversionUseCase
 
     /**
      * @throws ActionTypeMismatchException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws PermanentApiFailure
      * @throws AbstractDataException
      * @throws UnsupportedConversionTypeException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function execute(string $submissionId, string $actionId, QuoteConversionDetailsDTO $details, AdPlatform $platform): void
     {
@@ -67,6 +65,7 @@ final readonly class ProcessQuoteConversionUseCase
     }
 
     /**
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException
@@ -74,8 +73,6 @@ final readonly class ProcessQuoteConversionUseCase
      * @throws UnsupportedConversionTypeException
      * @throws RecordNotFoundException
      * @throws MalformedStoredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws InsufficientDataException
      * @throws InvalidFormatException
      */

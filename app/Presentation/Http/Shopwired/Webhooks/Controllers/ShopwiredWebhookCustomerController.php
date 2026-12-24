@@ -6,11 +6,9 @@ namespace App\Presentation\Http\Shopwired\Webhooks\Controllers;
 
 use App\Application\Shopwired\DTOs\RawWebhookPayloadDTO;
 use App\Application\Shopwired\Services\HandleCustomerWebhookService;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Presentation\Http\Shopwired\Webhooks\DTOs\WebhookEnvelopeDTO;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,9 +18,7 @@ final readonly class ShopwiredWebhookCustomerController
     public function __construct(private HandleCustomerWebhookService $service) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiResponseException
      * @throws InvalidEnumValueException
      */

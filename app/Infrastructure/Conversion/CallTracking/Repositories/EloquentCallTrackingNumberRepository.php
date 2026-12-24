@@ -6,10 +6,8 @@ namespace App\Infrastructure\Conversion\CallTracking\Repositories;
 
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingNumberRepositoryInterface;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidFormatException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Conversion\CallTracking\Models\CallTrackingNumberModel;
 use App\Infrastructure\Database\DatabaseGateway;
 use Illuminate\Database\MultipleColumnsSelectedException;
@@ -25,9 +23,7 @@ final readonly class EloquentCallTrackingNumberRepository implements CallTrackin
     /**
      * @return list<PhoneNumberE164>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidFormatException If a stored phone number bypasses the column-length guard
      */
     public function findAllActive(): array
@@ -51,9 +47,7 @@ final readonly class EloquentCallTrackingNumberRepository implements CallTrackin
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function incrementAndGetCounterAtomically(): int
     {

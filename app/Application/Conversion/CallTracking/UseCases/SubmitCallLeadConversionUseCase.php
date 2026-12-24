@@ -17,10 +17,8 @@ use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingVisit;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
 use App\Domain\Conversion\Enums\ConversionType;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InsufficientDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 use Webmozart\Assert\Assert;
@@ -39,9 +37,7 @@ final readonly class SubmitCallLeadConversionUseCase
     /**
      * @throws InvalidActionStageException When the lead is dismissed
      * @throws InsufficientDataException
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(CallTrackingVisit $visit, Uuid $callId, PhoneNumberE164 $callerPhone, bool $isPotentialQuote): void
     {
@@ -93,9 +89,7 @@ final readonly class SubmitCallLeadConversionUseCase
      * @return array<value-of<AdPlatform>, Uuid>
      *
      * @throws InvalidActionStageException When the lead is dismissed
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function writeActionsAndAnnotation(Uuid $visitId, Uuid $callId, bool $isPotentialQuote, array $platforms): array
     {
@@ -113,9 +107,7 @@ final readonly class SubmitCallLeadConversionUseCase
 
     /**
      * @throws InvalidActionStageException When the lead is dismissed
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function claimLead(Uuid $callId, bool $isPotentialQuote): void
     {

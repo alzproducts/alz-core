@@ -19,9 +19,8 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
@@ -39,14 +38,13 @@ final readonly class AddProductToSaleUseCase
 
     /**
      * @throws SaleAppliedWithoutSettingsException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
      * @throws RecordNotFoundException
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws MissingRequiredDataException
      */

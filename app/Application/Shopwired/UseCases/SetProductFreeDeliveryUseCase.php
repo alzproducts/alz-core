@@ -10,7 +10,7 @@ use App\Domain\Catalog\Product\Commands\SetFreeDeliveryCommand;
 use App\Domain\Catalog\Product\Exceptions\ProductIdentifierResolutionException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\TransientApiFailure;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Psr\Log\LoggerInterface;
 
 final readonly class SetProductFreeDeliveryUseCase
@@ -27,7 +27,7 @@ final readonly class SetProductFreeDeliveryUseCase
      * @throws ProductIdentifierResolutionException
      * @throws PermanentApiFailure
      * @throws TransientApiFailure
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(SetFreeDeliveryCommand $command): void
     {

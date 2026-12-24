@@ -6,8 +6,7 @@ namespace App\Infrastructure\Jobs\AdSpend;
 
 use App\Application\AdSpend\UseCases\SyncAdProductDailySpendUseCase;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
@@ -40,8 +39,7 @@ final class SyncAdProductDailySpendJob extends AbstractJob
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(SyncAdProductDailySpendUseCase $useCase): void
     {

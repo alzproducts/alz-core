@@ -13,6 +13,7 @@ use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Inventory\Enums\SkuChangeStatus;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Inventory\SkuUpdateFailedException;
@@ -159,6 +160,26 @@ final class UpdateSkuJobTest extends TestCase
             ->then(static fn(UpdateSkuJob $job): mixed => \app()->call([$job, 'handle']));
 
         return $job;
+    }
+
+    #[Test]
+    public function a_database_outage_before_the_rename_does_not_fail_the_job(): void
+    {
+        $this->mock(InventoryClientInterface::class);
+        $this->mock(ProductClientInterface::class);
+        $this->mock(BasicProductUpdateClientInterface::class);
+        $this->mock(InventoryUpdateClientInterface::class);
+        $this->mock(SkuChangeRepositoryInterface::class);
+        $this->mock(ProductRepositoryInterface::class)->expects('getBasicProduct')->andThrow(new DatabaseUnavailableException(retryAfter: 30));
+
+        $job = new UpdateSkuJob(UpdateSkuCommand::provided('OLD', Sku::fromString('NEW'), SkuUpdateReason::Other))->withFakeQueueInteractions();
+        new Pipeline(\app())
+            ->send($job)
+            ->through($job->middleware())
+            ->then(static fn(UpdateSkuJob $job): mixed => \app()->call([$job, 'handle']));
+
+        $job->assertNotFailed();
+        $job->assertReleased(30);
     }
 
     /**

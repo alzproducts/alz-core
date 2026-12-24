@@ -6,9 +6,7 @@ namespace App\Infrastructure\QuickBooks;
 
 use App\Application\Contracts\QuickBooks\OrderTotalsQueryRepositoryInterface;
 use App\Application\QuickBooks\OrderSync\DTOs\SourceOrderTotalsDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Persistence\Models\QuickBooks\OrderTotalsViewModel;
 use DateTimeImmutable;
@@ -24,9 +22,7 @@ final readonly class EloquentOrderTotalsQueryRepository implements OrderTotalsQu
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function placedIn(DateTimeImmutable $from, DateTimeImmutable $before): array

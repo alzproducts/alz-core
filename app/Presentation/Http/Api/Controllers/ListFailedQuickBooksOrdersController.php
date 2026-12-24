@@ -10,8 +10,7 @@ use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Presentation\Http\Api\DTOs\ListFailedQuickBooksOrdersQueryDTO;
@@ -22,8 +21,7 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 /**
  * @throws AuthenticationExpiredException
  * @throws CorruptApiKeyException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
+ * @throws DatabaseExceptionInterface
  * @throws ExternalServiceUnavailableException
  * @throws InvalidApiResponseException
  * @throws KeyEncryptionFailedException
@@ -40,8 +38,7 @@ final readonly class ListFailedQuickBooksOrdersController
     /**
      * @throws AuthenticationExpiredException
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws KeyEncryptionFailedException

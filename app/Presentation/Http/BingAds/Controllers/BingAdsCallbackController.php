@@ -10,18 +10,16 @@ use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Presentation\Http\BingAds\DTOs\BingAdsCallbackRequestDTO;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
  * @throws AuthenticationExpiredException
+ * @throws DatabaseExceptionInterface
  * @throws ExternalServiceUnavailableException
  * @throws InvalidApiResponseException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
  * @throws KeyEncryptionFailedException
  */
 final readonly class BingAdsCallbackController
@@ -32,10 +30,9 @@ final readonly class BingAdsCallbackController
 
     /**
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws KeyEncryptionFailedException
      */
     public function __invoke(Request $request): Response

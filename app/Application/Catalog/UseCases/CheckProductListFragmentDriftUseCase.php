@@ -15,11 +15,9 @@ use App\Application\Contracts\ErrorReporterInterface;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\Exceptions\ProductListFragmentDriftException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use Psr\Log\LoggerInterface;
 
@@ -36,9 +34,7 @@ final readonly class CheckProductListFragmentDriftUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
@@ -55,9 +51,7 @@ final readonly class CheckProductListFragmentDriftUseCase
     /**
      * @return list<ProductListFragmentSampleDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException
@@ -105,9 +99,7 @@ final readonly class CheckProductListFragmentDriftUseCase
     /**
      * @param list<ProductListFragmentDTO> $drifted
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function recordDrift(array $drifted): void
     {
@@ -131,9 +123,7 @@ final readonly class CheckProductListFragmentDriftUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function deleteOrphans(): int
     {
@@ -151,9 +141,7 @@ final readonly class CheckProductListFragmentDriftUseCase
      *
      * @return list<ProductListFragmentSampleDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws InvalidEnumValueException
      * @throws MissingRequiredDataException

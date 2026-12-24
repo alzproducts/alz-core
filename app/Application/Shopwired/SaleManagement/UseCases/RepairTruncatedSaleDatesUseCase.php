@@ -18,9 +18,8 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -42,8 +41,7 @@ final readonly class RepairTruncatedSaleDatesUseCase
      * @return list<SaleDateRepairResult> each truncated field found: restored (or, in a dry run, to restore) when it has a date, left as is when it has none
      *
      * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws MissingRequiredDataException
      * @throws ResourceNotAvailableException
@@ -76,9 +74,7 @@ final readonly class RepairTruncatedSaleDatesUseCase
     /**
      * @return list<SaleDateRepairResult>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function repairsFor(ProductView $view): array
     {

@@ -9,9 +9,7 @@ use App\Application\Contracts\Linnworks\StockItemRepositoryInterface;
 use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Results\SaveManyResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\UnsupportedFieldException;
 use App\Domain\Inventory\Enums\InventoryUpdatableField;
 use App\Domain\Inventory\ValueObjects\InventoryFieldUpdate;
@@ -66,9 +64,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function replaceExtendedProperties(StockItemFull $entity): void
     {
@@ -97,9 +93,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function replaceSuppliers(StockItemFull $entity): void
     {
@@ -133,9 +127,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
      * @param list<Guid> $archivedIds
      * @param list<Guid> $deletedIds
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function syncArchivedFlags(array $archivedIds, array $deletedIds): void
     {
@@ -194,9 +186,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
      *
      * @param list<Guid> $compositeIds
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function syncCompositeFlags(array $compositeIds): void
     {
@@ -210,9 +200,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
      *
      * @return array<string, Guid>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function resolveStockItemIdsBySkus(Sku ...$skus): array
     {
@@ -238,9 +226,7 @@ final class EloquentStockItemRepository extends AbstractEloquentRepository imple
      *
      * @param array<string, list<InventoryFieldUpdate>> $updatesBySku
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function bulkUpdateInventoryFieldsBySkus(array $updatesBySku): int
     {

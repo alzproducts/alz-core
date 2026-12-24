@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Shared\Money\Validators;
 
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 
@@ -26,9 +24,7 @@ final readonly class NullableMoneyEqualsValidator implements ValidatorInterface
     }
 
     /**
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function resolveEquality(): bool
     {

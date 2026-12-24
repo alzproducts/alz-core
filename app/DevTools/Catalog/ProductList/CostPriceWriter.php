@@ -6,6 +6,7 @@ namespace App\DevTools\Catalog\ProductList;
 
 use App\Application\Catalog\Commands\CostPriceChangeCommand;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Catalog\Repositories\EloquentCostPriceChangeLogRepository;
@@ -44,6 +45,7 @@ final class CostPriceWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function captureBaseline(): void
     {
@@ -58,6 +60,7 @@ final class CostPriceWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function update(): void
     {
@@ -83,6 +86,7 @@ final class CostPriceWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function restore(): void
     {
@@ -108,6 +112,7 @@ final class CostPriceWriter
      * @param array<string, float> $prices
      *
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     private function writePrices(array $prices): void
     {

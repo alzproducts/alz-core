@@ -11,10 +11,8 @@ use App\Application\ContactSubmission\UseCases\UpsertContactSubmissionAnnotation
 use App\Domain\ContactSubmission\Enums\ContactSubmissionView;
 use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\ContactSubmission\Exceptions\OperationNotSupportedForSourceException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Domain\ValueObjects\Guid;
 use App\Presentation\Http\Api\DTOs\ListContactSubmissionsViewQueryDTO;
@@ -26,9 +24,7 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
+ * @throws DatabaseExceptionInterface
  * @throws RecordNotFoundException
  */
 final readonly class ContactSubmissionDashboardController
@@ -43,9 +39,7 @@ final readonly class ContactSubmissionDashboardController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function triage(ListContactSubmissionsViewQueryDTO $data): ResourceCollection
     {
@@ -53,9 +47,7 @@ final readonly class ContactSubmissionDashboardController
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function awaitingQuote(ListContactSubmissionsViewQueryDTO $data): ResourceCollection
     {
@@ -63,9 +55,7 @@ final readonly class ContactSubmissionDashboardController
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function failed(ListContactSubmissionsViewQueryDTO $data): ResourceCollection
     {
@@ -73,9 +63,7 @@ final readonly class ContactSubmissionDashboardController
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function completed(ListContactSubmissionsViewQueryDTO $data): ResourceCollection
     {
@@ -84,9 +72,7 @@ final readonly class ContactSubmissionDashboardController
 
     /**
      * @throws RecordNotFoundException When the contact submission does not exist
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function upsertAnnotation(string $id, UpsertContactSubmissionAnnotationRequestDTO $data): JsonResponse
     {
@@ -98,9 +84,7 @@ final readonly class ContactSubmissionDashboardController
     /**
      * @throws RecordNotFoundException When the conversion row does not exist
      * @throws InvalidActionStageException When the row is past Triage stage
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function dismiss(string $id): JsonResponse
     {
@@ -113,9 +97,7 @@ final readonly class ContactSubmissionDashboardController
      * @throws RecordNotFoundException When the conversion row does not exist
      * @throws OperationNotSupportedForSourceException When the row is a call (form-only endpoint)
      * @throws InvalidActionStageException When the row is not in Awaiting Quote stage
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function markNoQuoteExpected(string $id): JsonResponse
     {
@@ -125,9 +107,7 @@ final readonly class ContactSubmissionDashboardController
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function paginatedView(ContactSubmissionView $view, ListContactSubmissionsViewQueryDTO $data): ResourceCollection
     {

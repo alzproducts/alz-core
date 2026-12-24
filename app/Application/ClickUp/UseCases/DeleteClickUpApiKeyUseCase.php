@@ -7,9 +7,7 @@ namespace App\Application\ClickUp\UseCases;
 use App\Application\Contracts\Access\UserApiKeyRepositoryInterface;
 use App\Application\Contracts\ClickUp\ClickUpUserCacheInterface;
 use App\Domain\Access\Enums\ThirdPartyService;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
@@ -22,9 +20,7 @@ final readonly class DeleteClickUpApiKeyUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(Guid $userId): void
     {

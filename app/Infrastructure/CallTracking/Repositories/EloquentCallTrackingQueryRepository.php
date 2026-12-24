@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\CallTracking\Repositories;
 
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingQueryRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\CallTracking\Models\CallTrackingCallModel;
 use App\Infrastructure\Conversion\CallTracking\CallAttributionWindowSql;
 use App\Infrastructure\Persistence\EloquentGateway;
@@ -28,9 +26,7 @@ final readonly class EloquentCallTrackingQueryRepository implements CallTracking
     /**
      * @return list<array{call_id: string, visit_ids: list<string>, tracking_number: string}>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findAttributionCollisions(): array

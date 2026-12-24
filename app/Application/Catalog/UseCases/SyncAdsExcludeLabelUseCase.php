@@ -9,10 +9,8 @@ use App\Application\Catalog\AdsExclude\AdsExcludeRuleParams;
 use App\Application\Catalog\Enums\CustomLabelField;
 use App\Application\Contracts\Catalog\AdsExcludeLabelQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use DateTimeImmutable;
 use DateTimeZone;
 use Override;
@@ -40,9 +38,7 @@ final readonly class SyncAdsExcludeLabelUseCase extends AbstractDriftSyncUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException
      */
     public function execute(): void

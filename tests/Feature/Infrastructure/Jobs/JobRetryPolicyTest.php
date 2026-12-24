@@ -8,6 +8,7 @@ use App\Application\Contracts\Conversion\CallTracking\CallTrackingCallRepository
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Catalog\Product\ValueObjects\ProductView;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Catalog\SyncProductPopularityRankingSnapshotJob;
@@ -69,7 +70,7 @@ final class JobRetryPolicyTest extends TestCase
     #[Test]
     public function a_database_timeout_is_a_counted_failure_of_a_job_that_calls_no_vendor(): void
     {
-        self::assertNull($this->failWith(new SyncProductPopularityRankingSnapshotJob(), new ExternalServiceUnavailableException('Database', 10)));
+        self::assertNull($this->failWith(new SyncProductPopularityRankingSnapshotJob(), new DatabaseUnavailableException(10)));
     }
 
     /** @param class-string<AbstractJob> $class */

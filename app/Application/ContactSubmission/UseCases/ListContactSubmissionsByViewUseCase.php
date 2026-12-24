@@ -7,9 +7,7 @@ namespace App\Application\ContactSubmission\UseCases;
 use App\Application\ContactSubmission\DTOs\ContactSubmissionListItemDTO;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionDashboardQueryRepositoryInterface;
 use App\Domain\ContactSubmission\Enums\ContactSubmissionView;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Domain\ValueObjects\PaginatedList;
 use Psr\Log\LoggerInterface;
@@ -24,9 +22,7 @@ final readonly class ListContactSubmissionsByViewUseCase
     /**
      * @return PaginatedList<ContactSubmissionListItemDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(ContactSubmissionView $view, PageRequest $pagination): PaginatedList
     {

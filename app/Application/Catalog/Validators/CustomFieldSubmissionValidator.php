@@ -7,9 +7,7 @@ namespace App\Application\Catalog\Validators;
 use App\Application\Contracts\Shopwired\CustomFieldValueFactoryInterface;
 use App\Domain\Catalog\CustomFields\Exceptions\CustomFieldNotFoundException;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 
 final readonly class CustomFieldSubmissionValidator implements ValidatorInterface
@@ -23,9 +21,7 @@ final readonly class CustomFieldSubmissionValidator implements ValidatorInterfac
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function validate(): CustomFieldSubmissionResult
     {

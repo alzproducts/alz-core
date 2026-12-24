@@ -7,7 +7,7 @@ namespace App\Infrastructure\Jobs\Shopwired;
 use App\Application\Shopwired\UseCases\SetProductFreeDeliveryUseCase;
 use App\Domain\Catalog\Product\Commands\SetFreeDeliveryCommand;
 use App\Domain\Catalog\Product\Exceptions\ProductIdentifierResolutionException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
@@ -37,7 +37,7 @@ final class SetProductFreeDeliveryJob extends AbstractJob
     }
 
     /**
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(SetProductFreeDeliveryUseCase $useCase): void
     {

@@ -6,9 +6,7 @@ namespace App\Application\Contracts\ReviewsIo;
 
 use App\Application\Contracts\RepositoryWriteInterface;
 use App\Domain\Catalog\Product\ValueObjects\ProductRating;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 
 /**
  * @extends RepositoryWriteInterface<ProductRating>
@@ -20,9 +18,7 @@ interface ProductRatingRepositoryInterface extends RepositoryWriteInterface
      *
      * @return list<ProductRating>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getBySkus(array $skus): array;
 }

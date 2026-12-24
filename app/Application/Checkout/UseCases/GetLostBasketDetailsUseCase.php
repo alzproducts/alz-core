@@ -8,10 +8,8 @@ use App\Application\Checkout\DTOs\LostBasketDetailsDTO;
 use App\Application\Checkout\Enums\LostBasketDetailsStatus;
 use App\Application\Checkout\Services\LostBasketDetailsService;
 use App\Application\Contracts\Checkout\OrderCheckoutRecordQueryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
@@ -24,9 +22,7 @@ final readonly class GetLostBasketDetailsUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
      */
     public function execute(IntId $shopwiredOrderId): LostBasketDetailsDTO

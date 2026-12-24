@@ -9,9 +9,7 @@ use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
 use App\Application\Contracts\Shopwired\WebhookIdempotencyServiceInterface;
 use App\Application\Shopwired\DTOs\WebhookContextDTO;
 use App\Domain\Catalog\Order\ValueObjects\Order;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use Override;
 use Psr\Log\LoggerInterface;
@@ -29,9 +27,7 @@ final readonly class SyncOrderUseCase extends AbstractSyncEntityWebhookUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(WebhookContextDTO $context, Order $order): void
     {
@@ -43,9 +39,7 @@ final readonly class SyncOrderUseCase extends AbstractSyncEntityWebhookUseCase
     /**
      * @param list<string> $presentEmbeds
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     protected function saveEntity(object $entity, array $presentEmbeds): void

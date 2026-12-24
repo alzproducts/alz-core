@@ -10,6 +10,7 @@ use App\Application\Contracts\Linnworks\StockItemRepositoryInterface;
 use App\Application\Inventory\UseCases\UpdateInventoryFieldsUseCase;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
@@ -274,7 +275,7 @@ final class UpdateInventoryFieldsUseCaseTest extends TestCase
 
         $this->stockItemRepository->shouldReceive('bulkUpdateInventoryFieldsBySkus')
             ->once()
-            ->andThrow(new ExternalServiceUnavailableException('postgres'));
+            ->andThrow(new DatabaseUnavailableException());
 
         $guidX = new Guid('33333333-3333-4333-8333-333333333333');
         $guidY = new Guid('44444444-4444-4444-8444-444444444444');

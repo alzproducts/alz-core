@@ -9,10 +9,8 @@ use App\Application\QuickBooks\Mappings\DTOs\MappingDTO;
 use App\Application\QuickBooks\Mappings\DTOs\MappingPickDTO;
 use App\Application\QuickBooks\Mappings\DTOs\ResolvedMappingRefsDTO;
 use App\Application\QuickBooks\OrderSync\Enums\MappingKey;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Persistence\Models\QuickBooks\QuickBooksMappingModel;
 use Illuminate\Database\Eloquent\Collection;
@@ -27,9 +25,7 @@ final readonly class EloquentQuickBooksMappingRepository implements QuickBooksMa
     public function __construct(private EloquentGateway $eloquentGateway) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function unresolvedKeys(string $realmId): array
@@ -40,9 +36,7 @@ final readonly class EloquentQuickBooksMappingRepository implements QuickBooksMa
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function resolvedRefs(string $realmId): ResolvedMappingRefsDTO
@@ -58,9 +52,7 @@ final readonly class EloquentQuickBooksMappingRepository implements QuickBooksMa
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function all(): array
@@ -78,9 +70,7 @@ final readonly class EloquentQuickBooksMappingRepository implements QuickBooksMa
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws RecordNotFoundException
      */
     #[Override]
@@ -105,9 +95,7 @@ final readonly class EloquentQuickBooksMappingRepository implements QuickBooksMa
      *
      * @return list<QuickBooksMappingModel>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function rowsWhere(string $condition, array $bindings): array
     {

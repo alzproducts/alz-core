@@ -6,10 +6,8 @@ namespace App\Infrastructure\Catalog\Repositories;
 
 use App\Application\Contracts\Catalog\RelatedProductsAlgorithmParamsRepositoryInterface;
 use App\Domain\Catalog\RelatedProducts\ValueObjects\RelatedProductsAlgorithmParams;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Catalog\Product\Models\RelatedProductsAlgorithmParamsModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 use Override;
@@ -25,9 +23,7 @@ final class RelatedProductsAlgorithmParamsRepository implements RelatedProductsA
 
     /**
      * @throws ResourceNotFoundException When no active params row exists
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function getActiveParams(): RelatedProductsAlgorithmParams
