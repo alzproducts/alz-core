@@ -6,7 +6,10 @@ namespace App\Application\Catalog\Results;
 
 use App\Domain\Shared\Money\ValueObjects\DecimalMoney;
 
-final readonly class ProductProfitReportRowTotalsDTO
+/**
+ * The figures a product profit report gives each row and its totals.
+ */
+final readonly class ProductProfitFiguresDTO
 {
     public function __construct(
         public int $orders,
