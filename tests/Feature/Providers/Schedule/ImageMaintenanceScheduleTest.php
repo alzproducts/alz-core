@@ -6,7 +6,7 @@ namespace Tests\Feature\Providers\Schedule;
 
 use App\Infrastructure\Jobs\Catalog\CleanupOrphanedImagesJob;
 use App\Infrastructure\Jobs\Catalog\ReconcileImageHealthJob;
-use App\Providers\Schedule\CatalogScheduleServiceProvider;
+use App\Providers\Schedule\ProductImageScheduleServiceProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/** @see CatalogScheduleServiceProvider */
+/** @see ProductImageScheduleServiceProvider */
 #[CoversNothing]
 final class ImageMaintenanceScheduleTest extends TestCase
 {

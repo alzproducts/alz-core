@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Providers\Schedule;
 
 use App\Infrastructure\Jobs\Catalog\ReconcileMissingMastersJob;
-use App\Providers\Schedule\CatalogScheduleServiceProvider;
+use App\Providers\Schedule\ProductImageScheduleServiceProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/** @see CatalogScheduleServiceProvider */
+/** @see ProductImageScheduleServiceProvider */
 #[CoversNothing]
 final class MissingMasterAuditScheduleTest extends TestCase
 {
