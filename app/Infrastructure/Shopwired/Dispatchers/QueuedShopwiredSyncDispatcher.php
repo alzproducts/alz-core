@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Infrastructure\Shopwired\Dispatchers;
 
 use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
+use App\Application\Shopwired\Enums\OrderBackfillTrigger;
 use App\Domain\Catalog\Product\Commands\SetFreeDeliveryCommand;
+use App\Domain\ValueObjects\DateRange;
 use App\Domain\ValueObjects\IntId;
+use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Shopwired\ReconcileShopwiredComparePriceJob;
 use App\Infrastructure\Jobs\Shopwired\SetProductFreeDeliveryJob;
 use App\Infrastructure\Jobs\Shopwired\SyncShopwiredBrandJob;
@@ -20,7 +23,6 @@ use App\Infrastructure\Jobs\Shopwired\SyncShopwiredProductJob;
 use App\Infrastructure\Jobs\Shopwired\SyncShopwiredProductsJob;
 use App\Infrastructure\Jobs\Shopwired\UpdateProductCategoryMembershipJob;
 use App\Infrastructure\Jobs\Shopwired\UpdateProductCustomFieldsJob;
-use DateTimeImmutable;
 use Override;
 
 final readonly class QueuedShopwiredSyncDispatcher implements ShopwiredSyncDispatcherInterface
@@ -56,9 +58,14 @@ final readonly class QueuedShopwiredSyncDispatcher implements ShopwiredSyncDispa
     }
 
     #[Override]
-    public function dispatchOrdersRangeSync(DateTimeImmutable $from, DateTimeImmutable $to): void
+    public function dispatchOrdersRangeSync(DateRange $range, OrderBackfillTrigger $trigger): void
     {
-        SyncShopwiredOrdersRangeJob::dispatch($from, $to);
+        $queue = match ($trigger) {
+            OrderBackfillTrigger::Command => QueueName::Low,
+            OrderBackfillTrigger::MonthlySchedule => QueueName::Background,
+        };
+
+        SyncShopwiredOrdersRangeJob::dispatch($range->from, $range->to)->onQueue($queue->value);
     }
 
     #[Override]

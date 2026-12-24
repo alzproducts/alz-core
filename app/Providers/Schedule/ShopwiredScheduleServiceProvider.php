@@ -9,6 +9,7 @@ use App\Infrastructure\Jobs\Shopwired\ProcessExpiredSalesJob;
 use App\Infrastructure\Jobs\Shopwired\ProcessShopwiredWebhookHealthJob;
 use App\Infrastructure\Jobs\Shopwired\ReconcileBulkSaleStateJob;
 use App\Infrastructure\Jobs\Shopwired\ReconcileShopwiredProductsJob;
+use App\Infrastructure\Jobs\Shopwired\SyncAllShopwiredOrdersJob;
 use App\Infrastructure\Jobs\Shopwired\SyncShopwiredBrandsJob;
 use App\Infrastructure\Jobs\Shopwired\SyncShopwiredCategoriesJob;
 use App\Infrastructure\Jobs\Shopwired\SyncShopwiredCustomersJob;
@@ -76,13 +77,6 @@ final class ShopwiredScheduleServiceProvider extends ServiceProvider
             ->onOneServer()
             ->withoutOverlapping(5)
             ->skip($skipDuringMonthlySync);
-
-        Schedule::job(new SyncShopwiredOrdersJob(maxPages: 5))
-            ->name('sync-shopwired-orders-quick')
-            ->everySixHours()
-            ->onOneServer()
-            ->withoutOverlapping(5)
-            ->skip($skipDuringMonthlySync);
     }
 
     /**
@@ -90,13 +84,13 @@ final class ShopwiredScheduleServiceProvider extends ServiceProvider
      */
     private function registerMonthlyFullOrderSync(): void
     {
-        Schedule::job(new SyncShopwiredOrdersJob())
+        Schedule::job(new SyncAllShopwiredOrdersJob())
             ->name('sync-shopwired-orders-full')
             ->weeklyOn(Carbon::SUNDAY, \sprintf('%02d:00', self::MONTHLY_SYNC_WINDOW_START_HOUR))
             ->timezone('Europe/London')
             ->when(self::isFirstWeekOfMonth(...))
             ->onOneServer()
-            ->withoutOverlapping(260);
+            ->withoutOverlapping(5);
     }
 
     private function registerCategorySchedules(): void
