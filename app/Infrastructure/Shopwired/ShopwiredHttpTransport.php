@@ -143,7 +143,7 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
                 ->send('DELETE', $endpoint)
                 ->throw();
         } catch (RequestException $e) {
-            throw $this->errorHandler->handleRequestException($e, $endpoint);
+            throw $this->errorHandler->handleRequestException($e, $endpoint, []);
         } catch (ConnectionException $e) {
             throw $this->errorHandler->handleConnectionException($e);
         } catch (ExternalServiceUnavailableException $e) {
