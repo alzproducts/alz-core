@@ -315,7 +315,7 @@ final class UpdateSkuUseCaseTest extends TestCase
     {
         $this->linnworksRenameIsUnclear();
         $this->linnworksCannotBeRead();
-        $this->auditRepository->expects('transition')->andThrow(new ExternalServiceUnavailableException('Database', retryAfter: 5));
+        $this->auditRepository->expects('transition')->andThrow(new DatabaseUnavailableException(retryAfter: 5));
 
         $this->assertRenameFails();
     }
