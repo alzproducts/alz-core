@@ -75,6 +75,11 @@ final class InMemoryLinnworks implements StockDashboardsClientInterface
         throw self::unused();
     }
 
+    public function getChannelSkuLinks(): array
+    {
+        throw self::unused();
+    }
+
     private static function unused(): LogicException
     {
         return new LogicException('A stock sync only reads stock levels');
