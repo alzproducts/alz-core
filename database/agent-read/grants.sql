@@ -140,6 +140,9 @@ GRANT SELECT (
 ) ON TABLE catalog.products_view TO agent_readonly;
 GRANT SELECT (
     product_id
+) ON TABLE catalog.products_with_changed_availability_filters TO agent_readonly;
+GRANT SELECT (
+    product_id
 ) ON TABLE catalog.products_with_changed_offers_filters TO agent_readonly;
 GRANT SELECT (
     product_id, desired_filter_values
@@ -169,6 +172,9 @@ GRANT SELECT (
 GRANT SELECT (
     live_sku, map_sku
 ) ON TABLE catalog.sku_aliases TO agent_readonly;
+GRANT SELECT (
+    sku, stock_item_id
+) ON TABLE catalog.sku_stock_items TO agent_readonly;
 GRANT SELECT (
     algorithm_version, live_sku, parent_external_id, variation_external_id, title, is_active, calculated_sort_order,
     current_sort_order, main_qty, main_turnover, recent_qty, recent_turnover, main_qty_rank, main_turnover_rank,
@@ -215,6 +221,9 @@ GRANT SELECT (
     processing_started_at, completed_at, ad_platform, next_attempt_at, quote_value_net, quote_converted_at
 ) ON TABLE customer_service.contact_submission_actions TO agent_readonly;
 GRANT SELECT (
+    id, stock_item_id, source, sub_source, channel_sku, created_at, updated_at
+) ON TABLE linnworks.channel_sku_links TO agent_readonly;
+GRANT SELECT (
     id, pack_stock_item_id, component_stock_item_id, quantity, created_at, updated_at
 ) ON TABLE linnworks.composite_definitions TO agent_readonly;
 GRANT SELECT (
@@ -255,7 +264,7 @@ GRANT SELECT (
     id, linnworks_order_id, num_order_id, processed, last_updated, processed_on, paid_on, received_date, status,
     is_cancelled, hold_or_cancel, marker, is_parked, source, sub_source, despatch_by_date, fulfilment_location_id,
     location, total_charge, subtotal, tax, payment_method, payment_method_id, currency, postal_service_name, vendor,
-    postage_cost, postage_cost_ex_tax, ship_country, bill_country, created_at, updated_at
+    postage_cost, postage_cost_ex_tax, ship_country, bill_country, created_at, updated_at, customer_key
 ) ON TABLE linnworks.orders TO agent_readonly;
 GRANT SELECT (
     id, linnworks_purchase_id, linnworks_additional_cost_item_id, additional_cost_type_id, sub_total_line_cost,
@@ -383,7 +392,7 @@ GRANT SELECT (
     shipping_charge_net, shipping_vat_rate, payment_method, marketing, has_vat_relief, order_placed_at, created_at,
     updated_at, status_sort_order, is_archived, is_anonymized, shipping_id, original_shipping_total_net,
     delivery_date, package_weight, tax_value, line_item_vat_calculation, billing_country_id, delivery_country_id,
-    pre_order_status, payment_method_raw
+    pre_order_status, payment_method_raw, customer_key
 ) ON TABLE shopwired.orders TO agent_readonly;
 GRANT SELECT (
     id, external_id, total, sub_total_net, shipping_total_net, status_id, status_name, status_type,
@@ -424,6 +433,7 @@ GRANT EXECUTE ON FUNCTION catalog.ads_exclude_decisions(date, date, date, bigint
 
 GRANT SELECT (options, parent_main_category_ids) ON TABLE catalog.product_variations_view TO agent_readonly;
 GRANT SELECT (category_ids, images, custom_fields, filters, main_category_ids) ON TABLE catalog.products_view TO agent_readonly;
+GRANT SELECT (desired_filter_values) ON TABLE catalog.products_with_changed_availability_filters TO agent_readonly;
 GRANT SELECT (desired_filter_values) ON TABLE catalog.products_with_changed_offers_filters TO agent_readonly;
 GRANT SELECT (desired_filter_values) ON TABLE catalog.products_with_changed_shipping_offers_filters TO agent_readonly;
 GRANT SELECT (desired_filter_values) ON TABLE catalog.products_with_changed_shipping_options_filters TO agent_readonly;

@@ -28,11 +28,11 @@ final readonly class LinnworksStockItemCreatorService
     private const int LOCK_TIMEOUT_SECONDS = 30;
 
     /**
-     * Worst case 356 s: 2 Linnworks calls (GetNewItemNumber, AddInventoryItem) x 92 s each (3 attempts x 30 s timeout
-     * + 2 x 1 s retry delay) = 184 s, plus 2 session fetches x 40 s (10 s cache-lock wait + 30 s login; one for an expired
+     * Worst case 448 s: 3 Linnworks calls (GetNewItemNumber, AddInventoryItem and, when the add fails,
+     * GetStockItemsFullByIds) x 92 s each (3 attempts x 30 s timeout + 2 x 1 s retry delay) = 276 s, plus 2 session fetches x 40 s (10 s cache-lock wait + 30 s login; one for an expired
      * cached session, one after a 401) and the 92 s replay of the call that got the 401. Rounded up for margin.
      */
-    private const int LOCK_HOLD_SECONDS = 370;
+    private const int LOCK_HOLD_SECONDS = 460;
 
     public function __construct(
         private InventoryClientInterface $inventoryClient,
@@ -100,12 +100,41 @@ final readonly class LinnworksStockItemCreatorService
     {
         $sku = $this->inventoryClient->getNewItemNumber();
 
-        $stockItemId = $this->inventoryUpdateClient->addInventoryItem(
-            $params->categoryId,
-            self::buildAddItemCommand($sku, $params),
-        );
+        $stockItemId = $this->inventoryUpdateClient->newStockItemId();
+
+        try {
+            $this->inventoryUpdateClient->addInventoryItem(
+                stockItemId: $stockItemId,
+                categoryId: $params->categoryId,
+                command: self::buildAddItemCommand($sku, $params),
+            );
+        } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
+            // intentional: a refusal is checked too, since a retry of an add that was saved is refused as a duplicate
+            if (! $this->wasAddedAnyway($stockItemId, $sku)) {
+                throw $e;
+            }
+        }
 
         return [$sku, $stockItemId];
+    }
+
+    private function wasAddedAnyway(Guid $stockItemId, Sku $sku): bool
+    {
+        try {
+            $this->inventoryClient->getStockItemFull($stockItemId);
+
+            return true;
+        } catch (ResourceNotFoundException) {
+            return false;
+        } catch (InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
+            $this->logger->critical('Linnworks item may have been added without a SKU in ShopWired - check it by hand', [
+                'stock_item_id' => $stockItemId->value,
+                'sku' => $sku->value,
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
     }
 
     private static function buildAddItemCommand(Sku $sku, CreateStockItemParams $params): AddInventoryItemCommand

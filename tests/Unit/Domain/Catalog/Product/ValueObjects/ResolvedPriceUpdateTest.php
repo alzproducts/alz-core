@@ -11,6 +11,7 @@ use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ResolvedPriceUpdate::class)]
@@ -190,5 +191,44 @@ final class ResolvedPriceUpdateTest extends TestCase
         $resolved = ResolvedPriceUpdate::fromCommand($command, $current);
 
         self::assertNull($resolved->effectivePricing->rrp);
+    }
+
+    #[Test]
+    #[TestWith([30.0, null, 30.0, null, true], 'price now live')]
+    #[TestWith([30.0, null, 20.0, null, false], 'old price still live')]
+    #[TestWith([20.0, null, 20.0, null, false], 'price was live already')]
+    #[TestWith([null, 15.0, 20.0, 15.0, true], 'sale price now live')]
+    #[TestWith([null, 15.0, 20.0, null, false], 'sale price not live')]
+    #[TestWith([30.0, 15.0, 30.0, null, false], 'only the price of the two is live')]
+    public function an_update_took_effect_when_every_requested_price_went_live(
+        ?float $price,
+        ?float $salePrice,
+        float $livePrice,
+        ?float $liveSalePrice,
+        bool $expected,
+    ): void {
+        $command = new UpdatePriceCommand(
+            sku: Sku::fromTrusted('TEST-001'),
+            price: $price === null ? null : Money::inclusive($price),
+            salePrice: $salePrice === null ? null : Money::inclusive($salePrice),
+            rrp: Money::inclusive(99.0),
+        );
+
+        $resolved = ResolvedPriceUpdate::fromCommand($command, ProductRetailPricing::forMainProduct(20.0, null));
+
+        self::assertSame($expected, $resolved->tookEffectIn(ProductRetailPricing::forMainProduct($livePrice, $liveSalePrice)));
+    }
+
+    #[Test]
+    #[TestWith([null, true], 'no sale price')]
+    #[TestWith([0.0, true], 'zero sale price')]
+    #[TestWith([15.0, false], 'still on sale')]
+    public function clearing_a_sale_took_effect_when_no_sale_is_live(?float $liveSalePrice, bool $expected): void
+    {
+        $command = new UpdatePriceCommand(sku: Sku::fromTrusted('TEST-001'), salePrice: Money::inclusive(0.0));
+
+        $resolved = ResolvedPriceUpdate::fromCommand($command, ProductRetailPricing::forMainProduct(20.0, 15.0));
+
+        self::assertSame($expected, $resolved->tookEffectIn(ProductRetailPricing::forMainProduct(20.0, $liveSalePrice)));
     }
 }

@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Application\Contracts\Catalog\CostPriceChangeLogRepositoryInterface;
 use App\Application\Contracts\DatabaseGatewayInterface;
+use App\Application\Contracts\Linnworks\ChannelSkuLinkRepositoryInterface;
 use App\Application\Contracts\Linnworks\CompositeDefinitionRepositoryInterface;
 use App\Application\Contracts\Linnworks\ConnectivityClientInterface;
 use App\Application\Contracts\Linnworks\CostPriceUpdateDispatcherInterface;
@@ -31,6 +32,7 @@ use App\Application\Contracts\Linnworks\StockItemSupplierRepositoryInterface;
 use App\Application\Contracts\Linnworks\SupplierRepositoryInterface;
 use App\Application\Contracts\LockableCacheInterface;
 use App\Infrastructure\Catalog\Repositories\EloquentCostPriceChangeLogRepository;
+use App\Infrastructure\Customer\CustomerKeyHasher;
 use App\Infrastructure\Linnworks\Dispatchers\QueuedCostPriceUpdateDispatcher;
 use App\Infrastructure\Linnworks\Dispatchers\QueuedLinnworksBackfillDispatcher;
 use App\Infrastructure\Linnworks\Dispatchers\QueuedLinnworksSyncDispatcher;
@@ -38,6 +40,7 @@ use App\Infrastructure\Linnworks\Dispatchers\QueuedPurchaseOrderBackfillDispatch
 use App\Infrastructure\Linnworks\LinnworksClientFactory;
 use App\Infrastructure\Linnworks\LinnworksConfig;
 use App\Infrastructure\Linnworks\LinnworksSessionManager;
+use App\Infrastructure\Linnworks\Repositories\EloquentChannelSkuLinkRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentCompositeDefinitionRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentLinnworksOrderRepository;
 use App\Infrastructure\Linnworks\Repositories\EloquentOrderRefundHeaderRepository;
@@ -144,6 +147,7 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
     {
         $this->app->singleton(StockItemRepositoryInterface::class, EloquentStockItemRepository::class);
         $this->app->singleton(StockItemSupplierRepositoryInterface::class, EloquentStockItemSupplierRepository::class);
+        $this->app->singleton(ChannelSkuLinkRepositoryInterface::class, EloquentChannelSkuLinkRepository::class);
         $this->app->singleton(CompositeDefinitionRepositoryInterface::class, EloquentCompositeDefinitionRepository::class);
     }
 
@@ -215,6 +219,7 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
             static fn(Container $app): LinnworksOrderRepositoryInterface => new EloquentLinnworksOrderRepository(
                 $app->make(DatabaseGatewayInterface::class),
                 $app->make(EloquentGateway::class),
+                $app->make(CustomerKeyHasher::class),
             ),
         );
 
@@ -243,6 +248,7 @@ final class LinnworksServiceProvider extends ServiceProvider implements Deferrab
     {
         return [
             LinnworksClientFactory::class,
+            ChannelSkuLinkRepositoryInterface::class,
             CompositeDefinitionRepositoryInterface::class,
             ConnectivityClientInterface::class,
             CostPriceChangeLogRepositoryInterface::class,

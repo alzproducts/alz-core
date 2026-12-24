@@ -36,6 +36,18 @@ final class CatalogScheduleTest extends TestCase
         $this->assertSame([], $sharedMinutes);
     }
 
+    #[Test]
+    public function the_availability_filter_sync_runs_every_ten_minutes_apart_from_the_other_filter_syncs(): void
+    {
+        $dueMinutes = self::dueMinutes($this->event('sync-availability-filters'));
+
+        $this->assertSame([7, 17, 27, 37, 47, 57], $dueMinutes);
+
+        foreach (['sync-rating-filters', 'sync-vat-relief-filters', 'sync-offers-filters', 'sync-shipping-offers-filters', 'sync-shipping-options-filters'] as $other) {
+            $this->assertSame([], \array_intersect($dueMinutes, self::dueMinutes($this->event($other))), $other);
+        }
+    }
+
     /**
      * @return iterable<string, array{string}>
      */
@@ -58,6 +70,18 @@ final class CatalogScheduleTest extends TestCase
 
         $this->assertTrue($sortOrderStart->greaterThanOrEqualTo($snapshotDeadline));
         $this->assertTrue($sortOrderStart->isSameDay($snapshotDeadline));
+    }
+
+    /** @return list<int> */
+    private static function dueMinutes(Event $event): array
+    {
+        $cron = new CronExpression($event->expression);
+        $hour = CarbonImmutable::parse(self::FIRST_SUNDAY, 'Europe/London');
+
+        return \array_values(\array_filter(
+            \range(0, 59),
+            static fn(int $minute): bool => $cron->isDue($hour->addMinutes($minute)),
+        ));
     }
 
     private function event(string $name): Event
