@@ -96,6 +96,13 @@
             "files": ["tests/Advanced/VariantSkus/VariantSkuProperties.php"]
         },
         {
+            "id": "quickbooks-customers",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 3000,
+            "files": ["tests/Advanced/QuickBooksCustomers/QuickBooksCustomerProperties.php"]
+        },
+        {
             "id": "domain-mutation",
             "type": "mutation",
             "engine": "pest-mutate",
