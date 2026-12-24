@@ -15,9 +15,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\Advanced\Runner\AbstractPropertyTestCase;
 use Tests\Advanced\Runner\WholeNumber;
 
-/**
- * Dates are whole days since 1970-01-01, so a limit is plain arithmetic.
- */
 #[CoversNothing]
 final class OrderRangeLimitProperties extends AbstractPropertyTestCase
 {
@@ -113,8 +110,6 @@ final class OrderRangeLimitProperties extends AbstractPropertyTestCase
     }
 
     /**
-     * The day and minute of now, how far the to date is after today, the days in the range, and how far the floor is after the from date.
-     *
      * @return list<Generator<mixed>>
      */
     private static function ranges(): array
