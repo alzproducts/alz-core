@@ -34,6 +34,8 @@ return [
     'https' => env('OCTANE_HTTPS', false),
 
     'swoole' => [
+        // intentional: Octane's per-worker opcache_reset() never completes under Swoole, which stops OPcache storing anything
+        'clear_opcache' => false,
         'options' => [
             'worker_num' => env('OCTANE_WORKERS', 4),
             'task_worker_num' => env('OCTANE_TASK_WORKERS', 6),

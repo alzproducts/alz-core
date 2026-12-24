@@ -12,6 +12,27 @@
             ]
         },
         {
+            "id": "quickbooks-order-sync",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 15000,
+            "files": ["tests/Advanced/OrderSync/OrderSyncOnceProperties.php"]
+        },
+        {
+            "id": "quickbooks-order-document",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 50000,
+            "files": ["tests/Advanced/QuickBooks/DocumentDraftProperties.php"]
+        },
+        {
+            "id": "quickbooks-order-range",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 100000,
+            "files": ["tests/Advanced/QuickBooks/OrderRangeLimitProperties.php"]
+        },
+        {
             "id": "decimal-money",
             "type": "property-based",
             "engine": "eris",

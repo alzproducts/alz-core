@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Concerns;
 
+use App\Domain\Access\ValueObjects\UserAccess;
 use Illuminate\Support\Facades\Http;
 
 trait SendsRoleTokens
 {
     use SignsSupabaseTokens;
+    use StubsUserAccess;
 
     private const string ROLE_TOKEN_KID = 'role-test-kid';
 
@@ -24,19 +26,18 @@ trait SendsRoleTokens
         Http::fake([self::ROLE_TOKEN_JWKS_URL => Http::response($this->supabaseJwksBody($keyPair['jwk']))]);
     }
 
-    protected function asRole(?string $roleName, bool $omitRoleName = false): static
+    protected function asRole(?string $roleName): static
     {
-        $appMetadata = ['is_approved' => true];
-        if (!$omitRoleName) {
-            $appMetadata['role_name'] = $roleName;
-        }
+        $this->stubUserAccess(new UserAccess(isApproved: true, roleName: $roleName));
 
-        $token = $this->signSupabaseToken(
-            $this->supabaseClaims(['app_metadata' => $appMetadata]),
-            $this->roleTokenPrivatePem,
-            self::ROLE_TOKEN_KID,
-        );
+        return $this->withToken($this->signRoleToken());
+    }
 
-        return $this->withToken($token);
+    /**
+     * @param array<string, mixed> $claims
+     */
+    protected function signRoleToken(array $claims = []): string
+    {
+        return $this->signSupabaseToken($this->supabaseClaims($claims), $this->roleTokenPrivatePem, self::ROLE_TOKEN_KID);
     }
 }

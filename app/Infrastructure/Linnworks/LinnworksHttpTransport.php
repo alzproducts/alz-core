@@ -53,6 +53,7 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
                 ->send('GET', $endpoint, ['query' => $query])
                 ->throw(),
             $endpoint,
+            $query,
         );
     }
 
@@ -91,6 +92,7 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
                 ->send('POST', $endpoint, ['form_params' => $formData])
                 ->throw(),
             $endpoint,
+            $formData,
         );
     }
 
@@ -115,6 +117,7 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
                 ->post($endpoint, $data)
                 ->throw(),
             $endpoint,
+            $data,
         );
     }
 
@@ -141,12 +144,14 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
                 ->post($endpoint, $formParams)
                 ->throw(),
             $endpoint,
+            $formParams,
         );
     }
 
     /**
      * @param-immediately-invoked-callable $request
      * @param Closure(LinnworksSession): Response $request
+     * @param array<array-key, mixed> $sent
      *
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
@@ -154,7 +159,7 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
      * @throws ResourceNotFoundException
      * @throws ExternalServiceUnavailableException
      */
-    private function executeWithAuthRetry(Closure $request, string $endpoint): Response
+    private function executeWithAuthRetry(Closure $request, string $endpoint, array $sent): Response
     {
         $session = $this->fetchSession();
 
@@ -168,7 +173,7 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
                 try {
                     return $request($session);
                 } catch (RequestException $retryException) {
-                    throw $this->errorHandler->handleRequestException($retryException, $endpoint);
+                    throw $this->errorHandler->handleRequestException($retryException, $endpoint, $sent);
                 } catch (ConnectionException $retryException) {
                     throw $this->errorHandler->handleConnectionException($retryException);
                 } catch (Exception $retryException) {
@@ -176,7 +181,7 @@ final readonly class LinnworksHttpTransport implements LinnworksTransportInterfa
                 }
             }
 
-            throw $this->errorHandler->handleRequestException($e, $endpoint);
+            throw $this->errorHandler->handleRequestException($e, $endpoint, $sent);
         } catch (ConnectionException $e) {
             throw $this->errorHandler->handleConnectionException($e);
         } catch (Exception $e) {

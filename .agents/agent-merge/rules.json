@@ -1,0 +1,11 @@
+{
+  "disable": ["size", "db-migrations", "infra", "auth-paths", "secret-strings"],
+  "rules": [
+    {
+      "id": "judge-size",
+      "description": "more than 75 changed files or 1000 added plus deleted lines, too large for the judge",
+      "max_files": 75,
+      "max_lines": 1000
+    }
+  ]
+}

@@ -71,6 +71,7 @@ final class LinnworksErrorHandlerTest extends TestCase
         $result = $this->handler->handleRequestException(
             self::requestException(400, ['Code' => null, 'Message' => $message]),
             self::ENDPOINT,
+            [],
         );
 
         $this->assertInstanceOf(ExternalServiceUnavailableException::class, $result);
@@ -84,6 +85,7 @@ final class LinnworksErrorHandlerTest extends TestCase
         $result = $this->handler->handleRequestException(
             self::requestException(400, ['Code' => 'BadRequest', 'Message' => 'fkSupplierId is not a valid GUID']),
             self::ENDPOINT,
+            [],
         );
 
         $this->assertInstanceOf(InvalidApiRequestException::class, $result);
@@ -93,7 +95,7 @@ final class LinnworksErrorHandlerTest extends TestCase
     #[Test]
     public function it_reports_a_404_as_an_unknown_resource_at_the_endpoint(): void
     {
-        $result = $this->handler->handleRequestException(self::requestException(404, []), self::ENDPOINT);
+        $result = $this->handler->handleRequestException(self::requestException(404, []), self::ENDPOINT, []);
 
         $this->assertInstanceOf(ResourceNotFoundException::class, $result);
         $this->assertSame(ResourceNotFoundException::UNKNOWN_RESOURCE_TYPE, $result->resourceType);
@@ -106,6 +108,7 @@ final class LinnworksErrorHandlerTest extends TestCase
         $result = $this->handler->handleRequestException(
             self::requestException(400, ['Code' => 'BadRequest']),
             self::ENDPOINT,
+            [],
         );
 
         $this->assertInstanceOf(InvalidApiRequestException::class, $result);
