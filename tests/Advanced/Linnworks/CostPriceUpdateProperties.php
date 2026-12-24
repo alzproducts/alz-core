@@ -32,7 +32,7 @@ use Spatie\LaravelData\LaravelDataServiceProvider;
 use Tests\Advanced\Runner\AbstractPropertyTestCase;
 
 /**
- * Known gaps, left out: a minimum, maximum or average price with more than 2 decimals is rounded (COR-553), and no document
+ * Known gaps, left out: a minimum, maximum or average price with more than 2 decimals is rounded, which is a bug. No document
  * says what a whole-number stock item id of 0 means, or which price wins when a batch names one SKU twice.
  *
  * @phpstan-import-type StockItem from StockItemList
@@ -41,6 +41,8 @@ use Tests\Advanced\Runner\AbstractPropertyTestCase;
 final class CostPriceUpdateProperties extends AbstractPropertyTestCase
 {
     private const string SUPPLIER = 'Acme';
+
+    private const string SUPPLIER_ID = StockItemList::SUPPLIER_IDS[self::SUPPLIER];
 
     #[Override]
     protected function setUp(): void
@@ -67,63 +69,54 @@ final class CostPriceUpdateProperties extends AbstractPropertyTestCase
     #[Test]
     public function a_cost_price_update_changes_only_the_purchase_price(): void
     {
-        $this->property(
-            /** @param list<StockItem> $items */
-            static function (array $items, bool $looksUpIdsInCapitals, bool $listsIdsInCapitals): void {
-                $linnworks = new InMemoryLinnworks($items, $looksUpIdsInCapitals, $listsIdsInCapitals);
-                $expected = $linnworks->rows();
-                foreach ($items as $item) {
-                    $key = self::namedRowKey($item);
-                    if ($item['newPence'] !== null && isset($expected[$key])) {
-                        $expected[$key]['PurchasePrice'] = (float) ($item['newPence'] / 100);
-                    }
-                }
-
-                self::update($linnworks, $items);
-
-                self::assertSame($expected, $linnworks->rows());
-            },
-            new StockItemList(),
-            Generators::bool(),
-            Generators::bool(),
-        );
+        $this->property(self::assertOnlyRequestedPricesChange(...), new StockItemList(), Generators::bool(), Generators::bool());
     }
 
     #[Test]
     public function each_requested_sku_gets_its_price_or_a_failure(): void
     {
-        $this->property(
-            /** @param list<StockItem> $items */
-            static function (array $items, bool $looksUpIdsInCapitals, bool $listsIdsInCapitals): void {
-                $linnworks = new InMemoryLinnworks($items, $looksUpIdsInCapitals, $listsIdsInCapitals);
-
-                $result = self::update($linnworks, $items);
-
-                $withoutPrice = [];
-                foreach ($items as $item) {
-                    $price = $linnworks->rows()[self::namedRowKey($item)]['PurchasePrice'] ?? null;
-                    if ($item['newPence'] !== null && $price !== (float) ($item['newPence'] / 100)) {
-                        $withoutPrice[] = $item['sku'];
-                    }
-                }
-                $failed = \array_map(static fn(FailedCostPriceUpdateResult $failure): string => $failure->sku->value, $result->failures);
-                \sort($withoutPrice, SORT_STRING);
-                \sort($failed, SORT_STRING);
-
-                self::assertSame($withoutPrice, $failed);
-            },
-            new StockItemList(),
-            Generators::bool(),
-            Generators::bool(),
-        );
+        $this->property(self::assertPriceOrFailure(...), new StockItemList(), Generators::bool(), Generators::bool());
     }
 
     /**
-     * @param StockItem $item
+     * @param list<StockItem> $items
      */
-    private static function namedRowKey(array $item): string
+    private static function assertOnlyRequestedPricesChange(array $items, bool $looksUpIdsInCapitals, bool $listsIdsInCapitals): void
     {
-        return InMemoryLinnworks::rowKey($item['id'], StockItemList::SUPPLIER_IDS[self::SUPPLIER]);
+        $linnworks = new InMemoryLinnworks($items, $looksUpIdsInCapitals, $listsIdsInCapitals);
+        $expected = $linnworks->rows();
+        foreach ($items as $item) {
+            if ($item['newPence'] !== null && isset($expected[$item['id']][self::SUPPLIER_ID])) {
+                $expected[$item['id']][self::SUPPLIER_ID]['PurchasePrice'] = (float) ($item['newPence'] / 100);
+            }
+        }
+
+        self::update($linnworks, $items);
+
+        self::assertSame($expected, $linnworks->rows());
+    }
+
+    /**
+     * @param list<StockItem> $items
+     */
+    private static function assertPriceOrFailure(array $items, bool $looksUpIdsInCapitals, bool $listsIdsInCapitals): void
+    {
+        $linnworks = new InMemoryLinnworks($items, $looksUpIdsInCapitals, $listsIdsInCapitals);
+
+        $result = self::update($linnworks, $items);
+
+        $withoutPrice = [];
+        foreach ($items as $item) {
+            $price = $linnworks->rows()[$item['id']][self::SUPPLIER_ID]['PurchasePrice'] ?? null;
+            if ($item['newPence'] !== null && $price !== (float) ($item['newPence'] / 100)) {
+                $withoutPrice[] = $item['sku'];
+            }
+        }
+        $failed = \array_map(static fn(FailedCostPriceUpdateResult $failure): string => $failure->sku->value, $result->failures);
+        \sort($withoutPrice, SORT_STRING);
+        \sort($failed, SORT_STRING);
+
+        self::assertSame($withoutPrice, $failed);
     }
 
     /**

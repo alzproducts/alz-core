@@ -18,7 +18,7 @@ use Webmozart\Assert\Assert;
  */
 final class InMemoryLinnworks
 {
-    /** @var array<string, SupplierRow> */
+    /** @var array<string, array<string, SupplierRow>> */
     private array $rows = [];
 
     /**
@@ -39,16 +39,11 @@ final class InMemoryLinnworks
     }
 
     /**
-     * @return array<string, SupplierRow> by stock item and supplier id
+     * @return array<string, array<string, SupplierRow>> by stock item id, then supplier id
      */
     public function rows(): array
     {
         return $this->rows;
-    }
-
-    public static function rowKey(string $stockItemId, string $supplierId): string
-    {
-        return \mb_strtolower("{$stockItemId} {$supplierId}");
     }
 
     /**
@@ -104,15 +99,14 @@ final class InMemoryLinnworks
     {
         Assert::isArray($stockItemIds);
         Assert::allString($stockItemIds);
-        $wanted = \array_map(\mb_strtolower(...), $stockItemIds);
 
         $found = [];
-        foreach ($this->rows as $row) {
-            if (\in_array($row['StockItemId'], $wanted, true)) {
+        foreach (\array_map(\mb_strtolower(...), $stockItemIds) as $stockItemId) {
+            foreach ($this->rows[$stockItemId] ?? [] as $supplierId => $row) {
                 $found[] = [
                     ...$row,
-                    'StockItemId' => self::idText((string) $row['StockItemId'], $this->listsIdsInCapitals),
-                    'SupplierID' => self::idText((string) $row['SupplierID'], $this->listsIdsInCapitals),
+                    'StockItemId' => self::idText($stockItemId, $this->listsIdsInCapitals),
+                    'SupplierID' => self::idText($supplierId, $this->listsIdsInCapitals),
                 ];
             }
         }
@@ -149,7 +143,7 @@ final class InMemoryLinnworks
         $supplierId = \mb_strtolower((string) ($row['SupplierID'] ?? ''));
 
         // intentional: JSON does not tell 5 from 5.0, so every number is held as a float.
-        $this->rows[self::rowKey($stockItemId, $supplierId)] = \array_map(
+        $this->rows[$stockItemId][$supplierId] = \array_map(
             static fn(string|int|float|bool|null $value): string|float|bool|null => \is_int($value) ? (float) $value : $value,
             [...\array_fill_keys(StockItemList::FIELDS, null), ...$row, 'StockItemId' => $stockItemId, 'SupplierID' => $supplierId],
         );

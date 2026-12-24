@@ -135,7 +135,7 @@ final readonly class StockItemList implements Generator
             'IsDefault' => $rand->rand(0, 1) === 1,
             'LeadTime' => self::optional($rand, 365),
             'SupplierCurrency' => self::oneOf($rand, self::CURRENCIES),
-            // intentional: whole pence only until COR-553 is fixed, as a third decimal is rounded off on its way back.
+            // intentional: whole pence only, as the code rounds a third decimal off on its way back; a known bug.
             'MinPrice' => self::fraction($rand, self::MOST_PENCE, 100),
             'MaxPrice' => self::fraction($rand, self::MOST_PENCE, 100),
             'AveragePrice' => self::fraction($rand, self::MOST_PENCE, 100),
@@ -156,7 +156,7 @@ final readonly class StockItemList implements Generator
         foreach ($item['rows'] as $index => $row) {
             $simpler[] = [...$item, 'rows' => \array_values(\array_diff_key($item['rows'], [$index => true]))];
             foreach (self::OPTIONAL_FIELDS as $field) {
-                if ($row[$field] !== null) {
+                if (isset($row[$field])) {
                     $simpler[] = [...$item, 'rows' => \array_values(\array_replace($item['rows'], [$index => [...$row, $field => null]]))];
                 }
             }
