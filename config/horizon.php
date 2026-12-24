@@ -30,7 +30,8 @@ return [
         'redis:default' => 60,
         'redis-long:low' => 120,
         'redis:bulk' => 120,
-        'redis-xl:background' => 300,
+        // intentional: this queue is for long jobs; a healthy monthly order sync queues hours of work on it at once
+        'redis-xl:background' => 6 * 60 * 60,
     ],
 
     'trim' => [

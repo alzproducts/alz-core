@@ -8,6 +8,7 @@ use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Infrastructure\Support\ApiBodyRedactor;
 use App\Infrastructure\Support\RetryAfterParser;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Exception;
@@ -29,14 +30,19 @@ final readonly class LinnworksErrorHandler
 
     public function __construct(
         private TransientLogThrottle $logThrottle,
+        private ApiBodyRedactor $redactor = new ApiBodyRedactor(LinnworksConfig::PERSONAL_FIELDS),
     ) {}
 
+    /**
+     * @param array<array-key, mixed> $sent
+     */
     public function handleRequestException(
         RequestException $e,
         string $endpoint,
+        array $sent,
     ): InvalidApiRequestException|AuthenticationExpiredException|ResourceNotFoundException|ExternalServiceUnavailableException {
         return match ($e->response->status()) {
-            400, 414, 422 => $this->handleBadRequest($e),
+            400, 414, 422 => $this->handleBadRequest($e, $sent),
             401, 403 => self::handleAuthenticationFailure($e),
             404 => self::handleNotFound($e, $endpoint),
             429 => self::handleRateLimit($e),
@@ -44,7 +50,10 @@ final readonly class LinnworksErrorHandler
         };
     }
 
-    private function handleBadRequest(RequestException $e): InvalidApiRequestException|ExternalServiceUnavailableException
+    /**
+     * @param array<array-key, mixed> $sent
+     */
+    private function handleBadRequest(RequestException $e, array $sent): InvalidApiRequestException|ExternalServiceUnavailableException
     {
         $rawMessage = $e->response->json('Message');
         $message = \is_string($rawMessage) ? $rawMessage : null;
@@ -53,7 +62,7 @@ final readonly class LinnworksErrorHandler
             return $this->handleTransientBadRequest($e, $message);
         }
 
-        return self::handlePermanentBadRequest($e, $message);
+        return $this->handlePermanentBadRequest($e, $message, $sent);
     }
 
     private function handleTransientBadRequest(RequestException $e, string $message): ExternalServiceUnavailableException
@@ -66,12 +75,16 @@ final readonly class LinnworksErrorHandler
         return new ExternalServiceUnavailableException(self::SERVICE_NAME, previous: $e);
     }
 
-    private static function handlePermanentBadRequest(RequestException $e, ?string $message): InvalidApiRequestException
+    /**
+     * @param array<array-key, mixed> $sent
+     */
+    private function handlePermanentBadRequest(RequestException $e, ?string $message, array $sent): InvalidApiRequestException
     {
         Log::error(self::SERVICE_NAME . ' API invalid request', [
             'status' => $e->response->status(),
             'error' => $e->getMessage(),
             'response_message' => $message ?? 'No message provided',
+            'request_body' => $this->redactor->redactData($sent),
         ]);
 
         return new InvalidApiRequestException(

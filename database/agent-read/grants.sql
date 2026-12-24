@@ -308,14 +308,14 @@ GRANT SELECT (
 ) ON TABLE marketing.potential_conversion_annotations TO agent_readonly;
 GRANT SELECT (
     id, source, reason, customer_type, quantity, shopwired_customer_id, created_at, is_potential_quote, quoted_at,
-    lead_status, quote_status, dismissed_at, has_ad_id
+    lead_status, quote_status, dismissed_at, has_ad_id, was_sent, stage
 ) ON TABLE marketing.potential_conversions_view TO agent_readonly;
 GRANT SELECT (
     id, sku, base_price_gross, sale_price_gross, effective_price_gross, price_has_tax, effective_from, effective_to,
     created_at
 ) ON TABLE operations.price_periods TO agent_readonly;
 GRANT SELECT (
-    id, old_sku, new_sku, reason, error_message, created_at, completed_at
+    id, old_sku, new_sku, reason, status, error_message, created_at, completed_at
 ) ON TABLE operations.sku_changes TO agent_readonly;
 GRANT SELECT (
     id, key, qbo_entity, qbo_ref_id, qbo_ref_name, realm_id, resolved_at, created_at, updated_at

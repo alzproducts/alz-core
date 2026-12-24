@@ -32,12 +32,14 @@ use App\Presentation\Http\Api\Controllers\ProductRefreshController;
 use App\Presentation\Http\Api\Controllers\ProductUpdateController;
 use App\Presentation\Http\Api\Controllers\QuickBooksMappingController;
 use App\Presentation\Http\Api\Controllers\QuickBooksMappingUpdateController;
+use App\Presentation\Http\Api\Controllers\SupplierNamesController;
 use App\Presentation\Http\Api\Controllers\SyncQuickBooksOrderRangeController;
 use App\Presentation\Http\Api\Controllers\SyncQuickBooksOrdersController;
 use App\Presentation\Http\Api\Controllers\VariationController;
 use App\Presentation\Http\Auth\Middleware\ValidateSupabaseJwtMiddleware;
 use App\Presentation\Http\Checkout\Controllers\BasketRecoveryController;
 use App\Presentation\Http\Checkout\Controllers\CheckoutSnapshotController;
+use App\Presentation\Http\Checkout\Controllers\LostBasketDetailsController;
 use App\Presentation\Http\ContactForm\Controllers\ContactFormController;
 use App\Presentation\Http\HelpScout\Controllers\ConversationsController;
 use App\Presentation\Http\HelpScout\Controllers\ProfileController;
@@ -54,6 +56,7 @@ use App\Presentation\Http\Middleware\ThrottleServiceCallerMiddleware;
 use App\Presentation\Http\Middleware\ThrottleSignedInUserMiddleware;
 use App\Presentation\Http\Middleware\VerifyShopwiredWebhookSignatureMiddleware;
 use App\Presentation\Http\Middleware\VerifyTwilioWebhookSignatureMiddleware;
+use App\Presentation\Http\Shopwired\Passthrough\Controllers\ShopwiredPassthroughController;
 use App\Presentation\Http\Shopwired\Webhooks\Controllers\ShopwiredWebhookBrandController;
 use App\Presentation\Http\Shopwired\Webhooks\Controllers\ShopwiredWebhookCategoryController;
 use App\Presentation\Http\Shopwired\Webhooks\Controllers\ShopwiredWebhookCustomerController;
@@ -100,6 +103,17 @@ Route::middleware([
     ThrottleServiceCallerMiddleware::class,
 ])->group(static function (): void {
     Route::get('orders/status-summary', OrderStatusSummaryController::class);
+    Route::get('orders/{shopwiredOrderId}/lost-basket-details', LostBasketDetailsController::class)
+        ->whereNumber('shopwiredOrderId');
+});
+
+// intentional: no ThrottleServiceCallerMiddleware, whose 60 a minute is below the ShopWired limiter this route uses.
+Route::middleware([
+    'throttle:global',
+    AuthenticateServiceCallerMiddleware::using('alz_connect'),
+])->group(static function (): void {
+    Route::match(['get', 'post', 'put', 'delete'], 'shopwired/{path}', ShopwiredPassthroughController::class)
+        ->where('path', '.+');
 });
 
 Route::prefix('agent')->middleware([
@@ -211,6 +225,8 @@ Route::middleware([
             ->whereNumber('brandId');
 
         Route::get('filter-groups', [FilterGroupController::class, 'index']);
+
+        Route::get('suppliers/names', SupplierNamesController::class);
 
         Route::prefix('clickup')->group(static function (): void {
             Route::post('api-key', [ClickUpAuthController::class, 'save']);

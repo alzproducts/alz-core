@@ -12,6 +12,7 @@ use App\Application\Contracts\Shopwired\CustomFieldClientInterface;
 use App\Application\Contracts\Shopwired\FilterGroupClientInterface;
 use App\Application\Contracts\Shopwired\OrderClientInterface;
 use App\Application\Contracts\Shopwired\PriceUpdateClientInterface;
+use App\Application\Contracts\Shopwired\ShopwiredPassthroughClientInterface;
 use App\Application\Contracts\Shopwired\StockClientInterface;
 use App\Application\Contracts\Shopwired\WebhookClientInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
@@ -22,16 +23,20 @@ use App\Infrastructure\Shopwired\Clients\CustomFieldClient;
 use App\Infrastructure\Shopwired\Clients\FilterGroupClient;
 use App\Infrastructure\Shopwired\Clients\OrderClient;
 use App\Infrastructure\Shopwired\Clients\PriceUpdateClient;
+use App\Infrastructure\Shopwired\Clients\ShopwiredPassthroughClient;
 use App\Infrastructure\Shopwired\Clients\StockClient;
 use App\Infrastructure\Shopwired\Clients\WebhookClient;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 use App\Infrastructure\Shopwired\Enums\ShopwiredLogLevel;
+use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Support\Facades\Config;
 
 final class ShopwiredClientFactory
 {
     private ?ShopwiredTransportInterface $transport = null;
+
+    public function __construct(private readonly ShopwiredRateLimiter $limiter) {}
 
     public function createConnectivityClient(TransientLogThrottle $logThrottle): ConnectivityClientInterface
     {
@@ -83,6 +88,14 @@ final class ShopwiredClientFactory
         return new WebhookClient($this->getTransport($logThrottle));
     }
 
+    /**
+     * @throws InvalidConfigurationException
+     */
+    public function createPassthroughClient(): ShopwiredPassthroughClientInterface
+    {
+        return new ShopwiredPassthroughClient($this->createConfig(), $this->limiter);
+    }
+
     public function getTransport(TransientLogThrottle $logThrottle): ShopwiredTransportInterface
     {
         return $this->transport ??= $this->createTransport($logThrottle);
@@ -93,7 +106,7 @@ final class ShopwiredClientFactory
      */
     private function createTransport(TransientLogThrottle $logThrottle): ShopwiredTransportInterface
     {
-        $baseTransport = new ShopwiredHttpTransport($this->createConfig(), new ShopwiredErrorHandler($logThrottle));
+        $baseTransport = new ShopwiredHttpTransport($this->createConfig(), new ShopwiredErrorHandler($logThrottle), $this->limiter, self::traffic());
 
         $logLevel = \config('shopwired.log_level');
 
@@ -111,6 +124,11 @@ final class ShopwiredClientFactory
         }
 
         return new LoggingShopwiredTransport($baseTransport, $parsedLogLevel);
+    }
+
+    private static function traffic(): ShopwiredTraffic
+    {
+        return \app()->runningInConsole() ? ShopwiredTraffic::Background : ShopwiredTraffic::Web;
     }
 
     /**

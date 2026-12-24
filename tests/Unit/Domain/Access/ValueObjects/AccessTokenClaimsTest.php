@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Access\ValueObjects;
 
 use App\Domain\Access\ValueObjects\AccessTokenClaims;
+use App\Domain\Access\ValueObjects\UserAccess;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -12,6 +13,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(AccessTokenClaims::class)]
+#[CoversClass(UserAccess::class)]
 final class AccessTokenClaimsTest extends TestCase
 {
     private const string USER_ID = 'd9dd22a9-c3ab-413b-8a93-25b462231a98';
@@ -43,18 +45,16 @@ final class AccessTokenClaimsTest extends TestCase
     }
 
     #[Test]
-    public function it_builds_an_authenticated_user_from_its_claims(): void
+    public function it_builds_an_authenticated_user_from_its_claims_and_database_access(): void
     {
         $claims = new AccessTokenClaims(
             userId: self::USER_ID,
             email: self::EMAIL,
             aal: 'aal2',
-            isApproved: true,
-            roleName: 'admin',
             departments: ['Sales', 'Warehouse'],
         );
 
-        $user = $claims->toAuthenticatedUser();
+        $user = $claims->toAuthenticatedUser(new UserAccess(isApproved: true, roleName: 'admin'));
 
         $this->assertSame(self::USER_ID, $user->id);
         $this->assertSame(self::EMAIL, $user->email);
@@ -64,9 +64,9 @@ final class AccessTokenClaimsTest extends TestCase
     }
 
     #[Test]
-    public function it_carries_unapproved_and_absent_optional_claims_to_the_user(): void
+    public function it_carries_no_access_and_absent_departments_to_the_user(): void
     {
-        $user = self::claims(aal: 'aal1')->toAuthenticatedUser();
+        $user = self::claims(aal: 'aal1')->toAuthenticatedUser(UserAccess::none());
 
         $this->assertFalse($user->isApproved);
         $this->assertNull($user->roleName);
@@ -78,7 +78,7 @@ final class AccessTokenClaimsTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new AccessTokenClaims('not-a-uuid', self::EMAIL, 'aal2', true, null, null);
+        new AccessTokenClaims('not-a-uuid', self::EMAIL, 'aal2', null);
     }
 
     #[Test]
@@ -86,7 +86,7 @@ final class AccessTokenClaimsTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new AccessTokenClaims(self::USER_ID, 'not-an-email', 'aal2', true, null, null);
+        new AccessTokenClaims(self::USER_ID, 'not-an-email', 'aal2', null);
     }
 
     private static function claims(string $aal): AccessTokenClaims
@@ -95,8 +95,6 @@ final class AccessTokenClaimsTest extends TestCase
             userId: self::USER_ID,
             email: self::EMAIL,
             aal: $aal,
-            isApproved: false,
-            roleName: null,
             departments: null,
         );
     }

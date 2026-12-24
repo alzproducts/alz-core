@@ -23,8 +23,6 @@ final class SupabaseJwtClaimsParserTest extends TestCase
         $claims = SupabaseJwtClaimsParser::parse(self::payload([
             'aal' => 'aal2',
             'app_metadata' => (object) [
-                'is_approved' => true,
-                'role_name' => 'admin',
                 'departments_summary' => ['Sales', 'Warehouse'],
             ],
         ]));
@@ -32,8 +30,6 @@ final class SupabaseJwtClaimsParserTest extends TestCase
         $this->assertSame(self::USER_ID, $claims->userId);
         $this->assertSame('test@example.com', $claims->email);
         $this->assertSame('aal2', $claims->aal);
-        $this->assertTrue($claims->isApproved);
-        $this->assertSame('admin', $claims->roleName);
         $this->assertSame(['Sales', 'Warehouse'], $claims->departments);
     }
 
@@ -43,8 +39,6 @@ final class SupabaseJwtClaimsParserTest extends TestCase
         $claims = SupabaseJwtClaimsParser::parse(self::payload());
 
         $this->assertSame('aal1', $claims->aal);
-        $this->assertFalse($claims->isApproved);
-        $this->assertNull($claims->roleName);
         $this->assertNull($claims->departments);
     }
 
@@ -56,16 +50,6 @@ final class SupabaseJwtClaimsParserTest extends TestCase
         ]));
 
         $this->assertSame(['Sales', 'Warehouse'], $claims->departments);
-    }
-
-    #[Test]
-    public function it_only_approves_a_literal_true(): void
-    {
-        $claims = SupabaseJwtClaimsParser::parse(self::payload([
-            'app_metadata' => (object) ['is_approved' => 'true'],
-        ]));
-
-        $this->assertFalse($claims->isApproved);
     }
 
     /**
@@ -83,12 +67,6 @@ final class SupabaseJwtClaimsParserTest extends TestCase
         yield 'invalid email' => [['email' => 'not-an-email'], [], 'invalid_claim_value', 'email'];
         yield 'aal wrong type' => [['aal' => 2], [], 'invalid_claim_type', 'aal'];
         yield 'app_metadata wrong type' => [['app_metadata' => 'admin'], [], 'invalid_claim_type', 'app_metadata'];
-        yield 'role_name wrong type' => [
-            ['app_metadata' => (object) ['role_name' => 1]],
-            [],
-            'invalid_claim_type',
-            'app_metadata.role_name',
-        ];
         yield 'departments wrong type' => [
             ['app_metadata' => (object) ['departments_summary' => 5]],
             [],

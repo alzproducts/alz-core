@@ -31,18 +31,22 @@ def own: gsub("(?s)```.*?```"; " ") | gsub("`[^`\n]*`"; " ")
 # A comment or review {author: {login}} by $owner, in any case.
 def by($owner): ((.author.login // "") | ascii_downcase) == ($owner | ascii_downcase);
 
-# The ids of the unresolved threads of {threads} whose latest comment is a
-# resolved reply by $owner: the workflow resolves them before it counts, so a
-# reply posted without review-blocking clear still closes its thread. Read
-# without quotes and code, so the owner quoting such a reply resolves nothing.
-def resolved_reply_threads($owner): [(.threads // [])[] | select(.isResolved | not)
-    | select((.comments // []) | last | . != null
-        and by($owner)
-        and ((.body // "") | own | resolved_reply))
-    | .id];
+# The threads of {threads} whose latest comment is a resolved reply by $owner,
+# as {id, reply, isResolved, seen}: reply is the comment's id, and seen says an
+# earlier run marked it (an eyes reaction). The workflow resolves an open one
+# before it counts, so a reply posted without review-blocking clear still closes
+# its thread, and then marks it. An open one already seen was reopened by the
+# owner, so it stays open: GitHub records no time for a reopen. Read without
+# quotes and code, so the owner quoting such a reply resolves nothing.
+def resolved_replies($owner): [(.threads // [])[] | . as $t | (.comments // []) | last
+    | select(. != null and by($owner) and ((.body // "") | own | resolved_reply))
+    | {id: $t.id, reply: .id, isResolved: $t.isResolved, seen: ((.reactions.totalCount // 0) > 0)}];
 
-# A Conventional Comments label: (l), [l], or Linear's escaped \[l\].
-def has_label($l): test("[\\[(]\\s*" + $l + "\\s*\\\\*[\\]),]"; "i");
+# A Conventional Comments decoration: (l), [l], or Linear's escaped \[l\]. After
+# another decoration, (x, l), only the label opening the body counts, since
+# prose holds such lists too.
+def has_label($l): test("[\\[(]\\s*" + $l + "\\s*\\\\*[\\]),]"; "i")
+    or test("^(?:\\s|[*_]|<!--(?s:.*?)-->)*[a-z]+[*_]*\\s*\\\\*[\\[(](?:[^\\[\\](),\\n]*,)+\\s*" + $l + "\\s*\\\\*[\\]),]"; "i");
 
 def severity: own | if has_label("blocking") then "blocking"
     elif has_label("non-blocking") then "non-blocking" else null end;

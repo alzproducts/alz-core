@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Shopwired\UseCases;
 
 use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
-use DateTimeImmutable;
+use App\Application\Shopwired\Enums\OrderBackfillTrigger;
+use App\Domain\ValueObjects\DateRange;
 use Psr\Log\LoggerInterface;
 
 final readonly class BackfillShopwiredOrdersUseCase
@@ -16,14 +17,14 @@ final readonly class BackfillShopwiredOrdersUseCase
     ) {}
 
     /**
-     * @param list<array{from: DateTimeImmutable, to: DateTimeImmutable}> $ranges
+     * @param list<DateRange> $ranges
      */
-    public function execute(array $ranges): int
+    public function execute(array $ranges, OrderBackfillTrigger $trigger): int
     {
         $this->logger->info('Dispatching ShopWired orders backfill', ['range_count' => \count($ranges)]);
 
         foreach ($ranges as $range) {
-            $this->dispatcher->dispatchOrdersRangeSync($range['from'], $range['to']);
+            $this->dispatcher->dispatchOrdersRangeSync($range, $trigger);
         }
 
         return \count($ranges);

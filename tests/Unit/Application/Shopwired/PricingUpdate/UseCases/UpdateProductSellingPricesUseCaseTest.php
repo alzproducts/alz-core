@@ -306,6 +306,33 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
     }
 
     #[Test]
+    public function removes_a_sale_a_variation_inherits(): void
+    {
+        $product = self::createProduct('MASTER-001', price: 10.00, salePrice: 12.00, variations: [
+            self::createVariation(1, 'VAR-001', price: 20.00, salePrice: null),
+        ]);
+        self::assertFalse($product->isOnSale());
+        $this->productRepo->shouldReceive('getProductByAnySku')->once()->andReturn($product);
+
+        $this->priceClient->shouldReceive('updatePrices')
+            ->once()
+            ->with(Mockery::on(static fn(array $commands): bool => \count($commands) === 1
+                && $commands[0]->sku->value === 'VAR-001'
+                && $commands[0]->salePrice?->toGross() === 0.0))
+            ->andReturn(new PriceUpdateClientResult(
+                results: [
+                    new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::from(1)),
+                ],
+            ));
+
+        $result = $this->useCase->execute([
+            new UpdatePriceCommand(Sku::fromTrusted('VAR-001'), salePrice: Money::inclusive(0)),
+        ]);
+
+        self::assertTrue($result->allSucceeded());
+    }
+
+    #[Test]
     public function sale_settings_are_saved_before_the_price_write_reaches_the_api(): void
     {
         $product = self::createProduct('MASTER-001', 20.00, null);

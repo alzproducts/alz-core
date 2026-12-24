@@ -120,7 +120,7 @@ final readonly class ProductClient implements ProductClientInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function getProductById(int $id): Product
+    public function getProductById(int $id, bool $retry = true): Product
     {
         $params = (new ShopwiredQueryParams())
             ->withEmbeds(self::DEFAULT_EMBEDS)
@@ -129,6 +129,7 @@ final readonly class ProductClient implements ProductClientInterface
         $response = $this->transport->get(
             self::ENDPOINT_PRODUCTS . '/' . $id,
             $params->toArray(),
+            retry: $retry,
         );
 
         /** @var ProductResponse $dto */
