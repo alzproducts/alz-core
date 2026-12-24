@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Advanced\QuickBooksCustomers;
 
+use OutOfRangeException;
+
 /**
  * Names and address lines of one or two pieces, each decoded from whole numbers. Every letter's lower case is one letter.
  */
@@ -58,25 +60,33 @@ final class CodedText
     /**
      * Names that share a few pieces, so that equal and nearly equal names meet often.
      *
-     * @param list<int> $pieceCodes
-     * @param list<int> $nameCodes
+     * @param non-empty-list<int> $pieceCodes
+     * @param non-empty-list<int> $nameCodes
      *
-     * @return list<string>
+     * @return non-empty-list<string>
      */
     public static function names(array $pieceCodes, array $nameCodes): array
     {
-        $pieces = \array_map(static fn(int $code): string => self::PIECES[$code] ?? '', $pieceCodes);
+        $pieces = \array_map(static fn(int $code): string => self::piece(self::PIECES, $code), $pieceCodes);
 
         return \array_map(static fn(int $code): string => self::from($pieces, $code), $nameCodes);
     }
 
     /**
-     * @param list<string> $pieces
+     * @param non-empty-list<string> $pieces
      */
     private static function from(array $pieces, int $code): string
     {
         $second = \intdiv($code, \count($pieces));
 
-        return $pieces[$code % \count($pieces)] . ($second === 0 ? '' : ' ' . $pieces[$second - 1]);
+        return self::piece($pieces, $code % \count($pieces)) . ($second === 0 ? '' : ' ' . self::piece($pieces, $second - 1));
+    }
+
+    /**
+     * @param list<string> $pieces
+     */
+    private static function piece(array $pieces, int $index): string
+    {
+        return $pieces[$index] ?? throw new OutOfRangeException("No piece {$index}");
     }
 }

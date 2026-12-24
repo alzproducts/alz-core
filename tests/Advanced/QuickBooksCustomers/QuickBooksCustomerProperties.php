@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use Tests\Advanced\Runner\AbstractPropertyTestCase;
+use Tests\Advanced\Runner\WholeNumber;
 use Tests\Support\BypassFinals\BypassFinalsSwitch;
 
 /**
@@ -105,12 +106,9 @@ final class QuickBooksCustomerProperties extends AbstractPropertyTestCase
         $sync = $this->customerSync();
 
         $this->property(
-            /**
-             * @param list<int> $nameCodes
-             * @param list<int> $detailCodes
-             */
-            static function (array $nameCodes, array $detailCodes) use ($sync): void {
-                $name = CodedText::of($nameCodes[0] ?? 0);
+            static function (int $nameCode, array $detailCodes) use ($sync): void {
+                /** @var list<int> $detailCodes */
+                $name = CodedText::of($nameCode);
                 $details = CodedDraft::details($detailCodes);
                 $company = new QuickBooksCompany();
 
@@ -122,7 +120,7 @@ final class QuickBooksCustomerProperties extends AbstractPropertyTestCase
                     self::assertSame($details[$field] ?? null, $customer->details[$field] ?? null, $field);
                 }
             },
-            new CodeList(1, CodedText::highest()),
+            WholeNumber::between(0, CodedText::highest()),
             new CodeList(\count(CodedDraft::FIELDS), CodedText::highest() + 1),
         );
     }
@@ -156,29 +154,20 @@ final class QuickBooksCustomerProperties extends AbstractPropertyTestCase
     {
         $sync = $this->customerSync();
 
-        $this->property(
-            /**
-             * @param list<int> $pieceCodes
-             * @param list<int> $nameCodes
-             * @param list<int> $steps
-             */
-            static function (array $pieceCodes, array $nameCodes, array $steps) use ($sync): void {
-                $names = CodedText::names($pieceCodes, $nameCodes);
-                $company = new QuickBooksCompany();
-                $history = new CompanyHistory($sync, $company, $names, static function (): void {});
-                $history->play($steps);
-                $newName = "New {$names[0]}";
+        $this->checkHistories(static function (array $names, array $steps) use ($sync): void {
+            $company = new QuickBooksCompany();
+            $history = new CompanyHistory($sync, $company, $names, static function (): void {});
+            $history->play($steps);
+            $newName = "New {$names[0]}";
 
-                $lost = $history->sync([$newName, ...$names], new PlannedFault(CallFault::TimedOutSaved, PlannedFault::FIRST_CREATE));
-                $saved = $company->holderOf($newName);
-                $next = $history->sync([...$names, Casing::Upper->of($newName)], PlannedFault::none());
+            $lost = $history->sync([$newName, ...$names], new PlannedFault(CallFault::TimedOutSaved, PlannedFault::FIRST_CREATE));
+            $saved = $company->holderOf($newName);
+            $next = $history->sync([...$names, Casing::Upper->of($newName)], PlannedFault::none());
 
-                self::assertFalse($lost->finished());
-                self::assertSame($saved->id ?? 'nobody', $next->customerIdOf($newName));
-                self::assertSame(0, $next->createsOf($newName));
-            },
-            ...self::historyCodes(),
-        );
+            self::assertFalse($lost->finished());
+            self::assertSame($saved->id ?? 'nobody', $next->customerIdOf($newName));
+            self::assertSame(0, $next->createsOf($newName));
+        });
     }
 
     /**
@@ -189,37 +178,36 @@ final class QuickBooksCustomerProperties extends AbstractPropertyTestCase
     {
         $sync = $this->customerSync();
 
-        $this->property(
-            /**
-             * @param list<int> $pieceCodes
-             * @param list<int> $nameCodes
-             * @param list<int> $steps
-             */
-            static function (array $pieceCodes, array $nameCodes, array $steps) use ($sync, $rule, $firstHolders): void {
-                $names = CodedText::names($pieceCodes, $nameCodes);
-                $company = new QuickBooksCompany();
-                foreach (\array_values($firstHolders) as $index => $kind) {
-                    $company->add($names[$index], $kind);
+        $this->checkHistories(static function (array $names, array $steps) use ($sync, $rule, $firstHolders): void {
+            $company = new QuickBooksCompany();
+            foreach ($names as $index => $name) {
+                if (isset($firstHolders[$index])) {
+                    $company->add($name, $firstHolders[$index]);
                 }
+            }
 
-                $history = new CompanyHistory($sync, $company, $names, $rule);
-                $history->play($steps);
-                $history->sync($names, PlannedFault::none());
-            },
-            ...self::historyCodes(),
-        );
+            $history = new CompanyHistory($sync, $company, $names, $rule);
+            $history->play($steps);
+            $history->sync($names, PlannedFault::none());
+        });
     }
 
     /**
-     * @return list<CodeList> the names' shared pieces, the names, then the steps
+     * @param Closure(non-empty-list<string>, list<int>): void $rule given the names and the steps of a history
      */
-    private static function historyCodes(): array
+    private function checkHistories(Closure $rule): void
     {
-        return [
+        $this->property(
+            static function (array $pieceCodes, array $nameCodes, array $steps) use ($rule): void {
+                /** @var non-empty-list<int> $pieceCodes */
+                /** @var non-empty-list<int> $nameCodes */
+                /** @var list<int> $steps */
+                $rule(CodedText::names($pieceCodes, $nameCodes), $steps);
+            },
             new CodeList(self::SHARED_PIECES, CodedText::highestPiece()),
             new CodeList(CompanyHistory::NAMES, CodedText::highestOf(self::SHARED_PIECES)),
             new CodeList(self::STEPS, CompanyHistory::LAST_STEP),
-        ];
+        );
     }
 
     /**
@@ -270,8 +258,9 @@ final class QuickBooksCustomerProperties extends AbstractPropertyTestCase
             realmId: '91',
         ));
 
-        $factory = self::createStub(QuickBooksDataServiceFactory::class);
-        $factory->method('create')->willReturnCallback(
+        return self::standInFor(
+            QuickBooksDataServiceFactory::class,
+            'create',
             static function (ApiKeyToken $token, int $timeoutSeconds) use ($real, $curl): QuickBooksDataServiceSession {
                 $dataService = $real->create($token, $timeoutSeconds)->dataService;
                 $httpClient = new QuickBooksCurlHttpClient($timeoutSeconds, $curl);
@@ -281,7 +270,22 @@ final class QuickBooksCustomerProperties extends AbstractPropertyTestCase
                 return new QuickBooksDataServiceSession($dataService, $httpClient);
             },
         );
+    }
 
-        return $factory;
+    /**
+     * intentional: generic, because PHPStan knows the factory as final and allows no stub of it.
+     *
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private static function standInFor(string $class, string $method, Closure $answer): object
+    {
+        $stub = self::createStub($class);
+        $stub->method($method)->willReturnCallback($answer);
+
+        return $stub;
     }
 }

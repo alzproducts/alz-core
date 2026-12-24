@@ -19,7 +19,7 @@ final class CompanyCurl extends BaseCurl
     private ?CompanyApi $api = null;
 
     /**
-     * @var array<int, mixed>
+     * @var array<mixed>
      */
     private array $options = [];
 
@@ -40,7 +40,7 @@ final class CompanyCurl extends BaseCurl
     }
 
     /**
-     * @param array<int, mixed> $ary
+     * @param array<mixed> $ary
      */
     #[Override]
     public function setupCurlOptArray(array $ary): void
@@ -72,6 +72,9 @@ final class CompanyCurl extends BaseCurl
         return $this->errno() === 0 ? '' : 'Operation timed out';
     }
 
+    /**
+     * @param mixed $type
+     */
     #[Override]
     public function getInfo($type): int
     {

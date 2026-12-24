@@ -53,7 +53,7 @@ final readonly class CodeList implements Generator
         Assert::isList($codes);
         Assert::allInteger($codes);
 
-        $simpler = [$element];
+        $simpler = [];
         foreach ($codes as $index => $code) {
             foreach ($this->code->shrink(GeneratedValueSingle::fromJustValue($code)) as $option) {
                 $simpler[] = GeneratedValueSingle::fromJustValue(\array_values(\array_replace($codes, [$index => $option->unbox()])));

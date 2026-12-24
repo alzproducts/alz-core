@@ -97,8 +97,7 @@ final class CompanyApi
     private static function fields(string $body): array
     {
         $document = new DOMDocument();
-        $document->loadXML($body);
-        $customer = $document->documentElement;
+        $customer = $body !== '' && $document->loadXML($body) ? $document->documentElement : null;
         if ($customer?->localName !== 'Customer') {
             throw new LogicException('A create did not send a customer');
         }
@@ -114,9 +113,10 @@ final class CompanyApi
         $texts = [];
         foreach ($parent->childNodes as $child) {
             if ($child instanceof DOMElement) {
+                $childPath = $path . (string) $child->localName;
                 $texts += $child->firstElementChild === null
-                    ? [$path . $child->localName => $child->textContent]
-                    : self::texts($child, $path . $child->localName . '/');
+                    ? [$childPath => $child->textContent]
+                    : self::texts($child, "{$childPath}/");
             }
         }
 
