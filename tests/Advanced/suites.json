@@ -82,6 +82,13 @@
             "files": ["tests/Advanced/ContactForms/ContactTicketProperties.php"]
         },
         {
+            "id": "variant-skus",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 40000,
+            "files": ["tests/Advanced/VariantSkus/VariantSkuProperties.php"]
+        },
+        {
             "id": "domain-mutation",
             "type": "mutation",
             "engine": "pest-mutate",
