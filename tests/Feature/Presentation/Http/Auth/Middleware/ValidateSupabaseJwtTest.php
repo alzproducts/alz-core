@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Presentation\Http\Auth\Middleware;
 
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
+use App\Domain\Access\ValueObjects\UserAccess;
 use App\Presentation\Http\Auth\Middleware\ValidateSupabaseJwtMiddleware;
 use Firebase\JWT\JWT;
 use Illuminate\Http\Request;
@@ -18,12 +19,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SignsSupabaseTokens;
+use Tests\Feature\Concerns\StubsUserAccess;
 use Tests\TestCase;
 
 #[CoversClass(ValidateSupabaseJwtMiddleware::class)]
 final class ValidateSupabaseJwtTest extends TestCase
 {
     use SignsSupabaseTokens;
+    use StubsUserAccess;
 
     private const string ROUTE = '/api/_test/protected-route';
 
@@ -67,6 +70,7 @@ final class ValidateSupabaseJwtTest extends TestCase
             ]);
         })->middleware(ValidateSupabaseJwtMiddleware::class);
 
+        $this->stubUserAccess(new UserAccess(isApproved: true, roleName: 'admin'));
         $this->keyPair = $this->generateSupabaseKeyPair(self::KID);
         Http::fake([self::JWKS_URL => fn() => $this->jwksAvailable
             ? Http::response($this->supabaseJwksBody($this->keyPair['jwk']))

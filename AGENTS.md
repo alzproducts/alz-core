@@ -2,6 +2,10 @@
 
 Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in `.claude/settings.local.json`.
 
+## Project Stage
+
+Live backend that holds the business's data and feeds alz-admin. Internal code can change boldly; database and API changes need care.
+
 ## Important Rules
 
 - **Migration business rules at the top** — put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the migration as named values, so the names and values alone say what it does; the SQL body refers only to those names.
@@ -59,4 +63,5 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 
 ## Git
 
-- **Never skip git hooks or merge a PR.** No `--no-verify` or its `-n` short form, no `core.hooksPath` override: fix what a hook refuses. Never merge a pull request; the user merges.
+- **Never skip git hooks or merge a PR yourself.** No `--no-verify` or its `-n` short form, no `core.hooksPath` override: fix what a hook refuses. The user has decided: when merge-gate prints `action: dispatch` for a PR, start the agent-merge judge for it without asking.
+- A PR that passes every check and the merge judge merges into `develop` without a human review, by design. The user merges the rest: PRs the gate refuses (`~/.agents/bin/agent-merge rules` lists the rules), PRs the judge declines, and every release PR into `main`.

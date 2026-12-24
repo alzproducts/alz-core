@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Logging;
 
+use App\Infrastructure\Support\FieldNameWords;
 use JsonException;
 use Monolog\LogRecord;
 use RuntimeException;
@@ -13,8 +14,6 @@ final readonly class GrafanaLogRedactor
     private const string REDACTED = '[REDACTED]';
 
     private const string REDACTED_KEYS = '/(?:^|_)(?:password|secret|token|authorization|cookie|api_key|credential|signature|response|raw_response|ip|ip_hash|ip_address|email_hash)$/';
-
-    private const string WORD_BOUNDARIES = '/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|[^A-Za-z0-9]+/';
 
     private const int JSON_FLAGS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION;
 
@@ -65,9 +64,9 @@ final readonly class GrafanaLogRedactor
      */
     private function isListed(string $key): bool
     {
-        $words = \preg_replace(self::WORD_BOUNDARIES, '_', $key)
+        $words = FieldNameWords::split($key)
             ?? throw new RuntimeException('Unable to split a log key into words');
 
-        return \preg_match(self::REDACTED_KEYS, \mb_strtolower($words)) === 1;
+        return \preg_match(self::REDACTED_KEYS, $words) === 1;
     }
 }

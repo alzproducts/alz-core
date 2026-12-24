@@ -23,6 +23,7 @@ final readonly class UpdateBrandCustomFieldsUseCase
     public function __construct(
         private CustomFieldValueFactoryInterface $valueFactory,
         private BrandUpdateClientInterface $brandUpdateClient,
+        private RefreshBrandViewUseCase $refreshBrandView,
         private LoggerInterface $logger,
     ) {}
 
@@ -49,6 +50,8 @@ final readonly class UpdateBrandCustomFieldsUseCase
         (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate()->orFail();
 
         $this->brandUpdateClient->updateCustomFields($brandId->value, $rawFields);
+
+        $this->refreshBrandView->execute($brandId);
 
         $this->logger->info('Updated brand custom fields', [
             'brand_id' => $brandId->value,

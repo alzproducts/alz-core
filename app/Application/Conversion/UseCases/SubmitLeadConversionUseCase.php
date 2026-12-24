@@ -11,9 +11,9 @@ use App\Application\Contracts\Conversion\PotentialConversion\PotentialConversion
 use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Conversion\Commands\LeadConversionCommand;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Application\Conversion\PotentialConversion\Commands\UpsertAnnotationCommand;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
 use App\Domain\ContactSubmission\Enums\ActionType;
+use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\Conversion\Enums\ConversionType;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -38,6 +38,7 @@ final readonly class SubmitLeadConversionUseCase
     ) {}
 
     /**
+     * @throws InvalidActionStageException When the lead is dismissed
      * @throws RecordNotFoundException
      * @throws InsufficientDataException
      * @throws DuplicateRecordException
@@ -93,6 +94,7 @@ final readonly class SubmitLeadConversionUseCase
      *
      * @return array<value-of<AdPlatform>, string>
      *
+     * @throws InvalidActionStageException When the lead is dismissed
      * @throws DuplicateRecordException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
@@ -100,6 +102,8 @@ final readonly class SubmitLeadConversionUseCase
     private function writeActionsAndAnnotation(string $submissionId, bool $isPotentialQuote, array $platforms): array
     {
         return $this->database->transact(function () use ($submissionId, $isPotentialQuote, $platforms): array {
+            $this->claimLead($submissionId, $isPotentialQuote);
+
             $actionIds = [];
             foreach ($platforms as $platform) {
                 $actionIds[$platform->value] = $this->actionRepository->create(
@@ -109,14 +113,25 @@ final readonly class SubmitLeadConversionUseCase
                 );
             }
 
-            $this->annotationRepository->upsert(new UpsertAnnotationCommand(
-                sourceId: $submissionId,
-                valuesToSet: ['is_potential_quote' => $isPotentialQuote],
-                columnsToClear: [],
-            ));
-
             return $actionIds;
         });
+    }
+
+    /**
+     * @throws InvalidActionStageException When the lead is dismissed
+     * @throws DuplicateRecordException
+     * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function claimLead(string $submissionId, bool $isPotentialQuote): void
+    {
+        if (! $this->annotationRepository->claimForSending($submissionId, $isPotentialQuote)) {
+            throw new InvalidActionStageException(
+                sourceId: $submissionId,
+                action: ActionType::LeadReceived,
+                currentStatus: null,
+            );
+        }
     }
 
     /**
