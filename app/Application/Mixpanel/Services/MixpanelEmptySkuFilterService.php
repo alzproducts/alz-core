@@ -24,19 +24,24 @@ final readonly class MixpanelEmptySkuFilterService
      */
     public function passing(array $orders): array
     {
-        $validOrders = [];
+        return \array_values(\array_filter($orders, $this->passes(...)));
+    }
 
-        foreach ($orders as $order) {
-            if ($order->products !== null && self::emptySkuProducts($order) === []) {
-                $validOrders[] = $order;
-
-                continue;
-            }
-
+    private function passes(Order $order): bool
+    {
+        if ($order->products === null || self::emptySkuProducts($order) !== []) {
             $this->reportSkipped($order);
+
+            return false;
         }
 
-        return $validOrders;
+        if (\array_any($order->products, static fn(OrderProduct $p): bool => $p->productId === null)) {
+            $this->logger->info('Skipping order with a line that has no product ID from Mixpanel sync', ['order_id' => $order->id]);
+
+            return false;
+        }
+
+        return true;
     }
 
     private function reportSkipped(Order $order): void
@@ -47,7 +52,7 @@ final readonly class MixpanelEmptySkuFilterService
             'order_id' => $order->id,
             'order_reference' => $order->reference,
             'empty_sku_product_ids' => \array_map(
-                static fn(OrderProduct $p): int => $p->productId,
+                static fn(OrderProduct $p): ?int => $p->productId,
                 $emptySkuProducts,
             ),
         ];
@@ -58,13 +63,13 @@ final readonly class MixpanelEmptySkuFilterService
     }
 
     /**
-     * @return list<OrderProduct>
+     * @return list<OrderProduct> those an SKU override can fix, which needs a product ID
      */
     private static function emptySkuProducts(Order $order): array
     {
         return \array_values(\array_filter(
             $order->products ?? [],
-            static fn(OrderProduct $p): bool => $p->sku === '',
+            static fn(OrderProduct $p): bool => $p->sku === '' && $p->productId !== null,
         ));
     }
 

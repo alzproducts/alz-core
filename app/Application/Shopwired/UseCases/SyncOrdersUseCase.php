@@ -34,9 +34,9 @@ final readonly class SyncOrdersUseCase
      * @throws InvalidApiResponseException
      * @throws ResourceNotAvailableException
      */
-    public function execute(?int $maxPages = null): SyncResult
+    public function execute(int $maxPages): SyncResult
     {
-        $this->logger->info('Starting ' . ($maxPages === null ? 'full' : "limited ({$maxPages} pages)") . ' order sync from ShopWired');
+        $this->logger->info("Starting limited ({$maxPages} pages) order sync from ShopWired");
 
         $totalFetched = 0;
         $totalSaved = 0;

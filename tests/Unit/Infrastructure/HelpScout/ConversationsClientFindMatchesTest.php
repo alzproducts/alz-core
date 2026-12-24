@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\HelpScout;
 
 use App\Application\HelpScout\Queries\ConversationQueryParams;
-use App\Application\HelpScout\Queries\QuerySafeEmailParams;
+use App\Domain\ContactSubmission\ValueObjects\FormReference;
 use App\Infrastructure\HelpScout\Clients\ConversationsClient;
 use App\Infrastructure\HelpScout\HelpScoutConfig;
 use App\Infrastructure\HelpScout\HelpScoutErrorHandler;
 use App\Infrastructure\HelpScout\HelpScoutHttpTransport;
 use App\Infrastructure\Jobs\ContactForm\ProcessContactSubmissionJob;
 use App\Infrastructure\Support\TransientLogThrottle;
-use DateTimeImmutable;
 use HelpScout\Api\ApiClient;
 use HelpScout\Api\Http\Authenticator;
 use Illuminate\Http\Client\Factory as HttpFactory;
@@ -65,13 +64,7 @@ final class ConversationsClientFindMatchesTest extends TestCase
             return Http::response(['_embedded' => ['conversations' => [self::conversationPayload()]]]);
         });
 
-        $email = QuerySafeEmailParams::tryFrom('jane@example.com');
-        self::assertNotNull($email);
-        $params = ConversationQueryParams::contactFormRetry(
-            $email,
-            new DateTimeImmutable('2024-01-15T09:59:00Z'),
-            321,
-        );
+        $params = ConversationQueryParams::contactFormRetry(FormReference::fromSubmissionId('0b7e4c1a-5d2f'), 321);
 
         $conversations = $this->client->findMatches($params);
 
@@ -83,9 +76,9 @@ final class ConversationsClientFindMatchesTest extends TestCase
         self::assertSame([
             'status' => 'all',
             'mailbox' => '321',
-            'query' => '(email:"jane@example.com" AND createdAt:[2024-01-15T09:59:00Z TO *])',
+            'query' => '(body:"0b7e4c1a5d2f")',
             'sortField' => 'createdAt',
-            'sortOrder' => 'desc',
+            'sortOrder' => 'asc',
         ], $query);
     }
 

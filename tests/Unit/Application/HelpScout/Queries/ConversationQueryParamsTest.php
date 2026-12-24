@@ -7,17 +7,13 @@ namespace Tests\Unit\Application\HelpScout\Queries;
 use App\Application\HelpScout\Queries\Conversation\Enums\SortField;
 use App\Application\HelpScout\Queries\Conversation\Enums\SortOrder;
 use App\Application\HelpScout\Queries\ConversationQueryParams;
-use App\Application\HelpScout\Queries\QuerySafeEmailParams;
-use DateTimeImmutable;
-use DateTimeZone;
+use App\Domain\ContactSubmission\ValueObjects\FormReference;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 #[CoversClass(ConversationQueryParams::class)]
-#[CoversClass(QuerySafeEmailParams::class)]
 final class ConversationQueryParamsTest extends TestCase
 {
     #[Test]
@@ -298,19 +294,18 @@ final class ConversationQueryParamsTest extends TestCase
     }
 
     #[Test]
-    public function contact_form_retry_builds_the_email_and_created_at_query(): void
+    public function contact_form_retry_searches_every_status_for_the_form_reference_in_the_body(): void
     {
         $params = ConversationQueryParams::contactFormRetry(
-            email: self::email('jane.doe@example.com'),
-            createdSince: new DateTimeImmutable('2024-01-15T09:59:00Z'),
-            mailboxId: 321,
+            FormReference::fromSubmissionId('0b7e4c1a-5d2f-4e8b-9a63-7c1d2e3f4a5b'),
+            321,
         );
 
-        $this->assertSame('(email:"jane.doe@example.com" AND createdAt:[2024-01-15T09:59:00Z TO *])', $params->query);
+        $this->assertSame('(body:"0b7e4c1a5d2f4e8b9a637c1d2e3f4a5b")', $params->query);
         $this->assertSame('all', $params->status);
         $this->assertSame(321, $params->mailboxId);
         $this->assertSame(SortField::CreatedAt, $params->sortField);
-        $this->assertSame(SortOrder::Desc, $params->sortOrder);
+        $this->assertSame(SortOrder::Asc, $params->sortOrder);
         $this->assertSame('contact-form-retry', $params->queryName);
         $this->assertNull($params->tag);
         $this->assertNull($params->agentId);
@@ -334,69 +329,6 @@ final class ConversationQueryParamsTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         ConversationQueryParams::inboundCallRetry('CA1" OR subject:"x', 321);
-    }
-
-    #[Test]
-    public function contact_form_retry_converts_created_since_to_utc(): void
-    {
-        $params = ConversationQueryParams::contactFormRetry(
-            email: self::email('jane@example.com'),
-            createdSince: new DateTimeImmutable('2024-07-01 11:00:30', new DateTimeZone('Europe/London')),
-            mailboxId: 1,
-        );
-
-        $this->assertStringContainsString('createdAt:[2024-07-01T10:00:30Z TO *]', $params->query);
-    }
-
-    #[Test]
-    #[DataProvider('allowedEmails')]
-    public function contact_form_retry_accepts_dot_atom_emails(string $email): void
-    {
-        $params = ConversationQueryParams::contactFormRetry(self::email($email), new DateTimeImmutable('2024-01-15T09:59:00Z'), 1);
-
-        $this->assertStringStartsWith("(email:\"{$email}\" AND ", $params->query);
-    }
-
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function allowedEmails(): array
-    {
-        return [
-            'plain' => ['jane@example.com'],
-            'dots, plus and apostrophe' => ["o'brien.j+web@mail.example.co.uk"],
-            'every atext symbol' => ['a!#$%&\'*+/=?^_`{|}~-z@example.com'],
-            'hyphenated domain' => ['jane@my-shop.example'],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('rejectedEmails')]
-    public function an_email_outside_the_allowlist_is_not_query_safe(string $email): void
-    {
-        $this->assertNull(QuerySafeEmailParams::tryFrom($email));
-    }
-
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function rejectedEmails(): array
-    {
-        return [
-            'double quote' => ['ja"ne@example.com'],
-            'query break-out' => ['x@example.com" OR email:"y@example.com'],
-            'backslash' => ['ja\\ne@example.com'],
-            'space' => ['ja ne@example.com'],
-            'parentheses' => ['ja(ne)@example.com'],
-            'colon' => ['ja:ne@example.com'],
-            'square bracket in domain' => ['jane@[127.0.0.1]'],
-            'underscore in domain' => ['jane@ex_ample.com'],
-            'two at signs' => ['jane@doe@example.com'],
-            'empty local part' => ['@example.com'],
-            'empty domain' => ['jane@'],
-            'trailing newline' => ["jane@example.com\n"],
-            'non-ascii' => ['jané@example.com'],
-        ];
     }
 
     #[Test]
@@ -514,13 +446,5 @@ final class ConversationQueryParamsTest extends TestCase
         $params = ConversationQueryParams::negativeReviews();
 
         $this->assertStringNotContainsString('agent=', $params->getCacheKey());
-    }
-
-    private static function email(string $email): QuerySafeEmailParams
-    {
-        $queryEmail = QuerySafeEmailParams::tryFrom($email);
-        self::assertNotNull($queryEmail);
-
-        return $queryEmail;
     }
 }

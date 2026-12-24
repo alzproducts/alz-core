@@ -33,6 +33,13 @@
             "files": ["tests/Advanced/QuickBooks/OrderRangeLimitProperties.php"]
         },
         {
+            "id": "linnworks-cost-prices",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 50000,
+            "files": ["tests/Advanced/Linnworks/CostPriceUpdateProperties.php"]
+        },
+        {
             "id": "decimal-money",
             "type": "property-based",
             "engine": "eris",
@@ -59,6 +66,13 @@
             "engine": "eris",
             "cases": 100000,
             "files": ["tests/Advanced/Catalog/SaleDateProperties.php"]
+        },
+        {
+            "id": "contact-form-tickets",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 3000,
+            "files": ["tests/Advanced/ContactForms/ContactTicketProperties.php"]
         },
         {
             "id": "domain-mutation",

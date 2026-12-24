@@ -26,6 +26,7 @@ use App\Domain\ContactSubmission\ValueObjects\ActionAttempts;
 use App\Domain\ContactSubmission\ValueObjects\ConsentStatus;
 use App\Domain\ContactSubmission\ValueObjects\ContactFormData;
 use App\Domain\ContactSubmission\ValueObjects\ContactSubmission;
+use App\Domain\ContactSubmission\ValueObjects\FormReference;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\ContactSubmission\ValueObjects\SubmissionContext;
 use App\Domain\CustomerService\Enums\ConversationStatus;
@@ -58,6 +59,8 @@ use Throwable;
 final class ProcessContactSubmissionUseCaseTest extends TestCase
 {
     private const string SUBMISSION_ID = 'submission-uuid-123';
+
+    private const string FORM_REFERENCE = 'submissionuuid123';
 
     private const string ACTION_ID = 'action-uuid-456';
 
@@ -121,7 +124,6 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
             failureHandler: $this->failureHandler,
             existingConversation: new ExistingConversationResolver(
                 lookup: $this->lookup,
-                actionRepository: $this->actionRepository,
                 logger: $this->logger,
                 mailboxId: self::MAILBOX_ID,
             ),
@@ -290,14 +292,11 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function a_retry_with_a_single_search_match_completes_with_it_without_creating(): void
+    public function a_retry_with_a_search_match_completes_with_it_without_creating(): void
     {
         $this->expectClaim($this->claim(attempts: 2));
         $this->expectSubmission();
         $this->lookup->expects('findMatches')->andReturn([$this->earlierConversation(self::EARLIER_CONVERSATION_ID)]);
-        $this->actionRepository->expects('linkedConversationIds')
-            ->with([(string) self::EARLIER_CONVERSATION_ID], self::ACTION_ID)
-            ->andReturn([]);
         $this->transformer->shouldNotReceive('transform');
         $this->helpScoutClient->shouldNotReceive('createConversationFromCustomer');
         $this->actionRepository->expects('completeClaim')
@@ -320,49 +319,6 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectClaim($this->claim(attempts: 2));
         $this->expectSubmission();
         $this->lookup->expects('findMatches')->andReturn([]);
-        $this->actionRepository->shouldNotReceive('linkedConversationIds');
-        $this->expectCreateCompletes();
-
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
-    }
-
-    #[Test]
-    public function a_retry_whose_only_match_is_linked_to_another_action_creates_once(): void
-    {
-        $this->expectClaim($this->claim(attempts: 2));
-        $this->expectSubmission();
-        $this->lookup->expects('findMatches')->andReturn([$this->earlierConversation(self::EARLIER_CONVERSATION_ID)]);
-        $this->actionRepository->expects('linkedConversationIds')
-            ->with([(string) self::EARLIER_CONVERSATION_ID], self::ACTION_ID)
-            ->andReturn([(string) self::EARLIER_CONVERSATION_ID]);
-        $this->expectCreateCompletes();
-
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
-    }
-
-    #[Test]
-    public function a_retry_with_two_unlinked_matches_creates_once(): void
-    {
-        $this->expectClaim($this->claim(attempts: 2));
-        $this->expectSubmission();
-        $this->lookup->expects('findMatches')->andReturn([
-            $this->earlierConversation(self::EARLIER_CONVERSATION_ID),
-            $this->earlierConversation(self::EARLIER_CONVERSATION_ID + 1),
-        ]);
-        $this->actionRepository->expects('linkedConversationIds')->andReturn([]);
-        $this->expectCreateCompletes();
-
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
-    }
-
-    #[Test]
-    public function a_retry_whose_match_has_another_email_creates_once(): void
-    {
-        $this->expectClaim($this->claim(attempts: 2));
-        $this->expectSubmission();
-        $this->lookup->expects('findMatches')->andReturn([
-            $this->earlierConversation(self::EARLIER_CONVERSATION_ID, email: 'other@example.com'),
-        ]);
         $this->expectCreateCompletes();
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -388,17 +344,6 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectSubmission();
         $this->lookup->expects('findMatches')->andThrow(new AuthenticationExpiredException('HelpScout', 'Invalid credentials'));
         $this->failureHandler->shouldNotReceive('execute');
-        $this->expectCreateCompletes();
-
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
-    }
-
-    #[Test]
-    public function a_retry_for_an_email_outside_the_allowlist_creates_once_without_searching(): void
-    {
-        $this->expectClaim($this->claim(attempts: 2));
-        $this->expectSubmission(email: 'x@example.com" OR email:"y@example.com');
-        $this->lookup->shouldNotReceive('findMatches');
         $this->expectCreateCompletes();
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -645,7 +590,11 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
 
     private function expectCreate(): void
     {
-        $this->transformer->expects('transform')->andReturn($this->createCommand());
+        $this->transformer->expects('transform')
+            ->with(Mockery::type(ContactSubmission::class), Mockery::on(
+                static fn(FormReference $reference): bool => $reference->value === self::FORM_REFERENCE,
+            ))
+            ->andReturn($this->createCommand());
         $this->helpScoutClient->expects('createConversationFromCustomer')->andReturn(self::CONVERSATION_ID);
     }
 
@@ -658,12 +607,12 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->emailValidator->allows('looksDeliverable')->andReturn(true);
     }
 
-    private function earlierConversation(int $id, string $email = 'test@example.com', ?string $subject = null): Conversation
+    private function earlierConversation(int $id, ?string $subject = null): Conversation
     {
         return new Conversation(
             id: $id,
             number: $id + 1,
-            subject: $subject ?? $this->createSubmission($email)->helpScoutSubject(),
+            subject: $subject ?? $this->createSubmission()->helpScoutSubject(),
             status: 'active',
             mailboxId: self::MAILBOX_ID,
             createdAt: new DateTimeImmutable('2024-01-15 10:00:02'),
@@ -672,7 +621,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
             customerWaitingSince: null,
             snooze: null,
             tags: [],
-            customer: new ConversationCustomer(id: 1, firstName: 'Test', lastName: 'User', email: $email),
+            customer: new ConversationCustomer(id: 1, firstName: 'Test', lastName: 'User', email: 'test@example.com'),
             assignee: null,
         );
     }
@@ -683,7 +632,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->helpScoutClient->expects('createConversationFromCustomer')->andThrow($exception);
     }
 
-    private function createSubmission(string $email): ContactSubmission
+    private function createSubmission(string $email = 'test@example.com'): ContactSubmission
     {
         $form = new ContactFormData(
             name: 'Test User',

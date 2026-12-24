@@ -102,6 +102,17 @@ final class ProductProfitExceptionsRouteTest extends TestCase
     }
 
     #[Test]
+    public function a_renamed_sku_whose_stock_item_has_no_supplier_cost_is_listed_as_no_cost(): void
+    {
+        $this->product('PPE-NEW', 'Renamed product');
+        $this->skuChange('PPE-OLD', 'PPE-NEW');
+        $this->supplierCost('PPE-NEW', '0.0000');
+        $this->linnworksOrderOf($this->sale([['sku' => 'PPE-OLD']]));
+
+        self::assertSame(['PPE-OLD' => ['no_cost']], $this->reasonsBySku());
+    }
+
+    #[Test]
     public function the_custom_product_is_listed_as_never_costed(): void
     {
         $order = $this->linnworksOrderOf($this->sale([['sku' => self::CUSTOM_PRODUCT_SKU]]));

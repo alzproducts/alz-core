@@ -19,7 +19,7 @@ use Override;
  * @property string $id
  * @property string $order_id
  * @property int $order_external_id
- * @property int $external_id
+ * @property int|null $external_id
  * @property string $title
  * @property string $sku
  * @property float $price

@@ -20,10 +20,10 @@ final class TagResource extends JsonResource
     #[Override]
     public function toArray(Request $request): array
     {
-        return [
+        return \array_filter([
             'id' => $this->id,
             'tag' => $this->name,
             'color' => $this->color,
-        ];
+        ], static fn(mixed $value): bool => $value !== null);
     }
 }

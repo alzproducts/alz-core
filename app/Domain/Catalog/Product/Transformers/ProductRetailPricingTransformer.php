@@ -22,13 +22,25 @@ final readonly class ProductRetailPricingTransformer
             $map[$product->sku] = ProductRetailPricing::forMainProduct($product->price, $product->salePrice, $product->comparePrice);
         }
 
-        return $map + self::variationPricingMap($product);
+        return $map + self::variationPricingMap($product, $product->price, $product->salePrice);
     }
 
     /**
      * @return array<string, ProductRetailPricing>
      */
-    private static function variationPricingMap(Product $product): array
+    public static function variationsUnderParentPricing(Product $product, ProductRetailPricing $parentPricing): array
+    {
+        return self::variationPricingMap(
+            $product,
+            $parentPricing->basePrice->toGross(),
+            $parentPricing->salePrice?->toGross(),
+        );
+    }
+
+    /**
+     * @return array<string, ProductRetailPricing>
+     */
+    private static function variationPricingMap(Product $product, float $parentPrice, ?float $parentSalePrice): array
     {
         $map = [];
 
@@ -39,8 +51,8 @@ final readonly class ProductRetailPricingTransformer
 
             $map[$variation->sku] = ProductRetailPricing::forVariation(
                 $variation->priceOverride,
-                self::variationSalePrice($variation, $product),
-                $product->price,
+                self::variationSalePrice($variation, $parentPrice, $parentSalePrice),
+                $parentPrice,
             );
         }
 
@@ -51,9 +63,9 @@ final readonly class ProductRetailPricingTransformer
      * An inherited sale price counts only when it puts the variation on sale: ProductRetailPricing treats
      * any non-zero sale price as active, so a higher one would raise the variation's effective price.
      */
-    private static function variationSalePrice(ProductVariation $variation, Product $product): ?float
+    private static function variationSalePrice(ProductVariation $variation, float $parentPrice, ?float $parentSalePrice): ?float
     {
-        $resolved = (new VariationPriceResolver())->resolveFromProduct($variation, $product);
+        $resolved = (new VariationPriceResolver())->resolve($variation, $parentPrice, null, $parentSalePrice);
 
         return $resolved->isOnSale() ? $resolved->salePrice : $variation->salePrice;
     }

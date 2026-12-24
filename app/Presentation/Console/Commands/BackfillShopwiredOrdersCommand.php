@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Presentation\Console\Commands;
 
+use App\Application\Shopwired\Enums\OrderBackfillTrigger;
+use App\Application\Shopwired\Resolvers\OrderMonthRangesResolver;
 use App\Application\Shopwired\UseCases\BackfillShopwiredOrdersUseCase;
 use App\Domain\Shared\ValueObjects\DateFormat;
+use App\Domain\ValueObjects\DateRange;
 use Carbon\CarbonImmutable;
-use DateTimeImmutable;
 use Illuminate\Console\Command;
 
 final class BackfillShopwiredOrdersCommand extends Command
@@ -19,7 +21,7 @@ final class BackfillShopwiredOrdersCommand extends Command
 
     protected $description = 'Backfill historical orders from ShopWired API';
 
-    public function handle(BackfillShopwiredOrdersUseCase $dispatchUseCase): int
+    public function handle(BackfillShopwiredOrdersUseCase $dispatchUseCase, OrderMonthRangesResolver $monthRanges): int
     {
         $months = (int) $this->option('months');
         $offset = (int) $this->option('offset');
@@ -30,13 +32,13 @@ final class BackfillShopwiredOrdersCommand extends Command
             return self::FAILURE;
         }
 
-        $now = CarbonImmutable::now();
+        $ranges = $monthRanges->latest($months, $offset, CarbonImmutable::now()->toDateTimeImmutable());
         $dryRun = $this->option('dry-run') === true;
         $this->info($dryRun ? 'DRY RUN - Would dispatch:' : "Dispatching {$months} monthly sync jobs...");
         $this->newLine();
-        $this->table(['#', 'From', 'To', 'Period'], $this->buildJobTable($now, $months, $offset));
+        $this->table(['#', 'From', 'To', 'Period'], $this->buildJobTable($ranges));
 
-        return $dryRun ? $this->displayDryRunNotice() : $this->dispatchJobs($dispatchUseCase, $now, $months, $offset);
+        return $dryRun ? $this->displayDryRunNotice() : $this->dispatchJobs($dispatchUseCase, $ranges);
     }
 
     private function validateOptions(int $months, int $offset): ?string
@@ -56,11 +58,13 @@ final class BackfillShopwiredOrdersCommand extends Command
         return self::SUCCESS;
     }
 
-    private function dispatchJobs(BackfillShopwiredOrdersUseCase $dispatchUseCase, CarbonImmutable $now, int $months, int $offset): int
+    /**
+     * @param list<DateRange> $ranges
+     */
+    private function dispatchJobs(BackfillShopwiredOrdersUseCase $dispatchUseCase, array $ranges): int
     {
         $this->newLine();
-        $ranges = $this->buildRanges($now, $months, $offset);
-        $dispatched = $dispatchUseCase->execute($ranges);
+        $dispatched = $dispatchUseCase->execute($ranges, OrderBackfillTrigger::Command);
         $this->info("✓ {$dispatched} jobs dispatched to queue.");
         $this->line('  Monitor progress: php artisan horizon');
 
@@ -68,38 +72,15 @@ final class BackfillShopwiredOrdersCommand extends Command
     }
 
     /**
-     * @return list<array{from: DateTimeImmutable, to: DateTimeImmutable}>
-     */
-    private function buildRanges(CarbonImmutable $now, int $months, int $offset): array
-    {
-        $ranges = [];
-
-        for ($i = 0; $i < $months; $i++) {
-            $ranges[] = $this->buildSingleRange($now, $offset + $i, $i === 0 && $offset === 0);
-        }
-
-        return $ranges;
-    }
-
-    /**
-     * @return array{from: DateTimeImmutable, to: DateTimeImmutable}
-     */
-    private function buildSingleRange(CarbonImmutable $now, int $monthsAgo, bool $isPartialMonth): array
-    {
-        $from = $now->startOfMonth()->subMonths($monthsAgo);
-        $to = $isPartialMonth ? $now : $now->startOfMonth()->subMonths($monthsAgo - 1);
-
-        return ['from' => $from->toDateTimeImmutable(), 'to' => $to->toDateTimeImmutable()];
-    }
-
-    /**
+     * @param list<DateRange> $ranges
+     *
      * @return list<array{int, string, string, string}>
      */
-    private function buildJobTable(CarbonImmutable $now, int $months, int $offset): array
+    private function buildJobTable(array $ranges): array
     {
         $rows = [];
 
-        foreach ($this->buildRanges($now, $months, $offset) as $i => $range) {
+        foreach ($ranges as $i => $range) {
             $rows[] = $this->buildTableRow($range, $i);
         }
 
@@ -107,13 +88,12 @@ final class BackfillShopwiredOrdersCommand extends Command
     }
 
     /**
-     * @param array{from: DateTimeImmutable, to: DateTimeImmutable} $range
      * @return array{int, string, string, string}
      */
-    private function buildTableRow(array $range, int $index): array
+    private function buildTableRow(DateRange $range, int $index): array
     {
-        $from = CarbonImmutable::instance($range['from']);
-        $to = CarbonImmutable::instance($range['to']);
+        $from = CarbonImmutable::instance($range->from);
+        $to = CarbonImmutable::instance($range->to);
 
         $period = ($index === 0 && (int) $this->option('offset') === 0)
             ? $from->format('M Y') . ' (partial)'
