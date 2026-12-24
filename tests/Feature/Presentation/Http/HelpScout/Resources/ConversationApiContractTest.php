@@ -360,14 +360,13 @@ final class ConversationApiContractTest
         \expect($result['color'])->toBe('#ff0000');
     });
 
-    \it('includes color as null when not set', function (): void {
+    \it('omits color when not set', function (): void {
         $tag = ConversationApiContractTest::createTag(['color' => null]);
         $resource = new TagResource($tag);
 
         $result = $resource->toArray($this->request);
 
-        \expect($result)->toHaveKey('color');
-        \expect($result['color'])->toBeNull();
+        \expect($result)->not->toHaveKey('color');
     });
 });
 
