@@ -4,22 +4,17 @@ declare(strict_types=1);
 
 namespace App\Application\Shopwired\SaleManagement\UseCases;
 
+use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Application\Contracts\Shopwired\ProductFieldUpdateClientInterface;
-use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
-use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Enums\SaleCustomField;
 use App\Domain\Catalog\Product\ValueObjects\ProductFieldUpdate;
-use App\Domain\Catalog\Product\ValueObjects\ProductView;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
-use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
-use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
@@ -28,7 +23,7 @@ use Psr\Log\LoggerInterface;
 final readonly class RemoveProductFromSaleUseCase
 {
     public function __construct(
-        private ProductRepositoryInterface $productRepo,
+        private ProductClientInterface $productClient,
         private ProductFieldUpdateClientInterface $fieldUpdateClient,
         private ProductUpdateClientInterface $productUpdateClient,
         private SaleSettingsRepositoryInterface $saleSettingsRepo,
@@ -37,49 +32,49 @@ final readonly class RemoveProductFromSaleUseCase
     ) {}
 
     /**
-     * @throws ResourceNotFoundException
      * @throws DuplicateRecordException
-     * @throws InvalidCustomFieldValueException
      * @throws DatabaseOperationFailedException
-     * @throws RecordNotFoundException
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws MissingRequiredDataException
      */
     public function execute(IntId $productId): void
     {
         $this->logger->info('Removing product from sale', ['product_id' => $productId->value]);
 
-        $view = $this->productRepo->findDetailedProductView($productId);
-        $fieldUpdates = self::buildRemovalFieldUpdates($view, $this->saleCategoryId);
-
-        if ($fieldUpdates !== []) {
-            $this->fieldUpdateClient->update($productId->value, ...$fieldUpdates);
-        }
+        $categoryChanged = $this->removeSaleCategory($productId);
 
         $this->productUpdateClient->updateCustomFields($productId->value, SaleCustomField::emptyValues());
 
         $this->saleSettingsRepo->delete($productId);
+
+        $this->logger->info('Removed product from sale', [
+            'product_id' => $productId->value,
+            'category_changed' => $categoryChanged,
+        ]);
     }
 
     /**
-     * @return list<ProductFieldUpdate>
+     * @throws ResourceNotAvailableException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
-    private static function buildRemovalFieldUpdates(ProductView $view, int $saleCategoryId): array
+    private function removeSaleCategory(IntId $productId): bool
     {
-        $saleCategory = IntId::from($saleCategoryId);
-        if (! $view->isInCategory($saleCategory)) {
-            return [];
+        $liveCategoryIds = $this->productClient->getProductById($productId->value)->categoryIds;
+        if (! \in_array($this->saleCategoryId, $liveCategoryIds, true)) {
+            return false;
         }
 
-        $filteredCategories = \array_values(\array_filter(
-            \array_map(static fn(IntId $id): int => $id->value, $view->categoryIds),
-            static fn(int $id): bool => $id !== $saleCategoryId,
-        ));
+        $this->fieldUpdateClient->update(
+            $productId->value,
+            ProductFieldUpdate::categories(\array_values(\array_diff($liveCategoryIds, [$this->saleCategoryId]))),
+        );
 
-        return [ProductFieldUpdate::categories($filteredCategories)];
+        return true;
     }
 }

@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Shopwired\SaleManagement\UseCases;
 
+use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Application\Contracts\Shopwired\ProductFieldUpdateClientInterface;
-use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Application\Shopwired\SaleManagement\UseCases\AddProductToSaleUseCase;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
-use App\Domain\Catalog\Product\Enums\FreeDeliveryType;
 use App\Domain\Catalog\Product\Exceptions\SaleAppliedWithoutSettingsException;
-use App\Domain\Catalog\Product\ValueObjects\ProductLinks;
-use App\Domain\Catalog\Product\ValueObjects\ProductView;
-use App\Domain\Catalog\Product\ValueObjects\ProductViewMeta;
+use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
@@ -46,14 +43,14 @@ final class AddProductToSaleUseCaseTest extends TestCase
     {
         parent::setUp();
 
-        $productRepo = Mockery::mock(ProductRepositoryInterface::class);
-        $productRepo->allows('findDetailedProductView')->andReturn(self::productView());
+        $productClient = Mockery::mock(ProductClientInterface::class);
+        $productClient->allows('getProductById')->andReturn(self::product());
         $this->fieldUpdateClient = Mockery::mock(ProductFieldUpdateClientInterface::class);
         $this->productUpdateClient = Mockery::mock(ProductUpdateClientInterface::class);
         $this->saleSettingsRepo = Mockery::mock(SaleSettingsRepositoryInterface::class);
 
         $this->useCase = new AddProductToSaleUseCase(
-            productRepo: $productRepo,
+            productClient: $productClient,
             fieldUpdateClient: $this->fieldUpdateClient,
             productUpdateClient: $this->productUpdateClient,
             saleSettingsRepo: $this->saleSettingsRepo,
@@ -91,45 +88,37 @@ final class AddProductToSaleUseCaseTest extends TestCase
         }
     }
 
-    private static function productView(): ProductView
+    private static function product(): Product
     {
-        return new ProductView(
-            externalId: self::PRODUCT_ID,
+        return new Product(
+            id: self::PRODUCT_ID,
             sku: 'SIMPLE',
             gtin: null,
             title: 'Test Product',
             description: null,
             slug: 'test-product',
-            links: new ProductLinks(
-                publicUrl: 'https://example.com/test-product',
-                editWebsiteUrl: 'https://admin.myshopwired.uk/business/manage-ecommerce-add-product/42',
-            ),
+            url: 'https://example.com/test-product',
             price: 10.00,
             costPrice: null,
             salePrice: null,
-            rrp: null,
-            effectivePrice: 10.00,
-            isOnSale: false,
-            profitMarginPercent: null,
+            comparePrice: null,
+            stock: 0,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
+            weight: null,
             metaTitle: null,
             metaDescription: null,
             categoryIds: [],
             variations: [],
             images: [],
+            rawCustomFields: [],
             customFields: CustomFieldValueList::empty(),
+            rawFilters: [],
             filters: [],
             sortOrder: null,
             createdAt: new DateTimeImmutable('2024-01-01'),
             updatedAt: new DateTimeImmutable('2024-01-01'),
-            meta: new ProductViewMeta([], null, null),
-            hasAnySale: true,
-            parentAvailableStock: 0,
-            parentPhysicalStock: 0,
-            derivationVariations: [],
-            freeDelivery: FreeDeliveryType::None,
         );
     }
 }
