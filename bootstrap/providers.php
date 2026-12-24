@@ -22,6 +22,7 @@ use App\Providers\InventoryServiceProvider;
 use App\Providers\LinnworksServiceProvider;
 use App\Providers\MixpanelServiceProvider;
 use App\Providers\NotificationServiceProvider;
+use App\Providers\ProductImageServiceProvider;
 use App\Providers\ProductSearchFeedServiceProvider;
 use App\Providers\QueueObservabilityServiceProvider;
 use App\Providers\QuickBooksServiceProvider;
@@ -64,6 +65,7 @@ return [
     MixpanelServiceProvider::class,
     NotificationServiceProvider::class,
     QueueObservabilityServiceProvider::class,
+    ProductImageServiceProvider::class,
     ProductSearchFeedServiceProvider::class,
     QuickBooksServiceProvider::class,
     RateLimitServiceProvider::class,
