@@ -75,6 +75,13 @@
             "files": ["tests/Advanced/Catalog/SaleDateProperties.php"]
         },
         {
+            "id": "stock-sync",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 10000,
+            "files": ["tests/Advanced/Stock/StockSyncProperties.php"]
+        },
+        {
             "id": "contact-form-tickets",
             "type": "property-based",
             "engine": "eris",
