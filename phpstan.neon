@@ -120,6 +120,11 @@ parameters:
         -
             message: '#^(?!SQL reads the raw table )#'
             path: database/migrations/*
+        # Replaces two functions keeping their merged raw reads: one deduplicates only references sold in the range (orders_deduplicated scans every order), the other keeps a cost row for every line, superseded orders' included.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_23_100002_update_catalog_shopwired_linnworks_sku_stock_item_match_functions.php
+            count: 2
         # The orphan check runs beside the fragment delete and needs only that the product row still exists.
         -
             identifier: alz.rawShopwiredTableRead
