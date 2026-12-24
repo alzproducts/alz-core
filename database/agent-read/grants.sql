@@ -92,7 +92,7 @@ GRANT SELECT (
 ) ON TABLE catalog.product_profit_lines TO agent_readonly;
 GRANT SELECT (
     shopwired_order_line_id, order_external_id, placed_at, sku, title, quantity, net_sales, absorbed_delivery_estimate,
-    payment_type, shopwired_product_id
+    payment_type
 ) ON TABLE catalog.product_profit_sale_lines TO agent_readonly;
 GRANT SELECT (
     id, external_id, placed_at, total, status_id, status_name, status_type, status_sort_order, lifecycle_status,

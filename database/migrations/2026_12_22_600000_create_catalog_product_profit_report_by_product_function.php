@@ -10,19 +10,10 @@ use Illuminate\Support\Facades\DB;
  * and ad spend, already filtered) and share one statement for their figures, totals and paging, so only the grouping
  * differs. The SKU report's rows gain their ShopWired product id.
  *
- * @see 2026_12_05_400000_create_catalog_product_profit_sale_lines_view
  * @see 2026_12_22_210000_create_catalog_product_profit_report_functions
  */
 return new class extends Migration {
-    private const string PREVIOUS_LINES_VIEW = '2026_12_04_100000_create_catalog_product_profit_lines_view.php';
-
-    private const string PREVIOUS_SALE_LINES_VIEW = '2026_12_05_400000_create_catalog_product_profit_sale_lines_view.php';
-
     private const string PREVIOUS_FUNCTIONS = '2026_12_22_210000_create_catalog_product_profit_report_functions.php';
-
-    private const string EXCLUDED_ORDER_STATUSES = "'cancelled', 'refunded'";
-
-    private const string ADHOC_SHIPPING_SKUS = "'100324', '1005688'";
 
     /** Each sort of the SKU report and the row value it sorts by; text sorts by its own expression. */
     private const array SKU_REPORT_SORTS = [
@@ -49,6 +40,8 @@ return new class extends Migration {
 
     private const string LINES = 'catalog.product_profit_lines_between(timestamptz, timestamptz)';
 
+    private const string AD_SPEND = 'catalog.product_ad_spend_between(date, date, text[], bigint[])';
+
     private const string ENTRIES = 'catalog.product_profit_entries_between(timestamptz, timestamptz, date, date, text, boolean, text[], text[], bigint[])';
 
     private const string REPORT_ARGUMENTS = '(timestamptz, timestamptz, date, date, text, boolean, text[], text[], bigint[], text, text, bigint, bigint)';
@@ -60,15 +53,12 @@ return new class extends Migration {
     public function up(): void
     {
         DB::statement('DROP FUNCTION ' . self::SKU_REPORT);
-        DB::statement('DROP FUNCTION ' . self::LINES);
 
-        $this->addProductIdToSaleLines();
-        $this->createLines();
         $this->createEntries();
         $this->createSkuReport();
         $this->createProductReport();
 
-        foreach ([self::LINES, self::ENTRIES, self::SKU_REPORT, self::PRODUCT_REPORT] as $function) {
+        foreach ([self::ENTRIES, self::SKU_REPORT, self::PRODUCT_REPORT] as $function) {
             DB::statement("ALTER FUNCTION {$function} OWNER TO postgres");
             // intentional: the catalog default privileges grant authenticated EXECUTE; the report is staff-only, enforced by its route.
             DB::statement("REVOKE ALL ON FUNCTION {$function} FROM PUBLIC, anon, authenticated");
@@ -78,144 +68,11 @@ return new class extends Migration {
 
     public function down(): void
     {
-        DB::statement('DROP FUNCTION ' . self::PRODUCT_REPORT);
-        DB::statement('DROP FUNCTION ' . self::SKU_REPORT);
-        DB::statement('DROP FUNCTION ' . self::ENTRIES);
-        DB::statement('DROP FUNCTION ' . self::LINES);
-        DB::statement('DROP FUNCTION catalog.product_ad_spend_between(date, date, text[], bigint[])');
-        // intentional: CREATE OR REPLACE VIEW cannot drop the added column.
-        DB::statement('DROP VIEW catalog.product_profit_lines');
-        DB::statement('DROP VIEW catalog.product_profit_sale_lines');
-
-        foreach ([self::PREVIOUS_LINES_VIEW, self::PREVIOUS_SALE_LINES_VIEW, self::PREVIOUS_FUNCTIONS] as $migration) {
-            (require __DIR__ . '/' . $migration)->up();
+        foreach ([self::PRODUCT_REPORT, self::SKU_REPORT, self::ENTRIES, self::LINES, self::AD_SPEND] as $function) {
+            DB::statement("DROP FUNCTION {$function}");
         }
-    }
 
-    private function addProductIdToSaleLines(): void
-    {
-        $excludedOrderStatuses = self::EXCLUDED_ORDER_STATUSES;
-        $adhocShippingSkus = self::ADHOC_SHIPPING_SKUS;
-
-        // intentional: placed_at and payment_type are per order, so partitioning on them changes no sum but lets
-        // filters on them reach the line scan.
-        DB::statement(<<<SQL
-            CREATE OR REPLACE VIEW catalog.product_profit_sale_lines AS
-            WITH
-            line AS (
-                SELECT
-                    op.id,
-                    op.external_id AS shopwired_product_id,
-                    o.external_id AS order_external_id,
-                    o.placed_at,
-                    o.payment_type,
-                    o.absorbed_delivery_estimate AS order_absorbed_delivery_estimate,
-                    op.sku,
-                    op.title,
-                    op.quantity,
-                    op.total,
-                    sum(op.total) OVER order_rows AS order_total,
-                    sum(op.quantity) OVER order_rows AS order_quantity
-                FROM catalog.orders_view o
-                JOIN shopwired.order_products_resolved op ON op.order_external_id = o.external_id
-                WHERE o.lifecycle_status NOT IN ({$excludedOrderStatuses})
-                    AND op.sku NOT IN ({$adhocShippingSkus})
-                    AND op.external_id IS NOT NULL
-                WINDOW order_rows AS (PARTITION BY o.external_id, o.placed_at, o.payment_type)
-            )
-            SELECT
-                l.id AS shopwired_order_line_id,
-                l.order_external_id,
-                l.placed_at,
-                l.sku,
-                l.title,
-                l.quantity,
-                l.total AS net_sales,
-                CASE
-                    WHEN l.order_total <> 0 THEN l.order_absorbed_delivery_estimate * l.total / l.order_total
-                    ELSE l.order_absorbed_delivery_estimate * l.quantity / nullif(l.order_quantity, 0)
-                END AS absorbed_delivery_estimate,
-                l.payment_type,
-                l.shopwired_product_id
-            FROM line l
-            SQL);
-    }
-
-    private function createLines(): void
-    {
-        $rows = self::TWELVE_MONTH_LINES;
-
-        // intentional: PL/pgSQL with force_custom_plan, as Postgres 17 plans a SQL function's body without its dates.
-        DB::statement(<<<SQL
-            CREATE FUNCTION catalog.product_profit_lines_between(placed_from timestamptz, placed_before timestamptz)
-            RETURNS TABLE (
-                shopwired_order_line_id uuid,
-                order_external_id integer,
-                placed_at timestamptz,
-                payment_type text,
-                sku text,
-                title text,
-                units integer,
-                net_sales numeric,
-                cost numeric,
-                absorbed_delivery_estimate numeric,
-                refunds numeric,
-                shopwired_product_id integer
-            )
-            LANGUAGE plpgsql
-            STABLE
-            SECURITY DEFINER
-            ROWS {$rows}
-            SET search_path = ''
-            SET plan_cache_mode = force_custom_plan
-            AS \$fn\$
-            #variable_conflict use_column
-            BEGIN
-                RETURN QUERY
-                WITH
-                line_cost AS MATERIALIZED (
-                    SELECT c.shopwired_order_line_id, c.unit_cost
-                    FROM catalog.order_line_costs_between(placed_from, placed_before) c
-                ),
-                adjustment AS MATERIALIZED (
-                    SELECT a.shopwired_order_line_id, a.returned_units, a.refunds
-                    FROM catalog.product_profit_line_adjustments_between(placed_from, placed_before) a
-                ),
-                live_sku AS MATERIALIZED (
-                    SELECT s.map_sku, s.live_sku
-                    FROM catalog.sku_aliases s
-                )
-                SELECT
-                    l.shopwired_order_line_id,
-                    l.order_external_id,
-                    l.placed_at,
-                    l.payment_type::text,
-                    coalesce(s.live_sku, l.sku)::text,
-                    l.title::text,
-                    k.units,
-                    CASE WHEN r.returned = 0 THEN l.net_sales ELSE l.net_sales * k.units / l.quantity END,
-                    c.unit_cost * k.units,
-                    l.absorbed_delivery_estimate,
-                    coalesce(a.refunds, 0),
-                    l.shopwired_product_id
-                FROM catalog.product_profit_sale_lines l
-                LEFT JOIN line_cost c ON c.shopwired_order_line_id = l.shopwired_order_line_id
-                LEFT JOIN adjustment a ON a.shopwired_order_line_id = l.shopwired_order_line_id
-                LEFT JOIN live_sku s ON s.map_sku = l.sku
-                CROSS JOIN LATERAL (SELECT coalesce(a.returned_units, 0) AS returned) r
-                CROSS JOIN LATERAL (SELECT l.quantity - r.returned AS units) k
-                WHERE l.placed_at >= placed_from AND l.placed_at < placed_before;
-            END
-            \$fn\$
-            SQL);
-
-        DB::statement(<<<'SQL'
-            COMMENT ON FUNCTION catalog.product_profit_lines_between(timestamptz, timestamptz) IS
-            'One row per catalog.product_profit_sale_lines line placed in range, with what its profit is made of. sku: the '
-            'live SKU in catalog.sku_aliases, or the SKU sold when it has none. units, net_sales and cost leave out '
-            'returned units; cost is null when the line has none. refunds: net of VAT, off units that stand. '
-            'shopwired_product_id: shopwired.products.external_id of the product sold, which may no longer exist.'
-            SQL);
+        (require __DIR__ . '/' . self::PREVIOUS_FUNCTIONS)->up();
     }
 
     private function createEntries(): void
@@ -270,7 +127,7 @@ return new class extends Migration {
                         l.order_external_id,
                         l.placed_at,
                         l.sku,
-                        l.shopwired_product_id,
+                        op.external_id AS shopwired_product_id,
                         l.title,
                         l.units,
                         l.net_sales,
@@ -278,6 +135,7 @@ return new class extends Migration {
                         CASE WHEN include_absorbed_delivery_estimate THEN l.absorbed_delivery_estimate ELSE 0 END AS absorbed_delivery_estimate,
                         l.refunds
                     FROM catalog.product_profit_lines_between(placed_from, placed_before) l
+                    JOIN shopwired.order_products_resolved op ON op.id = l.shopwired_order_line_id
                     WHERE (only_payment_type IS NULL OR l.payment_type = only_payment_type)
                         AND (only_skus IS NULL OR l.sku IN (SELECT w.sku FROM wanted_sku w))
                 ),
