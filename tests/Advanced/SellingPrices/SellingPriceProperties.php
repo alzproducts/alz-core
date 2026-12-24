@@ -14,8 +14,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\Advanced\Runner\AbstractPropertyTestCase;
 
 /**
- * Known gap, left out: a variation whose own sale price is no longer below its price, as after its parent's price drops, keeps
- * that sale price in Linnworks, which is a bug.
+ * Known gaps, left out, both bugs: a variation whose own sale price is no longer below its price, as after its parent's price
+ * drops, keeps that sale price in Linnworks; and a price saved without an answer never gets there when the product webhook
+ * arrives before the next try.
  *
  * @phpstan-import-type History from PriceSaveHistory
  */

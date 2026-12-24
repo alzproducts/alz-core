@@ -22,22 +22,32 @@ final class InMemoryShopwired implements PriceUpdateClientInterface
     // intentional: far fewer than ShopWired's 15, so that a save of a few SKUs spans several batches.
     private const int SKUS_IN_A_BATCH = 2;
 
-    private const array HEALTHY = ['batches' => [], 'readBackFails' => false];
+    private const array HEALTHY = ['batches' => [], 'readBackFails' => false, 'webhookFollows' => false];
 
     /** @var SaveTry */
     private array $faults = self::HEALTHY;
 
     private ?string $unknownSku = null;
 
+    /** Whether part of this save was saved with neither an answer nor a read-back to show it. */
+    public private(set) bool $hasLostAnswer = false;
+
     public function __construct(public private(set) ShopPrices $prices) {}
 
     /**
      * @param string|null $unknownSku one ShopWired answers "not updated" for, on every try
-     * @param SaveTry|null $faults null for a healthy try
      */
-    public function startTry(?string $unknownSku, ?array $faults): void
+    public function startSave(?string $unknownSku): void
     {
         $this->unknownSku = $unknownSku;
+        $this->hasLostAnswer = false;
+    }
+
+    /**
+     * @param SaveTry|null $faults null for a healthy try
+     */
+    public function startTry(?array $faults): void
+    {
         $this->faults = $faults ?? self::HEALTHY;
     }
 
@@ -58,6 +68,7 @@ final class InMemoryShopwired implements PriceUpdateClientInterface
                 $results = [...$results, ...$answers];
             } else {
                 $failures[] = new ExternalServiceUnavailableException('Shopwired');
+                $this->hasLostAnswer = $this->hasLostAnswer || ($fault !== BatchFault::Refused && $this->faults['readBackFails']);
             }
         }
 

@@ -17,7 +17,7 @@ use Eris\Random\RandomRange;
  *
  * @phpstan-import-type SkuPrice from ShopPrices
  * @phpstan-type Change array{sku: string, price: int|null, sale: int|null}
- * @phpstan-type SaveTry array{batches: list<int>, readBackFails: bool}
+ * @phpstan-type SaveTry array{batches: list<int>, readBackFails: bool, webhookFollows: bool}
  * @phpstan-type Save array{changes: non-empty-list<Change>, unknownSku: string|null, tries: list<SaveTry>}
  * @phpstan-type History array{prices: non-empty-list<SkuPrice>, saves: list<Save>}
  *
@@ -74,6 +74,9 @@ final readonly class PriceSaveHistory implements Generator
                 $options[] = [...$history, 'saves' => \array_values(\array_replace($history['saves'], [$place => $simpler]))];
             }
         }
+        if (\count($history['prices']) > 1) {
+            $options[] = self::withoutLastVariation($history);
+        }
         foreach ($history['prices'] as $place => $price) {
             if ($price['sale'] !== null) {
                 $options[] = [...$history, 'prices' => \array_values(\array_replace($history['prices'], [$place => [...$price, 'sale' => null]]))];
@@ -107,6 +110,7 @@ final readonly class PriceSaveHistory implements Generator
             $tries[] = [
                 'batches' => [self::batchFault($rand), self::batchFault($rand)],
                 'readBackFails' => $rand->rand(0, 2) === 0,
+                'webhookFollows' => $rand->rand(0, 1) === 0,
             ];
         }
 
@@ -195,15 +199,50 @@ final readonly class PriceSaveHistory implements Generator
             $simpler[] = [...$save, 'tries' => $tries];
         }
         foreach ($save['tries'] as $place => $try) {
-            foreach ([['batches' => []], ['readBackFails' => false]] as $part) {
-                $calmer = [...$try, ...$part];
-                if ($calmer !== $try) {
-                    $simpler[] = [...$save, 'tries' => \array_values(\array_replace($save['tries'], [$place => $calmer]))];
-                }
+            foreach (self::calmerTries($try) as $calmer) {
+                $simpler[] = [...$save, 'tries' => \array_values(\array_replace($save['tries'], [$place => $calmer]))];
             }
         }
 
         return $simpler;
+    }
+
+    /**
+     * @param SaveTry $try
+     *
+     * @return list<SaveTry>
+     */
+    private static function calmerTries(array $try): array
+    {
+        $calmer = [[...$try, 'readBackFails' => false], [...$try, 'webhookFollows' => false]];
+        foreach (\array_keys($try['batches']) as $batch) {
+            $calmer[] = [...$try, 'batches' => \array_values(\array_replace($try['batches'], [$batch => 0]))];
+        }
+
+        return \array_values(\array_filter($calmer, static fn(array $option): bool => $option !== $try));
+    }
+
+    /**
+     * @param History $history
+     *
+     * @return History
+     */
+    private static function withoutLastVariation(array $history): array
+    {
+        $dropped = ShopPrices::SKUS[\count($history['prices']) - 1] ?? null;
+
+        $saves = [];
+        foreach ($history['saves'] as $save) {
+            $changes = \array_values(\array_filter($save['changes'], static fn(array $change): bool => $change['sku'] !== $dropped));
+            if ($changes !== []) {
+                $saves[] = [...$save, 'changes' => $changes, 'unknownSku' => $save['unknownSku'] === $dropped ? null : $save['unknownSku']];
+            }
+        }
+
+        /** @var non-empty-list<SkuPrice> $prices */
+        $prices = \array_slice($history['prices'], 0, -1);
+
+        return ['prices' => $prices, 'saves' => $saves];
     }
 
     /**

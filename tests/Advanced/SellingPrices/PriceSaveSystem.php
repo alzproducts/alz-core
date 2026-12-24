@@ -83,7 +83,8 @@ final class PriceSaveSystem
     }
 
     /**
-     * Tries the save again as UpdateSellingPriceBatchJob does, then lets ShopWired's product webhook refresh the local copy.
+     * Tries the save again as UpdateSellingPriceBatchJob does. ShopWired's product webhook, which refreshes the local copy, always
+     * arrives by the end and may arrive between two tries.
      *
      * @param Save $save
      */
@@ -91,15 +92,20 @@ final class PriceSaveSystem
     {
         $this->written = [];
         $commands = \array_map(self::command(...), $save['changes']);
+        $this->shop->startSave($save['unknownSku']);
 
         foreach ([...$save['tries'], null] as $faults) {
-            $this->shop->startTry($save['unknownSku'], $faults);
+            $this->shop->startTry($faults);
             $result = $this->useCase->execute($commands);
             $this->runLinnworksJobs();
             if ($result->temporaryFailures === []) {
                 $this->localCopy = $this->shop->prices->product();
 
                 return;
+            }
+            // intentional: never after a lost answer, as the next try then skips a price Linnworks still lacks; a known bug.
+            if (($faults['webhookFollows'] ?? false) && ! $this->shop->hasLostAnswer) {
+                $this->localCopy = $this->shop->prices->product();
             }
         }
 
