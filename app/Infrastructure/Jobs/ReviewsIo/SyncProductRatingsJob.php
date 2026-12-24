@@ -7,21 +7,15 @@ namespace App\Infrastructure\Jobs\ReviewsIo;
 use App\Application\ReviewsIo\UseCases\SyncProductRatingsUseCase;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use DateTimeImmutable;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use RuntimeException;
 
 final class SyncProductRatingsJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 10;
-    public int $maxExceptions = 5;
     public int $timeout = 900;
     public int $uniqueFor = 1200;
-
-    /** @var array<int> */
-    public array $backoff = [30, 60, 120, 240];
 
     public function uniqueId(): string
     {
@@ -30,22 +24,19 @@ final class SyncProductRatingsJob extends AbstractJob implements ShouldBeUnique
 
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Low->value);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceCircuitBreaker::reviewsio(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Import;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(24)->toDateTimeImmutable();
+        return [Vendor::ReviewsIo];
     }
 
     /**

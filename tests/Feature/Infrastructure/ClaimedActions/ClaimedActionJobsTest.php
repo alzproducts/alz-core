@@ -11,12 +11,10 @@ use App\Infrastructure\Jobs\ContactForm\ProcessContactSubmissionJob;
 use App\Infrastructure\Jobs\Conversion\CallTracking\ProcessCallLeadConversionJob;
 use App\Infrastructure\Jobs\Conversion\ProcessLeadConversionJob;
 use App\Infrastructure\Jobs\Conversion\ProcessQuoteConversionJob;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use Illuminate\Queue\NullQueue;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\Jobs\SampleJobs;
 use Tests\TestCase;
 
 #[CoversClass(ProcessContactSubmissionJob::class)]
@@ -45,7 +43,7 @@ final class ClaimedActionJobsTest extends TestCase
     public function a_claimed_action_job_retries_for_as_long_as_its_action_does(AbstractJob $job): void
     {
         $this->freezeSecond();
-        $payload = $this->payloadOf($job);
+        $payload = SampleJobs::queuedPayload($job);
 
         $actionDelays = \array_map(
             static fn(int $attempt): int => new ActionAttempts($attempt)->retryDelay(null),
@@ -57,36 +55,5 @@ final class ClaimedActionJobsTest extends TestCase
         self::assertSame(\implode(',', $actionDelays), $payload['backoff']);
         self::assertSame(\now()->getTimestamp() + self::RETRY_WINDOW_SECONDS, $payload['retryUntil']);
         self::assertLessThan(self::RETRY_WINDOW_SECONDS, \array_sum($actionDelays));
-    }
-
-    #[Test]
-    #[DataProvider('jobs')]
-    public function a_claimed_action_job_handles_api_exceptions_outside_the_circuit_breaker(AbstractJob $job): void
-    {
-        $classes = \array_map(static fn(object $middleware): string => $middleware::class, $job->middleware());
-
-        $handlerIndex = \array_search(HandleApiExceptions::class, $classes, true);
-        $breakerIndex = \array_search(ServiceCircuitBreaker::class, $classes, true);
-
-        self::assertIsInt($handlerIndex);
-        self::assertIsInt($breakerIndex);
-        self::assertLessThan($breakerIndex, $handlerIndex);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function payloadOf(AbstractJob $job): array
-    {
-        $queue = new class extends NullQueue {
-            public function payloadFor(object $job): string
-            {
-                return $this->createPayload($job, 'default');
-            }
-        };
-        $queue->setContainer($this->app);
-
-        /** @var array<string, mixed> */
-        return \json_decode($queue->payloadFor($job), true, flags: JSON_THROW_ON_ERROR);
     }
 }

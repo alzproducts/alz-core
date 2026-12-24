@@ -190,15 +190,10 @@ final readonly class UpdateProductSellingPricesUseCase
         $temporary = [];
 
         foreach ($failures as $failure) {
-            $entry = new FailedPriceUpdateResult(
-                sku: null,
-                error: $failure->getMessage(),
-            );
-
             if ($failure instanceof TransientApiFailure) {
-                $temporary[] = $entry;
+                $temporary[] = new FailedPriceUpdateResult(sku: null, error: $failure->getMessage(), transientCause: $failure);
             } else {
-                $permanent[] = $entry;
+                $permanent[] = new FailedPriceUpdateResult(sku: null, error: $failure->getMessage());
             }
         }
 

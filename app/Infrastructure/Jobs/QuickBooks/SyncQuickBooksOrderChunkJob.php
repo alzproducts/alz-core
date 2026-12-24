@@ -10,6 +10,8 @@ use App\Application\QuickBooks\OrderSync\UseCases\RunOrderChunkUseCase;
 use App\Domain\Shared\ValueObjects\Deadline;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\QuickBooks\Dispatchers\QueuedOrderSyncDispatcher;
 use App\Infrastructure\QuickBooks\QuickBooksOrderChunkSlot;
 use Carbon\CarbonImmutable;
@@ -29,14 +31,24 @@ final class SyncQuickBooksOrderChunkJob extends AbstractJob
 
     public const int TIMEOUT_SECONDS = self::DEADLINE_SECONDS + self::WIND_DOWN_SECONDS;
 
-    public int $tries = 1;
-
     public int $timeout = self::TIMEOUT_SECONDS;
 
     public function __construct(
         public readonly OrderChunkRunDTO $run,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Low->value);
+    }
+
+    public function retryProfile(): RetryProfile
+    {
+        return RetryProfile::Once;
+    }
+
+    /** @return list<Vendor> */
+    public function vendors(): array
+    {
+        return [];
     }
 
     /**

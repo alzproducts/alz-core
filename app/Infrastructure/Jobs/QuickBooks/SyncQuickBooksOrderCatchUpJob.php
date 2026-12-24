@@ -18,6 +18,8 @@ use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Integrations\IntegrationCredentials;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Str;
@@ -26,8 +28,6 @@ use Throwable;
 
 final class SyncQuickBooksOrderCatchUpJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 1;
-
     public int $timeout = 300;
 
     public int $uniqueFor = 3600;
@@ -36,8 +36,20 @@ final class SyncQuickBooksOrderCatchUpJob extends AbstractJob implements ShouldB
 
     public function __construct()
     {
+        parent::__construct();
         $this->runId = (string) Str::uuid();
         $this->onQueue(QueueName::Low->value);
+    }
+
+    public function retryProfile(): RetryProfile
+    {
+        return RetryProfile::Once;
+    }
+
+    /** @return list<Vendor> */
+    public function vendors(): array
+    {
+        return [];
     }
 
     /**

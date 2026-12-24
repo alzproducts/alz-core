@@ -13,8 +13,7 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractClaimedActionJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use Override;
+use App\Infrastructure\Jobs\Enums\Vendor;
 
 final class ProcessLeadConversionJob extends AbstractClaimedActionJob
 {
@@ -23,6 +22,7 @@ final class ProcessLeadConversionJob extends AbstractClaimedActionJob
         public readonly string $actionId,
         public readonly AdPlatform $platform,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Default->value);
     }
 
@@ -31,10 +31,10 @@ final class ProcessLeadConversionJob extends AbstractClaimedActionJob
         return $this->submissionId . ':' . $this->platform->value;
     }
 
-    #[Override]
-    protected function circuitBreaker(): ServiceCircuitBreaker
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return ServiceCircuitBreaker::forAdPlatform($this->platform);
+        return [Vendor::forAdPlatform($this->platform)];
     }
 
     /**

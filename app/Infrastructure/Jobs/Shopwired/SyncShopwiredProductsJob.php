@@ -7,22 +7,13 @@ namespace App\Infrastructure\Jobs\Shopwired;
 use App\Application\Shopwired\UseCases\SyncProductsUseCase;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
-use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncShopwiredProductsJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 10;
-
-    public int $maxExceptions = 5;
-    /**
-     * @var array<int>
-     */
-    public array $backoff = [30, 60, 120, 240];
-
     public int $timeout = 900;
 
     public int $uniqueFor = 1200;
@@ -34,23 +25,19 @@ final class SyncShopwiredProductsJob extends AbstractJob implements ShouldBeUniq
 
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Low->value);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceRateLimiter::shopwiredApi(),
-            ServiceCircuitBreaker::shopwired(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Import;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(24)->toDateTimeImmutable();
+        return [Vendor::Shopwired];
     }
 
     public function handle(SyncProductsUseCase $useCase): void
@@ -58,4 +45,11 @@ final class SyncShopwiredProductsJob extends AbstractJob implements ShouldBeUniq
         $useCase->execute();
     }
 
+    /** @return list<object> */
+    protected function innerMiddleware(): array
+    {
+        return [
+            ServiceRateLimiter::shopwiredApi(),
+        ];
+    }
 }

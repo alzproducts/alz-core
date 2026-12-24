@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Catalog\Results;
 
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+
 final readonly class CostPriceUpdateResult
 {
     /**
@@ -15,21 +17,16 @@ final readonly class CostPriceUpdateResult
         public int $total,
         public int $succeeded,
         public array $failures,
-        private bool $linnworksBatchWriteFailed = false,
+        public ?ExternalServiceUnavailableException $linnworksOutage = null,
     ) {}
 
     /**
      * @param int<0, max> $total
      * @param list<FailedCostPriceUpdateResult> $failures
      */
-    public static function linnworksBatchWriteFailed(int $total, array $failures): self
+    public static function linnworksBatchWriteFailed(int $total, array $failures, ExternalServiceUnavailableException $outage): self
     {
-        return new self($total, 0, $failures, linnworksBatchWriteFailed: true);
-    }
-
-    public function isRetryableLinnworksOutage(): bool
-    {
-        return $this->linnworksBatchWriteFailed;
+        return new self($total, 0, $failures, linnworksOutage: $outage);
     }
 
     public function allSucceeded(): bool

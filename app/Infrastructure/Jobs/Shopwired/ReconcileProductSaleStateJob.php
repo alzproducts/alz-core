@@ -14,17 +14,13 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
-use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class ReconcileProductSaleStateJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 3;
-
-    /** @var list<int> */
-    public array $backoff = [60, 300];
-
     public int $timeout = 30;
 
     public int $uniqueFor = 600;
@@ -32,6 +28,7 @@ final class ReconcileProductSaleStateJob extends AbstractJob implements ShouldBe
     public function __construct(
         public readonly IntId $productId,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Bulk->value);
     }
 
@@ -40,18 +37,15 @@ final class ReconcileProductSaleStateJob extends AbstractJob implements ShouldBe
         return 'reconcile-product-sale-state-' . $this->productId->value;
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            new FailOnPermanentFailures(),
-        ];
+        return RetryProfile::CurrentState;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(1)->toDateTimeImmutable();
+        return [];
     }
 
     /**
@@ -65,5 +59,13 @@ final class ReconcileProductSaleStateJob extends AbstractJob implements ShouldBe
     public function handle(ReconcileProductSaleStateUseCase $useCase): void
     {
         $useCase->execute($this->productId);
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            new FailOnPermanentFailures(),
+        ];
     }
 }
