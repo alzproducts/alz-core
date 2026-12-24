@@ -69,7 +69,7 @@
         },
         {
             "id": "stock-sync",
-            "type": "property-based",
+            "type": "stateful-property-based",
             "engine": "eris",
             "cases": 10000,
             "files": ["tests/Advanced/Stock/StockSyncProperties.php"]
