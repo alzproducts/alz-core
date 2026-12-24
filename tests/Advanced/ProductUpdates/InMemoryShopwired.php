@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Advanced\ProductUpdates;
 
 use Closure;
+use Error;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use InvalidArgumentException;
 use Webmozart\Assert\Assert;
 
 /**
@@ -50,6 +52,16 @@ final class InMemoryShopwired
     }
 
     public function answer(Request $request): PromiseInterface
+    {
+        try {
+            return $this->reply($request);
+        } catch (InvalidArgumentException $mistake) {
+            // intentional: the transport reports any Exception as "service unavailable", which would hide a wrong request.
+            throw new Error($mistake->getMessage(), previous: $mistake);
+        }
+    }
+
+    private function reply(Request $request): PromiseInterface
     {
         Assert::same(\parse_url($request->url(), PHP_URL_PATH), self::PATH);
 
