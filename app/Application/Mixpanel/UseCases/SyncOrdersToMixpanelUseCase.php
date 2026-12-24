@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Application\Mixpanel\UseCases;
 
+use App\Application\Contracts\ErrorReporterInterface;
 use App\Application\Contracts\MixpanelClientInterface;
 use App\Application\Contracts\Shopwired\CustomerRepositoryInterface;
 use App\Application\Contracts\Shopwired\OrderRepositoryInterface;
 use App\Application\Mixpanel\Results\SyncOrdersToMixpanelResult;
+use App\Application\Mixpanel\Services\MixpanelEmptySkuFilterService;
 use App\Application\Mixpanel\Services\MixpanelExistingOrderHashService;
 use App\Application\Shopwired\Enums\OrderQueryMode;
 use App\Domain\Catalog\Order\ValueObjects\Order;
@@ -29,14 +31,18 @@ final readonly class SyncOrdersToMixpanelUseCase
 
     private MixpanelExistingOrderHashService $hashService;
 
+    private MixpanelEmptySkuFilterService $emptySkuFilter;
+
     public function __construct(
         private OrderRepositoryInterface $orderRepository,
         private CustomerRepositoryInterface $customerRepository,
         private MixpanelClientInterface $mixpanel,
+        ErrorReporterInterface $errorReporter,
         private string $analyticsSalt,
         private LoggerInterface $logger,
     ) {
         $this->hashService = new MixpanelExistingOrderHashService($mixpanel, $logger);
+        $this->emptySkuFilter = new MixpanelEmptySkuFilterService($logger, $errorReporter);
     }
 
     /**
@@ -114,24 +120,43 @@ final readonly class SyncOrdersToMixpanelUseCase
             );
         }
 
-        $customerTradeMap = $this->getCustomerTradeMap($ordersToSync);
+        $validOrders = $this->emptySkuFilter->passing($ordersToSync);
+        $emptySkuSkipped = \max(0, \count($ordersToSync) - \count($validOrders));
+        $skippedCount += $emptySkuSkipped;
 
-        $this->mixpanel->importOrders($ordersToSync, $customerTradeMap);
+        if ($validOrders === []) {
+            $this->logger->info('All remaining orders filtered out by empty-SKU gate', [
+                'orders_in_range' => \count($orders),
+                'skipped' => $skippedCount,
+            ]);
 
-        $productEventsCount = $this->countProductEvents($ordersToSync);
+            return new SyncOrdersToMixpanelResult(
+                ordersInRange: \count($orders),
+                skipped: $skippedCount,
+                synced: 0,
+                checkoutEventsCreated: 0,
+                productEventsCreated: 0,
+            );
+        }
+
+        $customerTradeMap = $this->getCustomerTradeMap($validOrders);
+
+        $this->mixpanel->importOrders($validOrders, $customerTradeMap);
+
+        $productEventsCount = $this->countProductEvents($validOrders);
 
         $this->logger->info('Mixpanel order sync completed', [
-            'orders_synced' => \count($ordersToSync),
-            'checkout_events' => \count($ordersToSync),
+            'orders_synced' => \count($validOrders),
+            'checkout_events' => \count($validOrders),
             'product_events' => $productEventsCount,
-            'total_events' => \count($ordersToSync) + $productEventsCount,
+            'total_events' => \count($validOrders) + $productEventsCount,
         ]);
 
         return new SyncOrdersToMixpanelResult(
             ordersInRange: \count($orders),
             skipped: $skippedCount,
-            synced: \count($ordersToSync),
-            checkoutEventsCreated: \count($ordersToSync),
+            synced: \count($validOrders),
+            checkoutEventsCreated: \count($validOrders),
             productEventsCreated: $productEventsCount,
         );
     }

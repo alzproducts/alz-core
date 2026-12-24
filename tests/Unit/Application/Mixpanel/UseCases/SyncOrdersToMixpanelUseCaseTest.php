@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Mixpanel\UseCases;
 
+use App\Application\Contracts\ErrorReporterInterface;
 use App\Application\Contracts\MixpanelClientInterface;
 use App\Application\Contracts\Shopwired\CustomerRepositoryInterface;
 use App\Application\Contracts\Shopwired\OrderRepositoryInterface;
@@ -36,6 +37,8 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
 
     private MixpanelClientInterface&MockInterface $mixpanel;
 
+    private ErrorReporterInterface&MockInterface $errorReporter;
+
     private LoggerInterface&MockInterface $logger;
 
     private SyncOrdersToMixpanelUseCase $useCase;
@@ -49,6 +52,8 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
         $this->orderRepository = Mockery::mock(OrderRepositoryInterface::class);
         $this->customerRepository = Mockery::mock(CustomerRepositoryInterface::class);
         $this->mixpanel = Mockery::mock(MixpanelClientInterface::class);
+        $this->errorReporter = Mockery::mock(ErrorReporterInterface::class);
+        $this->errorReporter->shouldReceive('report')->byDefault();
         $this->logger = Mockery::mock(LoggerInterface::class);
         $this->logger->shouldReceive('info')->byDefault();
         $this->logger->shouldReceive('debug')->byDefault();
@@ -58,6 +63,7 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             $this->orderRepository,
             $this->customerRepository,
             $this->mixpanel,
+            $this->errorReporter,
             $this->salt,
             $this->logger,
         );
@@ -114,6 +120,56 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             ->with([2])
             ->andReturn([2 => false]);
         $this->mixpanel->shouldReceive('importOrders')->once();
+
+        $result = $this->useCase->execute($from, $to);
+
+        $this->assertSame(2, $result->ordersInRange);
+        $this->assertSame(1, $result->skipped);
+        $this->assertSame(1, $result->synced);
+        $this->assertSame(2, $result->productEventsCreated);
+    }
+
+    #[Test]
+    public function skips_order_with_empty_sku_product_and_reports_to_sentry(): void
+    {
+        $from = new DateTimeImmutable('-30 days');
+        $to = new DateTimeImmutable('-7 days');
+
+        $orderWithEmptySku = $this->createOrderWithEmptySkuProduct(1, 10001);
+
+        $this->mixpanel->shouldReceive('getExistingOrderHashes')->andReturn([]);
+        $this->orderRepository->shouldReceive('getOrdersInDateRange')->andReturn([$orderWithEmptySku]);
+
+        $this->errorReporter->shouldReceive('report')
+            ->once()
+            ->withArgs(static fn(MissingRequiredDataException $exception, array $context): bool => $exception->dataType === 'product SKU'
+                    && $exception->operation === 'Mixpanel order sync'
+                    && \str_contains((string) $exception->resolution, '#10001')
+                    && $context['order_reference'] === 10001);
+
+        $result = $this->useCase->execute($from, $to);
+
+        $this->assertSame(1, $result->ordersInRange);
+        $this->assertSame(1, $result->skipped);
+        $this->assertSame(0, $result->synced);
+    }
+
+    #[Test]
+    public function syncs_valid_orders_and_skips_empty_sku_orders(): void
+    {
+        $from = new DateTimeImmutable('-30 days');
+        $to = new DateTimeImmutable('-7 days');
+
+        $validOrder = $this->createOrderWithProducts(1, 10001, productCount: 2);
+        $emptySkuOrder = $this->createOrderWithEmptySkuProduct(2, 10002);
+
+        $this->mixpanel->shouldReceive('getExistingOrderHashes')->andReturn([]);
+        $this->orderRepository->shouldReceive('getOrdersInDateRange')->andReturn([$validOrder, $emptySkuOrder]);
+        $this->customerRepository->shouldReceive('getTradeStatusByIds')
+            ->with([1])
+            ->andReturn([1 => false]);
+        $this->mixpanel->shouldReceive('importOrders')->once();
+        $this->errorReporter->shouldReceive('report')->once();
 
         $result = $this->useCase->execute($from, $to);
 
@@ -197,6 +253,68 @@ final class SyncOrdersToMixpanelUseCaseTest extends TestCase
             orderPlacedAt: new DateTimeImmutable('-10 days'),
             totalGross: 100.0,
             subTotalNet: 90.0,
+            shippingTotalNet: 10.0,
+            originalShippingTotalNet: 10.0,
+            paymentMethod: PaymentMethod::Card,
+            comments: '',
+            marketing: false,
+            hasVatRelief: false,
+            isArchived: false,
+            isAnonymized: false,
+            lineItemVatCalculation: false,
+            status: new OrderStatus(1, OrderStatusType::Completed, 'paid', 0),
+            customer: new OrderCustomer($customerId, 0, null, []),
+            shipping: null,
+            billingAddress: $this->createAddress(),
+            shippingAddress: $this->createAddress(),
+            preOrderStatus: PreOrderStatus::None,
+            products: $products,
+        );
+    }
+
+    private function createOrderWithEmptySkuProduct(int $customerId, int $reference): Order
+    {
+        $products = [
+            new OrderProduct(
+                productId: 1,
+                orderExternalId: $reference,
+                title: 'Valid Product',
+                sku: 'SKU-1',
+                price: 45.0,
+                priceVat: 9.0,
+                total: 45.0,
+                totalVat: 9.0,
+                originalPrice: 45.0,
+                costPrice: null,
+                quantity: 1,
+                vatRate: 20.0,
+                comments: '',
+                isPreorder: false,
+            ),
+            new OrderProduct(
+                productId: 2,
+                orderExternalId: $reference,
+                title: 'Missing SKU Product',
+                sku: '',
+                price: 30.0,
+                priceVat: 6.0,
+                total: 30.0,
+                totalVat: 6.0,
+                originalPrice: 30.0,
+                costPrice: null,
+                quantity: 1,
+                vatRate: 20.0,
+                comments: '',
+                isPreorder: false,
+            ),
+        ];
+
+        return new Order(
+            id: $reference,
+            reference: $reference,
+            orderPlacedAt: new DateTimeImmutable('-10 days'),
+            totalGross: 75.0,
+            subTotalNet: 65.0,
             shippingTotalNet: 10.0,
             originalShippingTotalNet: 10.0,
             paymentMethod: PaymentMethod::Card,
