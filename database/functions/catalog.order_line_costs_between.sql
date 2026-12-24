@@ -1,3 +1,5 @@
+-- intentional: `SET jit = off`, as Postgres costs catalog.sku_aliases' recursion far too high and would spend about a
+-- second compiling a year's costs.
 -- The only currency a default supplier price is used in; a blank supplier currency means it too.
 -- value SUPPLIER_COST_CURRENCY = 'GBP'
 -- The made-to-order product, sold at any price and never costed.
@@ -19,6 +21,7 @@ STABLE
 SECURITY DEFINER
 ROWS {TWELVE_MONTH_ROWS}
 SET search_path = ''
+SET jit = off
 AS $fn$
 WITH
 line AS (
@@ -38,13 +41,7 @@ default_supplier_cost AS (
     WHERE is_default
     ORDER BY lower(stock_item_id), supplier_id, updated_at DESC, id
 ),
-sku_stock_item AS (
-    SELECT item_number, min(lower(stock_item_id)) AS stock_item_id
-    FROM linnworks.stock_items
-    WHERE item_number <> ''
-    GROUP BY item_number
-    HAVING count(DISTINCT lower(stock_item_id)) = 1
-),
+
 costed AS (
     SELECT
         l.*,
@@ -55,7 +52,7 @@ costed AS (
     LEFT JOIN catalog.shopwired_linnworks_despatch_costs_between(placed_from, placed_before) lk
         ON lk.shopwired_order_line_id = l.id
     LEFT JOIN default_supplier_cost linked ON linked.stock_item_id = lk.stock_item_id
-    LEFT JOIN sku_stock_item ssi ON lk.stock_item_id IS NULL AND ssi.item_number = l.sku
+    LEFT JOIN catalog.sku_stock_items ssi ON lk.stock_item_id IS NULL AND ssi.sku = l.sku
     LEFT JOIN default_supplier_cost by_sku ON by_sku.stock_item_id = ssi.stock_item_id
 )
 SELECT

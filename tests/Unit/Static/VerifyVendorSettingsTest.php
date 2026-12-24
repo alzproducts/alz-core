@@ -22,6 +22,7 @@ final class VerifyVendorSettingsTest extends TestCase
         'AUTH_PASSWORD_BROKER',
         'AUTH_PASSWORD_RESET_TOKEN_TABLE',
         'AUTH_PASSWORD_TIMEOUT',
+        'CUSTOMER_KEY_SECRET',
         'DB_PASSWORD',
         'DB_USERNAME',
         'HORIZON_PASSWORD',

@@ -18,7 +18,7 @@ final class SqlObjectVersionsMigrationTest extends TestCase
     use DatabaseTransactions;
     use ReadsLiveSqlObjects;
 
-    private const string MIGRATION = 'migrations/2026_12_23_100000_create_utils_sql_object_versions_table.php';
+    private const string MIGRATION = 'migrations/2026_12_24_100000_create_utils_sql_object_versions_table.php';
 
     /** @var list<string> */
     protected array $connectionsToTransact = ['pgsql'];

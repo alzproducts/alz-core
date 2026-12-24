@@ -1,6 +1,7 @@
 -- intentional: no related-order row is read as no matching Linnworks order. The one other cause is two matched
 -- orders both split from and merged into each other, which the related-orders function drops for costing too.
--- intentional: fallback_sku is the cost function's fallback: a SKU held by several stock items has none.
+-- intentional: `SET jit = off`, as Postgres costs catalog.sku_aliases' recursion far too high and would spend about a
+-- second compiling a year's costs.
 -- catalog.order_line_costs_between's cost_source for the custom product SKU, which is never costed.
 -- value CUSTOM_PRODUCT_COST_SOURCE = 'custom_product'
 -- Related-order link type of a Linnworks order the sale's walk reached but could not classify.
@@ -26,6 +27,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
+SET jit = off
 AS $fn$
 WITH
 line_cost AS MATERIALIZED (
@@ -43,11 +45,7 @@ matched_line AS MATERIALIZED (
     WHERE i.linnworks_order_item_row_id IS NOT NULL
 ),
 fallback_sku AS MATERIALIZED (
-    SELECT si.item_number AS sku
-    FROM linnworks.stock_items si
-    WHERE si.item_number <> ''
-    GROUP BY si.item_number
-    HAVING count(DISTINCT lower(si.stock_item_id)) = 1
+    SELECT s.sku FROM catalog.sku_stock_items s
 )
 SELECT
     l.shopwired_order_line_id,
@@ -81,8 +79,8 @@ COMMENT ON FUNCTION catalog.product_profit_exceptions_between IS
 'One row per catalog.product_profit_sale_lines line placed in range that has no cost in '
 'catalog.order_line_costs_between or whose sale has an unclassified related Linnworks order. quantity and '
 'net_sales are as sold, before returns. reasons: one of custom_product (never costed), no_linnworks_order (no '
-'Linnworks order matches the sale), no_matching_line (no Linnworks line matches the SKU and no single stock '
-'item has it as item number) or no_cost (a line or stock item matches but has no despatch or default supplier '
+'Linnworks order matches the sale), no_matching_line (no Linnworks line matches the SKU and it has '
+'no stock item in catalog.sku_stock_items) or no_cost (a line or stock item matches but has no despatch or default supplier '
 'cost) when the line has no cost, then unclassified_related_order when such an order was reached.';
 
 -- intentional: authenticated gets no EXECUTE; the report is admin-only, enforced by its route.

@@ -1,3 +1,6 @@
+-- intentional: `SET jit = off`, as Postgres costs catalog.sku_aliases' recursion far too high and would spend about a
+-- second compiling a year's costs.
+-- intentional: pack_sku is MATERIALIZED, as the planner takes sku_aliases to be small and would rescan it per line.
 -- Linnworks relation type joining a merged order (parent) to each order merged into it (child).
 -- value MERGE_RELATION_TYPE = 'ORDER MERGE'
 -- The only currency a default supplier price is used in; a blank supplier currency means it too.
@@ -16,6 +19,7 @@ STABLE
 SECURITY DEFINER
 ROWS {TWELVE_MONTH_ROWS}
 SET search_path = ''
+SET jit = off
 AS $fn$
 WITH
 line_item AS MATERIALIZED (
@@ -45,13 +49,21 @@ pack_component AS (
     FROM linnworks.composite_definitions d
     WHERE d.quantity > 0
 ),
-pack_sku AS (
+numbered_pack AS (
     SELECT si.item_number AS sku, min(lower(si.stock_item_id)) AS pack_id
     FROM linnworks.stock_items si
     WHERE si.item_number <> ''
         AND lower(si.stock_item_id) IN (SELECT pc.pack_id FROM pack_component pc)
     GROUP BY si.item_number
     HAVING count(DISTINCT lower(si.stock_item_id)) = 1
+),
+pack_sku AS MATERIALIZED (
+    SELECT n.sku, n.pack_id FROM numbered_pack n
+UNION ALL
+SELECT ssi.sku, ssi.stock_item_id
+FROM catalog.sku_stock_items ssi
+WHERE ssi.stock_item_id IN (SELECT pc.pack_id FROM pack_component pc)
+    AND ssi.sku NOT IN (SELECT n.sku FROM numbered_pack n)
 ),
 pack_need AS MATERIALIZED (
     SELECT

@@ -17,7 +17,7 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Domain\ValueObjects\Guid;
-use App\Presentation\Http\Api\DTOs\ListContactSubmissionsViewQueryDTO;
+use App\Presentation\Http\Api\DTOs\ListContactSubmissionsViewRequestDTO;
 use App\Presentation\Http\Api\DTOs\UpsertContactSubmissionAnnotationRequestDTO;
 use App\Presentation\Http\Api\Resources\ContactSubmissionListResource;
 use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
@@ -25,12 +25,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws RecordNotFoundException
- */
 final readonly class ContactSubmissionDashboardController
 {
     use BuildsPaginatedResponseTrait;
@@ -47,7 +41,7 @@ final readonly class ContactSubmissionDashboardController
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function triage(ListContactSubmissionsViewQueryDTO $data): ResourceCollection
+    public function triage(ListContactSubmissionsViewRequestDTO $data): ResourceCollection
     {
         return $this->paginatedView(ContactSubmissionView::Triage, $data);
     }
@@ -57,7 +51,7 @@ final readonly class ContactSubmissionDashboardController
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function awaitingQuote(ListContactSubmissionsViewQueryDTO $data): ResourceCollection
+    public function awaitingQuote(ListContactSubmissionsViewRequestDTO $data): ResourceCollection
     {
         return $this->paginatedView(ContactSubmissionView::AwaitingQuote, $data);
     }
@@ -67,7 +61,7 @@ final readonly class ContactSubmissionDashboardController
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function failed(ListContactSubmissionsViewQueryDTO $data): ResourceCollection
+    public function failed(ListContactSubmissionsViewRequestDTO $data): ResourceCollection
     {
         return $this->paginatedView(ContactSubmissionView::Failed, $data);
     }
@@ -77,7 +71,7 @@ final readonly class ContactSubmissionDashboardController
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function completed(ListContactSubmissionsViewQueryDTO $data): ResourceCollection
+    public function completed(ListContactSubmissionsViewRequestDTO $data): ResourceCollection
     {
         return $this->paginatedView(ContactSubmissionView::Completed, $data);
     }
@@ -129,7 +123,7 @@ final readonly class ContactSubmissionDashboardController
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function paginatedView(ContactSubmissionView $view, ListContactSubmissionsViewQueryDTO $data): ResourceCollection
+    private function paginatedView(ContactSubmissionView $view, ListContactSubmissionsViewRequestDTO $data): ResourceCollection
     {
         $result = $this->listByViewUseCase->execute($view, PageRequest::from($data->page, $data->per_page));
 

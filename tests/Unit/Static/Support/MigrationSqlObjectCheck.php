@@ -80,7 +80,15 @@ final class MigrationSqlObjectCheck
         '2026_12_22_300001_update_marketing_potential_conversions_view_last_seen_window.php',
         '2026_12_22_400000_create_catalog_product_list_input_functions.php',
         '2026_12_22_400001_create_catalog_product_enrichment_view.php',
+        '2026_12_22_500000_update_catalog_ads_exclude_decisions_function.php',
         '2026_12_22_500000_update_checkout_basket_recovery_matches_function.php',
+        '2026_12_22_500001_update_catalog_sku_popularity_ranking_view_product_lines_only.php',
+        '2026_12_22_600000_create_catalog_product_profit_report_by_product_function.php',
+        '2026_12_22_600000_create_catalog_products_with_changed_availability_filters_view.php',
+        '2026_12_23_000000_update_marketing_potential_conversions_view_stage.php',
+        '2026_12_23_100001_create_catalog_sku_stock_items_view.php',
+        '2026_12_23_100002_update_catalog_shopwired_linnworks_sku_stock_item_match_functions.php',
+        '2026_12_23_100003_update_catalog_product_profit_exceptions_between_function.php',
     ];
 
     /** Schemas whose views and functions stay in migrations: SqlObjectFolder::SCHEMAS lists the others. */

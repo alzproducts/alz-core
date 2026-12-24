@@ -36,6 +36,17 @@ interface OrderClientInterface
     public function getOrderById(int $id): Order;
 
     /**
+     * @return DateTimeImmutable|null when the shop's first order was placed; null when it has none
+     *
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     */
+    public function findOldestOrderDate(): ?DateTimeImmutable;
+
+    /**
      * @return Generator<int, list<Order>, mixed, void>
      *
      * @throws InvalidApiRequestException
@@ -44,5 +55,5 @@ interface OrderClientInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function iterateOrderBatches(?int $maxPages = null): Generator;
+    public function iterateOrderBatches(int $maxPages): Generator;
 }

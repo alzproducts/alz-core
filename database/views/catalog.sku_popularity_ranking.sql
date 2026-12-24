@@ -1,4 +1,8 @@
 -- value EXCLUDED_ORDER_STATUSES = 'cancelled', 'refunded'
+-- A line with no product ID, such as a gift voucher, is not a product sale, even when its SKU matches a product's.
+-- value PRODUCT_LINES_ONLY = op.external_id IS NOT NULL
+-- value RANK_WITHOUT_SALES = 1
+-- value LOWEST_RANK_WITH_SALES = 2
 CREATE VIEW catalog.sku_popularity_ranking AS
 WITH
 params AS (
@@ -28,6 +32,7 @@ resolved_lines AS (
         ON sa.map_sku = op.sku
     WHERE o.lifecycle_status NOT IN ({EXCLUDED_ORDER_STATUSES})
       AND op.sku IS NOT NULL
+      AND {PRODUCT_LINES_ONLY}
 ),
 
 period_totals AS (
@@ -114,20 +119,20 @@ ranked AS (
     SELECT
         swt.*,
         CASE WHEN swt.has_any_sales
-             THEN (2 + (params.max_rank - 2) * PERCENT_RANK() OVER (PARTITION BY swt.has_any_sales ORDER BY swt.main_qty))::numeric
-             ELSE 1::numeric
+             THEN ({LOWEST_RANK_WITH_SALES} + (params.max_rank - {LOWEST_RANK_WITH_SALES}) * PERCENT_RANK() OVER (PARTITION BY swt.has_any_sales ORDER BY swt.main_qty))::numeric
+             ELSE {RANK_WITHOUT_SALES}::numeric
         END AS main_qty_rank,
         CASE WHEN swt.has_any_sales
-             THEN (2 + (params.max_rank - 2) * PERCENT_RANK() OVER (PARTITION BY swt.has_any_sales ORDER BY swt.main_turnover))::numeric
-             ELSE 1::numeric
+             THEN ({LOWEST_RANK_WITH_SALES} + (params.max_rank - {LOWEST_RANK_WITH_SALES}) * PERCENT_RANK() OVER (PARTITION BY swt.has_any_sales ORDER BY swt.main_turnover))::numeric
+             ELSE {RANK_WITHOUT_SALES}::numeric
         END AS main_turnover_rank,
         CASE WHEN swt.has_any_sales
-             THEN (2 + (params.max_rank - 2) * PERCENT_RANK() OVER (PARTITION BY swt.has_any_sales ORDER BY swt.recent_qty))::numeric
-             ELSE 1::numeric
+             THEN ({LOWEST_RANK_WITH_SALES} + (params.max_rank - {LOWEST_RANK_WITH_SALES}) * PERCENT_RANK() OVER (PARTITION BY swt.has_any_sales ORDER BY swt.recent_qty))::numeric
+             ELSE {RANK_WITHOUT_SALES}::numeric
         END AS recent_qty_rank,
         CASE WHEN swt.has_any_sales
-             THEN (2 + (params.max_rank - 2) * PERCENT_RANK() OVER (PARTITION BY swt.has_any_sales ORDER BY swt.recent_turnover))::numeric
-             ELSE 1::numeric
+             THEN ({LOWEST_RANK_WITH_SALES} + (params.max_rank - {LOWEST_RANK_WITH_SALES}) * PERCENT_RANK() OVER (PARTITION BY swt.has_any_sales ORDER BY swt.recent_turnover))::numeric
+             ELSE {RANK_WITHOUT_SALES}::numeric
         END AS recent_turnover_rank
     FROM skus_with_totals swt
     CROSS JOIN params

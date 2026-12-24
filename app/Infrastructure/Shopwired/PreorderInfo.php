@@ -22,7 +22,7 @@ final readonly class PreorderInfo
         public ?CarbonImmutable $date = null,
     ) {}
 
-    public static function fromComments(?string $comments, int $orderExternalId, int $productId): self
+    public static function fromComments(?string $comments, int $orderExternalId, ?int $productId): self
     {
         if ($comments === null || $comments === '') {
             return new self(false);
@@ -40,7 +40,7 @@ final readonly class PreorderInfo
         return self::fromDateText($dateStr, $orderExternalId, $productId);
     }
 
-    private static function fromDateText(string $dateStr, int $orderExternalId, int $productId): self
+    private static function fromDateText(string $dateStr, int $orderExternalId, ?int $productId): self
     {
         if ($dateStr === '') {
             return new self(true);

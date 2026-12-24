@@ -20,9 +20,7 @@ final class SqlFileRawTableReadCheck
 
     /** @var array<string, string> each file that may read a raw ShopWired table, with the reason */
     public const array REASONS = [
-        'database/functions/catalog.ads_exclude_decisions.sql' => 'Maps every SKU to its parent product; products_view would add stock, margin and ranking work.',
         'database/functions/catalog.order_line_costs_between.sql' => 'Keeps a row for every line, those of superseded orders included.',
-        'database/functions/catalog.product_profit_report.sql' => 'Looks up titles by SKU; products_view would add stock, margin and ranking work.',
         'database/functions/catalog.shopwired_linnworks_order_line_items_between.sql' => self::RANGE_REFERENCES,
         'database/functions/catalog.shopwired_linnworks_related_orders_between.sql' => self::RANGE_REFERENCES,
         'database/functions/checkout.basket_recovery_matches.sql' => 'Keeps its own one-row-per-reference pick, which prefers a row with an IP address; the join only adds the reference by unique external ID.',
@@ -31,6 +29,7 @@ final class SqlFileRawTableReadCheck
         'database/views/catalog.product_popularity_ranking.sql' => self::RANKING,
         'database/views/catalog.product_variations_view.sql' => self::DEFINES_SOURCE,
         'database/views/catalog.products_view.sql' => self::DEFINES_SOURCE,
+        'database/views/catalog.products_with_changed_availability_filters.sql' => 'Follows the stock the shop sells from; products_view takes stock from the daily Linnworks item sync.',
         'database/views/catalog.products_with_changed_offers_filters.sql' => self::FILTER_SYNC,
         'database/views/catalog.products_with_changed_rating_filters.sql' => self::FILTER_SYNC,
         'database/views/catalog.products_with_changed_ratings.sql' => 'Finds products whose stored rating the sync must rewrite.',

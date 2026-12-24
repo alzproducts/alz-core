@@ -22,20 +22,8 @@ use App\Domain\ValueObjects\Guid;
 use App\Presentation\Http\Api\DTOs\ClickUp\SaveClickUpApiKeyRequestDTO;
 use App\Presentation\Http\Api\Resources\ClickUp\ClickUpApiKeyInfoResource;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * @throws AuthenticationExpiredException
- * @throws InvalidApiRequestException
- * @throws InvalidApiResponseException
- * @throws ResourceNotFoundException
- * @throws ExternalServiceUnavailableException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws KeyEncryptionFailedException
- * @throws CorruptApiKeyException
- */
 final readonly class ClickUpAuthController
 {
     public function __construct(
@@ -54,12 +42,12 @@ final readonly class ClickUpAuthController
      * @throws DuplicateRecordException
      * @throws KeyEncryptionFailedException
      */
-    public function save(Request $request, SaveClickUpApiKeyRequestDTO $data, AuthenticatedUser $user): JsonResponse
+    public function save(SaveClickUpApiKeyRequestDTO $data, AuthenticatedUser $user): JsonResponse
     {
         $this->saveUseCase->execute(
             userId: new Guid($user->id),
             token: new ApiKeyToken($data->api_key),
-            dryRun: $request->boolean('dry_run'),
+            dryRun: $data->dry_run,
         );
 
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);

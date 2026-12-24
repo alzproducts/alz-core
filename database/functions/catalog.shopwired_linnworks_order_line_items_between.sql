@@ -3,6 +3,8 @@
 -- intentional: use_column: the returned column names are also PL/pgSQL variables, and the body means the columns.
 -- intentional: deduplication covers only references with a copy in range, as the related-orders function does.
 -- intentional: an unmatched line keeps one row with a NULL item, so the aggregate keeps every line.
+-- intentional: `SET jit = off`, as Postgres costs catalog.sku_aliases' recursion far too high and would spend about a
+-- second compiling a year's costs.
 -- Related-order link types whose Linnworks orders may hold the sale's despatched lines.
 -- value FULFILLING_LINK_TYPES = 'direct', 'split', 'merged'
 -- Related-order link type of the sale's own Linnworks orders that were merged away into a fulfilling one.
@@ -27,6 +29,7 @@ SECURITY DEFINER
 ROWS {TWELVE_MONTH_ROWS}
 SET search_path = ''
 SET plan_cache_mode = force_custom_plan
+SET jit = off
 AS $fn$
 #variable_conflict use_column
 BEGIN
@@ -50,9 +53,10 @@ sales AS (
     WHERE s.order_placed_at >= placed_from AND s.order_placed_at < placed_before
 ),
 line AS (
-    SELECT op.id, op.order_external_id, op.sku
+    SELECT op.id, op.order_external_id, op.sku, ssi.stock_item_id AS sku_stock_item_id
     FROM sales s
     JOIN shopwired.order_products_resolved op ON op.order_external_id = s.external_id
+    LEFT JOIN catalog.sku_stock_items ssi ON ssi.sku = op.sku
 ),
 stock_item AS (
     SELECT lower(stock_item_id) AS stock_item_id, array_agg(item_number) AS item_numbers
@@ -72,14 +76,29 @@ order_link AS (
     FROM related_order r
     GROUP BY r.order_external_id
 ),
-matched AS (
-    SELECT l.id AS shopwired_order_line_id, c.row_id, lower(c.stock_item_id::text) AS stock_item_id, c.quantity, c.despatch_unit_cost
+possible_match AS (
+    SELECT
+        l.id AS shopwired_order_line_id,
+        l.sku_stock_item_id,
+        c.row_id,
+        lower(c.stock_item_id::text) AS stock_item_id,
+        c.quantity,
+        c.despatch_unit_cost,
+        coalesce(l.sku IN (c.sku, c.channel_sku, c.item_number) OR l.sku = ANY (si.item_numbers), false) AS is_sku_match
     FROM line l
     JOIN related_order r ON r.order_external_id = l.order_external_id AND r.link_type IN ({FULFILLING_LINK_TYPES})
     JOIN linnworks.order_item_costs c ON c.linnworks_order_id = r.linnworks_order_id
     LEFT JOIN stock_item si ON si.stock_item_id = lower(c.stock_item_id::text)
     WHERE l.sku <> ''
-        AND (l.sku IN (c.sku, c.channel_sku, c.item_number) OR l.sku = ANY (si.item_numbers))
+),
+matched AS (
+    SELECT t.*
+FROM (
+    SELECT p.*, bool_or(p.is_sku_match) OVER (PARTITION BY p.shopwired_order_line_id) AS has_sku_match
+    FROM possible_match p
+    WHERE p.is_sku_match OR p.stock_item_id = p.sku_stock_item_id
+) t
+WHERE t.is_sku_match OR NOT t.has_sku_match
 )
 SELECT l.id, m.row_id, m.stock_item_id, m.quantity, m.despatch_unit_cost, ol.fulfilling_ids, ol.merged_away_ids
 FROM line l
@@ -91,7 +110,8 @@ $fn$;
 COMMENT ON FUNCTION catalog.shopwired_linnworks_order_line_items_between IS
 'One row per line of a surviving ShopWired order placed in range and each Linnworks line it matches: a '
 'line of its direct, split or merged related orders whose sku, channel_sku or item_number equals its SKU, '
-'or whose own stock item''s item_number does. A line with no match has one row with NULL Linnworks line '
+'or whose own stock item''s item_number does; when none does, one whose stock item is the SKU''s in '
+'catalog.sku_stock_items. A line with no match has one row with NULL Linnworks line '
 'columns. fulfilling_linnworks_order_ids: the ShopWired order''s direct, split and merged related orders; '
 'merged_away_linnworks_order_ids: its merge_source ones; each NULL when there is none.';
 

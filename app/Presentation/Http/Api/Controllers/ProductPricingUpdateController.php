@@ -35,6 +35,7 @@ final readonly class ProductPricingUpdateController
     ) {}
 
     /**
+     * @throws InvalidSkuException When any SKU format is invalid
      * @throws ResourceNotFoundException When the product is not found locally
      * @throws InvalidApiResponseException When API response parsing fails
      * @throws ExternalServiceUnavailableException When API transport fails
@@ -45,17 +46,16 @@ final readonly class ProductPricingUpdateController
      * @throws ValidationFailedException When any submitted price fails VAT round-trip check
      * @throws MissingRequiredDataException
      */
-    public function updatePrices(UpdateProductPricesDTO $data, string $productId): PriceUpdateResponseDTO
+    public function updatePrices(int $productId, UpdateProductPricesDTO $data): PriceUpdateResponseDTO
     {
         /** @var list<UpdatePriceCommand> $commands */
-        $commands = [];
-        foreach ($data->skuUpdates as $skuUpdate) {
-            /** @var SkuPriceUpdateDTO $skuUpdate */
-            $commands[] = $skuUpdate->toCommand();
-        }
+        $commands = \array_map(
+            static fn(SkuPriceUpdateDTO $item): UpdatePriceCommand => $item->toCommand(),
+            \iterator_to_array($data->skuUpdates, preserve_keys: false),
+        );
 
         $result = $this->priceUseCase->execute(
-            IntId::from((int) $productId),
+            IntId::from($productId),
             $commands,
             $data->saleSettings?->toDomain(),
         );

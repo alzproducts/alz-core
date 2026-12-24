@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\Catalog\Queries;
 
 use App\Application\Catalog\Enums\ProductProfitReportPaymentType;
-use App\Application\Catalog\Enums\ProductProfitReportSortField;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Application\QuickBooks\OrderSync\Resolvers\OrderSyncCalendarResolver;
 use App\Domain\Shared\Pagination\Enums\SortDirection;
@@ -26,7 +25,6 @@ final readonly class ProductProfitReportQueryParams
         public ProductProfitReportPaymentType $paymentType = ProductProfitReportPaymentType::All,
         public bool $includeAbsorbedDeliveryEstimate = true,
         public array $skus = [],
-        public ProductProfitReportSortField $sortField = ProductProfitReportSortField::Profit,
         public SortDirection $sortDirection = SortDirection::Desc,
         public array $adPlatforms = [],
         public array $adCampaignIds = [],

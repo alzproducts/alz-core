@@ -331,9 +331,26 @@ jobs:
           context: .
           file: Dockerfile
           push: false
+          load: true
+          tags: alz-core-prod:ci
           # intentional: own scope — sharing dev-image's default scope makes each build evict the other's cache
           cache-from: type=gha,scope=prod-image
           cache-to: type=gha,scope=prod-image,mode=max
+
+      - name: Start production image
+        if: needs.changes.outputs.prod_image == 'true'
+        run: |
+          docker run --detach --name prod-image --publish 127.0.0.1:8000:8000 \
+            --env APP_ENV=staging \
+            --env "APP_KEY=base64:$(openssl rand -base64 32)" \
+            --env DB_CONNECTION=pgsql \
+            --env SKIP_DB_CHECK=true \
+            --env LOG_CHANNEL=stderr \
+            alz-core-prod:ci
+
+      - name: Check production image boots
+        if: needs.changes.outputs.prod_image == 'true'
+        run: bin/check-container-boot prod-image http://127.0.0.1:8000/up
 
   taint-analysis:
     name: Psalm Taint Analysis (Security)
