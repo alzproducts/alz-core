@@ -8,6 +8,7 @@ use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInter
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingCallRepositoryInterface;
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingVisitRepositoryInterface;
 use App\Application\Conversion\CallTracking\UseCases\SubmitCallLeadConversionUseCase;
+use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\Conversion\CallTracking\Exceptions\AmbiguousCallAttributionException;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -33,6 +34,7 @@ final readonly class ConversionSubmissionOrchestratorService
 
     /**
      * @throws RecordNotFoundException
+     * @throws InvalidActionStageException When the lead is dismissed
      * @throws AmbiguousCallAttributionException
      * @throws InsufficientDataException
      * @throws DuplicateRecordException
@@ -61,6 +63,7 @@ final readonly class ConversionSubmissionOrchestratorService
 
     /**
      * @throws RecordNotFoundException
+     * @throws InvalidActionStageException When the lead is dismissed
      * @throws InsufficientDataException
      * @throws DuplicateRecordException
      * @throws MalformedStoredDataException
@@ -80,6 +83,7 @@ final readonly class ConversionSubmissionOrchestratorService
 
     /**
      * @throws RecordNotFoundException
+     * @throws InvalidActionStageException When the lead is dismissed
      * @throws AmbiguousCallAttributionException
      * @throws InsufficientDataException
      * @throws DuplicateRecordException
