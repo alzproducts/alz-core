@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Advanced\ContactForms;
 
+use App\Application\ClaimedActions\Services\ClaimedActionRunnerService;
 use App\Application\ContactSubmission\Resolvers\ExistingConversationResolver;
+use App\Application\ContactSubmission\Services\ContactSubmissionFailureAlertService;
 use App\Application\ContactSubmission\Services\EmailValidationNoteService;
 use App\Application\ContactSubmission\Transformers\ContactSubmissionToConversationCommandTransformer;
-use App\Application\ContactSubmission\UseCases\HandleContactSubmissionFailureUseCase;
 use App\Application\ContactSubmission\UseCases\ProcessContactSubmissionUseCase;
 use App\Application\Contracts\EmailValidationServiceInterface;
 use App\Application\HelpScout\Config\HelpScoutSystemUserId;
@@ -174,7 +175,8 @@ final class ContactFormHistory
             emailValidationNote: new EmailValidationNoteService($this->helpScout, $emailValidator, new HelpScoutSystemUserId(IntId::from(1)), $logger),
             logger: $logger,
             eventDispatcher: $events,
-            failureHandler: new HandleContactSubmissionFailureUseCase($this->actions, $submissions, $emailValidator, $logger, $events),
+            runner: new ClaimedActionRunnerService($logger),
+            failureAlert: new ContactSubmissionFailureAlertService($submissions, $emailValidator, $logger, $events),
             existingConversation: new ExistingConversationResolver($this->helpScout, $logger, self::MAILBOX_ID),
         );
     }
