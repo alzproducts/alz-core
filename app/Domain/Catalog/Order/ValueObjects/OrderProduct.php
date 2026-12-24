@@ -14,7 +14,7 @@ final readonly class OrderProduct
      * @param array<int, array{name: string, value: string}> $customFields
      */
     public function __construct(
-        public int $productId,
+        public ?int $productId,
         public int $orderExternalId,
         public string $title,
         public string $sku,
@@ -32,7 +32,7 @@ final readonly class OrderProduct
         public array $variation = [],
         public array $customFields = [],
     ) {
-        Assert::greaterThan($productId, 0, 'Product ID must be positive');
+        Assert::nullOrGreaterThan($productId, 0, 'Product ID must be positive');
         Assert::greaterThan($orderExternalId, 0, 'Order external ID must be positive');
         Assert::greaterThan($quantity, 0, 'Quantity must be positive');
         Assert::nullOrGreaterThanEq($vatRate, 0, 'VAT rate cannot be negative');
