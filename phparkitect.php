@@ -427,16 +427,22 @@ return static function (Config $config): void {
                    ->because('the Bing SOAP SDK is deprecated, end of life January 2027: build new Bing calls on the REST SDK (Microsoft\MsAds).');
 
     $rules[] = Rule::allClasses()
+                   ->except(
+                       'App\Domain\Shared\Money\ValueObjects\DecimalMoney',
+                       'App\Application\Catalog\Results\ProductProfitExceptionDTO',
+                       'App\Application\Catalog\Results\ProductProfitReportResult',
+                       'App\Application\Catalog\Results\ProductProfitReportRowDTO',
+                       'App\Application\Catalog\Results\ProductProfitReportRowTotalsDTO',
+                       'App\Infrastructure\Catalog\Repositories\ProductProfitExceptionQueryRepository',
+                       'App\Infrastructure\Catalog\Repositories\ProductProfitReportQueryRepository',
+                       'App\Presentation\Console\Commands\Dev\QuickBooksSandboxProofFactory',
+                       'App\DevTools\PHPStan\Rules\Architecture\NoDecimalMoneyIdentityComparisonRule',
+                   )
                    ->that(new ResideInOneOfTheseNamespaces('App'))
                    ->andThat(new NotResideInTheseNamespaces(
-                       'App\Domain\Shared\Money',
-                       'App\Domain\QuickBooks',
-                       'App\Application\QuickBooks',
-                       'App\Infrastructure\QuickBooks',
-                       'App\DevTools',
+                       'App\Domain\QuickBooks\OrderSync',
+                       'App\Application\QuickBooks\OrderSync',
                    ))
-                   ->andThat(new NotHaveNameMatching('ProductProfit*'))
-                   ->andThat(new NotHaveNameMatching('QuickBooks*'))
                    ->should(new NotDependsOnTheseNamespaces(['App\Domain\Shared\Money\ValueObjects\DecimalMoney']))
                    ->because('DecimalMoney is for QuickBooks sync money and computed report figures: all other code keeps Money until the planned money unification.');
 
