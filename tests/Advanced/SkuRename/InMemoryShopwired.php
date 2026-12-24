@@ -55,9 +55,9 @@ final class InMemoryShopwired
     public function rename(UpdateBasicProductCommand $command): void
     {
         ++$this->renameCalls;
-        $this->faults->during(CalledSystem::Shopwired, 'rename', function () use ($command): void {
+        $this->faults->during(CalledSystem::ShopwiredUpdates, 'rename', function () use ($command): void {
             if ($command->identifier instanceof IntId || $command->identifier->value !== $this->localCopy->sku) {
-                throw CalledSystem::Shopwired->refusal();
+                throw CalledSystem::ShopwiredUpdates->refusal();
             }
 
             $this->sku = $command->newSku->value ?? $this->sku;
@@ -66,9 +66,9 @@ final class InMemoryShopwired
 
     public function product(int $id): Product
     {
-        return $this->faults->during(CalledSystem::Shopwired, 'read', fn(): Product => $id === self::PRODUCT_ID
+        return $this->faults->during(CalledSystem::ShopwiredProducts, 'read', fn(): Product => $id === self::PRODUCT_ID
             ? $this->liveProduct()
-            : throw new ResourceNotAvailableException(CalledSystem::Shopwired->value, 'product', $id));
+            : throw new ResourceNotAvailableException(CalledSystem::ShopwiredProducts->value, 'product', $id));
     }
 
     private function liveProduct(): Product

@@ -116,13 +116,19 @@ final class SkuRenameHistory
         $before = $this->skus();
         $changesBefore = $this->changes->statuses();
         $shopwiredCallsBefore = $this->shopwired->renameCalls();
+        $faultsBefore = $this->faults->faultsMet();
         $workerDied = false;
+        $isRetried = false;
+        $alertFailed = false;
 
         try {
             $isRetried = self::jobAsksForRetry($rename);
         } catch (WorkerDiedError) {
             $workerDied = true;
-            $isRetried = false;
+        } catch (AlertNotQueuedException) {
+            // intentional: the queue tries a job again after any exception the job lets out.
+            $isRetried = true;
+            $alertFailed = true;
         }
 
         $this->deliveries[] = new RenameDelivery(
@@ -131,6 +137,8 @@ final class SkuRenameHistory
             after: $this->skus(),
             calledShopwired: $this->shopwired->renameCalls() > $shopwiredCallsBefore,
             isRetried: $isRetried,
+            alertFailed: $alertFailed,
+            metNoFault: $this->faults->faultsMet() === $faultsBefore,
         );
 
         return $workerDied || $isRetried;
@@ -157,7 +165,7 @@ final class SkuRenameHistory
     {
         try {
             $stuckCheck->execute();
-        } catch (WorkerDiedError|DatabaseOperationFailedException|ExternalServiceUnavailableException) {
+        } catch (WorkerDiedError|AlertNotQueuedException|DatabaseOperationFailedException|ExternalServiceUnavailableException) {
             return false;
         }
 

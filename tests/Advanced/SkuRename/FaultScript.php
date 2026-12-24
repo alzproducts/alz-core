@@ -14,6 +14,8 @@ final class FaultScript
     /** @var list<string> */
     private array $calls = [];
 
+    private int $faultsMet = 0;
+
     /**
      * @param list<CallFault> $faults
      */
@@ -34,6 +36,8 @@ final class FaultScript
         match ($fault) {
             CallFault::Refused => throw $system->refusal(),
             CallFault::NotFound => throw $system->notFound(),
+            CallFault::LoginExpired => throw $system->expiredLogin(),
+            CallFault::UnreadableAnswer => throw $system->unreadableAnswer(),
             CallFault::Unavailable => throw $system->noAnswer(),
             default => self::dieIf($fault === CallFault::WorkerDiesBefore),
         };
@@ -51,15 +55,27 @@ final class FaultScript
     /**
      * @param-immediately-invoked-callable $alert
      *
-     * @param Closure(): void $alert which a dead worker alone can stop
+     * @param Closure(): void $alert
      */
     public function duringAlert(Closure $alert): void
     {
         $fault = $this->next('manager alert');
 
-        self::dieIf($fault === CallFault::WorkerDiesBefore);
-        $alert();
+        match ($fault) {
+            CallFault::None, CallFault::ReplyLost, CallFault::WorkerDiesAfter => $alert(),
+            CallFault::WorkerDiesBefore => throw new WorkerDiedError(),
+            default => throw new AlertNotQueuedException(),
+        };
+
+        if ($fault === CallFault::ReplyLost) {
+            throw new AlertNotQueuedException();
+        }
         self::dieIf($fault === CallFault::WorkerDiesAfter);
+    }
+
+    public function faultsMet(): int
+    {
+        return $this->faultsMet;
     }
 
     public function describe(): string
@@ -70,6 +86,7 @@ final class FaultScript
     private function next(string $call): CallFault
     {
         $fault = \array_shift($this->faults) ?? CallFault::None;
+        $this->faultsMet += $fault === CallFault::None ? 0 : 1;
         $this->calls[] = $fault === CallFault::None ? $call : "{$call}: {$fault->name}";
 
         return $fault;

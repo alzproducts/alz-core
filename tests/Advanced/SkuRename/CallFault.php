@@ -15,11 +15,15 @@ enum CallFault: int
 
     case NotFound = 2;
 
-    case Unavailable = 3;
+    case LoginExpired = 3;
 
-    case ReplyLost = 4;
+    case UnreadableAnswer = 4;
 
-    case WorkerDiesBefore = 5;
+    case Unavailable = 5;
 
-    case WorkerDiesAfter = 6;
+    case ReplyLost = 6;
+
+    case WorkerDiesBefore = 7;
+
+    case WorkerDiesAfter = 8;
 }

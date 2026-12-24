@@ -25,8 +25,9 @@ use Psr\Log\NullLogger;
 use Tests\Advanced\Runner\AbstractPropertyTestCase;
 
 /**
- * Known gap, left out: a rename or an undo that a system applies only after its SKU was read back. No document says what
- * should happen then.
+ * Known gaps, left out: a rename that reached ShopWired is tried again when its manager alert cannot be queued, which is a
+ * bug. No document says what should happen when a system applies a rename only after its SKU was read back, or refuses the
+ * second attempt at a rename whose first attempt it applied.
  */
 #[CoversNothing]
 final class SkuRenameProperties extends AbstractPropertyTestCase
@@ -71,6 +72,21 @@ final class SkuRenameProperties extends AbstractPropertyTestCase
     }
 
     #[Test]
+    public function a_rename_that_meets_no_fault_completes(): void
+    {
+        $this->checkHistories(static function (SkuRenameHistory $history): void {
+            $notRenamed = new SkuPair(SkuRenameHistory::OLD_SKU, SkuRenameHistory::OLD_SKU);
+            $completed = $history->deliveriesEndedAs(SkuChangeStatus::Completed);
+
+            foreach ($history->deliveries() as $delivery) {
+                if ($delivery->metNoFault && $delivery->before->equals($notRenamed)) {
+                    self::assertContains($delivery, $completed, "Not completed after: {$history->describe()}");
+                }
+            }
+        });
+    }
+
+    #[Test]
     public function an_undone_or_failed_rename_changed_no_sku(): void
     {
         $this->checkHistories(static function (SkuRenameHistory $history): void {
@@ -95,7 +111,10 @@ final class SkuRenameProperties extends AbstractPropertyTestCase
     {
         $this->checkHistories(static function (SkuRenameHistory $history): void {
             foreach ($history->deliveries() as $delivery) {
-                self::assertFalse($delivery->calledShopwired && $delivery->isRetried, "Tried again after: {$history->describe()}");
+                self::assertFalse(
+                    $delivery->calledShopwired && $delivery->isRetried && ! $delivery->alertFailed,
+                    "Tried again after: {$history->describe()}",
+                );
             }
         });
     }

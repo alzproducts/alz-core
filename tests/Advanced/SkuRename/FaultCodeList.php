@@ -21,9 +21,8 @@ final readonly class FaultCodeList implements Generator
 {
     private const int MOST_CALLS = 24;
 
-    // intentional: a higher number than any fault has means no fault, so 1 call in 3 goes wrong and a history can
-    // get past the Linnworks rename to a second fault.
-    private const int HIGHEST_CODE = 17;
+    // intentional: a code above the last fault means no fault, so 1 call in 3 goes wrong and a history can reach a second fault.
+    private const int HIGHEST_CODE = 23;
 
     /**
      * @return GeneratedValueSingle<list<int>>
