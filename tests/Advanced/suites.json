@@ -89,6 +89,13 @@
             "files": ["tests/Advanced/VariantSkus/VariantSkuProperties.php"]
         },
         {
+            "id": "product-updates",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 15000,
+            "files": ["tests/Advanced/ProductUpdates/ProductUpdateProperties.php"]
+        },
+        {
             "id": "domain-mutation",
             "type": "mutation",
             "engine": "pest-mutate",
