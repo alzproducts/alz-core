@@ -13,18 +13,8 @@ use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Application\Contracts\Catalog\CreditProductPopularityRankingSnapshotRepositoryInterface;
 use App\Application\Contracts\Catalog\CustomFieldGeneralSettingsRepositoryInterface;
 use App\Application\Contracts\Catalog\CustomFieldProductSettingsRepositoryInterface;
-use App\Application\Contracts\Catalog\ImageQualityReportQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\OffersFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductExtraDataRepositoryInterface;
-use App\Application\Contracts\Catalog\ProductImageFileInspectorInterface;
-use App\Application\Contracts\Catalog\ProductImageImportRepositoryInterface;
-use App\Application\Contracts\Catalog\ProductImageMasterStorageInterface;
-use App\Application\Contracts\Catalog\ProductImageQueryRepositoryInterface;
-use App\Application\Contracts\Catalog\ProductImageRemovalRepositoryInterface;
-use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
-use App\Application\Contracts\Catalog\ProductImageShopCopyMakerInterface;
-use App\Application\Contracts\Catalog\ProductImageShopCopyStorageInterface;
-use App\Application\Contracts\Catalog\ProductImageUploadRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
@@ -39,7 +29,6 @@ use App\Application\Contracts\Catalog\RelatedProductsQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ShippingOffersFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ShippingOptionsFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\SkuPopularityRankingSnapshotRepositoryInterface;
-use App\Application\Contracts\Catalog\StaleProductImageQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\VariationQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\VatReliefFilterQueryRepositoryInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
@@ -48,10 +37,6 @@ use App\Infrastructure\Catalog\CustomFields\Repositories\EloquentCustomFieldProd
 use App\Infrastructure\Catalog\Dispatchers\QueuedCatalogSyncDispatcher;
 use App\Infrastructure\Catalog\Product\Mappers\ProductVariationViewModelMapper;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductExtraDataRepository;
-use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageImportRepository;
-use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageRemovalRepository;
-use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageRepository;
-use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageUploadRepository;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentVariationQueryRepository;
 use App\Infrastructure\Catalog\Queries\ProductList\PostgresProductListFragmentStore;
 use App\Infrastructure\Catalog\Queries\ProductList\ProductListQueryRepository;
@@ -59,9 +44,7 @@ use App\Infrastructure\Catalog\Repositories\AdsExcludeLabelQueryRepository;
 use App\Infrastructure\Catalog\Repositories\AvailabilityFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\BestSellersRankingStateQueryRepository;
 use App\Infrastructure\Catalog\Repositories\CreditProductPopularityRankingSnapshotRepository;
-use App\Infrastructure\Catalog\Repositories\ImageQualityReportQueryRepository;
 use App\Infrastructure\Catalog\Repositories\OffersFilterQueryRepository;
-use App\Infrastructure\Catalog\Repositories\ProductImageQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\ProductProfitExceptionQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductProfitReportQueryRepository;
@@ -73,12 +56,7 @@ use App\Infrastructure\Catalog\Repositories\RelatedProductsQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ShippingOffersFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ShippingOptionsFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\SkuPopularityRankingSnapshotRepository;
-use App\Infrastructure\Catalog\Repositories\StaleProductImageQueryRepository;
 use App\Infrastructure\Catalog\Repositories\VatReliefFilterQueryRepository;
-use App\Infrastructure\Imaging\VipsProductImageFileInspector;
-use App\Infrastructure\Imaging\VipsProductImageShopCopyMaker;
-use App\Infrastructure\Storage\R2ProductImageMasterStorage;
-use App\Infrastructure\Storage\R2ProductImageShopCopyStorage;
 use App\Presentation\Http\Api\Responses\ProductListFragmentBodyFactory;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
@@ -124,17 +102,6 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             CustomFieldGeneralSettingsRepositoryInterface::class,
             CustomFieldProductSettingsRepositoryInterface::class,
             ProductExtraDataRepositoryInterface::class,
-            ProductImageFileInspectorInterface::class,
-            ProductImageImportRepositoryInterface::class,
-            ProductImageMasterStorageInterface::class,
-            ProductImageQueryRepositoryInterface::class,
-            ProductImageRemovalRepositoryInterface::class,
-            ProductImageRepositoryInterface::class,
-            ProductImageShopCopyMakerInterface::class,
-            ProductImageShopCopyStorageInterface::class,
-            ProductImageUploadRepositoryInterface::class,
-            StaleProductImageQueryRepositoryInterface::class,
-            ImageQualityReportQueryRepositoryInterface::class,
             ProductPopularityRankingSnapshotRepositoryInterface::class,
             CreditProductPopularityRankingSnapshotRepositoryInterface::class,
             SkuPopularityRankingSnapshotRepositoryInterface::class,
@@ -184,22 +151,6 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->registerBestSellersRepositories();
         $this->registerPopularitySnapshotRepositories();
         $this->registerProductRepositories();
-        $this->registerProductImageServices();
-    }
-
-    private function registerProductImageServices(): void
-    {
-        $this->app->scoped(ProductImageRepositoryInterface::class, EloquentProductImageRepository::class);
-        $this->app->scoped(ProductImageImportRepositoryInterface::class, EloquentProductImageImportRepository::class);
-        $this->app->scoped(ProductImageUploadRepositoryInterface::class, EloquentProductImageUploadRepository::class);
-        $this->app->scoped(ProductImageRemovalRepositoryInterface::class, EloquentProductImageRemovalRepository::class);
-        $this->app->scoped(ProductImageQueryRepositoryInterface::class, ProductImageQueryRepository::class);
-        $this->app->scoped(StaleProductImageQueryRepositoryInterface::class, StaleProductImageQueryRepository::class);
-        $this->app->scoped(ImageQualityReportQueryRepositoryInterface::class, ImageQualityReportQueryRepository::class);
-        $this->app->scoped(ProductImageFileInspectorInterface::class, VipsProductImageFileInspector::class);
-        $this->app->scoped(ProductImageMasterStorageInterface::class, R2ProductImageMasterStorage::class);
-        $this->app->scoped(ProductImageShopCopyMakerInterface::class, VipsProductImageShopCopyMaker::class);
-        $this->app->scoped(ProductImageShopCopyStorageInterface::class, R2ProductImageShopCopyStorage::class);
     }
 
     private function registerProductRepositories(): void
