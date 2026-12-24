@@ -12,6 +12,13 @@
             ]
         },
         {
+            "id": "quickbooks-order-sync",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 15000,
+            "files": ["tests/Advanced/OrderSync/OrderSyncOnceProperties.php"]
+        },
+        {
             "id": "quickbooks-order-document",
             "type": "property-based",
             "engine": "eris",
