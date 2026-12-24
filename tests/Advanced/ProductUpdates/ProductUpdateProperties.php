@@ -65,6 +65,9 @@ final class ProductUpdateProperties extends AbstractPropertyTestCase
                 self::assertSame($attempt->expected->comparableFilters(), $attempt->after->comparableFilters());
                 self::assertSame($attempt->before->fields, $attempt->after->fields);
             }
+            foreach ($history->savedSlotClears as [$attempt, $slot]) {
+                self::assertArrayNotHasKey($slot, $attempt->after->filters);
+            }
         });
     }
 

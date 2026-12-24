@@ -10,8 +10,8 @@ use Illuminate\Http\Client\Response;
 use Webmozart\Assert\Assert;
 
 /**
- * One ShopWired product behind the web API. A write replaces the whole filter map or the whole custom field map, and a read
- * gives each map only when the request asks for it.
+ * One ShopWired product behind the web API. A write replaces the whole filter map or the whole custom field map. A read gives
+ * each map only when the request embeds it, and leaves out what a request's list of fields does not name.
  *
  * @phpstan-import-type Filters from ShopProduct
  * @phpstan-import-type Fields from ShopProduct
@@ -73,6 +73,7 @@ final class InMemoryShopwired
     public function write(string $endpoint, array $data = []): Response
     {
         Assert::same($endpoint, self::ENDPOINT);
+        Assert::notSame($this->fault, UpdateFault::ReadFails, 'An update wrote after its read had failed.');
 
         if ($this->fault === null || $this->fault->savesTheChange()) {
             $this->save($data);
@@ -109,8 +110,7 @@ final class InMemoryShopwired
     private function payload(array $query): array
     {
         $embeds = \is_string($query['embed'] ?? null) ? \explode(',', $query['embed']) : [];
-
-        return [
+        $product = [
             'id' => self::PRODUCT_ID,
             'sku' => 'EXIT-1',
             'gtin' => null,
@@ -138,6 +138,10 @@ final class InMemoryShopwired
             ...(\in_array('filters', $embeds, true) ? ['filters' => $this->product->filters] : []),
             ...(\in_array('custom_fields', $embeds, true) ? ['customFields' => $this->product->fields] : []),
         ];
+
+        return \is_string($query['fields'] ?? null)
+            ? \array_intersect_key($product, \array_flip(\explode(',', $query['fields'])))
+            : $product;
     }
 
     /**

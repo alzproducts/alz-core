@@ -13,6 +13,7 @@ use Closure;
 use Illuminate\Container\Container;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Webmozart\Assert\Assert;
 
 /**
  * Plays the steps of one product. A failed update is tried again after the step that follows it. A filter job that finds
@@ -26,6 +27,9 @@ final class ProductUpdateHistory
 {
     /** @var list<UpdateAttempt> */
     public private(set) array $filterAttempts = [];
+
+    /** @var list<array{UpdateAttempt, int}> each with the slot it cleared */
+    public private(set) array $savedSlotClears = [];
 
     /** @var list<array{UpdateAttempt, FieldChanges}> each with the changes it asked for */
     public private(set) array $savedFieldAttempts = [];
@@ -97,7 +101,12 @@ final class ProductUpdateHistory
         $overlapping = $overlap === null ? null : self::job($overlap);
         $this->shopwired->prepareForUpdate($fault, $overlapping === null ? null : fn() => $this->work($overlapping));
         self::meeting($fault, fn() => $this->work(self::job($change)));
-        $this->filterAttempts[] = new UpdateAttempt($before, $expected, $this->shopwired->product);
+        $attempt = new UpdateAttempt($before, $expected, $this->shopwired->product);
+        $this->filterAttempts[] = $attempt;
+
+        if (self::isSaved($fault) && $change['kind'] === FilterChangeKind::ClearSlot->value) {
+            $this->savedSlotClears[] = [$attempt, $change['slot']];
+        }
 
         if ($overlap !== null && $overlapping !== null) {
             $this->shopwired->prepareForUpdate(null);
@@ -146,6 +155,7 @@ final class ProductUpdateHistory
     {
         try {
             $update();
+            Assert::null($fault, 'An update that failed was reported as done.');
         } catch (AbstractApiException $failure) {
             if ($fault === null) {
                 throw $failure;

@@ -58,7 +58,8 @@ final readonly class ShopProduct
     }
 
     /**
-     * The filters without what no document promises: the order of slots and values, and whether an emptied slot stays.
+     * The filters without what no document promises: the order of slots and values, and whether a slot stays once its last
+     * value is removed.
      *
      * @return Filters
      */
