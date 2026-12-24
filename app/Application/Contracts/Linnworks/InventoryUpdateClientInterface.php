@@ -30,13 +30,18 @@ interface InventoryUpdateClientInterface
     public function updateSku(Sku|Guid $identifier, Sku $newSku, bool $urgent = false): void;
 
     /**
+     * Makes an id for an item still to be added, so the caller can look for the item when the add gets no clear answer.
+     */
+    public function newStockItemId(): Guid;
+
+    /**
      * @throws ResourceNotFoundException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      */
-    public function addInventoryItem(Guid $categoryId, AddInventoryItemCommand $command): Guid;
+    public function addInventoryItem(Guid $stockItemId, Guid $categoryId, AddInventoryItemCommand $command): void;
 
     /**
      * @throws ResourceNotFoundException
