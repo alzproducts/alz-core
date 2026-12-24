@@ -77,6 +77,7 @@ parameters:
             allowedCheckedExceptionCallables:
                 'Illuminate\Contracts\Concurrency\Driver::run': 0
                 'Illuminate\Support\Collection::map': 0
+                'Illuminate\Http\Client\PendingRequest::withRequestMiddleware': 0
                 'Illuminate\Database\Eloquent\Collection::map': 0
 
     exceptions:
@@ -139,6 +140,11 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: database/migrations/2026_12_22_600000_create_catalog_products_with_changed_availability_filters_view.php
             count: 1
+        # Unchanged from the ranking view it replaces: the catalogue views carry this ranking's own snapshots.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_22_500001_update_catalog_sku_popularity_ranking_view_product_lines_only.php
+            count: 2
         # The product sync's own repository reads the tables it writes.
         -
             identifier: alz.rawShopwiredTableRead
@@ -149,6 +155,16 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: app/Infrastructure/Shopwired/Repositories/EloquentProductStockRepository.php
             count: 6
+        # Looks up the exact order ID asked for, which a later edit may have replaced, and must see every order that fitted the basket.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: app/Infrastructure/Ingest/Checkout/Repositories/OrderCheckoutRecordQueryRepository.php
+            count: 3
+        # The function keeps its own one-row-per-reference pick, which prefers a row with an IP address; the join only adds the reference by unique external ID.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_22_500000_update_checkout_basket_recovery_matches_function.php
+            count: 2
         # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.
         -
             identifier: alz.noEcho
@@ -368,6 +384,11 @@ parameters:
             message: '#caught "Exception" must be rethrown#'
             count: 1
             path: app/Infrastructure/Locking/CacheLockManager.php
+        # An unforeseen failure must still answer 504: a rethrow would report the request body to Sentry.
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Shopwired/Clients/ShopwiredPassthroughClient.php
         -
             message: '#caught "Throwable" must be rethrown#'
             count: 1

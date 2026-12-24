@@ -6,6 +6,7 @@ namespace Tests\Feature\Infrastructure\Api;
 
 use App\Application\Shopwired\DTOs\WebhookDTO;
 use App\Infrastructure\Shopwired\Clients\WebhookClient;
+use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
 use App\Infrastructure\Shopwired\ShopwiredConfig;
 use App\Infrastructure\Shopwired\ShopwiredErrorHandler;
 use App\Infrastructure\Shopwired\ShopwiredHttpTransport;
@@ -13,6 +14,7 @@ use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\Shopwired\ScriptedLimiterRedis;
 use Tests\TestCase;
 
 #[CoversClass(WebhookClient::class)]
@@ -29,7 +31,7 @@ final class WebhookClientTest extends TestCase
             apiSecret: 'test-secret',
         );
 
-        $this->client = new WebhookClient(new ShopwiredHttpTransport($config, new ShopwiredErrorHandler(\app(TransientLogThrottle::class))));
+        $this->client = new WebhookClient(new ShopwiredHttpTransport($config, new ShopwiredErrorHandler(\app(TransientLogThrottle::class)), ScriptedLimiterRedis::limiter(), ShopwiredTraffic::Background));
     }
 
     #[Test]

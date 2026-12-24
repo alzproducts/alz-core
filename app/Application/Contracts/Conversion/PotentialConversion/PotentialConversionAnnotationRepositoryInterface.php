@@ -26,6 +26,17 @@ interface PotentialConversionAnnotationRepositoryInterface
     public function markDismissed(string $sourceId): void;
 
     /**
+     * Records the quote answer for a lead about to be sent, and holds off a dismissal until the transaction ends.
+     *
+     * @return bool False, with nothing written, when the lead is dismissed.
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function claimForSending(string $sourceId, bool $isPotentialQuote): bool;
+
+    /**
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException

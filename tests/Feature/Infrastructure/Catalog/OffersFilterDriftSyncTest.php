@@ -13,6 +13,7 @@ use App\Infrastructure\Jobs\Catalog\UpdateProductFilterJob;
 use App\Infrastructure\Shopwired\Clients\ProductClient;
 use App\Infrastructure\Shopwired\Clients\ProductUpdateClient;
 use App\Infrastructure\Shopwired\Enums\FilterGroupOptionNo;
+use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
 use App\Infrastructure\Shopwired\Factories\ProductDomainFactory;
 use App\Infrastructure\Shopwired\ShopwiredConfig;
 use App\Infrastructure\Shopwired\ShopwiredErrorHandler;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\Shopwired\ScriptedLimiterRedis;
 use Tests\TestCase;
 
 #[CoversClass(OffersFilterQueryRepository::class)]
@@ -253,6 +255,8 @@ final class OffersFilterDriftSyncTest extends TestCase
         $transport = new ShopwiredHttpTransport(
             new ShopwiredConfig(apiKey: 'test-api-key', apiSecret: 'test-api-secret', timeout: 30),
             new ShopwiredErrorHandler(\app(TransientLogThrottle::class)),
+            ScriptedLimiterRedis::limiter(),
+            ShopwiredTraffic::Background,
         );
 
         return new ProductUpdateClient($transport, new ProductClient($transport, new ProductDomainFactory()));
