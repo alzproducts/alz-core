@@ -61,6 +61,13 @@
             "files": ["tests/Advanced/Catalog/SaleDateProperties.php"]
         },
         {
+            "id": "contact-form-tickets",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 3000,
+            "files": ["tests/Advanced/ContactForms/ContactTicketProperties.php"]
+        },
+        {
             "id": "domain-mutation",
             "type": "mutation",
             "engine": "pest-mutate",
