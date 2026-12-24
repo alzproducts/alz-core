@@ -94,25 +94,24 @@ final class EnsureRoleTierMiddlewareTest extends TestCase
 
     #[Test]
     #[DataProvider('unrecognisedRoleProvider')]
-    public function an_absent_null_or_unrecognised_role_is_rejected_with_403(?string $roleName, bool $omitRoleName): void
+    public function an_absent_or_unrecognised_role_is_rejected_with_403(?string $roleName): void
     {
         $this->pricesUseCase->shouldNotReceive('execute');
 
-        $this->asRole($roleName, $omitRoleName)->putJson(self::PRICES_ROUTE, self::PRICES_BODY)
+        $this->asRole($roleName)->putJson(self::PRICES_ROUTE, self::PRICES_BODY)
             ->assertForbidden()
             ->assertExactJson(['error' => ['type' => 'forbidden', 'message' => 'Insufficient role.']]);
     }
 
     /**
-     * @return array<string, array{string|null, bool}>
+     * @return array<string, array{string|null}>
      */
     public static function unrecognisedRoleProvider(): array
     {
         return [
-            'role_name absent' => [null, true],
-            'role_name null' => [null, false],
-            'role_name empty' => ['', false],
-            'tier name staff' => ['staff', false],
+            'no role' => [null],
+            'empty role' => [''],
+            'tier name staff' => ['staff'],
         ];
     }
 

@@ -12,6 +12,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Infrastructure\Shopwired\Clients\BasicProductUpdateClient;
 use App\Infrastructure\Shopwired\Clients\ProductClient;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
+use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
 use App\Infrastructure\Shopwired\Factories\ProductDomainFactory;
 use App\Infrastructure\Shopwired\ShopwiredConfig;
 use App\Infrastructure\Shopwired\ShopwiredErrorHandler;
@@ -22,6 +23,7 @@ use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\Shopwired\ScriptedLimiterRedis;
 use Tests\TestCase;
 
 #[CoversClass(BasicProductUpdateClient::class)]
@@ -39,6 +41,8 @@ final class SkuRenameRequestLimitTest extends TestCase
         $this->transport = new ShopwiredHttpTransport(
             new ShopwiredConfig(apiKey: 'key', apiSecret: 'secret'),
             new ShopwiredErrorHandler($this->app->make(TransientLogThrottle::class)),
+            ScriptedLimiterRedis::limiter(),
+            ShopwiredTraffic::Background,
         );
     }
 

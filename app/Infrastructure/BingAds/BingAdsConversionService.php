@@ -47,7 +47,7 @@ final readonly class BingAdsConversionService
      */
     private function buildOfflineConversion(ConversionType $type, ConversionUploadDTO $data): OfflineConversion
     {
-        $fields = [
+        return new OfflineConversion([
             'ConversionName' => $this->resolveGoalName($type),
             // The Z-suffix string sidesteps the SDK serializer's `instanceof \DateTime` check (which excludes
             // DateTimeImmutable) by passing through the scalar branch.
@@ -56,13 +56,7 @@ final readonly class BingAdsConversionService
             ...$this->buildEmailMatchFields($data),
             ...$this->buildEnhancedMatchFields($data),
             ...$this->buildConversionValueFields($data),
-        ];
-
-        Assert::true(
-            isset($fields['HashedEmailAddress']) || isset($fields['HashedPhoneNumber']),
-            'At least one user identifier (email or valid phone) must resolve',
-        );
-        return new OfflineConversion($fields);
+        ]);
     }
 
     /**

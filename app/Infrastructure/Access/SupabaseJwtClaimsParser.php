@@ -24,8 +24,6 @@ final class SupabaseJwtClaimsParser
             userId: $userId,
             email: $email,
             aal: self::extractAal($decoded),
-            isApproved: isset($appMetadata->is_approved) && $appMetadata->is_approved === true,
-            roleName: self::extractOptionalString($appMetadata, 'role_name', 'app_metadata.role_name'),
             departments: self::extractDepartments($appMetadata),
         );
     }
@@ -108,22 +106,6 @@ final class SupabaseJwtClaimsParser
         }
 
         return $appMetadata;
-    }
-
-    /**
-     * @throws InvalidAccessTokenException
-     */
-    private static function extractOptionalString(?stdClass $object, string $property, string $claimPath): ?string
-    {
-        if (!isset($object->{$property})) {
-            return null;
-        }
-
-        if (!\is_string($object->{$property})) {
-            throw InvalidAccessTokenException::invalidClaimType($claimPath, 'string', \gettype($object->{$property}));
-        }
-
-        return $object->{$property};
     }
 
     /**

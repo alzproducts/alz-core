@@ -6,9 +6,11 @@ namespace App\Providers;
 
 use App\Application\Contracts\Access\AccessTokenVerifierInterface;
 use App\Application\Contracts\Access\ConnectionPeerResolverInterface;
+use App\Application\Contracts\Access\UserAccessRepositoryInterface;
 use App\Application\Contracts\ResilientCacheInterface;
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\Exceptions\InvalidConfigurationException;
+use App\Infrastructure\Access\EloquentUserAccessRepository;
 use App\Infrastructure\Access\OctaneConnectionPeerResolver;
 use App\Infrastructure\Access\SupabaseAuthConfig;
 use App\Infrastructure\Access\SupabaseJwksHttpTransport;
@@ -50,6 +52,8 @@ final class AuthServiceProvider extends ServiceProvider implements DeferrablePro
             ConnectionPeerResolverInterface::class,
             static fn(Application $app): ConnectionPeerResolverInterface => self::buildConnectionPeerResolver($app),
         );
+
+        $this->app->bind(UserAccessRepositoryInterface::class, EloquentUserAccessRepository::class);
     }
 
     private static function resolveFromRequest(Application $app): AuthenticatedUser
@@ -121,6 +125,11 @@ final class AuthServiceProvider extends ServiceProvider implements DeferrablePro
     #[Override]
     public function provides(): array
     {
-        return [AuthenticatedUser::class, AccessTokenVerifierInterface::class, ConnectionPeerResolverInterface::class];
+        return [
+            AuthenticatedUser::class,
+            AccessTokenVerifierInterface::class,
+            ConnectionPeerResolverInterface::class,
+            UserAccessRepositoryInterface::class,
+        ];
     }
 }

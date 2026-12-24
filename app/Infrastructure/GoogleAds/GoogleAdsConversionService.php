@@ -56,14 +56,10 @@ final readonly class GoogleAdsConversionService
      */
     private function buildUserIdentifiers(ConversionUploadDTO $data): array
     {
-        $userIdentifiers = [
+        return [
             ...$this->buildEmailIdentifier($data),
             ...$this->buildPhoneIdentifier($data),
         ];
-
-        Assert::notEmpty($userIdentifiers, 'At least one user identifier (email or valid phone) must resolve');
-
-        return $userIdentifiers;
     }
 
     /**

@@ -23,6 +23,7 @@ use App\Infrastructure\Customer\CustomerKeyHasher;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use App\Infrastructure\Shopwired\Mappers\OrderModelMapper;
+use App\Infrastructure\Shopwired\Mappers\StatusTypeToLifecycleMapper;
 use App\Infrastructure\Shopwired\Models\OrderAdminCommentModel;
 use App\Infrastructure\Shopwired\Models\OrderDiscountModel;
 use App\Infrastructure\Shopwired\Models\OrderModel;
@@ -66,7 +67,8 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     public function save(object $entity): void
     {
         /** @var Order $entity */
-        $this->performSave($entity);
+        // intentional: a full API sync requests every section, so an omitted one is empty
+        $this->performSave($entity, keepOmittedSections: false);
     }
 
     /**
@@ -78,7 +80,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      */
     public function saveFromWebhook(Order $order): void
     {
-        $this->performSave($order);
+        $this->performSave($order, keepOmittedSections: true);
     }
 
     /**
@@ -86,9 +88,9 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function performSave(Order $order): void
+    private function performSave(Order $order, bool $keepOmittedSections): void
     {
-        $this->eloquentGateway->transact(function () use ($order): void {
+        $this->eloquentGateway->transact(function () use ($order, $keepOmittedSections): void {
             $this->eloquentGateway->upsertOne(
                 modelClass: self::MODEL_CLASS,
                 attributes: $this->entityToAttributes($order),
@@ -100,20 +102,32 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
                 ->where('external_id', $order->id)
                 ->value('id');
 
-            $this->syncProducts($orderUuid, $order);
-
-            if ($order->discounts !== null) {
-                $this->syncDiscounts($orderUuid, $order);
-            }
-
-            if ($order->refunds !== null) {
-                $this->syncRefunds($orderUuid, $order);
-            }
-
-            if ($order->adminComments !== null) {
-                $this->syncAdminComments($orderUuid, $order);
-            }
+            $this->syncSections($orderUuid, $order, $keepOmittedSections);
         }, attempts: 3);
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function syncSections(string $orderUuid, Order $order, bool $keepOmittedSections): void
+    {
+        if ($order->products !== null || ! $keepOmittedSections) {
+            $this->syncProducts($orderUuid, $order);
+        }
+
+        if ($order->discounts !== null || ! $keepOmittedSections) {
+            $this->syncDiscounts($orderUuid, $order);
+        }
+
+        if ($order->refunds !== null || ! $keepOmittedSections) {
+            $this->syncRefunds($orderUuid, $order);
+        }
+
+        if ($order->adminComments !== null || ! $keepOmittedSections) {
+            $this->syncAdminComments($orderUuid, $order);
+        }
     }
 
     /**
@@ -190,6 +204,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
                 'status_name' => $status->name->value,
                 'status_type' => $status->type,
                 'status_sort_order' => $status->sortOrder,
+                'lifecycle_status' => StatusTypeToLifecycleMapper::toLifecycle($status->name)->value,
             ],
         );
 

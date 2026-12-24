@@ -2,9 +2,23 @@
 
 Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in `.claude/settings.local.json`.
 
+## Project Stage
+
+Live backend that holds the business's data and feeds alz-admin. Internal code can change boldly; database and API changes need care.
+
 ## Important Rules
 
 - **Migration business rules at the top** — put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the migration as named values, so the names and values alone say what it does; the SQL body refers only to those names.
+- **Canonical SQL sources** — in migrations, views, functions and repository queries read these, never the raw tables `shopwired.orders`, `shopwired.order_products`, `shopwired.products` and `shopwired.product_variations` (lint: `alz.rawShopwiredTableRead`). A valid raw read (a migration defining one of these sources, a sync reading its own tables, an audit query) needs a `phpstan.neon` entry naming its file, with the reason:
+  - Orders: `catalog.orders_view`, or `shopwired.orders_deduplicated` when only the order's own columns are needed. Raw `shopwired.orders` is for audit and history queries.
+  - Order lines: `shopwired.order_products_resolved` (applies SKU overrides). Never use its `cost_price` for profit.
+  - Sale lines with profit inputs: `catalog.product_profit_sale_lines`.
+  - Profit per sale line: `catalog.product_profit_lines_between`. Ad spend per live SKU: `catalog.product_ad_spend_between`.
+  - SKU matching: `catalog.sku_aliases` (old SKU to live SKU), never a join on raw SKUs.
+  - Products and variations: `catalog.products_view` and `catalog.product_variations_view`.
+  - Line costs: `catalog.order_line_costs` or `catalog.order_line_costs_between`, which keep a row for every line and fall back to the default supplier cost.
+  - Returns and refunds: `catalog.product_profit_line_adjustments_between`, never custom Linnworks matching.
+  - What was actually despatched: `catalog.shopwired_linnworks_order_lines`. An unmatched line has a NULL despatch cost: keep it, never filter it out.
 - **Code comments** — none by default (except doc tags, type annotations, tool directives and comments a `.claude/rules/` rule requires). Put the reason in a type, constant or test where possible; otherwise write a one-line `intentional:` comment, only for something a reader would get wrong without it. A clean-up never deletes an `intentional:` comment unless its fact is now covered elsewhere or no longer true.
 
 ## Production
@@ -49,4 +63,5 @@ Linear team: COR. `${FRONTEND_APP}` resolves from the `FRONTEND_APP` env var in 
 
 ## Git
 
-- **Never skip git hooks or merge a PR.** No `--no-verify` or its `-n` short form, no `core.hooksPath` override: fix what a hook refuses. Never merge a pull request; the user merges.
+- **Never skip git hooks or merge a PR yourself.** No `--no-verify` or its `-n` short form, no `core.hooksPath` override: fix what a hook refuses. The user has decided: when merge-gate prints `action: dispatch` for a PR, start the agent-merge judge for it without asking.
+- A PR that passes every check and the merge judge merges into `develop` without a human review, by design. The user merges the rest: PRs the gate refuses (`~/.agents/bin/agent-merge rules` lists the rules), PRs the judge declines, and every release PR into `main`.

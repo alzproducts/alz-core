@@ -34,6 +34,8 @@ final class ApiRateLimitTest extends TestCase
 
     private const string SHARED_IP = '203.0.113.10';
 
+    private const array ROUTES_PACED_BY_THE_SHOPWIRED_LIMITER_INSTEAD = ['api/shopwired/{path}'];
+
     /** @var object{calls: int} */
     private object $jwt;
 
@@ -184,8 +186,15 @@ final class ApiRateLimitTest extends TestCase
             $global = \array_search(ThrottleRequests::class . ':global', $middleware, true);
             $caller = \array_search(ThrottleServiceCallerMiddleware::class, $middleware, true);
             self::assertIsInt($global, "{$route->uri()} has no pre-auth throttle");
-            self::assertIsInt($caller, "{$route->uri()} has no per-caller throttle");
             self::assertLessThan($auth, $global, "{$route->uri()} throttles by IP after the token check");
+
+            if (\in_array($route->uri(), self::ROUTES_PACED_BY_THE_SHOPWIRED_LIMITER_INSTEAD, true)) {
+                self::assertFalse($caller, "{$route->uri()} has a per-caller throttle below the ShopWired limiter");
+
+                continue;
+            }
+
+            self::assertIsInt($caller, "{$route->uri()} has no per-caller throttle");
             self::assertGreaterThan($auth, $caller, "{$route->uri()} throttles per caller before the token check");
 
             $checked++;
