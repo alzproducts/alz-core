@@ -140,6 +140,11 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: app/Infrastructure/Catalog/Repositories/ProductSortOrderQueryRepository.php
             count: 1
+        # The filter must follow the stock the shop sells from; catalog.products_view takes stock from the daily Linnworks item sync.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_22_600000_create_catalog_products_with_changed_availability_filters_view.php
+            count: 1
         # Unchanged from the ranking view it replaces: the catalogue views carry this ranking's own snapshots.
         -
             identifier: alz.rawShopwiredTableRead
