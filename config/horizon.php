@@ -30,8 +30,8 @@ return [
         'redis:default' => 60,
         'redis-long:low' => 120,
         'redis:bulk' => 120,
-        // intentional: the monthly order sync queues every month at once; a month job expires unrun after 24 hours
-        'redis-xl:background' => 24 * 60 * 60,
+        // intentional: this queue is for long jobs; a healthy monthly order sync queues hours of work on it at once
+        'redis-xl:background' => 6 * 60 * 60,
     ],
 
     'trim' => [
