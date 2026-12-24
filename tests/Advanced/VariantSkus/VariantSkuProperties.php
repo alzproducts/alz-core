@@ -20,9 +20,9 @@ use Tests\Advanced\Runner\AbstractPropertyTestCase;
 use Tests\Advanced\Runner\WholeNumber;
 
 /**
- * The rule is COR-531's: a new SKU ends in both ShopWired and Linnworks or in neither, or is logged at critical level when that
- * cannot be confirmed. Left out, as its pull request lists them as accepted or skipped: a ShopWired save that lands after its
- * read-back, a request stopped part-way, and a retry that ShopWired refuses after it saved the first try.
+ * The rule: a new SKU ends in both ShopWired and Linnworks or in neither, or is logged at critical level when that cannot be
+ * confirmed. Left out, as the change that set the rule accepted or skipped them: a ShopWired save that lands after its read-back,
+ * a request stopped part-way, and a retry that ShopWired refuses after it saved the first try.
  *
  * @phpstan-import-type Attempt from AttemptList
  */
@@ -94,9 +94,9 @@ final class VariantSkuProperties extends AbstractPropertyTestCase
     private function checkHistories(Closure $rule): void
     {
         $this->property(
-            /** @param list<Attempt> $attempts */
             static function (int $variations, bool $hasDetails, array $attempts) use ($rule): void {
                 $history = new VariantSkuHistory($variations, $hasDetails);
+                /** @var list<Attempt> $attempts */
                 $history->play(self::service($history), $attempts);
 
                 $rule($history);

@@ -65,7 +65,9 @@ final class InMemoryShopwired
         }
 
         $this->faults->whileChanging(VendorCall::SaveSku, function () use ($id, $command): void {
-            $this->variations[$id] = $command->newSku->value ?? $this->variations[$id];
+            if ($command->newSku !== null) {
+                $this->variations[$id] = $command->newSku->value;
+            }
         });
     }
 

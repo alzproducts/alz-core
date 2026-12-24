@@ -51,7 +51,7 @@ enum VendorCall: string
             ],
             // intentional: "not found" is Linnworks's true answer about an item it never added, so it is no fault here.
             self::ReadItem => [CallFault::Refused, CallFault::LoginExpired, CallFault::UnreadableAnswer, CallFault::NotSaved],
-            // intentional: a refusal after a saved try is left out, since COR-531's change skipped reading back after a refusal.
+            // intentional: a refusal after a saved try is left out, since the service does not read back after a refusal.
             self::SaveSku => [
                 CallFault::Refused, CallFault::LoginExpired, CallFault::NotFound, CallFault::NotSaved, CallFault::AnswerLost,
                 CallFault::StaffSkuSaved,
