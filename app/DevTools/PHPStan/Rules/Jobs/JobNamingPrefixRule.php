@@ -24,6 +24,7 @@ final class JobNamingPrefixRule implements Rule
         'Update',
         'Cleanup',
         'Record',
+        'Backfill',
     ];
 
     public function getNodeType(): string
