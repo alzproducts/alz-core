@@ -39,7 +39,7 @@ final readonly class ShopPrices
     }
 
     /**
-     * @return array<string, string> what Linnworks holds when it has the price this SKU sells at
+     * @return array{SellingPriceGross: string, SellingPriceNet: string} what Linnworks holds when it has the price this SKU sells at
      */
     public function linnworksProperties(string $sku): array
     {
@@ -76,7 +76,7 @@ final readonly class ShopPrices
             'sale' => self::pence($command->salePrice?->toGross()) ?? $current['sale'],
         ];
 
-        return new self(\array_values($own));
+        return new self($own);
     }
 
     public function product(): Product

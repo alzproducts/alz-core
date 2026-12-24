@@ -181,26 +181,41 @@ final readonly class PriceSaveHistory implements Generator
      */
     private static function simplerSaves(array $save): array
     {
-        $simpler = [];
-        foreach (self::eachWithout($save['changes']) as $changes) {
-            if ($changes !== []) {
-                $simpler[] = [...$save, 'changes' => $changes];
-            }
-        }
-        foreach ($save['changes'] as $place => $change) {
+        return [
+            ...\array_map(static fn(array $changes): array => [...$save, 'changes' => $changes], self::simplerChanges($save['changes'])),
+            ...($save['unknownSku'] === null ? [] : [[...$save, 'unknownSku' => null]]),
+            ...\array_map(static fn(array $tries): array => [...$save, 'tries' => $tries], self::simplerTries($save['tries'])),
+        ];
+    }
+
+    /**
+     * @param non-empty-list<Change> $changes
+     *
+     * @return list<non-empty-list<Change>>
+     */
+    private static function simplerChanges(array $changes): array
+    {
+        $simpler = \array_values(\array_filter(self::eachWithout($changes), static fn(array $fewer): bool => $fewer !== []));
+        foreach ($changes as $place => $change) {
             if ($change['price'] !== null && $change['sale'] !== null) {
-                $simpler[] = [...$save, 'changes' => \array_values(\array_replace($save['changes'], [$place => [...$change, 'sale' => null]]))];
+                $simpler[] = \array_values(\array_replace($changes, [$place => [...$change, 'sale' => null]]));
             }
         }
-        if ($save['unknownSku'] !== null) {
-            $simpler[] = [...$save, 'unknownSku' => null];
-        }
-        foreach (self::eachWithout($save['tries']) as $tries) {
-            $simpler[] = [...$save, 'tries' => $tries];
-        }
-        foreach ($save['tries'] as $place => $try) {
+
+        return $simpler;
+    }
+
+    /**
+     * @param list<SaveTry> $tries
+     *
+     * @return list<list<SaveTry>>
+     */
+    private static function simplerTries(array $tries): array
+    {
+        $simpler = self::eachWithout($tries);
+        foreach ($tries as $place => $try) {
             foreach (self::calmerTries($try) as $calmer) {
-                $simpler[] = [...$save, 'tries' => \array_values(\array_replace($save['tries'], [$place => $calmer]))];
+                $simpler[] = \array_values(\array_replace($tries, [$place => $calmer]));
             }
         }
 
