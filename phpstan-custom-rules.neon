@@ -16,6 +16,16 @@ parameters:
             message: 'take a seeded Faker from the container: make(Generator::class, [''locale'' => ...]); canonical OrderSliceGenerator'
             errorIdentifier: 'alz.noFakerFactoryCreate'
 
+        -
+            method: 'Eris\Generators::choose()'
+            message: 'generate whole numbers with WholeNumber::between(): choose() barely shrinks a failing input'
+            errorIdentifier: 'alz.noErisChoose'
+
+        -
+            method: 'Eris\Generators::regex()'
+            message: 'it needs a package this repo does not install'
+            errorIdentifier: 'alz.noErisRegex'
+
     disallowedFunctionCalls:
         -
             function: 'config()'
