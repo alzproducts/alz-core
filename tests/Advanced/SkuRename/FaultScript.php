@@ -33,14 +33,19 @@ final class FaultScript
     {
         $fault = $this->next("{$system->value} {$name}");
 
-        match ($fault) {
-            CallFault::Refused => throw $system->refusal(),
-            CallFault::NotFound => throw $system->notFound(),
-            CallFault::LoginExpired => throw $system->expiredLogin(),
-            CallFault::UnreadableAnswer => throw $system->unreadableAnswer(),
-            CallFault::Unavailable => throw $system->noAnswer(),
-            default => self::dieIf($fault === CallFault::WorkerDiesBefore),
+        $failure = match ($fault) {
+            CallFault::Refused => $system->refusal(),
+            CallFault::NotFound => $system->notFound(),
+            CallFault::LoginExpired => $system->expiredLogin(),
+            CallFault::UnreadableAnswer => $system->unreadableAnswer(),
+            CallFault::Unavailable => $system->noAnswer(),
+            CallFault::WorkerDiesBefore => new WorkerDiedError(),
+            CallFault::None, CallFault::ReplyLost, CallFault::WorkerDiesAfter => null,
         };
+
+        if ($failure !== null) {
+            throw $failure;
+        }
 
         $answer = $call();
 
@@ -64,7 +69,11 @@ final class FaultScript
         match ($fault) {
             CallFault::None, CallFault::ReplyLost, CallFault::WorkerDiesAfter => $alert(),
             CallFault::WorkerDiesBefore => throw new WorkerDiedError(),
-            default => throw new AlertNotQueuedException(),
+            CallFault::Refused,
+            CallFault::NotFound,
+            CallFault::LoginExpired,
+            CallFault::UnreadableAnswer,
+            CallFault::Unavailable => throw new AlertNotQueuedException(),
         };
 
         if ($fault === CallFault::ReplyLost) {

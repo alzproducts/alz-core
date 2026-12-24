@@ -20,17 +20,11 @@ final class InMemoryLinnworks
 
     private const string RENAMED_ITEM_ID = '550e8400-e29b-41d4-a716-446655440000';
 
-    /** @var array<string, string> SKU by stock item id; the other item is first, so a look-up by a shared SKU finds the wrong one */
-    private array $skus;
-
-    public function __construct(private readonly FaultScript $faults, string $sku, string $otherItemSku)
-    {
-        $this->skus = [self::OTHER_ITEM_ID => $otherItemSku, self::RENAMED_ITEM_ID => $sku];
-    }
+    public function __construct(private readonly FaultScript $faults, private string $sku, private string $otherItemSku) {}
 
     public function sku(): string
     {
-        return $this->skus[self::RENAMED_ITEM_ID];
+        return $this->sku;
     }
 
     public function stockItemId(Sku|Guid $identifier): Guid
@@ -41,7 +35,11 @@ final class InMemoryLinnworks
     public function rename(Sku|Guid $identifier, Sku $newSku): void
     {
         $this->faults->during(CalledSystem::Linnworks, "rename to {$newSku->value}", function () use ($identifier, $newSku): void {
-            $this->skus[$this->idOf($identifier)] = $newSku->value;
+            if ($this->idOf($identifier) === self::RENAMED_ITEM_ID) {
+                $this->sku = $newSku->value;
+            } else {
+                $this->otherItemSku = $newSku->value;
+            }
         });
     }
 
@@ -50,19 +48,20 @@ final class InMemoryLinnworks
         return $this->faults->during(CalledSystem::Linnworks, 'read', function () use ($identifier): StockItemFull {
             $id = $this->idOf($identifier);
 
-            return self::itemHolding($id, $this->skus[$id]);
+            return self::itemHolding($id, $id === self::RENAMED_ITEM_ID ? $this->sku : $this->otherItemSku);
         });
     }
 
+    /**
+     * The other item comes first, so a look-up by a shared SKU finds the wrong one.
+     */
     private function idOf(Sku|Guid $identifier): string
     {
-        $id = $identifier instanceof Guid
-            ? $identifier->value
-            : \array_find_key($this->skus, static fn(string $sku): bool => $sku === $identifier->value);
-
-        return $id !== null && isset($this->skus[$id])
-            ? $id
-            : throw new ResourceNotFoundException(CalledSystem::Linnworks->value, 'stock item', $identifier->value);
+        return match ($identifier->value) {
+            self::OTHER_ITEM_ID, $this->otherItemSku => self::OTHER_ITEM_ID,
+            self::RENAMED_ITEM_ID, $this->sku => self::RENAMED_ITEM_ID,
+            default => throw new ResourceNotFoundException(CalledSystem::Linnworks->value, 'stock item', $identifier->value),
+        };
     }
 
     private static function itemHolding(string $id, string $sku): StockItemFull

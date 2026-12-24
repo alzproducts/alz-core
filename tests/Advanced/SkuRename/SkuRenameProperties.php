@@ -66,7 +66,7 @@ final class SkuRenameProperties extends AbstractPropertyTestCase
             $renamed = new SkuPair(SkuRenameHistory::NEW_SKU, SkuRenameHistory::NEW_SKU);
 
             foreach ($history->deliveriesEndedAs(SkuChangeStatus::Completed) as $delivery) {
-                self::assertEquals($renamed, $delivery->after, "After: {$history->describe()}");
+                self::assertObjectEquals($renamed, $delivery->after, 'equals', "After: {$history->describe()}");
             }
         });
     }
@@ -91,7 +91,7 @@ final class SkuRenameProperties extends AbstractPropertyTestCase
     {
         $this->checkHistories(static function (SkuRenameHistory $history): void {
             foreach ($history->deliveriesEndedAs(SkuChangeStatus::Undone, SkuChangeStatus::Failed) as $delivery) {
-                self::assertEquals($delivery->before, $delivery->after, "After: {$history->describe()}");
+                self::assertObjectEquals($delivery->before, $delivery->after, 'equals', "After: {$history->describe()}");
             }
         });
     }

@@ -16,6 +16,7 @@ use App\Domain\Inventory\Enums\SkuUpdateReason;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
 use App\Infrastructure\Jobs\Inventory\UpdateSkuJob;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
+use Closure;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Queue\Jobs\FakeJob;
 use Webmozart\Assert\Assert;
@@ -70,7 +71,7 @@ final class SkuRenameHistory
         } while ($isDeliveredAgain && \count($this->deliveries) < self::MOST_DELIVERIES);
 
         do {
-            $isFinished = self::finishes($stuckCheck);
+            $isFinished = self::finishes($stuckCheck->execute(...));
         } while (! $isFinished);
     }
 
@@ -161,10 +162,13 @@ final class SkuRenameHistory
         return $queueJob->isReleased();
     }
 
-    private static function finishes(AlertStuckSkuChangesUseCase $stuckCheck): bool
+    /**
+     * @param Closure(): void $stuckCheck
+     */
+    private static function finishes(Closure $stuckCheck): bool
     {
         try {
-            $stuckCheck->execute();
+            $stuckCheck();
         } catch (WorkerDiedError|AlertNotQueuedException|DatabaseOperationFailedException|ExternalServiceUnavailableException) {
             return false;
         }
