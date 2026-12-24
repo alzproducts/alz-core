@@ -14,11 +14,6 @@ use App\Presentation\Http\Api\Resources\QuickBooksOrderSyncRunResource;
 use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
-/**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- */
 final readonly class ListQuickBooksOrderSyncRunsController
 {
     use BuildsPaginatedResponseTrait;

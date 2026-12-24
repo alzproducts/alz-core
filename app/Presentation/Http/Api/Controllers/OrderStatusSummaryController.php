@@ -10,11 +10,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Presentation\Http\Api\Resources\OrderStatusSummaryResource;
 
-/**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- */
 final readonly class OrderStatusSummaryController
 {
     public function __construct(

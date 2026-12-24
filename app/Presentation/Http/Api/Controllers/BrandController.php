@@ -30,15 +30,6 @@ use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
-/**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws InvalidCustomFieldValueException
- * @throws InvalidEnumValueException
- * @throws MissingRequiredDataException
- * @throws ResourceNotFoundException
- */
 final readonly class BrandController
 {
     use BuildsPaginatedResponseTrait;

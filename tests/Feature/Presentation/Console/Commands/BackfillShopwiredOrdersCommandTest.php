@@ -26,4 +26,17 @@ final class BackfillShopwiredOrdersCommandTest extends TestCase
             ])
             ->assertSuccessful();
     }
+
+    #[Test]
+    public function an_offset_leaves_out_the_partial_month(): void
+    {
+        $this->travelTo('2026-03-15 14:30:00');
+        $this->mock(ShopwiredSyncDispatcherInterface::class)->shouldNotReceive('dispatchOrdersRangeSync');
+
+        $this->artisan('shopwired:backfill-orders', ['--months' => 1, '--offset' => 1, '--dry-run' => true])
+            ->expectsTable(['#', 'From', 'To', 'Period'], [
+                [1, '01/02/2026 00:00', '01/03/2026 00:00', 'Feb 2026'],
+            ])
+            ->assertSuccessful();
+    }
 }

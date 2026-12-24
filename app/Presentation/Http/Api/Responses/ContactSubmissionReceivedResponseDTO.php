@@ -8,7 +8,7 @@ use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-final readonly class ContactSubmissionAcceptedResponseDTO implements Responsable
+final readonly class ContactSubmissionReceivedResponseDTO implements Responsable
 {
     public function __construct(private string $submissionId) {}
 

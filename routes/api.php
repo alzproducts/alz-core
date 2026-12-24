@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Domain\Access\Enums\RoleTier;
-use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Infrastructure\Sentry\SentryUserContextMiddleware;
 use App\Presentation\Http\Api\Controllers\BrandController;
@@ -16,6 +15,7 @@ use App\Presentation\Http\Api\Controllers\ClickUp\ClickUpTaskController;
 use App\Presentation\Http\Api\Controllers\ContactSubmissionDashboardController;
 use App\Presentation\Http\Api\Controllers\Conversion\LeadConversionController;
 use App\Presentation\Http\Api\Controllers\Conversion\QuoteConversionController;
+use App\Presentation\Http\Api\Controllers\CurrentUserController;
 use App\Presentation\Http\Api\Controllers\CustomFieldDefinitionController;
 use App\Presentation\Http\Api\Controllers\CustomFieldGeneralSettingsController;
 use App\Presentation\Http\Api\Controllers\CustomFieldProductSettingsController;
@@ -134,10 +134,7 @@ Route::middleware([
     SentryUserContextMiddleware::class,
 ])->group(static function (): void {
 
-    Route::get('user', static fn(AuthenticatedUser $user): array => [
-        'user_id' => $user->id,
-        'email' => $user->email,
-    ])->middleware(ThrottleSignedInUserMiddleware::class);
+    Route::get('user', CurrentUserController::class)->middleware(ThrottleSignedInUserMiddleware::class);
 
     Route::prefix('helpscout')->middleware([
         HandleHelpScoutExceptionsMiddleware::class,

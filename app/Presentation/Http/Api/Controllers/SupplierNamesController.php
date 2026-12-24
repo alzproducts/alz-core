@@ -10,11 +10,6 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Illuminate\Http\JsonResponse;
 
-/**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- */
 final readonly class SupplierNamesController
 {
     public function __construct(

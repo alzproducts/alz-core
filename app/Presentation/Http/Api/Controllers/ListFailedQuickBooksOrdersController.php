@@ -19,16 +19,6 @@ use App\Presentation\Http\Api\Resources\FailedQuickBooksOrderResource;
 use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
-/**
- * @throws AuthenticationExpiredException
- * @throws CorruptApiKeyException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws InvalidApiResponseException
- * @throws KeyEncryptionFailedException
- * @throws LockAcquisitionException
- */
 final readonly class ListFailedQuickBooksOrdersController
 {
     use BuildsPaginatedResponseTrait;

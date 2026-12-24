@@ -15,12 +15,6 @@ use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use App\Presentation\Http\Api\Traits\FormatsProductProfitFiguresTrait;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
-/**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws ValidationFailedException
- */
 final readonly class ProductProfitReportController
 {
     use BuildsPaginatedResponseTrait;

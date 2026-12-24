@@ -23,17 +23,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * @throws MissingApiKeyException
- * @throws AuthenticationExpiredException
- * @throws InvalidApiRequestException
- * @throws InvalidApiResponseException
- * @throws ResourceNotFoundException
- * @throws ExternalServiceUnavailableException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws CorruptApiKeyException
- */
 final readonly class ClickUpTaskController
 {
     public function __construct(

@@ -13,11 +13,6 @@ use App\Presentation\Http\Api\Resources\FilterGroupResource;
 use App\Presentation\Http\Api\Traits\BuildsPaginatedResponseTrait;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
-/**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- */
 final readonly class FilterGroupController
 {
     use BuildsPaginatedResponseTrait;

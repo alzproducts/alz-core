@@ -36,7 +36,7 @@ final class BackfillShopwiredOrdersCommand extends Command
         $dryRun = $this->option('dry-run') === true;
         $this->info($dryRun ? 'DRY RUN - Would dispatch:' : "Dispatching {$months} monthly sync jobs...");
         $this->newLine();
-        $this->table(['#', 'From', 'To', 'Period'], $this->buildJobTable($ranges));
+        $this->table(['#', 'From', 'To', 'Period'], $this->buildJobTable($ranges, $offset));
 
         return $dryRun ? $this->displayDryRunNotice() : $this->dispatchJobs($dispatchUseCase, $ranges);
     }
@@ -71,17 +71,22 @@ final class BackfillShopwiredOrdersCommand extends Command
         return self::SUCCESS;
     }
 
+    private static function isPartialMonth(int $monthsAgo): bool
+    {
+        return $monthsAgo === 0;
+    }
+
     /**
      * @param list<DateRange> $ranges
      *
      * @return list<array{int, string, string, string}>
      */
-    private function buildJobTable(array $ranges): array
+    private function buildJobTable(array $ranges, int $offset): array
     {
         $rows = [];
 
         foreach ($ranges as $i => $range) {
-            $rows[] = $this->buildTableRow($range, $i);
+            $rows[] = $this->buildTableRow($range, $i, $offset + $i);
         }
 
         return $rows;
@@ -90,12 +95,12 @@ final class BackfillShopwiredOrdersCommand extends Command
     /**
      * @return array{int, string, string, string}
      */
-    private function buildTableRow(DateRange $range, int $index): array
+    private function buildTableRow(DateRange $range, int $index, int $monthsAgo): array
     {
         $from = CarbonImmutable::instance($range->from);
         $to = CarbonImmutable::instance($range->to);
 
-        $period = ($index === 0 && (int) $this->option('offset') === 0)
+        $period = self::isPartialMonth($monthsAgo)
             ? $from->format('M Y') . ' (partial)'
             : $from->format('M Y');
 
