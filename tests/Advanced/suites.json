@@ -40,6 +40,13 @@
             "files": ["tests/Advanced/Linnworks/CostPriceUpdateProperties.php"]
         },
         {
+            "id": "selling-prices",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 50000,
+            "files": ["tests/Advanced/SellingPrices/SellingPriceProperties.php"]
+        },
+        {
             "id": "decimal-money",
             "type": "property-based",
             "engine": "eris",
@@ -80,6 +87,13 @@
             "engine": "eris",
             "cases": 40000,
             "files": ["tests/Advanced/SkuRename/SkuRenameProperties.php"]
+        },
+        {
+            "id": "variant-skus",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 40000,
+            "files": ["tests/Advanced/VariantSkus/VariantSkuProperties.php"]
         },
         {
             "id": "domain-mutation",
