@@ -14,7 +14,6 @@ use App\Application\QuickBooks\OrderSync\Transformers\DocumentDraftTransformer;
 use App\Domain\Catalog\Order\ValueObjects\RawPaymentMethod;
 use App\Domain\QuickBooks\OrderSync\Enums\DocType;
 use App\Domain\QuickBooks\OrderSync\Enums\PaymentKey;
-use DateTimeImmutable;
 use Eris\Generator;
 use Eris\Generators;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -71,7 +70,7 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
                 ), new DocumentRunLabelsDTO($prefix, ''))->core;
 
                 self::assertSame(
-                    ["{$prefix}A{$reference}", self::londonDate($placedAt), $email],
+                    ["{$prefix}A{$reference}", LondonClock::dateOf(LondonClock::dayAt($placedAt)), $email],
                     [$core->docNumber, $core->txnDate->format('Y-m-d'), $core->billEmail],
                 );
             },
@@ -294,18 +293,6 @@ final class DocumentDraftProperties extends AbstractPropertyTestCase
         self::assertNotNull($draft);
 
         return $draft;
-    }
-
-    /**
-     * London is an hour ahead of UTC from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of October.
-     */
-    private static function londonDate(int $timestamp): string
-    {
-        $year = \gmdate('Y', $timestamp);
-        $isSummer = $timestamp >= new DateTimeImmutable("last sunday of march {$year} 01:00 UTC")->getTimestamp()
-            && $timestamp < new DateTimeImmutable("last sunday of october {$year} 01:00 UTC")->getTimestamp();
-
-        return \gmdate('Y-m-d', $timestamp + ($isSummer ? 3600 : 0));
     }
 
     private static function withoutFirstColonAndSemicolon(string $text): string

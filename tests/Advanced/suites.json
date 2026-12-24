@@ -26,6 +26,13 @@
             "files": ["tests/Advanced/QuickBooks/DocumentDraftProperties.php"]
         },
         {
+            "id": "quickbooks-order-range",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 100000,
+            "files": ["tests/Advanced/QuickBooks/OrderRangeLimitProperties.php"]
+        },
+        {
             "id": "decimal-money",
             "type": "property-based",
             "engine": "eris",
