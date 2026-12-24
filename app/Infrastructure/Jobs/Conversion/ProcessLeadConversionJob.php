@@ -11,28 +11,13 @@ use App\Domain\Conversion\Exceptions\UnsupportedConversionTypeException;
 use App\Domain\Exceptions\Data\AbstractDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Infrastructure\Jobs\AbstractJob;
+use App\Infrastructure\Jobs\AbstractClaimedActionJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use DateTimeImmutable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Override;
 
-final class ProcessLeadConversionJob extends AbstractJob implements ShouldBeUnique
+final class ProcessLeadConversionJob extends AbstractClaimedActionJob
 {
-    public int $tries = 5;
-
-    public int $maxExceptions = 5;
-
-    public int $timeout = 75;
-
-    /**
-     * @var array<int>
-     */
-    public array $backoff = [60, 300, 3600, 43200];
-
-    public int $uniqueFor = 300;
-
     public function __construct(
         public readonly string $submissionId,
         public readonly string $actionId,
@@ -46,25 +31,10 @@ final class ProcessLeadConversionJob extends AbstractJob implements ShouldBeUniq
         return $this->submissionId . ':' . $this->platform->value;
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    #[Override]
+    protected function circuitBreaker(): ServiceCircuitBreaker
     {
-        $circuitBreaker = match ($this->platform) {
-            AdPlatform::Google => ServiceCircuitBreaker::googleAds(),
-            AdPlatform::Bing => ServiceCircuitBreaker::bingAdsRest(),
-        };
-
-        // intentional: HandleApiExceptions wraps the breaker so the breaker still counts transients carrying retryAfter
-        return [
-            ...parent::middleware(),
-            new HandleApiExceptions(),
-            $circuitBreaker,
-        ];
-    }
-
-    public function retryUntil(): DateTimeImmutable
-    {
-        return \now()->addHours(14)->toDateTimeImmutable();
+        return ServiceCircuitBreaker::forAdPlatform($this->platform);
     }
 
     /**
