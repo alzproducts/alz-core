@@ -19,7 +19,9 @@ use App\Domain\Exceptions\Inventory\SkuUpdateFailedException;
 use App\Domain\Inventory\Commands\UpdateSkuCommand;
 use App\Domain\Inventory\Enums\SkuUpdateReason;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
+use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Jobs\Inventory\UpdateSkuJob;
+use ArrayObject;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -67,8 +69,53 @@ final class UpdateSkuJobTest extends TestCase
     #[DataProvider('linnworksUndoOutcomes')]
     public function does_not_retry_after_a_shopwired_failure(?ExternalServiceUnavailableException $undoError, SkuChangeStatus $finalStatus): void
     {
+        $this->mockUnreadableLinnworks();
+        $this->mockLocalProduct();
+        $this->mock(BasicProductUpdateClientInterface::class)
+            ->expects('update')
+            ->andThrow(new ResourceNotAvailableException('Shopwired', 'products/500', 'unknown', retryAfter: 30));
+        $linnworks = $this->mock(InventoryUpdateClientInterface::class);
+        $linnworks->expects('updateSku')->withArgs(static fn(Guid $item, Sku $to): bool => $to->value === 'NEW');
+        $undo = $linnworks->expects('updateSku')->withArgs(static fn(Guid $item, Sku $to): bool => $to->value === 'OLD');
+        if ($undoError !== null) {
+            $undo->andThrow($undoError);
+        }
+        $statuses = $this->recordStatuses();
+
+        $job = $this->runRenameJob();
+
+        self::assertSame($finalStatus, \array_last($statuses->getArrayCopy()));
+        $job->assertFailedWith(SkuUpdateFailedException::class);
+        $job->assertNotReleased();
+    }
+
+    #[Test]
+    public function does_not_retry_when_linnworks_cannot_be_read_back(): void
+    {
+        $this->mockUnreadableLinnworks();
+        $this->mockLocalProduct();
+        $this->mock(BasicProductUpdateClientInterface::class)->shouldNotReceive('update');
+        $this->mock(InventoryUpdateClientInterface::class)
+            ->expects('updateSku')
+            ->andThrow(new ExternalServiceUnavailableException('Linnworks', retryAfter: 5));
+        $this->recordStatuses();
+
+        $job = $this->runRenameJob();
+
+        $job->assertFailedWith(SkuUpdateFailedException::class);
+        $job->assertNotReleased();
+    }
+
+    private function mockUnreadableLinnworks(): void
+    {
+        $linnworks = $this->mock(InventoryClientInterface::class);
+        $linnworks->allows('resolveStockItemId')->andReturn(new Guid('550e8400-e29b-41d4-a716-446655440000'));
+        $linnworks->allows('getStockItemFull')->andThrow(new ExternalServiceUnavailableException('Linnworks', retryAfter: 5));
+    }
+
+    private function mockLocalProduct(): void
+    {
         Event::fake([ManagerAlertEvent::class]);
-        $this->mock(InventoryClientInterface::class);
         $this->mock(ProductClientInterface::class);
         $this->mock(ProductRepositoryInterface::class)->allows('getBasicProduct')->andReturn(new ProductVariation(
             id: 501,
@@ -83,33 +130,35 @@ final class UpdateSkuJobTest extends TestCase
             mpn: null,
             imageIndex: null,
         ));
-        $this->mock(BasicProductUpdateClientInterface::class)
-            ->expects('update')
-            ->andThrow(new ResourceNotAvailableException('Shopwired', 'products/500', 'unknown', retryAfter: 30));
-        $linnworks = $this->mock(InventoryUpdateClientInterface::class);
-        $linnworks->expects('updateSku')->withArgs(static fn(Sku $from): bool => $from->value === 'OLD');
-        $undo = $linnworks->expects('updateSku')->withArgs(static fn(Sku $from): bool => $from->value === 'NEW');
-        if ($undoError !== null) {
-            $undo->andThrow($undoError);
-        }
+    }
+
+    /**
+     * @return ArrayObject<int, SkuChangeStatus>
+     */
+    private function recordStatuses(): ArrayObject
+    {
+        /** @var ArrayObject<int, SkuChangeStatus> $statuses */
+        $statuses = new ArrayObject();
         $audit = $this->mock(SkuChangeRepositoryInterface::class);
         $audit->allows('create')->andReturn('audit-id');
-        $statuses = [];
-        $audit->allows('transition')->andReturnUsing(static function (string $id, SkuChangeStatus $from, SkuChangeStatus $to) use (&$statuses): bool {
+        $audit->allows('transition')->andReturnUsing(static function (string $id, SkuChangeStatus $from, SkuChangeStatus $to) use ($statuses): bool {
             $statuses[] = $to;
 
             return true;
         });
 
+        return $statuses;
+    }
+
+    private function runRenameJob(): UpdateSkuJob
+    {
         $job = new UpdateSkuJob(UpdateSkuCommand::provided('OLD', Sku::fromString('NEW'), SkuUpdateReason::Other))->withFakeQueueInteractions();
         new Pipeline(\app())
             ->send($job)
             ->through($job->middleware())
             ->then(static fn(UpdateSkuJob $job): mixed => \app()->call([$job, 'handle']));
 
-        self::assertSame($finalStatus, \array_last($statuses));
-        $job->assertFailedWith(SkuUpdateFailedException::class);
-        $job->assertNotReleased();
+        return $job;
     }
 
     /**

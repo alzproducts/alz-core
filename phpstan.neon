@@ -77,6 +77,7 @@ parameters:
             allowedCheckedExceptionCallables:
                 'Illuminate\Contracts\Concurrency\Driver::run': 0
                 'Illuminate\Support\Collection::map': 0
+                'Illuminate\Http\Client\PendingRequest::withRequestMiddleware': 0
                 'Illuminate\Database\Eloquent\Collection::map': 0
 
     exceptions:
@@ -119,6 +120,11 @@ parameters:
         -
             message: '#^(?!SQL reads the raw table )#'
             path: database/migrations/*
+        # Replaces two functions keeping their merged raw reads: one deduplicates only references sold in the range (orders_deduplicated scans every order), the other keeps a cost row for every line, superseded orders' included.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_23_100002_update_catalog_shopwired_linnworks_sku_stock_item_match_functions.php
+            count: 2
         # The orphan check runs beside the fragment delete and needs only that the product row still exists.
         -
             identifier: alz.rawShopwiredTableRead
@@ -134,6 +140,11 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: app/Infrastructure/Catalog/Repositories/ProductSortOrderQueryRepository.php
             count: 1
+        # Unchanged from the ranking view it replaces: the catalogue views carry this ranking's own snapshots.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_22_500001_update_catalog_sku_popularity_ranking_view_product_lines_only.php
+            count: 2
         # The product sync's own repository reads the tables it writes.
         -
             identifier: alz.rawShopwiredTableRead
@@ -144,6 +155,16 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: app/Infrastructure/Shopwired/Repositories/EloquentProductStockRepository.php
             count: 6
+        # Looks up the exact order ID asked for, which a later edit may have replaced, and must see every order that fitted the basket.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: app/Infrastructure/Ingest/Checkout/Repositories/OrderCheckoutRecordQueryRepository.php
+            count: 3
+        # The function keeps its own one-row-per-reference pick, which prefers a row with an IP address; the join only adds the reference by unique external ID.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_22_500000_update_checkout_basket_recovery_matches_function.php
+            count: 2
         # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.
         -
             identifier: alz.noEcho
@@ -367,6 +388,11 @@ parameters:
             message: '#caught "Exception" must be rethrown#'
             count: 1
             path: app/Infrastructure/Locking/CacheLockManager.php
+        # An unforeseen failure must still answer 504: a rethrow would report the request body to Sentry.
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: app/Infrastructure/Shopwired/Clients/ShopwiredPassthroughClient.php
         -
             message: '#caught "Throwable" must be rethrown#'
             count: 1

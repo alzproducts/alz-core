@@ -6,8 +6,10 @@ namespace App\Providers;
 
 use App\Application\Contracts\Checkout\BasketRecoveryQueryInterface;
 use App\Application\Contracts\Checkout\BasketSnapshotRepositoryInterface;
+use App\Application\Contracts\Checkout\OrderCheckoutRecordQueryInterface;
 use App\Infrastructure\Ingest\Checkout\Repositories\BasketRecoveryQueryRepository;
 use App\Infrastructure\Ingest\Checkout\Repositories\EloquentBasketSnapshotRepository;
+use App\Infrastructure\Ingest\Checkout\Repositories\OrderCheckoutRecordQueryRepository;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -26,6 +28,11 @@ final class CheckoutServiceProvider extends ServiceProvider implements Deferrabl
             BasketRecoveryQueryInterface::class,
             BasketRecoveryQueryRepository::class,
         );
+
+        $this->app->singleton(
+            OrderCheckoutRecordQueryInterface::class,
+            OrderCheckoutRecordQueryRepository::class,
+        );
     }
 
     /**
@@ -37,6 +44,7 @@ final class CheckoutServiceProvider extends ServiceProvider implements Deferrabl
         return [
             BasketRecoveryQueryInterface::class,
             BasketSnapshotRepositoryInterface::class,
+            OrderCheckoutRecordQueryInterface::class,
         ];
     }
 }

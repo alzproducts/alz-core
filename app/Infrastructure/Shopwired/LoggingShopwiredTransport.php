@@ -10,18 +10,18 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 use App\Infrastructure\Shopwired\Enums\ShopwiredLogLevel;
+use App\Infrastructure\Support\ApiBodyRedactor;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
-use JsonException;
 
 final readonly class LoggingShopwiredTransport implements ShopwiredTransportInterface
 {
     private const string SERVICE_NAME = 'Shopwired';
-    private const int MAX_BODY_LENGTH = 1000;
 
     public function __construct(
         private ShopwiredTransportInterface $inner,
         private ShopwiredLogLevel $logLevel,
+        private ApiBodyRedactor $redactor = new ApiBodyRedactor(ShopwiredConfig::PERSONAL_FIELDS),
     ) {}
 
     /**
@@ -128,7 +128,7 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
         $context = ['method' => $method, 'endpoint' => $endpoint];
 
         if ($this->logLevel === ShopwiredLogLevel::Debug && $data !== []) {
-            $context['body'] = self::truncate(self::safeJsonEncode($data));
+            $context['body'] = $this->redactor->redactData($data);
         }
 
         Log::debug(self::SERVICE_NAME . ' API request', $context);
@@ -143,7 +143,7 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
         ];
 
         if ($this->logLevel === ShopwiredLogLevel::Debug) {
-            $context['body'] = self::truncate($response->body());
+            $context['body'] = $this->redactor->redactText($response->body());
         }
 
         Log::debug(self::SERVICE_NAME . ' API response', $context);
@@ -167,7 +167,7 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
 
         if ($this->logLevel === ShopwiredLogLevel::Debug) {
             $context['bodies'] = \array_map(
-                static fn(array $r): string => self::truncate(self::safeJsonEncode($r['data'])),
+                fn(array $r): string => $this->redactor->redactData($r['data']),
                 $requests,
             );
         }
@@ -187,30 +187,11 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
 
         if ($this->logLevel === ShopwiredLogLevel::Debug) {
             $context['bodies'] = \array_map(
-                static fn(Response $r): string => self::truncate($r->body()),
+                fn(Response $r): string => $this->redactor->redactText($r->body()),
                 $responses,
             );
         }
 
         Log::debug(self::SERVICE_NAME . ' API pool response', $context);
-    }
-
-    private static function truncate(string $body): string
-    {
-        return \mb_strlen($body) <= self::MAX_BODY_LENGTH
-            ? $body
-            : \mb_substr($body, 0, self::MAX_BODY_LENGTH) . '...(truncated)';
-    }
-
-    /**
-     * @param array<mixed> $data
-     */
-    private static function safeJsonEncode(array $data): string
-    {
-        try {
-            return \json_encode($data, \JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            return '[unserializable data]';
-        }
     }
 }

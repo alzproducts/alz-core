@@ -13,7 +13,6 @@ use App\Application\Conversion\CallTracking\Commands\CallLeadConversionCommand;
 use App\Application\Conversion\CallTracking\UseCases\SubmitCallLeadConversionUseCase;
 use App\Application\Conversion\ConversionUploadDTO;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Application\Conversion\PotentialConversion\Commands\UpsertAnnotationCommand;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingVisit;
@@ -97,7 +96,7 @@ final class SubmitCallLeadConversionUseCaseTest extends TestCase
     {
         $this->database->shouldNotReceive('transact');
         $this->actionRepository->shouldNotReceive('create');
-        $this->annotationRepository->shouldNotReceive('upsert');
+        $this->annotationRepository->shouldNotReceive('claimForSending');
         $this->dispatcher->shouldNotReceive('dispatchCallLeadConversion');
 
         try {
@@ -119,10 +118,9 @@ final class SubmitCallLeadConversionUseCaseTest extends TestCase
             ->with(Mockery::on(static fn(Uuid $visitId): bool => $visitId->value === self::VISIT_ID), self::callId(), AdPlatform::Google)
             ->andReturn(new Uuid(self::GOOGLE_ACTION_ID));
 
-        $this->annotationRepository->expects('upsert')
-            ->with(Mockery::on(static fn(UpsertAnnotationCommand $cmd): bool => $cmd->sourceId === self::CALL_ID
-                && $cmd->valuesToSet === ['is_potential_quote' => true]
-                && $cmd->columnsToClear === []));
+        $this->annotationRepository->expects('claimForSending')
+            ->with(self::CALL_ID, true)
+            ->andReturnTrue();
 
         $captured = null;
         $this->dispatcher->expects('dispatchCallLeadConversion')
@@ -152,7 +150,7 @@ final class SubmitCallLeadConversionUseCaseTest extends TestCase
             ->with(Mockery::on(static fn(Uuid $visitId): bool => $visitId->value === self::VISIT_ID), self::callId(), AdPlatform::Bing)
             ->andReturn(new Uuid(self::BING_ACTION_ID));
 
-        $this->annotationRepository->expects('upsert');
+        $this->annotationRepository->expects('claimForSending')->andReturnTrue();
 
         $captured = [];
         $this->dispatcher->expects('dispatchCallLeadConversion')
@@ -177,9 +175,9 @@ final class SubmitCallLeadConversionUseCaseTest extends TestCase
         $this->actionRepository->expects('create')
             ->andReturn(new Uuid(self::GOOGLE_ACTION_ID));
 
-        $this->annotationRepository->expects('upsert')
-            ->with(Mockery::on(static fn(UpsertAnnotationCommand $cmd): bool => $cmd->sourceId === self::CALL_ID
-                && $cmd->valuesToSet === ['is_potential_quote' => false]));
+        $this->annotationRepository->expects('claimForSending')
+            ->with(self::CALL_ID, false)
+            ->andReturnTrue();
 
         $this->dispatcher->expects('dispatchCallLeadConversion');
 

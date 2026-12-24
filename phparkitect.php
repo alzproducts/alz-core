@@ -198,6 +198,7 @@ return static function (Config $config): void {
                        'App\Application\HelpScout\Config',
                        'App\Application\Enums',
                        'App\Application\Catalog\Enums',
+                       'App\Application\Checkout\Enums',
                        'App\Application\ContactSubmission\Enums',
                        'App\Application\Conversion\Enums',
                        'App\Application\HelpScout\Queries\Conversation\Enums',

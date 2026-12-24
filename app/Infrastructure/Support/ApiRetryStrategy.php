@@ -18,12 +18,20 @@ final class ApiRetryStrategy
                 return true;
             }
 
-            if ($exception instanceof RequestException) {
-                return $exception->response->serverError()
-                       || ($exception->response->status() === 429);
-            }
-
-            return false;
+            return $exception instanceof RequestException && self::isTransientAnswer($exception);
         };
+    }
+
+    /**
+     * Skips a request that got no answer, since each of those can use up the whole timeout.
+     */
+    public static function answeredErrorsOnly(): Closure
+    {
+        return static fn(Throwable $exception): bool => $exception instanceof RequestException && self::isTransientAnswer($exception);
+    }
+
+    private static function isTransientAnswer(RequestException $exception): bool
+    {
+        return $exception->response->serverError() || $exception->response->status() === 429;
     }
 }

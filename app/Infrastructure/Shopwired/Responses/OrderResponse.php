@@ -28,11 +28,11 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
 {
     /**
      * @param list<OrderShippingResponse> $shipping
-     * @param list<OrderDiscountResponse> $discounts
+     * @param list<OrderDiscountResponse>|null $discounts
      * @param list<OrderFeeResponse> $fees
-     * @param list<OrderRefundResponse> $refunds
+     * @param list<OrderRefundResponse>|null $refunds
      * @param list<OrderPartialPaymentResponse> $partialPayments
-     * @param list<OrderAdminCommentResponse> $adminComments
+     * @param list<OrderAdminCommentResponse>|null $adminComments
      * @param list<OrderFileArchiveResponse> $fileArchives
      * @param list<OrderProductResponse>|null $products
      * @param array<string, mixed>|null $customFields
@@ -64,15 +64,15 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
         #[DataCollectionOf(OrderShippingResponse::class)]
         public readonly array $shipping = [],
         #[DataCollectionOf(OrderDiscountResponse::class)]
-        public readonly array $discounts = [],
+        public readonly ?array $discounts = null,
         #[DataCollectionOf(OrderFeeResponse::class)]
         public readonly array $fees = [],
         #[DataCollectionOf(OrderRefundResponse::class)]
-        public readonly array $refunds = [],
+        public readonly ?array $refunds = null,
         #[DataCollectionOf(OrderPartialPaymentResponse::class)]
         public readonly array $partialPayments = [],
         #[DataCollectionOf(OrderAdminCommentResponse::class)]
-        public readonly array $adminComments = [],
+        public readonly ?array $adminComments = null,
         #[DataCollectionOf(OrderFileArchiveResponse::class)]
         public readonly array $fileArchives = [],
         public readonly ?string $invoiceUrl = null,
@@ -140,18 +140,15 @@ final class OrderResponse extends Data implements DomainConvertibleInterface
             invoiceUrl: $this->invoiceUrl !== '' ? $this->invoiceUrl : null,
             transactionId: $this->transactionId,
             deliveryDate: $this->parseDeliveryDate(),
-            discounts: \array_map(
-                static fn(OrderDiscountResponse $d): OrderDiscount => $d->toDomain(),
-                $this->discounts,
-            ),
-            refunds: \array_map(
-                static fn(OrderRefundResponse $r): OrderRefund => $r->toDomain(),
-                $this->refunds,
-            ),
-            adminComments: \array_map(
-                static fn(OrderAdminCommentResponse $c): OrderAdminComment => $c->toDomain(),
-                $this->adminComments,
-            ),
+            discounts: $this->discounts !== null
+                ? \array_map(static fn(OrderDiscountResponse $d): OrderDiscount => $d->toDomain(), $this->discounts)
+                : null,
+            refunds: $this->refunds !== null
+                ? \array_map(static fn(OrderRefundResponse $r): OrderRefund => $r->toDomain(), $this->refunds)
+                : null,
+            adminComments: $this->adminComments !== null
+                ? \array_map(static fn(OrderAdminCommentResponse $c): OrderAdminComment => $c->toDomain(), $this->adminComments)
+                : null,
             products: $products,
             customFields: $this->customFields,
             customerReferenceNumber: Order::extractCustomerReferenceNumber($this->comments ?? ''),

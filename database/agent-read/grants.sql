@@ -170,6 +170,9 @@ GRANT SELECT (
     live_sku, map_sku
 ) ON TABLE catalog.sku_aliases TO agent_readonly;
 GRANT SELECT (
+    sku, stock_item_id
+) ON TABLE catalog.sku_stock_items TO agent_readonly;
+GRANT SELECT (
     algorithm_version, live_sku, parent_external_id, variation_external_id, title, is_active, calculated_sort_order,
     current_sort_order, main_qty, main_turnover, recent_qty, recent_turnover, main_qty_rank, main_turnover_rank,
     recent_qty_rank, recent_turnover_rank, main_score, recent_score, final_score, trend
@@ -214,6 +217,9 @@ GRANT SELECT (
     id, contact_submission_id, action_type, status, error_message, attempts, created_at, updated_at,
     processing_started_at, completed_at, ad_platform, next_attempt_at, quote_value_net, quote_converted_at
 ) ON TABLE customer_service.contact_submission_actions TO agent_readonly;
+GRANT SELECT (
+    id, stock_item_id, source, sub_source, channel_sku, created_at, updated_at
+) ON TABLE linnworks.channel_sku_links TO agent_readonly;
 GRANT SELECT (
     id, pack_stock_item_id, component_stock_item_id, quantity, created_at, updated_at
 ) ON TABLE linnworks.composite_definitions TO agent_readonly;
@@ -308,7 +314,7 @@ GRANT SELECT (
 ) ON TABLE marketing.potential_conversion_annotations TO agent_readonly;
 GRANT SELECT (
     id, source, reason, customer_type, quantity, shopwired_customer_id, created_at, is_potential_quote, quoted_at,
-    lead_status, quote_status, dismissed_at, has_ad_id
+    lead_status, quote_status, dismissed_at, has_ad_id, was_sent, stage
 ) ON TABLE marketing.potential_conversions_view TO agent_readonly;
 GRANT SELECT (
     id, sku, base_price_gross, sale_price_gross, effective_price_gross, price_has_tax, effective_from, effective_to,

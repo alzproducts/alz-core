@@ -99,8 +99,10 @@ final readonly class MixpanelProductPurchasedDTO
         return $this->orderIdHashed;
     }
 
-    private static function generateInsertId(string $orderIdHashed, int $productId): string
+    private static function generateInsertId(string $orderIdHashed, ?int $productId): string
     {
+        Assert::notNull($productId, 'Product ID is required: lines without one would share an insert ID');
+
         $orderPart = \mb_substr($orderIdHashed, 0, 16);
         $productIdHash = \hash('sha256', (string) $productId);
         $productPart = \mb_substr($productIdHash, 0, 8);

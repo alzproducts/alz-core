@@ -80,7 +80,7 @@ final class OrderProductTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidIdProvider')]
-    public function it_throws_if_id_is_not_positive(int $invalidId): void
+    public function rejects_a_non_positive_product_id(int $invalidId): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Product ID must be positive');
@@ -106,6 +106,12 @@ final class OrderProductTest extends TestCase
         $product = $this->createOrderProduct(['productId' => 1]);
 
         $this->assertSame(1, $product->productId);
+    }
+
+    #[Test]
+    public function it_accepts_a_line_with_no_product_id(): void
+    {
+        $this->assertNull($this->createOrderProduct(['productId' => null])->productId);
     }
 
     #[Test]

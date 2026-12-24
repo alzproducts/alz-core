@@ -6,6 +6,8 @@ namespace Tests\Feature\Presentation\Http\Api\Controllers;
 
 use App\Application\Catalog\Queries\ProductDetailQueryParams;
 use App\Application\Catalog\Services\AdminOnlyFieldLookupService;
+use App\Application\Catalog\UseCases\RefreshBrandViewUseCase;
+use App\Application\Catalog\UseCases\RefreshCategoryViewUseCase;
 use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Application\Contracts\Shopwired\BrandRepositoryInterface;
 use App\Application\Contracts\Shopwired\BrandUpdateClientInterface;
@@ -414,11 +416,17 @@ final class AdminOnlyCustomFieldsTest extends TestCase
         $this->brandUpdateClient = Mockery::mock(BrandUpdateClientInterface::class);
         $productSync = Mockery::mock(ProductSyncService::class);
         $productSync->shouldReceive('refreshById')->byDefault();
+        $categoryRefresh = Mockery::mock(RefreshCategoryViewUseCase::class);
+        $categoryRefresh->shouldReceive('execute')->byDefault();
+        $brandRefresh = Mockery::mock(RefreshBrandViewUseCase::class);
+        $brandRefresh->shouldReceive('execute')->byDefault();
 
         $this->app->instance(ProductUpdateClientInterface::class, $this->productUpdateClient);
         $this->app->instance(CategoryUpdateClientInterface::class, $this->categoryUpdateClient);
         $this->app->instance(BrandUpdateClientInterface::class, $this->brandUpdateClient);
         $this->app->instance(ProductSyncService::class, $productSync);
+        $this->app->instance(RefreshCategoryViewUseCase::class, $categoryRefresh);
+        $this->app->instance(RefreshBrandViewUseCase::class, $brandRefresh);
     }
 
     /**

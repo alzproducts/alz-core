@@ -6,12 +6,14 @@ namespace Tests\Feature\Infrastructure\Shopwired;
 
 use App\Infrastructure\Shopwired\ShopwiredClientFactory;
 use App\Infrastructure\Shopwired\ShopwiredHttpTransport;
+use App\Infrastructure\Shopwired\ShopwiredRateLimiter;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\Shopwired\ScriptedLimiterRedis;
 use Tests\TestCase;
 
 #[CoversNothing]
@@ -28,6 +30,7 @@ final class ShopwiredClientFactoryBaseUrlTest extends TestCase
             'shopwired.log_level' => null,
         ]);
         Http::fake(['*' => Http::response([])]);
+        $this->app->instance(ShopwiredRateLimiter::class, ScriptedLimiterRedis::limiter());
     }
 
     #[Test]
