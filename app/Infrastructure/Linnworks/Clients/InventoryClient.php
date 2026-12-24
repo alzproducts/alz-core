@@ -64,11 +64,12 @@ final readonly class InventoryClient implements InventoryClientInterface
      * @throws InvalidApiResponseException
      * @throws ResourceNotFoundException
      */
-    private function getStockItemIdsBySkus(array $skus): array
+    private function getStockItemIdsBySkus(array $skus, bool $urgent = false): array
     {
         $response = $this->transport->post(
             endpoint: '/api/Inventory/GetStockItemIdsBySKU',
             data: ['SKUS' => $skus],
+            urgent: $urgent,
         );
 
         /** @var list<SkuStockIdMappingResponse> */
@@ -113,13 +114,13 @@ final readonly class InventoryClient implements InventoryClientInterface
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      */
-    public function resolveStockItemId(Sku|Guid $identifier): Guid
+    public function resolveStockItemId(Sku|Guid $identifier, bool $urgent = false): Guid
     {
         if ($identifier instanceof Guid) {
             return $identifier;
         }
 
-        return $this->resolveSkuToStockItemId($identifier->value);
+        return $this->resolveSkuToStockItemId($identifier->value, $urgent);
     }
 
     /**
@@ -129,9 +130,9 @@ final readonly class InventoryClient implements InventoryClientInterface
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      */
-    private function resolveSkuToStockItemId(string $sku): Guid
+    private function resolveSkuToStockItemId(string $sku, bool $urgent): Guid
     {
-        $mappings = $this->getStockItemIdsBySkus([$sku]);
+        $mappings = $this->getStockItemIdsBySkus([$sku], $urgent);
 
         $match = \array_find(
             $mappings,
@@ -233,10 +234,10 @@ final readonly class InventoryClient implements InventoryClientInterface
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      */
-    public function getStockItemFull(Sku|Guid $identifier): StockItemFull
+    public function getStockItemFull(Sku|Guid $identifier, bool $urgent = false): StockItemFull
     {
-        $stockItemId = $this->resolveStockItemId($identifier);
-        $items = $this->fetchStockItemsFullByIds([$stockItemId->value]);
+        $stockItemId = $this->resolveStockItemId($identifier, $urgent);
+        $items = $this->fetchStockItemsFullByIds([$stockItemId->value], $urgent);
 
         if ($items === []) {
             throw new ResourceNotFoundException(
@@ -341,7 +342,7 @@ final readonly class InventoryClient implements InventoryClientInterface
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      */
-    private function fetchStockItemsFullByIds(array $stockItemIds): array
+    private function fetchStockItemsFullByIds(array $stockItemIds, bool $urgent = false): array
     {
         if ($stockItemIds === []) {
             return [];
@@ -353,6 +354,7 @@ final readonly class InventoryClient implements InventoryClientInterface
                 'StockItemIds' => $stockItemIds,
                 'DataRequirements' => self::DATA_REQUIREMENTS_BY_IDS,
             ],
+            urgent: $urgent,
         );
 
         /** @var list<StockItemFull> */
