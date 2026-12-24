@@ -106,8 +106,9 @@ final class QuickBooksCustomerProperties extends AbstractPropertyTestCase
         $sync = $this->customerSync();
 
         $this->property(
-            static function (int $nameCode, array $detailCodes) use ($sync): void {
-                /** @var list<int> $detailCodes */
+            static function (array $codes) use ($sync): void {
+                /** @var array{int, list<int>} $codes */
+                [$nameCode, $detailCodes] = $codes;
                 $name = CodedText::of($nameCode);
                 $details = CodedDraft::details($detailCodes);
                 $company = new QuickBooksCompany();
@@ -120,8 +121,10 @@ final class QuickBooksCustomerProperties extends AbstractPropertyTestCase
                     self::assertSame($details[$field] ?? null, $customer->details[$field] ?? null, $field);
                 }
             },
-            WholeNumber::between(0, CodedText::highest()),
-            new CodeList(\count(CodedDraft::FIELDS), CodedText::highest() + 1),
+            new OneAtATime(
+                WholeNumber::between(0, CodedText::highest()),
+                OneAtATime::times(\count(CodedDraft::FIELDS), WholeNumber::between(0, CodedText::highest() + 1)),
+            ),
         );
     }
 
@@ -198,15 +201,16 @@ final class QuickBooksCustomerProperties extends AbstractPropertyTestCase
     private function checkHistories(Closure $rule): void
     {
         $this->property(
-            static function (array $pieceCodes, array $nameCodes, array $steps) use ($rule): void {
-                /** @var non-empty-list<int> $pieceCodes */
-                /** @var non-empty-list<int> $nameCodes */
-                /** @var list<int> $steps */
+            static function (array $codes) use ($rule): void {
+                /** @var array{non-empty-list<int>, non-empty-list<int>, list<int>} $codes */
+                [$pieceCodes, $nameCodes, $steps] = $codes;
                 $rule(CodedText::names($pieceCodes, $nameCodes), $steps);
             },
-            new CodeList(self::SHARED_PIECES, CodedText::highestPiece()),
-            new CodeList(CompanyHistory::NAMES, CodedText::highestOf(self::SHARED_PIECES)),
-            new CodeList(self::STEPS, CompanyHistory::LAST_STEP),
+            new OneAtATime(
+                OneAtATime::times(self::SHARED_PIECES, WholeNumber::between(0, CodedText::highestPiece())),
+                OneAtATime::times(CompanyHistory::NAMES, WholeNumber::between(0, CodedText::highestOf(self::SHARED_PIECES))),
+                OneAtATime::times(self::STEPS, WholeNumber::between(0, CompanyHistory::LAST_STEP)),
+            ),
         );
     }
 
