@@ -198,7 +198,9 @@ final readonly class ProductUpdateSteps implements Generator
      */
     private static function pick(array $options, RandomRange $rand): mixed
     {
-        return \array_values($options)[$rand->rand(0, \count($options) - 1)];
+        $choices = \array_values($options);
+
+        return $choices[$rand->rand(0, \count($choices) - 1)] ?? $choices[0];
     }
 
     private static function oneIn(int $times, RandomRange $rand): bool

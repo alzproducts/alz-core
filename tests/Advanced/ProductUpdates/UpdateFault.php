@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Advanced\ProductUpdates;
 
-use App\Domain\Exceptions\Api\AbstractApiException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Api\InvalidApiRequestException;
-
 /**
- * What goes wrong with one try at an update, which reads the product and then writes it.
+ * What goes wrong with one try at an update, which reads the product and then writes it. It lasts through the retries that
+ * alz-core makes within the try.
  */
 enum UpdateFault: string
 {
@@ -24,12 +21,5 @@ enum UpdateFault: string
     public function savesTheChange(): bool
     {
         return $this === self::AnswerLost;
-    }
-
-    public function failure(): AbstractApiException
-    {
-        return $this === self::WriteRefused
-            ? new InvalidApiRequestException('Shopwired')
-            : new ExternalServiceUnavailableException('Shopwired');
     }
 }

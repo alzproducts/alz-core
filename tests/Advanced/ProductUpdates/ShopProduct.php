@@ -11,7 +11,7 @@ namespace Tests\Advanced\ProductUpdates;
  * @phpstan-type FieldValue string|bool|list<string>|list<int>
  * @phpstan-type Fields array<int|string, FieldValue>
  * @phpstan-type FilterChange array{slot: int, kind: value-of<FilterChangeKind>, values: non-empty-list<string>}
- * @phpstan-type FieldChanges non-empty-array<int|string, FieldValue|null>
+ * @phpstan-type FieldChanges non-empty-array<string, FieldValue|null>
  */
 final readonly class ShopProduct
 {

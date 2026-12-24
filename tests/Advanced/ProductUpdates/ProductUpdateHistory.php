@@ -32,6 +32,9 @@ final class ProductUpdateHistory
     public private(set) array $savedSlotClears = [];
 
     /** @var list<array{UpdateAttempt, FieldChanges}> each with the changes it asked for */
+    public private(set) array $fieldAttempts = [];
+
+    /** @var list<array{UpdateAttempt, FieldChanges}> */
     public private(set) array $savedFieldAttempts = [];
 
     /** @var list<UpdateAttempt> each a filter update with the filter job that started during it */
@@ -84,9 +87,12 @@ final class ProductUpdateHistory
         $before = $this->shopwired->product;
         $this->shopwired->prepareForUpdate($fault);
         self::meeting($fault, fn() => $this->client->updateCustomFields(InMemoryShopwired::PRODUCT_ID, $changes));
+        $expected = self::isSaved($fault) ? $before->withFieldChanges($changes) : $before;
+        $attempt = new UpdateAttempt($before, $expected, $this->shopwired->product);
+        $this->fieldAttempts[] = [$attempt, $changes];
 
         if (self::isSaved($fault)) {
-            $this->savedFieldAttempts[] = [new UpdateAttempt($before, $before->withFieldChanges($changes), $this->shopwired->product), $changes];
+            $this->savedFieldAttempts[] = [$attempt, $changes];
         }
     }
 
@@ -108,7 +114,7 @@ final class ProductUpdateHistory
             $this->savedSlotClears[] = [$attempt, $change['slot']];
         }
 
-        if ($overlap !== null && $overlapping !== null) {
+        if ($overlap !== null) {
             $this->shopwired->prepareForUpdate(null);
             if ($overlapping->job === null || $overlapping->job->isReleased()) {
                 $this->work($overlapping);

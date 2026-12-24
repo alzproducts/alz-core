@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Advanced\ProductUpdates;
 
 use Closure;
-use GuzzleHttp\Psr7\Response as PsrResponse;
-use Illuminate\Http\Client\Response;
+use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
 use Webmozart\Assert\Assert;
 
 /**
@@ -20,7 +22,9 @@ final class InMemoryShopwired
 {
     public const int PRODUCT_ID = 12;
 
-    private const string ENDPOINT = 'products/' . self::PRODUCT_ID;
+    public const string URL = 'https://shopwired.test/v1';
+
+    private const string PATH = '/v1/products/' . self::PRODUCT_ID;
 
     private ?UpdateFault $fault = null;
 
@@ -45,18 +49,31 @@ final class InMemoryShopwired
         $this->afterNextRead = $betweenReadAndWrite;
     }
 
-    /**
-     * @param array<string, mixed> $query
-     */
-    public function read(string $endpoint, array $query = []): Response
+    public function answer(Request $request): PromiseInterface
     {
-        Assert::same($endpoint, self::ENDPOINT);
+        Assert::same(\parse_url($request->url(), PHP_URL_PATH), self::PATH);
 
-        if ($this->fault === UpdateFault::ReadFails) {
-            throw $this->fault->failure();
+        if ($request->method() === 'GET') {
+            \parse_str((string) \parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return $this->read($query);
         }
 
-        $answer = self::answer($this->payload($query));
+        Assert::same($request->method(), 'PUT');
+
+        return $this->write($request->body());
+    }
+
+    /**
+     * @param array<int|string, mixed> $query
+     */
+    private function read(array $query): PromiseInterface
+    {
+        if ($this->fault === UpdateFault::ReadFails) {
+            return Factory::response(status: 503);
+        }
+
+        $answer = Factory::response($this->payload($query));
         $interruption = $this->afterNextRead;
         $this->afterNextRead = null;
 
@@ -67,28 +84,25 @@ final class InMemoryShopwired
         return $answer;
     }
 
-    /**
-     * @param array<string, mixed> $data
-     */
-    public function write(string $endpoint, array $data = []): Response
+    private function write(string $body): PromiseInterface
     {
-        Assert::same($endpoint, self::ENDPOINT);
-        Assert::notSame($this->fault, UpdateFault::ReadFails, 'An update wrote after its read had failed.');
-
-        if ($this->fault === null || $this->fault->savesTheChange()) {
-            $this->save($data);
+        if ($this->fault === UpdateFault::WriteRefused) {
+            return Factory::response(['message' => 'Refused'], 422);
         }
 
-        return $this->fault === null ? self::answer($this->payload([])) : throw $this->fault->failure();
+        if ($this->fault !== UpdateFault::WriteNotSaved) {
+            $this->save($body);
+        }
+
+        return match ($this->fault) {
+            UpdateFault::WriteNotSaved, UpdateFault::AnswerLost => throw new ConnectionException('No answer'),
+            default => Factory::response($this->payload([])),
+        };
     }
 
-    /**
-     * @param array<string, mixed> $data
-     */
-    private function save(array $data): void
+    private function save(string $body): void
     {
-        // intentional: through JSON and back, as the change reaches ShopWired.
-        $sent = \json_decode(\json_encode($data, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+        $sent = \json_decode($body, true, flags: JSON_THROW_ON_ERROR);
         Assert::isArray($sent);
         $filters = $sent['filters'] ?? $this->product->filters;
         $fields = $sent['customFields'] ?? $this->product->fields;
@@ -103,7 +117,7 @@ final class InMemoryShopwired
     }
 
     /**
-     * @param array<string, mixed> $query
+     * @param array<int|string, mixed> $query
      *
      * @return array<string, mixed>
      */
@@ -142,13 +156,5 @@ final class InMemoryShopwired
         return \is_string($query['fields'] ?? null)
             ? \array_intersect_key($product, \array_flip(\explode(',', $query['fields'])))
             : $product;
-    }
-
-    /**
-     * @param array<string, mixed> $body
-     */
-    private static function answer(array $body): Response
-    {
-        return new Response(new PsrResponse(200, [], \json_encode($body, JSON_THROW_ON_ERROR)));
     }
 }

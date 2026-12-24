@@ -6,23 +6,30 @@ namespace Tests\Advanced\ProductUpdates;
 
 use App\Infrastructure\Shopwired\Clients\ProductClient;
 use App\Infrastructure\Shopwired\Clients\ProductUpdateClient;
-use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
+use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
 use App\Infrastructure\Shopwired\Factories\ProductDomainFactory;
+use App\Infrastructure\Shopwired\ShopwiredConfig;
+use App\Infrastructure\Shopwired\ShopwiredErrorHandler;
+use App\Infrastructure\Shopwired\ShopwiredHttpTransport;
+use App\Infrastructure\Support\TransientLogThrottle;
 use Closure;
-use Illuminate\Cache\ArrayStore;
-use Illuminate\Cache\Repository as CacheRepository;
+use Illuminate\Cache\CacheManager;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Cache\Repository as CacheContract;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Facade;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Override;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use Spatie\LaravelData\LaravelDataServiceProvider;
 use Tests\Advanced\Runner\AbstractPropertyTestCase;
+use Tests\Support\Shopwired\ScriptedLimiterRedis;
 
 /**
  * The rule: an update to a product's ShopWired filters or custom fields changes only the slots and fields it names, and one
@@ -41,8 +48,13 @@ final class ProductUpdateProperties extends AbstractPropertyTestCase
 
         // intentional: ShopWired answers are read with Laravel Data, which looks its settings up in an application.
         $application = new Application(\dirname(__DIR__, 3));
-        $application->instance('config', new Repository(['data' => ['structure_caching' => ['enabled' => false]]]));
-        $application->instance(CacheContract::class, new CacheRepository(new ArrayStore()));
+        $application->instance('config', new Repository([
+            'cache' => ['default' => 'array', 'stores' => ['array' => ['driver' => 'array']]],
+            'data' => ['structure_caching' => ['enabled' => false]],
+        ]));
+        $cache = new CacheManager($application);
+        $application->instance(CacheContract::class, $cache->store());
+        $application->instance(TransientLogThrottle::class, new TransientLogThrottle($cache, new NullLogger()));
         $application->register(LaravelDataServiceProvider::class);
         Facade::setFacadeApplication($application);
         Log::swap(new NullLogger());
@@ -51,6 +63,7 @@ final class ProductUpdateProperties extends AbstractPropertyTestCase
     #[Override]
     protected function tearDown(): void
     {
+        Sleep::fake(false);
         Facade::clearResolvedInstances();
         Facade::setFacadeApplication(null);
         Container::setInstance(null);
@@ -85,7 +98,7 @@ final class ProductUpdateProperties extends AbstractPropertyTestCase
     public function a_custom_field_update_keeps_every_field_it_does_not_name(): void
     {
         $this->checkHistories(static function (ProductUpdateHistory $history): void {
-            foreach ($history->savedFieldAttempts as [$attempt, $changes]) {
+            foreach ($history->fieldAttempts as [$attempt, $changes]) {
                 self::assertSame(
                     \array_diff_key($attempt->before->comparableFields(), $changes),
                     \array_diff_key($attempt->after->comparableFields(), $changes),
@@ -140,10 +153,16 @@ final class ProductUpdateProperties extends AbstractPropertyTestCase
 
     private static function client(InMemoryShopwired $shopwired): ProductUpdateClient
     {
-        // intentional: a new stub for each history, since a stub keeps every call it has had.
-        $transport = self::createStub(ShopwiredTransportInterface::class);
-        $transport->method('get')->willReturnCallback($shopwired->read(...));
-        $transport->method('put')->willReturnCallback($shopwired->write(...));
+        // intentional: new fakes for each history, since a fake keeps every call it has had.
+        Http::swap(new Factory()->preventStrayRequests()->fake($shopwired->answer(...)));
+        Sleep::fake();
+
+        $transport = new ShopwiredHttpTransport(
+            new ShopwiredConfig(apiKey: 'key', apiSecret: 'secret', baseUrl: InMemoryShopwired::URL),
+            new ShopwiredErrorHandler(Container::getInstance()->make(TransientLogThrottle::class)),
+            ScriptedLimiterRedis::limiter(),
+            ShopwiredTraffic::Background,
+        );
 
         return new ProductUpdateClient($transport, new ProductClient($transport, new ProductDomainFactory()));
     }
