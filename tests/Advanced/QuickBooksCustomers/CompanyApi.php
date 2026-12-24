@@ -15,6 +15,8 @@ final class CompanyApi
 {
     private int $calls = 0;
 
+    private bool $failedACall = false;
+
     /**
      * @var list<string>
      */
@@ -33,9 +35,15 @@ final class CompanyApi
         return $this->createdNames;
     }
 
+    public function failedACall(): bool
+    {
+        return $this->failedACall;
+    }
+
     public function answer(string $url, string $body): HttpReply
     {
         $fault = $this->plannedFault->at($this->calls++);
+        $this->failedACall = $this->failedACall || $fault->endsTheSync();
 
         return match (\basename((string) \parse_url($url, PHP_URL_PATH))) {
             'query' => $this->find($body, $fault),
@@ -51,7 +59,7 @@ final class CompanyApi
         return match (true) {
             $fault === CallFault::Unavailable => HttpReply::unavailable(),
             $fault === CallFault::TimedOutUnsaved, $fault === CallFault::TimedOutSaved => HttpReply::timedOut(),
-            $query === null => HttpReply::fault('4000', 'Error parsing query'),
+            $query === null => HttpReply::refused('4000', 'Error parsing query'),
             default => HttpReply::found($this->company->select($query)),
         };
     }
@@ -78,7 +86,7 @@ final class CompanyApi
 
         return match (true) {
             $fault === CallFault::TimedOutSaved => HttpReply::timedOut(),
-            $created === null => HttpReply::fault('6240', 'Duplicate Name Exists Error'),
+            $created === null => HttpReply::refused('6240', 'Duplicate Name Exists Error'),
             default => HttpReply::created($created),
         };
     }

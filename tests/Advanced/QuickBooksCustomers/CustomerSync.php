@@ -39,7 +39,7 @@ final readonly class CustomerSync
                 Deadline::after(new DateTimeImmutable(), self::PLENTY_OF_SECONDS),
             );
         } catch (ExternalServiceUnavailableException $unavailable) {
-            if (! $plannedFault->fault->endsTheSync()) {
+            if (! $api->failedACall()) {
                 throw $unavailable;
             }
             $result = null;

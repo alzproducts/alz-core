@@ -14,7 +14,7 @@ final readonly class PlannedFault
      * @param int $call which call of the sync it hits, counted from the lookup
      */
     public function __construct(
-        public CallFault $fault,
+        private CallFault $fault,
         private int $call,
     ) {}
 

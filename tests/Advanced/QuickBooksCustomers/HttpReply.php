@@ -25,20 +25,12 @@ final readonly class HttpReply
 
     public static function unavailable(): self
     {
-        return new self(503, '');
+        return self::failure(503, 'SystemFault', '10000', 'Service unavailable');
     }
 
-    public static function fault(string $code, string $message): self
+    public static function refused(string $code, string $message): self
     {
-        return self::xml(400, static function (XMLWriter $xml) use ($code, $message): void {
-            $xml->startElement('Fault');
-            $xml->writeAttribute('type', 'ValidationFault');
-            $xml->startElement('Error');
-            $xml->writeAttribute('code', $code);
-            $xml->writeElement('Message', $message);
-            $xml->endElement();
-            $xml->endElement();
-        });
+        return self::failure(400, 'ValidationFault', $code, $message);
     }
 
     /**
@@ -58,6 +50,19 @@ final readonly class HttpReply
     public static function created(NameHolder $customer): self
     {
         return self::xml(200, static fn(XMLWriter $xml) => self::writeCustomer($xml, $customer));
+    }
+
+    private static function failure(int $status, string $type, string $code, string $message): self
+    {
+        return self::xml($status, static function (XMLWriter $xml) use ($type, $code, $message): void {
+            $xml->startElement('Fault');
+            $xml->writeAttribute('type', $type);
+            $xml->startElement('Error');
+            $xml->writeAttribute('code', $code);
+            $xml->writeElement('Message', $message);
+            $xml->endElement();
+            $xml->endElement();
+        });
     }
 
     /**
