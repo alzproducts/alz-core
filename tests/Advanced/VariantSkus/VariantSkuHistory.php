@@ -46,7 +46,7 @@ final class VariantSkuHistory
     {
         $this->faults = new AttemptFaults();
         $this->linnworks = new InMemoryLinnworks($this->faults);
-        $this->shopwired = new InMemoryShopwired($this->faults, $variations);
+        $this->shopwired = new InMemoryShopwired($this->faults, $this->linnworks, $variations);
         $this->criticalLog = new CriticalLog();
     }
 

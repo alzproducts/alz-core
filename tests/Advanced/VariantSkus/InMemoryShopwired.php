@@ -25,8 +25,11 @@ final class InMemoryShopwired
     /** @var array<int, string|null> variation id => SKU */
     private array $variations;
 
-    public function __construct(private readonly AttemptFaults $faults, int $variations)
-    {
+    public function __construct(
+        private readonly AttemptFaults $faults,
+        private readonly InMemoryLinnworks $linnworks,
+        int $variations,
+    ) {
         $this->variations = \array_fill(self::FIRST_VARIATION_ID, $variations, null);
     }
 
@@ -51,13 +54,17 @@ final class InMemoryShopwired
 
     public function save(UpdateBasicProductCommand $command): void
     {
-        $this->faults->whileChanging(VendorCall::SaveSku, function () use ($command): void {
-            $id = $command->identifier->value;
+        $id = $command->identifier->value;
 
-            if (! \is_int($id) || $command->type !== ProductType::Variation || ! \array_key_exists($id, $this->variations)) {
-                throw new RecordNotFoundException('variation', $id);
-            }
+        if (! \is_int($id) || $command->type !== ProductType::Variation || ! \array_key_exists($id, $this->variations)) {
+            throw new RecordNotFoundException('variation', $id);
+        }
 
+        if ($this->faults->of(VendorCall::SaveSku) === CallFault::StaffSkuSaved) {
+            $this->variations[$id] = $this->linnworks->addItemByStaff();
+        }
+
+        $this->faults->whileChanging(VendorCall::SaveSku, function () use ($id, $command): void {
             $this->variations[$id] = $command->newSku->value ?? $this->variations[$id];
         });
     }

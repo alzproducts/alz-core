@@ -41,15 +41,20 @@ enum VendorCall: string
     public function possibleFaults(): array
     {
         return match ($this) {
-            self::AddItem, self::LinkSupplier, self::AddProperty, self::AddImage, self::DeleteItem => CallFault::cases(),
+            // intentional: a call whose answer was lost is sent again, so any refusal can follow a change that was saved.
+            self::AddItem, self::LinkSupplier, self::AddProperty, self::AddImage, self::DeleteItem => [
+                CallFault::Refused, CallFault::RefusedAlthoughSaved, CallFault::LoginExpired, CallFault::LoginExpiredAlthoughSaved,
+                CallFault::NotFound, CallFault::NotFoundAlthoughSaved, CallFault::UnreadableAnswer, CallFault::NotSaved, CallFault::AnswerLost,
+            ],
             self::NewItemNumber, self::ReadProduct => [
                 CallFault::Refused, CallFault::LoginExpired, CallFault::NotFound, CallFault::UnreadableAnswer, CallFault::NotSaved,
             ],
             // intentional: "not found" is Linnworks's true answer about an item it never added, so it is no fault here.
             self::ReadItem => [CallFault::Refused, CallFault::LoginExpired, CallFault::UnreadableAnswer, CallFault::NotSaved],
-            // intentional: a ShopWired refusal changes nothing, and its save has no answer to read.
+            // intentional: a refusal after a saved try is left out, since COR-531's change skipped reading back after a refusal.
             self::SaveSku => [
                 CallFault::Refused, CallFault::LoginExpired, CallFault::NotFound, CallFault::NotSaved, CallFault::AnswerLost,
+                CallFault::StaffSkuSaved,
             ],
         };
     }
@@ -58,12 +63,12 @@ enum VendorCall: string
     {
         return match ($fault) {
             CallFault::Refused, CallFault::RefusedAlthoughSaved => new InvalidApiRequestException($this->value),
-            CallFault::LoginExpired => new AuthenticationExpiredException($this->value),
-            CallFault::NotFound => $this->isToShopwired()
+            CallFault::LoginExpired, CallFault::LoginExpiredAlthoughSaved => new AuthenticationExpiredException($this->value),
+            CallFault::NotFound, CallFault::NotFoundAlthoughSaved => $this->isToShopwired()
                 ? new ResourceNotAvailableException($this->value, 'product', 'missing')
                 : new ResourceNotFoundException($this->value, 'stock item', 'missing'),
             CallFault::UnreadableAnswer => new InvalidApiResponseException($this->value),
-            CallFault::NotSaved, CallFault::AnswerLost => new ExternalServiceUnavailableException($this->value),
+            CallFault::NotSaved, CallFault::AnswerLost, CallFault::StaffSkuSaved => new ExternalServiceUnavailableException($this->value),
         };
     }
 

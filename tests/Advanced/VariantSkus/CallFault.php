@@ -15,7 +15,11 @@ enum CallFault: string
 
     case LoginExpired = 'login expired';
 
+    case LoginExpiredAlthoughSaved = 'login expired although saved';
+
     case NotFound = 'not found';
+
+    case NotFoundAlthoughSaved = 'not found although saved';
 
     case UnreadableAnswer = 'unreadable answer';
 
@@ -23,11 +27,14 @@ enum CallFault: string
 
     case AnswerLost = 'no answer, saved';
 
+    case StaffSkuSaved = 'no answer, not saved, and staff gave it another SKU';
+
     public function savesTheChange(): bool
     {
         return match ($this) {
-            self::RefusedAlthoughSaved, self::UnreadableAnswer, self::AnswerLost => true,
-            self::Refused, self::LoginExpired, self::NotFound, self::NotSaved => false,
+            self::RefusedAlthoughSaved, self::LoginExpiredAlthoughSaved, self::NotFoundAlthoughSaved, self::UnreadableAnswer,
+            self::AnswerLost => true,
+            self::Refused, self::LoginExpired, self::NotFound, self::NotSaved, self::StaffSkuSaved => false,
         };
     }
 }

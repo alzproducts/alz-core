@@ -27,6 +27,8 @@ final class InMemoryLinnworks
 
     private int $idsMade = 0;
 
+    private int $itemsMadeByStaff = 0;
+
     public function __construct(private readonly AttemptFaults $faults) {}
 
     /**
@@ -77,6 +79,11 @@ final class InMemoryLinnworks
         $this->faults->whileChanging(VendorCall::DeleteItem, function () use ($identifier): void {
             unset($this->skus[$this->requireItem($identifier)->stockItemId]);
         });
+    }
+
+    public function addItemByStaff(): string
+    {
+        return $this->skus[$this->newStockItemId()->value] = \sprintf('STAFF-%d', ++$this->itemsMadeByStaff);
     }
 
     private function requireItem(Sku|Guid $identifier): StockItemFull

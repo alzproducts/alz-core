@@ -28,6 +28,11 @@ final class AttemptFaults
         $this->failedCalls = [];
     }
 
+    public function of(VendorCall $call): ?CallFault
+    {
+        return CallFault::tryFrom($this->faults[$call->value] ?? '');
+    }
+
     /**
      * @template T
      *
@@ -64,7 +69,7 @@ final class AttemptFaults
 
     private function meet(VendorCall $call): ?CallFault
     {
-        $fault = CallFault::tryFrom($this->faults[$call->value] ?? '');
+        $fault = $this->of($call);
 
         if ($fault !== null) {
             $this->failedCalls[] = $call;
