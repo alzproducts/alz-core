@@ -429,6 +429,16 @@ return static function (Config $config): void {
     $rules[] = Rule::allClasses()
                    ->except(
                        'App\Domain\Shared\Money\ValueObjects\DecimalMoney',
+                       'App\Domain\QuickBooks\OrderSync\Enums\SupportedVatRate',
+                       'App\Domain\QuickBooks\OrderSync\ValueObjects\NetLinePrice',
+                       'App\Application\QuickBooks\OrderSync\DTOs\DryRunOrderDTO',
+                       'App\Application\QuickBooks\OrderSync\DTOs\GoodsLineDraftDTO',
+                       'App\Application\QuickBooks\OrderSync\DTOs\ShippingLineDraftDTO',
+                       'App\Application\QuickBooks\OrderSync\DTOs\SyncOrderDTO',
+                       'App\Application\QuickBooks\OrderSync\DTOs\SyncOrderLineDTO',
+                       'App\Application\QuickBooks\OrderSync\Resolvers\OrderTotalsResolver',
+                       'App\Application\QuickBooks\OrderSync\Transformers\LineDraftTransformer',
+                       'App\Application\QuickBooks\OrderSync\Transformers\SourceOrderTransformer',
                        'App\Application\Catalog\Results\ProductProfitExceptionDTO',
                        'App\Application\Catalog\Results\ProductProfitReportResult',
                        'App\Application\Catalog\Results\ProductProfitReportRowDTO',
@@ -439,10 +449,6 @@ return static function (Config $config): void {
                        'App\DevTools\PHPStan\Rules\Architecture\NoDecimalMoneyIdentityComparisonRule',
                    )
                    ->that(new ResideInOneOfTheseNamespaces('App'))
-                   ->andThat(new NotResideInTheseNamespaces(
-                       'App\Domain\QuickBooks\OrderSync',
-                       'App\Application\QuickBooks\OrderSync',
-                   ))
                    ->should(new NotDependsOnTheseNamespaces(['App\Domain\Shared\Money\ValueObjects\DecimalMoney']))
                    ->because('DecimalMoney is for QuickBooks sync money and computed report figures: all other code keeps Money until the planned money unification.');
 
