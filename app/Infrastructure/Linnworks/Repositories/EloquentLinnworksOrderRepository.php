@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Linnworks\Repositories;
 
+use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Contracts\Linnworks\LinnworksOrderRepositoryInterface;
+use App\Domain\Customer\ValueObjects\CustomerKeyIdentity;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Linnworks\ValueObjects\LinnworksOrder;
+use App\Infrastructure\Customer\CustomerKeyHasher;
 use App\Infrastructure\Linnworks\Models\LinnworksOrderExtendedPropertyModel;
 use App\Infrastructure\Linnworks\Models\LinnworksOrderItemModel;
 use App\Infrastructure\Linnworks\Models\LinnworksOrderModel;
+use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use Illuminate\Database\Eloquent\Model;
 use Override;
@@ -21,6 +25,14 @@ use Override;
  */
 final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository implements LinnworksOrderRepositoryInterface
 {
+    public function __construct(
+        DatabaseGatewayInterface $gateway,
+        EloquentGateway $eloquentGateway,
+        private readonly CustomerKeyHasher $customerKeyHasher,
+    ) {
+        parent::__construct($gateway, $eloquentGateway);
+    }
+
     /**
      * @param LinnworksOrder $entity
      *
@@ -62,7 +74,16 @@ final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository 
      */
     protected function entityToAttributes(object $entity): array
     {
-        return LinnworksOrderModel::attributesFromDomain($entity);
+        return [
+            ...LinnworksOrderModel::attributesFromDomain($entity),
+            'customer_key' => $this->customerKeyHasher->keyFor(new CustomerKeyIdentity(
+                billingEmail: $entity->billEmail,
+                deliveryEmail: $entity->shipEmail,
+                deliveryPostcode: $entity->shipPostcode,
+                deliveryName: $entity->shipFullName,
+                deliveryCompany: $entity->shipCompany,
+            )),
+        ];
     }
 
     protected function getUpsertKeys(): array

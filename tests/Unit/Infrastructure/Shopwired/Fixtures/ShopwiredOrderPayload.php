@@ -68,7 +68,7 @@ final class ShopwiredOrderPayload
     /**
      * @return array<string, mixed>
      */
-    private static function address(): array
+    public static function address(): array
     {
         return [
             'name' => 'Test Buyer',

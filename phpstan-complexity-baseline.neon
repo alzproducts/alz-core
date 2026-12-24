@@ -525,7 +525,6 @@ parameters:
 			count: 1
 			path: app/Infrastructure/Shopwired/Models/OrderProductModel.php
 
-
 		-
 			rawMessage: 'Class EloquentProductRepository is 724 lines long — exceeds the 500-line limit. Consider decomposing into smaller, focused classes.'
 			identifier: alz.excessiveClassLength
