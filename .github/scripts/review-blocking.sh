@@ -20,13 +20,15 @@
 #   An empty key, a closed PR or a fork PR skips the Linear step.
 #
 # Counted: an unresolved review thread holding a comment by the owner that
-# applies (blocking), [blocking] or \[blocking\]; a top-level PR comment or
+# applies (blocking), [blocking] or \[blocking\], alone or among other
+# decorations; a top-level PR comment or
 # review body by the owner carrying the label that is not hidden. Agent-marked
 # bodies, quotes and code never count (review-blocking.jq).
 #
 # Before counting (not with --report), each unresolved thread whose latest
 # comment is the owner's '<Name> (agent) resolved: ' reply is resolved; a
-# failed resolve posts a failure status and exits 1.
+# failed resolve posts a failure status and exits 1. The reply then gets an eyes
+# reaction, so a thread the owner reopens after it stays open.
 #
 # Linear: count > 0 with the issue In Review → Changes Requested; count 0 with
 # the issue in Changes Requested → In Review; any other state is left alone.
@@ -101,7 +103,7 @@ rb_page() {  # <out> <connection> <fields> — every page of one PR connection
 }
 
 rb_page "$RB_TMP/threads.json" reviewThreads \
-    'id isResolved comments(first: 100) { nodes { url body author { login } } }'
+    'id isResolved comments(first: 100) { nodes { id url body author { login } reactions(content: EYES) { totalCount } } }'
 rb_page "$RB_TMP/comments.json" comments 'id url body isMinimized createdAt author { login }'
 rb_page "$RB_TMP/reviews.json" reviews 'id url body isMinimized submittedAt author { login }'
 
@@ -124,8 +126,9 @@ jq -n --slurpfile t "$RB_TMP/threads.json" --slurpfile c "$RB_TMP/comments.json"
 # run is the one that must see it closed. --report writes nothing. A failed
 # resolve fails the job, so the PR shows a red check, not a silent open thread.
 if [[ "$RB_REPORT" == 0 ]]; then
-    jq -r -L "$RB_DIR" --arg owner "$RB_OWNER" 'include "review-blocking"; resolved_reply_threads($owner)[]' \
-        "$RB_TMP/pr.json" >"$RB_TMP/resolve.ids"
+    jq -L "$RB_DIR" --arg owner "$RB_OWNER" 'include "review-blocking"; resolved_replies($owner) | map(select(.seen | not))' \
+        "$RB_TMP/pr.json" >"$RB_TMP/replies.json"
+    jq -r '.[] | select(.isResolved | not) | .id' "$RB_TMP/replies.json" >"$RB_TMP/resolve.ids"
     rb_resolve() {  # <thread id>
         # shellcheck disable=SC2016  # GraphQL variables, not shell
         local q='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }'
@@ -149,6 +152,13 @@ if [[ "$RB_REPORT" == 0 ]]; then
     jq --rawfile ids "$RB_TMP/resolve.ids" '($ids | split("\n") | map(select(. != ""))) as $r
         | .threads |= map(.id as $i | if any($r[]; . == $i) then .isResolved = true else . end)' \
         "$RB_TMP/pr.json" >"$RB_TMP/pr2.json" && mv "$RB_TMP/pr2.json" "$RB_TMP/pr.json"
+    # After the resolves, so a failed run marks nothing and the next one tries again.
+    # shellcheck disable=SC2016  # GraphQL variables, not shell
+    RB_MARK='mutation($id: ID!) { addReaction(input: {subjectId: $id, content: EYES}) { reaction { content } } }'
+    while IFS= read -r rid; do
+        gh api graphql -f query="$RB_MARK" -f id="$rid" >/dev/null 2>"$RB_TMP/gh.err" \
+            || echo "warning: cannot mark resolved reply $rid as handled, so a reopened thread would be resolved again: $(head -c 300 "$RB_TMP/gh.err")"
+    done < <(jq -r '.[].reply // empty' "$RB_TMP/replies.json")
 fi
 
 # shellcheck disable=SC2016  # jq program; $names are jq variables
@@ -236,6 +246,10 @@ rb_linear() {  # <out> <payload-json>
     jq -e . "$1" >/dev/null 2>&1 \
         || rb_fail 1 "the Linear API returned no JSON: $(head -c 300 "$1")" \
             "Linear is down or a proxy answered" "re-run; the $RB_CONTEXT status is already posted" retry
+    ! jq -e 'any(.errors[]?; .extensions.code? == "RATELIMITED" or ((.message // "") | test("rate limit"; "i")))' "$1" >/dev/null 2>&1 \
+        || rb_fail 1 "Linear refused the call for its rate limit: $(jq -c '[.errors[].message]' "$1")" \
+            "every session using this Linear key shares one hourly request limit, and it is used up; the key is fine" \
+            "re-run the job after the limit resets, within the hour, or let review-blocking sweep do it; the $RB_CONTEXT status is already posted" retry
 }
 
 # The label lookup covers the workspace, so a team label and a workspace label both serve.
