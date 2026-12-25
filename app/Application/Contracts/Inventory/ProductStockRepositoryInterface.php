@@ -58,8 +58,8 @@ interface ProductStockRepositoryInterface
     public function markPushUnconfirmed(array $items): void;
 
     /**
-     * Counts a push ShopWired refused, then drops the marks of the SKUs it has refused MAX_REFUSED_PUSHES times, so that
-     * each is pushed again only when its numbers differ. A mark that also had a push with an unknown outcome is kept
+     * Counts a push that failed and was certainly not stored, then drops the marks of the SKUs with MAX_REFUSED_PUSHES of
+     * those, so that each is pushed again only when its numbers differ. A mark that also had a push with an unknown outcome is kept
      * until a push is confirmed, since ShopWired may hold that push's number.
      *
      * @param list<ItemStockLevel> $items

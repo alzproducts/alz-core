@@ -12,7 +12,7 @@ final readonly class PoolPostResult
     /**
      * @param array<string, Response> $responses
      * @param list<AbstractApiException> $transportFailures
-     * @param list<string> $refusedKeys requests ShopWired answered as invalid; any other failure may have been applied
+     * @param list<string> $refusedKeys failed requests ShopWired certainly applied none of; any other failure may have been applied
      */
     public function __construct(
         public array $responses,

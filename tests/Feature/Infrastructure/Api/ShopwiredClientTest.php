@@ -449,10 +449,11 @@ final class ShopwiredClientTest extends TestCase
 
     #[Test]
     #[TestWith([422, ['batch-1']], 'invalid request')]
-    #[TestWith([404, []], 'not found')]
-    #[TestWith([429, []], 'rate limited')]
+    #[TestWith([401, ['batch-1']], 'bad credentials')]
+    #[TestWith([404, ['batch-1']], 'not found')]
+    #[TestWith([429, ['batch-1']], 'rate limited')]
     #[TestWith([500, []], 'server error')]
-    public function pool_names_only_requests_answered_as_invalid_as_refused(int $status, array $refusedKeys): void
+    public function pool_names_as_refused_only_requests_that_were_certainly_not_applied(int $status, array $refusedKeys): void
     {
         Http::fake([
             '*/refused' => Http::response(['message' => 'Failed'], $status),
@@ -466,5 +467,19 @@ final class ShopwiredClientTest extends TestCase
 
         $this->assertSame($refusedKeys, $result->refusedKeys);
         $this->assertCount(1, $result->transportFailures);
+    }
+
+    #[Test]
+    public function pool_does_not_call_a_request_refused_when_an_earlier_attempt_may_have_been_applied(): void
+    {
+        Http::fakeSequence()
+            ->push(['error' => 'Internal Server Error'], 500)
+            ->push(['message' => 'Unprocessable'], 422);
+
+        $result = $this->createTransport()->poolPost(['batch-0' => ['endpoint' => 'stock', 'data' => []]]);
+
+        Http::assertSentCount(2);
+        $this->assertInstanceOf(InvalidApiRequestException::class, $result->transportFailures[0]);
+        $this->assertSame([], $result->refusedKeys);
     }
 }

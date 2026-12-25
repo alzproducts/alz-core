@@ -25,7 +25,7 @@ return new class extends Migration {
             SQL);
         DB::statement(<<<'SQL'
             COMMENT ON COLUMN shopwired.unconfirmed_stock_pushes.refusals IS
-            'How many of those pushes ShopWired refused as invalid. The stock syncs drop the row after too many refusals, but only when every attempt was refused.'
+            'How many of those pushes failed and were certainly not stored. The stock syncs drop the row after too many, but only when that is true of every attempt.'
             SQL);
     }
 

@@ -238,7 +238,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
         $dropped = $this->stockRepository->recordRefusedPush($refused);
 
         if ($dropped !== []) {
-            $this->logger->warning('Delta stock sync: ShopWired keeps refusing these SKUs, so they are pushed again only when their stock differs', [
+            $this->logger->warning('Delta stock sync: ShopWired has not accepted any push holding these SKUs, so they are pushed again only when their stock differs; one refused SKU fails its whole batch', [
                 'skus' => \array_map(static fn(Sku $sku): string => $sku->value, $dropped),
                 'refused_pushes' => ProductStockRepositoryInterface::MAX_REFUSED_PUSHES,
             ]);

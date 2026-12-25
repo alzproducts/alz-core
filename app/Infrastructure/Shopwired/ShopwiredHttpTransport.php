@@ -12,6 +12,7 @@ use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
 use App\Infrastructure\Support\ApiRetryStrategy;
+use ArrayObject;
 use Closure;
 use Exception;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -160,7 +161,9 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
         }
 
         try {
-            $poolResults = $this->sendPools($requests);
+            /** @var ArrayObject<string, true> $uncertain */
+            $uncertain = new ArrayObject();
+            $poolResults = $this->sendPools($requests, $uncertain);
         } catch (RuntimeException $e) {
             throw $this->errorHandler->handleUnexpectedException($e);
         }
@@ -178,26 +181,25 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
             }
         }
 
-        $refusals = \array_filter($failures, static fn(AbstractApiException $e): bool => $e instanceof InvalidApiRequestException);
-
-        return new PoolPostResult($responses, \array_values($failures), \array_keys($refusals));
+        return new PoolPostResult($responses, \array_values($failures), \array_keys(\array_diff_key($failures, $uncertain->getArrayCopy())));
     }
 
     /**
      * @param array<string, array{endpoint: string, data: array<string, mixed>}> $requests
+     * @param ArrayObject<string, true> $uncertain
      *
      * @return array<string, Response|Throwable>
      *
      * @throws RuntimeException
      */
-    private function sendPools(array $requests): array
+    private function sendPools(array $requests, ArrayObject $uncertain): array
     {
         $results = [];
 
         // intentional: one window's slots per pool, as a request waiting for a slot stalls the others in its pool.
         foreach (\array_chunk($requests, ShopwiredRateLimiter::BACKGROUND_REQUESTS_PER_WINDOW, preserve_keys: true) as $chunk) {
             /** @var array<string, Response|Throwable> $chunkResults */
-            $chunkResults = Http::pool(fn(Pool $pool): array => $this->buildPoolRequests($pool, $chunk));
+            $chunkResults = Http::pool(fn(Pool $pool): array => $this->buildPoolRequests($pool, $chunk, $uncertain));
             $results += $chunkResults;
         }
 
@@ -249,10 +251,11 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
 
     /**
      * @param array<string, array{endpoint: string, data: array<string, mixed>}> $requests
+     * @param ArrayObject<string, true> $uncertain
      *
      * @return array<string, PromiseInterface|Response>
      */
-    private function buildPoolRequests(Pool $pool, array $requests): array
+    private function buildPoolRequests(Pool $pool, array $requests, ArrayObject $uncertain): array
     {
         $poolRequests = [];
 
@@ -266,12 +269,37 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
                 ->retry(
                     times: RetryStrategy::Background->times(),
                     sleepMilliseconds: $this->buildSleepClosure(RetryStrategy::Background),
-                    when: ApiRetryStrategy::defaultRetry(),
+                    when: self::retryNotingUncertainty($key, $uncertain),
                 )
                 ->post($request['endpoint'], $request['data']);
         }
 
         return $poolRequests;
+    }
+
+    /**
+     * Notes a request once any of its attempts may have reached ShopWired and been applied without a usable answer.
+     *
+     * @param ArrayObject<string, true> $uncertain
+     */
+    private static function retryNotingUncertainty(string $key, ArrayObject $uncertain): Closure
+    {
+        $retry = ApiRetryStrategy::defaultRetry();
+
+        return static function (Throwable $failure) use ($key, $uncertain, $retry): bool {
+            if (! self::certainlyNotApplied($failure)) {
+                $uncertain[$key] = true;
+            }
+
+            return $retry($failure);
+        };
+    }
+
+    private static function certainlyNotApplied(Throwable $failure): bool
+    {
+        $neverSent = $failure instanceof ExternalServiceUnavailableException;
+
+        return $neverSent || ($failure instanceof RequestException && $failure->response->clientError());
     }
 
     /**

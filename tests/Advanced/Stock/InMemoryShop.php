@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Advanced\Stock;
 
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 use App\Infrastructure\Shopwired\PoolPostResult;
 use App\Infrastructure\Shopwired\RetryStrategy;
@@ -68,8 +67,7 @@ final class InMemoryShop implements ShopwiredTransportInterface
             match ($reply) {
                 PushReply::Accepted => $responses[$key] = self::response(\json_encode(['updated' => \count($items)], JSON_THROW_ON_ERROR)),
                 PushReply::AppliedReplyUnreadable => $responses[$key] = self::response('<html>'),
-                PushReply::Refused => $failures[] = new InvalidApiRequestException('Shopwired', 'Refused'),
-                PushReply::AppliedReplyLost => $failures[] = new ExternalServiceUnavailableException('Shopwired'),
+                PushReply::Refused, PushReply::AppliedReplyLost => $failures[] = new ExternalServiceUnavailableException('Shopwired'),
             };
 
             if ($reply === PushReply::Refused) {

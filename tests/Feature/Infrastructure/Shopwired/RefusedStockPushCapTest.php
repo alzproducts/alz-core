@@ -18,6 +18,7 @@ use DateTimeImmutable;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\DB;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -117,6 +118,29 @@ final class RefusedStockPushCapTest extends TestCase
 
         $this->syncTimes(1, $full, self::acceptance());
         self::assertSame(8, $this->pushes);
+    }
+
+    #[Test]
+    public function an_unreadable_reply_to_one_batch_does_not_hide_the_refusal_of_another(): void
+    {
+        $skus = \array_map(static fn(int $number): string => \sprintf('STOCK-CAP-BATCH-%02d', $number), \range(1, 16));
+        foreach ($skus as $sku) {
+            $this->product($sku, $sku);
+            $this->linnworks->setStock($sku, self::OTHER_STOCK);
+        }
+        $reply = new PoolPostResult(
+            ['batch_1' => new Response(new PsrResponse(200, [], '<html>'))],
+            [new InvalidApiRequestException('Shopwired', 'Refused')],
+            ['batch_0'],
+        );
+
+        $this->syncTimes(1, true, $reply);
+
+        self::assertSame(
+            [15 => 1, 1 => 0],
+            DB::table('shopwired.unconfirmed_stock_pushes')->where('sku', 'like', 'STOCK-CAP-BATCH-%')
+                ->selectRaw('refusals, count(*) AS skus')->groupBy('refusals')->orderByDesc('refusals')->pluck('refusals', 'skus')->all(),
+        );
     }
 
     private function leaveMarkedWithMatchingNumbers(bool $full, PoolPostResult $firstReply): void
