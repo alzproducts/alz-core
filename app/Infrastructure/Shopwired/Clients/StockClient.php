@@ -52,21 +52,38 @@ final readonly class StockClient implements StockClientInterface
         $pushed = [];
 
         foreach ($batches as $index => $batch) {
-            $key = "batch_{$index}";
+            $response = $poolResult->responses["batch_{$index}"] ?? null;
 
-            if (!\array_key_exists($key, $poolResult->responses)) {
-                continue;
+            if ($response !== null) {
+                self::validateUpdatedResponse($response->json());
+                \array_push($pushed, ...$batch);
             }
-
-            self::validateUpdatedResponse($poolResult->responses[$key]->json());
-
-            \array_push($pushed, ...$batch);
         }
 
         return new StockUpdateResult(
             pushed: $pushed,
             transportFailures: $poolResult->transportFailures,
+            refused: self::itemsOfRefusedBatches($batches, $poolResult->refusedKeys),
         );
+    }
+
+    /**
+     * @param list<list<ItemStockLevel>> $batches
+     * @param list<string> $refusedKeys
+     *
+     * @return list<ItemStockLevel>
+     */
+    private static function itemsOfRefusedBatches(array $batches, array $refusedKeys): array
+    {
+        $refused = [];
+
+        foreach ($batches as $index => $batch) {
+            if (\in_array("batch_{$index}", $refusedKeys, true)) {
+                \array_push($refused, ...$batch);
+            }
+        }
+
+        return $refused;
     }
 
     /**

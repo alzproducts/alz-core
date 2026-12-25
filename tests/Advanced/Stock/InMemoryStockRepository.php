@@ -12,6 +12,12 @@ final class InMemoryStockRepository implements ProductStockRepositoryInterface
     /** @var array<string, Sku> */
     private array $unconfirmed = [];
 
+    /** @var array<string, int> */
+    private array $attempts = [];
+
+    /** @var array<string, int> */
+    private array $refusals = [];
+
     /**
      * @param array<string, int> $stock
      */
@@ -49,14 +55,36 @@ final class InMemoryStockRepository implements ProductStockRepositoryInterface
     {
         foreach ($items as $item) {
             $this->unconfirmed[$item->sku->value] = $item->sku;
+            $this->attempts[$item->sku->value] = ($this->attempts[$item->sku->value] ?? 0) + 1;
         }
+    }
+
+    public function recordRefusedPush(array $items): array
+    {
+        $dropped = [];
+        foreach ($items as $item) {
+            $sku = $item->sku->value;
+            $this->refusals[$sku] = ($this->refusals[$sku] ?? 0) + 1;
+
+            if ($this->refusals[$sku] >= self::MAX_REFUSED_PUSHES && $this->refusals[$sku] === $this->attempts[$sku]) {
+                $dropped[] = $item->sku;
+                $this->clear($sku);
+            }
+        }
+
+        return $dropped;
     }
 
     public function recordConfirmedPush(array $items): void
     {
         foreach ($items as $item) {
             $this->stock[$item->sku->value] = $item->quantity;
-            unset($this->unconfirmed[$item->sku->value]);
+            $this->clear($item->sku->value);
         }
+    }
+
+    private function clear(string $sku): void
+    {
+        unset($this->unconfirmed[$sku], $this->attempts[$sku], $this->refusals[$sku]);
     }
 }

@@ -23,6 +23,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\Shopwired\ScriptedLimiterRedis;
 use Tests\TestCase;
 
@@ -444,5 +445,26 @@ final class ShopwiredClientTest extends TestCase
         ]);
 
         $this->assertInstanceOf(ExternalServiceUnavailableException::class, $result->transportFailures[0]);
+    }
+
+    #[Test]
+    #[TestWith([422, ['batch-1']], 'invalid request')]
+    #[TestWith([404, []], 'not found')]
+    #[TestWith([429, []], 'rate limited')]
+    #[TestWith([500, []], 'server error')]
+    public function pool_names_only_requests_answered_as_invalid_as_refused(int $status, array $refusedKeys): void
+    {
+        Http::fake([
+            '*/refused' => Http::response(['message' => 'Failed'], $status),
+            '*/accepted' => Http::response(['updated' => 1]),
+        ]);
+
+        $result = $this->createTransport()->poolPost([
+            'batch-0' => ['endpoint' => 'accepted', 'data' => []],
+            'batch-1' => ['endpoint' => 'refused', 'data' => []],
+        ]);
+
+        $this->assertSame($refusedKeys, $result->refusedKeys);
+        $this->assertCount(1, $result->transportFailures);
     }
 }

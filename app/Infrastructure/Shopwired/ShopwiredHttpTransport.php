@@ -167,18 +167,20 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
 
         /** @var array<string, Response> $responses */
         $responses = [];
-        /** @var list<AbstractApiException> $failures */
+        /** @var array<string, AbstractApiException> $failures */
         $failures = [];
 
         foreach ($poolResults as $key => $result) {
             try {
                 $responses[$key] = $this->handlePoolResult($key, $result, $requests);
             } catch (AbstractApiException $e) {
-                $failures[] = $e;
+                $failures[$key] = $e;
             }
         }
 
-        return new PoolPostResult($responses, $failures);
+        $refusals = \array_filter($failures, static fn(AbstractApiException $e): bool => $e instanceof InvalidApiRequestException);
+
+        return new PoolPostResult($responses, \array_values($failures), \array_keys($refusals));
     }
 
     /**

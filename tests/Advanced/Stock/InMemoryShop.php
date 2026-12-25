@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Advanced\Stock;
 
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 use App\Infrastructure\Shopwired\PoolPostResult;
 use App\Infrastructure\Shopwired\RetryStrategy;
@@ -53,6 +54,7 @@ final class InMemoryShop implements ShopwiredTransportInterface
     {
         $responses = [];
         $failures = [];
+        $refusedKeys = [];
 
         foreach (\array_keys($requests) as $index => $key) {
             /** @var list<array{sku: string, quantity: int}> $items */
@@ -66,15 +68,20 @@ final class InMemoryShop implements ShopwiredTransportInterface
             match ($reply) {
                 PushReply::Accepted => $responses[$key] = self::response(\json_encode(['updated' => \count($items)], JSON_THROW_ON_ERROR)),
                 PushReply::AppliedReplyUnreadable => $responses[$key] = self::response('<html>'),
-                PushReply::Refused, PushReply::AppliedReplyLost => $failures[] = new ExternalServiceUnavailableException('Shopwired'),
+                PushReply::Refused => $failures[] = new InvalidApiRequestException('Shopwired', 'Refused'),
+                PushReply::AppliedReplyLost => $failures[] = new ExternalServiceUnavailableException('Shopwired'),
             };
+
+            if ($reply === PushReply::Refused) {
+                $refusedKeys[] = $key;
+            }
         }
 
         if ($this->workerDiesAfterPush) {
             throw new WorkerDiedException();
         }
 
-        return new PoolPostResult($responses, $failures);
+        return new PoolPostResult($responses, $failures, $refusedKeys);
     }
 
     public function get(string $endpoint, array $query = [], bool $retry = true, RetryStrategy $strategy = RetryStrategy::Background): Response

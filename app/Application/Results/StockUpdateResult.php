@@ -12,10 +12,12 @@ final readonly class StockUpdateResult
     /**
      * @param list<ItemStockLevel> $pushed
      * @param list<AbstractApiException> $transportFailures
+     * @param list<ItemStockLevel> $refused items ShopWired answered as invalid, so it stored none of them
      */
     public function __construct(
         public array $pushed,
         public array $transportFailures = [],
+        public array $refused = [],
     ) {}
 
     public static function empty(): self

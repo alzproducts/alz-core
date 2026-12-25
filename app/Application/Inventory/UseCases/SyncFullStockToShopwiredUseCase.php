@@ -144,9 +144,7 @@ final readonly class SyncFullStockToShopwiredUseCase
         $this->stockRepository->markPushUnconfirmed($toUpdate);
         $result = $this->shopwiredClient->updateStockQuantity($toUpdate);
 
-        if ($result->pushed !== []) {
-            $this->stockRepository->recordConfirmedPush($result->pushed);
-        }
+        $this->recordOutcome($result);
 
         if ($result->transportFailures !== []) {
             $this->logger->warning('Full stock sync: batch transport failure, local DB updated for pushed items', [
@@ -159,6 +157,41 @@ final readonly class SyncFullStockToShopwiredUseCase
         }
 
         return $result;
+    }
+
+    /**
+     * @throws AbstractApiException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function recordOutcome(StockUpdateResult $result): void
+    {
+        if ($result->pushed !== []) {
+            $this->stockRepository->recordConfirmedPush($result->pushed);
+        }
+
+        if ($result->refused !== []) {
+            $this->recordRefusedPush($result->refused);
+        }
+    }
+
+    /**
+     * @param list<ItemStockLevel> $refused
+     *
+     * @throws AbstractApiException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function recordRefusedPush(array $refused): void
+    {
+        $dropped = $this->stockRepository->recordRefusedPush($refused);
+
+        if ($dropped !== []) {
+            $this->logger->warning('Full stock sync: ShopWired keeps refusing these SKUs, so they are pushed again only when their stock differs', [
+                'skus' => \array_map(static fn(Sku $sku): string => $sku->value, $dropped),
+                'refused_pushes' => ProductStockRepositoryInterface::MAX_REFUSED_PUSHES,
+            ]);
+        }
     }
 
     /**
