@@ -14,8 +14,7 @@ trait ClearsTextFieldsTrait
     abstract protected static function clearableFieldKeys(): array;
 
     /**
-     * Turns a cleared field back into the empty string that clears it in ShopWired, as Laravel's
-     * ConvertEmptyStringsToNull middleware has made it null by now.
+     * intentional: ConvertEmptyStringsToNull has made a cleared field null by now, and ShopWired is sent '' to clear one.
      *
      * @param array<array-key, mixed> $properties
      *
