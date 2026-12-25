@@ -77,6 +77,7 @@ use Override;
  * @property array<string, mixed>|null $custom_fields
  * @property CarbonImmutable $order_placed_at
  * @property CarbonImmutable|null $delivery_date
+ * @property string|null $customer_key
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  *

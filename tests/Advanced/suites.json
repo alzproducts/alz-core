@@ -12,6 +12,41 @@
             ]
         },
         {
+            "id": "quickbooks-order-sync",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 15000,
+            "files": ["tests/Advanced/OrderSync/OrderSyncOnceProperties.php"]
+        },
+        {
+            "id": "quickbooks-order-document",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 50000,
+            "files": ["tests/Advanced/QuickBooks/DocumentDraftProperties.php"]
+        },
+        {
+            "id": "quickbooks-order-range",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 100000,
+            "files": ["tests/Advanced/QuickBooks/OrderRangeLimitProperties.php"]
+        },
+        {
+            "id": "linnworks-cost-prices",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 50000,
+            "files": ["tests/Advanced/Linnworks/CostPriceUpdateProperties.php"]
+        },
+        {
+            "id": "selling-prices",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 50000,
+            "files": ["tests/Advanced/SellingPrices/SellingPriceProperties.php"]
+        },
+        {
             "id": "decimal-money",
             "type": "property-based",
             "engine": "eris",
@@ -38,6 +73,27 @@
             "engine": "eris",
             "cases": 100000,
             "files": ["tests/Advanced/Catalog/SaleDateProperties.php"]
+        },
+        {
+            "id": "stock-sync",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 10000,
+            "files": ["tests/Advanced/Stock/StockSyncProperties.php"]
+        },
+        {
+            "id": "contact-form-tickets",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 3000,
+            "files": ["tests/Advanced/ContactForms/ContactTicketProperties.php"]
+        },
+        {
+            "id": "variant-skus",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 40000,
+            "files": ["tests/Advanced/VariantSkus/VariantSkuProperties.php"]
         },
         {
             "id": "domain-mutation",

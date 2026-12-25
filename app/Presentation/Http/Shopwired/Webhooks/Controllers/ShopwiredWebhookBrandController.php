@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Presentation\Http\Shopwired\Webhooks\Controllers;
 
-use App\Application\Shopwired\DTOs\RawWebhookPayloadDTO;
 use App\Application\Shopwired\Services\HandleBrandWebhookService;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
@@ -28,14 +27,7 @@ final readonly class ShopwiredWebhookBrandController
      */
     public function __invoke(Request $request): JsonResponse
     {
-        $envelope = WebhookEnvelopeDTO::from($request->all());
-        $this->service->execute(new RawWebhookPayloadDTO(
-            eventTime: $envelope->timestamp,
-            webhookId: $envelope->event->id,
-            topic: $envelope->event->topic,
-            subjectId: $envelope->event->subjectId,
-            data: $envelope->event->data,
-        ));
+        $this->service->execute(WebhookEnvelopeDTO::from($request->all())->toRawPayload());
 
         return new JsonResponse(status: 200);
     }

@@ -134,6 +134,25 @@ final readonly class OrderClient implements OrderClientInterface
     }
 
     /**
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
+     */
+    public function findOldestOrderDate(): ?DateTimeImmutable
+    {
+        $params = new OrderQueryParams(
+            baseParams: new ShopwiredQueryParams(count: 1, embeds: self::EMBEDS, fields: self::FIELDS),
+            sort: OrderSort::Date,
+        );
+
+        $orders = $this->fetchOrderPage($params);
+
+        return $orders === [] ? null : $orders[0]->orderPlacedAt;
+    }
+
+    /**
      * @return list<DomainOrder>
      *
      * @throws InvalidApiRequestException
@@ -162,7 +181,7 @@ final readonly class OrderClient implements OrderClientInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function iterateOrderBatches(?int $maxPages = null): Generator
+    public function iterateOrderBatches(int $maxPages): Generator
     {
         $params = OrderQueryParams::forBulkFetch()
             ->withBaseParams(
@@ -177,7 +196,7 @@ final readonly class OrderClient implements OrderClientInterface
             $pageCount++;
             yield $pageNumber => $orders;
 
-            if ($maxPages !== null && $pageCount >= $maxPages) {
+            if ($pageCount >= $maxPages) {
                 break;
             }
         }

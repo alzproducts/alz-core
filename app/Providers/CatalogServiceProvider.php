@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Application\Catalog\AdsExclude\AdsExcludeRuleParams;
 use App\Application\Catalog\UseCases\SyncBestSellersCategoryUseCase;
 use App\Application\Contracts\Catalog\AdsExcludeLabelQueryRepositoryInterface;
+use App\Application\Contracts\Catalog\AvailabilityFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\BestSellersRankingStateQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\CatalogSyncDispatcherInterface;
 use App\Application\Contracts\Catalog\CreditProductPopularityRankingSnapshotRepositoryInterface;
@@ -40,6 +41,7 @@ use App\Infrastructure\Catalog\Product\Repositories\EloquentVariationQueryReposi
 use App\Infrastructure\Catalog\Queries\ProductList\PostgresProductListFragmentStore;
 use App\Infrastructure\Catalog\Queries\ProductList\ProductListQueryRepository;
 use App\Infrastructure\Catalog\Repositories\AdsExcludeLabelQueryRepository;
+use App\Infrastructure\Catalog\Repositories\AvailabilityFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\BestSellersRankingStateQueryRepository;
 use App\Infrastructure\Catalog\Repositories\CreditProductPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\OffersFilterQueryRepository;
@@ -95,6 +97,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             OffersFilterQueryRepositoryInterface::class,
             ShippingOffersFilterQueryRepositoryInterface::class,
             ShippingOptionsFilterQueryRepositoryInterface::class,
+            AvailabilityFilterQueryRepositoryInterface::class,
             CatalogSyncDispatcherInterface::class,
             CustomFieldGeneralSettingsRepositoryInterface::class,
             CustomFieldProductSettingsRepositoryInterface::class,
@@ -219,6 +222,10 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->app->scoped(
             OffersFilterQueryRepositoryInterface::class,
             OffersFilterQueryRepository::class,
+        );
+        $this->app->scoped(
+            AvailabilityFilterQueryRepositoryInterface::class,
+            AvailabilityFilterQueryRepository::class,
         );
     }
 

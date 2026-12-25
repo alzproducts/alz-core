@@ -31,14 +31,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
-/**
- * @throws InvalidCustomFieldValueException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws MissingRequiredDataException
- * @throws ResourceNotFoundException
- */
 final readonly class ProductController
 {
     public function __construct(

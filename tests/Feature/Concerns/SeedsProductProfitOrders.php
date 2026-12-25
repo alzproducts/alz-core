@@ -17,7 +17,7 @@ trait SeedsProductProfitOrders
     }
 
     /**
-     * @param list<array{sku: string, total?: string, quantity?: int, title?: string}> $lines
+     * @param list<array{sku: string, total?: string, quantity?: int, title?: string, product_id?: int}> $lines
      * @param array<string, string|null> $overrides shopwired.orders columns
      *
      * @return array{int, array<string, string>} the order's external id, and line id by SKU
@@ -67,7 +67,7 @@ trait SeedsProductProfitOrders
                 'id' => $lineId,
                 'order_id' => $orderId,
                 'order_external_id' => $externalId,
-                'external_id' => $index + 1,
+                'external_id' => $line['product_id'] ?? $index + 1,
                 'title' => $line['title'] ?? 'Line ' . $line['sku'],
                 'sku' => $line['sku'],
                 'price' => $total, 'price_vat' => '0.000000', 'total' => $total, 'total_vat' => '0.000000',

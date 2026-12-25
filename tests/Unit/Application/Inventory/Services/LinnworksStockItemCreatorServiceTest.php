@@ -71,9 +71,11 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
                     ->once()
                     ->andReturn($generatedSku);
 
+                $this->inventoryUpdateClient->allows('newStockItemId')->andReturn($stockItemId);
+
                 $this->inventoryUpdateClient->shouldReceive('addInventoryItem')
                     ->once()
-                    ->andReturn($stockItemId);
+                    ->withArgs(static fn(Guid $id): bool => $id->equals($stockItemId));
 
                 return $callback();
             });
@@ -186,6 +188,8 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
                     ->once()
                     ->andReturn(Sku::fromTrusted('WILL-FAIL'));
 
+                $this->inventoryUpdateClient->allows('newStockItemId')->andReturn(new Guid('550e8400-e29b-41d4-a716-446655440016'));
+
                 $this->inventoryUpdateClient->shouldReceive('addInventoryItem')
                     ->once()
                     ->andThrow(new InvalidApiRequestException('Linnworks', 'Invalid category'));
@@ -193,11 +197,44 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
                 $callback();
             });
 
+        $this->inventoryClient->shouldReceive('getStockItemFull')
+            ->once()
+            ->andThrow(new ResourceNotFoundException('Linnworks', 'StockItem', '550e8400-e29b-41d4-a716-446655440016'));
+
+        $this->logger->shouldNotReceive('critical');
+
         $this->inventoryUpdateClient->shouldNotReceive('deleteInventoryItem');
 
         $this->expectException(InvalidApiRequestException::class);
 
         $this->service->create($params);
+    }
+
+    #[Test]
+    public function it_logs_critical_when_a_failed_add_cannot_be_checked(): void
+    {
+        $stockItemId = new Guid('550e8400-e29b-41d4-a716-446655440017');
+
+        $this->lockManager->allows('withLock')
+            ->andReturnUsing(static fn(string $name, int $timeout, int $hold, callable $callback): mixed => $callback());
+
+        $this->inventoryClient->allows('getNewItemNumber')->andReturn(Sku::fromTrusted('UNSURE-SKU'));
+        $this->inventoryUpdateClient->allows('newStockItemId')->andReturn($stockItemId);
+
+        $addError = new ExternalServiceUnavailableException('Linnworks');
+        $this->inventoryUpdateClient->expects('addInventoryItem')->andThrow($addError);
+        $this->inventoryClient->expects('getStockItemFull')->andThrow(new ExternalServiceUnavailableException('Linnworks'));
+
+        $this->logger->expects('critical')
+            ->withArgs(static fn(string $message, array $context): bool => $context['stock_item_id'] === $stockItemId->value
+                && $context['sku'] === 'UNSURE-SKU');
+
+        try {
+            $this->service->create($this->createParams());
+            self::fail('Expected exception was not thrown');
+        } catch (ExternalServiceUnavailableException $e) {
+            self::assertSame($addError, $e);
+        }
     }
 
     #[Test]
@@ -301,9 +338,11 @@ final class LinnworksStockItemCreatorServiceTest extends TestCase
                     ->once()
                     ->andReturn($sku);
 
+                $this->inventoryUpdateClient->allows('newStockItemId')->andReturn($stockItemId);
+
                 $this->inventoryUpdateClient->shouldReceive('addInventoryItem')
                     ->once()
-                    ->andReturn($stockItemId);
+                    ->withArgs(static fn(Guid $id): bool => $id->equals($stockItemId));
 
                 return $callback();
             });

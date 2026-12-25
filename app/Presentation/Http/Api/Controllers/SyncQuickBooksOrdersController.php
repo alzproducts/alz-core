@@ -21,19 +21,6 @@ use DateTimeImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 
-/**
- * @throws AuthenticationExpiredException
- * @throws CorruptApiKeyException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws InvalidApiResponseException
- * @throws InvalidConfigurationException
- * @throws KeyEncryptionFailedException
- * @throws LockAcquisitionException
- * @throws QuickBooksMappingsUnresolvedException
- * @throws ValidationFailedException
- */
 final readonly class SyncQuickBooksOrdersController
 {
     public function __construct(

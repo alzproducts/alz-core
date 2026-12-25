@@ -46,7 +46,27 @@ final class ShopwiredAuditOrderSyncCommand extends Command
         OrderClientInterface $orderClient,
         OrderRepositoryInterface $orderRepository,
     ): int {
-        [$from, $to] = $this->parseDateRange();
+        $dates = $this->parseDateRange();
+
+        return $dates === null ? self::FAILURE : $this->audit($orderClient, $orderRepository, ...$dates);
+    }
+
+    /**
+     * @throws AuthenticationExpiredException
+     * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws ResourceNotAvailableException
+     * @throws ResourceNotFoundException
+     * @throws DuplicateRecordException
+     */
+    private function audit(
+        OrderClientInterface $orderClient,
+        OrderRepositoryInterface $orderRepository,
+        DateTimeImmutable $from,
+        DateTimeImmutable $to,
+    ): int {
         $this->info("Auditing orders from {$from->format(DateFormat::DEFAULT_DATE_FORMAT)} to {$to->format(DateFormat::DEFAULT_DATE_FORMAT)}...");
 
         [$apiOrders, $apiOrderIds, $apiLineCount] = $this->fetchAndCountApi($orderClient, $from, $to);
@@ -63,16 +83,22 @@ final class ShopwiredAuditOrderSyncCommand extends Command
     }
 
     /**
-     * @return array{DateTimeImmutable, DateTimeImmutable}
+     * @return array{DateTimeImmutable, DateTimeImmutable}|null
      *
      * @throws ValueError
      */
-    private function parseDateRange(): array
+    private function parseDateRange(): ?array
     {
         $fromOption = $this->option('from');
         $toOption = $this->option('to');
         $from = $this->parseDate(\is_string($fromOption) ? $fromOption : null, (new DateTimeImmutable())->modify('-30 days'));
         $to = $this->parseDate(\is_string($toOption) ? $toOption : null, (new DateTimeImmutable())->modify('-6 hours'));
+
+        if ($from === null || $to === null) {
+            $this->error('Invalid date format. Use Y-m-d (e.g., 2025-01-15)');
+
+            return null;
+        }
 
         return [$from, $to];
     }
@@ -91,9 +117,8 @@ final class ShopwiredAuditOrderSyncCommand extends Command
     {
         $this->info('Fetching orders from ShopWired API...');
         $orders = $client->listOrdersInRange($from, $to);
-        [$ids, $lineCount] = $this->extractApiCounts($orders);
 
-        return [$orders, $ids, $lineCount];
+        return [$orders, ...$this->extractCounts($orders)];
     }
 
     /**
@@ -108,13 +133,13 @@ final class ShopwiredAuditOrderSyncCommand extends Command
         $this->info('Fetching orders from database...');
         $orders = $repository->getOrdersInDateRange($from, $to, OrderQueryMode::Raw);
 
-        return $this->extractDbCounts($orders);
+        return $this->extractCounts($orders);
     }
 
     /**
      * @throws ValueError
      */
-    private function parseDate(?string $dateString, DateTimeImmutable $default): DateTimeImmutable
+    private function parseDate(?string $dateString, DateTimeImmutable $default): ?DateTimeImmutable
     {
         if ($dateString === null || $dateString === '') {
             return $default;
@@ -122,44 +147,20 @@ final class ShopwiredAuditOrderSyncCommand extends Command
 
         $parsed = DateTimeImmutable::createFromFormat('Y-m-d', $dateString);
 
-        if ($parsed === false) {
-            $this->warn("Invalid date format: {$dateString}, using default");
-
-            return $default;
-        }
-
-        return $parsed->setTime(0, 0, 0);
+        return $parsed !== false && $parsed->format('Y-m-d') === $dateString ? $parsed->setTime(0, 0, 0) : null;
     }
 
     /**
-     * @param list<Order> $apiOrders
+     * @param list<Order> $orders
      *
      * @return array{list<int>, int}
      */
-    private function extractApiCounts(array $apiOrders): array
+    private function extractCounts(array $orders): array
     {
         $orderIds = [];
         $orderLineCount = 0;
 
-        foreach ($apiOrders as $order) {
-            $orderIds[] = $order->id;
-            $orderLineCount += \count($order->products ?? []);
-        }
-
-        return [$orderIds, $orderLineCount];
-    }
-
-    /**
-     * @param list<Order> $dbOrders
-     *
-     * @return array{list<int>, int}
-     */
-    private function extractDbCounts(array $dbOrders): array
-    {
-        $orderIds = [];
-        $orderLineCount = 0;
-
-        foreach ($dbOrders as $order) {
+        foreach ($orders as $order) {
             $orderIds[] = $order->id;
             $orderLineCount += \count($order->products ?? []);
         }

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Catalog\Repositories;
 
+use App\Application\Catalog\Enums\ProductProfitByProductSortField;
+use App\Application\Catalog\Enums\ProductProfitReportSortField;
 use App\Application\Catalog\Queries\ProductProfitReportQueryParams;
+use App\Application\Catalog\Results\ProductProfitByProductRowDTO;
+use App\Application\Catalog\Results\ProductProfitFiguresDTO;
 use App\Application\Catalog\Results\ProductProfitReportResult;
 use App\Application\Catalog\Results\ProductProfitReportRowDTO;
-use App\Application\Catalog\Results\ProductProfitReportRowTotalsDTO;
 use App\Application\Contracts\Catalog\ProductProfitReportQueryRepositoryInterface;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
@@ -19,14 +22,16 @@ use DateTimeInterface;
 use Override;
 
 /**
- * @phpstan-type PageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_refunds: string, total_ad_spend: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, unattributed_ad_spend: string, sku: string, title: string, orders: int, units: int, net_sales: string, cost: string, absorbed_delivery_estimate: string, refunds: string, ad_spend: string, profit: string, margin_pct: string|null, lines_without_cost: int}
- * @phpstan-type EmptyPageRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_refunds: string, total_ad_spend: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, unattributed_ad_spend: string, sku: null}
+ * @phpstan-type SkuRow object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_refunds: string, total_ad_spend: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, unattributed_ad_spend: string, sku: string, title: string, shopwired_product_id: int, orders: int, units: int, net_sales: string, cost: string, absorbed_delivery_estimate: string, refunds: string, ad_spend: string, profit: string, margin_pct: string|null, lines_without_cost: int}
+ * @phpstan-type EmptySkuPage object{sku_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_refunds: string, total_ad_spend: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, unattributed_ad_spend: string, sku: null}
+ * @phpstan-type ProductRow object{product_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_refunds: string, total_ad_spend: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, unattributed_ad_spend: string, shopwired_product_id: int, title: string, sku_count: int, orders: int, units: int, net_sales: string, cost: string, absorbed_delivery_estimate: string, refunds: string, ad_spend: string, profit: string, margin_pct: string|null, lines_without_cost: int}
+ * @phpstan-type EmptyProductPage object{product_count: int, total_orders: int, total_units: int, total_net_sales: string, total_cost: string, total_absorbed_delivery_estimate: string, total_refunds: string, total_ad_spend: string, total_profit: string, total_margin_pct: string|null, total_lines_without_cost: int, unattributed_ad_spend: string, shopwired_product_id: null}
  */
 final class ProductProfitReportQueryRepository implements ProductProfitReportQueryRepositoryInterface
 {
     private const string REPORT_SQL = <<<'SQL'
         SELECT *
-        FROM catalog.product_profit_report(
+        FROM {function}(
             placed_from => ?::timestamptz,
             placed_before => ?::timestamptz,
             spend_from => ?::date,
@@ -48,67 +53,126 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     ) {}
 
     /**
+     * @return ProductProfitReportResult<ProductProfitReportRowDTO>
+     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
     #[Override]
-    public function report(ProductProfitReportQueryParams $params): ProductProfitReportResult
+    public function report(ProductProfitReportQueryParams $params, ProductProfitReportSortField $sortField): ProductProfitReportResult
     {
-        [$sql, $bindings] = self::statement($params);
+        /** @var non-empty-list<SkuRow>|array{EmptySkuPage} $rows */
+        $rows = $this->select('catalog.product_profit_report', $params, $sortField->value);
 
-        /** @var non-empty-list<PageRow>|array{EmptyPageRow} $rows */
-        $rows = $this->dbGateway->query(fn(): array => $this->dbGateway
-            ->connection()
-            ->select($sql, $bindings));
+        $items = [];
+        foreach ($rows as $row) {
+            if (self::isSkuRow($row)) {
+                $items[] = new ProductProfitReportRowDTO($row->sku, $row->title, $row->shopwired_product_id, self::rowFigures($row));
+            }
+        }
 
         return new ProductProfitReportResult(
-            rows: PaginatedList::fromPage(
-                items: self::items($rows),
-                total: $rows[0]->sku_count,
-                perPage: $params->pagination->perPage,
-                currentPage: $params->pagination->page,
-            ),
-            rowTotals: self::rowTotals($rows[0]),
-            unattributedAdSpend: $params->skus === [] ? DecimalMoney::fromString($rows[0]->unattributed_ad_spend) : null,
+            rows: self::page($items, $rows[0]->sku_count, $params),
+            rowTotals: self::totalFigures($rows[0]),
+            unattributedAdSpend: self::unattributedAdSpend($rows[0], $params),
         );
     }
 
     /**
-     * @param non-empty-list<PageRow>|array{EmptyPageRow} $rows
+     * @return ProductProfitReportResult<ProductProfitByProductRowDTO>
      *
-     * @return list<ProductProfitReportRowDTO>
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
-    private static function items(array $rows): array
+    #[Override]
+    public function reportByProduct(ProductProfitReportQueryParams $params, ProductProfitByProductSortField $sortField): ProductProfitReportResult
     {
+        /** @var non-empty-list<ProductRow>|array{EmptyProductPage} $rows */
+        $rows = $this->select('catalog.product_profit_report_by_product', $params, $sortField->value);
+
         $items = [];
         foreach ($rows as $row) {
-            if (self::isPageRow($row)) {
-                $items[] = self::skuRow($row);
+            if (self::isProductRow($row)) {
+                $items[] = new ProductProfitByProductRowDTO($row->shopwired_product_id, $row->title, $row->sku_count, self::rowFigures($row));
             }
         }
 
-        return $items;
+        return new ProductProfitReportResult(
+            rows: self::page($items, $rows[0]->product_count, $params),
+            rowTotals: self::totalFigures($rows[0]),
+            unattributedAdSpend: self::unattributedAdSpend($rows[0], $params),
+        );
     }
 
     /**
-     * @param PageRow|EmptyPageRow $row
+     * @return array<array-key, mixed>
      *
-     * @phpstan-assert-if-true PageRow $row
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
      */
-    private static function isPageRow(object $row): bool
+    private function select(string $function, ProductProfitReportQueryParams $params, string $sortField): array
+    {
+        [$sql, $bindings] = self::statement($function, $params, $sortField);
+
+        return $this->dbGateway->query(fn(): array => $this->dbGateway
+            ->connection()
+            ->select($sql, $bindings));
+    }
+
+    /**
+     * @param SkuRow|EmptySkuPage $row
+     *
+     * @phpstan-assert-if-true SkuRow $row
+     */
+    private static function isSkuRow(object $row): bool
     {
         return $row->sku !== null;
     }
 
     /**
-     * @param PageRow $row
+     * @param ProductRow|EmptyProductPage $row
+     *
+     * @phpstan-assert-if-true ProductRow $row
      */
-    private static function skuRow(object $row): ProductProfitReportRowDTO
+    private static function isProductRow(object $row): bool
     {
-        return new ProductProfitReportRowDTO(
-            sku: $row->sku,
-            title: $row->title,
+        return $row->shopwired_product_id !== null;
+    }
+
+    /**
+     * @template TRow of ProductProfitReportRowDTO|ProductProfitByProductRowDTO
+     *
+     * @param list<TRow> $items
+     *
+     * @return PaginatedList<TRow>
+     */
+    private static function page(array $items, int $total, ProductProfitReportQueryParams $params): PaginatedList
+    {
+        return PaginatedList::fromPage(
+            items: $items,
+            total: $total,
+            perPage: $params->pagination->perPage,
+            currentPage: $params->pagination->page,
+        );
+    }
+
+    /**
+     * @param SkuRow|EmptySkuPage|ProductRow|EmptyProductPage $row
+     */
+    private static function unattributedAdSpend(object $row, ProductProfitReportQueryParams $params): ?DecimalMoney
+    {
+        return $params->skus === [] ? DecimalMoney::fromString($row->unattributed_ad_spend) : null;
+    }
+
+    /**
+     * @param SkuRow|ProductRow $row
+     */
+    private static function rowFigures(object $row): ProductProfitFiguresDTO
+    {
+        return new ProductProfitFiguresDTO(
             orders: $row->orders,
             units: $row->units,
             netSales: DecimalMoney::fromString($row->net_sales),
@@ -123,11 +187,11 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     }
 
     /**
-     * @param PageRow|EmptyPageRow $row
+     * @param SkuRow|EmptySkuPage|ProductRow|EmptyProductPage $row
      */
-    private static function rowTotals(object $row): ProductProfitReportRowTotalsDTO
+    private static function totalFigures(object $row): ProductProfitFiguresDTO
     {
-        return new ProductProfitReportRowTotalsDTO(
+        return new ProductProfitFiguresDTO(
             orders: $row->total_orders,
             units: $row->total_units,
             netSales: DecimalMoney::fromString($row->total_net_sales),
@@ -144,13 +208,14 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
     /**
      * @return array{string, list<bool|int|string|null>}
      */
-    private static function statement(ProductProfitReportQueryParams $params): array
+    private static function statement(string $function, ProductProfitReportQueryParams $params, string $sortField): array
     {
         [$from, $before] = $params->placedAtHalfOpenBounds();
         $perPage = $params->pagination->perPage;
         $adPlatforms = \array_column($params->adPlatforms, 'value');
 
         $sql = \strtr(self::REPORT_SQL, [
+            '{function}' => $function,
             '{skus}' => self::arrayPlaceholder($params->skus),
             '{ad_platforms}' => self::arrayPlaceholder($adPlatforms),
             '{ad_campaign_ids}' => self::arrayPlaceholder($params->adCampaignIds),
@@ -166,7 +231,7 @@ final class ProductProfitReportQueryRepository implements ProductProfitReportQue
             ...$params->skus,
             ...$adPlatforms,
             ...$params->adCampaignIds,
-            $params->sortField->value,
+            $sortField,
             $params->sortDirection->value,
             $perPage,
             ($params->pagination->page - 1) * $perPage,

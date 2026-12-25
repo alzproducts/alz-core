@@ -45,4 +45,19 @@ final class WebhookEnvelopeDTOTest extends TestCase
         $this->assertSame('2026-03-12 18:33:01', $dto->timestamp->format('Y-m-d H:i:s'));
         $this->assertSame('+00:00', $dto->timestamp->getTimezone()->getName());
     }
+
+    #[Test]
+    public function it_unpacks_into_the_raw_payload(): void
+    {
+        $payload = WebhookEnvelopeDTO::from([
+            'timestamp' => '2026-03-12T18:33:01+00:00',
+            'event' => ['id' => 7, 'topic' => 'order.created', 'subjectId' => 99, 'data' => ['total' => '49.99']],
+        ])->toRawPayload();
+
+        $this->assertSame('2026-03-12T18:33:01+00:00', $payload->eventTime->format(DATE_ATOM));
+        $this->assertSame(7, $payload->webhookId);
+        $this->assertSame('order.created', $payload->topic);
+        $this->assertSame(99, $payload->subjectId);
+        $this->assertSame(['total' => '49.99'], $payload->data);
+    }
 }

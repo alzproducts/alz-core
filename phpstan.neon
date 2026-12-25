@@ -122,6 +122,11 @@ parameters:
         -
             message: '#^(?!SQL reads the raw table )#'
             path: database/migrations/*
+        # Replaces two functions keeping their merged raw reads: one deduplicates only references sold in the range (orders_deduplicated scans every order), the other keeps a cost row for every line, superseded orders' included.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_23_100002_update_catalog_shopwired_linnworks_sku_stock_item_match_functions.php
+            count: 2
         # The orphan check runs beside the fragment delete and needs only that the product row still exists.
         -
             identifier: alz.rawShopwiredTableRead
@@ -137,6 +142,16 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: app/Infrastructure/Catalog/Repositories/ProductSortOrderQueryRepository.php
             count: 1
+        # The filter must follow the stock the shop sells from; catalog.products_view takes stock from the daily Linnworks item sync.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_22_600000_create_catalog_products_with_changed_availability_filters_view.php
+            count: 1
+        # Unchanged from the ranking view it replaces: the catalogue views carry this ranking's own snapshots.
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_22_500001_update_catalog_sku_popularity_ranking_view_product_lines_only.php
+            count: 2
         # The product sync's own repository reads the tables it writes.
         -
             identifier: alz.rawShopwiredTableRead
@@ -274,6 +289,10 @@ parameters:
         -
             identifier: symplify.classNameRespectsParentSuffix
             path: tests/Advanced/*Properties.php
+        # The stock sync properties run the real StockClient, whose transport contract is internal to its layer.
+        -
+            identifier: class.implementsInternalInterface
+            path: tests/Advanced/Stock/InMemoryShop.php
         # PHPUnit marks TestCase::name() and AssertionFailedError internal, but Eris shrinks only that error, and a property's result needs its name.
         -
             identifiers:

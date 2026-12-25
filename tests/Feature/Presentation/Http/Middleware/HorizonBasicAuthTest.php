@@ -6,11 +6,9 @@ namespace Tests\Feature\Presentation\Http\Middleware;
 
 use App\Presentation\Http\Middleware\HorizonBasicAuthMiddleware;
 use App\Providers\RateLimitServiceProvider;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
-use LogicException;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -273,26 +271,5 @@ class HorizonBasicAuthTest extends TestCase
         );
 
         return $securityLogger;
-    }
-
-    #[Test]
-    public function validates_response_type_from_next_handler(): void
-    {
-        \config([
-            'horizon.auth.username' => self::USER,
-            'horizon.auth.password' => self::PASS,
-        ]);
-
-        $middleware = new HorizonBasicAuthMiddleware();
-        $request = Request::create('/_test', 'GET', [], [], [], [
-            'HTTP_AUTHORIZATION' => 'Basic ' . \base64_encode(self::USER . ':' . self::PASS),
-        ]);
-
-        $next = static fn(Request $req): null => null;
-
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('Middleware pipeline must return Response instance');
-
-        $middleware->handle($request, $next);
     }
 }

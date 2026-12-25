@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Application\Contracts\Shopwired;
 
+use App\Application\Shopwired\Enums\OrderBackfillTrigger;
 use App\Domain\Catalog\Product\Commands\SetFreeDeliveryCommand;
+use App\Domain\ValueObjects\DateRange;
 use App\Domain\ValueObjects\IntId;
-use DateTimeImmutable;
 
 interface ShopwiredSyncDispatcherInterface
 {
@@ -20,7 +21,7 @@ interface ShopwiredSyncDispatcherInterface
 
     public function dispatchCategorySync(IntId $entityId): void;
 
-    public function dispatchOrdersRangeSync(DateTimeImmutable $from, DateTimeImmutable $to): void;
+    public function dispatchOrdersRangeSync(DateRange $range, OrderBackfillTrigger $trigger): void;
 
     public function dispatchAllProductsSync(): void;
 

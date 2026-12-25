@@ -171,7 +171,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     {
         $skus = \array_map(static fn(StockLevelDeltaDTO $d): Sku => $d->sku, $delta);
         $localStock = $this->stockRepository->getStockLevelsFlooredAtZeroBySkus($skus);
-        $toUpdate = self::findDifferences($delta, $localStock);
+        $toUpdate = self::findDifferences($delta, $localStock, $this->stockRepository->getUnconfirmedPushSkus());
 
         if ($toUpdate === []) {
             return ['toUpdate' => [], 'result' => null];
@@ -192,10 +192,11 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      */
     private function applyStockDiff(array $toUpdate): StockUpdateResult
     {
+        $this->stockRepository->markPushUnconfirmed($toUpdate);
         $result = $this->shopwiredClient->updateStockQuantity($toUpdate);
 
         if ($result->pushed !== []) {
-            $this->stockRepository->updateStockLevels($result->pushed);
+            $this->stockRepository->recordConfirmedPush($result->pushed);
         }
 
         if ($result->transportFailures !== []) {
@@ -214,10 +215,11 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     /**
      * @param list<StockLevelDeltaDTO> $delta
      * @param list<ItemStockLevel>     $localStock
+     * @param list<Sku>                $unconfirmed
      *
      * @return list<ItemStockLevel>
      */
-    private static function findDifferences(array $delta, array $localStock): array
+    private static function findDifferences(array $delta, array $localStock, array $unconfirmed): array
     {
         $localMap = [];
 
@@ -225,10 +227,13 @@ final readonly class SyncDeltaStockToShopwiredUseCase
             $localMap[$item->sku->value] = $item->quantity;
         }
 
+        $unconfirmedSkus = \array_flip(\array_map(static fn(Sku $sku): string => $sku->value, $unconfirmed));
         $differences = [];
 
         foreach ($delta as $item) {
-            if (isset($localMap[$item->sku->value]) && $localMap[$item->sku->value] !== $item->level) {
+            $sku = $item->sku->value;
+
+            if (isset($localMap[$sku]) && ($localMap[$sku] !== $item->level || isset($unconfirmedSkus[$sku]))) {
                 $differences[] = new ItemStockLevel($item->sku, $item->level);
             }
         }

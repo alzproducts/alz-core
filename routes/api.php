@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Domain\Access\Enums\RoleTier;
-use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Infrastructure\Sentry\SentryUserContextMiddleware;
 use App\Presentation\Http\Api\Controllers\BrandController;
@@ -16,6 +15,7 @@ use App\Presentation\Http\Api\Controllers\ClickUp\ClickUpTaskController;
 use App\Presentation\Http\Api\Controllers\ContactSubmissionDashboardController;
 use App\Presentation\Http\Api\Controllers\Conversion\LeadConversionController;
 use App\Presentation\Http\Api\Controllers\Conversion\QuoteConversionController;
+use App\Presentation\Http\Api\Controllers\CurrentUserController;
 use App\Presentation\Http\Api\Controllers\CustomFieldDefinitionController;
 use App\Presentation\Http\Api\Controllers\CustomFieldGeneralSettingsController;
 use App\Presentation\Http\Api\Controllers\CustomFieldProductSettingsController;
@@ -26,12 +26,14 @@ use App\Presentation\Http\Api\Controllers\OrderStatusSummaryController;
 use App\Presentation\Http\Api\Controllers\ProductController;
 use App\Presentation\Http\Api\Controllers\ProductInventoryUpdateController;
 use App\Presentation\Http\Api\Controllers\ProductPricingUpdateController;
+use App\Presentation\Http\Api\Controllers\ProductProfitByProductReportController;
 use App\Presentation\Http\Api\Controllers\ProductProfitExceptionsController;
 use App\Presentation\Http\Api\Controllers\ProductProfitReportController;
 use App\Presentation\Http\Api\Controllers\ProductRefreshController;
 use App\Presentation\Http\Api\Controllers\ProductUpdateController;
 use App\Presentation\Http\Api\Controllers\QuickBooksMappingController;
 use App\Presentation\Http\Api\Controllers\QuickBooksMappingUpdateController;
+use App\Presentation\Http\Api\Controllers\SupplierNamesController;
 use App\Presentation\Http\Api\Controllers\SyncQuickBooksOrderRangeController;
 use App\Presentation\Http\Api\Controllers\SyncQuickBooksOrdersController;
 use App\Presentation\Http\Api\Controllers\VariationController;
@@ -132,10 +134,7 @@ Route::middleware([
     SentryUserContextMiddleware::class,
 ])->group(static function (): void {
 
-    Route::get('user', static fn(AuthenticatedUser $user): array => [
-        'user_id' => $user->id,
-        'email' => $user->email,
-    ])->middleware(ThrottleSignedInUserMiddleware::class);
+    Route::get('user', CurrentUserController::class)->middleware(ThrottleSignedInUserMiddleware::class);
 
     Route::prefix('helpscout')->middleware([
         HandleHelpScoutExceptionsMiddleware::class,
@@ -193,6 +192,7 @@ Route::middleware([
             ->middleware(EnsureRoleTierMiddleware::using(RoleTier::AdminOnly))
             ->group(static function (): void {
                 Route::get('/', ProductProfitReportController::class);
+                Route::get('products', ProductProfitByProductReportController::class);
                 Route::get('exceptions', ProductProfitExceptionsController::class);
             });
 
@@ -227,6 +227,8 @@ Route::middleware([
             ->whereNumber('brandId');
 
         Route::get('filter-groups', [FilterGroupController::class, 'index']);
+
+        Route::get('suppliers/names', SupplierNamesController::class);
 
         Route::prefix('clickup')->group(static function (): void {
             Route::post('api-key', [ClickUpAuthController::class, 'save']);

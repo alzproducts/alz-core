@@ -7,6 +7,7 @@ namespace App\Application\Contracts\Linnworks;
 use App\Application\Inventory\DTOs\StockLevelDeltaBatchDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemDTO;
 use App\Application\Linnworks\DTOs\ArchivedStockItemFlagsDTO;
+use App\Application\Linnworks\DTOs\ChannelSkuLinkDTO;
 use App\Application\Linnworks\DTOs\CompositeDefinitionDTO;
 use App\Application\Linnworks\DTOs\ModifiedStockItemsPageDTO;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
@@ -92,4 +93,17 @@ interface StockDashboardsClientInterface
      * @throws ExternalServiceUnavailableException
      */
     public function getCompositeDefinitions(): array;
+
+    /**
+     * Every channel SKU on every sales channel, with the stock item it is linked to, if any.
+     *
+     * @return list<ChannelSkuLinkDTO>
+     *
+     * @throws InvalidApiResponseException
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotFoundException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function getChannelSkuLinks(): array;
 }

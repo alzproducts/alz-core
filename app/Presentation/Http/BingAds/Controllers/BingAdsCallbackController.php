@@ -16,14 +16,6 @@ use App\Presentation\Http\BingAds\DTOs\BingAdsCallbackRequestDTO;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-/**
- * @throws AuthenticationExpiredException
- * @throws ExternalServiceUnavailableException
- * @throws InvalidApiResponseException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws KeyEncryptionFailedException
- */
 final readonly class BingAdsCallbackController
 {
     public function __construct(

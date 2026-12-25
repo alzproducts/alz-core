@@ -92,7 +92,8 @@ final class ClickUpTaskControllerTest extends TestCase
         $response = $this->asApprovedUser()->getJson('/api/clickup/tasks');
 
         $response->assertStatus(412)
-            ->assertJsonPath('error.type', 'precondition_failed');
+            ->assertJsonPath('error.type', 'precondition_failed')
+            ->assertJsonPath('error.message', 'No API key configured for this service');
     }
 
     #[Test]
