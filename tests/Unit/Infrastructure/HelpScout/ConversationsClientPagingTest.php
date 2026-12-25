@@ -100,24 +100,51 @@ final class ConversationsClientPagingTest extends TestCase
     #[Test]
     public function pages_that_finish_out_of_order_keep_their_page_order(): void
     {
-        // intentional: Http::fake waits for each response as it is sent, so it can never finish pages out of order.
-        Http::globalOptions(['handler' => static function (RequestInterface $request): PromiseInterface {
-            $response = self::listResponse($request->getUri()->getQuery(), [self::AGENT_ID => \range(1, 250)]);
-
-            if (!\str_ends_with($request->getUri()->getQuery(), 'page=2')) {
-                return $response;
-            }
-
-            $slow = new Promise(static function () use (&$slow, $response): void {
-                $slow?->resolve($response);
-            });
-
-            return $slow;
-        }]);
+        $this->serveListsWithOneSlowRequest([self::AGENT_ID => \range(1, 250)], self::AGENT_ID, slowPage: 2);
 
         $conversations = $this->client->getConversations(ConversationQueryParams::assigned(self::AGENT_ID));
 
         self::assertSame(\range(1, 250), self::ids($conversations));
+    }
+
+    #[Test]
+    public function first_pages_that_finish_out_of_order_stay_with_their_query(): void
+    {
+        $this->serveListsWithOneSlowRequest(
+            [self::AGENT_ID => \range(1, 30), self::OTHER_AGENT_ID => [101, 102, 103]],
+            self::AGENT_ID,
+            slowPage: 1,
+        );
+
+        $lists = $this->client->getConversationsBatch([
+            ConversationQueryParams::assigned(self::AGENT_ID),
+            ConversationQueryParams::assigned(self::OTHER_AGENT_ID),
+        ]);
+
+        self::assertSame([\range(1, 30), [101, 102, 103]], \array_map(self::ids(...), $lists));
+    }
+
+    #[Test]
+    public function later_page_is_retried_after_a_server_error(): void
+    {
+        $failed = false;
+
+        Http::fake(static function (Request $request) use (&$failed): PromiseInterface {
+            $query = (string) \parse_url($request->url(), \PHP_URL_QUERY);
+
+            if (!$failed && \str_ends_with($query, 'page=2')) {
+                $failed = true;
+
+                return Http::response(status: 503);
+            }
+
+            return self::listResponse($query, [self::AGENT_ID => \range(1, 30)]);
+        });
+
+        $conversations = $this->client->getConversations(ConversationQueryParams::assigned(self::AGENT_ID));
+
+        self::assertTrue($failed);
+        self::assertSame(\range(1, 30), self::ids($conversations));
     }
 
     #[Test]
@@ -193,6 +220,29 @@ final class ConversationsClientPagingTest extends TestCase
             (string) \parse_url($request->url(), \PHP_URL_QUERY),
             $idsByAgent,
         ));
+    }
+
+    /**
+     * Http::fake waits for each response as it is sent, so it can never finish requests out of order.
+     *
+     * @param array<int, list<int>> $idsByAgent
+     */
+    private function serveListsWithOneSlowRequest(array $idsByAgent, int $slowAgentId, int $slowPage): void
+    {
+        Http::globalOptions(['handler' => static function (RequestInterface $request) use ($idsByAgent, $slowAgentId, $slowPage): PromiseInterface {
+            $response = self::listResponse($request->getUri()->getQuery(), $idsByAgent);
+            \parse_str($request->getUri()->getQuery(), $query);
+
+            if ((int) $query['assigned_to'] !== $slowAgentId || (int) ($query['page'] ?? 1) !== $slowPage) {
+                return $response;
+            }
+
+            $slow = new Promise(static function () use (&$slow, $response): void {
+                $slow?->resolve($response);
+            });
+
+            return $slow;
+        }]);
     }
 
     /**

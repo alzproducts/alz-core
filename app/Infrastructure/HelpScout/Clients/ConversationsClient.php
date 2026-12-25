@@ -147,6 +147,8 @@ final readonly class ConversationsClient implements ConversationsClientInterface
         if ($page->totalPages > self::MAX_PAGES_PER_QUERY) {
             Log::warning('HelpScout conversation list cut at the page cap', [
                 'query' => $query->queryName,
+                'agent_id' => $query->agentId,
+                'mailbox_id' => $query->mailboxId,
                 'total' => $page->totalElements,
                 'max_pages' => self::MAX_PAGES_PER_QUERY,
             ]);
