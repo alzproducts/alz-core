@@ -66,7 +66,7 @@ final class InMemoryStockRepository implements ProductStockRepositoryInterface
             $sku = $item->sku->value;
             $this->refusals[$sku] = ($this->refusals[$sku] ?? 0) + 1;
 
-            if ($this->refusals[$sku] >= self::MAX_REFUSED_PUSHES && $this->refusals[$sku] === $this->attempts[$sku]) {
+            if ($this->refusals[$sku] >= self::MAX_REFUSED_PUSHES && $this->refusals[$sku] === ($this->attempts[$sku] ?? 0)) {
                 $dropped[] = $item->sku;
                 $this->clear($sku);
             }
