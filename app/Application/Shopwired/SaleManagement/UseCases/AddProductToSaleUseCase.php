@@ -9,6 +9,7 @@ use App\Application\Contracts\Shopwired\ProductFieldUpdateClientInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
+use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Enums\ProductInclude;
 use App\Domain\Catalog\Product\Enums\SaleCustomField;
@@ -37,6 +38,7 @@ final readonly class AddProductToSaleUseCase
         private ProductFieldUpdateClientInterface $fieldUpdateClient,
         private ProductUpdateClientInterface $productUpdateClient,
         private SaleSettingsRepositoryInterface $saleSettingsRepo,
+        private ProductSyncService $productSync,
         private int $saleCategoryId,
         private LoggerInterface $logger,
     ) {}
@@ -62,6 +64,8 @@ final readonly class AddProductToSaleUseCase
         $saleSettings = $this->saleSettingsRepo->findByProduct($productId);
 
         $categoryChanged = $this->applySale($view, $saleSettings);
+
+        $this->productSync->refreshById($productId->value);
 
         $this->logger->info('Added product to sale', [
             'product_id' => $productId->value,

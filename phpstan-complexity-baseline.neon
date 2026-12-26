@@ -141,13 +141,6 @@ parameters:
 
 
 		-
-			rawMessage: 'Method execute() is 43 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
-			identifier: alz.excessiveMethodLength
-			count: 1
-			path: app/Application/Shopwired/SaleManagement/UseCases/ReconcileProductSaleStateUseCase.php
-
-
-		-
 			rawMessage: 'Method execute() is 32 lines long — exceeds the 20-line limit. Break it into smaller, focused methods.'
 			identifier: alz.excessiveMethodLength
 			count: 1
@@ -526,7 +519,7 @@ parameters:
 			path: app/Infrastructure/Shopwired/Models/OrderProductModel.php
 
 		-
-			rawMessage: 'Class EloquentProductRepository is 724 lines long — exceeds the 500-line limit. Consider decomposing into smaller, focused classes.'
+			rawMessage: 'Class EloquentProductRepository is 704 lines long — exceeds the 500-line limit. Consider decomposing into smaller, focused classes.'
 			identifier: alz.excessiveClassLength
 			count: 1
 			path: app/Infrastructure/Shopwired/Repositories/EloquentProductRepository.php

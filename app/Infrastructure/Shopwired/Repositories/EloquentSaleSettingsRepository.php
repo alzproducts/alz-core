@@ -82,4 +82,23 @@ final readonly class EloquentSaleSettingsRepository implements SaleSettingsRepos
             value: $productId->value,
         );
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    #[Override]
+    public function deleteUnlessSaleStarting(IntId $productId): void
+    {
+        $this->eloquentGateway->deleteWhereAllBetween(
+            modelClass: self::MODEL_CLASS,
+            criteria: ['product_external_id' => $productId->value],
+            column: 'updated_at',
+            from: '-infinity',
+            to: ProductSaleSettingsModel::startingSaleCutoff()->toIso8601String(),
+        );
+    }
 }
