@@ -161,6 +161,20 @@ final class SaleStateDriftQueryTest extends TestCase
         self::assertNotNull($this->saleSettings->findByProduct(IntId::from(self::PRODUCT_ID)));
     }
 
+    #[Test]
+    public function ending_a_sale_deletes_its_settings_but_not_ones_saved_since(): void
+    {
+        $endedAt = CarbonImmutable::now()->subMinute();
+        $this->saveSettings(self::PRODUCT_ID, $endedAt);
+        $this->saveSettings(self::OTHER_PRODUCT_ID, $endedAt->addSecond());
+
+        $this->saleSettings->deleteUnlessSavedAfter(IntId::from(self::PRODUCT_ID), $endedAt);
+        $this->saleSettings->deleteUnlessSavedAfter(IntId::from(self::OTHER_PRODUCT_ID), $endedAt);
+
+        self::assertNull($this->saleSettings->findByProduct(IntId::from(self::PRODUCT_ID)));
+        self::assertNotNull($this->saleSettings->findByProduct(IntId::from(self::OTHER_PRODUCT_ID)));
+    }
+
     /** @return iterable<string, array{bool, array<string, mixed>, bool}> */
     public static function mismatches(): iterable
     {
