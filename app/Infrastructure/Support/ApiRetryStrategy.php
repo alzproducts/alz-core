@@ -11,6 +11,9 @@ use Throwable;
 
 final class ApiRetryStrategy
 {
+    /**
+     * @return Closure(Throwable): bool
+     */
     public static function defaultRetry(): Closure
     {
         return static function (Throwable $exception): bool {

@@ -53,6 +53,43 @@ final class EloquentProductStockRepositoryTest extends TestCase
         self::assertSame(['STOCK-PUSH-TWICE'], self::unconfirmedSkus($repository));
     }
 
+    #[Test]
+    public function marking_an_already_marked_sku_raises_its_attempts(): void
+    {
+        $level = new ItemStockLevel(Sku::fromTrusted('STOCK-PUSH-ATTEMPTS'), 3);
+        $repository = $this->app->make(EloquentProductStockRepository::class);
+
+        $repository->markPushUnconfirmed([$level]);
+        self::assertSame([1], self::attempts('STOCK-PUSH-ATTEMPTS'));
+
+        $repository->markPushUnconfirmed([$level]);
+        self::assertSame([2], self::attempts('STOCK-PUSH-ATTEMPTS'));
+    }
+
+    #[Test]
+    public function a_confirmed_push_clears_the_attempt_count(): void
+    {
+        $this->product('STOCK-PUSH-CLEARED', 'Confirmed after two attempts');
+        $level = new ItemStockLevel(Sku::fromTrusted('STOCK-PUSH-CLEARED'), 3);
+        $repository = $this->app->make(EloquentProductStockRepository::class);
+        $repository->markPushUnconfirmed([$level]);
+        $repository->markPushUnconfirmed([$level]);
+
+        $repository->recordConfirmedPush([$level]);
+        self::assertSame([], self::attempts('STOCK-PUSH-CLEARED'));
+
+        $repository->markPushUnconfirmed([$level]);
+        self::assertSame([1], self::attempts('STOCK-PUSH-CLEARED'));
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private static function attempts(string $sku): array
+    {
+        return DB::table('shopwired.unconfirmed_stock_pushes')->where('sku', $sku)->pluck('attempts')->values()->all();
+    }
+
     /**
      * @return list<string> this test's own SKUs, since a sync against the shared local database may have left others
      */
