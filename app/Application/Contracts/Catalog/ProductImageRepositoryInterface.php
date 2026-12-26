@@ -69,4 +69,13 @@ interface ProductImageRepositoryInterface
      * @throws ExternalServiceUnavailableException
      */
     public function recordShopCopy(RecordProductImageShopCopyCommand $command): void;
+
+    /**
+     * Marks the image as failed until it gets a new master.
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function recordShopCopyFailure(Uuid $imageId, string $reason): void;
 }

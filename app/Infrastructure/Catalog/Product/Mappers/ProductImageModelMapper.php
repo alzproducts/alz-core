@@ -8,6 +8,7 @@ use App\Application\Catalog\Commands\RecordProductImageShopCopyCommand;
 use App\Application\Catalog\DTOs\ProductImageShopCopyVersionDTO;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use App\Infrastructure\Catalog\Product\Models\ProductImageModel;
+use Carbon\CarbonImmutable;
 
 final class ProductImageModelMapper
 {
@@ -23,7 +24,7 @@ final class ProductImageModelMapper
     }
 
     /**
-     * @return array<string, int|string|null>
+     * @return array<string, CarbonImmutable|int|string|null>
      */
     public static function toShopCopyAttributes(RecordProductImageShopCopyCommand $command): array
     {
@@ -34,6 +35,7 @@ final class ProductImageModelMapper
             'shop_copy_file_size' => $command->fileSize,
             'shop_copy_settings_version' => $command->settingsVersion,
             'shop_copy_master_version' => $command->masterVersion,
+            'shop_copy_made_at' => CarbonImmutable::now(),
             // intentional: ShopWired refused an earlier copy, not this one.
             'upload_failure_reason' => null,
         ];

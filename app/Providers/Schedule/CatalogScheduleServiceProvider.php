@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Schedule;
 
+use App\Infrastructure\Jobs\Catalog\ReconcileStaleShopCopiesJob;
 use App\Infrastructure\Jobs\Catalog\SyncAdsExcludeLabelJob;
 use App\Infrastructure\Jobs\Catalog\SyncAvailabilityFiltersJob;
 use App\Infrastructure\Jobs\Catalog\SyncBestSellerLabelJob;
@@ -47,6 +48,7 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
         $this->registerCreditTierLabelSchedule();
         $this->registerAdsExcludeLabelSchedule();
         $this->registerProductListFragmentDriftSchedule();
+        $this->registerStaleShopCopySchedule();
     }
 
     /**
@@ -225,6 +227,19 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
     {
         Schedule::command(CheckProductListFragmentDriftCommand::class)
             ->name('check-product-list-fragment-drift')
+            ->hourly()
+            ->timezone('Europe/London')
+            ->onOneServer()
+            ->withoutOverlapping(30);
+    }
+
+    /**
+     * @throws RuntimeException
+     */
+    private function registerStaleShopCopySchedule(): void
+    {
+        Schedule::job(new ReconcileStaleShopCopiesJob())
+            ->name('reconcile-stale-shop-copies')
             ->hourly()
             ->timezone('Europe/London')
             ->onOneServer()

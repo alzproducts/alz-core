@@ -21,9 +21,10 @@ use Override;
  * @property int|null $shop_copy_file_size Bytes
  * @property int|null $shop_copy_settings_version Version of the output settings that made the shop copy
  * @property int|null $shop_copy_master_version Version of the master the shop copy was made from
+ * @property CarbonImmutable|null $shop_copy_made_at When the shop copy was made
  * @property int|null $live_master_version Version of the master behind the shop copy that ShopWired shows
  * @property int|null $live_settings_version Version of the output settings behind the shop copy that ShopWired shows
- * @property string|null $upload_failure_reason Why ShopWired refused the shop copy, null unless its upload failed
+ * @property string|null $upload_failure_reason Why the current master cannot go to the shop: no copy can be made from it, or ShopWired refused the copy
  * @property CarbonImmutable|null $last_associated_at When a sync last saw the image on its product
  * @property CarbonImmutable|null $pending_cleanup_at When the image and its files may be deleted
  * @property CarbonImmutable $created_at
@@ -48,6 +49,7 @@ final class ProductImageModel extends Model
     protected function casts(): array
     {
         return [
+            'shop_copy_made_at' => 'immutable_datetime',
             'last_associated_at' => 'immutable_datetime',
             'pending_cleanup_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
