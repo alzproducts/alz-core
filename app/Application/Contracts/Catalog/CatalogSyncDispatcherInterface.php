@@ -28,4 +28,9 @@ interface CatalogSyncDispatcherInterface
     public function dispatchShopCopyUpdate(Uuid $imageId): void;
 
     public function dispatchShopCopyUpload(Uuid $imageId, IntId $productId): void;
+
+    /**
+     * Gives an image without a master the file that ShopWired serves.
+     */
+    public function dispatchImageImport(Uuid $imageId, int $delaySeconds): void;
 }

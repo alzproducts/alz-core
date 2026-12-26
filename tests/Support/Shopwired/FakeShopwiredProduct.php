@@ -40,6 +40,15 @@ final class FakeShopwiredProduct
     /** An image that is added but not listed yet. */
     public ?int $unlistedImageId = null;
 
+    /** @var list<int> ID of each image whose file was asked for */
+    public array $downloads = [];
+
+    /** @var (Closure(int): void)|null Gets the image ID before its file is served */
+    public ?Closure $onDownload = null;
+
+    /** ShopWired's image host answers this for a file it does not have. */
+    public int $noFileStatus = 403;
+
     /** @var array<int, string> image ID => file bytes */
     private array $files = [];
 
@@ -69,6 +78,11 @@ final class FakeShopwiredProduct
         return "https://cdn.ecommercedns.uk/{$imageId}.jpg";
     }
 
+    public function holdFile(int $imageId, string $contents): void
+    {
+        $this->files[$imageId] = $contents;
+    }
+
     /** @return array<int, int> image ID => position */
     public function positions(): array
     {
@@ -95,7 +109,7 @@ final class FakeShopwiredProduct
     private function answer(Request $request): PromiseInterface
     {
         if (\str_starts_with($request->url(), 'https://cdn.ecommercedns.uk/')) {
-            return $this->http->response($this->files[(int) \basename($request->url(), '.jpg')]);
+            return $this->serve((int) \basename($request->url(), '.jpg'));
         }
 
         $path = \explode('?', \mb_substr($request->url(), \mb_strlen(self::API . $this->productId)))[0];
@@ -111,6 +125,14 @@ final class FakeShopwiredProduct
         $carryOut = fn(): PromiseInterface => $this->write($request, $call);
 
         return $this->onWrite === null ? $carryOut() : ($this->onWrite)($this, $call, $carryOut);
+    }
+
+    private function serve(int $imageId): PromiseInterface
+    {
+        $this->downloads[] = $imageId;
+        ($this->onDownload ?? static fn(): null => null)($imageId);
+
+        return isset($this->files[$imageId]) ? $this->http->response($this->files[$imageId]) : $this->http->response('no file', $this->noFileStatus);
     }
 
     private function write(Request $request, string $call): PromiseInterface
