@@ -68,13 +68,15 @@ final readonly class ProductImageLayout
     }
 
     /**
-     * Puts another picture in the old one's place, with its position and alt text.
+     * Puts another picture in the old one's place, with its position.
+     *
+     * @param string|null $newAltText Null keeps the old picture's
      */
-    public function withReplacement(int $replacedImageId, int $newImageId, string $newUrl): self
+    public function withReplacement(int $replacedImageId, int $newImageId, string $newUrl, ?string $newAltText): self
     {
         return new self(
             \array_map(static fn(ProductImage $image): ProductImage => $image->id === $replacedImageId
-                ? new ProductImage($newImageId, $newUrl, $image->description, $image->sortOrder)
+                ? new ProductImage($newImageId, $newUrl, $newAltText ?? $image->description, $image->sortOrder)
                 : $image, $this->images),
             \array_map(static fn(int $imageId): int => $imageId === $replacedImageId ? $newImageId : $imageId, $this->variationImageIds),
         );

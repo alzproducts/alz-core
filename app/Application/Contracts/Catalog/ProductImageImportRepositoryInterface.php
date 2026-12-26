@@ -15,7 +15,7 @@ use App\Domain\ValueObjects\Uuid;
 interface ProductImageImportRepositoryInterface
 {
     /**
-     * Every image that ShopWired holds and that has no master, oldest record first.
+     * Every image that ShopWired holds, that has no master and that was not removed, oldest record first.
      *
      * @return list<ProductImageWithoutMasterDTO>
      *
@@ -35,7 +35,7 @@ interface ProductImageImportRepositoryInterface
     public function importedCount(): int;
 
     /**
-     * @return ProductImageToImportDTO|null Null when the image already has a master, or is not in ShopWired
+     * @return ProductImageToImportDTO|null Null when the image already has a master, was removed, or is not in ShopWired
      *
      * @throws RecordNotFoundException When the image's record is gone
      * @throws DatabaseOperationFailedException

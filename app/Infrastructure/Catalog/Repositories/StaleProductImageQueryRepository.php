@@ -32,6 +32,7 @@ final readonly class StaleProductImageQueryRepository implements StaleProductIma
         JOIN current_masters m ON m.product_image_id = i.id AND m.source = :uploaded
         JOIN catalog.products_view p ON p.external_id = i.product_external_id
         WHERE i.upload_failure_reason IS NULL
+            AND i.removed_at IS NULL
             AND (
                 i.shop_copy_settings_version < :settings_version
                 OR (i.shop_copy_master_version IS DISTINCT FROM m.version AND m.created_at <= :unfinished_since)

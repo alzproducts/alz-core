@@ -51,6 +51,19 @@ final readonly class RetiredProductImageRegister
     }
 
     /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function remove(IntId $productId, int $shopwiredImageId): void
+    {
+        $this->eloquentGateway->query(static fn(): mixed => RetiredProductImageModel::query()
+            ->where('product_external_id', $productId->value)
+            ->where('shopwired_image_id', $shopwiredImageId)
+            ->delete());
+    }
+
+    /**
      * @return list<int>
      *
      * @throws DatabaseOperationFailedException

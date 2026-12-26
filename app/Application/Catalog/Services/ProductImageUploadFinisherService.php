@@ -102,7 +102,7 @@ final readonly class ProductImageUploadFinisherService
     {
         $productId = $upload->productId;
         $product = $this->products->getProductById($productId->value);
-        $present = $this->withoutRetired($productId, $product->images);
+        $present = $this->withoutDeleted($productId, $product->images);
 
         // intentional: variations point to a place in the list, which cannot be counted until the new image is in it.
         if (! self::lists($present, $upload->image)) {
@@ -127,10 +127,10 @@ final readonly class ProductImageUploadFinisherService
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      */
-    private function withoutRetired(IntId $productId, array $listed): array
+    private function withoutDeleted(IntId $productId, array $listed): array
     {
-        $retired = $this->uploads->retiredShopwiredImageIds($productId);
+        $deleted = $this->uploads->deletedShopwiredImageIds($productId);
 
-        return \array_values(\array_filter($listed, static fn(ProductImage $image): bool => ! \in_array($image->id, $retired, true)));
+        return \array_values(\array_filter($listed, static fn(ProductImage $image): bool => ! \in_array($image->id, $deleted, true)));
     }
 }

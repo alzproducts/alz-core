@@ -111,6 +111,7 @@ final readonly class CreateMasterUseCase
             fileSize: $file->fileSize,
             format: $file->format,
             source: $command->source,
+            altText: $command->altText,
         );
     }
 
