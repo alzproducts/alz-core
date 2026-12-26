@@ -63,7 +63,6 @@ final class PriceUpdateResultTest extends TestCase
     {
         $result = new PriceUpdateResult(
             total: 1,
-            succeeded: 0,
             permanentFailures: [new FailedPriceUpdateResult(Sku::fromTrusted('SKU-1'), 'err')],
         );
 
@@ -75,7 +74,6 @@ final class PriceUpdateResultTest extends TestCase
     {
         $result = new PriceUpdateResult(
             total: 1,
-            succeeded: 0,
             temporaryFailures: [new FailedPriceUpdateResult(null, 'timeout')],
         );
 
@@ -85,7 +83,7 @@ final class PriceUpdateResultTest extends TestCase
     #[Test]
     public function has_no_failures_when_both_empty(): void
     {
-        $result = new PriceUpdateResult(total: 1, succeeded: 1);
+        $result = new PriceUpdateResult(total: 1, succeededSkus: self::skus(1));
 
         self::assertFalse($result->hasFailures());
     }
@@ -93,7 +91,7 @@ final class PriceUpdateResultTest extends TestCase
     #[Test]
     public function all_succeeded_when_no_failures_and_count_matches(): void
     {
-        $result = new PriceUpdateResult(total: 3, succeeded: 3);
+        $result = new PriceUpdateResult(total: 3, succeededSkus: self::skus(3));
 
         self::assertTrue($result->allSucceeded());
     }
@@ -103,7 +101,7 @@ final class PriceUpdateResultTest extends TestCase
     {
         $result = new PriceUpdateResult(
             total: 3,
-            succeeded: 2,
+            succeededSkus: self::skus(2),
             temporaryFailures: [new FailedPriceUpdateResult(null, 'timeout')],
         );
 
@@ -115,7 +113,7 @@ final class PriceUpdateResultTest extends TestCase
     {
         $result = new PriceUpdateResult(
             total: 3,
-            succeeded: 2,
+            succeededSkus: self::skus(2),
             skipped: [new SkippedPriceUpdateResult(Sku::fromTrusted('SKU-1'), 'unchanged')],
         );
 
@@ -127,7 +125,7 @@ final class PriceUpdateResultTest extends TestCase
     {
         $result = new PriceUpdateResult(
             total: 3,
-            succeeded: 1,
+            succeededSkus: self::skus(1),
             permanentFailures: [new FailedPriceUpdateResult(Sku::fromTrusted('SKU-1'), 'err')],
         );
 
@@ -137,7 +135,7 @@ final class PriceUpdateResultTest extends TestCase
     #[Test]
     public function is_not_partial_success_when_all_succeeded(): void
     {
-        $result = new PriceUpdateResult(total: 3, succeeded: 3);
+        $result = new PriceUpdateResult(total: 3, succeededSkus: self::skus(3));
 
         self::assertFalse($result->isPartialSuccess());
     }
@@ -147,10 +145,17 @@ final class PriceUpdateResultTest extends TestCase
     {
         $result = new PriceUpdateResult(
             total: 3,
-            succeeded: 0,
             permanentFailures: [new FailedPriceUpdateResult(Sku::fromTrusted('SKU-1'), 'err')],
         );
 
         self::assertFalse($result->isPartialSuccess());
+    }
+
+    /**
+     * @return list<Sku>
+     */
+    private static function skus(int $count): array
+    {
+        return \array_map(static fn(int $number): Sku => Sku::fromTrusted("SAVED-{$number}"), \range(1, $count));
     }
 }

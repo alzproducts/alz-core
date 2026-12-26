@@ -15,6 +15,7 @@ use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesU
 use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
+use App\Domain\Catalog\Product\Enums\SaleRemovalReason;
 use App\Domain\Catalog\Product\Events\ProductPricingUpdatedEvent;
 use App\Domain\Catalog\Product\Events\SkuRetailPricingUpdatedEvent;
 use App\Domain\Catalog\Product\ValueObjects\PriceUpdateItemResult;
@@ -31,6 +32,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
@@ -77,7 +79,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             productRepo: $this->productRepo,
             productSyncService: $this->productSyncService,
             saleReconciliationDispatcher: $this->saleReconciliationDispatcher,
-            saleStatePersistence: new SaleStatePersistenceService($this->saleSettingsRepo, $this->logger),
+            saleStatePersistence: new SaleStatePersistenceService($this->saleSettingsRepo, $this->saleReconciliationDispatcher, $this->logger),
             events: Event::getFacadeRoot(),
             logger: $this->logger,
         );
@@ -422,6 +424,95 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         );
 
         self::assertSame(['save sale settings', 'write prices'], $calls);
+    }
+
+    #[Test]
+    public function new_settings_on_a_running_sale_are_copied_to_shopwired(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00));
+        $this->priceClient->expects('updatePrices')->andReturn(new PriceUpdateClientResult(results: [
+            new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+        ]));
+        $steps = [];
+        $this->productSyncService->expects('refreshById')->andReturnUsing(static function () use (&$steps): void {
+            $steps[] = 'refresh product';
+        });
+        $this->saleReconciliationDispatcher->expects('dispatchAddToSale')
+            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 1))
+            ->andReturnUsing(static function () use (&$steps): void {
+                $steps[] = 'copy settings';
+            });
+
+        $this->useCase->execute(
+            [new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(12.00))],
+            new SaleSettings(saleReason: 'Clearance', saleEndDate: new DateTimeImmutable('2026-12-31')),
+        );
+
+        self::assertSame(['refresh product', 'copy settings'], $steps);
+    }
+
+    #[Test]
+    public function ending_a_sale_does_not_dispatch_add_to_sale(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00));
+        $this->priceClient->expects('updatePrices')->andReturn(new PriceUpdateClientResult(results: [
+            new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+        ]));
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchAddToSale');
+
+        $this->useCase->execute(
+            [new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(0.00))],
+            SaleSettings::forRemoval(SaleRemovalReason::Manual),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{0: UpdatePriceCommand, 1: ?float, 2: bool}>
+     */
+    public static function requestsThatWriteNoPrice(): iterable
+    {
+        $unchanged = new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), price: Money::inclusive(20.00));
+        $rejected = new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(25.00));
+
+        yield 'unchanged price, running sale' => [$unchanged, 15.00, true];
+        yield 'unchanged price, no sale' => [$unchanged, null, false];
+        yield 'rejected sale price, running sale' => [$rejected, 15.00, true];
+        yield 'rejected sale price, no sale' => [$rejected, null, false];
+    }
+
+    #[Test]
+    #[DataProvider('requestsThatWriteNoPrice')]
+    public function settings_in_a_request_that_writes_no_price_apply_only_to_a_running_sale(
+        UpdatePriceCommand $command,
+        ?float $currentSalePrice,
+        bool $stored,
+    ): void {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, $currentSalePrice));
+        $settings = new SaleSettings(saleReason: 'Clearance');
+        $this->saleSettingsRepo->expects('save')->times($stored ? 1 : 0);
+        $this->saleReconciliationDispatcher->expects('dispatchAddToSale')->times($stored ? 1 : 0);
+
+        $failures = $this->useCase->execute([$command], $settings)->permanentFailures;
+
+        self::assertSame(! $stored, \in_array(
+            'Sale settings not saved: the product is not on sale',
+            \array_column($failures, 'error'),
+            true,
+        ));
+    }
+
+    #[Test]
+    public function stored_settings_are_copied_even_when_the_price_write_throws(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00));
+        $this->priceClient->expects('updatePrices')->andThrow(new ExternalServiceUnavailableException('Shopwired'));
+        $this->saleReconciliationDispatcher->expects('dispatchAddToSale');
+        $this->expectException(ExternalServiceUnavailableException::class);
+
+        $this->useCase->execute(
+            [new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(12.00))],
+            new SaleSettings(saleReason: 'Clearance'),
+        );
     }
 
     #[Test]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Shopwired\PricingUpdate;
 
+use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Application\Shopwired\PricingUpdate\SaleStatePersistenceService;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
@@ -43,6 +44,7 @@ final class SaleStatePersistenceServiceTest extends TestCase
         $this->saleSettingsRepo = Mockery::mock(SaleSettingsRepositoryInterface::class);
         $this->service = new SaleStatePersistenceService(
             $this->saleSettingsRepo,
+            Mockery::mock(SaleReconciliationDispatcherInterface::class),
             Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing(),
         );
     }

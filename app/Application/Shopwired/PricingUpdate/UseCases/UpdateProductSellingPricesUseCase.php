@@ -87,7 +87,9 @@ final readonly class UpdateProductSellingPricesUseCase
         $preFlight = PriceCommandPreFlightService::validateCommands($skuUpdates, $product, $currentPrices);
 
         if (! $preFlight->hasValidated()) {
-            return PriceUpdateResult::fromPhases($total, $preFlight, null);
+            $settingsResult = $this->saleStatePersistence->persistSettingsWithoutPriceWrite($product, $saleSettings);
+
+            return PriceUpdateResult::merge($total, [], PriceUpdateResult::fromPhases($total, $preFlight, null), $settingsResult);
         }
 
         $saleSubmissionContext = $this->saleStatePersistence->persistSaleStateBeforePriceWrite(
@@ -101,9 +103,12 @@ final readonly class UpdateProductSellingPricesUseCase
             static fn(ResolvedPriceUpdate $r): UpdatePriceCommand => $r->command,
             $preFlight->validated,
         );
-        $apiResult = $this->sendToApi($commands);
-        $readBack = $this->refreshFromShopwired($productId);
-        $apiResult = UnansweredPriceUpdateResolver::resolve($apiResult, $preFlight->resolvedBySku(), $readBack);
+        try {
+            $apiResult = $this->sendToApi($commands);
+            $apiResult = UnansweredPriceUpdateResolver::resolve($apiResult, $preFlight->resolvedBySku(), $this->refreshFromShopwired($productId));
+        } finally {
+            $this->saleStatePersistence->copySettingsToShopwired($productId, $saleSettings);
+        }
 
         if ($apiResult->updatedSkus !== []) {
             $this->dispatchEvents($product, $apiResult->updatedSkus, $preFlight->resolvedBySku(), $saleSubmissionContext);
