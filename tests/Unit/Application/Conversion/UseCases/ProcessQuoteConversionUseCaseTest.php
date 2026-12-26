@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Conversion\UseCases;
 
+use App\Application\ClaimedActions\Services\ClaimedActionRunnerService;
 use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
@@ -12,7 +13,6 @@ use App\Application\Conversion\ConversionUploadDTO;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Application\Conversion\QuoteConversionDetailsDTO;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
-use App\Application\Conversion\UseCases\HandleQuoteConversionFailureUseCase;
 use App\Application\Conversion\UseCases\ProcessQuoteConversionUseCase;
 use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionType;
@@ -24,8 +24,6 @@ use App\Domain\ContactSubmission\ValueObjects\ContactSubmission;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\ContactSubmission\ValueObjects\SubmissionContext;
 use App\Domain\Conversion\Enums\ConversionType;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -58,8 +56,6 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
 
     private AdPlatformConversionAdapterInterface&MockInterface $googleAdapter;
 
-    private LoggerInterface&MockInterface $logger;
-
     private ProcessQuoteConversionUseCase $useCase;
 
     #[Override]
@@ -69,7 +65,7 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
 
         $this->submissionRepository = Mockery::mock(ContactSubmissionRepositoryInterface::class);
         $this->actionRepository = Mockery::mock(ContactSubmissionActionRepositoryInterface::class);
-        $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
+        $logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
         $this->googleAdapter = Mockery::mock(AdPlatformConversionAdapterInterface::class);
         $this->googleAdapter->allows('platform')->andReturn(AdPlatform::Google);
@@ -79,8 +75,8 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
             $this->submissionRepository,
             $this->actionRepository,
             new AdPlatformAdapterResolverService([$this->googleAdapter]),
-            new HandleQuoteConversionFailureUseCase($this->actionRepository, $this->logger),
-            $this->logger,
+            new ClaimedActionRunnerService($logger),
+            $logger,
         );
     }
 
@@ -101,31 +97,9 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function skips_an_unclaimable_action_without_upload(): void
-    {
-        $this->actionRepository->expects('findActionType')->with(self::ACTION_ID)->andReturn(ActionType::QuoteIssued);
-        $this->actionRepository->expects('claim')->with(self::ACTION_ID)->andReturnNull();
-        $this->googleAdapter->shouldNotReceive('upload');
-
-        $this->execute();
-    }
-
-    #[Test]
-    public function fails_an_action_past_the_attempt_limit_without_upload(): void
-    {
-        $this->expectClaim(attempts: 6);
-        $this->actionRepository->expects('failClaim')
-            ->with(self::ACTION_ID, self::CLAIM_TOKEN, 'Attempt limit exceeded')
-            ->andReturn(ClaimedWrite::Written);
-        $this->googleAdapter->shouldNotReceive('upload');
-
-        $this->execute();
-    }
-
-    #[Test]
     public function uploads_the_quote_value_and_time_and_completes_the_claim(): void
     {
-        $this->expectClaim(attempts: 1);
+        $this->expectClaim();
         $this->expectSubmission();
 
         $capturedType = null;
@@ -148,59 +122,9 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function returns_a_transient_failure_to_pending_and_rethrows_with_the_backoff_delay(): void
-    {
-        $this->expectClaim(attempts: 1);
-        $this->expectSubmission();
-        $this->googleAdapter->expects('upload')->andThrow(new ExternalServiceUnavailableException('Google Ads'));
-
-        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::CLAIM_TOKEN, 60)->andReturn(ClaimedWrite::Written);
-        $this->actionRepository->shouldNotReceive('failClaim');
-
-        try {
-            $this->execute();
-            self::fail('Expected ExternalServiceUnavailableException');
-        } catch (ExternalServiceUnavailableException $e) {
-            self::assertSame(60, $e->retryAfter);
-        }
-    }
-
-    #[Test]
-    public function fails_the_action_on_a_transient_failure_of_the_last_attempt(): void
-    {
-        $this->expectClaim(attempts: 5);
-        $this->expectSubmission();
-        $this->googleAdapter->expects('upload')->andThrow(new ExternalServiceUnavailableException('Google Ads'));
-
-        $this->actionRepository->expects('failClaim')
-            ->with(self::ACTION_ID, self::CLAIM_TOKEN, 'Retries exhausted: External service unavailable')
-            ->andReturn(ClaimedWrite::Written);
-        $this->actionRepository->shouldNotReceive('returnToPending');
-
-        $this->execute();
-    }
-
-    #[Test]
-    public function fails_the_action_and_rethrows_a_permanent_api_failure(): void
-    {
-        $this->expectClaim(attempts: 2);
-        $this->expectSubmission();
-        $rejection = new InvalidApiRequestException('Google Ads');
-        $this->googleAdapter->expects('upload')->andThrow($rejection);
-
-        $this->actionRepository->expects('failClaim')
-            ->with(self::ACTION_ID, self::CLAIM_TOKEN, $rejection->getMessage())
-            ->andReturn(ClaimedWrite::Written);
-
-        $this->expectExceptionObject($rejection);
-
-        $this->execute();
-    }
-
-    #[Test]
     public function fails_the_action_and_rethrows_a_malformed_converted_at(): void
     {
-        $this->expectClaim(attempts: 1);
+        $this->expectClaim();
         $this->expectSubmission();
         $this->googleAdapter->shouldNotReceive('upload');
 
@@ -216,21 +140,6 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
         );
     }
 
-    #[Test]
-    public function logs_and_swallows_a_lost_claim_on_completion(): void
-    {
-        $this->expectClaim(attempts: 1);
-        $this->expectSubmission();
-        $this->googleAdapter->expects('upload');
-        $this->actionRepository->expects('completeClaim')->andReturn(ClaimedWrite::ClaimLost);
-        $this->logger->expects('warning')->with(Mockery::pattern('/claim lost/'), [
-            'submission_id' => self::SUBMISSION_ID,
-            'action_id' => self::ACTION_ID,
-        ]);
-
-        $this->execute();
-    }
-
     private function execute(): void
     {
         $this->useCase->execute(
@@ -241,12 +150,12 @@ final class ProcessQuoteConversionUseCaseTest extends TestCase
         );
     }
 
-    private function expectClaim(int $attempts): void
+    private function expectClaim(): void
     {
         $this->actionRepository->expects('findActionType')->with(self::ACTION_ID)->andReturn(ActionType::QuoteIssued);
         $this->actionRepository->expects('claim')->with(self::ACTION_ID)->andReturn(new ActionClaimDTO(
             token: self::CLAIM_TOKEN,
-            attempts: $attempts,
+            attempts: 1,
             externalId: null,
             createdAt: new DateTimeImmutable('2026-05-16 10:30:00+00:00'),
         ));

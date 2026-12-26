@@ -79,6 +79,10 @@ parameters:
                 'Illuminate\Support\Collection::map': 0
                 'Illuminate\Http\Client\PendingRequest::withRequestMiddleware': 0
                 'Illuminate\Database\Eloquent\Collection::map': 0
+                # The runner catches what the work throws and settles the action by it.
+                'App\Application\ClaimedActions\Services\ClaimedActionRunnerService::run': 1
+                # Runs inside the runner, after the action is completed; anything it throws reaches the job.
+                'App\Application\ClaimedActions\DTOs\FinishedWorkDTO::__construct': 1
 
     exceptions:
         check:
@@ -352,7 +356,7 @@ parameters:
         -
             message: '#caught "Throwable" must be rethrown#'
             count: 1
-            path: app/Application/ContactSubmission/UseCases/HandleContactSubmissionFailureUseCase.php
+            path: app/Application/ContactSubmission/Services/ContactSubmissionFailureAlertService.php
         -
             message: '#caught "Throwable" must be rethrown#'
             count: 1

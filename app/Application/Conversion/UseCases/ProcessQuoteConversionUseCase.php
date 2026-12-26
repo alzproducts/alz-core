@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Application\Conversion\UseCases;
 
-use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
+use App\Application\ClaimedActions\DTOs\FinishedWorkDTO;
+use App\Application\ClaimedActions\Params\ClaimedActionParams;
+use App\Application\ClaimedActions\Services\ClaimedActionRunnerService;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Application\Conversion\QuoteConversionDetailsDTO;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
 use App\Application\Conversion\Transformers\ConversionUploadTransformer;
-use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
-use App\Domain\ContactSubmission\ValueObjects\ActionAttempts;
 use App\Domain\Conversion\Enums\ConversionType;
 use App\Domain\Conversion\Exceptions\UnsupportedConversionTypeException;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
@@ -23,7 +23,6 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Api\TransientApiFailure;
 use App\Domain\Exceptions\Data\AbstractDataException;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\InvalidFormatException;
@@ -38,7 +37,7 @@ final readonly class ProcessQuoteConversionUseCase
         private ContactSubmissionRepositoryInterface $submissionRepository,
         private ContactSubmissionActionRepositoryInterface $actionRepository,
         private AdPlatformAdapterResolverService $adapterResolver,
-        private HandleQuoteConversionFailureUseCase $failureHandler,
+        private ClaimedActionRunnerService $runner,
         private LoggerInterface $logger,
     ) {}
 
@@ -53,85 +52,18 @@ final readonly class ProcessQuoteConversionUseCase
      */
     public function execute(string $submissionId, string $actionId, QuoteConversionDetailsDTO $details, AdPlatform $platform): void
     {
-        $this->logger->info('Processing quote conversion', $this->startLogContext($submissionId, $actionId, $details, $platform));
-
-        $claim = $this->claimDueAction($submissionId, $actionId);
-        if ($claim === null) {
-            return;
-        }
-
-        try {
-            $this->upload($submissionId, $details, $platform);
-        } catch (TransientApiFailure|PermanentApiFailure|AbstractDataException|UnsupportedConversionTypeException $e) {
-            $this->handleUploadFailure($submissionId, $actionId, $claim, $e);
-
-            return;
-        }
-
-        $this->complete($submissionId, $actionId, $platform, $claim->token);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function startLogContext(
-        string $submissionId,
-        string $actionId,
-        QuoteConversionDetailsDTO $details,
-        AdPlatform $platform,
-    ): array {
-        return [
-            'submission_id' => $submissionId,
-            'action_id' => $actionId,
+        $this->logger->info('Processing quote conversion', [
+            ...self::logContext($submissionId, $actionId, $platform),
             'value' => $details->valueGbpExVat,
             'converted_at' => $details->rawConvertedAt,
-            'platform' => $platform->value,
-        ];
-    }
+        ]);
 
-    /**
-     * @throws ActionTypeMismatchException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function claimDueAction(string $submissionId, string $actionId): ?ActionClaimDTO
-    {
-        $claim = $this->claim($submissionId, $actionId);
+        $this->actionRepository->findActionType($actionId)?->mustBe(ActionType::QuoteIssued, $actionId);
 
-        if ($claim !== null && new ActionAttempts($claim->attempts)->isPastLimit()) {
-            $this->failureHandler->execute($submissionId, $actionId, $claim->token, 'Attempt limit exceeded');
-
-            return null;
-        }
-
-        return $claim;
-    }
-
-    /**
-     * @throws ActionTypeMismatchException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function claim(string $submissionId, string $actionId): ?ActionClaimDTO
-    {
-        $actionType = $this->actionRepository->findActionType($actionId);
-
-        if ($actionType !== null && $actionType !== ActionType::QuoteIssued) {
-            throw new ActionTypeMismatchException($actionId, ActionType::QuoteIssued, $actionType);
-        }
-
-        $claim = $actionType === null ? null : $this->actionRepository->claim($actionId);
-        if ($claim === null) {
-            $this->logger->info('Quote conversion action missing or not claimable — skipping', [
-                'submission_id' => $submissionId,
-                'action_id' => $actionId,
-                'action_found' => $actionType !== null,
-            ]);
-        }
-
-        return $claim;
+        $this->runner->run(
+            new ClaimedActionParams($this->actionRepository, $actionId, 'Quote conversion', self::logContext($submissionId, $actionId, $platform)),
+            fn(): FinishedWorkDTO => $this->upload($submissionId, $details, $platform),
+        );
     }
 
     /**
@@ -147,7 +79,7 @@ final readonly class ProcessQuoteConversionUseCase
      * @throws InsufficientDataException
      * @throws InvalidFormatException
      */
-    private function upload(string $submissionId, QuoteConversionDetailsDTO $details, AdPlatform $platform): void
+    private function upload(string $submissionId, QuoteConversionDetailsDTO $details, AdPlatform $platform): FinishedWorkDTO
     {
         $submission = $this->submissionRepository->findById($submissionId);
         $adapter = $this->adapterResolver->adapterFor($platform);
@@ -156,83 +88,15 @@ final readonly class ProcessQuoteConversionUseCase
             ConversionType::QuoteIssued,
             ConversionUploadTransformer::forQuote($adapter->extractUnvalidatedClickId($submission->attribution), $submission, $details),
         );
+
+        return new FinishedWorkDTO();
     }
 
     /**
-     * @throws ExternalServiceUnavailableException
-     * @throws PermanentApiFailure
-     * @throws AbstractDataException
-     * @throws UnsupportedConversionTypeException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @return array{submission_id: string, action_id: string, platform: string}
      */
-    private function handleUploadFailure(
-        string $submissionId,
-        string $actionId,
-        ActionClaimDTO $claim,
-        TransientApiFailure|PermanentApiFailure|AbstractDataException|UnsupportedConversionTypeException $e,
-    ): void {
-        if ($e instanceof TransientApiFailure) {
-            $this->retryLater($submissionId, $actionId, $claim, $e);
-
-            return;
-        }
-
-        if ($this->failureHandler->execute($submissionId, $actionId, $claim->token, $e->getMessage()) === ClaimedWrite::Written) {
-            throw $e;
-        }
-    }
-
-    /**
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     */
-    private function retryLater(string $submissionId, string $actionId, ActionClaimDTO $claim, TransientApiFailure $e): void
+    private static function logContext(string $submissionId, string $actionId, AdPlatform $platform): array
     {
-        $attempts = new ActionAttempts($claim->attempts);
-
-        if ($attempts->isLast()) {
-            $this->failureHandler->execute($submissionId, $actionId, $claim->token, 'Retries exhausted: ' . $e->getMessage());
-
-            return;
-        }
-
-        $delay = $attempts->retryDelay($e->retryAfter);
-        if ($this->actionRepository->returnToPending($actionId, $claim->token, $delay) === ClaimedWrite::ClaimLost) {
-            $this->logClaimLost($submissionId, $actionId);
-
-            return;
-        }
-
-        throw new ExternalServiceUnavailableException($e->serviceName, $delay, $e);
-    }
-
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function complete(string $submissionId, string $actionId, AdPlatform $platform, string $claimToken): void
-    {
-        if ($this->actionRepository->completeClaim($actionId, $claimToken, null) === ClaimedWrite::ClaimLost) {
-            $this->logClaimLost($submissionId, $actionId);
-
-            return;
-        }
-
-        $this->logger->info('Quote conversion uploaded', [
-            'submission_id' => $submissionId,
-            'action_id' => $actionId,
-            'platform' => $platform->value,
-        ]);
-    }
-
-    private function logClaimLost(string $submissionId, string $actionId): void
-    {
-        $this->logger->warning('Quote conversion action claim lost — write skipped', [
-            'submission_id' => $submissionId,
-            'action_id' => $actionId,
-        ]);
+        return ['submission_id' => $submissionId, 'action_id' => $actionId, 'platform' => $platform->value];
     }
 }

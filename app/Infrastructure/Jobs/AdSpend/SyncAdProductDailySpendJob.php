@@ -43,10 +43,7 @@ final class SyncAdProductDailySpendJob extends AbstractJob
     {
         return [
             ...parent::middleware(),
-            match ($this->platform) {
-                AdPlatform::Google => ServiceCircuitBreaker::googleAds(),
-                AdPlatform::Bing => ServiceCircuitBreaker::bingAdsRest(),
-            },
+            ServiceCircuitBreaker::forAdPlatform($this->platform),
             new HandleApiExceptions(),
         ];
     }
