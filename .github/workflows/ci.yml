@@ -216,7 +216,7 @@ jobs:
         id: pest
         env:
           TEST_WORKER_MEMORY_DIR: ${{ runner.temp }}/worker-memory
-        run: vendor/bin/pest --parallel --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=bypass-finals
+        run: vendor/bin/pest --parallel --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=bypass-finals --exclude-group=exclusive-database
 
       - name: Report Pest worker peak memory
         if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
@@ -226,7 +226,12 @@ jobs:
         if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
         env:
           BYPASS_FINALS: '1'
-        run: vendor/bin/pest --parallel --no-coverage --group=bypass-finals --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker
+        run: vendor/bin/pest --parallel --no-coverage --group=bypass-finals --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=exclusive-database
+
+      # These tests drop every catalog view inside a transaction, which would block tests sharing the database
+      - name: Execute the exclusive-database test group
+        if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
+        run: vendor/bin/pest --no-coverage --group=exclusive-database
 
   security:
     name: Security Audit & Dependency Scan

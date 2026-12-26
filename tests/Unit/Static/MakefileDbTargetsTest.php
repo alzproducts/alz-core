@@ -18,12 +18,12 @@ use Tests\Unit\Static\Support\WorktreeDbFixture;
 final class MakefileDbTargetsTest extends TestCase
 {
     private const array DB_TARGETS = [
-        'test' => 2, 'test-changed' => 2, 'test-integration' => 1, 'test-seed-command' => 1, 'test-redis' => 1,
+        'test' => 3, 'test-changed' => 3, 'test-integration' => 1, 'test-seed-command' => 1, 'test-redis' => 1,
         'test-quickbooks-sandbox' => 1, 'test-app' => 1, 'test-app-coverage' => 1, 'test-coverage-ci' => 1,
         'coverage-html' => 1, 'pest-mutate' => 1, 'mutate-app' => 1, 'migrate' => 1, 'seed-fake' => 1, 'ide-helper' => 3,
     ];
 
-    private const array RECURSIVE_TARGETS = ['test-ai' => 3, 'test-mutate' => 3, 'test-coverage' => 1];
+    private const array RECURSIVE_TARGETS = ['test-ai' => 4, 'test-mutate' => 4, 'test-coverage' => 1];
 
     private const array NO_DB_TARGETS = [
         'lint', 'lint-sequential', 'lint-full', 'git-hooks-check', 'linear-id-check', 'test-quick', 'test-domain', 'test-domain-coverage',
@@ -418,7 +418,7 @@ final class MakefileDbTargetsTest extends TestCase
         $make = $this->fixture->make($this->fixture->worktree, ['CI' => 'true'], 'test');
 
         $this->assertSame(0, $make->getExitCode(), $make->getErrorOutput());
-        $this->assertSame([WorktreeDbFixture::MAIN_CONNECTION, WorktreeDbFixture::MAIN_CONNECTION], $this->dbConnections());
+        $this->assertSame(\array_fill(0, 3, WorktreeDbFixture::MAIN_CONNECTION), $this->dbConnections());
     }
 
     #[Test]

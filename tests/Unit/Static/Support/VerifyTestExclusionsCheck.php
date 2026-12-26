@@ -14,8 +14,8 @@ final class VerifyTestExclusionsCheck
 
     private const string TEST_STEP = 'Execute test suite';
 
-    /** Groups the comparison ignores: the verb never runs repo-static, and CI runs bypass-finals in a step of its own. */
-    private const array IGNORED_GROUPS = ['repo-static', 'bypass-finals'];
+    /** Groups the comparison ignores: the verb never runs repo-static, and CI runs the others in steps of their own. */
+    private const array IGNORED_GROUPS = ['repo-static', 'bypass-finals', 'exclusive-database'];
 
     /**
      * @return list<string>

@@ -8,8 +8,8 @@ Live backend that holds the business's data and feeds alz-admin. Internal code c
 
 ## Important Rules
 
-- **Migration business rules at the top** — put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the migration as named values, so the names and values alone say what it does; the SQL body refers only to those names.
-- **Canonical SQL sources** — in migrations, views, functions and repository queries read these, never the raw tables `shopwired.orders`, `shopwired.order_products`, `shopwired.products` and `shopwired.product_variations` (lint: `alz.rawShopwiredTableRead`). A valid raw read (a migration defining one of these sources, a sync reading its own tables, an audit query) needs a `phpstan.neon` entry naming its file, with the reason:
+- **SQL business rules at the top** — put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the migration, or of the view or function's file (`database/views`, `database/functions`), as named values, so the names and values alone say what it does; the SQL body refers only to those names.
+- **Canonical SQL sources** — in migrations, views, functions and repository queries read these, never the raw tables `shopwired.orders`, `shopwired.order_products`, `shopwired.products` and `shopwired.product_variations` (lint: `alz.rawShopwiredTableRead`). A valid raw read (a migration defining one of these sources, a sync reading its own tables, an audit query) needs an entry naming its file, with the reason: in `phpstan.neon`, or for a `.sql` file in `SqlFileRawTableReadCheck::REASONS`:
   - Orders: `catalog.orders_view`, or `shopwired.orders_deduplicated` when only the order's own columns are needed. Raw `shopwired.orders` is for audit and history queries.
   - Order lines: `shopwired.order_products_resolved` (applies SKU overrides). Never use its `cost_price` for profit.
   - Sale lines with profit inputs: `catalog.product_profit_sale_lines`.
