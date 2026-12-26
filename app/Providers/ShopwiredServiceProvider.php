@@ -39,6 +39,7 @@ use App\Application\Contracts\Shopwired\PriceUpdateClientInterface;
 use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Application\Contracts\Shopwired\ProductFieldUpdateClientInterface;
 use App\Application\Contracts\Shopwired\ProductIdentifierResolverInterface;
+use App\Application\Contracts\Shopwired\ProductImageClientInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Contracts\Shopwired\ProductWebhookEventResolverInterface;
@@ -80,6 +81,7 @@ use App\Infrastructure\Shopwired\Clients\CategoryUpdateClient;
 use App\Infrastructure\Shopwired\Clients\CustomerFieldUpdateClient;
 use App\Infrastructure\Shopwired\Clients\ProductClient;
 use App\Infrastructure\Shopwired\Clients\ProductFieldUpdateClient;
+use App\Infrastructure\Shopwired\Clients\ProductImageClient;
 use App\Infrastructure\Shopwired\Clients\ProductUpdateClient;
 use App\Infrastructure\Shopwired\CustomFields\UnknownCustomFieldReporter;
 use App\Infrastructure\Shopwired\Dispatchers\QueuedSaleReconciliationDispatcher;
@@ -139,6 +141,12 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
         $this->registerScopedReadClient();
         $this->registerScopedWriteClients();
         $this->registerUpdateClients();
+        $this->registerProductImageClient();
+    }
+
+    private function registerProductImageClient(): void
+    {
+        $this->app->singleton(ProductImageClientInterface::class, static fn(Application $app): ProductImageClientInterface => new ProductImageClient($app->make(ShopwiredClientFactory::class)->getTransport($app->make(TransientLogThrottle::class))));
     }
 
     private function registerSingletonClients(): void
@@ -399,6 +407,7 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
             ProductFilterFactory::class,
             PriceUpdateClientInterface::class,
             ProductIdentifierResolverInterface::class,
+            ProductImageClientInterface::class,
             ProductModelMapper::class,
             ProductRepositoryInterface::class,
             ProductVariationModelMapper::class,

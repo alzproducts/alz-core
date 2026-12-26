@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Domain\Catalog\Product\Events\MasterCreatedEvent;
 use App\Domain\Catalog\Product\Events\ProductPricingUpdatedEvent;
+use App\Domain\Catalog\Product\Events\ProductVersionDerivedEvent;
 use App\Domain\Catalog\Product\Events\SkuRetailPricingUpdatedEvent;
 use App\Domain\ContactSubmission\Events\ContactFormProcessedEvent;
 use App\Domain\ContactSubmission\Events\ContactFormProcessingFailedEvent;
@@ -13,6 +14,7 @@ use App\Domain\Inventory\Events\VariantSkusGeneratedEvent;
 use App\Domain\Notifications\Events\AdminAlertEvent;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
 use App\Infrastructure\Catalog\Listeners\UpdateProductImageShopCopyListener;
+use App\Infrastructure\Catalog\Listeners\UpdateShopwiredProductImageListener;
 use App\Infrastructure\Database\AgentRead\Listeners\RunAgentReadGrantsListener;
 use App\Infrastructure\Linnworks\Listeners\UpdateLinnworksSellingPriceEpsListener;
 use App\Infrastructure\Notifications\Listeners\AdminAlertSlackListener;
@@ -52,6 +54,7 @@ final class EventServiceProvider extends ServiceProvider
         Event::listen(ProductPricingUpdatedEvent::class, ProductPricingUpdatedSlackListener::class);
         Event::listen(VariantSkusGeneratedEvent::class, VariantSkusGeneratedSlackListener::class);
         Event::listen(MasterCreatedEvent::class, UpdateProductImageShopCopyListener::class);
+        Event::listen(ProductVersionDerivedEvent::class, UpdateShopwiredProductImageListener::class);
         Event::listen(ContactFormProcessedEvent::class, ContactFormProcessedSlackListener::class);
         Event::listen(ContactFormProcessingFailedEvent::class, ContactFormFailedSlackListener::class);
     }

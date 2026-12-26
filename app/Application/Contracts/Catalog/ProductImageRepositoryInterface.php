@@ -18,7 +18,7 @@ use App\Domain\ValueObjects\Uuid;
 interface ProductImageRepositoryInterface
 {
     /**
-     * Keeps a record for every image ShopWired lists on the product. Records of images no longer listed stay as they are.
+     * Keeps a record for every image ShopWired lists on the product, except those already replaced or removed. Records of images no longer listed stay as they are.
      *
      * @param list<ProductImage> $images
      *

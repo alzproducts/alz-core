@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Product\Mappers;
 
 use App\Application\Catalog\Commands\RecordProductImageShopCopyCommand;
+use App\Application\Catalog\DTOs\ProductImageShopCopyVersionDTO;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
+use App\Infrastructure\Catalog\Product\Models\ProductImageModel;
 
 final class ProductImageModelMapper
 {
@@ -21,7 +23,7 @@ final class ProductImageModelMapper
     }
 
     /**
-     * @return array<string, int|string>
+     * @return array<string, int|string|null>
      */
     public static function toShopCopyAttributes(RecordProductImageShopCopyCommand $command): array
     {
@@ -32,6 +34,23 @@ final class ProductImageModelMapper
             'shop_copy_file_size' => $command->fileSize,
             'shop_copy_settings_version' => $command->settingsVersion,
             'shop_copy_master_version' => $command->masterVersion,
+            // intentional: ShopWired refused an earlier copy, not this one.
+            'upload_failure_reason' => null,
         ];
+    }
+
+    public static function toShopCopyVersion(ProductImageModel $model): ?ProductImageShopCopyVersionDTO
+    {
+        if ($model->shop_copy_master_version === null || $model->shop_copy_settings_version === null
+            || $model->shop_copy_width === null || $model->shop_copy_height === null) {
+            return null;
+        }
+
+        return new ProductImageShopCopyVersionDTO(
+            masterVersion: $model->shop_copy_master_version,
+            settingsVersion: $model->shop_copy_settings_version,
+            width: $model->shop_copy_width,
+            height: $model->shop_copy_height,
+        );
     }
 }

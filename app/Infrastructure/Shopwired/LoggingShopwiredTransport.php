@@ -96,6 +96,27 @@ final readonly class LoggingShopwiredTransport implements ShopwiredTransportInte
      * @throws ResourceNotAvailableException
      * @throws ExternalServiceUnavailableException
      */
+    public function delete(
+        string $endpoint,
+        bool $retry = true,
+        RetryStrategy $strategy = RetryStrategy::Background,
+    ): Response {
+        $this->logRequest('DELETE', $endpoint, []);
+        $start = \microtime(true);
+
+        $response = $this->inner->delete($endpoint, $retry, $strategy);
+
+        $this->logResponse($endpoint, $response, \microtime(true) - $start);
+
+        return $response;
+    }
+
+    /**
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     */
     public function getResource(
         string $resourceType,
         int|string $id,

@@ -128,6 +128,32 @@ final readonly class ShopwiredHttpTransport implements ShopwiredTransportInterfa
     }
 
     /**
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function delete(
+        string $endpoint,
+        bool $retry = true,
+        RetryStrategy $strategy = RetryStrategy::Background,
+    ): Response {
+        try {
+            return $this->createBaseRequest($retry, $strategy)
+                ->send('DELETE', $endpoint)
+                ->throw();
+        } catch (RequestException $e) {
+            throw $this->errorHandler->handleRequestException($e, $endpoint, []);
+        } catch (ConnectionException $e) {
+            throw $this->errorHandler->handleConnectionException($e);
+        } catch (ExternalServiceUnavailableException $e) {
+            throw $e;
+        } catch (Exception $e) {
+            throw $this->errorHandler->handleUnexpectedException($e);
+        }
+    }
+
+    /**
      * @param array<string, mixed> $query
      *
      * @throws InvalidApiRequestException
