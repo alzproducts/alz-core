@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * checkout.basket_recovery_matches starts from the order: each order takes the newest basket with details that fits it,
  * so a later basket from the same IP address no longer hides it. Orders that fit one basket share its row. Columns,
- * flags and the Linnworks condition are unchanged.
+ * flags and the Linnworks condition are unchanged. An order whose IP address is not valid matches nothing, where it used
+ * to fail the whole list.
  *
  * @see 2026_12_22_500000_update_checkout_basket_recovery_matches_function
  */
@@ -83,8 +84,7 @@ return new class extends Migration {
                                o.delivery_date,
                                o.external_id,
                                CASE
-                                   WHEN trim(split_part(o.customer_device_info->>'ipAddress', ',', 1))
-                                            ~ '^(\d{1,3}\.){3}\d{1,3}$|^[0-9a-fA-F:]+$'
+                                   WHEN pg_input_is_valid(trim(split_part(o.customer_device_info->>'ipAddress', ',', 1)), 'inet')
                                    THEN trim(split_part(o.customer_device_info->>'ipAddress', ',', 1))::inet
                                END AS ip
                         FROM shopwired.orders o
@@ -108,7 +108,7 @@ return new class extends Migration {
                           AND (bs.delivery_date IS NOT NULL
                             OR bs.gift_note     IS NOT NULL
                             OR (bs.vat_relief->>'eligible')::boolean IS TRUE)
-                        ORDER BY bs.created_at DESC, bs.id
+                        ORDER BY bs.created_at DESC, bs.id DESC
                         LIMIT 1
                     ) fitting
                 ),

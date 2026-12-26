@@ -9,6 +9,7 @@ use App\Presentation\Http\Checkout\Controllers\BasketRecoveryController;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -193,6 +194,26 @@ final class BasketRecoveryRouteTest extends TestCase
         ], $this->rows());
     }
 
+    #[Test]
+    public function basket_recovery_uses_the_later_of_two_baskets_logged_in_the_same_second(): void
+    {
+        $loggedAt = CarbonImmutable::now()->subMinutes(62);
+        $this->logBasket('10.00', $loggedAt, giftNote: 'Second try', id: '019b0000-0000-7000-8000-000000000002');
+        $this->logBasket('10.00', $loggedAt, giftNote: 'First try', id: '019b0000-0000-7000-8000-000000000001');
+
+        self::assertSame(['Second try'], \array_column($this->rows(), 'gift_note'));
+    }
+
+    #[Test]
+    public function basket_recovery_still_lists_other_orders_when_one_has_an_invalid_ip_address(): void
+    {
+        $this->placeOrder(self::ORDER_ID + 1, self::REFERENCE + 1, CarbonImmutable::now()->subMinutes(50));
+        DB::table('shopwired.orders')->where('external_id', self::ORDER_ID + 1)
+            ->update(['customer_device_info' => '{"ipAddress":"999.1.1.1"}']);
+
+        self::assertSame([(string) self::REFERENCE], $this->listed());
+    }
+
     private function loseAllThreeDetails(): void
     {
         $placedAt = CarbonImmutable::now()->subHour();
@@ -212,8 +233,10 @@ final class BasketRecoveryRouteTest extends TestCase
         ?string $giftNote = null,
         ?string $deliveryDate = null,
         ?string $vatRelief = null,
+        ?string $id = null,
     ): void {
         DB::table('checkout.basket_snapshots')->insert([
+            'id' => $id ?? (string) Str::uuid7(),
             'ip_address' => self::IP_ADDRESS,
             'user_agent' => 'test',
             'basket_total' => $total,
