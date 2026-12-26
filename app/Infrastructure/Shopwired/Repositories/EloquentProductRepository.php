@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Shopwired\Repositories;
 
 use App\Application\Catalog\Queries\ProductDetailQueryParams;
+use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
 use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
@@ -61,6 +62,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
         private readonly ProductModelMapper $mapper,
         private readonly ProductViewAssembler $viewMapper,
         private readonly DatabaseGateway $dbGateway,
+        private readonly ProductImageRepositoryInterface $productImages,
     ) {
         parent::__construct($gateway, $eloquentGateway);
     }
@@ -190,6 +192,10 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
 
                 if ($shouldSyncVariations) {
                     $this->syncVariations($product);
+                }
+
+                if (\array_key_exists('images', $attributes)) {
+                    $this->productImages->recordAssociated(IntId::from($product->id), $product->images);
                 }
 
                 return $replaced;
