@@ -118,6 +118,11 @@ GRANT SELECT (
     removal_failure_reason, awaits_sync, pending_cleanup_at, created_at, updated_at
 ) ON TABLE catalog.product_images TO agent_readonly;
 GRANT SELECT (
+    id, product_external_id, shopwired_image_id, shopwired_url, position, alt_text, upload_failure_reason,
+    removal_failure_reason, created_at, quality_tier, width, height, source, is_waiting, is_on_product,
+    has_uploaded_master, has_small_side, needs_work
+) ON TABLE catalog.product_images_view TO agent_readonly;
+GRANT SELECT (
     product_id, shape, fingerprint, body, built_at
 ) ON TABLE catalog.product_list_fragments TO agent_readonly;
 GRANT SELECT (

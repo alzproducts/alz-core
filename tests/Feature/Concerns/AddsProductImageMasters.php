@@ -25,7 +25,7 @@ trait AddsProductImageMasters
         return new Uuid(DB::table('catalog.product_images')->where('shopwired_image_id', $shopwiredImageId)->value('id'));
     }
 
-    protected function addMaster(Uuid $imageId, int $version, int $width, int $height, ?string $storageKey = null): void
+    protected function addMaster(Uuid $imageId, int $version, int $width, int $height, ?string $storageKey = null, ProductImageMasterSource $source = ProductImageMasterSource::Uploaded): void
     {
         $this->app->make(ProductImageRepositoryInterface::class)->addMaster(new AddProductImageMasterCommand(
             id: new Uuid(Str::uuid7()->toString()),
@@ -36,7 +36,7 @@ trait AddsProductImageMasters
             height: $height,
             fileSize: 123_456,
             format: ProductImageMasterFormat::Jpeg,
-            source: ProductImageMasterSource::Uploaded,
+            source: $source,
         ));
     }
 }

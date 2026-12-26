@@ -25,43 +25,16 @@ use Override;
  */
 final readonly class ProductImageQueryRepository implements ProductImageQueryRepositoryInterface
 {
-    private const string IMAGES_SQL = <<<'SQL'
-        SELECT i.id, i.shopwired_image_id, i.position, i.shopwired_url, i.upload_failure_reason, i.removal_failure_reason, i.created_at, i.awaits_sync,
-            coalesce(new_alt_text.alt_text, i.alt_text) AS alt_text,
-            m.quality_tier, m.width, m.height, m.source,
-            coalesce(m.source = :uploaded AND m.version IS DISTINCT FROM i.live_master_version, false) AS is_waiting
-        FROM catalog.product_images i
-        LEFT JOIN LATERAL (
-            SELECT version, quality_tier, width, height, source
-            FROM catalog.product_image_masters
-            WHERE product_image_id = i.id
-            ORDER BY version DESC
-            LIMIT 1
-        ) m ON true
-        LEFT JOIN LATERAL (
-            SELECT alt_text
-            FROM catalog.product_image_masters
-            WHERE product_image_id = i.id AND version > coalesce(i.live_master_version, 0) AND alt_text IS NOT NULL
-            ORDER BY version DESC
-            LIMIT 1
-        ) new_alt_text ON true
-        WHERE i.product_external_id = :product_id AND i.removed_at IS NULL
-        SQL;
-
-    /** The product's row comes back without an image when it has none. One that is neither waiting nor listed was deleted in ShopWired. */
-    private const string PRODUCT_SQL = 'WITH image AS (' . self::IMAGES_SQL . <<<'SQL'
-        )
-        SELECT image.*
+    /** The product's row comes back without an image when it has none. */
+    private const string PRODUCT_SQL = <<<'SQL'
+        SELECT i.*
         FROM catalog.products_view p
-        LEFT JOIN image ON image.is_waiting
-            OR p.images @> jsonb_build_array(jsonb_build_object('id', image.shopwired_image_id))
-            OR image.awaits_sync
-            OR EXISTS (SELECT 1 FROM catalog.product_image_uploads u WHERE u.product_image_id = image.id)
+        LEFT JOIN catalog.product_images_view i ON i.product_external_id = p.external_id AND i.is_on_product
         WHERE p.external_id = :product_id
-        ORDER BY image.position NULLS LAST, image.created_at, image.id
+        ORDER BY i.position NULLS LAST, i.created_at, i.id
         SQL;
 
-    private const string IMAGE_SQL = self::IMAGES_SQL . ' AND i.id = :image_id';
+    private const string IMAGE_SQL = 'SELECT * FROM catalog.product_images_view WHERE product_external_id = :product_id AND id = :image_id';
 
     public function __construct(
         private DatabaseGateway $dbGateway,
@@ -141,10 +114,7 @@ final readonly class ProductImageQueryRepository implements ProductImageQueryRep
     private function select(string $sql, array $bindings): array
     {
         /** @var list<ImageRow|object{id: null}> */
-        return $this->dbGateway->query(fn(): array => $this->dbGateway->connection()->select(
-            $sql,
-            ['uploaded' => ProductImageMasterSource::Uploaded->value, ...$bindings],
-        ));
+        return $this->dbGateway->query(fn(): array => $this->dbGateway->connection()->select($sql, $bindings));
     }
 
     /**
