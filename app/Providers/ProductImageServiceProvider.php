@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Application\Contracts\Catalog\ImageQualityReportQueryRepositoryInterface;
+use App\Application\Contracts\Catalog\OrphanedProductImageRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageFileInspectorInterface;
+use App\Application\Contracts\Catalog\ProductImageHealthRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageImportRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageMasterStorageInterface;
 use App\Application\Contracts\Catalog\ProductImageQueryRepositoryInterface;
@@ -20,6 +22,8 @@ use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageRemovalR
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageRepository;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageUploadRepository;
 use App\Infrastructure\Catalog\Repositories\ImageQualityReportQueryRepository;
+use App\Infrastructure\Catalog\Repositories\OrphanedProductImageRepository;
+use App\Infrastructure\Catalog\Repositories\ProductImageHealthRepository;
 use App\Infrastructure\Catalog\Repositories\ProductImageQueryRepository;
 use App\Infrastructure\Catalog\Repositories\StaleProductImageQueryRepository;
 use App\Infrastructure\Imaging\VipsProductImageFileInspector;
@@ -42,6 +46,8 @@ final class ProductImageServiceProvider extends ServiceProvider implements Defer
         $this->app->scoped(ProductImageQueryRepositoryInterface::class, ProductImageQueryRepository::class);
         $this->app->scoped(StaleProductImageQueryRepositoryInterface::class, StaleProductImageQueryRepository::class);
         $this->app->scoped(ImageQualityReportQueryRepositoryInterface::class, ImageQualityReportQueryRepository::class);
+        $this->app->scoped(ProductImageHealthRepositoryInterface::class, ProductImageHealthRepository::class);
+        $this->app->scoped(OrphanedProductImageRepositoryInterface::class, OrphanedProductImageRepository::class);
         $this->app->scoped(ProductImageFileInspectorInterface::class, VipsProductImageFileInspector::class);
         $this->app->scoped(ProductImageMasterStorageInterface::class, R2ProductImageMasterStorage::class);
         $this->app->scoped(ProductImageShopCopyMakerInterface::class, VipsProductImageShopCopyMaker::class);
@@ -60,6 +66,8 @@ final class ProductImageServiceProvider extends ServiceProvider implements Defer
             ProductImageQueryRepositoryInterface::class,
             StaleProductImageQueryRepositoryInterface::class,
             ImageQualityReportQueryRepositoryInterface::class,
+            ProductImageHealthRepositoryInterface::class,
+            OrphanedProductImageRepositoryInterface::class,
             ProductImageFileInspectorInterface::class,
             ProductImageMasterStorageInterface::class,
             ProductImageShopCopyMakerInterface::class,

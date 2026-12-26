@@ -28,6 +28,8 @@ final readonly class R2ProductImageMasterStorage implements ProductImageMasterSt
 
     private const string READ_OPERATION = 'get';
 
+    private const string DELETE_OPERATION = 'delete_all';
+
     public function __construct(
         private FilesystemFactory $filesystemFactory,
         private LoggerInterface $logger,
@@ -47,7 +49,7 @@ final readonly class R2ProductImageMasterStorage implements ProductImageMasterSt
 
         // intentional: a new UUID per attempt, because the bucket lock keeps the key of a run that stopped before recording it.
         $masterId = new Uuid(Str::uuid7()->toString());
-        $key = \sprintf('%s/%s/%s.%s', self::KEY_PREFIX, $imageId->value, $masterId->value, $extension);
+        $key = \sprintf('%s/%s.%s', self::directory($imageId), $masterId->value, $extension);
 
         $this->putNew($key, $contents, $contentType);
 
@@ -69,6 +71,33 @@ final readonly class R2ProductImageMasterStorage implements ProductImageMasterSt
         } catch (Throwable $e) {
             throw $this->storageFailure(self::READ_OPERATION, $storageKey, $e);
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws StorageOperationFailedException
+     */
+    public function deleteAll(Uuid $imageId): void
+    {
+        $directory = self::directory($imageId);
+
+        try {
+            $disk = $this->disk();
+            $disk->delete($disk->allFiles($directory));
+        } catch (Throwable $e) {
+            throw $this->storageFailure(self::DELETE_OPERATION, $directory, $e);
+        }
+    }
+
+    /**
+     * intentional: safe as a path, because Uuid accepts nothing but a UUID.
+     *
+     * @psalm-taint-escape file
+     */
+    private static function directory(Uuid $imageId): string
+    {
+        return self::KEY_PREFIX . '/' . $imageId->value;
     }
 
     /**
