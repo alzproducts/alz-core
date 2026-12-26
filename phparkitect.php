@@ -135,6 +135,7 @@ return static function (Config $config): void {
                                'BackedEnum',
                                'Firebase\JWT',
                                'Jcupitt\Vips',
+                               'Spatie\ImageOptimizer',
                                'stdClass',
                            ],
                        ),

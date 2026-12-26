@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Contracts\Catalog;
 
 use App\Application\Catalog\Commands\AddProductImageMasterCommand;
+use App\Application\Catalog\Commands\RecordProductImageShopCopyCommand;
+use App\Application\Catalog\DTOs\ProductImageMasterDTO;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
@@ -51,4 +53,20 @@ interface ProductImageRepositoryInterface
      * @throws ExternalServiceUnavailableException
      */
     public function addMaster(AddProductImageMasterCommand $command): void;
+
+    /**
+     * @throws RecordNotFoundException When the image has no master
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function currentMaster(Uuid $imageId): ProductImageMasterDTO;
+
+    /**
+     * @throws RecordNotFoundException When the image's record is gone
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function recordShopCopy(RecordProductImageShopCopyCommand $command): void;
 }

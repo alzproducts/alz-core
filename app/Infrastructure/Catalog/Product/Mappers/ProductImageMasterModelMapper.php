@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Product\Mappers;
 
 use App\Application\Catalog\Commands\AddProductImageMasterCommand;
+use App\Application\Catalog\DTOs\ProductImageMasterDTO;
+use App\Infrastructure\Catalog\Product\Models\ProductImageMasterModel;
 
 final class ProductImageMasterModelMapper
 {
@@ -23,5 +25,13 @@ final class ProductImageMasterModelMapper
             'format' => $command->format,
             'source' => $command->source,
         ];
+    }
+
+    public static function toDto(ProductImageMasterModel $model): ProductImageMasterDTO
+    {
+        return new ProductImageMasterDTO(
+            version: $model->version,
+            storageKey: $model->storage_key,
+        );
     }
 }
