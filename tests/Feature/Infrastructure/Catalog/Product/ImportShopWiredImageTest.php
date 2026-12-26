@@ -79,7 +79,7 @@ final class ImportShopWiredImageTest extends TestCase
         $copyKey = "products/{$this->imageId->value}/product.jpg";
         $this->assertSame([$masters[0]->storage_key, $copyKey], \array_keys($this->bucket->objects));
         $this->assertSame($photo, $this->bucket->objects[$masters[0]->storage_key]);
-        $this->assertSame([$copyKey, 1, null, null], \array_values($this->record()));
+        $this->assertSame([$copyKey, 1, null, null, null], \array_values($this->record()));
 
         Http::assertSentCount(1);
         Http::assertSent(static fn(Request $request): bool => $request->url() === FakeShopwiredProduct::url(self::SHOPWIRED_ID) && $request->hasHeader('Accept', 'image/jpeg'));
@@ -168,6 +168,7 @@ final class ImportShopWiredImageTest extends TestCase
         $this->import();
 
         $this->assertNull($this->record()['upload_failure_reason']);
+        $this->assertNull($this->record()['import_failed_at']);
         $this->assertCount(1, $this->masters());
     }
 
@@ -205,7 +206,7 @@ final class ImportShopWiredImageTest extends TestCase
     {
         return (array) DB::table('catalog.product_images')
             ->where('id', $this->imageId->value)
-            ->first(['shop_copy_key', 'shop_copy_master_version', 'live_master_version', 'upload_failure_reason']);
+            ->first(['shop_copy_key', 'shop_copy_master_version', 'live_master_version', 'upload_failure_reason', 'import_failed_at']);
     }
 
     private static function photo(): string

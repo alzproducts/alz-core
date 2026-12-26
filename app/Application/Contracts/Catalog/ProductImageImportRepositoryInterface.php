@@ -15,7 +15,7 @@ use App\Domain\ValueObjects\Uuid;
 interface ProductImageImportRepositoryInterface
 {
     /**
-     * Every image that ShopWired holds, that has no master and that was not removed, oldest record first.
+     * Every image that its product still lists, that has no master and that was not removed, oldest record first.
      *
      * @return list<ProductImageWithoutMasterDTO>
      *
@@ -45,7 +45,7 @@ interface ProductImageImportRepositoryInterface
     public function toImport(Uuid $imageId): ?ProductImageToImportDTO;
 
     /**
-     * Marks the image as failed until it gets a master. An image that already has one is left as it is.
+     * Marks the image as failed now, until it gets a master. An image that already has one is left as it is.
      *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException

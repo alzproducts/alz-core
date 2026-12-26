@@ -26,6 +26,7 @@ use Override;
  * @property int|null $live_master_version Version of the master behind the shop copy that ShopWired shows
  * @property int|null $live_settings_version Version of the output settings behind the shop copy that ShopWired shows
  * @property string|null $upload_failure_reason Why the image is stuck: it could not be imported, no copy can be made from its current master, or ShopWired refused the copy
+ * @property CarbonImmutable|null $import_failed_at When ShopWired's file could last not be imported, null once the image has a master
  * @property CarbonImmutable|null $last_associated_at When the image was last known to be on its product
  * @property CarbonImmutable|null $removed_at When staff removed the image
  * @property string|null $removal_failure_reason Why the image is still on the product after staff tried to remove it
@@ -54,6 +55,7 @@ final class ProductImageModel extends Model
     {
         return [
             'shop_copy_made_at' => 'immutable_datetime',
+            'import_failed_at' => 'immutable_datetime',
             'last_associated_at' => 'immutable_datetime',
             'removed_at' => 'immutable_datetime',
             'awaits_sync' => 'boolean',

@@ -56,7 +56,7 @@ final class ImportMissingMastersTest extends TestCase
         $this->assertSame([9812, 9813], $this->shop->downloads);
 
         $this->shop->downloads = [];
-        $this->travel(1)->minutes();
+        $this->travel(1)->days();
         $this->importMissing();
 
         $this->assertSame([9813], $this->shop->downloads);
@@ -111,12 +111,12 @@ final class ImportMissingMastersTest extends TestCase
 
         $this->importMissing();
 
-        $this->assertSame(['imported' => 1, 'waiting' => 2, 'failed' => 1], $logged['Product image imports queued']);
+        $this->assertSame(['queued' => 2, 'without_master' => 3, 'imported' => 1, 'waiting' => 2, 'failed' => 1], $logged['Product image imports queued']);
     }
 
     private function importMissing(): void
     {
-        $this->app->make(ImportMissingMastersUseCase::class)->execute();
+        $this->app->make(ImportMissingMastersUseCase::class)->execute(\now()->toDateTimeImmutable());
     }
 
     private function shopImage(int $shopwiredId, ?string $file = null): Uuid
@@ -125,7 +125,9 @@ final class ImportMissingMastersTest extends TestCase
             $this->shop->holdFile($shopwiredId, $file);
         }
 
-        return $this->productImage($shopwiredId, FakeShopwiredProduct::url($shopwiredId));
+        $this->shop->addDirectly($shopwiredId);
+
+        return new Uuid(DB::table('catalog.product_images')->where('shopwired_image_id', $shopwiredId)->value('id'));
     }
 
     private static function photo(): string
