@@ -37,6 +37,9 @@ final readonly class BrandUpdateController
      * @throws InvalidApiRequestException When request parameters invalid (400)
      * @throws AuthenticationExpiredException When credentials invalid (401/403)
      * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws InvalidApiResponseException When response parsing fails
+     * @throws DatabaseOperationFailedException When the local refresh fails
+     * @throws DuplicateRecordException On constraint violation
      */
     public function updateFields(int $brandId, UpdateBrandFieldsRequestDTO $data): JsonResponse
     {
