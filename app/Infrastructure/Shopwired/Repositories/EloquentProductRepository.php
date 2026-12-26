@@ -622,20 +622,6 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function hasSaleStateDrift(IntId $productId, int $saleCategoryId): bool
-    {
-        return $this->eloquentGateway->query(static fn(): bool => SaleStateDriftQuery::forSaleCategory($saleCategoryId)
-                ->where('external_id', $productId->value)
-                ->exists());
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
     public function getAllProductsWithSaleStateDrift(int $saleCategoryId): array
     {
         return $this->eloquentGateway->query(static function () use ($saleCategoryId): array {

@@ -437,7 +437,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         $this->productSyncService->expects('refreshById')->andReturnUsing(static function () use (&$steps): void {
             $steps[] = 'refresh product';
         });
-        $this->saleReconciliationDispatcher->expects('dispatchAddToSale')
+        $this->saleReconciliationDispatcher->expects('dispatchNow')
             ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 1))
             ->andReturnUsing(static function () use (&$steps): void {
                 $steps[] = 'copy settings';
@@ -452,13 +452,13 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function ending_a_sale_does_not_dispatch_add_to_sale(): void
+    public function ending_a_sale_does_not_copy_settings_to_shopwired(): void
     {
         $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00));
         $this->priceClient->expects('updatePrices')->andReturn(new PriceUpdateClientResult(results: [
             new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
         ]));
-        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchAddToSale');
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchNow');
 
         $this->useCase->execute(
             [new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(0.00))],
@@ -537,7 +537,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, $currentSalePrice));
         $settings = new SaleSettings(saleReason: 'Clearance');
         $this->saleSettingsRepo->expects('save')->times($stored ? 1 : 0);
-        $this->saleReconciliationDispatcher->expects('dispatchAddToSale')->times($stored ? 1 : 0);
+        $this->saleReconciliationDispatcher->expects('dispatchNow')->times($stored ? 1 : 0);
 
         $failures = $this->useCase->execute([$command], $settings)->permanentFailures;
 
@@ -553,7 +553,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
     {
         $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00));
         $this->priceClient->expects('updatePrices')->andThrow(new ExternalServiceUnavailableException('Shopwired'));
-        $this->saleReconciliationDispatcher->expects('dispatchAddToSale');
+        $this->saleReconciliationDispatcher->expects('dispatchNow');
         $this->expectException(ExternalServiceUnavailableException::class);
 
         $this->useCase->execute(
