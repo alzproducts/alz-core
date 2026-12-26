@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Exceptions;
 
 use Override;
+use Throwable;
 
 final class ValidationFailedException extends AbstractDomainException
 {
@@ -14,8 +15,9 @@ final class ValidationFailedException extends AbstractDomainException
     public function __construct(
         public readonly string $reason,
         public readonly array $context = [],
+        ?Throwable $previous = null,
     ) {
-        parent::__construct('Validation failed.');
+        parent::__construct('Validation failed.', previous: $previous);
     }
 
     public function reason(): string

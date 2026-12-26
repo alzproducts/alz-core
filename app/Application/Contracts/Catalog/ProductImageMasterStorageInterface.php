@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Contracts\Catalog;
+
+use App\Application\Catalog\DTOs\StoredProductImageMasterDTO;
+use App\Application\Catalog\Enums\ProductImageMasterFormat;
+use App\Domain\Exceptions\Infrastructure\StorageOperationFailedException;
+use App\Domain\ValueObjects\Uuid;
+
+interface ProductImageMasterStorageInterface
+{
+    /**
+     * Writes the bytes unchanged under a key that is new on every call, and never overwrites a stored file.
+     *
+     * @throws StorageOperationFailedException
+     */
+    public function store(Uuid $imageId, ProductImageMasterFormat $format, string $contents): StoredProductImageMasterDTO;
+}

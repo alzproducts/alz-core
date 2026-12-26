@@ -7,6 +7,7 @@ namespace App\Infrastructure\Catalog\Product\Repositories;
 use App\Application\Catalog\Commands\AddProductImageMasterCommand;
 use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
@@ -52,6 +53,34 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
             uniqueBy: ['product_external_id', 'shopwired_image_id'],
             update: ['shopwired_url', 'position', 'last_associated_at', 'updated_at'],
         );
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws RecordNotFoundException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function lockOrCreate(Uuid $imageId, IntId $productId): void
+    {
+        $this->eloquentGateway->insertOrIgnore(ProductImageModel::class, [
+            'id' => $imageId->value,
+            'product_external_id' => $productId->value,
+        ]);
+
+        $locked = $this->eloquentGateway->query(
+            static fn(): ?ProductImageModel => ProductImageModel::query()
+                ->whereKey($imageId->value)
+                ->where('product_external_id', $productId->value)
+                ->lockForUpdate()
+                ->first(),
+        );
+
+        if ($locked === null) {
+            throw new RecordNotFoundException('Product image', $imageId->value);
+        }
     }
 
     /**
