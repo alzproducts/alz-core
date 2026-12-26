@@ -16,6 +16,7 @@ use App\Infrastructure\HelpScout\HelpScoutHttpTransport;
 use App\Infrastructure\HelpScout\HelpScoutResponseParser;
 use App\Infrastructure\HelpScout\Responses\ConversationResponse;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Log;
 use Override;
 
 final readonly class ConversationsClient implements ConversationsClientInterface, ContactConversationLookupInterface
@@ -23,6 +24,8 @@ final readonly class ConversationsClient implements ConversationsClientInterface
     private const string ENDPOINT = '/conversations';
 
     public const int LOOKUP_TIMEOUT_SECONDS = 10;
+
+    public const int MAX_PAGES_PER_QUERY = 10;
 
     public function __construct(
         private HelpScoutHttpTransport $transport,
@@ -39,12 +42,9 @@ final readonly class ConversationsClient implements ConversationsClientInterface
     #[Override]
     public function getConversations(ConversationQueryParams $params): array
     {
-        /** @var list<DomainConversation> */
-        return HelpScoutResponseParser::parseEmbeddedCollectionToDomain(
-            $this->transport->get(self::ENDPOINT, $this->buildApiParams($params)),
-            'conversations',
-            ConversationResponse::class,
-        );
+        $firstPage = $this->transport->get(self::ENDPOINT, $this->buildApiParams($params));
+
+        return \array_merge(...$this->completeLists([$params], [$firstPage]));
     }
 
     /**
@@ -58,11 +58,8 @@ final readonly class ConversationsClient implements ConversationsClientInterface
     #[Override]
     public function findMatches(ConversationQueryParams $params): array
     {
-        /** @var list<DomainConversation> */
-        return HelpScoutResponseParser::parseEmbeddedCollectionToDomain(
+        return $this->parseConversations(
             $this->transport->getOnceRedacted(self::ENDPOINT, $this->buildApiParams($params), self::LOOKUP_TIMEOUT_SECONDS),
-            'conversations',
-            ConversationResponse::class,
         );
     }
 
@@ -87,9 +84,10 @@ final readonly class ConversationsClient implements ConversationsClientInterface
             return [$this->getConversations($queries[0])];
         }
 
-        $responses = $this->transport->poolGet($this->buildKeyedRequestParams($queries));
+        $firstPages = $this->transport->poolGet($this->buildKeyedRequestParams($queries));
+        \ksort($firstPages);
 
-        return $this->parsePoolResponses($responses);
+        return $this->completeLists($queries, \array_values($firstPages));
     }
 
     /**
@@ -110,29 +108,95 @@ final readonly class ConversationsClient implements ConversationsClientInterface
     }
 
     /**
-     * @param array<string, Response> $responses
+     * @param list<ConversationQueryParams> $queries
+     * @param list<Response> $firstPages one per query, in query order
      *
      * @return list<list<DomainConversation>>
      *
+     * @throws AuthenticationExpiredException
+     * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      */
-    private function parsePoolResponses(array $responses): array
+    private function completeLists(array $queries, array $firstPages): array
     {
-        $results = [];
+        $laterRequests = \array_map($this->buildLaterPageRequests(...), \array_keys($queries), $queries, $firstPages);
+        $laterPages = $this->transport->poolGet(\array_merge(...$laterRequests));
+        // intentional: the pool returns responses in the order they finish.
+        \ksort($laterPages, \SORT_NATURAL);
 
-        foreach ($responses as $index => $response) {
-            /** @var list<DomainConversation> $conversations */
-            $conversations = HelpScoutResponseParser::parseEmbeddedCollectionToDomain(
-                $response,
-                'conversations',
-                ConversationResponse::class,
-            );
-            $results[(int) $index] = $conversations;
+        return \array_map(
+            fn(Response $firstPage, array $requests): array => $this->mergePages([
+                $firstPage,
+                ...\array_values(\array_intersect_key($laterPages, $requests)),
+            ]),
+            $firstPages,
+            $laterRequests,
+        );
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     *
+     * @throws InvalidApiResponseException
+     */
+    private function buildLaterPageRequests(int $index, ConversationQueryParams $query, Response $firstPage): array
+    {
+        $page = HelpScoutResponseParser::parsePage($firstPage);
+
+        if ($page->totalPages > self::MAX_PAGES_PER_QUERY) {
+            Log::warning('HelpScout conversation list cut at the page cap', [
+                'query' => $query->queryName,
+                'agent_id' => $query->agentId,
+                'mailbox_id' => $query->mailboxId,
+                'total' => $page->totalElements,
+                'max_pages' => self::MAX_PAGES_PER_QUERY,
+            ]);
         }
 
-        \ksort($results);
+        $requests = [];
+        $lastPage = \min($page->totalPages, self::MAX_PAGES_PER_QUERY);
 
-        return \array_values($results);
+        for ($number = 2; $number <= $lastPage; $number++) {
+            $requests["query-{$index}-page-{$number}"] = [...$this->buildApiParams($query), 'page' => $number];
+        }
+
+        return $requests;
+    }
+
+    /**
+     * @param list<Response> $pages
+     *
+     * @return list<DomainConversation>
+     *
+     * @throws InvalidApiResponseException
+     */
+    private function mergePages(array $pages): array
+    {
+        $conversationsById = [];
+
+        foreach ($pages as $page) {
+            foreach ($this->parseConversations($page) as $conversation) {
+                $conversationsById[$conversation->id] ??= $conversation;
+            }
+        }
+
+        return \array_values($conversationsById);
+    }
+
+    /**
+     * @return list<DomainConversation>
+     *
+     * @throws InvalidApiResponseException
+     */
+    private function parseConversations(Response $response): array
+    {
+        /** @var list<DomainConversation> */
+        return HelpScoutResponseParser::parseEmbeddedCollectionToDomain(
+            $response,
+            'conversations',
+            ConversationResponse::class,
+        );
     }
 
     /**

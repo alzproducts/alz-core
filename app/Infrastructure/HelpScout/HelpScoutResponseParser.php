@@ -6,6 +6,7 @@ namespace App\Infrastructure\HelpScout;
 
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Infrastructure\Contracts\DomainConvertibleInterface;
+use App\Infrastructure\HelpScout\Responses\PageResponse;
 use Closure;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
@@ -80,6 +81,28 @@ final class HelpScoutResponseParser
         $found = \array_find($items, $predicate);
 
         return ($found instanceof DomainConvertibleInterface) ? $found->toDomain() : null;
+    }
+
+    /**
+     * @throws InvalidApiResponseException
+     */
+    public static function parsePage(Response $response): PageResponse
+    {
+        $json = $response->json();
+        self::validateArrayResponse($json, 'page');
+
+        try {
+            /** @var array<mixed> $json */
+            return PageResponse::from($json['page'] ?? []);
+        } /** @noinspection PhpRedundantCatchClauseInspection */ catch (CannotCreateData $e) {
+            self::logParsingFailure($e->getMessage(), $json);
+
+            throw new InvalidApiResponseException(
+                serviceName: self::SERVICE_NAME,
+                message: 'API returned invalid page data',
+                previous: $e,
+            );
+        }
     }
 
     /**

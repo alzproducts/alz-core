@@ -145,6 +145,12 @@ final readonly class HelpScoutHttpTransport
             $poolRequests[$stringKey] = $pool
                 ->as($stringKey)
                 ->withHeaders($authHeaders)
+                ->retry(
+                    times: $this->config->retryAttempts,
+                    sleepMilliseconds: 100,
+                    when: ApiRetryStrategy::answeredErrorsOnly(),
+                    throw: false,
+                )
                 ->timeout($this->config->timeoutSeconds)
                 ->get(HelpScoutConfig::BASE_URL . '/conversations', $queryParams);
         }
