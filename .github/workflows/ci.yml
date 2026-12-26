@@ -149,15 +149,22 @@ jobs:
           echo "$row"
           [[ "$row" == 'f|t|f' ]]
 
+      - name: Install libvips and jpegoptim
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libvips42t64 jpegoptim
+
       - name: Setup PHP ${{ env.PHP_VERSION }}
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_pgsql, pgsql, bcmath, soap, intl, gd, exif, iconv, redis
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_pgsql, pgsql, bcmath, soap, intl, gd, exif, iconv, redis, ffi
           ini-values: |
             memory_limit=512M
             zend.assertions=1
             opcache.enable_cli=1
+            ffi.enable=true
+            zend.max_allowed_stack_size=-1
           coverage: none
           tools: composer:v2
 

@@ -20,13 +20,16 @@ RUN apk update && apk add --no-cache \
       php84 php84-phar php84-openssl php84-tokenizer php84-ctype php84-fileinfo php84-session php84-sodium \
       php84-posix php84-opcache php84-dom php84-xml php84-xmlreader php84-xmlwriter php84-simplexml \
       php84-curl php84-mbstring php84-zip php84-pcntl php84-pdo php84-pdo_pgsql php84-pgsql php84-bcmath \
-      php84-soap php84-intl php84-gd php84-exif php84-iconv php84-pecl-redis \
+      php84-soap php84-intl php84-gd php84-exif php84-iconv php84-pecl-redis php84-ffi \
+      vips jpegoptim \
     && ln -sf /usr/bin/php84 /usr/bin/php
 
 RUN { \
       echo "memory_limit=512M"; \
       echo "zend.assertions=1"; \
       echo "opcache.enable_cli=1"; \
+      echo "ffi.enable=true"; \
+      echo "zend.max_allowed_stack_size=-1"; \
     } > /etc/php84/conf.d/zzzz-dev.ini
 
 COPY --from=composer:2.11 /usr/bin/composer /usr/bin/composer
@@ -121,6 +124,7 @@ exec "$@"
 EOF
 
 ENV ALZ_CONTAINER=1
+ENV VIPS_BLOCK_UNTRUSTED=1
 
 ENTRYPOINT ["/usr/local/bin/dev-entrypoint"]
 CMD ["bash"]
