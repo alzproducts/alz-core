@@ -277,14 +277,32 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     }
 
     #[Test]
-    public function body_includes_product_quantity_when_present(): void
+    public function body_includes_quantity_once_with_a_product(): void
     {
-        $product = new SelectedProduct(productId: IntId::from(12345), quantity: 5);
-        $submission = $this->createSubmission(product: $product);
+        $product = new SelectedProduct(productId: IntId::from(12345), price: Money::exclusive(149.99));
+        $submission = $this->createSubmission(product: $product, quantity: 5);
 
         $command = $this->transform($submission);
 
-        self::assertStringContainsString('<strong>Quantity:</strong> 5', $command->htmlBody);
+        self::assertStringContainsString("149.99<br>\n<strong>Quantity:</strong> 5", $command->htmlBody);
+        self::assertSame(1, \mb_substr_count($command->htmlBody, 'Quantity:'));
+    }
+
+    #[Test]
+    public function body_includes_quantity_without_a_product(): void
+    {
+        $command = $this->transform($this->createSubmission(product: null, quantity: 25));
+
+        self::assertStringContainsString("\n<strong>Quantity:</strong> 25\n", $command->htmlBody);
+        self::assertSame(1, \mb_substr_count($command->htmlBody, 'Quantity:'));
+    }
+
+    #[Test]
+    public function body_excludes_quantity_when_absent(): void
+    {
+        $command = $this->transform($this->createSubmission(product: new SelectedProduct(productId: IntId::from(12345))));
+
+        self::assertStringNotContainsString('Quantity:', $command->htmlBody);
     }
 
     #[Test]
@@ -469,7 +487,6 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
             price: Money::exclusive(99.99),
             url: 'https://example.com/product/full-test',
             source: ProductSource::RecentlyViewed,
-            quantity: 3,
         );
 
         $submission = $this->createSubmission(
@@ -482,6 +499,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
             orderNumber: 'ORD-999',
             deliveryPostcode: 'AB1 2CD',
             product: $product,
+            quantity: 3,
         );
 
         $command = $this->transform($submission);
@@ -526,6 +544,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         ?string $pageUrl = null,
         ?string $referrerUrl = null,
         ?string $userAgent = null,
+        ?int $quantity = null,
     ): ContactSubmission {
         $form = new ContactFormData(
             name: $name,
@@ -536,6 +555,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
             customerType: $customerType,
             orderNumber: $orderNumber,
             deliveryPostcode: $deliveryPostcode,
+            quantity: $quantity,
         );
 
         $context = new SubmissionContext(

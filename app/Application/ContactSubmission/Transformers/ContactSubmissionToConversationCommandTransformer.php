@@ -69,8 +69,9 @@ final readonly class ContactSubmissionToConversationCommandTransformer
     {
         $sections = [];
 
-        if ($submission->product !== null) {
-            $sections[] = $this->formatProduct($submission->product);
+        $productAndQuantity = $this->buildProductAndQuantity($submission);
+        if ($productAndQuantity !== []) {
+            $sections[] = \implode("<br>\n", $productAndQuantity);
         }
 
         $metadata = $this->buildMetadata($submission);
@@ -85,15 +86,26 @@ final readonly class ContactSubmissionToConversationCommandTransformer
         return ['<hr>', ...$sections];
     }
 
-    private function formatProduct(SelectedProduct $product): string
+    /**
+     * @return list<string>
+     */
+    private function buildProductAndQuantity(ContactSubmission $submission): array
     {
-        $lines = \array_filter([
-            $this->formatProductIdentifier($product),
-            $product->price !== null ? '<strong>Price (excl VAT):</strong> ' . self::e($product->price->formatNet()) : null,
-            $product->quantity !== null ? "<strong>Quantity:</strong> {$product->quantity}" : null,
-        ], static fn(?string $line): bool => $line !== null);
+        $lines = [];
 
-        return \implode("<br>\n", $lines);
+        if ($submission->product !== null) {
+            $lines[] = $this->formatProductIdentifier($submission->product);
+        }
+
+        if ($submission->product?->price !== null) {
+            $lines[] = '<strong>Price (excl VAT):</strong> ' . self::e($submission->product->price->formatNet());
+        }
+
+        if ($submission->form->quantity !== null) {
+            $lines[] = "<strong>Quantity:</strong> {$submission->form->quantity}";
+        }
+
+        return $lines;
     }
 
     private function formatProductIdentifier(SelectedProduct $product): string
