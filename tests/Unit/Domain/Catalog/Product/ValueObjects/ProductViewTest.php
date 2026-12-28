@@ -206,7 +206,9 @@ final class ProductViewTest extends TestCase
     #[Test]
     public function main_category_ids_keep_their_order_as_int_ids(): void
     {
-        self::assertEquals([IntId::from(7), IntId::from(3)], $this->createView(mainCategoryIds: [7, 3])->mainCategoryIds);
+        $mainCategoryIds = $this->createView(mainCategoryIds: [7, 3])->mainCategoryIds;
+
+        self::assertSame([7, 3], \array_map(static fn(IntId $id): int => $id->value, $mainCategoryIds));
     }
 
     #[Test]
