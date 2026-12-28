@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Advanced\SkuRename;
 
-/**
- * What one delivery of the rename job did.
- */
 final readonly class RenameDelivery
 {
     /**

@@ -10,9 +10,6 @@ use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Override;
 
-/**
- * The product's sale settings row.
- */
 final class SavedSettings implements SaleSettingsRepositoryInterface
 {
     private ?SaleSettings $settings = null;
