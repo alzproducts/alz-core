@@ -9,18 +9,15 @@ use App\Application\Contracts\Shopwired\ProductFieldUpdateClientInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Shopwired\CategoryMembership\UseCases\UpdateProductCategoryMembershipUseCase;
-use App\Application\Shopwired\SaleManagement\UseCases\AddProductToSaleUseCase;
-use App\Application\Shopwired\SaleManagement\UseCases\RemoveProductFromSaleUseCase;
+use App\Application\Shopwired\SaleManagement\UseCases\ReconcileProductSaleStateUseCase;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
-use App\Domain\Catalog\Product\Exceptions\SaleAppliedWithoutSettingsException;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductFieldUpdate;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Middleware\ProductCategoryWriteLock;
+use App\Infrastructure\Jobs\Shopwired\ReconcileProductSaleStateJob;
 use App\Infrastructure\Jobs\Shopwired\UpdateProductCategoryMembershipJob;
-use App\Infrastructure\Jobs\Shopwired\UpdateShopwiredAddToSaleJob;
-use App\Infrastructure\Jobs\Shopwired\UpdateShopwiredRemoveFromSaleJob;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Pipeline\Pipeline;
@@ -32,13 +29,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-#[CoversClass(AddProductToSaleUseCase::class)]
-#[CoversClass(RemoveProductFromSaleUseCase::class)]
+#[CoversClass(ReconcileProductSaleStateUseCase::class)]
 #[CoversClass(UpdateProductCategoryMembershipUseCase::class)]
 #[CoversClass(ProductCategoryWriteLock::class)]
 #[CoversClass(UpdateProductCategoryMembershipJob::class)]
-#[CoversClass(UpdateShopwiredAddToSaleJob::class)]
-#[CoversClass(UpdateShopwiredRemoveFromSaleJob::class)]
+#[CoversClass(ReconcileProductSaleStateJob::class)]
 final class CategoryWriteKeepsNewCategoriesTest extends TestCase
 {
     use DatabaseTransactions;
@@ -56,6 +51,8 @@ final class CategoryWriteKeepsNewCategoriesTest extends TestCase
     /** @var list<int> */
     private array $shopwiredCategories = [];
 
+    private ?float $salePrice = 15.0;
+
     /** @var list<AbstractJob> */
     private array $ran = [];
 
@@ -65,7 +62,7 @@ final class CategoryWriteKeepsNewCategoriesTest extends TestCase
         parent::setUp();
 
         $products = Mockery::mock(ProductClientInterface::class);
-        $products->allows('getProductById')->andReturnUsing(fn(): Product => self::product($this->shopwiredCategories));
+        $products->allows('getProductById')->andReturnUsing(fn(): Product => $this->product($this->shopwiredCategories));
         $this->app->instance(ProductClientInterface::class, $products);
 
         $fields = Mockery::mock(ProductFieldUpdateClientInterface::class);
@@ -83,7 +80,7 @@ final class CategoryWriteKeepsNewCategoriesTest extends TestCase
     {
         $this->shopwiredCategories[] = self::CATEGORY_ADDED_IN_SHOPWIRED;
 
-        $this->addToSale();
+        $this->reconcileSale();
 
         self::assertContains(self::CATEGORY_ADDED_IN_SHOPWIRED, $this->shopwiredCategories);
     }
@@ -94,7 +91,7 @@ final class CategoryWriteKeepsNewCategoriesTest extends TestCase
         $this->app->make(UpdateProductCategoryMembershipUseCase::class)
             ->execute(IntId::from(self::PRODUCT_ID), [IntId::from(self::BEST_SELLERS_CATEGORY)], []);
 
-        $this->addToSale();
+        $this->reconcileSale();
 
         self::assertContains(self::BEST_SELLERS_CATEGORY, $this->shopwiredCategories);
     }
@@ -103,10 +100,11 @@ final class CategoryWriteKeepsNewCategoriesTest extends TestCase
     public function taking_a_product_off_sale_keeps_a_category_just_added_in_shopwired(): void
     {
         $saleCategory = Config::integer('shopwired.sale_category_id');
+        $this->salePrice = null;
         $this->givenSyncedCategories([self::SHOP_CATEGORY, $saleCategory]);
         $this->shopwiredCategories[] = self::CATEGORY_ADDED_IN_SHOPWIRED;
 
-        $this->app->make(RemoveProductFromSaleUseCase::class)->execute(IntId::from(self::PRODUCT_ID));
+        $this->reconcileSale();
 
         self::assertSame([self::SHOP_CATEGORY, self::CATEGORY_ADDED_IN_SHOPWIRED], $this->shopwiredCategories);
     }
@@ -126,8 +124,7 @@ final class CategoryWriteKeepsNewCategoriesTest extends TestCase
     public static function categoryWritingJobs(): iterable
     {
         yield 'category membership' => [self::membershipJob(self::PRODUCT_ID)];
-        yield 'add to sale' => [new UpdateShopwiredAddToSaleJob(IntId::from(self::PRODUCT_ID))];
-        yield 'remove from sale' => [new UpdateShopwiredRemoveFromSaleJob(IntId::from(self::PRODUCT_ID))];
+        yield 'sale state' => [new ReconcileProductSaleStateJob(IntId::from(self::PRODUCT_ID))];
     }
 
     #[Test]
@@ -179,20 +176,16 @@ final class CategoryWriteKeepsNewCategoriesTest extends TestCase
     private function givenSyncedCategories(array $categoryIds): void
     {
         $this->shopwiredCategories = $categoryIds;
-        $this->app->make(ProductRepositoryInterface::class)->save(self::product($categoryIds));
+        $this->app->make(ProductRepositoryInterface::class)->save($this->product($categoryIds));
     }
 
-    private function addToSale(): void
+    private function reconcileSale(): void
     {
-        try {
-            $this->app->make(AddProductToSaleUseCase::class)->execute(IntId::from(self::PRODUCT_ID));
-        } catch (SaleAppliedWithoutSettingsException) {
-            // intentional: thrown after both writes, as this product has no sale settings row.
-        }
+        $this->app->make(ReconcileProductSaleStateUseCase::class)->execute(IntId::from(self::PRODUCT_ID));
     }
 
     /** @param list<int> $categoryIds */
-    private static function product(array $categoryIds): Product
+    private function product(array $categoryIds): Product
     {
         return new Product(
             id: self::PRODUCT_ID,
@@ -204,7 +197,7 @@ final class CategoryWriteKeepsNewCategoriesTest extends TestCase
             url: 'https://example.com/category-write',
             price: 20.0,
             costPrice: null,
-            salePrice: 15.0,
+            salePrice: $this->salePrice,
             comparePrice: null,
             stock: 1,
             isActive: true,

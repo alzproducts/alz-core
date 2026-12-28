@@ -142,8 +142,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
     public function standard_role_sending_sale_settings_gets_403_and_no_sale_job_is_queued(): void
     {
         $this->saleReconciliationDispatcher->shouldNotReceive('dispatchReconciliation');
-        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchAddToSale');
-        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchRemoveFromSale');
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchNow');
 
         $this->asRole('standard')
             ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', self::saleSettingsBody())
@@ -205,6 +204,44 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonPath('error.type', 'validation_error')
             ->assertJsonValidationErrors(['sale_settings.sale_start_date'], 'error.errors');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function nothingToSaveProvider(): iterable
+    {
+        yield 'no sale_settings key' => [['sku_updates' => []]];
+        yield 'null sale_settings' => [['sku_updates' => [], 'sale_settings' => null]];
+        yield 'removal settings, which only a cleared sale price acts on' => [
+            ['sku_updates' => [], 'sale_settings' => ['sale_reason' => 'Ended', 'removal_reason' => 'manual']],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[Test]
+    #[DataProvider('nothingToSaveProvider')]
+    public function a_request_with_neither_sku_updates_nor_sale_settings_is_refused(array $body): void
+    {
+        $this->asRole('manager')
+            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', $body)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['sku_updates'], 'error.errors');
+    }
+
+    #[Test]
+    public function manager_sending_sale_settings_without_sku_updates_is_accepted(): void
+    {
+        $this->saleReconciliationDispatcher->expects('dispatchNow');
+
+        $this->asRole('manager')
+            ->putJson('/api/products/' . self::PRODUCT_ID . '/prices', ['sku_updates' => [], 'sale_settings' => ['sale_reason' => 'Clearance']])
+            ->assertOk()
+            ->assertExactJson(['total' => 0, 'succeeded' => 0, 'skipped' => [], 'permanent_failures' => [], 'temporary_failures' => []]);
+
+        $this->saleSettingsRepository->shouldHaveReceived('save')->once();
     }
 
     #[Test]
@@ -315,6 +352,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
         $productRepository->shouldReceive('getProductByAnySku')->andReturn(self::product());
+        $productRepository->shouldReceive('getProduct')->andReturn(self::product(salePrice: 15.00));
         $this->app->instance(ProductRepositoryInterface::class, $productRepository);
 
         $priceClient = Mockery::mock(PriceUpdateClientInterface::class);
@@ -335,6 +373,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
         $this->app->instance(ProductSyncService::class, $productSync);
 
         $this->saleReconciliationDispatcher = Mockery::mock(SaleReconciliationDispatcherInterface::class);
+        $this->saleReconciliationDispatcher->allows('dispatchNow')->byDefault();
         $this->app->instance(SaleReconciliationDispatcherInterface::class, $this->saleReconciliationDispatcher);
     }
 
@@ -364,7 +403,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
         );
     }
 
-    private static function product(): Product
+    private static function product(?float $salePrice = null): Product
     {
         return new Product(
             id: self::PRODUCT_ID,
@@ -376,7 +415,7 @@ final class EnsureQueuedCustomFieldsWritableMiddlewareTest extends TestCase
             url: 'https://example.com/test',
             price: 20.00,
             costPrice: null,
-            salePrice: null,
+            salePrice: $salePrice,
             comparePrice: null,
             stock: 100,
             isActive: true,

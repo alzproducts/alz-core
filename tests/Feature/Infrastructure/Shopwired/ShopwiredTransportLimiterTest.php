@@ -125,6 +125,7 @@ final class ShopwiredTransportLimiterTest extends TestCase
         $this->assertSame(['batch_0', 'batch_2'], \array_keys($result->responses));
         $this->assertCount(1, $result->transportFailures);
         $this->assertInstanceOf(ExternalServiceUnavailableException::class, $result->transportFailures[0]);
+        $this->assertSame(['batch_1'], $result->refusedKeys);
         Http::assertSentCount(2);
     }
 

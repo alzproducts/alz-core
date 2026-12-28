@@ -38,7 +38,7 @@ final readonly class UpdateProductRetailPricesUseCase
         $count = \count($commands);
 
         if ($commands === []) {
-            return new PriceUpdateResult(total: 0, succeeded: 0);
+            return new PriceUpdateResult(total: 0);
         }
 
         $this->extraDataRepo->upsertRrpBulk($commands);
@@ -48,6 +48,6 @@ final readonly class UpdateProductRetailPricesUseCase
             'product_id' => $productId->value, 'succeeded' => $count,
         ]);
 
-        return new PriceUpdateResult(total: $count, succeeded: $count);
+        return new PriceUpdateResult(total: $count, succeededSkus: \array_column($commands, 'sku'));
     }
 }

@@ -12,6 +12,8 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Shopwired\Models\ProductSaleSettingsModel;
+use Carbon\CarbonImmutable;
+use DateTimeImmutable;
 use Override;
 
 final readonly class EloquentSaleSettingsRepository implements SaleSettingsRepositoryInterface
@@ -74,12 +76,37 @@ final readonly class EloquentSaleSettingsRepository implements SaleSettingsRepos
      * @throws ExternalServiceUnavailableException
      */
     #[Override]
-    public function delete(IntId $productId): void
+    public function deleteUnlessSavedAfter(IntId $productId, DateTimeImmutable $time): void
     {
-        $this->eloquentGateway->deleteWhere(
+        $this->deleteSavedUpTo($productId, CarbonImmutable::instance($time));
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    #[Override]
+    public function deleteUnlessSaleStarting(IntId $productId): void
+    {
+        $this->deleteSavedUpTo($productId, ProductSaleSettingsModel::startingSaleCutoff());
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function deleteSavedUpTo(IntId $productId, CarbonImmutable $lastSave): void
+    {
+        $this->eloquentGateway->deleteWhereAllBetween(
             modelClass: self::MODEL_CLASS,
-            column: 'product_external_id',
-            value: $productId->value,
+            criteria: ['product_external_id' => $productId->value],
+            column: 'updated_at',
+            from: '-infinity',
+            to: $lastSave->toIso8601String(),
         );
     }
 }
