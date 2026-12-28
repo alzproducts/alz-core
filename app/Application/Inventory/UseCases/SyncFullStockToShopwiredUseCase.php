@@ -10,6 +10,7 @@ use App\Application\Contracts\LockManagerInterface;
 use App\Application\Contracts\Shopwired\StockClientInterface;
 use App\Application\Inventory\Enums\LockName;
 use App\Application\Results\StockUpdateResult;
+use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\AbstractApiException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
@@ -120,7 +121,7 @@ final readonly class SyncFullStockToShopwiredUseCase
         ]);
 
         $localStock = $this->stockRepository->getAllStockLevelsFlooredAtZero();
-        $toUpdate = self::findDifferences($linnworksStock, $localStock);
+        $toUpdate = self::findDifferences($linnworksStock, $localStock, $this->stockRepository->getUnconfirmedPushSkus());
 
         return [
             'toUpdate' => $toUpdate,
@@ -140,11 +141,10 @@ final readonly class SyncFullStockToShopwiredUseCase
      */
     private function applyStockDiff(array $toUpdate): StockUpdateResult
     {
+        $this->stockRepository->markPushUnconfirmed($toUpdate);
         $result = $this->shopwiredClient->updateStockQuantity($toUpdate);
 
-        if ($result->pushed !== []) {
-            $this->stockRepository->updateStockLevels($result->pushed);
-        }
+        $this->recordOutcome($result);
 
         if ($result->transportFailures !== []) {
             $this->logger->warning('Full stock sync: batch transport failure, local DB updated for pushed items', [
@@ -160,12 +160,48 @@ final readonly class SyncFullStockToShopwiredUseCase
     }
 
     /**
+     * @throws AbstractApiException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function recordOutcome(StockUpdateResult $result): void
+    {
+        if ($result->pushed !== []) {
+            $this->stockRepository->recordConfirmedPush($result->pushed);
+        }
+
+        if ($result->refused !== []) {
+            $this->recordRefusedPush($result->refused);
+        }
+    }
+
+    /**
+     * @param list<ItemStockLevel> $refused
+     *
+     * @throws AbstractApiException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    private function recordRefusedPush(array $refused): void
+    {
+        $dropped = $this->stockRepository->recordRefusedPush($refused);
+
+        if ($dropped !== []) {
+            $this->logger->warning('Full stock sync: ShopWired has not accepted any push holding these SKUs, so they are pushed again only when their stock differs; one refused SKU fails its whole batch', [
+                'skus' => \array_map(static fn(Sku $sku): string => $sku->value, $dropped),
+                'refused_pushes' => ProductStockRepositoryInterface::MAX_REFUSED_PUSHES,
+            ]);
+        }
+    }
+
+    /**
      * @param list<ItemStockLevel> $linnworksStock
      * @param list<ItemStockLevel> $localStock
+     * @param list<Sku>            $unconfirmed
      *
      * @return list<ItemStockLevel>
      */
-    private static function findDifferences(array $linnworksStock, array $localStock): array
+    private static function findDifferences(array $linnworksStock, array $localStock, array $unconfirmed): array
     {
         $localMap = [];
 
@@ -173,10 +209,13 @@ final readonly class SyncFullStockToShopwiredUseCase
             $localMap[$item->sku->value] = $item->quantity;
         }
 
+        $unconfirmedSkus = \array_flip(\array_map(static fn(Sku $sku): string => $sku->value, $unconfirmed));
         $differences = [];
 
         foreach ($linnworksStock as $item) {
-            if (isset($localMap[$item->sku->value]) && $localMap[$item->sku->value] !== $item->quantity) {
+            $sku = $item->sku->value;
+
+            if (isset($localMap[$sku]) && ($localMap[$sku] !== $item->quantity || isset($unconfirmedSkus[$sku]))) {
                 $differences[] = $item;
             }
         }

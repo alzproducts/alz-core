@@ -75,6 +75,13 @@
             "files": ["tests/Advanced/Catalog/SaleDateProperties.php"]
         },
         {
+            "id": "stock-sync",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 10000,
+            "files": ["tests/Advanced/Stock/StockSyncProperties.php"]
+        },
+        {
             "id": "contact-form-tickets",
             "type": "property-based",
             "engine": "eris",
@@ -87,6 +94,13 @@
             "engine": "eris",
             "cases": 40000,
             "files": ["tests/Advanced/VariantSkus/VariantSkuProperties.php"]
+        },
+        {
+            "id": "sale-lifecycle",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 3000,
+            "files": ["tests/Advanced/Sales/SaleLifecycleProperties.php"]
         },
         {
             "id": "product-updates",
