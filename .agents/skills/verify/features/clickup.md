@@ -20,7 +20,7 @@ Preconditions:
 - `up` printed `base_url=` and `doctor` exits 0.
 - `.agents/skills/verify/verify exec --evidence <dir> -- printenv CLICKUP_BASE_URL` prints `http://clickup-fake:8080/api/v2`.
 
-- **Save key.** Run `.agents/skills/verify/verify http --evidence <dir> POST /api/clickup/api-key --data '{"api_key":"verify-placeholder"}' --expect 204`. Exit 0, and `logs/clickup-fake/requests.log` holds a `GET` line whose path ends `/user`.
+- **Save key.** Run `.agents/skills/verify/verify http --evidence <dir> POST /api/clickup/api-key --data '{"api_key":"verify-placeholder"}' --expect 204`. Exit 0, and `logs/clickup-fake/requests.log` holds a `GET` line for `/api/v2/user`.
 - **List.** After the save, run `.agents/skills/verify/verify http --evidence <dir> GET /api/clickup/tasks`. Exit 0, `status=200`, a non-empty `data` array, and a log line `GET …/list/9000000001/task`.
 - **Complete.** Take a `data[].id` from the list capture, then run `.agents/skills/verify/verify http --evidence <dir> POST /api/clickup/tasks/<id>/complete --expect 204`. Exit 0, and a log line `PUT …/task/<id>` whose body carries the complete status.
 - **Proof.** The `http/` captures plus the fake's log lines; the log never holds `Authorization` or the saved key.
@@ -29,5 +29,5 @@ Preconditions:
 
 - `clickup-fake` serves one fixed user and a fixed task set and keeps no writes: a completed task still lists as open.
 - A run whose built commit predates `CLICKUP_BASE_URL` (a base run, or a branch not merged with `develop` since that seam landed) sends ClickUp calls to the real API: never drive these journeys there.
-- A blank `CLICKUP_COMPLETE_STATUS=` line in the env file makes the complete route throw; with the key absent, the default `CLOSED` applies.
+- A blank `CLICKUP_COMPLETE_STATUS=` line in the env file makes the list and complete routes throw; with the key absent, the default `CLOSED` applies.
 - Not driven: a rejected key, an unknown task id, and `GET` and `DELETE /api/clickup/api-key`, which reach no ClickUp endpoint.
