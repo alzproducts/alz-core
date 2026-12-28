@@ -73,7 +73,7 @@ final readonly class ShopwiredRateLimiter
 
         while (($nextWindowMs = $this->tryAcquire($traffic)) !== null) {
             if ($nextWindowMs > $waitLeftMs) {
-                throw new ExternalServiceUnavailableException(self::SERVICE_NAME, self::WINDOW_SECONDS);
+                throw new ExternalServiceUnavailableException(self::SERVICE_NAME, self::WINDOW_SECONDS, refusedByOwnLimiter: true);
             }
 
             Sleep::for($nextWindowMs)->milliseconds();
@@ -101,7 +101,7 @@ final readonly class ShopwiredRateLimiter
         } catch (Throwable $e) {
             $this->logger->warning('ShopWired rate limiter unavailable', ['exception' => $e::class]);
 
-            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, null, $e);
+            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, null, $e, refusedByOwnLimiter: true);
         }
 
         return $answer === self::GRANTED ? null : $answer;

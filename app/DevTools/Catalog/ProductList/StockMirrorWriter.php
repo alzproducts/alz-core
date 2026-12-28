@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DevTools\Catalog\ProductList;
 
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use App\Infrastructure\Shopwired\Repositories\EloquentProductStockRepository;
 use RuntimeException;
@@ -21,6 +22,7 @@ final class StockMirrorWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function captureBaseline(): void
     {
@@ -35,6 +37,7 @@ final class StockMirrorWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function mirror(): void
     {
@@ -45,6 +48,7 @@ final class StockMirrorWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function restore(): void
     {

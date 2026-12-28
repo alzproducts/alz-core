@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DevTools\Catalog\ProductList;
 
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Catalog\Repositories\ProductPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\SkuPopularityRankingSnapshotRepository;
 use App\Infrastructure\Database\DatabaseGateway;
@@ -23,6 +24,7 @@ final class PopularitySnapshotWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function captureBaseline(): bool
     {
@@ -42,6 +44,7 @@ final class PopularitySnapshotWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function write(): void
     {
@@ -53,6 +56,7 @@ final class PopularitySnapshotWriter
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function restore(): void
     {

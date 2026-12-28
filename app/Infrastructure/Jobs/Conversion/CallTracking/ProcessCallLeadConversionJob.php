@@ -7,29 +7,16 @@ namespace App\Infrastructure\Jobs\Conversion\CallTracking;
 use App\Application\Conversion\CallTracking\UseCases\ProcessCallLeadConversionUseCase;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\Conversion\Exceptions\UnsupportedConversionTypeException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\AbstractDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Infrastructure\Jobs\AbstractJob;
+use App\Infrastructure\Jobs\AbstractClaimedActionJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use DateTimeImmutable;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBeEncrypted, ShouldBeUnique
+final class ProcessCallLeadConversionJob extends AbstractClaimedActionJob implements ShouldBeEncrypted
 {
-    public int $tries = 5;
-
-    public int $maxExceptions = 5;
-
     public int $timeout = 60;
-
-    /** @var array<int> */
-    public array $backoff = [60, 300, 3600, 43200];
-
-    public int $uniqueFor = 300;
 
     public function __construct(
         public readonly string $visitId,
@@ -37,6 +24,7 @@ final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBe
         public readonly string $callerPhone,
         public readonly AdPlatform $platform,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Default->value);
     }
 
@@ -45,30 +33,14 @@ final class ProcessCallLeadConversionJob extends AbstractJob implements ShouldBe
         return $this->visitId . ':' . $this->platform->value;
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        $circuitBreaker = match ($this->platform) {
-            AdPlatform::Google => ServiceCircuitBreaker::googleAds(),
-            AdPlatform::Bing => ServiceCircuitBreaker::bingAdsRest(),
-        };
-
-        // intentional: HandleApiExceptions wraps the breaker so the breaker still counts transients carrying retryAfter
-        return [
-            ...parent::middleware(),
-            new HandleApiExceptions(),
-            $circuitBreaker,
-        ];
-    }
-
-    public function retryUntil(): DateTimeImmutable
-    {
-        return \now()->addHours(14)->toDateTimeImmutable();
+        return [Vendor::forAdPlatform($this->platform)];
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(ProcessCallLeadConversionUseCase $useCase): void
     {

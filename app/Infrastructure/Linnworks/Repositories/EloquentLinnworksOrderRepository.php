@@ -7,9 +7,7 @@ namespace App\Infrastructure\Linnworks\Repositories;
 use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Contracts\Linnworks\LinnworksOrderRepositoryInterface;
 use App\Domain\Customer\ValueObjects\CustomerKeyIdentity;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Linnworks\ValueObjects\LinnworksOrder;
 use App\Infrastructure\Customer\CustomerKeyHasher;
 use App\Infrastructure\Linnworks\Models\LinnworksOrderExtendedPropertyModel;
@@ -36,9 +34,7 @@ final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository 
     /**
      * @param LinnworksOrder $entity
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function save(object $entity): void
@@ -92,9 +88,7 @@ final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository 
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncItems(LinnworksOrder $order): void
     {
@@ -122,9 +116,7 @@ final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository 
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncExtendedProperties(LinnworksOrder $order): void
     {
@@ -154,9 +146,7 @@ final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository 
     /**
      * @param class-string<Model> $modelClass
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function deleteAllChildrenForOrder(string $modelClass, string $orderId): void
     {
@@ -171,9 +161,7 @@ final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository 
      * @param class-string<Model> $modelClass
      * @param list<array<string, mixed>> $rows
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function upsertChildRows(string $modelClass, array $rows, string $uniqueColumn): void
     {
@@ -188,9 +176,7 @@ final class EloquentLinnworksOrderRepository extends AbstractEloquentRepository 
      * @param class-string<Model> $modelClass
      * @param list<string|int> $rowIds
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function deleteOrphansByOrder(
         string $modelClass,

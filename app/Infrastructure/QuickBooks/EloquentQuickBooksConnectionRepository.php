@@ -8,10 +8,8 @@ use App\Application\Contracts\Access\ApiKeyCipherInterface;
 use App\Application\Contracts\QuickBooks\QuickBooksConnectionRepositoryInterface;
 use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Persistence\Models\QuickBooks\QuickBooksConnectionModel;
 
@@ -24,9 +22,7 @@ final readonly class EloquentQuickBooksConnectionRepository implements QuickBook
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws CorruptApiKeyException
      */
     public function find(): ?QuickBooksConnectionDTO
@@ -45,9 +41,7 @@ final readonly class EloquentQuickBooksConnectionRepository implements QuickBook
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws KeyEncryptionFailedException
      */
     public function save(QuickBooksConnectionDTO $connection): void
@@ -65,9 +59,7 @@ final readonly class EloquentQuickBooksConnectionRepository implements QuickBook
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function delete(): void
     {

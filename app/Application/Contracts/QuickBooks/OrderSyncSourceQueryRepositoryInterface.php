@@ -6,9 +6,7 @@ namespace App\Application\Contracts\QuickBooks;
 
 use App\Application\QuickBooks\OrderSync\DTOs\CatchUpCandidateWindowDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\SourceOrderRowDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use DateTimeImmutable;
 
 interface OrderSyncSourceQueryRepositoryInterface
@@ -18,34 +16,26 @@ interface OrderSyncSourceQueryRepositoryInterface
      *
      * @return array<int, SourceOrderRowDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findByReferences(array $references): array;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function countPlacedIn(DateTimeImmutable $from, DateTimeImmutable $before): int;
 
     /**
      * @return list<int>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function referencesPlacedIn(DateTimeImmutable $from, DateTimeImmutable $before): array;
 
     /**
      * @return list<int>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function catchUpCandidates(CatchUpCandidateWindowDTO $window): array;
 }

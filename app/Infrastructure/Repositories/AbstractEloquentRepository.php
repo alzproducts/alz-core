@@ -7,8 +7,8 @@ namespace App\Infrastructure\Repositories;
 use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Contracts\RepositoryWriteInterface;
 use App\Application\Results\SaveManyResult;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Contracts\EloquentDomainMappableInterface;
 use App\Infrastructure\Persistence\EloquentGateway;
@@ -98,9 +98,7 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
      *
      * @param T $entity
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function save(object $entity): void
     {
@@ -117,7 +115,7 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
      * @param list<string> $upsertKeys Columns that determine uniqueness (default: ['external_id'])
      * @param int $batchSize Rows per batch (default: 500)
      *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
+     * @throws DatabaseUnavailableException When database temporarily unavailable
      */
     public function saveManyBulk(
         array $entities,
@@ -142,7 +140,7 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
     /**
      * {@inheritDoc}
      *
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable (bubbled for job retry)
+     * @throws DatabaseUnavailableException When database temporarily unavailable (bubbled for job retry)
      */
     public function saveMany(array $entities): SaveManyResult
     {
@@ -154,9 +152,9 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
             try {
                 $this->save($entity);
                 $succeeded++;
-            } catch (ExternalServiceUnavailableException $e) {
+            } catch (DatabaseUnavailableException $e) {
                 throw $e;
-            } catch (DatabaseOperationFailedException|DuplicateRecordException $e) {
+            } catch (DatabaseExceptionInterface $e) {
                 $failed++;
                 $failedReferences[] = $this->logAndTrackSaveFailure($entity, $e);
             }
@@ -170,7 +168,7 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
      */
     private function logAndTrackSaveFailure(
         object $entity,
-        DatabaseOperationFailedException|DuplicateRecordException $e,
+        DatabaseExceptionInterface $e,
     ): int|string {
         $identifier = $this->getEntityIdentifier($entity);
 
@@ -195,9 +193,7 @@ abstract class AbstractEloquentRepository implements RepositoryWriteInterface
      *
      * @return int Number of rows deleted
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     protected function reconcileDelete(string $column, array $idsToKeep): int
     {

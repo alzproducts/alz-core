@@ -14,8 +14,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
@@ -34,12 +33,11 @@ final readonly class SyncStockItemWithCursorUseCase
 
     /**
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws ResourceNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function execute(): void
     {
@@ -63,9 +61,7 @@ final readonly class SyncStockItemWithCursorUseCase
 
     /**
      * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws ResourceNotFoundException
@@ -89,9 +85,7 @@ final readonly class SyncStockItemWithCursorUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function handleOverflow(ModifiedStockItemsPageDTO $page): void
     {
@@ -108,9 +102,7 @@ final readonly class SyncStockItemWithCursorUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function dispatchThenAdvanceCursor(ModifiedStockItemsPageDTO $page, DateTimeImmutable $newCursor): void
     {

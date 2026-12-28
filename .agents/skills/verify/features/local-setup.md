@@ -14,7 +14,7 @@ A developer sets up a fresh worktree with the documented commands, and each one 
 
 ## Driving it with verify
 
-Preconditions: Docker, and the host tools `make install` needs. No `up`: this journey starts the dev stack, not a verify run.
+Preconditions: Docker, `jq` (`make serve` reads it), and the host tools `make install` needs. No `up`: this journey starts the dev stack, not a verify run.
 
 ```bash
 .agents/skills/verify/features/local-setup.sh --evidence <dir>

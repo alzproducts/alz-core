@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\ContactSubmission\Enums;
 
+use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
+
 enum ActionType: string
 {
     case HelpScout = 'helpscout';
@@ -17,5 +19,15 @@ enum ActionType: string
             self::LeadReceived => 'Lead Received',
             self::QuoteIssued => 'Quote Issued',
         };
+    }
+
+    /**
+     * @throws ActionTypeMismatchException
+     */
+    public function mustBe(self $expected, string $actionId): void
+    {
+        if ($this !== $expected) {
+            throw new ActionTypeMismatchException($actionId, $expected, $this);
+        }
     }
 }

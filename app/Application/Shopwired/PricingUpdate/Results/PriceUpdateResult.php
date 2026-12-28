@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Shopwired\PricingUpdate\Results;
 
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\TransientApiFailure;
 
 final class PriceUpdateResult
 {
@@ -56,6 +58,26 @@ final class PriceUpdateResult
     public function hasFailures(): bool
     {
         return $this->permanentFailures !== [] || $this->temporaryFailures !== [];
+    }
+
+    /**
+     * @return TransientApiFailure|null why a retry is worth it, preferring a failure of ShopWired's own to a refusal by our limiter
+     */
+    public function retryCause(): ?TransientApiFailure
+    {
+        $retryCause = null;
+
+        foreach ($this->temporaryFailures as $failure) {
+            $cause = $failure->transientCause;
+
+            if ($cause instanceof ExternalServiceUnavailableException && $cause->refusedByOwnLimiter) {
+                $retryCause ??= $cause;
+            } elseif ($cause !== null) {
+                return $cause;
+            }
+        }
+
+        return $retryCause;
     }
 
     public function allSucceeded(): bool

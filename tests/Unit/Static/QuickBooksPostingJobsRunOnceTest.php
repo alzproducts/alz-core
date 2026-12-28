@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Static;
 
+use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\QuickBooks\UpdateQuickBooksRefreshTokenBeforeExpiryJob;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
+use Tests\Support\Jobs\SampleJobs;
 use Tests\TestCase;
 
 #[CoversNothing]
@@ -19,11 +21,11 @@ final class QuickBooksPostingJobsRunOnceTest extends TestCase
 
     private const array NON_POSTING = [UpdateQuickBooksRefreshTokenBeforeExpiryJob::class];
 
-    /** @return iterable<string, array{class-string}> */
+    /** @return iterable<string, array{class-string<AbstractJob>}> */
     public static function postingJobs(): iterable
     {
         foreach (\glob(self::JOBS_DIR . '/*Job.php') ?: [] as $path) {
-            /** @var class-string $class */
+            /** @var class-string<AbstractJob> $class */
             $class = 'App\\Infrastructure\\Jobs\\QuickBooks\\' . \basename($path, '.php');
             if (! \in_array($class, self::NON_POSTING, true)) {
                 yield \basename($path, '.php') => [$class];
@@ -37,17 +39,17 @@ final class QuickBooksPostingJobsRunOnceTest extends TestCase
         $this->assertGreaterThanOrEqual(3, \iterator_count(self::postingJobs()));
     }
 
-    /** @param class-string $class */
+    /** @param class-string<AbstractJob> $class */
     #[Test]
     #[DataProvider('postingJobs')]
     public function a_posting_job_is_tried_once(string $class): void
     {
-        $tries = new ReflectionClass($class)->getProperty('tries');
+        $payload = SampleJobs::queuedPayload(SampleJobs::make($class));
 
-        $this->assertSame(1, $tries->getDefaultValue(), "{$class} must set \$tries = 1.");
+        $this->assertSame([1, null], [$payload['maxTries'], $payload['retryUntil']], $class);
     }
 
-    /** @param class-string $class */
+    /** @param class-string<AbstractJob> $class */
     #[Test]
     #[DataProvider('postingJobs')]
     public function a_posting_job_never_releases_itself(string $class): void
@@ -62,14 +64,12 @@ final class QuickBooksPostingJobsRunOnceTest extends TestCase
         );
     }
 
-    /** @param class-string $class */
+    /** @param class-string<AbstractJob> $class */
     #[Test]
     #[DataProvider('postingJobs')]
     public function a_posting_jobs_middleware_never_releases(string $class): void
     {
-        $job = new ReflectionClass($class)->newInstanceWithoutConstructor();
-
-        foreach ($job->middleware() as $middleware) {
+        foreach (SampleJobs::make($class)->middleware() as $middleware) {
             $this->assertNotInstanceOf(HandleApiExceptions::class, $middleware, "{$class}.");
         }
     }

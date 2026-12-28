@@ -5,56 +5,52 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Catalog;
 
 use App\Application\Catalog\UseCases\SyncCreditTierLabelUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
-use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncCreditTierLabelJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 3;
-
-    public int $maxExceptions = 2;
-
     public int $timeout = 120;
 
     public int $uniqueFor = 3600;
 
-    /** @var array<int> */
-    public array $backoff = [30, 60];
-
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Low->value);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            new FailOnPermanentFailures(),
-        ];
+        return RetryProfile::Frequent;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addMinutes(45)->toDateTimeImmutable();
+        return [];
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException
      */
     public function handle(SyncCreditTierLabelUseCase $useCase): void
     {
         $useCase->execute();
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            new FailOnPermanentFailures(),
+        ];
     }
 }

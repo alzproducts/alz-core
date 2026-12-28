@@ -10,9 +10,7 @@ use App\Domain\Catalog\Product\Enums\PopularityBucket;
 use App\Domain\Catalog\Product\Enums\VariationFilterField;
 use App\Domain\Catalog\Product\Enums\VariationSortField;
 use App\Domain\Catalog\Product\ValueObjects\VariationListItem;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\PaginatedList;
 use App\Infrastructure\Catalog\Product\Mappers\VariationListAssembler;
 use App\Infrastructure\Catalog\Product\Mappers\VariationSortFieldMapper;
@@ -36,9 +34,7 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
      *
      * @return PaginatedList<VariationListItem>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function paginate(VariationListQueryParams $query): PaginatedList
     {
@@ -57,9 +53,7 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
      *
      * @return list<string>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function defaultSupplierNames(): array
     {

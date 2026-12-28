@@ -6,9 +6,7 @@ namespace App\Infrastructure\ReviewsIo\Repositories;
 
 use App\Application\Contracts\ReviewsIo\ProductRatingRepositoryInterface;
 use App\Domain\Catalog\Product\ValueObjects\ProductRating;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use App\Infrastructure\ReviewsIo\Models\ProductRatingModel;
 
@@ -25,9 +23,7 @@ final class EloquentProductRatingRepository extends AbstractEloquentRepository i
      *
      * @return list<ProductRating>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getBySkus(array $skus): array
     {

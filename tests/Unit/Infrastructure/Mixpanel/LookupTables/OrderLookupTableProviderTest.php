@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\Mixpanel\LookupTables;
 
 use App\Domain\Catalog\Order\ValueObjects\OrderAnalyticsHash;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Mixpanel\LookupTables\OrderLookupTableProvider;
@@ -344,7 +344,7 @@ final class OrderLookupTableProviderTest extends TestCase
     #[Test]
     public function it_propagates_external_service_unavailable_exception(): void
     {
-        $exception = new ExternalServiceUnavailableException('Database');
+        $exception = new DatabaseUnavailableException();
 
         $this->database
             ->shouldReceive('query')

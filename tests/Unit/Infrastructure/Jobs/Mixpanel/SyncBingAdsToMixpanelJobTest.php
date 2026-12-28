@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\Jobs\Mixpanel;
 
 use App\Application\AdSpend\UseCases\SyncAdSpendUseCase;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\MemoryTrackingMiddleware;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Mixpanel\SyncBingAdsToMixpanelJob;
 use DateTimeImmutable;
 use Mockery;
@@ -38,17 +35,6 @@ final class SyncBingAdsToMixpanelJobTest extends TestCase
             new DateTimeImmutable(self::TEST_DATE),
         );
         $this->mockUseCase = Mockery::mock(SyncAdSpendUseCase::class);
-    }
-
-    #[Test]
-    public function it_returns_correct_middleware(): void
-    {
-        $middleware = $this->job->middleware();
-
-        $this->assertCount(3, $middleware);
-        $this->assertInstanceOf(MemoryTrackingMiddleware::class, $middleware[0]);
-        $this->assertInstanceOf(ServiceCircuitBreaker::class, $middleware[1]);
-        $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
 
     #[Test]

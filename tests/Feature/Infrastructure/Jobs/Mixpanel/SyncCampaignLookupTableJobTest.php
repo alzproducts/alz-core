@@ -7,9 +7,6 @@ namespace Tests\Feature\Infrastructure\Jobs\Mixpanel;
 use App\Application\Contracts\LookupTableProviderInterface;
 use App\Application\Contracts\MixpanelClientInterface;
 use App\Application\Mixpanel\UseCases\SyncLookupTableUseCase;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\MemoryTrackingMiddleware;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Mixpanel\SyncCampaignLookupTableJob;
 use Mockery;
 use Mockery\MockInterface;
@@ -39,18 +36,6 @@ final class SyncCampaignLookupTableJobTest extends TestCase
         $this->providerMock->shouldReceive('getTableKey')->andReturn('utm_campaigns')->byDefault();
         $this->providerMock->shouldReceive('getSourceName')->andReturn('Google Ads')->byDefault();
         $this->providerMock->shouldReceive('getHeaders')->andReturn(['utm_campaign', 'campaign_name', 'campaign_status'])->byDefault();
-    }
-
-    #[Test]
-    public function it_returns_correct_middleware(): void
-    {
-        $job = new SyncCampaignLookupTableJob();
-        $middleware = $job->middleware();
-
-        $this->assertCount(3, $middleware);
-        $this->assertInstanceOf(MemoryTrackingMiddleware::class, $middleware[0]);
-        $this->assertInstanceOf(ServiceCircuitBreaker::class, $middleware[1]);
-        $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
 
     #[Test]

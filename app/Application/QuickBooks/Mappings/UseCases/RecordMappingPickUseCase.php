@@ -10,10 +10,8 @@ use App\Application\QuickBooks\Mappings\DTOs\MappingCandidateDTO;
 use App\Application\QuickBooks\Mappings\DTOs\MappingDTO;
 use App\Application\QuickBooks\Mappings\DTOs\MappingPickDTO;
 use App\Application\QuickBooks\OrderSync\Enums\MappingKey;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Psr\Log\LoggerInterface;
 
 final readonly class RecordMappingPickUseCase
@@ -29,9 +27,7 @@ final readonly class RecordMappingPickUseCase
      *
      * @return bool
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws RecordNotFoundException
      */
     public function execute(MappingKey $key, MappingCandidateDTO $candidate, ?string $actorId = null): bool
@@ -63,9 +59,7 @@ final readonly class RecordMappingPickUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function row(MappingKey $key): ?MappingDTO
     {

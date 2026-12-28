@@ -8,9 +8,7 @@ use App\Application\Contracts\Operations\SkuChangeRepositoryInterface;
 use App\Application\Inventory\DTOs\OverdueSkuChangeDTO;
 use App\Application\Inventory\Enums\SkuChangeStatus;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Inventory\Enums\SkuUpdateReason;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Operations\Models\SkuChangeModel;
@@ -24,9 +22,7 @@ final readonly class EloquentSkuChangeRepository implements SkuChangeRepositoryI
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function create(
         string $oldSku,
@@ -51,9 +47,7 @@ final readonly class EloquentSkuChangeRepository implements SkuChangeRepositoryI
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function transition(
         string $id,
@@ -76,9 +70,7 @@ final readonly class EloquentSkuChangeRepository implements SkuChangeRepositoryI
     /**
      * @return list<OverdueSkuChangeDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findInProgressStartedBefore(DateTimeImmutable $startedBefore): array
     {

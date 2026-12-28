@@ -12,25 +12,19 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use Psr\Log\LoggerInterface;
 
 final class UpdateSellingPriceBatchJob extends AbstractJob
 {
-    public int $tries = 4;
-
-    /** @var list<int> */
-    public array $backoff = [60, 300, 1200];
-
     public int $timeout = 110;
 
     /**
@@ -41,26 +35,26 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
         public readonly IntId $loggedProductId,
         public readonly array $commands,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Bulk->value);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            new FailOnPermanentFailures(),
-            ServiceCircuitBreaker::shopwired(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::PriceWrite;
+    }
+
+    /** @return list<Vendor> */
+    public function vendors(): array
+    {
+        return [Vendor::Shopwired];
     }
 
     /**
      * @throws ResourceNotFoundException
      * @throws InvalidApiResponseException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
@@ -77,9 +71,19 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
 
         $this->logPermanentFailures($result->permanentFailures, $logger);
 
-        if ($result->temporaryFailures !== []) {
-            throw new ExternalServiceUnavailableException('Shopwired');
+        $retryCause = $result->retryCause();
+
+        if ($retryCause !== null) {
+            throw $retryCause;
         }
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            new FailOnPermanentFailures(),
+        ];
     }
 
     /**

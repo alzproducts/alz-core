@@ -9,7 +9,7 @@ use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionStatus;
 
 /**
- * One row of the action table, with the claim, complete, fail, return and release rules of EloquentContactSubmissionActionRepository.
+ * One row of the action table, with the claim, complete, fail, return and release rules of AbstractClaimedActionRepository.
  */
 final class ContactActionRow
 {

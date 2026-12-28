@@ -6,9 +6,7 @@ namespace App\Infrastructure\Linnworks\Repositories;
 
 use App\Application\Contracts\Linnworks\OrderReturnRepositoryInterface;
 use App\Application\Linnworks\DTOs\LinnworksOrderReturnDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Linnworks\Models\LinnworksOrderReturnModel;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 
@@ -29,9 +27,7 @@ final class EloquentOrderReturnRepository extends AbstractEloquentRepository imp
      *
      * @param list<LinnworksOrderReturnDTO> $returns
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function upsertAll(array $returns): void
     {
@@ -56,9 +52,7 @@ final class EloquentOrderReturnRepository extends AbstractEloquentRepository imp
      *
      * @param list<int> $keepReturnIds
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteAllExcept(array $keepReturnIds): int
     {

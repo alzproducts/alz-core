@@ -6,9 +6,7 @@ namespace App\Infrastructure\Shopwired\Repositories;
 
 use App\Application\Contracts\Shopwired\OrderStatusSummaryQueryRepositoryInterface;
 use App\Application\Shopwired\DTOs\OrderStatusSummaryDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Database\DatabaseGateway;
 use Override;
 
@@ -41,9 +39,7 @@ final class OrderStatusSummaryQueryRepository implements OrderStatusSummaryQuery
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function getSummary(): OrderStatusSummaryDTO

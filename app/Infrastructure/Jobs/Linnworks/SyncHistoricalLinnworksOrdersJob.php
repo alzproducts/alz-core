@@ -8,21 +8,19 @@ use App\Application\Contracts\Linnworks\OrderDashboardsClientInterface;
 use App\Application\Linnworks\UseCases\BackfillLinnworksOrdersUseCase;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncHistoricalLinnworksOrdersJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 1;
-
-    public int $maxExceptions = 1;
     public int $timeout = 43200;
 
     public int $uniqueFor = 50400;
 
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Background->value);
     }
 
@@ -31,16 +29,15 @@ final class SyncHistoricalLinnworksOrdersJob extends AbstractJob implements Shou
         return 'sync-historical-linnworks-orders';
     }
 
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceCircuitBreaker::linnworks(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Once;
+    }
+
+    /** @return list<Vendor> */
+    public function vendors(): array
+    {
+        return [Vendor::Linnworks];
     }
 
     public function handle(

@@ -6,11 +6,9 @@ namespace App\Infrastructure\Shopwired\Repositories;
 
 use App\Application\Contracts\Shopwired\FilterGroupRepositoryInterface;
 use App\Domain\Catalog\Filters\ValueObjects\FilterGroupDefinition;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\PaginatedList;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use App\Infrastructure\Shopwired\Models\FilterGroupDefinitionModel;
@@ -28,9 +26,7 @@ final class EloquentFilterGroupRepository extends AbstractEloquentRepository imp
      * {@inheritDoc}
      *
      * @throws ResourceNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws RecordNotFoundException
      */
     public function getByOptionNo(int $optionNo): FilterGroupDefinition
@@ -49,9 +45,7 @@ final class EloquentFilterGroupRepository extends AbstractEloquentRepository imp
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findAll(): array
     {
@@ -70,9 +64,7 @@ final class EloquentFilterGroupRepository extends AbstractEloquentRepository imp
      *
      * @return PaginatedList<FilterGroupDefinition>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function paginate(int $perPage, int $page): PaginatedList
     {

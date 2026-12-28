@@ -7,9 +7,7 @@ namespace App\Presentation\Console\Commands;
 use App\Application\Shopwired\BulkSellingPriceUpdate\DispatchBulkSellingPriceJobsUseCase;
 use App\Application\Shopwired\BulkSellingPriceUpdate\Results\BulkSellingPriceDispatchResult;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Presentation\Console\Parsers\SellingPriceCsvParser;
 use Illuminate\Console\Command;
@@ -30,9 +28,7 @@ final class BulkUpdateSellingPricesCommand extends Command
     protected $description = 'Bulk update ShopWired selling prices from a CSV via queued jobs';
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(DispatchBulkSellingPriceJobsUseCase $useCase, SellingPriceCsvParser $parser): int
     {
@@ -64,9 +60,7 @@ final class BulkUpdateSellingPricesCommand extends Command
     /**
      * @param non-empty-list<UpdatePriceCommand> $commands
      *
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function dispatchOrPreview(DispatchBulkSellingPriceJobsUseCase $useCase, array $commands): int
     {

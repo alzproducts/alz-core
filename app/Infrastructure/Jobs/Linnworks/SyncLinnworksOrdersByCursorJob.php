@@ -5,31 +5,22 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Linnworks;
 
 use App\Application\Linnworks\UseCases\SyncLinnworksCursorUseCase;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use DateTimeImmutable;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncLinnworksOrdersByCursorJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 4;
-
-    public int $maxExceptions = 2;
-    /**
-     * @var array<int>
-     */
-    public array $backoff = [30];
-
     public int $timeout = 90;
 
     public int $uniqueFor = 120;
 
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Default->value);
     }
 
@@ -38,26 +29,19 @@ final class SyncLinnworksOrdersByCursorJob extends AbstractJob implements Should
         return 'sync-linnworks-orders-cursor';
     }
 
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceCircuitBreaker::linnworks(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Frequent;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return [Vendor::Linnworks];
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(SyncLinnworksCursorUseCase $useCase): void
     {

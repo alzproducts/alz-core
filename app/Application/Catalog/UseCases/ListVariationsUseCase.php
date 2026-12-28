@@ -7,9 +7,7 @@ namespace App\Application\Catalog\UseCases;
 use App\Application\Catalog\Queries\VariationListQueryParams;
 use App\Application\Contracts\Catalog\VariationQueryRepositoryInterface;
 use App\Domain\Catalog\Product\ValueObjects\VariationListItem;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\PaginatedList;
 use Psr\Log\LoggerInterface;
 
@@ -23,9 +21,7 @@ final readonly class ListVariationsUseCase
     /**
      * @return PaginatedList<VariationListItem>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(VariationListQueryParams $query): PaginatedList
     {

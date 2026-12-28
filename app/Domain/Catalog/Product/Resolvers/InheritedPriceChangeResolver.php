@@ -9,9 +9,7 @@ use App\Domain\Catalog\Product\Validators\PriceChangedValidator;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
 use App\Domain\Catalog\Product\ValueObjects\SkuPriceChange;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 
 final class InheritedPriceChangeResolver
 {
@@ -21,9 +19,7 @@ final class InheritedPriceChangeResolver
      *
      * @return list<SkuPriceChange>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public static function resolve(Product $before, array $changes): array
     {
@@ -44,9 +40,7 @@ final class InheritedPriceChangeResolver
     /**
      * @return list<SkuPriceChange>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private static function variationChangesUnder(ProductRetailPricing $newParentPricing, Product $before): array
     {
@@ -70,9 +64,7 @@ final class InheritedPriceChangeResolver
      * @phpstan-assert-if-true !null $previous
      * @phpstan-assert-if-true !null $new
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private static function hasMoved(?ProductRetailPricing $previous, ?ProductRetailPricing $new): bool
     {

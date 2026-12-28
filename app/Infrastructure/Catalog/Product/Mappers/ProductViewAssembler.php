@@ -19,10 +19,8 @@ use App\Domain\Catalog\Product\ValueObjects\ProductView;
 use App\Domain\Catalog\Product\ValueObjects\ProductViewMeta;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Catalog\Product\ValueObjects\Stock;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Catalog\Product\Models\ProductVariationViewModel;
 use App\Infrastructure\Catalog\Product\Models\ProductViewModel;
 use App\Infrastructure\Linnworks\Models\StockItemModel;
@@ -45,9 +43,7 @@ final readonly class ProductViewAssembler
      *
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
      * @throws MissingRequiredDataException When custom field definitions table is empty
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws DatabaseOperationFailedException When query fails
-     * @throws DuplicateRecordException On constraint violation
+     * @throws DatabaseExceptionInterface
      */
     public function toViewDomain(ProductViewModel $model, array $includes = []): ProductView
     {
@@ -114,9 +110,7 @@ final readonly class ProductViewAssembler
      *
      * @return list<ProductVariationView>|null
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function resolveVariations(ProductViewModel $model, array $includes): ?array
     {
@@ -141,9 +135,7 @@ final readonly class ProductViewAssembler
      *
      * @return list<ProductFilter>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function resolveFilters(ProductViewModel $model, array $includes): array
     {
