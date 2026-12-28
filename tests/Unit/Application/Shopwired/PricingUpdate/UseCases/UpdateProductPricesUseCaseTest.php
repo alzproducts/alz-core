@@ -281,7 +281,7 @@ final class UpdateProductPricesUseCaseTest extends TestCase
     {
         $this->productRepo->expects('getProduct')->andReturn(self::product(salePrice: null));
         $this->saleSettingsRepo->shouldNotReceive('save');
-        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchAddToSale');
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchNow');
 
         $result = $this->useCase->execute(IntId::from(self::PRODUCT_ID), [], new SaleSettings(saleReason: 'Clearance'));
 
@@ -305,7 +305,7 @@ final class UpdateProductPricesUseCaseTest extends TestCase
         $this->productRepo->allows('getProduct')->andReturn(self::product());
         $this->retailPrices->expects('execute')->andReturn(new PriceUpdateResult(total: 1, succeededSkus: [$command->sku]));
         $this->saleSettingsRepo->shouldNotReceive('save');
-        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchAddToSale');
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchNow');
 
         $this->useCase->execute(IntId::from(self::PRODUCT_ID), [$command], SaleSettings::forRemoval(SaleRemovalReason::Manual));
     }
@@ -316,7 +316,7 @@ final class UpdateProductPricesUseCaseTest extends TestCase
 
         $this->productRepo->expects('getProduct')->with(Mockery::on($isProduct))->andReturn(self::product());
         $this->saleSettingsRepo->expects('save')->with(Mockery::on($isProduct), $saleSettings);
-        $this->saleReconciliationDispatcher->expects('dispatchAddToSale')->with(Mockery::on($isProduct));
+        $this->saleReconciliationDispatcher->expects('dispatchNow')->with(Mockery::on($isProduct));
     }
 
     private static function product(?float $salePrice = 15.00): Product

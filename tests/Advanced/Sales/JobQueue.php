@@ -16,24 +16,15 @@ final class JobQueue implements SaleReconciliationDispatcherInterface
     public private(set) bool $hasLostJob = false;
 
     #[Override]
-    public function dispatchAddToSale(IntId $productId): void
+    public function dispatchNow(IntId $productId): void
     {
-        $this->add(new QueuedJob(SaleJob::AddToSale));
-    }
-
-    #[Override]
-    public function dispatchRemoveFromSale(IntId $productId): void
-    {
-        $this->add(new QueuedJob(SaleJob::RemoveFromSale));
+        $this->add(new QueuedJob());
     }
 
     #[Override]
     public function dispatchReconciliation(IntId $productId): void
     {
-        // intentional: the production job is unique, so a second one is dropped while the first waits.
-        if (! \array_any($this->waiting, static fn(QueuedJob $waiting): bool => $waiting->job === SaleJob::Reconcile)) {
-            $this->add(new QueuedJob(SaleJob::Reconcile));
-        }
+        $this->add(new QueuedJob());
     }
 
     public function retry(QueuedJob $failed): void

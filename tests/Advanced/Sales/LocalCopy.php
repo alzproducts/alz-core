@@ -61,8 +61,7 @@ final class LocalCopy implements ProductRepositoryInterface
         return $this->product->onSaleSkus() === [] ? [] : [ProductShapes::view($this->product, [ProductInclude::Variations, ProductInclude::CustomFields])];
     }
 
-    #[Override]
-    public function hasSaleStateDrift(IntId $productId, int $saleCategoryId): bool
+    private function hasSaleStateDrift(int $saleCategoryId): bool
     {
         $isInCategory = $this->product->isInCategory($saleCategoryId);
         $hasSaleFields = $this->product->customFields !== [];
@@ -75,7 +74,7 @@ final class LocalCopy implements ProductRepositoryInterface
     #[Override]
     public function getAllProductsWithSaleStateDrift(int $saleCategoryId): array
     {
-        return $this->hasSaleStateDrift(IntId::from(ProductShapes::PRODUCT_ID), $saleCategoryId) ? [ProductShapes::PRODUCT_ID] : [];
+        return $this->hasSaleStateDrift($saleCategoryId) ? [ProductShapes::PRODUCT_ID] : [];
     }
 
     #[Override]

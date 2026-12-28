@@ -51,10 +51,8 @@ use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
 use App\Application\Contracts\Shopwired\StockClientInterface;
 use App\Application\Contracts\Shopwired\WebhookClientInterface;
 use App\Application\Contracts\Shopwired\WebhookIdempotencyServiceInterface;
-use App\Application\Shopwired\SaleManagement\UseCases\AddProductToSaleUseCase;
 use App\Application\Shopwired\SaleManagement\UseCases\ReconcileBulkSaleStateUseCase;
 use App\Application\Shopwired\SaleManagement\UseCases\ReconcileProductSaleStateUseCase;
-use App\Application\Shopwired\SaleManagement\UseCases\RemoveProductFromSaleUseCase;
 use App\Application\Shopwired\UseCases\Webhooks\CreateOrderRefundUseCase;
 use App\Application\Shopwired\UseCases\Webhooks\SyncBrandUseCase;
 use App\Application\Shopwired\UseCases\Webhooks\SyncCategoryUseCase;
@@ -315,8 +313,6 @@ final class ShopwiredServiceProvider extends ServiceProvider implements Deferrab
         $this->app->when([
             ReconcileProductSaleStateUseCase::class,
             ReconcileBulkSaleStateUseCase::class,
-            AddProductToSaleUseCase::class,
-            RemoveProductFromSaleUseCase::class,
         ])->needs('$saleCategoryId')
             ->give(static fn(): int => self::resolveNumericConfig(
                 'shopwired.sale_category_id',

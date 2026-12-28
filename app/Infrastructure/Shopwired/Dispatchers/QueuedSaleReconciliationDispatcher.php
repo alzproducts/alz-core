@@ -7,8 +7,6 @@ namespace App\Infrastructure\Shopwired\Dispatchers;
 use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\Shopwired\ReconcileProductSaleStateJob;
-use App\Infrastructure\Jobs\Shopwired\UpdateShopwiredAddToSaleJob;
-use App\Infrastructure\Jobs\Shopwired\UpdateShopwiredRemoveFromSaleJob;
 use Override;
 
 final readonly class QueuedSaleReconciliationDispatcher implements SaleReconciliationDispatcherInterface
@@ -16,15 +14,9 @@ final readonly class QueuedSaleReconciliationDispatcher implements SaleReconcili
     private const int RECONCILIATION_DELAY_SECONDS = 300;
 
     #[Override]
-    public function dispatchAddToSale(IntId $productId): void
+    public function dispatchNow(IntId $productId): void
     {
-        UpdateShopwiredAddToSaleJob::dispatch($productId);
-    }
-
-    #[Override]
-    public function dispatchRemoveFromSale(IntId $productId): void
-    {
-        UpdateShopwiredRemoveFromSaleJob::dispatch($productId);
+        ReconcileProductSaleStateJob::dispatch($productId);
     }
 
     #[Override]

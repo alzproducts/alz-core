@@ -10,7 +10,6 @@ use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Domain\Catalog\Product\Enums\ProductFilterField;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
-use App\Domain\ValueObjects\IntId;
 use Database\Seeders\ProductSlice\SeedIds;
 use Illuminate\Support\Facades\DB;
 use Override;
@@ -28,8 +27,6 @@ final class ProductsViewHasAnySaleGuardTest extends TestCase
     private const int VARIATION_EXTERNAL_ID = SeedIds::GUARD_FIXTURE_FIRST_ID + 1;
 
     private const string PRODUCT_SKU = 'GUARD-HAS-ANY-SALE-' . self::PRODUCT_EXTERNAL_ID;
-
-    private const int NON_DRIFTED_SAMPLE_SIZE = 25;
 
     private const string DRIFTED = <<<'SQL'
         (
@@ -101,7 +98,7 @@ final class ProductsViewHasAnySaleGuardTest extends TestCase
     }
 
     #[Test]
-    public function drift_queries_return_exactly_the_products_whose_sale_state_disagrees(): void
+    public function the_drift_query_returns_exactly_the_products_whose_sale_state_disagrees(): void
     {
         $expectedDrifted = $this->externalIds(
             'SELECT p.external_id FROM catalog.products_view p '
@@ -112,27 +109,6 @@ final class ProductsViewHasAnySaleGuardTest extends TestCase
         \sort($actualDrifted);
 
         self::assertSame($expectedDrifted, $actualDrifted);
-
-        foreach ($expectedDrifted as $externalId) {
-            self::assertTrue(
-                $this->repository->hasSaleStateDrift(IntId::from($externalId), $this->saleCategoryId),
-                "Product {$externalId} has drift but hasSaleStateDrift() returned false",
-            );
-        }
-
-        $nonDriftedSample = $this->externalIds(
-            'SELECT p.external_id FROM catalog.products_view p '
-            . 'WHERE NOT ' . self::DRIFTED . ' ORDER BY p.external_id LIMIT '
-            . self::NON_DRIFTED_SAMPLE_SIZE,
-        );
-        self::assertNotSame([], $nonDriftedSample);
-
-        foreach ($nonDriftedSample as $externalId) {
-            self::assertFalse(
-                $this->repository->hasSaleStateDrift(IntId::from($externalId), $this->saleCategoryId),
-                "Product {$externalId} has no drift but hasSaleStateDrift() returned true",
-            );
-        }
     }
 
     #[Test]
