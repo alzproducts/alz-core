@@ -347,7 +347,7 @@ final class GoogleAdsConversionTransportTest extends TestCase
         Log::shouldReceive('info')
             ->once()
             ->withArgs(static fn(string $message, array $context): bool => \str_contains($message, 'too recent')
-                && $context === ['retry_after' => 21600, 'message' => 'Errors in mutate operation.']);
+                && $context === ['code' => 3, 'retry_after' => 21600, 'message' => 'Errors in mutate operation.']);
         Log::shouldReceive('error')->never();
 
         try {

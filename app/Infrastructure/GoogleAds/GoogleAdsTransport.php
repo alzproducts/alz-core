@@ -200,6 +200,7 @@ final readonly class GoogleAdsTransport
     private static function handleTooRecentClick(Status $error): ExternalServiceUnavailableException
     {
         Log::info(self::SERVICE_NAME . ' click too recent — retrying later', [
+            'code' => $error->getCode(),
             'retry_after' => self::CLICK_TOO_RECENT_RETRY_SECONDS,
             'message' => $error->getMessage(),
         ]);
