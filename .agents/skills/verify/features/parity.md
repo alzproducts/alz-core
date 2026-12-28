@@ -42,5 +42,5 @@ Preconditions:
 - `--ignore` takes only the fields the criterion names, e.g. `.data[].updated_at`; `[]` is every element. An ignored object or array is ignored whole.
 - Array order, number form (`1` against `1.0`) and null against an absent field are differences. Object key order is not. A body that is not JSON is compared byte for byte, and headers are not compared.
 - App classes the seeders use are not covered by the seed check, so a change to one can show up as a difference in seeded data.
-- Some GET routes queue vendor syncs, such as `GET /api/products/{id}/custom-fields` on stale data. They are not driven unless `up` blanked the vendor keys with `--env-override KEY=`; the base run copies those overrides.
+- Some GET routes queue vendor syncs, such as `GET /api/products/{id}/custom-fields` on stale data. ShopWired, Linnworks and ClickUp syncs reach each run's own vendor fake, whose keys `up` refuses to override. A route that queues a sync to any other vendor is not driven unless `up` blanked that vendor's keys with `--env-override KEY=`; the base run copies those overrides.
 - A persona other than the bypass user, or a write, is not driven: `parity` sends GET requests as the X-Local-Bypass user only.
