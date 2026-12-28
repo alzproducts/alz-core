@@ -20,6 +20,7 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
@@ -40,12 +41,11 @@ final readonly class ReconcileProductSaleStateUseCase
 
     /**
      * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      * @throws MissingRequiredDataException
      */
@@ -64,9 +64,7 @@ final readonly class ReconcileProductSaleStateUseCase
 
     /**
      * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MissingRequiredDataException
      */
     private function localCopyAgrees(IntId $productId): bool
@@ -81,12 +79,11 @@ final readonly class ReconcileProductSaleStateUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
     private function correctLiveProduct(IntId $productId): void
@@ -112,9 +109,7 @@ final readonly class ReconcileProductSaleStateUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function resolve(Product $product): SaleStateCorrection
     {
@@ -127,12 +122,11 @@ final readonly class ReconcileProductSaleStateUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
-     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
     private function apply(IntId $productId, SaleStateCorrection $correction): void

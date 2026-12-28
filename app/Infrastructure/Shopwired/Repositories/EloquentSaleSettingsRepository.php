@@ -76,9 +76,7 @@ final readonly class EloquentSaleSettingsRepository implements SaleSettingsRepos
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function deleteUnlessSaleStarting(IntId $productId): void
@@ -87,9 +85,7 @@ final readonly class EloquentSaleSettingsRepository implements SaleSettingsRepos
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function deleteSavedUpTo(IntId $productId, CarbonImmutable $lastSave): void
     {

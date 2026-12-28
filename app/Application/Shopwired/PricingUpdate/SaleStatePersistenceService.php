@@ -28,9 +28,7 @@ final readonly class SaleStatePersistenceService
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function persistSaleStateBeforePriceWrite(IntId $productId, ?SaleSettings $saleSettings): ?SaleSubmissionContext
     {
@@ -71,9 +69,7 @@ final readonly class SaleStatePersistenceService
      * Stores and copies the sale settings of a request that writes no selling price, or reports a failure when there is no sale to apply them to.
      * Removal settings are ignored: only clearing sale prices ends a sale.
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function persistSettingsWithoutPriceWrite(Product $product, ?SaleSettings $saleSettings): PriceUpdateResult
     {
@@ -106,9 +102,7 @@ final readonly class SaleStatePersistenceService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function describeRemoval(IntId $productId, SaleRemovalReason $reason): SaleSubmissionContext
     {

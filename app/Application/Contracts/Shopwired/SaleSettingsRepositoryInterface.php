@@ -27,9 +27,7 @@ interface SaleSettingsRepositoryInterface
     public function deleteUnlessSavedAfter(IntId $productId, DateTimeImmutable $time): void;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteUnlessSaleStarting(IntId $productId): void;
 }

@@ -7,8 +7,6 @@ namespace App\Presentation\Http\ContactForm\Controllers;
 use App\Application\ContactSubmission\UseCases\SubmitContactFormUseCase;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Presentation\Http\Api\Responses\ContactSubmissionReceivedResponseDTO;
 use App\Presentation\Http\ContactForm\DTOs\ContactFormRequestDTO;
 use App\Presentation\Http\ContactForm\Mappers\ContactSubmissionMapper;

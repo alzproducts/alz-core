@@ -72,9 +72,7 @@ final readonly class CheckExpiredSalesUseCase
     /**
      * @return 'removed'|'failed'|null null when the product stays on sale
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MissingRequiredDataException
      */
     private function checkView(ProductView $view, DateTimeImmutable $today): ?string

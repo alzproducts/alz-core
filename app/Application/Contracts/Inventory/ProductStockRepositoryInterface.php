@@ -33,9 +33,7 @@ interface ProductStockRepositoryInterface
      *
      * @return list<Sku>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function getUnconfirmedPushSkus(): array;
 
@@ -58,9 +56,7 @@ interface ProductStockRepositoryInterface
      *
      * @return list<Sku> the SKUs whose marks were dropped
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function recordRefusedPush(array $items): array;
 
@@ -69,9 +65,7 @@ interface ProductStockRepositoryInterface
      *
      * @param list<ItemStockLevel> $items
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function recordConfirmedPush(array $items): void;
 }

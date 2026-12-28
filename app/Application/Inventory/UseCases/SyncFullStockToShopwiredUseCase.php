@@ -156,8 +156,7 @@ final readonly class SyncFullStockToShopwiredUseCase
 
     /**
      * @throws AbstractApiException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function recordOutcome(StockUpdateResult $result): void
     {
@@ -174,8 +173,7 @@ final readonly class SyncFullStockToShopwiredUseCase
      * @param list<ItemStockLevel> $refused
      *
      * @throws AbstractApiException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function recordRefusedPush(array $refused): void
     {

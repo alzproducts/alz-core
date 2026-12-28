@@ -51,13 +51,12 @@ final class ShopwiredAuditOrderSyncCommand extends Command
 
     /**
      * @throws AuthenticationExpiredException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws ResourceNotAvailableException
      * @throws ResourceNotFoundException
-     * @throws DuplicateRecordException
      */
     private function audit(
         OrderClientInterface $orderClient,
