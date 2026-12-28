@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Application\Conversion\UseCases;
 
-use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
+use App\Application\ClaimedActions\DTOs\FinishedWorkDTO;
+use App\Application\ClaimedActions\Params\ClaimedActionParams;
+use App\Application\ClaimedActions\Services\ClaimedActionRunnerService;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
 use App\Application\Conversion\Transformers\ConversionUploadTransformer;
-use App\Application\Enums\ClaimedWrite;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
-use App\Domain\ContactSubmission\ValueObjects\ActionAttempts;
 use App\Domain\Conversion\Enums\ConversionType;
 use App\Domain\Conversion\Exceptions\UnsupportedConversionTypeException;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
@@ -22,7 +22,6 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Api\TransientApiFailure;
 use App\Domain\Exceptions\Data\AbstractDataException;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\InvalidFormatException;
@@ -37,7 +36,7 @@ final readonly class ProcessLeadConversionUseCase
         private ContactSubmissionRepositoryInterface $submissionRepository,
         private ContactSubmissionActionRepositoryInterface $actionRepository,
         private AdPlatformAdapterResolverService $adapterResolver,
-        private HandleLeadConversionFailureUseCase $failureHandler,
+        private ClaimedActionRunnerService $runner,
         private LoggerInterface $logger,
     ) {}
 
@@ -52,67 +51,14 @@ final readonly class ProcessLeadConversionUseCase
      */
     public function execute(string $submissionId, string $actionId, AdPlatform $platform): void
     {
-        $this->logger->info('Processing lead conversion', $this->logContext($submissionId, $actionId, $platform));
+        $this->logger->info('Processing lead conversion', self::logContext($submissionId, $actionId, $platform));
 
-        $claim = $this->claimDueAction($submissionId, $actionId);
-        if ($claim === null) {
-            return;
-        }
+        $this->actionRepository->findActionType($actionId)?->mustBe(ActionType::LeadReceived, $actionId);
 
-        try {
-            $this->upload($submissionId, $platform);
-        } catch (TransientApiFailure|PermanentApiFailure|AbstractDataException|UnsupportedConversionTypeException $e) {
-            $this->handleUploadFailure($submissionId, $actionId, $claim, $e);
-
-            return;
-        }
-
-        $this->complete($submissionId, $actionId, $platform, $claim->token);
-    }
-
-    /**
-     * @throws ActionTypeMismatchException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function claimDueAction(string $submissionId, string $actionId): ?ActionClaimDTO
-    {
-        $claim = $this->claim($submissionId, $actionId);
-
-        if ($claim !== null && new ActionAttempts($claim->attempts)->isPastLimit()) {
-            $this->failureHandler->execute($submissionId, $actionId, $claim->token, 'Attempt limit exceeded');
-
-            return null;
-        }
-
-        return $claim;
-    }
-
-    /**
-     * @throws ActionTypeMismatchException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function claim(string $submissionId, string $actionId): ?ActionClaimDTO
-    {
-        $actionType = $this->actionRepository->findActionType($actionId);
-
-        if ($actionType !== null && $actionType !== ActionType::LeadReceived) {
-            throw new ActionTypeMismatchException($actionId, ActionType::LeadReceived, $actionType);
-        }
-
-        $claim = $actionType === null ? null : $this->actionRepository->claim($actionId);
-        if ($claim === null) {
-            $this->logger->info('Lead conversion action missing or not claimable — skipping', [
-                'submission_id' => $submissionId,
-                'action_id' => $actionId,
-                'action_found' => $actionType !== null,
-            ]);
-        }
-
-        return $claim;
+        $this->runner->run(
+            new ClaimedActionParams($this->actionRepository, $actionId, 'Lead conversion', self::logContext($submissionId, $actionId, $platform)),
+            fn(): FinishedWorkDTO => $this->upload($submissionId, $platform),
+        );
     }
 
     /**
@@ -128,7 +74,7 @@ final readonly class ProcessLeadConversionUseCase
      * @throws InsufficientDataException
      * @throws InvalidFormatException
      */
-    private function upload(string $submissionId, AdPlatform $platform): void
+    private function upload(string $submissionId, AdPlatform $platform): FinishedWorkDTO
     {
         $submission = $this->submissionRepository->findById($submissionId);
         $adapter = $this->adapterResolver->adapterFor($platform);
@@ -137,91 +83,15 @@ final readonly class ProcessLeadConversionUseCase
             ConversionType::LeadReceived,
             ConversionUploadTransformer::forLead($adapter->extractUnvalidatedClickId($submission->attribution), $submission),
         );
-    }
 
-    /**
-     * @throws ExternalServiceUnavailableException
-     * @throws PermanentApiFailure
-     * @throws AbstractDataException
-     * @throws UnsupportedConversionTypeException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     */
-    private function handleUploadFailure(
-        string $submissionId,
-        string $actionId,
-        ActionClaimDTO $claim,
-        TransientApiFailure|PermanentApiFailure|AbstractDataException|UnsupportedConversionTypeException $e,
-    ): void {
-        if ($e instanceof TransientApiFailure) {
-            $this->retryLater($submissionId, $actionId, $claim, $e);
-
-            return;
-        }
-
-        if ($this->failureHandler->execute($submissionId, $actionId, $claim->token, $e->getMessage()) === ClaimedWrite::Written) {
-            throw $e;
-        }
-    }
-
-    /**
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     */
-    private function retryLater(string $submissionId, string $actionId, ActionClaimDTO $claim, TransientApiFailure $e): void
-    {
-        $attempts = new ActionAttempts($claim->attempts);
-
-        if ($attempts->isLast()) {
-            $this->failureHandler->execute($submissionId, $actionId, $claim->token, 'Retries exhausted: ' . $e->getMessage());
-
-            return;
-        }
-
-        $delay = $attempts->retryDelay($e->retryAfter);
-        if ($this->actionRepository->returnToPending($actionId, $claim->token, $delay) === ClaimedWrite::ClaimLost) {
-            $this->logClaimLost($submissionId, $actionId);
-
-            return;
-        }
-
-        throw new ExternalServiceUnavailableException($e->serviceName, $delay, $e);
-    }
-
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function complete(string $submissionId, string $actionId, AdPlatform $platform, string $claimToken): void
-    {
-        if ($this->actionRepository->completeClaim($actionId, $claimToken, null) === ClaimedWrite::ClaimLost) {
-            $this->logClaimLost($submissionId, $actionId);
-
-            return;
-        }
-
-        $this->logger->info('Lead conversion uploaded', $this->logContext($submissionId, $actionId, $platform));
+        return new FinishedWorkDTO();
     }
 
     /**
      * @return array{submission_id: string, action_id: string, platform: string}
      */
-    private function logContext(string $submissionId, string $actionId, AdPlatform $platform): array
+    private static function logContext(string $submissionId, string $actionId, AdPlatform $platform): array
     {
-        return [
-            'submission_id' => $submissionId,
-            'action_id' => $actionId,
-            'platform' => $platform->value,
-        ];
-    }
-
-    private function logClaimLost(string $submissionId, string $actionId): void
-    {
-        $this->logger->warning('Lead conversion action claim lost — write skipped', [
-            'submission_id' => $submissionId,
-            'action_id' => $actionId,
-        ]);
+        return ['submission_id' => $submissionId, 'action_id' => $actionId, 'platform' => $platform->value];
     }
 }

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\ContactSubmission\UseCases;
 
+use App\Application\ClaimedActions\Services\ClaimedActionRunnerService;
 use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
 use App\Application\ContactSubmission\Resolvers\ExistingConversationResolver;
+use App\Application\ContactSubmission\Services\ContactSubmissionFailureAlertService;
 use App\Application\ContactSubmission\Services\EmailValidationNoteService;
 use App\Application\ContactSubmission\Transformers\ContactSubmissionToConversationCommandTransformer;
-use App\Application\ContactSubmission\UseCases\HandleContactSubmissionFailureUseCase;
 use App\Application\ContactSubmission\UseCases\ProcessContactSubmissionUseCase;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
@@ -37,7 +38,6 @@ use App\Domain\CustomerService\ValueObjects\ConversationCustomer;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
-use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -49,7 +49,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Tests\TestCase;
 use Throwable;
 
@@ -86,7 +85,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
 
     private LoggerInterface&MockInterface $logger;
 
-    private HandleContactSubmissionFailureUseCase&MockInterface $failureHandler;
+    private ContactSubmissionFailureAlertService&MockInterface $failureAlert;
 
     private ContactConversationLookupInterface&MockInterface $lookup;
 
@@ -105,7 +104,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->transformer = Mockery::mock(ContactSubmissionToConversationCommandTransformer::class);
         $this->emailValidator = Mockery::mock(EmailValidationServiceInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
-        $this->failureHandler = Mockery::mock(HandleContactSubmissionFailureUseCase::class);
+        $this->failureAlert = Mockery::mock(ContactSubmissionFailureAlertService::class);
         $this->lookup = Mockery::mock(ContactConversationLookupInterface::class);
 
         $this->useCase = new ProcessContactSubmissionUseCase(
@@ -121,7 +120,8 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
             ),
             logger: $this->logger,
             eventDispatcher: \app(Dispatcher::class),
-            failureHandler: $this->failureHandler,
+            runner: new ClaimedActionRunnerService($this->logger),
+            failureAlert: $this->failureAlert,
             existingConversation: new ExistingConversationResolver(
                 lookup: $this->lookup,
                 logger: $this->logger,
@@ -145,18 +145,6 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
             self::assertSame(ActionType::HelpScout, $e->expected);
             self::assertSame(ActionType::LeadReceived, $e->actual);
         }
-    }
-
-    #[Test]
-    public function execute_returns_without_claiming_when_the_action_does_not_exist(): void
-    {
-        $this->actionRepository->expects('findActionType')->with(self::ACTION_ID)->andReturnNull();
-        $this->actionRepository->shouldNotReceive('claim');
-        $this->helpScoutClient->shouldNotReceive('createConversationFromCustomer');
-
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
-
-        Event::assertNotDispatched(ContactFormProcessedEvent::class);
     }
 
     #[Test]
@@ -184,9 +172,8 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->helpScoutClient->shouldNotReceive('addNoteToConversation');
         $this->actionRepository->shouldNotReceive('completeClaim');
 
-        $this->failureHandler->expects('execute')
-            ->with(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, 'Attempt limit reached')
-            ->andReturn(ClaimedWrite::Written);
+        $this->expectFailClaim('Attempt limit exceeded');
+        $this->failureAlert->expects('send')->with(self::SUBMISSION_ID, 'Attempt limit exceeded');
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
 
@@ -343,7 +330,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectClaim($this->claim(attempts: 2));
         $this->expectSubmission();
         $this->lookup->expects('findMatches')->andThrow(new AuthenticationExpiredException('HelpScout', 'Invalid credentials'));
-        $this->failureHandler->shouldNotReceive('execute');
+        $this->failureAlert->shouldNotReceive('send');
         $this->expectCreateCompletes();
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
@@ -358,7 +345,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->transformer->shouldNotReceive('transform');
         $this->helpScoutClient->shouldNotReceive('createConversationFromCustomer');
         $this->actionRepository->shouldNotReceive('completeClaim');
-        $this->failureHandler->shouldNotReceive('execute');
+        $this->failureAlert->shouldNotReceive('send');
         $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::TOKEN, 300)->andReturn(ClaimedWrite::Written);
 
         try {
@@ -385,7 +372,7 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
             ->andThrow(new ExternalServiceUnavailableException('HelpScout', 60));
         $this->actionRepository->shouldNotReceive('returnToPending');
         $this->actionRepository->shouldNotReceive('failClaim');
-        $this->failureHandler->shouldNotReceive('execute');
+        $this->failureAlert->shouldNotReceive('send');
 
         $this->logger->expects('error')
             ->with(
@@ -411,53 +398,13 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
 
         $this->logger->expects('warning')
             ->with(
-                'Contact submission action claim lost',
+                'Contact submission action claim lost — write skipped',
                 ['submission_id' => self::SUBMISSION_ID, 'action_id' => self::ACTION_ID],
             );
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
 
         Event::assertNotDispatched(ContactFormProcessedEvent::class);
-    }
-
-    #[Test]
-    public function a_transient_failure_with_retry_after_returns_the_action_to_pending_after_that_delay(): void
-    {
-        $original = new ExternalServiceUnavailableException('HelpScout', retryAfter: 120);
-
-        $this->expectClaim($this->claim(attempts: 2));
-        $this->expectSubmission();
-        $this->lookup->expects('findMatches')->andReturn([]);
-        $this->expectCreateThrows($original);
-        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::TOKEN, 120)->andReturn(ClaimedWrite::Written);
-        $this->actionRepository->shouldNotReceive('completeClaim');
-        $this->failureHandler->shouldNotReceive('execute');
-
-        try {
-            $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
-            self::fail('Expected ExternalServiceUnavailableException');
-        } catch (ExternalServiceUnavailableException $e) {
-            self::assertSame(120, $e->retryAfter);
-            self::assertSame('HelpScout', $e->serviceName);
-            self::assertSame($original, $e->getPrevious());
-        }
-    }
-
-    #[Test]
-    public function a_transient_failure_without_retry_after_uses_the_attempt_backoff(): void
-    {
-        $this->expectClaim($this->claim(attempts: 2));
-        $this->expectSubmission();
-        $this->lookup->expects('findMatches')->andReturn([]);
-        $this->expectCreateThrows(new ExternalServiceUnavailableException('HelpScout'));
-        $this->actionRepository->expects('returnToPending')->with(self::ACTION_ID, self::TOKEN, 300)->andReturn(ClaimedWrite::Written);
-
-        try {
-            $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
-            self::fail('Expected ExternalServiceUnavailableException');
-        } catch (ExternalServiceUnavailableException $e) {
-            self::assertSame(300, $e->retryAfter);
-        }
     }
 
     #[Test]
@@ -469,27 +416,8 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->expectCreateThrows(new ExternalServiceUnavailableException('HelpScout', retryAfter: 120));
         $this->actionRepository->shouldNotReceive('returnToPending');
 
-        $this->failureHandler->expects('execute')
-            ->with(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, 'External service unavailable')
-            ->andReturn(ClaimedWrite::Written);
-
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
-    }
-
-    #[Test]
-    public function a_lost_claim_on_return_to_pending_does_not_rethrow(): void
-    {
-        $this->expectClaim($this->claim(attempts: 2));
-        $this->expectSubmission();
-        $this->lookup->expects('findMatches')->andReturn([]);
-        $this->expectCreateThrows(new ExternalServiceUnavailableException('HelpScout', retryAfter: 120));
-        $this->actionRepository->expects('returnToPending')->andReturn(ClaimedWrite::ClaimLost);
-
-        $this->logger->expects('warning')
-            ->with(
-                'Contact submission action claim lost',
-                ['submission_id' => self::SUBMISSION_ID, 'action_id' => self::ACTION_ID],
-            );
+        $this->expectFailClaim('Retries exhausted: External service unavailable');
+        $this->failureAlert->expects('send')->with(self::SUBMISSION_ID, 'External service unavailable');
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
     }
@@ -505,9 +433,8 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
         $this->actionRepository->shouldNotReceive('returnToPending');
         $this->actionRepository->shouldNotReceive('completeClaim');
 
-        $this->failureHandler->expects('execute')
-            ->with(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, $exception->getMessage())
-            ->andReturn(ClaimedWrite::Written);
+        $this->expectFailClaim($exception->getMessage());
+        $this->failureAlert->expects('send')->with(self::SUBMISSION_ID, $exception->getMessage());
 
         $this->expectExceptionObject($exception);
 
@@ -515,54 +442,19 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function a_permanent_api_failure_with_a_lost_claim_does_not_rethrow(): void
+    public function a_permanent_api_failure_with_a_lost_claim_sends_no_alert(): void
     {
         $this->expectClaim($this->claim());
         $this->expectSubmission();
         $this->expectCreateThrows(new InvalidApiRequestException('HelpScout', 'bad request'));
         $this->actionRepository->shouldNotReceive('completeClaim');
 
-        $this->failureHandler->expects('execute')->andReturn(ClaimedWrite::ClaimLost);
+        $this->actionRepository->expects('failClaim')->andReturn(ClaimedWrite::ClaimLost);
+        $this->failureAlert->shouldNotReceive('send');
 
         $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
 
         Event::assertNotDispatched(ContactFormProcessedEvent::class);
-    }
-
-    #[Test]
-    public function a_data_exception_fails_the_action_and_rethrows(): void
-    {
-        $exception = new InsufficientDataException('ContactSubmission', 'email or phone');
-
-        $this->expectClaim($this->claim());
-        $this->expectSubmission();
-        $this->transformer->expects('transform')->andThrow($exception);
-        $this->helpScoutClient->shouldNotReceive('createConversationFromCustomer');
-
-        $this->failureHandler->expects('execute')
-            ->with(self::SUBMISSION_ID, self::ACTION_ID, self::TOKEN, $exception->getMessage())
-            ->andReturn(ClaimedWrite::Written);
-
-        $this->expectExceptionObject($exception);
-
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
-    }
-
-    #[Test]
-    public function an_unexpected_throwable_leaves_the_action_processing(): void
-    {
-        $exception = new RuntimeException('unexpected');
-
-        $this->expectClaim($this->claim());
-        $this->expectSubmission();
-        $this->expectCreateThrows($exception);
-        $this->actionRepository->shouldNotReceive('returnToPending');
-        $this->actionRepository->shouldNotReceive('completeClaim');
-        $this->failureHandler->shouldNotReceive('execute');
-
-        $this->expectExceptionObject($exception);
-
-        $this->useCase->execute(self::SUBMISSION_ID, self::ACTION_ID);
     }
 
     private function claim(int $attempts = 1, ?string $externalId = null): ActionClaimDTO
@@ -579,6 +471,13 @@ final class ProcessContactSubmissionUseCaseTest extends TestCase
     {
         $this->actionRepository->expects('findActionType')->with(self::ACTION_ID)->andReturn(ActionType::HelpScout);
         $this->actionRepository->expects('claim')->with(self::ACTION_ID)->andReturn($claim);
+    }
+
+    private function expectFailClaim(string $message): void
+    {
+        $this->actionRepository->expects('failClaim')
+            ->with(self::ACTION_ID, self::TOKEN, $message)
+            ->andReturn(ClaimedWrite::Written);
     }
 
     private function expectSubmission(string $email = 'test@example.com'): void

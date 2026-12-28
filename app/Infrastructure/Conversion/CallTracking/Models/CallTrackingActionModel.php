@@ -4,45 +4,24 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Conversion\CallTracking\Models;
 
-use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
 use App\Application\Conversion\CallTracking\DTOs\RecoverableCallActionDTO;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Domain\Conversion\CallTracking\Enums\CallTrackingActionStatus;
 use App\Infrastructure\CallTracking\Models\CallTrackingCallModel;
-use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
+use App\Infrastructure\ClaimedActions\Models\AbstractClaimedActionModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
- * @property string $id
+ * @extends AbstractClaimedActionModel<RecoverableCallActionDTO>
+ *
  * @property string $call_tracking_visit_id
  * @property string|null $call_tracking_call_id
  * @property AdPlatform $ad_platform
- * @property CallTrackingActionStatus $status
- * @property string|null $external_id
- * @property string|null $error_message
- * @property int $attempts
- * @property CarbonImmutable $created_at
- * @property CarbonImmutable $updated_at
- * @property CarbonImmutable|null $processing_started_at
- * @property CarbonImmutable|null $completed_at
- * @property CarbonImmutable|null $next_attempt_at
- * @property string|null $claim_token
  * @property-read CallTrackingCallModel|null $trackedCall
  */
-final class CallTrackingActionModel extends Model
+final class CallTrackingActionModel extends AbstractClaimedActionModel
 {
-    use HasUuids;
-
     protected $table = 'customer_service.call_tracking_actions';
-
-    public $incrementing = false;
-
-    protected $keyType = 'string';
-
-    protected $guarded = [];
 
     /**
      * @return BelongsTo<CallTrackingCallModel, $this>
@@ -52,16 +31,7 @@ final class CallTrackingActionModel extends Model
         return $this->belongsTo(CallTrackingCallModel::class, 'call_tracking_call_id');
     }
 
-    public function toActionClaim(string $claimToken): ActionClaimDTO
-    {
-        return new ActionClaimDTO(
-            token: $claimToken,
-            attempts: $this->attempts,
-            externalId: $this->external_id,
-            createdAt: $this->created_at,
-        );
-    }
-
+    #[Override]
     public function toRecoverableAction(): RecoverableCallActionDTO
     {
         return new RecoverableCallActionDTO(
@@ -79,14 +49,8 @@ final class CallTrackingActionModel extends Model
     protected function casts(): array
     {
         return [
+            ...parent::casts(),
             'ad_platform' => AdPlatform::class,
-            'status' => CallTrackingActionStatus::class,
-            'attempts' => 'integer',
-            'created_at' => 'immutable_datetime',
-            'updated_at' => 'immutable_datetime',
-            'processing_started_at' => 'immutable_datetime',
-            'completed_at' => 'immutable_datetime',
-            'next_attempt_at' => 'immutable_datetime',
         ];
     }
 }

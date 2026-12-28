@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Application\Conversion\CallTracking\UseCases;
 
-use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
+use App\Application\ClaimedActions\DTOs\FinishedWorkDTO;
+use App\Application\ClaimedActions\Params\ClaimedActionParams;
+use App\Application\ClaimedActions\Services\ClaimedActionRunnerService;
 use App\Application\Contracts\Conversion\AdPlatformConversionAdapterInterface;
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingActionRepositoryInterface;
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingVisitRepositoryInterface;
 use App\Application\Conversion\ConversionUploadDTO;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
-use App\Application\Enums\ClaimedWrite;
-use App\Domain\ContactSubmission\ValueObjects\ActionAttempts;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingVisit;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
 use App\Domain\Conversion\Enums\ConversionType;
@@ -23,7 +23,6 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Api\TransientApiFailure;
 use App\Domain\Exceptions\Data\AbstractDataException;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\InvalidFormatException;
@@ -39,7 +38,7 @@ final readonly class ProcessCallLeadConversionUseCase
         private CallTrackingVisitRepositoryInterface $visitRepository,
         private CallTrackingActionRepositoryInterface $actionRepository,
         private AdPlatformAdapterResolverService $adapterResolver,
-        private HandleCallLeadConversionFailureUseCase $failureHandler,
+        private ClaimedActionRunnerService $runner,
         private LoggerInterface $logger,
     ) {}
 
@@ -53,49 +52,12 @@ final readonly class ProcessCallLeadConversionUseCase
      */
     public function execute(string $visitId, string $actionId, string $callerPhone, AdPlatform $platform): void
     {
-        $this->logger->info('Processing call lead conversion', $this->logContext($visitId, $actionId, $platform));
+        $this->logger->info('Processing call lead conversion', self::logContext($visitId, $actionId, $platform));
 
-        $claim = $this->claimDueAction($visitId, $actionId);
-        if ($claim === null) {
-            return;
-        }
-
-        try {
-            $this->upload($visitId, $actionId, $callerPhone, $platform);
-        } catch (TransientApiFailure|PermanentApiFailure|AbstractDataException|UnsupportedConversionTypeException $e) {
-            $this->handleUploadFailure($visitId, $actionId, $claim, $e);
-
-            return;
-        }
-
-        $this->complete($visitId, $actionId, $platform, $claim->token);
-    }
-
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function claimDueAction(string $visitId, string $actionId): ?ActionClaimDTO
-    {
-        $claim = $this->actionRepository->claim($actionId);
-
-        if ($claim === null) {
-            $this->logger->info('Call lead conversion action missing or not claimable — skipping', [
-                'visit_id' => $visitId,
-                'action_id' => $actionId,
-            ]);
-
-            return null;
-        }
-
-        if (new ActionAttempts($claim->attempts)->isPastLimit()) {
-            $this->failureHandler->execute($visitId, $actionId, $claim->token, 'Attempt limit exceeded');
-
-            return null;
-        }
-
-        return $claim;
+        $this->runner->run(
+            new ClaimedActionParams($this->actionRepository, $actionId, 'Call lead conversion', self::logContext($visitId, $actionId, $platform)),
+            fn(): FinishedWorkDTO => $this->upload($visitId, $actionId, $callerPhone, $platform),
+        );
     }
 
     /**
@@ -110,7 +72,7 @@ final readonly class ProcessCallLeadConversionUseCase
      * @throws InsufficientDataException
      * @throws InvalidFormatException
      */
-    private function upload(string $visitId, string $actionId, string $callerPhone, AdPlatform $platform): void
+    private function upload(string $visitId, string $actionId, string $callerPhone, AdPlatform $platform): FinishedWorkDTO
     {
         $visit = $this->visitRepository->findById(new Uuid($visitId));
         $phone = PhoneNumberE164::from($callerPhone);
@@ -119,92 +81,8 @@ final readonly class ProcessCallLeadConversionUseCase
         $calledAt = $this->requireCallTime($actionId);
 
         $adapter->upload(ConversionType::LeadReceived, self::buildConversionUploadDTO($adapter, $visit, $phone, $calledAt));
-    }
 
-    /**
-     * @throws ExternalServiceUnavailableException
-     * @throws PermanentApiFailure
-     * @throws AbstractDataException
-     * @throws UnsupportedConversionTypeException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     */
-    private function handleUploadFailure(
-        string $visitId,
-        string $actionId,
-        ActionClaimDTO $claim,
-        TransientApiFailure|PermanentApiFailure|AbstractDataException|UnsupportedConversionTypeException $e,
-    ): void {
-        if ($e instanceof TransientApiFailure) {
-            $this->retryLater($visitId, $actionId, $claim, $e);
-
-            return;
-        }
-
-        if ($this->failureHandler->execute($visitId, $actionId, $claim->token, $e->getMessage()) === ClaimedWrite::Written) {
-            throw $e;
-        }
-    }
-
-    /**
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     */
-    private function retryLater(string $visitId, string $actionId, ActionClaimDTO $claim, TransientApiFailure $e): void
-    {
-        $attempts = new ActionAttempts($claim->attempts);
-
-        if ($attempts->isLast()) {
-            $this->failureHandler->execute($visitId, $actionId, $claim->token, 'Retries exhausted: ' . $e->getMessage());
-
-            return;
-        }
-
-        $delay = $attempts->retryDelay($e->retryAfter);
-        if ($this->actionRepository->returnToPending($actionId, $claim->token, $delay) === ClaimedWrite::ClaimLost) {
-            $this->logClaimLost($visitId, $actionId);
-
-            return;
-        }
-
-        throw new ExternalServiceUnavailableException($e->serviceName, $delay, $e);
-    }
-
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function complete(string $visitId, string $actionId, AdPlatform $platform, string $claimToken): void
-    {
-        if ($this->actionRepository->completeClaim($actionId, $claimToken) === ClaimedWrite::ClaimLost) {
-            $this->logClaimLost($visitId, $actionId);
-
-            return;
-        }
-
-        $this->logger->info('Call lead conversion uploaded', $this->logContext($visitId, $actionId, $platform));
-    }
-
-    /**
-     * @return array{visit_id: string, action_id: string, platform: string}
-     */
-    private function logContext(string $visitId, string $actionId, AdPlatform $platform): array
-    {
-        return [
-            'visit_id' => $visitId,
-            'action_id' => $actionId,
-            'platform' => $platform->value,
-        ];
-    }
-
-    private function logClaimLost(string $visitId, string $actionId): void
-    {
-        $this->logger->warning('Call lead conversion action claim lost — write skipped', [
-            'visit_id' => $visitId,
-            'action_id' => $actionId,
-        ]);
+        return new FinishedWorkDTO();
     }
 
     /**
@@ -240,5 +118,13 @@ final readonly class ProcessCallLeadConversionUseCase
     {
         return $this->actionRepository->findCallTime($actionId)
             ?? throw new InsufficientDataException('CallTrackingAction', 'a linked call for the conversion time');
+    }
+
+    /**
+     * @return array{visit_id: string, action_id: string, platform: string}
+     */
+    private static function logContext(string $visitId, string $actionId, AdPlatform $platform): array
+    {
+        return ['visit_id' => $visitId, 'action_id' => $actionId, 'platform' => $platform->value];
     }
 }

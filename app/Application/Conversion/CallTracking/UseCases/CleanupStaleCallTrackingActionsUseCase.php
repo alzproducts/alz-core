@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Conversion\CallTracking\UseCases;
 
+use App\Application\ClaimedActions\Services\StaleActionSweeperService;
 use App\Application\Contracts\Conversion\CallTracking\CallConversionDispatcherInterface;
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingActionRepositoryInterface;
 use App\Application\Conversion\CallTracking\Commands\CallLeadConversionCommand;
@@ -15,16 +16,12 @@ use App\Domain\Exceptions\Data\InvalidFormatException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
-use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
 final readonly class CleanupStaleCallTrackingActionsUseCase
 {
-    private const int LEASE_SECONDS = 360;
-
-    private const int OVERDUE_SECONDS = 600;
-
     public function __construct(
+        private StaleActionSweeperService $sweeper,
         private CallTrackingActionRepositoryInterface $repository,
         private CallConversionDispatcherInterface $dispatcher,
         private LoggerInterface $logger,
@@ -39,90 +36,20 @@ final readonly class CleanupStaleCallTrackingActionsUseCase
     {
         $this->logger->info('Sweeping stale call tracking actions');
 
-        $now = new DateTimeImmutable();
-        $releasedCount = $this->releaseExpiredLeases($now->modify(\sprintf('-%d seconds', self::LEASE_SECONDS)));
-        $overdueCount = $this->redispatchOverduePending($now->modify(\sprintf('-%d seconds', self::OVERDUE_SECONDS)));
-
-        $this->logger->info('Completed stale call tracking action sweep', [
-            'released_count' => $releasedCount,
-            'overdue_count' => $overdueCount,
-        ]);
+        $this->sweeper->sweep($this->repository, 'call tracking action', $this->dispatch(...));
     }
 
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function releaseExpiredLeases(DateTimeImmutable $claimedBefore): int
-    {
-        $count = 0;
-        foreach ($this->repository->findExpiredLeases($claimedBefore) as $action) {
-            try {
-                if ($this->repository->releaseExpiredLease($action->actionId, $claimedBefore)) {
-                    $this->logger->warning('Released expired call tracking action lease', self::context($action));
-                    $this->dispatch($action);
-                    $count++;
-                }
-            } catch (DatabaseOperationFailedException $e) {
-                $this->logWriteFailure($action, $e);
-            }
-        }
-
-        return $count;
-    }
-
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function redispatchOverduePending(DateTimeImmutable $dueBefore): int
-    {
-        $count = 0;
-        foreach ($this->repository->findOverduePending($dueBefore) as $action) {
-            try {
-                if ($this->repository->deferOverduePending($action->actionId, $dueBefore)) {
-                    $this->logger->warning('Re-dispatching overdue pending call tracking action', self::context($action));
-                    $this->dispatch($action);
-                    $count++;
-                }
-            } catch (DatabaseOperationFailedException $e) {
-                $this->logWriteFailure($action, $e);
-            }
-        }
-
-        return $count;
-    }
-
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function dispatch(RecoverableCallActionDTO $action): void
+    private function dispatch(RecoverableCallActionDTO $action): ?string
     {
         try {
             $command = self::buildCommand($action);
         } catch (InsufficientDataException|InvalidFormatException) {
-            $this->failUndispatchable($action);
-
-            return;
+            return 'Call action has no linked call with a valid caller phone';
         }
 
         $this->dispatcher->dispatchCallLeadConversion($command);
-    }
 
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function failUndispatchable(RecoverableCallActionDTO $action): void
-    {
-        $this->logger->error('Cannot rebuild call conversion command from its row — failing it', self::context($action));
-
-        $this->repository->failUnclaimed($action->actionId, 'Call action has no linked call with a valid caller phone');
+        return null;
     }
 
     /**
@@ -141,25 +68,5 @@ final readonly class CleanupStaleCallTrackingActionsUseCase
             PhoneNumberE164::from($action->callerPhone),
             $action->platform,
         );
-    }
-
-    private function logWriteFailure(RecoverableCallActionDTO $action, DatabaseOperationFailedException $e): void
-    {
-        $this->logger->error('Failed to recover stale call tracking action', [
-            ...self::context($action),
-            'error' => $e->getMessage(),
-        ]);
-    }
-
-    /**
-     * @return array{action_id: string, visit_id: string, platform: string}
-     */
-    private static function context(RecoverableCallActionDTO $action): array
-    {
-        return [
-            'action_id' => $action->actionId,
-            'visit_id' => $action->visitId,
-            'platform' => $action->platform->value,
-        ];
     }
 }

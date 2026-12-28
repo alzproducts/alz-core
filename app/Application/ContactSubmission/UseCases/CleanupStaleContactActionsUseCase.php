@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\ContactSubmission\UseCases;
 
+use App\Application\ClaimedActions\Services\StaleActionSweeperService;
 use App\Application\ContactSubmission\DTOs\RecoverableActionDTO;
 use App\Application\Contracts\ContactSubmission\ContactFormDispatcherInterface;
 use App\Application\Contracts\ContactSubmission\ContactSubmissionActionRepositoryInterface;
@@ -15,16 +16,12 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
-use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
 final readonly class CleanupStaleContactActionsUseCase
 {
-    private const int LEASE_SECONDS = 360;
-
-    private const int OVERDUE_SECONDS = 600;
-
     public function __construct(
+        private StaleActionSweeperService $sweeper,
         private ContactSubmissionActionRepositoryInterface $repository,
         private ContactFormDispatcherInterface $contactFormDispatcher,
         private ConversionDispatcherInterface $conversionDispatcher,
@@ -40,90 +37,29 @@ final readonly class CleanupStaleContactActionsUseCase
     {
         $this->logger->info('Sweeping stale contact submission actions');
 
-        $now = new DateTimeImmutable();
-        $releasedCount = $this->releaseExpiredLeases($now->modify(\sprintf('-%d seconds', self::LEASE_SECONDS)));
-        $overdueCount = $this->redispatchOverduePending($now->modify(\sprintf('-%d seconds', self::OVERDUE_SECONDS)));
-
-        $this->logger->info('Completed stale contact action sweep', [
-            'released_count' => $releasedCount,
-            'overdue_count' => $overdueCount,
-        ]);
+        $this->sweeper->sweep($this->repository, 'contact action', $this->dispatch(...));
     }
 
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function releaseExpiredLeases(DateTimeImmutable $claimedBefore): int
+    private function dispatch(RecoverableActionDTO $action): ?string
     {
-        $count = 0;
-        foreach ($this->repository->findExpiredLeases($claimedBefore) as $action) {
-            try {
-                if ($this->repository->releaseExpiredLease($action->actionId, $claimedBefore)) {
-                    $this->logger->warning('Released expired contact action lease', self::context($action));
-                    $this->dispatch($action);
-                    $count++;
-                }
-            } catch (DatabaseOperationFailedException $e) {
-                $this->logWriteFailure($action, $e);
-            }
-        }
-
-        return $count;
-    }
-
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function redispatchOverduePending(DateTimeImmutable $dueBefore): int
-    {
-        $count = 0;
-        foreach ($this->repository->findOverduePending($dueBefore) as $action) {
-            try {
-                if ($this->repository->deferOverduePending($action->actionId, $dueBefore)) {
-                    $this->logger->warning('Re-dispatching overdue pending contact action', self::context($action));
-                    $this->dispatch($action);
-                    $count++;
-                }
-            } catch (DatabaseOperationFailedException $e) {
-                $this->logWriteFailure($action, $e);
-            }
-        }
-
-        return $count;
-    }
-
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function dispatch(RecoverableActionDTO $action): void
-    {
-        match ($action->actionType) {
-            ActionType::HelpScout => $this->contactFormDispatcher->dispatchContactSubmissionProcessing(
-                $action->submissionId,
-                $action->actionId,
-            ),
+        return match ($action->actionType) {
+            ActionType::HelpScout => $this->dispatchHelpScout($action),
             ActionType::LeadReceived => $this->dispatchLeadConversion($action),
             ActionType::QuoteIssued => $this->dispatchQuoteConversion($action),
         };
     }
 
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function dispatchLeadConversion(RecoverableActionDTO $action): void
+    private function dispatchHelpScout(RecoverableActionDTO $action): null
+    {
+        $this->contactFormDispatcher->dispatchContactSubmissionProcessing($action->submissionId, $action->actionId);
+
+        return null;
+    }
+
+    private function dispatchLeadConversion(RecoverableActionDTO $action): ?string
     {
         if ($action->adPlatform === null) {
-            $this->failUndispatchable($action, 'Conversion action has no ad platform');
-
-            return;
+            return 'Conversion action has no ad platform';
         }
 
         $this->conversionDispatcher->dispatchLeadConversion(new LeadConversionCommand(
@@ -131,19 +67,14 @@ final readonly class CleanupStaleContactActionsUseCase
             new Uuid($action->actionId),
             $action->adPlatform,
         ));
+
+        return null;
     }
 
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function dispatchQuoteConversion(RecoverableActionDTO $action): void
+    private function dispatchQuoteConversion(RecoverableActionDTO $action): ?string
     {
         if ($action->adPlatform === null || $action->quoteValue === null || $action->quoteConvertedAt === null) {
-            $this->failUndispatchable($action, 'Quote action has no stored ad platform, value or converted-at');
-
-            return;
+            return 'Quote action has no stored ad platform, value or converted-at';
         }
 
         $this->conversionDispatcher->dispatchQuoteConversion(new QuoteConversionCommand(
@@ -153,41 +84,7 @@ final readonly class CleanupStaleContactActionsUseCase
             convertedAt: $action->quoteConvertedAt,
             platform: $action->adPlatform,
         ));
-    }
 
-    /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    private function failUndispatchable(RecoverableActionDTO $action, string $reason): void
-    {
-        $this->logger->error('Cannot rebuild contact action command from its row — failing it', [
-            ...self::context($action),
-            'reason' => $reason,
-        ]);
-
-        $this->repository->failUnclaimed($action->actionId, $reason);
-    }
-
-    private function logWriteFailure(RecoverableActionDTO $action, DatabaseOperationFailedException $e): void
-    {
-        $this->logger->error('Failed to recover stale contact action', [
-            ...self::context($action),
-            'error' => $e->getMessage(),
-        ]);
-    }
-
-    /**
-     * @return array<string, string|null>
-     */
-    private static function context(RecoverableActionDTO $action): array
-    {
-        return [
-            'action_id' => $action->actionId,
-            'submission_id' => $action->submissionId,
-            'action_type' => $action->actionType->value,
-            'ad_platform' => $action->adPlatform?->value,
-        ];
+        return null;
     }
 }

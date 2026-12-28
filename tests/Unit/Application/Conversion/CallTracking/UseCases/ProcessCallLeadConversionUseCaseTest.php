@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Conversion\CallTracking\UseCases;
 
+use App\Application\ClaimedActions\Services\ClaimedActionRunnerService;
 use App\Application\ContactSubmission\DTOs\ActionClaimDTO;
 use App\Application\Contracts\Conversion\AdPlatformConversionAdapterInterface;
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingActionRepositoryInterface;
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingVisitRepositoryInterface;
-use App\Application\Conversion\CallTracking\UseCases\HandleCallLeadConversionFailureUseCase;
 use App\Application\Conversion\CallTracking\UseCases\ProcessCallLeadConversionUseCase;
 use App\Application\Conversion\ConversionUploadDTO;
 use App\Application\Conversion\Enums\AdPlatform;
@@ -18,13 +18,10 @@ use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingVisit;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
 use App\Domain\Conversion\Enums\ConversionType;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\ValueObjects\IpAddress;
 use App\Domain\ValueObjects\Uuid;
 use ArrayObject;
-use Closure;
 use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
@@ -34,7 +31,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase;
-use Throwable;
 
 #[CoversClass(ProcessCallLeadConversionUseCase::class)]
 final class ProcessCallLeadConversionUseCaseTest extends TestCase
@@ -62,10 +58,6 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
     /** @var ArrayObject<int, array{AdPlatform, ConversionType, ConversionUploadDTO}> */
     private ArrayObject $uploads;
 
-    private LoggerInterface&MockInterface $logger;
-
-    private ?Throwable $uploadFailure = null;
-
     private ProcessCallLeadConversionUseCase $useCase;
 
     #[Override]
@@ -80,7 +72,7 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
             ->andReturn(new DateTimeImmutable(self::CALL_TIME))
             ->byDefault();
         $this->uploads = new ArrayObject();
-        $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
+        $logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
         $this->useCase = new ProcessCallLeadConversionUseCase(
             visitRepository: $this->visitRepository,
@@ -89,89 +81,9 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
                 $this->recordingAdapter(AdPlatform::Google),
                 $this->recordingAdapter(AdPlatform::Bing),
             ]),
-            failureHandler: new HandleCallLeadConversionFailureUseCase($this->actionRepository, $this->logger),
-            logger: $this->logger,
+            runner: new ClaimedActionRunnerService($logger),
+            logger: $logger,
         );
-    }
-
-    #[Test]
-    public function skips_an_action_it_cannot_claim(): void
-    {
-        $this->actionRepository->expects('claim')->with(self::ACTION_ID)->andReturnNull();
-        $this->visitRepository->shouldNotReceive('findById');
-
-        $this->execute();
-
-        self::assertCount(0, $this->uploads);
-    }
-
-    #[Test]
-    public function fails_an_action_past_the_attempt_limit_without_uploading(): void
-    {
-        $this->expectClaim(attempts: 6);
-        $this->expectFailClaim('Attempt limit exceeded');
-
-        $this->execute();
-
-        self::assertCount(0, $this->uploads);
-    }
-
-    #[Test]
-    public function returns_a_transient_failure_to_pending_and_rethrows_with_the_backoff_delay(): void
-    {
-        $this->expectClaim(attempts: 2);
-        $this->visitRepository->expects('findById')->andReturn(self::visit());
-        $this->uploadFailure = new ExternalServiceUnavailableException('Google Ads');
-        $this->actionRepository->expects('returnToPending')
-            ->with(self::ACTION_ID, self::CLAIM_TOKEN, 300)
-            ->andReturn(ClaimedWrite::Written);
-
-        try {
-            $this->execute();
-            self::fail('Expected ExternalServiceUnavailableException');
-        } catch (ExternalServiceUnavailableException $e) {
-            self::assertSame(300, $e->retryAfter);
-            self::assertSame($this->uploadFailure, $e->getPrevious());
-        }
-    }
-
-    #[Test]
-    public function fails_the_action_on_a_transient_failure_of_the_last_attempt(): void
-    {
-        $this->expectClaim(attempts: 5);
-        $this->visitRepository->expects('findById')->andReturn(self::visit());
-        $this->uploadFailure = new ExternalServiceUnavailableException('Google Ads');
-        $this->expectFailClaim('Retries exhausted: External service unavailable');
-
-        $this->execute();
-    }
-
-    #[Test]
-    public function fails_a_rejected_upload_on_the_first_attempt_with_its_own_message(): void
-    {
-        $this->expectClaim();
-        $this->visitRepository->expects('findById')->andReturn(self::visit());
-        $this->uploadFailure = new InvalidApiRequestException('Google Ads');
-        $this->expectFailClaim($this->uploadFailure->getMessage());
-
-        $this->expectExceptionObject($this->uploadFailure);
-
-        $this->execute();
-    }
-
-    #[Test]
-    public function swallows_a_failure_when_another_job_has_taken_the_claim(): void
-    {
-        $this->expectClaim();
-        $this->visitRepository->expects('findById')->andReturn(self::visit());
-        $this->uploadFailure = new ExternalServiceUnavailableException('Google Ads');
-        $this->actionRepository->expects('returnToPending')->andReturn(ClaimedWrite::ClaimLost);
-        $this->logger->expects('warning')->with('Call lead conversion action claim lost — write skipped', [
-            'visit_id' => self::VISIT_ID,
-            'action_id' => self::ACTION_ID,
-        ]);
-
-        $this->execute();
     }
 
     #[Test]
@@ -181,7 +93,7 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
         $this->visitRepository->expects('findById')
             ->with(Mockery::on(static fn(Uuid $id): bool => $id->value === self::VISIT_ID))
             ->andReturn(self::visit());
-        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN)->andReturn(ClaimedWrite::Written);
+        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, null)->andReturn(ClaimedWrite::Written);
 
         $this->useCase->execute(self::VISIT_ID, self::ACTION_ID, self::CALLER_PHONE, AdPlatform::Google);
 
@@ -216,7 +128,7 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
     {
         $this->expectClaim();
         $this->visitRepository->expects('findById')->andReturn(self::visit());
-        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN)->andReturn(ClaimedWrite::Written);
+        $this->actionRepository->expects('completeClaim')->with(self::ACTION_ID, self::CLAIM_TOKEN, null)->andReturn(ClaimedWrite::Written);
 
         $this->useCase->execute(self::VISIT_ID, self::ACTION_ID, self::CALLER_PHONE, AdPlatform::Bing);
 
@@ -264,11 +176,11 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
         $this->useCase->execute(self::VISIT_ID, self::ACTION_ID, self::CALLER_PHONE, AdPlatform::Google);
     }
 
-    private function expectClaim(int $attempts = 1): void
+    private function expectClaim(): void
     {
         $this->actionRepository->expects('claim')->with(self::ACTION_ID)->andReturn(new ActionClaimDTO(
             token: self::CLAIM_TOKEN,
-            attempts: $attempts,
+            attempts: 1,
             externalId: null,
             createdAt: new DateTimeImmutable('2026-05-01T10:00:00+00:00'),
         ));
@@ -296,12 +208,11 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
 
     private function recordingAdapter(AdPlatform $platform): AdPlatformConversionAdapterInterface
     {
-        return new readonly class ($platform, $this->uploads, fn(): ?Throwable => $this->uploadFailure) implements AdPlatformConversionAdapterInterface {
+        return new readonly class ($platform, $this->uploads) implements AdPlatformConversionAdapterInterface {
             /**
              * @param ArrayObject<int, array{AdPlatform, ConversionType, ConversionUploadDTO}> $uploads
-             * @param Closure(): ?Throwable $failure
              */
-            public function __construct(private AdPlatform $platform, private ArrayObject $uploads, private Closure $failure) {}
+            public function __construct(private AdPlatform $platform, private ArrayObject $uploads) {}
 
             public function platform(): AdPlatform
             {
@@ -321,10 +232,6 @@ final class ProcessCallLeadConversionUseCaseTest extends TestCase
             public function upload(ConversionType $type, ConversionUploadDTO $data): void
             {
                 $this->uploads[] = [$this->platform, $type, $data];
-                $failure = ($this->failure)();
-                if ($failure !== null) {
-                    throw $failure;
-                }
             }
         };
     }
