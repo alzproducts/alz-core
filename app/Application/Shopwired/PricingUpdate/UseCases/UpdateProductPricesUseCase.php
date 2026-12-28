@@ -18,9 +18,8 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
@@ -40,9 +39,8 @@ final readonly class UpdateProductPricesUseCase
      *
      * @throws ResourceNotFoundException
      * @throws InvalidApiResponseException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws ValidationFailedException
@@ -75,9 +73,8 @@ final readonly class UpdateProductPricesUseCase
      *
      * @throws ResourceNotFoundException
      * @throws InvalidApiResponseException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws ValidationFailedException
@@ -130,7 +127,7 @@ final readonly class UpdateProductPricesUseCase
     {
         try {
             return $this->retailPricesUseCase->execute($productId, $commands);
-        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+        } catch (DatabaseExceptionInterface $e) {
             $this->logger->error('Retail price bulk upsert failed', [
                 'product_id' => $productId->value, 'rrp_commands' => \count($commands), 'exception' => $e->getMessage(),
             ]);

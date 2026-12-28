@@ -7,11 +7,14 @@ namespace Tests\Unit\Presentation\Http\Api;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Exceptions\ProductSettingsNotApplicableException;
 use App\Domain\Exceptions\AbstractDomainException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidSkuException;
+use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\ValidationFailedException;
@@ -21,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Spatie\LaravelData\Exceptions\CannotCastDate;
@@ -141,6 +145,23 @@ final class InternalApiExceptionMapperTest extends TestCase
         $body = $response->getData(assoc: true);
         $this->assertSame('conflict', $body['error']['type']);
         $this->assertSame('A conflicting record already exists.', $body['error']['message']);
+    }
+
+    /**
+     * @return iterable<string, array{DatabaseExceptionInterface, int}>
+     */
+    public static function databaseFailures(): iterable
+    {
+        yield 'outage' => [new DatabaseUnavailableException(retryAfter: 30), 503];
+        yield 'duplicate' => [new DuplicateRecordException('products', 'products_sku_unique'), 409];
+        yield 'any other failure' => [new DatabaseOperationFailedException('query', 'syntax error'), 500];
+    }
+
+    #[Test]
+    #[DataProvider('databaseFailures')]
+    public function database_failures_keep_their_status_codes(DatabaseExceptionInterface $exception, int $status): void
+    {
+        $this->assertSame($status, InternalApiExceptionMapper::render($exception, $this->jsonRequest())?->getStatusCode());
     }
 
     #[Test]

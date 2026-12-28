@@ -7,9 +7,7 @@ namespace App\Infrastructure\Catalog\CustomFields\Repositories;
 use App\Application\Catalog\Commands\SaveCustomFieldProductSettingsCommand;
 use App\Application\Contracts\Catalog\CustomFieldProductSettingsRepositoryInterface;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldProductSettingsField;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\Catalog\CustomFields\Models\CustomFieldProductSettingsModel;
 use App\Infrastructure\Persistence\EloquentGateway;
@@ -24,9 +22,7 @@ final readonly class EloquentCustomFieldProductSettingsRepository implements Cus
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function save(Uuid $definitionInternalId, SaveCustomFieldProductSettingsCommand $command): void

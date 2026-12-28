@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Inventory;
 
 use App\Application\Inventory\UseCases\UpdateSkuUseCase;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidSkuException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Inventory\SkuGenerationFailedException;
 use App\Domain\Exceptions\Inventory\SkuUpdateFailedException;
 use App\Domain\Inventory\Commands\UpdateSkuCommand;
@@ -60,7 +60,9 @@ final class UpdateSkuJob extends AbstractJob
     {
         try {
             $useCase->execute($this->command);
-        } catch (SkuUpdateFailedException|InvalidSkuException|SkuGenerationFailedException|DatabaseOperationFailedException|DuplicateRecordException $e) {
+        } catch (DatabaseUnavailableException $e) {
+            throw $e;
+        } catch (SkuUpdateFailedException|InvalidSkuException|SkuGenerationFailedException|DatabaseExceptionInterface $e) {
             $this->fail($e);
         }
     }

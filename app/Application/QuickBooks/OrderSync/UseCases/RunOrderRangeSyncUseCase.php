@@ -12,9 +12,7 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderRangeRunDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncChunkDTO;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncTrigger;
 use App\Application\QuickBooks\OrderSync\Resolvers\OrderSyncCalendarResolver;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Psr\Log\LoggerInterface;
 
 final readonly class RunOrderRangeSyncUseCase
@@ -27,9 +25,7 @@ final readonly class RunOrderRangeSyncUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(OrderRangeRunDTO $run): void
     {

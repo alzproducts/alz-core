@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Customer;
 
 use App\Application\Customer\UseCases\BackfillCustomerKeysUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
@@ -39,9 +37,7 @@ final class BackfillCustomerKeysJob extends AbstractJob implements ShouldBeUniqu
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidConfigurationException
      */
     public function handle(BackfillCustomerKeysUseCase $useCase): void

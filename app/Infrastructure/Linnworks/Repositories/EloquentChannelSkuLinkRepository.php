@@ -6,9 +6,7 @@ namespace App\Infrastructure\Linnworks\Repositories;
 
 use App\Application\Contracts\Linnworks\ChannelSkuLinkRepositoryInterface;
 use App\Application\Linnworks\DTOs\ChannelSkuLinkDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Linnworks\Models\ChannelSkuLinkModel;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 
@@ -31,9 +29,7 @@ final class EloquentChannelSkuLinkRepository extends AbstractEloquentRepository 
      *
      * @param non-empty-list<ChannelSkuLinkDTO> $links
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function mirror(array $links): int
     {
@@ -53,9 +49,7 @@ final class EloquentChannelSkuLinkRepository extends AbstractEloquentRepository 
     /**
      * @param array<string, true> $keep link identifiers
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function deleteAllExcept(array $keep): int
     {

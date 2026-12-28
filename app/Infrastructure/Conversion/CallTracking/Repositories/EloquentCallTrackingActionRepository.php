@@ -8,9 +8,7 @@ use App\Application\Contracts\Conversion\CallTracking\CallTrackingActionReposito
 use App\Application\Conversion\CallTracking\DTOs\RecoverableCallActionDTO;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\ContactSubmission\Enums\ActionStatus;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\ClaimedActions\Repositories\AbstractClaimedActionRepository;
 use App\Infrastructure\Conversion\CallTracking\Models\CallTrackingActionModel;
@@ -29,9 +27,7 @@ final readonly class EloquentCallTrackingActionRepository extends AbstractClaime
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function create(Uuid $visitId, Uuid $callId, AdPlatform $platform): Uuid
@@ -51,9 +47,7 @@ final readonly class EloquentCallTrackingActionRepository extends AbstractClaime
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findCallTime(string $actionId): ?DateTimeImmutable

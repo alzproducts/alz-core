@@ -7,9 +7,7 @@ namespace App\Application\Catalog\Services;
 use App\Application\Contracts\Catalog\CustomFieldRepositoryInterface;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 
 final readonly class AdminOnlyFieldLookupService
 {
@@ -22,9 +20,7 @@ final readonly class AdminOnlyFieldLookupService
      *
      * @return string|null The first of `$fieldNames` with an admin-only definition of `$itemType`
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function firstAdminOnlyName(CustomFieldItemType $itemType, array $fieldNames): ?string
     {
@@ -43,9 +39,7 @@ final readonly class AdminOnlyFieldLookupService
      *
      * @return list<string>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function adminOnlyNames(CustomFieldItemType $itemType): array
     {

@@ -20,8 +20,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Inventory\ValueObjects\StockItemSupplierStat;
 use App\Domain\ValueObjects\Guid;
@@ -48,9 +47,8 @@ final readonly class UpdateCostPriceBySupplierUseCase
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function execute(string $supplierName, array $commands): CostPriceUpdateResult
     {
@@ -156,9 +154,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
      * @param non-empty-list<UpdateCostPriceCommand> $commands
      *
      * @throws ValidationFailedException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function runPreFlightValidation(string $supplierName, array $commands): void
     {
@@ -191,7 +187,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
             $this->supplierRepository->bulkUpdatePurchasePrices($supplierName, $purchasePricesBySku);
 
             return $result;
-        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+        } catch (DatabaseExceptionInterface $e) {
             return $this->handleDbWriteFailure($commands, $result, $linnworksWrite->skuToGuid, $e);
         }
     }
@@ -204,7 +200,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
         array $commands,
         CostPriceUpdateResult $result,
         array $skuToGuid,
-        DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e,
+        DatabaseExceptionInterface $e,
     ): CostPriceUpdateResult {
         $this->logger->error('Failed to update local DB for cost prices — frontend will show stale data', [
             'count' => $result->succeeded,
@@ -225,7 +221,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
 
         try {
             $this->changeLogRepository->record($changes);
-        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+        } catch (DatabaseExceptionInterface $e) {
             $this->logger->error('Failed to record cost-price change log', ['error' => $e->getMessage(), 'changeCount' => \count($changes)]);
         }
     }

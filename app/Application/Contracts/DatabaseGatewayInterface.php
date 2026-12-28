@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Contracts;
 
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Closure;
 
 interface DatabaseGatewayInterface
@@ -20,9 +18,7 @@ interface DatabaseGatewayInterface
      *
      * @phpstan-return T
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      */
     public function query(Closure $operation): mixed;
 
@@ -35,18 +31,14 @@ interface DatabaseGatewayInterface
      *
      * @phpstan-return T
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      */
     public function transact(Closure $operation, int $attempts = 1): mixed;
 
     /**
      * @param list<scalar|null> $bindings
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
-     * @throws DatabaseOperationFailedException
+     * @throws DatabaseExceptionInterface
      */
     public function runSql(string $sql, array $bindings = []): int;
 }

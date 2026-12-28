@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Checkout\Controllers;
 
 use App\Application\Checkout\UseCases\CaptureBasketSnapshotUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Presentation\Http\Checkout\Mappers\BasketSnapshotMapper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,9 +19,7 @@ final readonly class CheckoutSnapshotController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException On insert failure (permanent)
-     * @throws DuplicateRecordException On unique constraint violation (permanent)
-     * @throws ExternalServiceUnavailableException On transient database failure (retry)
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException When delivery_date bypasses DTO validation
      */
     public function __invoke(Request $request): Response

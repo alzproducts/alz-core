@@ -9,11 +9,9 @@ use App\Application\Contracts\Shopwired\BrandRepositoryInterface;
 use App\Domain\Catalog\Brand\ValueObjects\Brand;
 use App\Domain\Catalog\Brand\ValueObjects\BrandView;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\PaginatedList;
 use App\Infrastructure\Catalog\Brand\Mappers\BrandViewAssembler;
@@ -41,9 +39,7 @@ final class EloquentBrandRepository extends AbstractEloquentRepository implement
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function saveFromWebhook(Brand $brand, array $presentEmbeds = []): void
     {
@@ -67,9 +63,7 @@ final class EloquentBrandRepository extends AbstractEloquentRepository implement
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteByExternalId(IntId $externalId): void
     {
@@ -89,9 +83,7 @@ final class EloquentBrandRepository extends AbstractEloquentRepository implement
      *
      * @return PaginatedList<BrandView>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
@@ -117,9 +109,7 @@ final class EloquentBrandRepository extends AbstractEloquentRepository implement
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */

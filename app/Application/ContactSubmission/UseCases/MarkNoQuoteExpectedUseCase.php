@@ -10,10 +10,8 @@ use App\Domain\ContactSubmission\Enums\ActionStatus;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\ContactSubmission\Exceptions\OperationNotSupportedForSourceException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
@@ -29,9 +27,7 @@ final readonly class MarkNoQuoteExpectedUseCase
      * @throws RecordNotFoundException
      * @throws OperationNotSupportedForSourceException
      * @throws InvalidActionStageException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(Guid $submissionId): void
     {
@@ -50,9 +46,7 @@ final readonly class MarkNoQuoteExpectedUseCase
      * @throws RecordNotFoundException
      * @throws OperationNotSupportedForSourceException
      * @throws InvalidActionStageException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function ensureFormRowAwaitingQuote(string $sourceId): void
     {
@@ -92,9 +86,7 @@ final readonly class MarkNoQuoteExpectedUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function writeAnnotationAndLog(string $sourceId): void
     {

@@ -9,8 +9,7 @@ use App\Application\QuickBooks\UseCases\DisconnectQuickBooksUseCase;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use Illuminate\Console\Command;
 
@@ -33,7 +32,7 @@ final class QuickBooksDisconnectCommand extends Command
             return $this->failWith('Intuit did not revoke the grant: ' . $e->getMessage(), 'Intuit is reachable, or rerun with --force to delete the connection anyway');
         } catch (CorruptApiKeyException $e) {
             return $this->failWith('The stored connection is unreadable: ' . $e->getMessage(), 'API_KEY_ENCRYPTION_SECRET matches the key the connection was stored with, or rerun with --force');
-        } catch (LockAcquisitionException|DatabaseOperationFailedException|DuplicateRecordException $e) {
+        } catch (LockAcquisitionException|DatabaseExceptionInterface $e) {
             return $this->failWith('Could not disconnect QuickBooks: ' . $e->getMessage(), 'the database and the QuickBooks cache store are reachable, then rerun');
         }
 

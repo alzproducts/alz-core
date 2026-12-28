@@ -12,11 +12,9 @@ use App\Application\Shopwired\Enums\WebhookTopic;
 use App\Application\Shopwired\UseCases\Webhooks\DeleteCategoryUseCase;
 use App\Application\Shopwired\UseCases\Webhooks\SyncCategoryUseCase;
 use App\Domain\Catalog\Category\Enums\CategoryWebhookIntent;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 
 final readonly class HandleCategoryWebhookService
@@ -31,9 +29,7 @@ final readonly class HandleCategoryWebhookService
     /**
      * @throws InvalidApiResponseException
      * @throws InvalidEnumValueException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(RawWebhookPayloadDTO $payload): void
     {
@@ -60,9 +56,7 @@ final readonly class HandleCategoryWebhookService
      * @param array<string, mixed> $data
      *
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function handleSync(WebhookContextDTO $context, array $data): void
     {

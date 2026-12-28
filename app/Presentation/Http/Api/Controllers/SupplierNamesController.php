@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Api\Controllers;
 
 use App\Application\Catalog\UseCases\ListDefaultSupplierNamesUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Illuminate\Http\JsonResponse;
 
 final readonly class SupplierNamesController
@@ -17,9 +15,7 @@ final readonly class SupplierNamesController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function __invoke(): JsonResponse
     {

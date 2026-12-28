@@ -6,9 +6,7 @@ namespace App\Infrastructure\Catalog\Repositories;
 
 use App\Application\Catalog\Commands\ProductSortOrderChangeCommand;
 use App\Application\Contracts\Catalog\ProductSortOrderQueryRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Database\DatabaseGateway;
 use Override;
@@ -24,9 +22,7 @@ final class ProductSortOrderQueryRepository implements ProductSortOrderQueryRepo
      *
      * @return list<ProductSortOrderChangeCommand>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function getProductsWithSortOrderDifferences(): array

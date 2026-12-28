@@ -9,6 +9,7 @@ use App\DevTools\Catalog\ProductList\BenchPhpRuntime;
 use App\DevTools\Catalog\ProductList\BenchStatistics;
 use App\DevTools\Catalog\ProductList\ProductListBenchService;
 use App\DevTools\Catalog\ProductList\WriterTimingService;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Illuminate\Console\Command;
 use JsonException;
 use RuntimeException;
@@ -34,7 +35,7 @@ final class BenchProductsListCommand extends Command
                 $this->option('writers-only') === true => $this->timeWriters($timings),
                 default => $this->runLoad($bench),
             };
-        } catch (RuntimeException|JsonException $e) {
+        } catch (RuntimeException|JsonException|DatabaseExceptionInterface $e) {
             $this->error($e->getMessage());
             $this->line('  Check: local Postgres and Redis are up, no other Octane runs from this checkout, and the seed is loaded.');
 
@@ -82,6 +83,7 @@ final class BenchProductsListCommand extends Command
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     private function timeWriters(WriterTimingService $timings): int
     {
@@ -105,6 +107,7 @@ final class BenchProductsListCommand extends Command
     /**
      * @throws RuntimeException
      * @throws JsonException
+     * @throws DatabaseExceptionInterface
      */
     private function runLoad(ProductListBenchService $bench): int
     {

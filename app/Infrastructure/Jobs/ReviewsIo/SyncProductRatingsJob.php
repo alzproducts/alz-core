@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\ReviewsIo;
 
 use App\Application\ReviewsIo\UseCases\SyncProductRatingsUseCase;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
@@ -41,6 +42,7 @@ final class SyncProductRatingsJob extends AbstractJob implements ShouldBeUnique
 
     /**
      * @throws RuntimeException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(SyncProductRatingsUseCase $useCase): void
     {

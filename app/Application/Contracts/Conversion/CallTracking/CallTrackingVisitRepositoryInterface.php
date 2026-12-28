@@ -7,11 +7,9 @@ namespace App\Application\Contracts\Conversion\CallTracking;
 use App\Domain\Conversion\CallTracking\Exceptions\AmbiguousCallAttributionException;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingVisit;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidFormatException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\Uuid;
 use DateTimeImmutable;
 use RuntimeException;
@@ -19,17 +17,13 @@ use RuntimeException;
 interface CallTrackingVisitRepositoryInterface
 {
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws RuntimeException
      */
     public function save(CallTrackingVisit $visit): Uuid;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidFormatException
      * @throws RecordNotFoundException
      */
@@ -38,26 +32,20 @@ interface CallTrackingVisitRepositoryInterface
     /**
      * Call inside a transaction: it holds other requests for the same click ID until the transaction ends.
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidFormatException
      */
     public function findRecentByClickIdForUpdate(string $clickId, DateTimeImmutable $after): ?CallTrackingVisit;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function markSeen(Uuid $id, DateTimeImmutable $seenAt): void;
 
     /**
      * @return list<PhoneNumberE164>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidFormatException
      */
     public function findNumbersShownSince(DateTimeImmutable $after): array;
@@ -65,9 +53,7 @@ interface CallTrackingVisitRepositoryInterface
     /**
      * @throws RecordNotFoundException
      * @throws AmbiguousCallAttributionException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidFormatException
      */
     public function findByCallId(Uuid $callId): CallTrackingVisit;

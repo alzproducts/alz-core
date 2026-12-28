@@ -13,8 +13,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use App\Presentation\Http\Api\DTOs\UpdateCategoryFieldsRequestDTO;
@@ -37,9 +36,8 @@ final readonly class CategoryUpdateController
      * @throws InvalidApiRequestException When request parameters invalid (400)
      * @throws AuthenticationExpiredException When credentials invalid (401/403)
      * @throws ExternalServiceUnavailableException When API unavailable
+     * @throws DatabaseExceptionInterface
      * @throws InvalidApiResponseException When response parsing fails
-     * @throws DatabaseOperationFailedException When the local refresh fails
-     * @throws DuplicateRecordException On constraint violation
      */
     public function updateFields(int $categoryId, UpdateCategoryFieldsRequestDTO $data): JsonResponse
     {
@@ -56,10 +54,9 @@ final readonly class CategoryUpdateController
      * @throws ResourceNotAvailableException When category not found (404)
      * @throws InvalidApiRequestException When request parameters are invalid (400)
      * @throws AuthenticationExpiredException When credentials invalid/expired (401/403)
-     * @throws ExternalServiceUnavailableException When API unavailable or connection fails
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException When response parsing fails
-     * @throws DatabaseOperationFailedException When custom field registry fails to load or the mirror upsert fails
-     * @throws DuplicateRecordException On constraint violation
      */
     public function updateCustomFields(int $categoryId, UpdateCustomFieldsRequestDTO $data): JsonResponse
     {
@@ -76,9 +73,8 @@ final readonly class CategoryUpdateController
      * @throws AuthenticationExpiredException When credentials invalid (401/403)
      * @throws InvalidApiRequestException When request parameters invalid (400)
      * @throws InvalidApiResponseException When API response parsing fails
-     * @throws ExternalServiceUnavailableException When API unavailable
-     * @throws DatabaseOperationFailedException When database save fails
-     * @throws DuplicateRecordException When unique constraint violated
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      */
     public function refresh(int $categoryId): JsonResponse
     {

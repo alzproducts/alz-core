@@ -13,11 +13,10 @@ use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\ProductView;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Catalog\Product\Mappers\ProductModelMapper;
 use App\Infrastructure\Catalog\Product\Mappers\ProductVariationModelMapper;
@@ -70,9 +69,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findProductView(ProductDetailQueryParams $query): ProductView
     {
@@ -96,9 +93,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findDetailedProductView(IntId $productId, array $includes = []): ProductView
     {
@@ -110,9 +105,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      *
      * @param Product $entity
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function save(object $entity): void
@@ -124,9 +117,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function saveFromWebhook(Product $product, array $presentEmbeds = []): void
     {
@@ -136,9 +127,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     /**
      * @param array<string, mixed> $extra
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function performSave(Product $product, array $extra = []): void
     {
@@ -154,9 +143,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * @param list<string> $presentEmbeds
      * @param array<string, mixed> $extra
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function performWebhookSave(Product $product, array $presentEmbeds, array $extra = []): void
     {
@@ -172,9 +159,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * @param array<string, mixed> $attributes
      * @param 'api'|'webhook' $source
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function performUpsert(Product $product, array $attributes, bool $shouldSyncVariations, string $source): void
     {
@@ -207,9 +192,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      *
      * @return list<int>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getAllExternalIds(): array
     {
@@ -226,9 +209,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      *
      * @return list<int>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getAllVariationExternalIds(): array
     {
@@ -243,9 +224,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteByExternalIds(array $externalIds): int
     {
@@ -260,9 +239,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
@@ -275,9 +252,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
 
     /**
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
@@ -308,9 +283,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
 
     /**
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
@@ -343,9 +316,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
@@ -365,9 +336,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getVariation(Sku|IntId $identifier): ProductVariation
     {
@@ -391,9 +360,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      *
      * @return list<string>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getAllSkus(): array
     {
@@ -419,9 +386,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      *
      * @return array<int, list<string>>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getSkusGroupedByProductId(): array
     {
@@ -495,9 +460,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
@@ -512,9 +475,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function updateStock(Sku $sku, bool $isVariation, int $newQuantity): void
     {
@@ -537,9 +498,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
@@ -575,9 +534,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      *
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findProductViewsOnSale(): array
     {
@@ -600,9 +557,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      *
      * @return list<int>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function findExternalIdsInCategory(int $categoryId): array
     {
@@ -618,9 +573,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function getAllProductsWithSaleStateDrift(int $saleCategoryId): array
     {
@@ -636,9 +589,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      * {@inheritDoc}
      *
      * @throws RecordNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteByExternalId(IntId $externalId): void
     {
@@ -654,9 +605,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function syncVariations(Product $product): void
     {

@@ -6,6 +6,7 @@ namespace Tests\Feature\Infrastructure\Jobs;
 
 use App\Application\Contracts\Conversion\CallTracking\CallTrackingCallRepositoryInterface;
 use App\Application\Conversion\Enums\AdPlatform;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Catalog\SyncProductPopularityRankingSnapshotJob;
@@ -64,7 +65,7 @@ final class JobRetryPolicyTest extends TestCase
     #[Test]
     public function a_database_timeout_is_a_counted_failure_of_a_job_that_calls_no_vendor(): void
     {
-        self::assertNull($this->failWith(new SyncProductPopularityRankingSnapshotJob(), new ExternalServiceUnavailableException('Database', 10)));
+        self::assertNull($this->failWith(new SyncProductPopularityRankingSnapshotJob(), new DatabaseUnavailableException(10)));
     }
 
     /** @param class-string<AbstractJob> $class */

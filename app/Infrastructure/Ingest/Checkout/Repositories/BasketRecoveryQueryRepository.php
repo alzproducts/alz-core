@@ -6,10 +6,8 @@ namespace App\Infrastructure\Ingest\Checkout\Repositories;
 
 use App\Application\Checkout\DTOs\BasketRecoveryMatchDTO;
 use App\Application\Contracts\Checkout\BasketRecoveryQueryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Infrastructure\Database\DatabaseGateway;
 use DateMalformedStringException;
@@ -27,9 +25,7 @@ final readonly class BasketRecoveryQueryRepository implements BasketRecoveryQuer
     /**
      * @return list<BasketRecoveryMatchDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
      */
     #[Override]

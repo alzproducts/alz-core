@@ -8,9 +8,7 @@ use App\Application\Contracts\QuickBooks\OrderSyncRunRepositoryInterface;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncRunCountsDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\RequestedOrderSyncRunDTO;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncRunStatus;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Persistence\Models\QuickBooks\OrderSyncRunModel;
 use Illuminate\Database\Query\Expression;
@@ -26,9 +24,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function record(RequestedOrderSyncRunDTO $run): void
@@ -47,9 +43,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function addOpenJob(?string $runId): void
@@ -58,9 +52,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function removeOpenJob(?string $runId): void
@@ -69,9 +61,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function markStarted(?string $runId): void
@@ -88,9 +78,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function endJob(?string $runId, OrderSyncRunCountsDTO $counts, bool $failed): void
@@ -99,9 +87,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function endRangeJob(?string $runId, int $candidateCount): void
@@ -110,9 +96,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function addCounts(?string $runId, OrderSyncRunCountsDTO $counts, bool $failed): void
@@ -121,9 +105,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function failRequest(string $runId): void
@@ -184,9 +166,7 @@ final readonly class EloquentOrderSyncRunRepository implements OrderSyncRunRepos
      * @param array<string, int> $increments
      * @param array<string, mixed> $set
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function updateOpen(?string $runId, array $increments, array $set = []): void
     {

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Mixpanel\LookupTables;
 
 use App\Application\Contracts\LookupTableProviderInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Database\DatabaseGateway;
 
 final readonly class ProductLookupTableProvider implements LookupTableProviderInterface
@@ -40,9 +38,7 @@ final readonly class ProductLookupTableProvider implements LookupTableProviderIn
     /**
      * @return list<list<string>>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function fetchRows(): array
     {

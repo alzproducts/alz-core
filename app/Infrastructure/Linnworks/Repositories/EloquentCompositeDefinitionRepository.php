@@ -6,9 +6,7 @@ namespace App\Infrastructure\Linnworks\Repositories;
 
 use App\Application\Contracts\Linnworks\CompositeDefinitionRepositoryInterface;
 use App\Application\Linnworks\DTOs\CompositeDefinitionDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Linnworks\Models\CompositeDefinitionModel;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 
@@ -31,9 +29,7 @@ final class EloquentCompositeDefinitionRepository extends AbstractEloquentReposi
      *
      * @param non-empty-list<CompositeDefinitionDTO> $definitions
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function mirror(array $definitions): int
     {
@@ -53,9 +49,7 @@ final class EloquentCompositeDefinitionRepository extends AbstractEloquentReposi
     /**
      * @param array<string, true> $keep definition identifiers
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function deleteAllExcept(array $keep): int
     {
