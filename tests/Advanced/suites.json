@@ -103,6 +103,13 @@
             "files": ["tests/Advanced/Sales/SaleLifecycleProperties.php"]
         },
         {
+            "id": "product-updates",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 4000,
+            "files": ["tests/Advanced/ProductUpdates/ProductUpdateProperties.php"]
+        },
+        {
             "id": "domain-mutation",
             "type": "mutation",
             "engine": "pest-mutate",
