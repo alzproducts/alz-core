@@ -508,7 +508,6 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
         $this->updatePricesUseCase->shouldReceive('execute')->once()->andReturn(new PriceUpdateResult(
             total: 1,
-            succeeded: 0,
             skipped: [new SkippedPriceUpdateResult(Sku::fromTrusted('SKU-019'), 'Prices unchanged')],
         ));
 
@@ -522,7 +521,7 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
         $this->updatePricesUseCase->shouldReceive('execute')->once()->andReturn(new PriceUpdateResult(
             total: 2,
-            succeeded: 1,
+            succeededSkus: [Sku::fromTrusted('SKU-020')],
             permanentFailures: [new FailedPriceUpdateResult(Sku::fromTrusted('SKU-020-A'), 'SKU not updated')],
         ));
 
@@ -536,7 +535,6 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         $this->productRepo->shouldReceive('findProductViewsOnSale')->andReturn([$view]);
         $this->updatePricesUseCase->shouldReceive('execute')->once()->andReturn(new PriceUpdateResult(
             total: 2,
-            succeeded: 0,
             skipped: [new SkippedPriceUpdateResult(Sku::fromTrusted('SKU-021'), 'Prices unchanged')],
             permanentFailures: [new FailedPriceUpdateResult(Sku::fromTrusted('SKU-021-A'), 'SKU not updated')],
             temporaryFailures: [new FailedPriceUpdateResult(null, 'ShopWired timed out')],
@@ -561,7 +559,7 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
 
     private static function acceptedUpdate(): PriceUpdateResult
     {
-        return new PriceUpdateResult(total: 1, succeeded: 1);
+        return new PriceUpdateResult(total: 1, succeededSkus: [Sku::fromTrusted('SKU')]);
     }
 
     /**

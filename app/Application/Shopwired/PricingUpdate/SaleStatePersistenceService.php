@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Application\Shopwired\PricingUpdate;
 
+use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
+use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
+use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Catalog\Product\Enums\SaleRemovalReason;
 use App\Domain\Catalog\Product\ValueObjects\Product;
@@ -21,6 +24,7 @@ final readonly class SaleStatePersistenceService
 {
     public function __construct(
         private SaleSettingsRepositoryInterface $saleSettingsRepo,
+        private SaleReconciliationDispatcherInterface $saleReconciliationDispatcher,
         private LoggerInterface $logger,
     ) {}
 
@@ -46,6 +50,44 @@ final readonly class SaleStatePersistenceService
         }
 
         return null;
+    }
+
+    /**
+     * Stores and copies the sale settings of a request that writes no selling price, or reports a failure when there is no sale to apply them to.
+     * Removal settings are ignored: only clearing sale prices ends a sale.
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function persistSettingsWithoutPriceWrite(Product $product, ?SaleSettings $saleSettings): PriceUpdateResult
+    {
+        if ($saleSettings === null || $saleSettings->removalReason !== null) {
+            return new PriceUpdateResult(total: 0);
+        }
+
+        if ($product->allOnSaleSkus() === []) {
+            return new PriceUpdateResult(total: 0, permanentFailures: [
+                new FailedPriceUpdateResult(sku: null, error: 'Sale settings not saved: the product is not on sale'),
+            ]);
+        }
+
+        $productId = IntId::from($product->id);
+
+        $this->handleSaleAddition($productId, $saleSettings);
+        $this->copySettingsToShopwired($productId, $saleSettings);
+
+        return new PriceUpdateResult(total: 0);
+    }
+
+    public function copySettingsToShopwired(IntId $productId, ?SaleSettings $saleSettings): void
+    {
+        if ($saleSettings === null || $saleSettings->removalReason !== null) {
+            return;
+        }
+
+        // intentional: no on-sale check here; the add-to-sale job skips a product that is not on sale when it runs.
+        $this->saleReconciliationDispatcher->dispatchAddToSale($productId);
     }
 
     /**
