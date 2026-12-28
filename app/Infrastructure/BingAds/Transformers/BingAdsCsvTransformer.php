@@ -5,20 +5,32 @@ declare(strict_types=1);
 namespace App\Infrastructure\BingAds\Transformers;
 
 use App\Domain\AdSpend\ValueObjects\CampaignMetrics;
-use App\Infrastructure\BingAds\BingAdsTransport;
 use App\Infrastructure\BingAds\Exceptions\InvalidBingAdsResponseException;
 use LogicException;
-use Microsoft\BingAds\V13\Reporting\CampaignPerformanceReportColumn;
+use Microsoft\MsAds\Rest\Model\ReportingService\CampaignPerformanceReportColumn as Column;
 
 final readonly class BingAdsCsvTransformer
 {
-    private const string COL_CAMPAIGN_ID = CampaignPerformanceReportColumn::CampaignId;
-    private const string COL_CAMPAIGN_NAME = CampaignPerformanceReportColumn::CampaignName;
-    private const string COL_TIME_PERIOD = CampaignPerformanceReportColumn::TimePeriod;
-    private const string COL_SPEND = CampaignPerformanceReportColumn::Spend;
-    private const string COL_CLICKS = CampaignPerformanceReportColumn::Clicks;
-    private const string COL_IMPRESSIONS = CampaignPerformanceReportColumn::Impressions;
-    private const string COL_CONVERSIONS = CampaignPerformanceReportColumn::Conversions;
+    private const string COL_CAMPAIGN_ID = Column::CAMPAIGN_ID;
+    private const string COL_CAMPAIGN_NAME = Column::CAMPAIGN_NAME;
+    private const string COL_TIME_PERIOD = Column::TIME_PERIOD;
+    private const string COL_SPEND = Column::SPEND;
+    private const string COL_CLICKS = Column::CLICKS;
+    private const string COL_IMPRESSIONS = Column::IMPRESSIONS;
+    private const string COL_CONVERSIONS = Column::CONVERSIONS;
+
+    /**
+     * @var list<string>
+     */
+    public const array COLUMNS = [
+        self::COL_CAMPAIGN_ID,
+        self::COL_CAMPAIGN_NAME,
+        self::COL_TIME_PERIOD,
+        self::COL_SPEND,
+        self::COL_CLICKS,
+        self::COL_IMPRESSIONS,
+        self::COL_CONVERSIONS,
+    ];
 
     /**
      * @return list<CampaignMetrics>
@@ -135,7 +147,7 @@ final readonly class BingAdsCsvTransformer
             $columnMap[$columnName] = $index;
         }
 
-        foreach (BingAdsTransport::REPORT_COLUMNS as $required) {
+        foreach (self::COLUMNS as $required) {
             if (!isset($columnMap[$required])) {
                 throw InvalidBingAdsResponseException::missingColumn($required);
             }

@@ -37,7 +37,7 @@ final class CiPhpExtensionsTest extends TestCase
      */
     public static function plantedExtensions(): iterable
     {
-        yield 'bcmath removed from code-style' => ['code-style', 'mbstring, xml, ctype, json, soap'];
+        yield 'bcmath removed from code-style' => ['code-style', 'mbstring, xml, ctype, json'];
         yield 'bcmath removed from security' => ['security', ''];
         yield 'bcmath disabled after being listed' => ['tests', 'dom, bcmath, :bcmath, redis'];
         yield 'none with no later bcmath' => ['mutation-domain', 'bcmath, none, dom'];

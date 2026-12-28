@@ -55,7 +55,6 @@
             <directory suffix="Exception.php">./app</directory>
             <directory suffix="Factory.php">./app</directory>
             <directory suffix="Event.php">./app/Domain</directory>
-            <file>app/Infrastructure/BingAds/BingAdsTransport.php</file>
             <file>app/Application/ContactSubmission/UseCases/SubmitContactFormUseCase.php</file>
             <file>app/Application/ContactSubmission/Results/SubmitContactFormResult.php</file>
         </exclude>

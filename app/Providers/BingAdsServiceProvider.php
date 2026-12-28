@@ -109,6 +109,7 @@ final class BingAdsServiceProvider extends ServiceProvider implements Deferrable
             static fn(Container $app): BingAdsClientInterface => BingAdsClientFactory::create(
                 $app->make(BingAdsSessionManager::class),
                 $app->make(TransientLogThrottle::class),
+                $app->make(RedisFactory::class),
             ),
         );
     }
