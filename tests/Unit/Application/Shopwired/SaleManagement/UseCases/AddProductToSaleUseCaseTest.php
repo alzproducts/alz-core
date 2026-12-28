@@ -10,6 +10,7 @@ use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\ProductUpdateClientInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Application\Shopwired\SaleManagement\UseCases\AddProductToSaleUseCase;
+use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldItemType;
 use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
 use App\Domain\Catalog\CustomFields\ValueObjects\ConfiguredFieldDefinition;
@@ -33,11 +34,13 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use Tests\TestCase;
 
 #[CoversClass(AddProductToSaleUseCase::class)]
+#[Group('bypass-finals')]
 final class AddProductToSaleUseCaseTest extends TestCase
 {
     private const int PRODUCT_ID = 42;
@@ -51,6 +54,8 @@ final class AddProductToSaleUseCaseTest extends TestCase
     private ProductUpdateClientInterface&MockInterface $productUpdateClient;
 
     private SaleSettingsRepositoryInterface&MockInterface $saleSettingsRepo;
+
+    private ProductSyncService&MockInterface $productSync;
 
     private AddProductToSaleUseCase $useCase;
 
@@ -66,6 +71,7 @@ final class AddProductToSaleUseCaseTest extends TestCase
         $this->fieldUpdateClient = Mockery::mock(ProductFieldUpdateClientInterface::class);
         $this->productUpdateClient = Mockery::mock(ProductUpdateClientInterface::class);
         $this->saleSettingsRepo = Mockery::mock(SaleSettingsRepositoryInterface::class);
+        $this->productSync = Mockery::mock(ProductSyncService::class);
 
         $this->useCase = new AddProductToSaleUseCase(
             productClient: $productClient,
@@ -73,19 +79,21 @@ final class AddProductToSaleUseCaseTest extends TestCase
             fieldUpdateClient: $this->fieldUpdateClient,
             productUpdateClient: $this->productUpdateClient,
             saleSettingsRepo: $this->saleSettingsRepo,
+            productSync: $this->productSync,
             saleCategoryId: self::SALE_CATEGORY_ID,
             logger: new NullLogger(),
         );
     }
 
     #[Test]
-    public function it_adds_the_sale_category_and_the_stored_sale_fields(): void
+    public function it_adds_the_sale_category_and_the_stored_sale_fields_then_refreshes_the_local_copy(): void
     {
         $startDate = new DateTimeImmutable('2026-05-01');
         $settings = new SaleSettings(saleReason: 'Clearance', saleStartDate: $startDate);
         $this->saleSettingsRepo->allows('findByProduct')->andReturn($settings);
         $this->fieldUpdateClient->expects('update')->with(self::PRODUCT_ID, Mockery::any());
-        $this->productUpdateClient->expects('updateCustomFields')->with(self::PRODUCT_ID, SaleSettings::toCustomFieldsArray($settings, $startDate));
+        $this->productUpdateClient->expects('updateCustomFields')->with(self::PRODUCT_ID, SaleSettings::toCustomFieldsArray($settings, $startDate))->ordered();
+        $this->productSync->expects('refreshById')->with(self::PRODUCT_ID)->ordered();
 
         $this->useCase->execute(IntId::from(self::PRODUCT_ID));
     }
@@ -98,6 +106,7 @@ final class AddProductToSaleUseCaseTest extends TestCase
         $this->productUpdateClient->expects('updateCustomFields')->with(self::PRODUCT_ID, Mockery::on(
             static fn(array $fields): bool => $fields === SaleSettings::toCustomFieldsArray(null, new DateTimeImmutable()),
         ));
+        $this->productSync->expects('refreshById')->with(self::PRODUCT_ID);
 
         try {
             $this->useCase->execute(IntId::from(self::PRODUCT_ID));
@@ -165,6 +174,7 @@ final class AddProductToSaleUseCaseTest extends TestCase
     {
         $written = [];
         $this->fieldUpdateClient->allows('update');
+        $this->productSync->allows('refreshById');
         $this->productUpdateClient->expects('updateCustomFields')->andReturnUsing(
             static function (int $productId, array $fields) use (&$written): void {
                 $written = $fields;

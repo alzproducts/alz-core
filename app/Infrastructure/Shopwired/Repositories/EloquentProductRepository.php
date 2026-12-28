@@ -28,7 +28,6 @@ use App\Infrastructure\Catalog\Product\Models\ProductViewModel;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 use Override;
@@ -625,7 +624,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      */
     public function hasSaleStateDrift(IntId $productId, int $saleCategoryId): bool
     {
-        return $this->eloquentGateway->query(static fn(): bool => self::buildSalePriceCategoryMismatchQuery($saleCategoryId)
+        return $this->eloquentGateway->query(static fn(): bool => SaleStateDriftQuery::forSaleCategory($saleCategoryId)
                 ->where('external_id', $productId->value)
                 ->exists());
     }
@@ -641,30 +640,10 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
     {
         return $this->eloquentGateway->query(static function () use ($saleCategoryId): array {
             /** @var list<int> */
-            return self::buildSalePriceCategoryMismatchQuery($saleCategoryId)
+            return SaleStateDriftQuery::forSaleCategory($saleCategoryId)
                 ->pluck('external_id')
                 ->all();
         });
-    }
-
-    // intentional: custom fields are left out; local JSONB lags ShopWired writes,
-    // so including them re-triggers reconciliation forever.
-    /** @return Builder<ProductViewModel> */
-    private static function buildSalePriceCategoryMismatchQuery(int $saleCategoryId): Builder
-    {
-        $saleCategoryJson = '[' . $saleCategoryId . ']';
-
-        return self::VIEW_MODEL_CLASS::query()
-            ->select('external_id')
-            ->where(static function (Builder $q) use ($saleCategoryJson): void {
-                $q->where(static function (Builder $onSale) use ($saleCategoryJson): void {
-                    $onSale->where('has_any_sale', true)
-                        ->whereRaw('NOT (category_ids @> ?::jsonb)', [$saleCategoryJson]);
-                })->orWhere(static function (Builder $notOnSale) use ($saleCategoryJson): void {
-                    $notOnSale->where('has_any_sale', false)
-                        ->whereRaw('category_ids @> ?::jsonb', [$saleCategoryJson]);
-                });
-            });
     }
 
     /**

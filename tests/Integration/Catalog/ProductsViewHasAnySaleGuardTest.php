@@ -31,6 +31,23 @@ final class ProductsViewHasAnySaleGuardTest extends TestCase
 
     private const int NON_DRIFTED_SAMPLE_SIZE = 25;
 
+    private const string DRIFTED = <<<'SQL'
+        (
+            p.has_any_sale IS DISTINCT FROM (p.category_ids @> ?::jsonb)
+            OR (p.has_any_sale AND NOT EXISTS (
+                SELECT 1 FROM shopwired.product_sale_settings s WHERE s.product_external_id = p.external_id
+            ))
+            OR (NOT p.has_any_sale AND EXISTS (
+                SELECT 1 FROM shopwired.product_sale_settings s
+                WHERE s.product_external_id = p.external_id AND s.updated_at <= now() - interval '24 hours'
+            ))
+            OR p.has_any_sale = (concat(
+                p.custom_fields->>'sale_date_start', p.custom_fields->>'sale_date_end', p.custom_fields->>'sale_reason',
+                p.custom_fields->>'sale_comments', p.custom_fields->>'sale_ends_stock'
+            ) = '')
+        )
+        SQL;
+
     private int $saleCategoryId;
 
     private ProductRepositoryInterface $repository;
@@ -84,11 +101,11 @@ final class ProductsViewHasAnySaleGuardTest extends TestCase
     }
 
     #[Test]
-    public function drift_queries_return_exactly_products_whose_has_any_sale_differs_from_sale_category_membership(): void
+    public function drift_queries_return_exactly_the_products_whose_sale_state_disagrees(): void
     {
         $expectedDrifted = $this->externalIds(
             'SELECT p.external_id FROM catalog.products_view p '
-            . 'WHERE p.has_any_sale IS DISTINCT FROM (p.category_ids @> ?::jsonb) ORDER BY p.external_id',
+            . 'WHERE ' . self::DRIFTED . ' ORDER BY p.external_id',
         );
 
         $actualDrifted = $this->repository->getAllProductsWithSaleStateDrift($this->saleCategoryId);
@@ -105,7 +122,7 @@ final class ProductsViewHasAnySaleGuardTest extends TestCase
 
         $nonDriftedSample = $this->externalIds(
             'SELECT p.external_id FROM catalog.products_view p '
-            . 'WHERE p.has_any_sale = (p.category_ids @> ?::jsonb) ORDER BY p.external_id LIMIT '
+            . 'WHERE NOT ' . self::DRIFTED . ' ORDER BY p.external_id LIMIT '
             . self::NON_DRIFTED_SAMPLE_SIZE,
         );
         self::assertNotSame([], $nonDriftedSample);

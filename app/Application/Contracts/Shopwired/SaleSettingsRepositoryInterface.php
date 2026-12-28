@@ -32,4 +32,11 @@ interface SaleSettingsRepositoryInterface
      * @throws ExternalServiceUnavailableException
      */
     public function delete(IntId $productId): void;
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function deleteUnlessSaleStarting(IntId $productId): void;
 }
