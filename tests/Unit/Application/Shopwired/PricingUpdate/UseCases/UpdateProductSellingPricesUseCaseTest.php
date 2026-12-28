@@ -466,6 +466,53 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         );
     }
 
+    #[Test]
+    public function keeps_the_sale_settings_when_a_sku_stays_on_sale(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00, [
+            self::createVariation(1, 'VAR-001', 25.00, 18.00),
+        ]));
+        $this->priceClient->expects('updatePrices')->andReturn(new PriceUpdateClientResult(results: [
+            new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+            new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: false),
+        ]));
+        $this->saleSettingsRepo->shouldNotReceive('deleteUnlessSavedAfter');
+
+        $result = $this->useCase->execute(self::clearSales('MASTER-001', 'VAR-001'), SaleSettings::forRemoval(SaleRemovalReason::EndDateReached));
+
+        self::assertSame(1, $result->succeeded);
+        self::assertCount(1, $result->permanentFailures);
+    }
+
+    #[Test]
+    public function deletes_the_sale_settings_once_every_sale_price_is_cleared(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00, [
+            self::createVariation(1, 'VAR-001', 25.00, 18.00),
+        ]));
+        $steps = [];
+        $priceWriteAt = null;
+        $this->priceClient->expects('updatePrices')->andReturnUsing(static function () use (&$steps, &$priceWriteAt): PriceUpdateClientResult {
+            $steps[] = 'write prices';
+            $priceWriteAt = new DateTimeImmutable();
+
+            return new PriceUpdateClientResult(results: [
+                new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+                new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::from(1)),
+            ]);
+        });
+        $this->saleSettingsRepo->expects('deleteUnlessSavedAfter')
+            ->andReturnUsing(static function (IntId $productId, DateTimeImmutable $time) use (&$steps, &$priceWriteAt): void {
+                self::assertSame(1, $productId->value);
+                self::assertLessThanOrEqual($priceWriteAt, $time, 'Settings saved during the price write must survive');
+                $steps[] = 'delete settings';
+            });
+
+        $this->useCase->execute(self::clearSales('MASTER-001', 'VAR-001'), SaleSettings::forRemoval(SaleRemovalReason::EndDateReached));
+
+        self::assertSame(['write prices', 'delete settings'], $steps);
+    }
+
     /**
      * @return iterable<string, array{0: UpdatePriceCommand, 1: ?float, 2: bool}>
      */
@@ -586,6 +633,17 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         self::assertSame(1, $result->succeeded);
         Event::assertDispatched(SkuRetailPricingUpdatedEvent::class, 1);
         Event::assertDispatched(ProductPricingUpdatedEvent::class, 1);
+    }
+
+    /**
+     * @return list<UpdatePriceCommand>
+     */
+    private static function clearSales(string ...$skus): array
+    {
+        return \array_map(
+            static fn(string $sku): UpdatePriceCommand => new UpdatePriceCommand(Sku::fromTrusted($sku), salePrice: Money::inclusive(0.00)),
+            \array_values($skus),
+        );
     }
 
     /**

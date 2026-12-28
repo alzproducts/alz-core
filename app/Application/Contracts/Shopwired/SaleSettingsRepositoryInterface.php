@@ -9,6 +9,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 
 interface SaleSettingsRepositoryInterface
 {
@@ -31,7 +32,7 @@ interface SaleSettingsRepositoryInterface
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function delete(IntId $productId): void;
+    public function deleteUnlessSavedAfter(IntId $productId, DateTimeImmutable $time): void;
 
     /**
      * @throws DatabaseOperationFailedException

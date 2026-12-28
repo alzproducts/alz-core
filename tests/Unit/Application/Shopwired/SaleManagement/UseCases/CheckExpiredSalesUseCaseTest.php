@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\Shopwired\SaleManagement\UseCases;
 
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
+use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\Results\SkippedPriceUpdateResult;
@@ -43,6 +44,8 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
 {
     private ProductRepositoryInterface&MockInterface $productRepo;
 
+    private SaleSettingsRepositoryInterface&MockInterface $saleSettingsRepo;
+
     private UpdateProductSellingPricesUseCase&MockInterface $updatePricesUseCase;
 
     private LoggerInterface&MockInterface $logger;
@@ -55,11 +58,14 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         parent::setUp();
 
         $this->productRepo = Mockery::mock(ProductRepositoryInterface::class);
+        $this->saleSettingsRepo = Mockery::mock(SaleSettingsRepositoryInterface::class);
+        $this->saleSettingsRepo->allows('findByProduct')->andReturnNull()->byDefault();
         $this->updatePricesUseCase = Mockery::mock(UpdateProductSellingPricesUseCase::class);
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
         $this->useCase = new CheckExpiredSalesUseCase(
             productRepository: $this->productRepo,
+            saleSettingsRepository: $this->saleSettingsRepo,
             updatePricesUseCase: $this->updatePricesUseCase,
             logger: $this->logger,
         );
@@ -555,6 +561,100 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         $this->logger->shouldNotReceive('info')->with('Auto-removed product from sale', Mockery::any());
 
         $this->useCase->execute();
+    }
+
+    #[Test]
+    public function keeps_a_sale_whose_saved_end_date_is_later_than_the_copied_one(): void
+    {
+        $this->productOnSale(['sale_date_end' => '2026-03-01']);
+        $this->savedSettings(new SaleSettings('Clearance', saleEndDate: new DateTimeImmutable('2099-12-31')));
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 0], $this->useCase->execute());
+    }
+
+    #[Test]
+    public function ends_a_sale_whose_saved_end_date_has_passed_before_it_was_copied(): void
+    {
+        $this->productOnSale(['sale_date_end' => '2099-12-31']);
+        $this->savedSettings(new SaleSettings('Clearance', saleEndDate: new DateTimeImmutable('2026-03-01')));
+        $this->expectSalePriceCleared(SaleRemovalReason::EndDateReached);
+
+        self::assertSame(['checked' => 1, 'removed' => 1, 'failed' => 0], $this->useCase->execute());
+    }
+
+    #[Test]
+    public function uses_the_copied_end_date_when_no_settings_are_saved(): void
+    {
+        $this->productOnSale(['sale_date_end' => '2026-03-01']);
+        $this->expectSalePriceCleared(SaleRemovalReason::EndDateReached);
+
+        self::assertSame(['checked' => 1, 'removed' => 1, 'failed' => 0], $this->useCase->execute());
+    }
+
+    #[Test]
+    public function keeps_a_sale_whose_saved_stock_limit_is_not_reached(): void
+    {
+        $this->productOnSale(['sale_ends_stock' => '10'], availableStock: 8);
+        $this->savedSettings(new SaleSettings('Clearance', saleEndsStock: 5));
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 0], $this->useCase->execute());
+    }
+
+    #[Test]
+    public function ends_a_sale_whose_saved_stock_limit_is_reached_before_it_was_copied(): void
+    {
+        $this->productOnSale(['sale_ends_stock' => '5'], availableStock: 10);
+        $this->savedSettings(new SaleSettings('Clearance', saleEndsStock: 10));
+        $this->expectSalePriceCleared(SaleRemovalReason::SaleUnitsSold);
+
+        self::assertSame(['checked' => 1, 'removed' => 1, 'failed' => 0], $this->useCase->execute());
+    }
+
+    #[Test]
+    public function saved_settings_with_no_end_date_or_stock_limit_keep_the_sale_running(): void
+    {
+        $this->productOnSale(['sale_date_end' => '2026-03-01', 'sale_ends_stock' => '10'], availableStock: 8);
+        $this->savedSettings(new SaleSettings('Clearance'));
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 0], $this->useCase->execute());
+    }
+
+    #[Test]
+    public function keeps_the_sale_through_its_saved_end_date(): void
+    {
+        $this->productOnSale([]);
+        $today = new DateTimeImmutable('now', new DateTimeZone('Europe/London'))->format('Y-m-d');
+        $this->savedSettings(new SaleSettings('Clearance', saleEndDate: new DateTimeImmutable($today, new DateTimeZone('UTC'))));
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 0], $this->useCase->execute());
+    }
+
+    /**
+     * @param array<string, string|int|DateTimeImmutable> $customFields
+     */
+    private function productOnSale(array $customFields, int $availableStock = 100): void
+    {
+        $view = self::createView(id: 30, sku: 'SKU-030', availableStock: $availableStock, customFields: $customFields);
+        $this->productRepo->expects('findProductViewsOnSale')->andReturn([$view]);
+    }
+
+    private function savedSettings(SaleSettings $settings): void
+    {
+        $this->saleSettingsRepo->expects('findByProduct')
+            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 30))
+            ->andReturn($settings);
+    }
+
+    private function expectSalePriceCleared(SaleRemovalReason $reason): void
+    {
+        $this->updatePricesUseCase->expects('execute')->with(
+            Mockery::on(static fn(array $commands): bool => \count($commands) === 1 && $commands[0]->sku->value === 'SKU-030' && $commands[0]->clearsSalePrice()),
+            Mockery::on(static fn(SaleSettings $settings): bool => $settings->removalReason === $reason),
+        )->andReturn(self::acceptedUpdate());
     }
 
     private static function acceptedUpdate(): PriceUpdateResult

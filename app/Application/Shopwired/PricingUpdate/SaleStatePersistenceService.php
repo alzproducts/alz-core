@@ -18,6 +18,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
 final readonly class SaleStatePersistenceService
@@ -29,20 +30,14 @@ final readonly class SaleStatePersistenceService
     ) {}
 
     /**
-     * @param list<UpdatePriceCommand> $skuUpdates
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    public function persistSaleStateBeforePriceWrite(
-        IntId $productId,
-        ?SaleSettings $saleSettings,
-        Product $product,
-        array $skuUpdates,
-    ): ?SaleSubmissionContext {
+    public function persistSaleStateBeforePriceWrite(IntId $productId, ?SaleSettings $saleSettings): ?SaleSubmissionContext
+    {
         if ($saleSettings?->removalReason !== null) {
-            return $this->handleSaleRemoval($productId, $saleSettings->removalReason, $product, $skuUpdates);
+            return $this->describeRemoval($productId, $saleSettings->removalReason);
         }
 
         if ($saleSettings !== null) {
@@ -50,6 +45,30 @@ final readonly class SaleStatePersistenceService
         }
 
         return null;
+    }
+
+    /**
+     * @param list<UpdatePriceCommand> $skuUpdates
+     * @param list<Sku> $updatedSkus the SKUs whose new price ShopWired accepted
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function deleteSettingsOnceSaleEnded(
+        Product $product,
+        array $skuUpdates,
+        array $updatedSkus,
+        DateTimeImmutable $removalStartedAt,
+    ): void {
+        if (! self::everyOnSaleSkuCleared($product, $skuUpdates, $updatedSkus)) {
+            $this->logger->info('Preserving sale settings — other SKUs remain on sale', ['product_id' => $product->id]);
+
+            return;
+        }
+
+        $this->saleSettingsRepo->deleteUnlessSavedAfter(IntId::from($product->id), $removalStartedAt);
+        $this->logger->info('Deleted sale settings — all on-sale SKUs removed', ['product_id' => $product->id]);
     }
 
     /**
@@ -91,30 +110,17 @@ final readonly class SaleStatePersistenceService
     }
 
     /**
-     * @param list<UpdatePriceCommand> $skuUpdates
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function handleSaleRemoval(
-        IntId $productId,
-        SaleRemovalReason $reason,
-        Product $product,
-        array $skuUpdates,
-    ): SaleSubmissionContext {
+    private function describeRemoval(IntId $productId, SaleRemovalReason $reason): SaleSubmissionContext
+    {
         $existingSettings = $this->saleSettingsRepo->findByProduct($productId);
-        $context = $existingSettings !== null
+
+        return $existingSettings !== null
             ? SaleSubmissionContext::fromSaleSettings($existingSettings, $reason)
             : new SaleSubmissionContext(removalReason: $reason);
-        if (self::allOnSaleSkusBeingRemoved($product, $skuUpdates)) {
-            $this->saleSettingsRepo->delete($productId);
-            $this->logger->info('Deleted sale settings — all on-sale SKUs removed', ['product_id' => $productId->value]);
-        } else {
-            $this->logger->info('Preserving sale settings — other SKUs remain on sale', ['product_id' => $productId->value]);
-        }
-
-        return $context;
     }
 
     /**
@@ -128,21 +134,21 @@ final readonly class SaleStatePersistenceService
         $this->logger->info('Persisted sale settings', ['product_id' => $productId->value]);
     }
 
-    /** @param list<UpdatePriceCommand> $skuUpdates */
-    private static function allOnSaleSkusBeingRemoved(Product $product, array $skuUpdates): bool
+    /**
+     * @param list<UpdatePriceCommand> $skuUpdates
+     * @param list<Sku> $updatedSkus
+     */
+    private static function everyOnSaleSkuCleared(Product $product, array $skuUpdates, array $updatedSkus): bool
     {
-        $onSaleSkus = $product->allOnSaleSkus();
-        if ($onSaleSkus === []) {
-            return true;
-        }
+        $accepted = \array_fill_keys(\array_map(static fn(Sku $sku): string => $sku->value, $updatedSkus), true);
 
-        $removals = [];
+        $cleared = [];
         foreach ($skuUpdates as $cmd) {
-            if ($cmd->clearsSalePrice()) {
-                $removals[$cmd->sku->value] = true;
+            if ($cmd->clearsSalePrice() && isset($accepted[$cmd->sku->value])) {
+                $cleared[$cmd->sku->value] = true;
             }
         }
 
-        return \array_all($onSaleSkus, static fn(Sku $sku): bool => isset($removals[$sku->value]));
+        return \array_all($product->allOnSaleSkus(), static fn(Sku $sku): bool => isset($cleared[$sku->value]));
     }
 }
