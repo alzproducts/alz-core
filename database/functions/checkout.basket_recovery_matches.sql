@@ -31,22 +31,6 @@ RETURNS TABLE (
 LANGUAGE sql STABLE
 AS $fn$
     WITH
-    latest_snapshot AS (
-        SELECT DISTINCT ON (bs.ip_address)
-               bs.ip_address,
-               bs.basket_total,
-               bs.delivery_date,
-               bs.gift_note,
-               bs.vat_relief,
-               bs.created_at
-        FROM checkout.basket_snapshots bs
-        WHERE (bs.delivery_date IS NOT NULL
-            OR bs.gift_note     IS NOT NULL
-            OR (bs.vat_relief->>'eligible')::boolean IS TRUE)
-          AND bs.created_at >= now() - MAKE_INTERVAL(days => scope_window_days)
-        ORDER BY bs.ip_address, bs.created_at DESC
-    ),
-
     orders_dedup AS MATERIALIZED (
         SELECT DISTINCT ON (reference)
                reference,
@@ -63,8 +47,7 @@ AS $fn$
                    o.delivery_date,
                    o.external_id,
                    CASE
-                       WHEN trim(split_part(o.customer_device_info->>'ipAddress', ',', 1))
-                                ~ '^(\d{1,3}\.){3}\d{1,3}$|^[0-9a-fA-F:]+$'
+                       WHEN pg_input_is_valid(trim(split_part(o.customer_device_info->>'ipAddress', ',', 1)), 'inet')
                        THEN trim(split_part(o.customer_device_info->>'ipAddress', ',', 1))::inet
                    END AS ip
             FROM shopwired.orders o
@@ -75,22 +58,40 @@ AS $fn$
                  (ip IS NULL),
                  external_id DESC
     ),
-linnworks_details AS MATERIALIZED (
-    SELECT o.reference,
-           bool_or(n.note->>'note' ILIKE {VAT_RELIEF_NOTE})    AS has_vat_relief,
-           bool_or(n.note->>'note' ILIKE {GIFT_NOTE})         AS has_gift_note,
-           bool_or(n.note->>'note' ILIKE {DELIVERY_DATE_NOTE}) AS has_delivery_date
-    FROM catalog.shopwired_linnworks_related_orders_between(
-             now() - MAKE_INTERVAL(days => scope_window_days),
-             now() + {MATCH_WINDOW}
-         ) r
-    JOIN shopwired.orders o ON o.external_id = r.shopwired_order_external_id
-    JOIN linnworks.orders lo ON lo.linnworks_order_id = r.linnworks_order_id
-    CROSS JOIN LATERAL jsonb_array_elements(lo.notes) n (note)
-    WHERE r.link_type IN ({CANDIDATE_LINK_TYPES})
-      AND NOT lo.is_cancelled
-    GROUP BY o.reference
-)
+
+    order_baskets AS MATERIALIZED (
+        SELECT o.reference, fitting.basket_id
+        FROM orders_dedup o
+        CROSS JOIN LATERAL (
+            SELECT bs.id AS basket_id
+            FROM checkout.basket_snapshots bs
+            WHERE bs.ip_address = o.ip
+              AND bs.basket_total = o.total
+              AND bs.created_at BETWEEN o.order_placed_at - {MATCH_WINDOW} AND o.order_placed_at
+              AND (bs.delivery_date IS NOT NULL
+                OR bs.gift_note     IS NOT NULL
+                OR (bs.vat_relief->>'eligible')::boolean IS TRUE)
+            ORDER BY bs.created_at DESC, bs.id DESC
+            LIMIT 1
+        ) fitting
+    ),
+
+    linnworks_details AS MATERIALIZED (
+        SELECT o.reference,
+               bool_or(n.note->>'note' ILIKE {VAT_RELIEF_NOTE})    AS has_vat_relief,
+               bool_or(n.note->>'note' ILIKE {GIFT_NOTE})         AS has_gift_note,
+               bool_or(n.note->>'note' ILIKE {DELIVERY_DATE_NOTE}) AS has_delivery_date
+        FROM catalog.shopwired_linnworks_related_orders_between(
+                 now() - MAKE_INTERVAL(days => scope_window_days),
+                 now() + {MATCH_WINDOW}
+             ) r
+        JOIN shopwired.orders o ON o.external_id = r.shopwired_order_external_id
+        JOIN linnworks.orders lo ON lo.linnworks_order_id = r.linnworks_order_id
+        CROSS JOIN LATERAL jsonb_array_elements(lo.notes) n (note)
+        WHERE r.link_type IN ({CANDIDATE_LINK_TYPES})
+          AND NOT lo.is_cancelled
+        GROUP BY o.reference
+    )
 
     SELECT matched.basket_total,
            matched.delivery_date,
@@ -123,32 +124,31 @@ linnworks_details AS MATERIALIZED (
                     AND NOT COALESCE(m.any_order_has_gift, false))          AS order_missing_gift_note,
                (s.delivery_date IS NOT NULL
                     AND NOT COALESCE(m.any_order_has_delivery_date, false)) AS order_missing_delivery_date
-        FROM latest_snapshot s
-        JOIN LATERAL (
-            SELECT string_agg(o.reference::text, ', ' ORDER BY o.order_placed_at) AS order_number,
+        FROM (
+            SELECT ob.basket_id,
+                   string_agg(o.reference::text, ', ' ORDER BY o.order_placed_at) AS order_number,
                    array_agg(o.reference)                AS order_references,
                    count(*)                              AS match_count,
                    bool_or(o.comments ILIKE {VAT_RELIEF_COMMENT}) AS any_order_has_vat_relief,
                    bool_or(o.comments ILIKE {GIFT_COMMENT})      AS any_order_has_gift,
                    bool_or(o.delivery_date IS NOT NULL)  AS any_order_has_delivery_date
-            FROM orders_dedup o
-            WHERE o.ip              =  s.ip_address
-              AND o.total           =  s.basket_total
-              AND o.order_placed_at >= s.created_at
-              AND o.order_placed_at <= s.created_at + {MATCH_WINDOW}
-        ) m ON m.match_count > 0
+            FROM order_baskets ob
+            JOIN orders_dedup o ON o.reference = ob.reference
+            GROUP BY ob.basket_id
+        ) m
+        JOIN checkout.basket_snapshots s ON s.id = m.basket_id
     ) matched
     CROSS JOIN LATERAL (
-    SELECT bool_and(COALESCE(d.has_vat_relief, false))    AS linnworks_has_vat_relief,
-           bool_and(COALESCE(d.has_gift_note, false))     AS linnworks_has_gift_note,
-           bool_and(COALESCE(d.has_delivery_date, false)) AS linnworks_has_delivery_date
-    FROM unnest(matched.order_references) r (reference)
-    LEFT JOIN linnworks_details d ON d.reference = r.reference
-) linnworks
+        SELECT bool_and(COALESCE(d.has_vat_relief, false))    AS linnworks_has_vat_relief,
+               bool_and(COALESCE(d.has_gift_note, false))     AS linnworks_has_gift_note,
+               bool_and(COALESCE(d.has_delivery_date, false)) AS linnworks_has_delivery_date
+        FROM unnest(matched.order_references) r (reference)
+        LEFT JOIN linnworks_details d ON d.reference = r.reference
+    ) linnworks
     WHERE NOT only_needs_update
-       OR    (matched.order_missing_vat_relief AND NOT linnworks.linnworks_has_vat_relief)
-OR (matched.order_missing_gift_note AND NOT linnworks.linnworks_has_gift_note)
-OR (matched.order_missing_delivery_date AND NOT linnworks.linnworks_has_delivery_date)
+       OR (matched.order_missing_vat_relief AND NOT linnworks.linnworks_has_vat_relief)
+       OR (matched.order_missing_gift_note AND NOT linnworks.linnworks_has_gift_note)
+       OR (matched.order_missing_delivery_date AND NOT linnworks.linnworks_has_delivery_date)
     ORDER BY matched.snapshot_created_at DESC;
 $fn$;
 

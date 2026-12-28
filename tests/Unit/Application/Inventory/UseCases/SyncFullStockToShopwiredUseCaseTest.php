@@ -51,6 +51,9 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
         $this->lockManager->shouldReceive('withLock')
             ->andReturnUsing(static fn(string $name, int $timeout, int $hold, callable $callback) => $callback());
 
+        $this->stockRepository->shouldReceive('getUnconfirmedPushSkus')->andReturn([])->byDefault();
+        $this->stockRepository->shouldReceive('markPushUnconfirmed')->byDefault();
+
         $this->useCase = new SyncFullStockToShopwiredUseCase(
             $this->linnworksClient,
             $this->stockRepository,
@@ -79,12 +82,20 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
 
         $pushed = [new ItemStockLevel(Sku::fromTrusted('SKU-A'), 10)];
 
+        $this->stockRepository->shouldReceive('markPushUnconfirmed')
+            ->once()
+            ->with($pushed)
+            ->globally()
+            ->ordered();
+
         $this->shopwiredClient->shouldReceive('updateStockQuantity')
             ->once()
             ->withArgs(static fn(array $items): bool => \count($items) === 1 && $items[0]->sku->value === 'SKU-A' && $items[0]->quantity === 10)
+            ->globally()
+            ->ordered()
             ->andReturn(new StockUpdateResult(pushed: $pushed));
 
-        $this->stockRepository->shouldReceive('updateStockLevels')
+        $this->stockRepository->shouldReceive('recordConfirmedPush')
             ->once()
             ->with($pushed);
 
@@ -93,6 +104,25 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
         $this->lockManager->shouldHaveReceived('withLock')
             ->once()
             ->with(LockName::StockSync->value, Mockery::any(), Mockery::any(), Mockery::any());
+    }
+
+    #[Test]
+    public function an_unconfirmed_sku_is_pushed_even_when_the_numbers_match(): void
+    {
+        $sku = Sku::fromTrusted('SKU-A');
+        $level = new ItemStockLevel($sku, 10);
+
+        $this->linnworksClient->shouldReceive('getAllStockLevels')->andReturn([$level]);
+        $this->stockRepository->shouldReceive('getAllStockLevelsFlooredAtZero')->andReturn([$level]);
+        $this->stockRepository->shouldReceive('getUnconfirmedPushSkus')->andReturn([$sku]);
+        $this->stockRepository->shouldReceive('recordConfirmedPush');
+
+        $this->shopwiredClient->shouldReceive('updateStockQuantity')
+            ->once()
+            ->with([$level])
+            ->andReturn(new StockUpdateResult(pushed: [$level]));
+
+        $this->useCase->execute();
     }
 
     #[Test]
@@ -119,7 +149,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
             });
 
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
-        $this->stockRepository->shouldNotReceive('updateStockLevels');
+        $this->stockRepository->shouldNotReceive('recordConfirmedPush');
 
         new SyncFullStockToShopwiredUseCase(
             $this->linnworksClient,
@@ -144,7 +174,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
             ]);
 
         $this->shopwiredClient->shouldNotReceive('updateStockQuantity');
-        $this->stockRepository->shouldNotReceive('updateStockLevels');
+        $this->stockRepository->shouldNotReceive('recordConfirmedPush');
 
         $this->logger->shouldReceive('info')
             ->withArgs(static fn(string $msg) => \str_contains($msg, 'no differences'))
@@ -192,7 +222,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
             ->withArgs(static fn(array $items): bool => \count($items) === 24)
             ->andReturnUsing(static fn(array $items) => new StockUpdateResult(pushed: $items));
 
-        $this->stockRepository->shouldReceive('updateStockLevels')->once();
+        $this->stockRepository->shouldReceive('recordConfirmedPush')->once();
 
         $this->useCase->execute();
     }
@@ -219,7 +249,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
             ->once()
             ->andReturn(new StockUpdateResult(pushed: $pushed, transportFailures: [$transportFailure]));
 
-        $this->stockRepository->shouldReceive('updateStockLevels')
+        $this->stockRepository->shouldReceive('recordConfirmedPush')
             ->once()
             ->with($pushed);
 
@@ -247,7 +277,7 @@ final class SyncFullStockToShopwiredUseCaseTest extends TestCase
             ->once()
             ->andReturn(new StockUpdateResult(pushed: [], transportFailures: [$transportFailure]));
 
-        $this->stockRepository->shouldNotReceive('updateStockLevels');
+        $this->stockRepository->shouldNotReceive('recordConfirmedPush');
 
         $this->expectException(ExternalServiceUnavailableException::class);
 

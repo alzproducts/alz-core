@@ -89,6 +89,7 @@ final class MigrationSqlObjectCheck
         '2026_12_23_100001_create_catalog_sku_stock_items_view.php',
         '2026_12_23_100002_update_catalog_shopwired_linnworks_sku_stock_item_match_functions.php',
         '2026_12_23_100003_update_catalog_product_profit_exceptions_between_function.php',
+        '2026_12_26_100000_match_checkout_basket_recovery_from_the_order.php',
     ];
 
     /** Schemas whose views and functions stay in migrations: SqlObjectFolder::SCHEMAS lists the others. */
