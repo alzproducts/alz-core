@@ -19,6 +19,7 @@ final readonly class ContactFormData
         public ?CustomerType $customerType = null,
         public ?string $orderNumber = null,
         public ?string $deliveryPostcode = null,
+        public ?int $quantity = null,
     ) {
         Assert::notEmpty($name, 'Name is required');
         Assert::notEmpty($email, 'Email is required');
@@ -35,6 +36,10 @@ final readonly class ContactFormData
 
         if ($deliveryPostcode !== null) {
             Assert::maxLength($deliveryPostcode, 20, 'Delivery postcode too long');
+        }
+
+        if ($quantity !== null) {
+            Assert::range($quantity, 1, 999, 'Quantity must be between 1 and 999');
         }
     }
 }

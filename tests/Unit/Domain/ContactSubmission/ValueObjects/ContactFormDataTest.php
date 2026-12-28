@@ -220,4 +220,91 @@ final class ContactFormDataTest extends TestCase
             deliveryPostcode: \str_repeat('A', 21),
         );
     }
+
+    #[Test]
+    public function it_accepts_null_quantity(): void
+    {
+        $form = new ContactFormData(
+            name: 'Test User',
+            email: 'test@example.com',
+            reason: ContactReason::QuotationRequest,
+            message: 'Test',
+            quantity: null,
+        );
+
+        self::assertNull($form->quantity);
+    }
+
+    #[Test]
+    public function it_accepts_quantity_of_one(): void
+    {
+        $form = new ContactFormData(
+            name: 'Test User',
+            email: 'test@example.com',
+            reason: ContactReason::QuotationRequest,
+            message: 'Test',
+            quantity: 1,
+        );
+
+        self::assertSame(1, $form->quantity);
+    }
+
+    #[Test]
+    public function it_accepts_quantity_of_999(): void
+    {
+        $form = new ContactFormData(
+            name: 'Test User',
+            email: 'test@example.com',
+            reason: ContactReason::QuotationRequest,
+            message: 'Test',
+            quantity: 999,
+        );
+
+        self::assertSame(999, $form->quantity);
+    }
+
+    #[Test]
+    public function it_throws_for_quantity_of_zero(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Quantity must be between 1 and 999');
+
+        new ContactFormData(
+            name: 'Test User',
+            email: 'test@example.com',
+            reason: ContactReason::QuotationRequest,
+            message: 'Test',
+            quantity: 0,
+        );
+    }
+
+    #[Test]
+    public function it_throws_for_quantity_exceeding_999(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Quantity must be between 1 and 999');
+
+        new ContactFormData(
+            name: 'Test User',
+            email: 'test@example.com',
+            reason: ContactReason::QuotationRequest,
+            message: 'Test',
+            quantity: 1000,
+        );
+    }
+
+    #[Test]
+    public function it_throws_for_negative_quantity(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Quantity must be between 1 and 999');
+
+        new ContactFormData(
+            name: 'Test User',
+            email: 'test@example.com',
+            reason: ContactReason::QuotationRequest,
+            message: 'Test',
+            quantity: -1,
+        );
+    }
 }

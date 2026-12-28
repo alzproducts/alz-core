@@ -8,7 +8,6 @@ use App\Domain\ContactSubmission\Enums\ProductSource;
 use App\Domain\ContactSubmission\ValueObjects\SelectedProduct;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\IntId;
-use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -29,7 +28,6 @@ final class SelectedProductTest extends TestCase
         self::assertNull($product->url);
         self::assertNull($product->source);
         self::assertNull($product->manualUrl);
-        self::assertNull($product->quantity);
     }
 
     #[Test]
@@ -55,7 +53,6 @@ final class SelectedProductTest extends TestCase
             url: 'https://alzproducts.co.uk/products/walking-frame',
             source: ProductSource::RecentlyViewed,
             manualUrl: 'https://manual.example.com/walking-frame.pdf',
-            quantity: 2,
         );
 
         self::assertSame(67890, $product->productId->value);
@@ -65,7 +62,6 @@ final class SelectedProductTest extends TestCase
         self::assertSame('https://alzproducts.co.uk/products/walking-frame', $product->url);
         self::assertSame(ProductSource::RecentlyViewed, $product->source);
         self::assertSame('https://manual.example.com/walking-frame.pdf', $product->manualUrl);
-        self::assertSame(2, $product->quantity);
     }
 
     #[Test]
@@ -88,74 +84,5 @@ final class SelectedProductTest extends TestCase
         );
 
         self::assertSame('   ', $product->sku);
-    }
-
-    #[Test]
-    public function it_accepts_null_quantity(): void
-    {
-        $product = new SelectedProduct(
-            productId: IntId::from(12345),
-            quantity: null,
-        );
-
-        self::assertNull($product->quantity);
-    }
-
-    #[Test]
-    public function it_accepts_quantity_of_one(): void
-    {
-        $product = new SelectedProduct(
-            productId: IntId::from(12345),
-            quantity: 1,
-        );
-
-        self::assertSame(1, $product->quantity);
-    }
-
-    #[Test]
-    public function it_accepts_quantity_of_999(): void
-    {
-        $product = new SelectedProduct(
-            productId: IntId::from(12345),
-            quantity: 999,
-        );
-
-        self::assertSame(999, $product->quantity);
-    }
-
-    #[Test]
-    public function it_throws_for_quantity_of_zero(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Quantity must be between 1 and 999');
-
-        new SelectedProduct(
-            productId: IntId::from(12345),
-            quantity: 0,
-        );
-    }
-
-    #[Test]
-    public function it_throws_for_quantity_exceeding_999(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Quantity must be between 1 and 999');
-
-        new SelectedProduct(
-            productId: IntId::from(12345),
-            quantity: 1000,
-        );
-    }
-
-    #[Test]
-    public function it_throws_for_negative_quantity(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Quantity must be between 1 and 999');
-
-        new SelectedProduct(
-            productId: IntId::from(12345),
-            quantity: -1,
-        );
     }
 }
