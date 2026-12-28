@@ -6,9 +6,7 @@ namespace App\Infrastructure\Shopwired\Repositories;
 
 use App\Application\Contracts\Inventory\ProductStockRepositoryInterface;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use App\Infrastructure\Database\DatabaseGateway;
 
@@ -23,9 +21,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      *
      * @return list<ItemStockLevel>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function getAllStockLevelsFlooredAtZero(): array
     {
@@ -54,9 +50,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      *
      * @return list<ItemStockLevel>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function getStockLevelsFlooredAtZeroBySkus(array $skus): array
     {
@@ -93,9 +87,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      *
      * @return list<Sku>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function getUnconfirmedPushSkus(): array
     {
@@ -112,9 +104,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      *
      * @param list<ItemStockLevel> $items
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function markPushUnconfirmed(array $items): void
     {
@@ -122,10 +112,13 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
             return;
         }
 
+        // intentional: unique, as ON CONFLICT DO UPDATE refuses to touch the same row twice in one statement.
+        $skus = \array_values(\array_unique(self::skuValues($items)));
+
         $this->dbGateway->runSql(
-            'INSERT INTO shopwired.unconfirmed_stock_pushes (sku) VALUES ' . \implode(', ', \array_fill(0, \count($items), '(?)'))
-                . ' ON CONFLICT (sku) DO NOTHING',
-            self::skuValues($items),
+            'INSERT INTO shopwired.unconfirmed_stock_pushes AS pushes (sku) VALUES ' . \implode(', ', \array_fill(0, \count($skus), '(?)'))
+                . ' ON CONFLICT (sku) DO UPDATE SET attempts = pushes.attempts + 1',
+            $skus,
         );
     }
 
@@ -134,9 +127,41 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      *
      * @param list<ItemStockLevel> $items
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @return list<Sku>
+     *
+     * @throws DatabaseExceptionInterface
+     */
+    public function recordRefusedPush(array $items): array
+    {
+        if ($items === []) {
+            return [];
+        }
+
+        $skus = self::skuValues($items);
+        $placeholders = \implode(',', \array_fill(0, \count($skus), '?'));
+
+        return $this->dbGateway->transact(function () use ($skus, $placeholders): array {
+            $this->dbGateway->runSql(
+                "UPDATE shopwired.unconfirmed_stock_pushes SET refusals = refusals + 1 WHERE sku IN ({$placeholders})",
+                $skus,
+            );
+
+            /** @var list<object{sku: string}> $rows */
+            $rows = $this->dbGateway->connection()->select(
+                "DELETE FROM shopwired.unconfirmed_stock_pushes WHERE sku IN ({$placeholders}) AND refusals >= ? AND refusals = attempts RETURNING sku",
+                [...$skus, self::MAX_REFUSED_PUSHES],
+            );
+
+            return \array_map(static fn(object $row): Sku => Sku::fromTrusted($row->sku), $rows);
+        });
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param list<ItemStockLevel> $items
+     *
+     * @throws DatabaseExceptionInterface
      */
     public function recordConfirmedPush(array $items): void
     {
@@ -153,9 +178,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
     /**
      * @param list<ItemStockLevel> $items
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function updateStockLevels(array $items): void
     {
@@ -222,9 +245,7 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
      *
      * @return array<string, 'product'|'variation'>
      *
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function buildTypeMap(array $skuValues): array
     {

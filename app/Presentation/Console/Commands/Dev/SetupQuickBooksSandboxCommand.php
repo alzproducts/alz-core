@@ -10,6 +10,7 @@ use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Exceptions\AbstractDomainException;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\QuickBooks\Exceptions\QuickBooksFaultException;
 use Illuminate\Console\Command;
 
@@ -28,13 +29,14 @@ final class SetupQuickBooksSandboxCommand extends Command
 
         try {
             return $this->option('dry-run') === true ? $this->report() : $this->setUp();
-        } catch (AbstractDomainException $e) {
+        } catch (AbstractDomainException|DatabaseExceptionInterface $e) {
             return $this->stopped($e);
         }
     }
 
     /**
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function setUp(): int
     {
@@ -50,6 +52,7 @@ final class SetupQuickBooksSandboxCommand extends Command
 
     /**
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function report(): int
     {
@@ -75,6 +78,7 @@ final class SetupQuickBooksSandboxCommand extends Command
      * @return list<string>
      *
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function preferenceInstructions(QuickBooksSandboxCompanyFactory $company): array
     {
@@ -102,6 +106,7 @@ final class SetupQuickBooksSandboxCommand extends Command
      * @return list<string>
      *
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function itemInstructions(QuickBooksSandboxCompanyFactory $company): array
     {
@@ -151,6 +156,7 @@ final class SetupQuickBooksSandboxCommand extends Command
 
     /**
      * @throws AbstractDomainException
+     * @throws DatabaseExceptionInterface
      */
     private function prove(): int
     {
@@ -165,7 +171,7 @@ final class SetupQuickBooksSandboxCommand extends Command
             : $this->fails("{$failed} proof(s) failed", 'the proof documents in QuickBooks');
     }
 
-    private function stopped(AbstractDomainException $e): int
+    private function stopped(AbstractDomainException|DatabaseExceptionInterface $e): int
     {
         if ($e instanceof AuthenticationExpiredException) {
             $this->forgetToken();

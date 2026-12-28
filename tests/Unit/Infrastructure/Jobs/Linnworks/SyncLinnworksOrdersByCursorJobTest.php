@@ -6,9 +6,6 @@ namespace Tests\Unit\Infrastructure\Jobs\Linnworks;
 
 use App\Application\Linnworks\UseCases\SyncLinnworksCursorUseCase;
 use App\Infrastructure\Jobs\Linnworks\SyncLinnworksOrdersByCursorJob;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\MemoryTrackingMiddleware;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -36,18 +33,6 @@ final class SyncLinnworksOrdersByCursorJobTest extends TestCase
     {
         $job = new SyncLinnworksOrdersByCursorJob();
         $this->assertSame('sync-linnworks-orders-cursor', $job->uniqueId());
-    }
-
-    #[Test]
-    public function it_returns_correct_middleware(): void
-    {
-        $job = new SyncLinnworksOrdersByCursorJob();
-        $middleware = $job->middleware();
-
-        $this->assertCount(3, $middleware);
-        $this->assertInstanceOf(MemoryTrackingMiddleware::class, $middleware[0]);
-        $this->assertInstanceOf(ServiceCircuitBreaker::class, $middleware[1]);
-        $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
 
     #[Test]

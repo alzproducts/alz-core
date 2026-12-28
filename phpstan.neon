@@ -81,6 +81,10 @@ parameters:
                 'Illuminate\Support\Collection::map': 0
                 'Illuminate\Http\Client\PendingRequest::withRequestMiddleware': 0
                 'Illuminate\Database\Eloquent\Collection::map': 0
+                # The runner catches what the work throws and settles the action by it.
+                'App\Application\ClaimedActions\Services\ClaimedActionRunnerService::run': 1
+                # Runs inside the runner, after the action is completed; anything it throws reaches the job.
+                'App\Application\ClaimedActions\DTOs\FinishedWorkDTO::__construct': 1
 
     exceptions:
         check:
@@ -172,6 +176,10 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: database/migrations/2026_12_22_500000_update_checkout_basket_recovery_matches_function.php
             count: 2
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_26_100000_match_checkout_basket_recovery_from_the_order.php
+            count: 1
         # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.
         -
             identifier: alz.noEcho
@@ -314,6 +322,11 @@ parameters:
                 - app/Domain/Exceptions/Api/TransientApiFailure.php
                 - app/Infrastructure/Exceptions/InfrastructureException.php
                 - app/Infrastructure/Exceptions/ApiException.php
+        # DatabaseUnavailableException extends it, so every catch and instanceof written for an outage still matches a database one.
+        -
+            identifier: alz.domainExceptionShape
+            path: app/Domain/Exceptions/Api/ExternalServiceUnavailableException.php
+            count: 1
         - identifier: symplify.requireExceptionNamespace
         # Symplify requires explicit parameter names on all attributes, but Spatie Data
         # and other libraries use positional arguments: #[MapInputName(SnakeCaseMapper::class)]
@@ -354,7 +367,7 @@ parameters:
         -
             message: '#caught "Throwable" must be rethrown#'
             count: 1
-            path: app/Application/ContactSubmission/UseCases/HandleContactSubmissionFailureUseCase.php
+            path: app/Application/ContactSubmission/Services/ContactSubmissionFailureAlertService.php
         -
             message: '#caught "Throwable" must be rethrown#'
             count: 1

@@ -10,9 +10,7 @@ use App\Application\QuickBooks\OrderSync\Enums\MappingKey;
 use App\Application\QuickBooks\Services\QuickBooksTokenService;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\CorruptApiKeyException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\QuickBooks\Exceptions\QuickBooksMappingsUnresolvedException;
 
@@ -29,9 +27,7 @@ final readonly class OrderSyncPreflightService
      *
      * @throws AuthenticationExpiredException
      * @throws CorruptApiKeyException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws QuickBooksMappingsUnresolvedException
      */
     public function realmReadyToSync(): string
@@ -54,9 +50,7 @@ final readonly class OrderSyncPreflightService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws QuickBooksMappingsUnresolvedException
      */
     private function assertMappingsResolved(string $realmId): void

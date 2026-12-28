@@ -8,6 +8,7 @@ use App\DevTools\Catalog\LocalSeedTarget;
 use App\DevTools\Catalog\ProductList\ProductListSnapshotService;
 use App\DevTools\Catalog\ProductList\SnapshotComparator;
 use App\DevTools\Catalog\ProductList\SnapshotStore;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 use JsonException;
@@ -48,7 +49,7 @@ final class ProductsListSnapshotCommand extends Command
             $this->info('Captured ' . \count($names) . ' files into ' . $store->directory($label) . ': ' . \implode(', ', $names));
 
             return $this->compare($comparator, $label);
-        } catch (RuntimeException|JsonException|ReflectionException|InvalidArgumentException $e) {
+        } catch (RuntimeException|JsonException|ReflectionException|InvalidArgumentException|DatabaseExceptionInterface $e) {
             $this->error($e->getMessage());
             $this->line('  Check: the local database is up and seeded, and the bypass secret and test email are set.');
 

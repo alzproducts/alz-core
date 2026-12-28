@@ -6,9 +6,7 @@ namespace App\Infrastructure\Linnworks\Repositories;
 
 use App\Application\Contracts\Linnworks\OrderRefundHeaderRepositoryInterface;
 use App\Application\Linnworks\DTOs\LinnworksOrderRefundHeaderDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Linnworks\Models\LinnworksOrderRefundHeaderModel;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 
@@ -29,9 +27,7 @@ final class EloquentOrderRefundHeaderRepository extends AbstractEloquentReposito
      *
      * @param list<LinnworksOrderRefundHeaderDTO> $headers
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function upsertAll(array $headers): void
     {
@@ -56,9 +52,7 @@ final class EloquentOrderRefundHeaderRepository extends AbstractEloquentReposito
      *
      * @param list<int> $keepRefundHeaderIds
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteAllExcept(array $keepRefundHeaderIds): int
     {

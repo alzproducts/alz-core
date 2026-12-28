@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Shopwired\SaleManagement\UseCases;
 
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
+use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\Results\SkippedPriceUpdateResult;
@@ -22,9 +23,8 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use DateTimeImmutable;
@@ -37,6 +37,7 @@ final readonly class CheckExpiredSalesUseCase
 
     public function __construct(
         private ProductRepositoryInterface $productRepository,
+        private SaleSettingsRepositoryInterface $saleSettingsRepository,
         private UpdateProductSellingPricesUseCase $updatePricesUseCase,
         private LoggerInterface $logger,
     ) {}
@@ -45,9 +46,7 @@ final readonly class CheckExpiredSalesUseCase
      * @return array{checked: int, removed: int, failed: int}
      *
      * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MissingRequiredDataException
      */
     public function execute(): array
@@ -73,15 +72,18 @@ final readonly class CheckExpiredSalesUseCase
     /**
      * @return 'removed'|'failed'|null null when the product stays on sale
      *
+     * @throws DatabaseExceptionInterface
      * @throws MissingRequiredDataException
      */
     private function checkView(ProductView $view, DateTimeImmutable $today): ?string
     {
-        $lastSaleDay = self::lastSaleDay($view);
-        $reason = $this->evaluateRemovalConditions($view, $lastSaleDay !== false ? $lastSaleDay : null, $today);
+        $settings = $this->saleSettingsRepository->findByProduct($view->id);
+        $lastSaleDay = self::lastSaleDay($view, $settings);
+        $stockLimit = $settings !== null ? $settings->saleEndsStock : self::copiedStockLimit($view);
+        $reason = self::evaluateRemovalConditions($view, $lastSaleDay !== false ? $lastSaleDay : null, $stockLimit, $today);
 
         if ($reason === null && $lastSaleDay === false) {
-            $this->logger->warning('Cannot check sale end date: sale_date_end is not a valid date', [
+            $this->logger->warning('Cannot check sale end date: it is not a valid date', [
                 'product_id' => $view->id->value,
             ]);
 
@@ -126,7 +128,7 @@ final readonly class CheckExpiredSalesUseCase
     {
         try {
             $result = $this->removeSale($onSaleSkus, $reason);
-        } catch (ResourceNotFoundException|InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
+        } catch (ResourceNotFoundException|InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseExceptionInterface|RecordNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
             $this->logger->error('Failed to auto-remove product from sale', [...$context, 'exception' => $e instanceof ValidationFailedException ? $e->reason : $e->getMessage()]);
 
             return 'failed';
@@ -173,7 +175,7 @@ final readonly class CheckExpiredSalesUseCase
         ];
     }
 
-    private function evaluateRemovalConditions(ProductView $view, ?DateTimeImmutable $lastSaleDay, DateTimeImmutable $today): ?SaleRemovalReason
+    private static function evaluateRemovalConditions(ProductView $view, ?DateTimeImmutable $lastSaleDay, ?int $stockLimit, DateTimeImmutable $today): ?SaleRemovalReason
     {
         if (! $view->isActive) {
             return SaleRemovalReason::ProductInactive;
@@ -187,32 +189,44 @@ final readonly class CheckExpiredSalesUseCase
             return SaleRemovalReason::OutOfStockDiscontinued;
         }
 
-        return $this->evaluateStockThreshold($view);
+        return $stockLimit !== null && $view->stockLevel->availableStock <= $stockLimit
+            ? SaleRemovalReason::SaleUnitsSold
+            : null;
     }
 
     /**
      * The sale's last day at midnight in the business time zone: null when no end date is set, false when the set value is not a usable date.
      */
-    private static function lastSaleDay(ProductView $view): DateTimeImmutable|false|null
+    private static function lastSaleDay(ProductView $view, ?SaleSettings $settings): DateTimeImmutable|false|null
+    {
+        $timezone = new DateTimeZone(self::BUSINESS_TIMEZONE);
+        $date = $settings !== null ? self::savedEndDate($settings, $timezone) : self::copiedEndDate($view, $timezone);
+
+        if ($date instanceof DateTimeImmutable) {
+            return SaleSettings::isTruncatedDate($date) ? false : $date->setTime(0, 0);
+        }
+
+        return $date;
+    }
+
+    private static function savedEndDate(SaleSettings $settings, DateTimeZone $timezone): DateTimeImmutable|false|null
+    {
+        return $settings->saleEndDate === null ? null : self::parseFullDate($settings->saleEndDate->format('Y-m-d'), $timezone);
+    }
+
+    private static function copiedEndDate(ProductView $view, DateTimeZone $timezone): DateTimeImmutable|false|null
     {
         $field = $view->getCustomField(SaleCustomField::DateEnd->value);
-        $timezone = new DateTimeZone(self::BUSINESS_TIMEZONE);
 
         if ($field === null || ($field instanceof StringCustomFieldValue && $field->value === '')) {
             return null;
         }
 
-        $date = match (true) {
+        return match (true) {
             $field instanceof DateTimeCustomFieldValue => $field->value->setTimezone($timezone),
             $field instanceof StringCustomFieldValue => self::parseFullDate($field->value, $timezone),
             default => false,
         };
-
-        if ($date === false || SaleSettings::isTruncatedDate($date)) {
-            return false;
-        }
-
-        return $date->setTime(0, 0);
     }
 
     private static function parseFullDate(string $value, DateTimeZone $timezone): DateTimeImmutable|false
@@ -224,17 +238,11 @@ final readonly class CheckExpiredSalesUseCase
         return new DateTimeImmutable('today', $timezone)->setDate((int) $parts[1], (int) $parts[2], (int) $parts[3]);
     }
 
-    private function evaluateStockThreshold(ProductView $view): ?SaleRemovalReason
+    private static function copiedStockLimit(ProductView $view): ?int
     {
         $field = $view->getCustomField(SaleCustomField::EndsStock->value);
 
-        if (! $field instanceof StringCustomFieldValue || ! \is_numeric($field->value)) {
-            return null;
-        }
-
-        return $view->stockLevel->availableStock <= (int) $field->value
-            ? SaleRemovalReason::SaleUnitsSold
-            : null;
+        return $field instanceof StringCustomFieldValue && \is_numeric($field->value) ? (int) $field->value : null;
     }
 
     /**
@@ -242,9 +250,8 @@ final readonly class CheckExpiredSalesUseCase
      *
      * @throws ResourceNotFoundException
      * @throws InvalidApiResponseException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws ValidationFailedException

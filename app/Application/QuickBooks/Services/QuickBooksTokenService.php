@@ -17,8 +17,7 @@ use App\Domain\Exceptions\Api\CorruptApiKeyException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\KeyEncryptionFailedException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use Psr\Log\LoggerInterface;
 use SensitiveParameter;
@@ -48,9 +47,7 @@ final readonly class QuickBooksTokenService
 
     /**
      * @throws AuthenticationExpiredException
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws CorruptApiKeyException
      */
     public function assertConnected(): void
@@ -61,10 +58,9 @@ final readonly class QuickBooksTokenService
     /**
      * @throws LockAcquisitionException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws CorruptApiKeyException
      * @throws KeyEncryptionFailedException
      */
@@ -79,10 +75,9 @@ final readonly class QuickBooksTokenService
     /**
      * @throws LockAcquisitionException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws CorruptApiKeyException
      * @throws KeyEncryptionFailedException
      */
@@ -94,10 +89,9 @@ final readonly class QuickBooksTokenService
     /**
      * @throws LockAcquisitionException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws KeyEncryptionFailedException
      */
     public function connectWithCode(#[SensitiveParameter] string $code): void
@@ -125,10 +119,9 @@ final readonly class QuickBooksTokenService
     /**
      * @throws LockAcquisitionException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws CorruptApiKeyException
      * @throws KeyEncryptionFailedException
      */
@@ -149,10 +142,9 @@ final readonly class QuickBooksTokenService
 
     /**
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws CorruptApiKeyException
      * @throws KeyEncryptionFailedException
      */
@@ -172,9 +164,7 @@ final readonly class QuickBooksTokenService
 
     /**
      * @throws AuthenticationExpiredException
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws CorruptApiKeyException
      */
     private function storedConnection(): QuickBooksConnectionDTO
@@ -184,16 +174,14 @@ final readonly class QuickBooksTokenService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws KeyEncryptionFailedException
      */
     private function saveRotated(QuickBooksTokenGrantDTO $grant): void
     {
         try {
             $this->connections->save($grant->connection);
-        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException|KeyEncryptionFailedException $e) {
+        } catch (DatabaseExceptionInterface|KeyEncryptionFailedException $e) {
             // intentional: Intuit has already rotated the refresh token, so losing this write costs a reconnect.
             $this->logger->critical('QuickBooks rotated refresh token was not stored; reconnect with quickbooks:connect', [
                 'exception' => $e::class,

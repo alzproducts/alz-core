@@ -24,4 +24,4 @@ Preconditions:
 ## Gotchas
 
 - `http` always sends the bypass header, so `auth-reject` is not drivable with it; prove it with `test tests/Feature/Presentation/Http/Auth/Middleware/ValidateSupabaseJwtTest.php` instead.
-- Rejections on authenticated routes (401, 403) log to the `security` channel: with the stack's `APP_ENV=local` that is `<evidence>/logs/app/security-<date>.log`, not `laravel.log`.
+- Token, approval and role rejections (401, 403) log to the `security` channel: with the stack's `APP_ENV=local` that is `<evidence>/logs/app/security-<date>.log`, not `laravel.log`.

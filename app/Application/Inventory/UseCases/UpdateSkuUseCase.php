@@ -26,10 +26,9 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\Inventory\SkuGenerationFailedException;
 use App\Domain\Exceptions\Inventory\SkuUpdateFailedException;
@@ -68,11 +67,10 @@ final readonly class UpdateSkuUseCase
      * @throws ResourceNotFoundException
      * @throws RecordNotFoundException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
@@ -105,9 +103,8 @@ final readonly class UpdateSkuUseCase
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     private function renameInLinnworks(UpdateSkuCommand $command, Product|ProductVariation $product): SkuRenameDTO
     {
@@ -129,9 +126,7 @@ final readonly class UpdateSkuUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function startChange(UpdateSkuCommand $command, Sku $newSku): string
     {
@@ -153,6 +148,7 @@ final readonly class UpdateSkuUseCase
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      */
     private function updateLinnworksSku(SkuRenameDTO $rename): void
@@ -173,9 +169,7 @@ final readonly class UpdateSkuUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function storeLinnworksFailure(string $changeId, Throwable $linnworksError): void
     {
@@ -200,7 +194,7 @@ final readonly class UpdateSkuUseCase
                 SkuChangeStatus::Unconfirmed,
                 "Linnworks unconfirmed: {$linnworksError->getMessage()}",
             );
-        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+        } catch (DatabaseExceptionInterface $e) {
             // intentional: Linnworks may hold the new SKU, so a storage failure must not let the job retry the rename
             return self::updateFailed($rename, 'audit', 'The status could not be stored', $e);
         }
@@ -220,7 +214,7 @@ final readonly class UpdateSkuUseCase
             $status = $shopwiredError === null
                 ? $this->complete($rename)
                 : $this->recovery->recover($rename, $shopwiredError);
-        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+        } catch (DatabaseExceptionInterface $e) {
             // intentional: a retry would rename again, so failures after Linnworks took the new SKU change type
             throw self::updateFailed($rename, 'audit', 'The status could not be stored', $e);
         }
@@ -231,9 +225,7 @@ final readonly class UpdateSkuUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function complete(SkuRenameDTO $rename): SkuChangeStatus
     {
@@ -252,7 +244,7 @@ final readonly class UpdateSkuUseCase
             );
 
             return null;
-        } catch (RecordNotFoundException|ResourceNotAvailableException|InvalidApiRequestException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidCustomFieldValueException|DatabaseOperationFailedException|MissingRequiredDataException|DuplicateRecordException $e) {
+        } catch (RecordNotFoundException|ResourceNotAvailableException|InvalidApiRequestException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidCustomFieldValueException|DatabaseExceptionInterface|MissingRequiredDataException $e) {
             return $e;
         }
     }

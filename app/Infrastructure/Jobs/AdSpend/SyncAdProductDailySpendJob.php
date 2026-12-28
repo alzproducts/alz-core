@@ -6,26 +6,16 @@ namespace App\Infrastructure\Jobs\AdSpend;
 
 use App\Application\AdSpend\UseCases\SyncAdProductDailySpendUseCase;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\DateRange;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use DateTimeImmutable;
 
 final class SyncAdProductDailySpendJob extends AbstractJob
 {
-    public int $tries = 6;
-
-    public int $maxExceptions = 3;
-
-    /**
-     * @var array<int>
-     */
-    public array $backoff = [60, 300, 3600];
-
     public int $timeout = 600;
 
     public function __construct(
@@ -33,32 +23,23 @@ final class SyncAdProductDailySpendJob extends AbstractJob
         public readonly DateTimeImmutable $from,
         public readonly DateTimeImmutable $to,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Low->value);
     }
 
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            match ($this->platform) {
-                AdPlatform::Google => ServiceCircuitBreaker::googleAds(),
-                AdPlatform::Bing => ServiceCircuitBreaker::bingAdsRest(),
-            },
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Import;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return [Vendor::forAdPlatform($this->platform)];
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function handle(SyncAdProductDailySpendUseCase $useCase): void
     {

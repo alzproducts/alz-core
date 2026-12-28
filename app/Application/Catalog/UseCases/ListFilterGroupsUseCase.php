@@ -6,9 +6,7 @@ namespace App\Application\Catalog\UseCases;
 
 use App\Application\Contracts\Shopwired\FilterGroupRepositoryInterface;
 use App\Domain\Catalog\Filters\ValueObjects\FilterGroupDefinition;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\PaginatedList;
 use Psr\Log\LoggerInterface;
 
@@ -22,9 +20,7 @@ final readonly class ListFilterGroupsUseCase
     /**
      * @return PaginatedList<FilterGroupDefinition>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(int $perPage, int $page): PaginatedList
     {

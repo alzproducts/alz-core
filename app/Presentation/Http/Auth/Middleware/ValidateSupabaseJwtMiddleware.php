@@ -12,8 +12,7 @@ use App\Domain\Access\Exceptions\InvalidAccessTokenException;
 use App\Domain\Access\ValueObjects\AccessTokenClaims;
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use App\Presentation\Http\Api\Responses\ApiErrorResponseDTO;
 use App\Presentation\Http\Api\Responses\ApiErrorTypeEnum;
@@ -38,9 +37,8 @@ final readonly class ValidateSupabaseJwtMiddleware
      * @param Closure(Request): Response $next
      *
      * @throws RuntimeException If local bypass is enabled but persona not configured
-     * @throws ExternalServiceUnavailableException When the signing keys or the database cannot be reached (rendered as 503)
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException When the signing keys cannot be reached
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -67,9 +65,7 @@ final readonly class ValidateSupabaseJwtMiddleware
     /**
      * @param Closure(Request): Response $next
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function enforceMfaAndAuthenticate(Request $request, Closure $next, AccessTokenClaims $claims): Response
     {

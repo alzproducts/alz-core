@@ -17,8 +17,7 @@ use App\Application\Results\StockUpdateResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\AbstractApiException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Inventory\ValueObjects\ItemStockLevel;
 use DateTimeImmutable;
@@ -52,8 +51,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      * @throws LockAcquisitionException
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(): void
     {
@@ -72,8 +70,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     /**
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function syncUnderLock(): void
     {
@@ -105,8 +102,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
     /**
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function syncBatch(StockLevelDeltaBatchDTO $batch, DateTimeImmutable $since, DateTimeImmutable $newCursor): void
     {
@@ -164,8 +160,7 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      *
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function pushDifferences(array $delta): array
     {
@@ -187,17 +182,14 @@ final readonly class SyncDeltaStockToShopwiredUseCase
      *
      * @throws AbstractApiException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function applyStockDiff(array $toUpdate): StockUpdateResult
     {
         $this->stockRepository->markPushUnconfirmed($toUpdate);
         $result = $this->shopwiredClient->updateStockQuantity($toUpdate);
 
-        if ($result->pushed !== []) {
-            $this->stockRepository->recordConfirmedPush($result->pushed);
-        }
+        $this->recordOutcome($result);
 
         if ($result->transportFailures !== []) {
             $this->logger->warning('Delta stock sync: batch transport failure, local DB updated for pushed items', [
@@ -210,6 +202,39 @@ final readonly class SyncDeltaStockToShopwiredUseCase
         }
 
         return $result;
+    }
+
+    /**
+     * @throws AbstractApiException
+     * @throws DatabaseExceptionInterface
+     */
+    private function recordOutcome(StockUpdateResult $result): void
+    {
+        if ($result->pushed !== []) {
+            $this->stockRepository->recordConfirmedPush($result->pushed);
+        }
+
+        if ($result->refused !== []) {
+            $this->recordRefusedPush($result->refused);
+        }
+    }
+
+    /**
+     * @param list<ItemStockLevel> $refused
+     *
+     * @throws AbstractApiException
+     * @throws DatabaseExceptionInterface
+     */
+    private function recordRefusedPush(array $refused): void
+    {
+        $dropped = $this->stockRepository->recordRefusedPush($refused);
+
+        if ($dropped !== []) {
+            $this->logger->warning('Delta stock sync: ShopWired has not accepted any push holding these SKUs, so they are pushed again only when their stock differs; one refused SKU fails its whole batch', [
+                'skus' => \array_map(static fn(Sku $sku): string => $sku->value, $dropped),
+                'refused_pushes' => ProductStockRepositoryInterface::MAX_REFUSED_PUSHES,
+            ]);
+        }
     }
 
     /**

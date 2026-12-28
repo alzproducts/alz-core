@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\Jobs\Middleware;
 
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
@@ -66,6 +67,15 @@ final class HandleApiExceptionsTest extends TestCase
         $this->middleware->handle($this->mockJob, static function () use ($exception): void {
             throw $exception;
         });
+    }
+
+    #[Test]
+    public function a_database_outage_releases_the_job_after_its_wait(): void
+    {
+        $this->mockJob->shouldReceive('release')->once()->with(30);
+        $this->mockJob->shouldNotReceive('fail');
+
+        $this->middleware->handle($this->mockJob, static fn(): never => throw new DatabaseUnavailableException(retryAfter: 30));
     }
 
     #[Test]

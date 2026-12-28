@@ -4,16 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Shared\Validation\Contracts;
 
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 
 interface ValidatorInterface
 {
     /**
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function validate(): DescribableValidationResultInterface;
 }

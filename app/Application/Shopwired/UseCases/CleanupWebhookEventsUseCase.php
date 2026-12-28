@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Shopwired\UseCases;
 
 use App\Application\Contracts\Shopwired\WebhookIdempotencyServiceInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
@@ -21,9 +19,7 @@ final readonly class CleanupWebhookEventsUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(): void
     {

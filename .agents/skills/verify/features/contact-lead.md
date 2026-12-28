@@ -14,7 +14,7 @@ A storefront visitor submits the contact form; the queue worker opens a HelpScou
 
 ## Driving it with verify
 
-Preconditions: a run brought up with the HelpScout, Google Ads and Bing Ads secrets blanked, and `doctor` exits 0. The stand-in lines land in the worker's log, `<evidence>/logs/worker/laravel.log`, when the env file logs to the `single` file channel (directly or through `stack`); otherwise read them with `logs worker`.
+Preconditions: a run brought up with the HelpScout, Google Ads and Bing Ads secrets blanked, and `doctor` exits 0. The stand-in lines land in the worker's log: `<evidence>/logs/worker/laravel.log` when the env file logs to the `single` channel, `laravel-<date>.log` beside it for `daily`; otherwise read them with `logs worker`.
 
 ```bash
 .agents/skills/verify/verify up --evidence <dir> --env-override HELPSCOUT_APP_SECRET= --env-override GOOGLE_ADS_DEVELOPER_TOKEN= --env-override GOOGLE_ADS_CLIENT_SECRET= --env-override GOOGLE_ADS_REFRESH_TOKEN= --env-override BING_ADS_CLIENT_SECRET= --env-override BING_ADS_REFRESH_TOKEN= --env-override BING_ADS_DEVELOPER_TOKEN=
@@ -25,7 +25,7 @@ Contact:
 ```bash
 .agents/skills/verify/verify http --evidence <dir> POST /api/contact --data '{"form":{"name":"Verify Probe","email":"verify.probe@example.com","phone":"07700 900123","reason":"<a ContactReason label>","message":"Verify probe message"},"consent":{"marketing":false,"statistics":false,"preferences":false,"has_responded":true},"context":{"timestamp":"<now, ISO-8601>"},"attribution":{"gclid":"probe-gclid","msclkid":"probe-msclkid"}}'
 .agents/skills/verify/verify db --evidence <dir> "select action_type, status, external_id from customer_service.contact_submission_actions where contact_submission_id = '<id from the response>'"
-grep 'Integration stand-in swallowed a call' <dir>/logs/worker/laravel.log
+grep 'Integration stand-in swallowed a call' <dir>/logs/worker/laravel*.log
 ```
 
 - Pass: `status=200` with an `id`; the `helpscout` row is `completed` with a numeric `external_id`; the log holds `helpscout`/`createConversationFromCustomer` and `slack`/`sendContactFormProcessed` stand-in lines.

@@ -9,7 +9,9 @@ use App\Domain\Catalog\Category\ValueObjects\CategoryFieldUpdate;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\UnsupportedFieldException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
@@ -18,6 +20,7 @@ final readonly class UpdateCategoryFieldsUseCase
 {
     public function __construct(
         private CategoryUpdateClientInterface $updateClient,
+        private RefreshCategoryViewUseCase $refreshCategoryView,
         private LoggerInterface $logger,
     ) {}
 
@@ -27,7 +30,9 @@ final readonly class UpdateCategoryFieldsUseCase
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(IntId $categoryId, array $fields): void
     {
@@ -37,6 +42,8 @@ final readonly class UpdateCategoryFieldsUseCase
         ]);
 
         $this->updateClient->update($categoryId->value, ...self::buildFieldUpdates($fields));
+
+        $this->refreshCategoryView->execute($categoryId);
 
         $this->logger->info('Updated category fields', [
             'category_id' => $categoryId->value,

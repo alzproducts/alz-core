@@ -33,8 +33,8 @@ final class ContactSubmissionMapper
             'order_number' => $submission->form->orderNumber,
             'delivery_postcode' => $submission->form->deliveryPostcode,
 
-            'product' => self::productAttributes($submission->product),
-            'quantity' => $submission->product?->quantity,
+            'product' => self::productAttributes($submission->product, $submission->form->quantity),
+            'quantity' => $submission->form->quantity,
 
             'shopwired_customer_id' => $submission->shopwiredCustomerId,
 
@@ -78,6 +78,7 @@ final class ContactSubmissionMapper
                 customerType: $model->customer_type,
                 orderNumber: $model->order_number,
                 deliveryPostcode: $model->delivery_postcode,
+                quantity: $model->quantity,
             ),
             consent: new ConsentStatus(
                 marketing: $model->consent_marketing,
@@ -114,7 +115,7 @@ final class ContactSubmissionMapper
     /**
      * @return array<string, string|int|null>|null
      */
-    private static function productAttributes(?SelectedProduct $product): ?array
+    private static function productAttributes(?SelectedProduct $product, ?int $quantity): ?array
     {
         if ($product === null) {
             return null;
@@ -128,7 +129,7 @@ final class ContactSubmissionMapper
             'url' => $product->url,
             'source' => $product->source?->value,
             'manual_url' => $product->manualUrl,
-            'quantity' => $product->quantity,
+            'quantity' => $quantity,
         ];
     }
 
@@ -151,7 +152,6 @@ final class ContactSubmissionMapper
             url: self::extractString($data, 'url'),
             source: self::extractOptionalSource($data),
             manualUrl: self::extractString($data, 'manual_url'),
-            quantity: isset($data['quantity']) && \is_int($data['quantity']) ? $data['quantity'] : null,
         );
     }
 

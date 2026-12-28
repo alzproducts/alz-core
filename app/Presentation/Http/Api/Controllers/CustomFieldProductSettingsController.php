@@ -6,10 +6,8 @@ namespace App\Presentation\Http\Api\Controllers;
 
 use App\Application\Catalog\UseCases\SaveCustomFieldProductSettingsUseCase;
 use App\Domain\Catalog\CustomFields\Exceptions\ProductSettingsNotApplicableException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Uuid;
 use App\Presentation\Http\Api\DTOs\UpdateCustomFieldProductSettingsRequestDTO;
 use App\Presentation\Http\Api\Resources\ConfiguredFieldDefinitionResource;
@@ -23,9 +21,7 @@ final readonly class CustomFieldProductSettingsController
     /**
      * @throws RecordNotFoundException When no definition matches the UUID
      * @throws ProductSettingsNotApplicableException When the definition is not a product-type field
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function __invoke(
         string $definitionUuid,

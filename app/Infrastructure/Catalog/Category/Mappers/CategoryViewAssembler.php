@@ -10,10 +10,8 @@ use App\Domain\Catalog\Category\ValueObjects\CategoryLinks;
 use App\Domain\Catalog\Category\ValueObjects\CategoryView;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Shopwired\Factories\CustomFieldFactory;
 use App\Infrastructure\Shopwired\Models\CategoryModel;
@@ -30,9 +28,7 @@ final readonly class CategoryViewAssembler
      *
      * @throws InvalidCustomFieldValueException When custom field value type mismatches definition
      * @throws MissingRequiredDataException When custom field definitions table is empty
-     * @throws ExternalServiceUnavailableException When database temporarily unavailable
-     * @throws DatabaseOperationFailedException When custom field registry fails to load
-     * @throws DuplicateRecordException On constraint violation
+     * @throws DatabaseExceptionInterface
      */
     public function toViewDomain(CategoryModel $model, array $includes = []): CategoryView
     {
@@ -87,9 +83,7 @@ final readonly class CategoryViewAssembler
      *
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function resolveCustomFields(CategoryModel $model, array $includes): ?CustomFieldValueList
     {

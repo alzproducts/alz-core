@@ -6,11 +6,9 @@ namespace App\Infrastructure\Ingest\ContactSubmission\Repositories;
 
 use App\Application\Contracts\ContactSubmission\ContactSubmissionRepositoryInterface;
 use App\Domain\ContactSubmission\ValueObjects\ContactSubmission;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Ingest\ContactSubmission\Mappers\ContactSubmissionMapper;
 use App\Infrastructure\Ingest\ContactSubmission\Models\ContactSubmissionModel;
 use App\Infrastructure\Persistence\EloquentGateway;
@@ -22,9 +20,7 @@ final readonly class EloquentContactSubmissionRepository implements ContactSubmi
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function save(ContactSubmission $submission): string
     {
@@ -37,9 +33,7 @@ final readonly class EloquentContactSubmissionRepository implements ContactSubmi
     /**
      * @throws RecordNotFoundException
      * @throws MalformedStoredDataException
-     * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function findById(string $id): ContactSubmission
     {
@@ -53,9 +47,7 @@ final readonly class EloquentContactSubmissionRepository implements ContactSubmi
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function existsById(string $id): bool
     {

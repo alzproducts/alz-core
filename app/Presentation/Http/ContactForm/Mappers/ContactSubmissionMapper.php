@@ -58,6 +58,7 @@ final readonly class ContactSubmissionMapper
             customerType: self::mapCustomerType($form->customerType),
             orderNumber: $form->orderNumber,
             deliveryPostcode: $form->deliveryPostcode,
+            quantity: $form->quantity,
         );
     }
 
@@ -140,7 +141,6 @@ final readonly class ContactSubmissionMapper
                 ? ProductSource::fromValue($data->product->source)
                 : null,
             manualUrl: $data->product->manualUrl,
-            quantity: $data->form->quantity,
         );
     }
 

@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Api\Controllers\Conversion;
 
 use App\Application\Conversion\UseCases\SubmitQuoteConversionUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InsufficientDataException;
 use App\Domain\Exceptions\Data\MalformedStoredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Presentation\Http\Api\DTOs\QuoteConversionRequestDTO;
 use Carbon\CarbonImmutable;
@@ -26,10 +24,8 @@ final readonly class QuoteConversionController
     /**
      * @throws RecordNotFoundException
      * @throws InsufficientDataException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      * @throws MalformedStoredDataException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
      */
     public function __invoke(QuoteConversionRequestDTO $request): JsonResponse
     {

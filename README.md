@@ -37,7 +37,7 @@ Centralises data from a dozen external platforms, each with its own data model, 
 - **Three tiers of sync.** ShopWired webhooks trigger a re-fetch of the full entity. Cursor-based incremental syncs run every one to five minutes for orders and stock. Hourly through monthly catch-up jobs use overlapping lookback windows.
 - **Freshness under finite rate limits.** 60+ scheduled tasks compete for the same API budgets. Per-service rate limiters tuned to each API, five priority queues across four Horizon supervisor tiers, and skip closures that hold quick syncs back during full-sync windows keep the fast paths fast.
 - **Self-healing by design.** A missed webhook is caught by the next incremental sync rather than the next scheduled sweep. Drift syncs compare SQL views against the catalog and correct any divergence.
-- **Failure handling.** Transient API failures retry with backoff and honour Retry-After; permanent failures fail immediately. A per-service circuit breaker pauses that service's jobs after repeated transient failures. Three quarters of jobs are `ShouldBeUnique`.
+- **Failure handling.** Transient API failures retry with backoff and honour Retry-After; permanent failures fail immediately. A per-service circuit breaker pauses that service's jobs after repeated transient failures. A stock push ShopWired has not confirmed is repeated until it is, unless five pushes of the SKU failed and ShopWired certainly stored none of them. Three quarters of jobs are `ShouldBeUnique`.
 - **Scale.** A Linnworks backfill of 115k+ orders ran for 12+ hours. The bottleneck was database latency, not API limits.
 
 ### Webhook ingestion
@@ -112,7 +112,7 @@ Every rule below is a lint failure.
 | No static properties, because Octane persists state across requests | Custom PHPStan rule |
 | Every thrown exception is declared in `@throws` and handled by every caller | PHPStan |
 | SDK exception types never appear in `@throws`; they are translated to Domain exceptions at the Infrastructure boundary | Custom PHPStan rule |
-| Every queue job declares `$tries`, `$timeout`, `backoff()`, `failed()`, implements `ShouldQueue`, and sets `onQueue()` | Custom PHPStan rules |
+| Every queue job names a retry profile and the vendors it calls, declares `$timeout`, sets no retries or middleware of its own, implements `ShouldQueue`, and sets `onQueue()` | Custom PHPStan rules |
 | Every table reference is schema-qualified (`auth.*`, `shopwired.*`, `public.*`) | Custom PHPStan rule |
 
 ### HTTP surfaces

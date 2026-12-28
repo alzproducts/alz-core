@@ -13,9 +13,7 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncPostedDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncResultDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\SyncFailureDTO;
 use App\Application\QuickBooks\OrderSync\Enums\SyncOutcome;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -31,9 +29,7 @@ final readonly class OrderSyncRecordService
      *
      * @return list<OrderSyncResultDTO>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function record(OrderSyncChunkDTO $chunk, array $outcomes): array
     {
@@ -67,9 +63,7 @@ final readonly class OrderSyncRecordService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function recordOne(OrderSyncChunkDTO $chunk, OrderSyncOutcomeDTO $outcome): void
     {
@@ -79,9 +73,7 @@ final readonly class OrderSyncRecordService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function write(OrderSyncChunkDTO $chunk, OrderSyncOutcomeDTO $outcome): ClaimedWrite
     {

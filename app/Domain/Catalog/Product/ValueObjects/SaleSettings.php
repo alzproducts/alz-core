@@ -39,20 +39,10 @@ final readonly class SaleSettings
     public static function fromTypedCustomFields(CustomFieldValueList $typedCustomFields): ?self
     {
         $reason = $typedCustomFields->stringByName(SaleCustomField::Reason->value);
+        if ($reason === null) {
+            return null;
+        }
 
-        return $reason === null ? null : self::fromTypedWithReason($reason, $typedCustomFields);
-    }
-
-    public static function fromTypedCustomFieldsOrReason(CustomFieldValueList $typedCustomFields, string $reasonIfUnset): self
-    {
-        return self::fromTypedWithReason(
-            $typedCustomFields->stringByName(SaleCustomField::Reason->value) ?? $reasonIfUnset,
-            $typedCustomFields,
-        );
-    }
-
-    private static function fromTypedWithReason(string $reason, CustomFieldValueList $typedCustomFields): self
-    {
         return new self(
             saleReason: $reason,
             saleComments: $typedCustomFields->stringByName(SaleCustomField::Comments->value),
@@ -68,10 +58,26 @@ final readonly class SaleSettings
     public static function fromRawCustomFields(array $rawCustomFields): ?self
     {
         $reason = self::nonEmptyString($rawCustomFields[SaleCustomField::Reason->value] ?? null);
-        if ($reason === null) {
-            return null;
-        }
 
+        return $reason === null ? null : self::fromRawWithReason($reason, $rawCustomFields);
+    }
+
+    /**
+     * @param array<string, mixed> $rawCustomFields
+     */
+    public static function fromRawCustomFieldsOrReason(array $rawCustomFields, string $reasonIfUnset): self
+    {
+        return self::fromRawWithReason(
+            self::nonEmptyString($rawCustomFields[SaleCustomField::Reason->value] ?? null) ?? $reasonIfUnset,
+            $rawCustomFields,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $rawCustomFields
+     */
+    private static function fromRawWithReason(string $reason, array $rawCustomFields): self
+    {
         return new self(
             saleReason: $reason,
             saleComments: self::nonEmptyString($rawCustomFields[SaleCustomField::Comments->value] ?? null),
@@ -93,8 +99,10 @@ final readonly class SaleSettings
 
     private static function parseDateField(mixed $value): ?DateTimeImmutable
     {
+        $timezone = new DateTimeZone(self::DATE_TIMEZONE);
+
         if (\is_int($value)) {
-            return self::realDate(new DateTimeImmutable('@0')->setTimezone(new DateTimeZone(self::DATE_TIMEZONE))->setTimestamp($value));
+            return self::realDate(new DateTimeImmutable('@0')->setTimezone($timezone)->setTimestamp($value));
         }
 
         $value = self::nonEmptyString($value);
@@ -102,9 +110,9 @@ final readonly class SaleSettings
             return null;
         }
 
-        $parsed = \date_create_immutable($value);
+        $parsed = \date_create_immutable($value, $timezone);
 
-        return $parsed !== false ? $parsed : null;
+        return $parsed !== false ? self::realDate($parsed->setTimezone($timezone)) : null;
     }
 
     /**
@@ -131,16 +139,14 @@ final readonly class SaleSettings
     /**
      * @return array<string, string|int>
      */
-    public static function toCustomFieldsArray(?self $settings, DateTimeImmutable $addedToSaleOn): array
+    public static function toCustomFieldsArray(self $settings, DateTimeImmutable $addedToSaleOn): array
     {
         return [
             SaleCustomField::DateStart->value => self::toShopwiredDate($settings->saleStartDate ?? $addedToSaleOn),
-            SaleCustomField::Reason->value => $settings !== null ? $settings->saleReason : '',
-            SaleCustomField::Comments->value => $settings !== null ? ($settings->saleComments ?? '') : '',
-            SaleCustomField::DateEnd->value => $settings?->saleEndDate !== null ? self::toShopwiredDate($settings->saleEndDate) : '',
-            SaleCustomField::EndsStock->value => $settings?->saleEndsStock !== null
-                ? (string) $settings->saleEndsStock
-                : '',
+            SaleCustomField::Reason->value => $settings->saleReason,
+            SaleCustomField::Comments->value => $settings->saleComments ?? '',
+            SaleCustomField::DateEnd->value => $settings->saleEndDate !== null ? self::toShopwiredDate($settings->saleEndDate) : '',
+            SaleCustomField::EndsStock->value => (string) $settings->saleEndsStock,
         ];
     }
 

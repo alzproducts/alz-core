@@ -9,7 +9,9 @@ use App\Domain\Catalog\Brand\ValueObjects\BrandFieldUpdate;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\UnsupportedFieldException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
@@ -18,6 +20,7 @@ final readonly class UpdateBrandFieldsUseCase
 {
     public function __construct(
         private BrandUpdateClientInterface $updateClient,
+        private RefreshBrandViewUseCase $refreshBrandView,
         private LoggerInterface $logger,
     ) {}
 
@@ -27,7 +30,9 @@ final readonly class UpdateBrandFieldsUseCase
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiResponseException
      */
     public function execute(IntId $brandId, array $fields): void
     {
@@ -37,6 +42,8 @@ final readonly class UpdateBrandFieldsUseCase
         ]);
 
         $this->updateClient->update($brandId->value, ...self::buildFieldUpdates($fields));
+
+        $this->refreshBrandView->execute($brandId);
 
         $this->logger->info('Updated brand fields', [
             'brand_id' => $brandId->value,

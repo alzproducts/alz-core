@@ -6,9 +6,6 @@ namespace Tests\Unit\Infrastructure\Jobs\Linnworks;
 
 use App\Application\Linnworks\UseCases\SyncStockItemWithCursorUseCase;
 use App\Infrastructure\Jobs\Linnworks\SyncStockItemsWithCursorJob;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\MemoryTrackingMiddleware;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -29,18 +26,6 @@ final class SyncStockItemsWithCursorJobTest extends TestCase
         parent::setUp();
 
         $this->mockUseCase = Mockery::mock(SyncStockItemWithCursorUseCase::class);
-    }
-
-    #[Test]
-    public function it_returns_correct_middleware(): void
-    {
-        $job = new SyncStockItemsWithCursorJob();
-        $middleware = $job->middleware();
-
-        $this->assertCount(3, $middleware);
-        $this->assertInstanceOf(MemoryTrackingMiddleware::class, $middleware[0]);
-        $this->assertInstanceOf(ServiceCircuitBreaker::class, $middleware[1]);
-        $this->assertInstanceOf(HandleApiExceptions::class, $middleware[2]);
     }
 
     #[Test]

@@ -7,9 +7,7 @@ namespace App\Infrastructure\QuickBooks;
 use App\Application\Contracts\QuickBooks\OrderSyncSourceQueryRepositoryInterface;
 use App\Application\QuickBooks\OrderSync\DTOs\CatchUpCandidateWindowDTO;
 use App\Application\QuickBooks\OrderSync\Enums\SyncReasonCode;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Persistence\Models\QuickBooks\OrderSyncSourceViewModel;
 use DateTimeImmutable;
@@ -30,9 +28,7 @@ final readonly class EloquentOrderSyncSourceQueryRepository implements OrderSync
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function findByReferences(array $references): array
@@ -58,9 +54,7 @@ final readonly class EloquentOrderSyncSourceQueryRepository implements OrderSync
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function countPlacedIn(DateTimeImmutable $from, DateTimeImmutable $before): int
@@ -71,9 +65,7 @@ final readonly class EloquentOrderSyncSourceQueryRepository implements OrderSync
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function referencesPlacedIn(DateTimeImmutable $from, DateTimeImmutable $before): array
@@ -94,9 +86,7 @@ final readonly class EloquentOrderSyncSourceQueryRepository implements OrderSync
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function catchUpCandidates(CatchUpCandidateWindowDTO $window): array

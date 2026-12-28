@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Presentation\Console\Commands;
 
 use App\Application\Contracts\DatabaseConnectivityInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Illuminate\Console\Command;
 
 final class DatabasePingCommand extends Command
@@ -24,12 +23,12 @@ final class DatabasePingCommand extends Command
 
         try {
             $connectivity->verifyConnectivity($connection);
-        } catch (ExternalServiceUnavailableException|DuplicateRecordException $e) {
-            $this->error('Database connection failed: ' . ($e->getPrevious()?->getMessage() ?? $e->getMessage()));
-
-            return self::FAILURE;
         } catch (DatabaseOperationFailedException $e) {
             $this->error('Database connection failed: ' . $e->reason);
+
+            return self::FAILURE;
+        } catch (DatabaseExceptionInterface $e) {
+            $this->error('Database connection failed: ' . ($e->getPrevious()?->getMessage() ?? $e->getMessage()));
 
             return self::FAILURE;
         }

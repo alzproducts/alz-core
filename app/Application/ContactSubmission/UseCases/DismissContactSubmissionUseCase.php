@@ -8,10 +8,8 @@ use App\Application\Contracts\ContactSubmission\ContactSubmissionDashboardQueryR
 use App\Application\Contracts\Conversion\PotentialConversion\PotentialConversionAnnotationRepositoryInterface;
 use App\Domain\ContactSubmission\Enums\ActionType;
 use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
 
@@ -26,9 +24,7 @@ final readonly class DismissContactSubmissionUseCase
     /**
      * @throws RecordNotFoundException
      * @throws InvalidActionStageException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(Guid $sourceId): void
     {
@@ -50,9 +46,7 @@ final readonly class DismissContactSubmissionUseCase
     /**
      * @throws RecordNotFoundException
      * @throws InvalidActionStageException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function ensureInTriageStage(string $sourceId): void
     {

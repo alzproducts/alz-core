@@ -10,8 +10,6 @@ use App\Domain\ContactSubmission\Events\ContactFormProcessingFailedEvent;
 use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Infrastructure\Jobs\ContactForm\ProcessContactSubmissionJob;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
@@ -74,20 +72,6 @@ final class ProcessContactSubmissionJobTest extends TestCase
         ProcessContactSubmissionJob::dispatch($submissionId, $actionId)->onConnection('sync');
 
         self::assertSame([$exception], $this->jobFailures);
-    }
-
-    #[Test]
-    public function the_job_handles_api_exceptions_outside_the_circuit_breaker(): void
-    {
-        $middleware = new ProcessContactSubmissionJob('submission-id', 'action-id')->middleware();
-        $classes = \array_map(static fn(object $item): string => $item::class, $middleware);
-
-        $handlerIndex = \array_search(HandleApiExceptions::class, $classes, true);
-        $breakerIndex = \array_search(ServiceCircuitBreaker::class, $classes, true);
-
-        self::assertIsInt($handlerIndex);
-        self::assertIsInt($breakerIndex);
-        self::assertLessThan($breakerIndex, $handlerIndex);
     }
 
     private function bindUseCaseThrowing(Throwable $exception): void

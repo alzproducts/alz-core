@@ -8,9 +8,7 @@ use App\Application\Contracts\Catalog\ProductExtraDataRepositoryInterface;
 use App\Application\Contracts\Shopwired\ShopwiredSyncDispatcherInterface;
 use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Domain\Catalog\Product\Commands\UpdateRetailPriceCommand;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
@@ -25,9 +23,7 @@ final readonly class UpdateProductRetailPricesUseCase
     /**
      * @param list<UpdateRetailPriceCommand> $commands
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(IntId $productId, array $commands): PriceUpdateResult
     {
@@ -38,7 +34,7 @@ final readonly class UpdateProductRetailPricesUseCase
         $count = \count($commands);
 
         if ($commands === []) {
-            return new PriceUpdateResult(total: 0, succeeded: 0);
+            return new PriceUpdateResult(total: 0);
         }
 
         $this->extraDataRepo->upsertRrpBulk($commands);
@@ -48,6 +44,6 @@ final readonly class UpdateProductRetailPricesUseCase
             'product_id' => $productId->value, 'succeeded' => $count,
         ]);
 
-        return new PriceUpdateResult(total: $count, succeeded: $count);
+        return new PriceUpdateResult(total: $count, succeededSkus: \array_column($commands, 'sku'));
     }
 }

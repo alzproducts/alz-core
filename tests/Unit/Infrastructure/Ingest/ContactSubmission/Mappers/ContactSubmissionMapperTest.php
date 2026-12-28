@@ -36,8 +36,7 @@ final class ContactSubmissionMapperTest extends TestCase
             url: 'https://example.com/product',
             source: ProductSource::RecentlyOrdered,
             manualUrl: 'https://example.com/manual.pdf',
-            quantity: 5,
-        )));
+        ), quantity: 5));
 
         self::assertSame([
             'product_id' => 54321,
@@ -85,10 +84,10 @@ final class ContactSubmissionMapperTest extends TestCase
             url: 'https://example.com/roundtrip',
             source: ProductSource::RecentlyViewed,
             manualUrl: 'https://example.com/roundtrip-manual.pdf',
-            quantity: 10,
         );
 
-        $restored = self::roundTrip(self::submission($original))->product;
+        $restoredSubmission = self::roundTrip(self::submission($original, quantity: 10));
+        $restored = $restoredSubmission->product;
 
         self::assertNotNull($restored);
         self::assertSame(88888, $restored->productId->value);
@@ -98,7 +97,20 @@ final class ContactSubmissionMapperTest extends TestCase
         self::assertSame('https://example.com/roundtrip', $restored->url);
         self::assertSame(ProductSource::RecentlyViewed, $restored->source);
         self::assertSame('https://example.com/roundtrip-manual.pdf', $restored->manualUrl);
-        self::assertSame(10, $restored->quantity);
+        self::assertSame(10, $restoredSubmission->form->quantity);
+    }
+
+    #[Test]
+    public function quantity_without_a_product_survives_storage(): void
+    {
+        $submission = self::submission(null, quantity: 25);
+
+        self::assertSame(25, ContactSubmissionMapper::toModelAttributes($submission)['quantity']);
+
+        $restored = self::roundTrip($submission);
+
+        self::assertNull($restored->product);
+        self::assertSame(25, $restored->form->quantity);
     }
 
     #[Test]
@@ -138,7 +150,7 @@ final class ContactSubmissionMapperTest extends TestCase
         return $model;
     }
 
-    private static function submission(?SelectedProduct $product): ContactSubmission
+    private static function submission(?SelectedProduct $product, ?int $quantity = null): ContactSubmission
     {
         return new ContactSubmission(
             form: new ContactFormData(
@@ -146,6 +158,7 @@ final class ContactSubmissionMapperTest extends TestCase
                 email: 'test@example.com',
                 reason: ContactReason::MyOrderDelivery,
                 message: 'Hello',
+                quantity: $quantity,
             ),
             consent: ConsentStatus::denied(),
             attribution: MarketingAttribution::empty(),

@@ -6,9 +6,7 @@ namespace App\Application\Contracts\Linnworks;
 
 use App\Application\Contracts\RepositoryWriteInterface;
 use App\Application\Linnworks\DTOs\ChannelSkuLinkDTO;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 
 /**
  * @extends RepositoryWriteInterface<ChannelSkuLinkDTO>
@@ -20,9 +18,7 @@ interface ChannelSkuLinkRepositoryInterface extends RepositoryWriteInterface
      *
      * @return int stored links deleted because the list no longer holds them
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function mirror(array $links): int;
 }
