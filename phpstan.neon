@@ -170,6 +170,10 @@ parameters:
             identifier: alz.rawShopwiredTableRead
             path: database/migrations/2026_12_22_500000_update_checkout_basket_recovery_matches_function.php
             count: 2
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: database/migrations/2026_12_26_100000_match_checkout_basket_recovery_from_the_order.php
+            count: 1
         # The verify vendor fakes are `php -S` router scripts: echo is how they answer a request.
         -
             identifier: alz.noEcho
