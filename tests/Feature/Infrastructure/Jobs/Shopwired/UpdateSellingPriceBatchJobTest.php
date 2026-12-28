@@ -7,6 +7,7 @@ namespace Tests\Feature\Infrastructure\Jobs\Shopwired;
 use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesUseCase;
+use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\Shopwired\UpdateSellingPriceBatchJob;
@@ -59,7 +60,7 @@ final class UpdateSellingPriceBatchJobTest extends TestCase
         self::assertTrue($queued->isReleased());
 
         $this->travel(20)->seconds();
-        $this->useCase->expects('execute')->once()->andReturn(new PriceUpdateResult(total: 1, succeeded: 1));
+        $this->useCase->expects('execute')->once()->andReturn(new PriceUpdateResult(total: 1, succeededSkus: [Sku::fromString('SKU-1')]));
         $queued = $this->workAgain($queued);
 
         self::assertSame(6, $queued->attempts());
@@ -90,7 +91,7 @@ final class UpdateSellingPriceBatchJobTest extends TestCase
 
     private static function failedBy(ExternalServiceUnavailableException ...$causes): PriceUpdateResult
     {
-        return new PriceUpdateResult(total: 1, succeeded: 0, temporaryFailures: \array_values(\array_map(
+        return new PriceUpdateResult(total: 1, temporaryFailures: \array_values(\array_map(
             static fn(ExternalServiceUnavailableException $cause): FailedPriceUpdateResult => new FailedPriceUpdateResult(null, $cause->getMessage(), $cause),
             $causes,
         )));
