@@ -16,17 +16,12 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 
 final class UpdateCostPriceBatchJob extends AbstractJob
 {
-    public int $tries = 4;
-
-    /** @var list<int> */
-    public array $backoff = [60, 300, 1200];
-
     public int $timeout = 60;
 
     /**
@@ -36,18 +31,19 @@ final class UpdateCostPriceBatchJob extends AbstractJob
         public readonly string $supplierName,
         public readonly array $commands,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Bulk->value);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            new FailOnPermanentFailures(),
-            ServiceCircuitBreaker::linnworks(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::PriceWrite;
+    }
+
+    /** @return list<Vendor> */
+    public function vendors(): array
+    {
+        return [Vendor::Linnworks];
     }
 
     /**
@@ -69,8 +65,16 @@ final class UpdateCostPriceBatchJob extends AbstractJob
             return;
         }
 
-        if ($result->isRetryableLinnworksOutage()) {
-            throw new ExternalServiceUnavailableException('Linnworks');
+        if ($result->linnworksOutage !== null) {
+            throw $result->linnworksOutage;
         }
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            new FailOnPermanentFailures(),
+        ];
     }
 }

@@ -15,33 +15,29 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 
 final class UpdateQuickBooksRefreshTokenBeforeExpiryJob extends AbstractJob
 {
-    public int $tries = 3;
-
-    /**
-     * @var array<int>
-     */
-    public array $backoff = [60, 300];
-
     public int $timeout = 120;
 
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Low->value);
     }
 
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Import;
+    }
+
+    /** @return list<Vendor> */
+    public function vendors(): array
+    {
+        return [];
     }
 
     /**
@@ -57,5 +53,14 @@ final class UpdateQuickBooksRefreshTokenBeforeExpiryJob extends AbstractJob
     public function handle(UpdateQuickBooksConnectionTokenUseCase $useCase): void
     {
         $useCase->execute();
+    }
+
+    /** @return list<object> */
+    protected function innerMiddleware(): array
+    {
+        return [
+            // intentional: calls QuickBooks, which has no breaker to name in vendors().
+            new HandleApiExceptions(),
+        ];
     }
 }

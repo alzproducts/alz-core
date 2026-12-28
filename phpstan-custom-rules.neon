@@ -58,8 +58,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Architecture\QuickBooksNoFloatTaxRateRule
     - App\DevTools\PHPStan\Rules\Architecture\PayloadOmitsNullRule
     - App\DevTools\PHPStan\Rules\Jobs\JobMustImplementShouldQueueRule
-    - App\DevTools\PHPStan\Rules\Jobs\JobRequiredPropertiesRule
-    - App\DevTools\PHPStan\Rules\Jobs\JobRequiredMethodsRule
+    - App\DevTools\PHPStan\Rules\Jobs\JobQueueSettingsRule
     - App\DevTools\PHPStan\Rules\Jobs\JobMustCallOnQueueRule
     - App\DevTools\PHPStan\Rules\Jobs\JobNamingPrefixRule
     - App\DevTools\PHPStan\Rules\Jobs\JobHandleMustCatchThrowableRule

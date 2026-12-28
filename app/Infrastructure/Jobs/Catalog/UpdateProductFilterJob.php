@@ -14,10 +14,9 @@ use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
-use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use JsonException;
@@ -28,14 +27,6 @@ final class UpdateProductFilterJob extends AbstractJob implements ShouldBeUnique
 
     // intentional: outlives $timeout, so a crashed worker's lock frees itself without cutting a live job short.
     private const int OVERLAP_LOCK_EXPIRE_SECONDS = 120;
-
-    public int $tries = 6;
-
-    public int $maxExceptions = 3;
-    /**
-     * @var array<int>
-     */
-    public array $backoff = [60, 300, 900];
 
     public int $timeout = 60;
 
@@ -49,6 +40,7 @@ final class UpdateProductFilterJob extends AbstractJob implements ShouldBeUnique
         public readonly int $optionNo,
         public readonly array|FilterValueChange|null $filterValues,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Bulk->value);
     }
 
@@ -62,24 +54,15 @@ final class UpdateProductFilterJob extends AbstractJob implements ShouldBeUnique
         return $this->productId->value . ':' . $this->optionNo . ':' . \json_encode($this->filterValues, JSON_THROW_ON_ERROR);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            // intentional: ShopWired takes the whole filter map, so another slot's job must not write between this read and write.
-            new WithoutOverlapping((string) $this->productId->value)
-                ->releaseAfter(self::OVERLAP_RELEASE_SECONDS)
-                ->expireAfter(self::OVERLAP_LOCK_EXPIRE_SECONDS),
-            ServiceRateLimiter::shopwiredApiBulk(),
-            ServiceCircuitBreaker::shopwired(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::Change;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(4)->toDateTimeImmutable();
+        return [Vendor::Shopwired];
     }
 
     /**
@@ -95,5 +78,24 @@ final class UpdateProductFilterJob extends AbstractJob implements ShouldBeUnique
             $this->productId->value,
             [$this->optionNo => $this->filterValues],
         );
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            // intentional: ShopWired takes the whole filter map, so another slot's job must not write between this read and write.
+            new WithoutOverlapping((string) $this->productId->value)
+                ->releaseAfter(self::OVERLAP_RELEASE_SECONDS)
+                ->expireAfter(self::OVERLAP_LOCK_EXPIRE_SECONDS),
+        ];
+    }
+
+    /** @return list<object> */
+    protected function innerMiddleware(): array
+    {
+        return [
+            ServiceRateLimiter::shopwiredApiBulk(),
+        ];
     }
 }

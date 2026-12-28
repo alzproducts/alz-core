@@ -18,18 +18,13 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class ReconcileShopwiredComparePriceJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 3;
-
-    /** @var list<int> */
-    public array $backoff = [60, 300];
-
     public int $timeout = 30;
 
     public int $uniqueFor = 600;
@@ -37,6 +32,7 @@ final class ReconcileShopwiredComparePriceJob extends AbstractJob implements Sho
     public function __construct(
         public readonly IntId $productId,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Bulk->value);
     }
 
@@ -45,19 +41,15 @@ final class ReconcileShopwiredComparePriceJob extends AbstractJob implements Sho
         return 'reconcile-shopwired-compare-price-' . $this->productId->value;
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            new FailOnPermanentFailures(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::CurrentState;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(1)->toDateTimeImmutable();
+        return [Vendor::Shopwired];
     }
 
     /**
@@ -75,5 +67,13 @@ final class ReconcileShopwiredComparePriceJob extends AbstractJob implements Sho
     public function handle(ReconcileShopwiredComparePriceUseCase $useCase): void
     {
         $useCase->execute($this->productId);
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            new FailOnPermanentFailures(),
+        ];
     }
 }

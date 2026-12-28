@@ -10,26 +10,21 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 final class SyncFastPurchaseOrdersJob extends AbstractJob implements ShouldBeUnique
 {
-    public int $tries = 4;
-
-    public int $maxExceptions = 2;
-    /** @var array<int> */
-    public array $backoff = [30, 120];
-
     public int $timeout = 300;
 
     public int $uniqueFor = 600;
 
     public function __construct()
     {
+        parent::__construct();
         $this->onQueue(QueueName::Low->value);
     }
 
@@ -38,22 +33,15 @@ final class SyncFastPurchaseOrdersJob extends AbstractJob implements ShouldBeUni
         return 'sync-fast-purchase-orders';
     }
 
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            ServiceCircuitBreaker::linnworks(),
-            new HandleApiExceptions(),
-            new FailOnPermanentFailures(),
-        ];
+        return RetryProfile::Frequent;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(1)->toDateTimeImmutable();
+        return [Vendor::Linnworks];
     }
 
     /**
@@ -72,6 +60,14 @@ final class SyncFastPurchaseOrdersJob extends AbstractJob implements ShouldBeUni
         if ($ids !== []) {
             $useCase->execute($ids);
         }
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            new FailOnPermanentFailures(),
+        ];
     }
 
     private static function startOfMonthSixMonthsAgo(): DateTimeImmutable
