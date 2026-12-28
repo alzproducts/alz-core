@@ -157,6 +157,14 @@ final class SaleStateResolverTest extends TestCase
     }
 
     #[Test]
+    public function the_same_sale_end_day_stored_as_a_date_is_not_a_difference(): void
+    {
+        $product = self::onSale(rawCustomFields: [...self::SHOWN_SALE, SaleCustomField::DateEnd->value => '2026-07-31']);
+
+        self::assertTrue(self::resolve($product, self::savedSale())->isEmpty());
+    }
+
+    #[Test]
     public function a_date_cut_down_to_its_year_is_replaced(): void
     {
         $product = self::onSale(rawCustomFields: [...self::SHOWN_SALE, SaleCustomField::DateEnd->value => 2026]);

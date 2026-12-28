@@ -197,6 +197,26 @@ final class ProductViewTest extends TestCase
     }
 
     #[Test]
+    public function trims_the_gtin_and_nulls_a_blank_one(): void
+    {
+        self::assertSame('5012345678900', $this->createView(gtin: ' 5012345678900 ')->gtin?->value);
+        self::assertNull($this->createView(gtin: '  ')->gtin);
+    }
+
+    #[Test]
+    public function main_category_ids_keep_their_order_as_int_ids(): void
+    {
+        self::assertEquals([IntId::from(7), IntId::from(3)], $this->createView(mainCategoryIds: [7, 3])->mainCategoryIds);
+    }
+
+    #[Test]
+    public function only_a_vat_exclusive_product_has_no_vat_to_take_off_its_price(): void
+    {
+        self::assertSame(120.00, $this->createView(price: 120.00, vatExclusive: true)->price->toNet());
+        self::assertSame(100.00, $this->createView(price: 120.00, vatExclusive: false)->price->toNet());
+    }
+
+    #[Test]
     public function self_constructs_price_as_money(): void
     {
         $view = $this->createView(price: 99.99);
@@ -837,6 +857,7 @@ final class ProductViewTest extends TestCase
      * @param list<ProductVariationView>|null $derivationVariations
      * @param list<int> $categoryIds
      * @param list<AbstractCustomFieldValue> $customFields
+     * @param list<int> $mainCategoryIds
      */
     private function createView(
         float $price = 100.00,
@@ -860,13 +881,16 @@ final class ProductViewTest extends TestCase
         ?string $discontinued = null,
         ?DateTimeImmutable $preorderDate = null,
         ?string $otherStockStatus = null,
+        ?string $gtin = null,
+        array $mainCategoryIds = [],
+        bool $vatExclusive = false,
     ): ProductView {
         $effectiveDerivationVariations = $derivationVariations ?? $variations;
 
         return new ProductView(
             externalId: 1,
             sku: $sku,
-            gtin: null,
+            gtin: $gtin,
             title: 'Test Product',
             description: null,
             slug: 'test-product',
@@ -882,7 +906,7 @@ final class ProductViewTest extends TestCase
             isOnSale: $isOnSale,
             profitMarginPercent: $profitMarginPercent,
             isActive: true,
-            vatExclusive: false,
+            vatExclusive: $vatExclusive,
             vatRelief: false,
             metaTitle: null,
             metaDescription: null,
@@ -900,6 +924,7 @@ final class ProductViewTest extends TestCase
             parentPhysicalStock: $parentPhysicalStock,
             derivationVariations: $effectiveDerivationVariations,
             freeDelivery: $freeDelivery,
+            mainCategoryIds: $mainCategoryIds,
             discontinued: $discontinued,
             preorderDate: $preorderDate,
             otherStockStatus: $otherStockStatus,
