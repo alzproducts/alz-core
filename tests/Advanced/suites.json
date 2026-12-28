@@ -89,6 +89,13 @@
             "files": ["tests/Advanced/ContactForms/ContactTicketProperties.php"]
         },
         {
+            "id": "sku-rename",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 40000,
+            "files": ["tests/Advanced/SkuRename/SkuRenameProperties.php"]
+        },
+        {
             "id": "variant-skus",
             "type": "stateful-property-based",
             "engine": "eris",
