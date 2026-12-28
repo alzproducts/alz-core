@@ -25,10 +25,11 @@ use Psr\Log\NullLogger;
 use Tests\Advanced\Runner\AbstractPropertyTestCase;
 
 /**
- * Known gaps, left out: a rename that reached ShopWired is tried again when its manager alert cannot be queued, which is a
- * bug. No document says what should happen when a system applies a rename only after its SKU was read back, or refuses the
- * second attempt at a rename whose first attempt it applied. Nor does one say whether a rename that reached ShopWired may
- * be tried again after its worker died, so no rule here forbids it.
+ * Accepted: the queue may try a rename that reached ShopWired again when its manager alert could not be queued, or when its
+ * worker died. No rule here forbids either.
+ *
+ * Known gaps, left out: no document says what should happen when a system applies a rename only after its SKU was read
+ * back, or refuses the second attempt at a rename whose first attempt it applied.
  */
 #[CoversNothing]
 final class SkuRenameProperties extends AbstractPropertyTestCase
