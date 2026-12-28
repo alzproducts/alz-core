@@ -8,6 +8,7 @@ use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\Commands\UpdateBasicProductCommand;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
+use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
@@ -47,19 +48,18 @@ final class InMemoryShopwired
         return $this->renameCalls;
     }
 
-    public function localCopy(): Product|ProductVariation
+    public function localCopy(Sku|IntId $identifier): Product|ProductVariation
     {
-        return $this->faults->during(CalledSystem::Database, 'find product', fn(): Product|ProductVariation => $this->localCopy);
+        return $this->faults->during(CalledSystem::LocalProducts, 'look-up', fn(): Product|ProductVariation => $identifier->value === $this->localCopy->sku
+            ? $this->localCopy
+            : throw CalledSystem::LocalProducts->notFound());
     }
 
     public function rename(UpdateBasicProductCommand $command): void
     {
         ++$this->renameCalls;
+        $this->localCopy($command->identifier);
         $this->faults->during(CalledSystem::ShopwiredUpdates, 'rename', function () use ($command): void {
-            if ($command->identifier instanceof IntId || $command->identifier->value !== $this->localCopy->sku) {
-                throw CalledSystem::ShopwiredUpdates->refusal();
-            }
-
             $this->sku = $command->newSku->value ?? $this->sku;
         });
     }

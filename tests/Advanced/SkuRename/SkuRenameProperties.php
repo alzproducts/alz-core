@@ -28,8 +28,8 @@ use Tests\Advanced\Runner\AbstractPropertyTestCase;
  * Accepted: the queue may try a rename that reached ShopWired again when its manager alert could not be queued, or when its
  * worker died. No rule here forbids either.
  *
- * Known gaps, left out: no document says what should happen when a system applies a rename only after its SKU was read
- * back, or refuses the second attempt at a rename whose first attempt it applied.
+ * Known gaps, left out: a system can apply a rename only after its SKU was read back, or refuse the second attempt at a
+ * rename whose first attempt it applied. The two systems then hold different SKUs and no manager is alerted.
  */
 #[CoversNothing]
 final class SkuRenameProperties extends AbstractPropertyTestCase
