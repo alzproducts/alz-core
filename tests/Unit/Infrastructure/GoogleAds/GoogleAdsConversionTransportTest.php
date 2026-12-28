@@ -12,9 +12,6 @@ use App\Infrastructure\GoogleAds\GoogleAdsTransport;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Google\Ads\GoogleAds\Lib\V25\GoogleAdsClient as SdkGoogleAdsClient;
 use Google\Ads\GoogleAds\V25\Errors\ConversionUploadErrorEnum\ConversionUploadError;
-use Google\Ads\GoogleAds\V25\Errors\ErrorCode;
-use Google\Ads\GoogleAds\V25\Errors\GoogleAdsError;
-use Google\Ads\GoogleAds\V25\Errors\GoogleAdsFailure;
 use Google\Ads\GoogleAds\V25\Services\Client\ConversionUploadServiceClient;
 use Google\Ads\GoogleAds\V25\Services\UploadClickConversionsRequest;
 use Google\Ads\GoogleAds\V25\Services\UploadClickConversionsResponse;
@@ -29,6 +26,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionProperty;
+use Tests\Support\GoogleAds\BuildsPartialFailures;
 use Tests\TestCase;
 
 /**
@@ -38,6 +36,8 @@ use Tests\TestCase;
 #[CoversClass(GoogleAdsTransport::class)]
 final class GoogleAdsConversionTransportTest extends TestCase
 {
+    use BuildsPartialFailures;
+
     private SdkGoogleAdsClient&MockInterface $mockSdkClient;
     private ConversionUploadServiceClient&MockInterface $mockServiceClient;
     private GoogleAdsTransport $transport;
@@ -331,34 +331,56 @@ final class GoogleAdsConversionTransportTest extends TestCase
         $this->transport->uploadClickConversion(new UploadClickConversionsRequest());
     }
 
-    private static function statusWithPackedFailure(string $message, ?int ...$conversionUploadErrors): Status
+    #[Test]
+    public function a_too_recent_click_is_a_transient_failure_with_a_six_hour_wait(): void
     {
-        $errors = [];
-        foreach ($conversionUploadErrors as $conversionUploadError) {
-            $error = new GoogleAdsError();
-            $error->setMessage('The click ID is invalid.');
+        $response = new UploadClickConversionsResponse();
+        $response->setPartialFailureError(
+            self::statusWithPackedFailure('Errors in mutate operation.', ConversionUploadError::TOO_RECENT_EVENT),
+        );
 
-            if ($conversionUploadError !== null) {
-                $errorCode = new ErrorCode();
-                $errorCode->setConversionUploadError($conversionUploadError);
-                $error->setErrorCode($errorCode);
-            }
+        $this->mockServiceClient
+            ->shouldReceive('uploadClickConversions')
+            ->once()
+            ->andReturn($response);
 
-            $errors[] = $error;
+        Log::shouldReceive('info')
+            ->once()
+            ->withArgs(static fn(string $message, array $context): bool => \str_contains($message, 'too recent')
+                && $context === ['retry_after' => 21600, 'message' => 'Errors in mutate operation.']);
+        Log::shouldReceive('error')->never();
+
+        try {
+            $this->transport->uploadClickConversion(new UploadClickConversionsRequest());
+            $this->fail('Expected ExternalServiceUnavailableException');
+        } catch (ExternalServiceUnavailableException $e) {
+            $this->assertSame(21600, $e->retryAfter);
         }
+    }
 
-        $failure = new GoogleAdsFailure();
-        $failure->setErrors($errors);
+    #[Test]
+    public function a_too_recent_click_mixed_with_another_code_stays_permanent(): void
+    {
+        $response = new UploadClickConversionsResponse();
+        $response->setPartialFailureError(self::statusWithPackedFailure(
+            'Errors in mutate operation.',
+            ConversionUploadError::TOO_RECENT_EVENT,
+            ConversionUploadError::UNPARSEABLE_GCLID,
+        ));
 
-        $any = new Any();
-        $any->pack($failure);
+        $this->mockServiceClient
+            ->shouldReceive('uploadClickConversions')
+            ->andReturn($response);
 
-        $status = new Status();
-        $status->setCode(3);
-        $status->setMessage($message);
-        $status->setDetails([$any]);
+        Log::shouldReceive('error')->once();
+        Log::shouldReceive('info')->never();
 
-        return $status;
+        try {
+            $this->transport->uploadClickConversion(new UploadClickConversionsRequest());
+            $this->fail('Expected InvalidApiRequestException');
+        } catch (InvalidApiRequestException $e) {
+            $this->assertSame('Errors in mutate operation. [TOO_RECENT_EVENT, UNPARSEABLE_GCLID]', $e->detail);
+        }
     }
 
     /**

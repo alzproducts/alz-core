@@ -30,6 +30,10 @@ final readonly class GoogleAdsTransport
 
     private const string ALREADY_UPLOADED_CODE = 'CLICK_CONVERSION_ALREADY_EXISTS';
 
+    private const string CLICK_TOO_RECENT_CODE = 'TOO_RECENT_EVENT';
+
+    private const int CLICK_TOO_RECENT_RETRY_SECONDS = 6 * 3600;
+
     public function __construct(
         private SdkGoogleAdsClient $sdkClient,
         private GoogleAdsConfig $config,
@@ -160,6 +164,7 @@ final readonly class GoogleAdsTransport
     }
 
     /**
+     * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
      */
     private function handlePartialFailure(UploadClickConversionsResponse $response): void
@@ -180,12 +185,26 @@ final readonly class GoogleAdsTransport
             return;
         }
 
+        if ($codeNames->consistsOnlyOf(self::CLICK_TOO_RECENT_CODE)) {
+            throw self::handleTooRecentClick($error);
+        }
+
         Log::error(self::SERVICE_NAME . ' conversion upload partial failure', [
             'code' => $error->getCode(),
             'message' => $error->getMessage(),
         ]);
 
         throw new InvalidApiRequestException(self::SERVICE_NAME, $codeNames->appendTo($error->getMessage()));
+    }
+
+    private static function handleTooRecentClick(Status $error): ExternalServiceUnavailableException
+    {
+        Log::info(self::SERVICE_NAME . ' click too recent — retrying later', [
+            'retry_after' => self::CLICK_TOO_RECENT_RETRY_SECONDS,
+            'message' => $error->getMessage(),
+        ]);
+
+        return new ExternalServiceUnavailableException(self::SERVICE_NAME, self::CLICK_TOO_RECENT_RETRY_SECONDS);
     }
 
     private static function decodeErrorCodeNames(Status $error): GoogleAdsErrorCodeNames
