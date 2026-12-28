@@ -4,22 +4,28 @@ declare(strict_types=1);
 
 namespace App\Application\Shopwired\PricingUpdate\Results;
 
-final readonly class PriceUpdateResult
+use App\Domain\Catalog\Product\ValueObjects\Sku;
+
+final class PriceUpdateResult
 {
+    public int $succeeded { get => \count($this->succeededSkus); }
+
     /**
+     * @param list<Sku> $succeededSkus
      * @param list<SkippedPriceUpdateResult> $skipped
      * @param list<FailedPriceUpdateResult> $permanentFailures
      * @param list<FailedPriceUpdateResult> $temporaryFailures
      */
     public function __construct(
-        public int $total,
-        public int $succeeded,
+        public readonly int $total,
+        /** @var list<Sku> */
+        public readonly array $succeededSkus = [],
         /** @var list<SkippedPriceUpdateResult> */
-        public array $skipped = [],
+        public readonly array $skipped = [],
         /** @var list<FailedPriceUpdateResult> */
-        public array $permanentFailures = [],
+        public readonly array $permanentFailures = [],
         /** @var list<FailedPriceUpdateResult> */
-        public array $temporaryFailures = [],
+        public readonly array $temporaryFailures = [],
     ) {}
 
     public static function fromPhases(
@@ -30,7 +36,6 @@ final readonly class PriceUpdateResult
         if ($apiResult === null) {
             return new self(
                 total: $total,
-                succeeded: 0,
                 skipped: $preFlight->skipped,
                 permanentFailures: $preFlight->permanentFailures,
             );
@@ -38,7 +43,7 @@ final readonly class PriceUpdateResult
 
         return new self(
             total: $total,
-            succeeded: $apiResult->succeeded,
+            succeededSkus: $apiResult->updatedSkus,
             skipped: $preFlight->skipped,
             permanentFailures: [
                 ...$preFlight->permanentFailures,
@@ -63,26 +68,31 @@ final readonly class PriceUpdateResult
         return $this->succeeded > 0 && $this->hasFailures();
     }
 
-    public function withTotal(int $total): self
+    public function saved(Sku $sku): bool
     {
-        return new self($total, $this->succeeded, $this->skipped, $this->permanentFailures, $this->temporaryFailures);
+        return \array_any($this->succeededSkus, static fn(Sku $succeeded): bool => $succeeded->value === $sku->value);
     }
 
-    public static function merge(?self $a, ?self $b): self
+    /**
+     * True when the SKU was saved, or skipped because it already had the submitted price.
+     */
+    public function settled(Sku $sku): bool
     {
-        if ($a === null) {
-            return $b ?? new self(total: 0, succeeded: 0);
-        }
-        if ($b === null) {
-            return $a;
-        }
+        return $this->saved($sku)
+            || \array_any($this->skipped, static fn(SkippedPriceUpdateResult $skip): bool => $skip->sku->value === $sku->value);
+    }
 
+    /**
+     * @param list<Sku> $succeededSkus SKUs whose every part was saved
+     */
+    public static function merge(int $total, array $succeededSkus, ?self $a, ?self $b): self
+    {
         return new self(
-            total: $a->total + $b->total,
-            succeeded: $a->succeeded + $b->succeeded,
-            skipped: [...$a->skipped, ...$b->skipped],
-            permanentFailures: [...$a->permanentFailures, ...$b->permanentFailures],
-            temporaryFailures: [...$a->temporaryFailures, ...$b->temporaryFailures],
+            total: $total,
+            succeededSkus: $succeededSkus,
+            skipped: [...$a->skipped ?? [], ...$b->skipped ?? []],
+            permanentFailures: [...$a->permanentFailures ?? [], ...$b->permanentFailures ?? []],
+            temporaryFailures: [...$a->temporaryFailures ?? [], ...$b->temporaryFailures ?? []],
         );
     }
 }

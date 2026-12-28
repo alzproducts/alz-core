@@ -37,6 +37,7 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -87,27 +88,32 @@ final readonly class UpdateProductSellingPricesUseCase
         $preFlight = PriceCommandPreFlightService::validateCommands($skuUpdates, $product, $currentPrices);
 
         if (! $preFlight->hasValidated()) {
-            return PriceUpdateResult::fromPhases($total, $preFlight, null);
+            $settingsResult = $this->saleStatePersistence->persistSettingsWithoutPriceWrite($product, $saleSettings);
+
+            return PriceUpdateResult::merge($total, [], PriceUpdateResult::fromPhases($total, $preFlight, null), $settingsResult);
         }
 
-        $saleSubmissionContext = $this->saleStatePersistence->persistSaleStateBeforePriceWrite(
-            $productId,
-            $saleSettings,
-            $product,
-            $skuUpdates,
-        );
+        $startedAt = new DateTimeImmutable();
+        $saleSubmissionContext = $this->saleStatePersistence->persistSaleStateBeforePriceWrite($productId, $saleSettings);
 
         $commands = \array_map(
             static fn(ResolvedPriceUpdate $r): UpdatePriceCommand => $r->command,
             $preFlight->validated,
         );
-        $apiResult = $this->sendToApi($commands);
-        $readBack = $this->refreshFromShopwired($productId);
-        $apiResult = UnansweredPriceUpdateResolver::resolve($apiResult, $preFlight->resolvedBySku(), $readBack);
+        try {
+            $apiResult = $this->sendToApi($commands);
+            $apiResult = UnansweredPriceUpdateResolver::resolve($apiResult, $preFlight->resolvedBySku(), $this->refreshFromShopwired($productId));
+        } finally {
+            $this->saleStatePersistence->copySettingsToShopwired($productId, $saleSettings);
+        }
 
         if ($apiResult->updatedSkus !== []) {
             $this->dispatchEvents($product, $apiResult->updatedSkus, $preFlight->resolvedBySku(), $saleSubmissionContext);
             $this->saleReconciliationDispatcher->dispatchReconciliation($productId);
+
+            if ($saleSubmissionContext !== null) {
+                $this->saleStatePersistence->deleteSettingsOnceSaleEnded($product, $skuUpdates, $apiResult->updatedSkus, $startedAt);
+            }
         }
 
         $result = PriceUpdateResult::fromPhases($total, $preFlight, $apiResult);
