@@ -8,6 +8,7 @@ use App\Application\Linnworks\UpdateCostPriceBySupplier\UpdateCostPriceBySupplie
 use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductPricesUseCase;
 use App\Domain\Access\Enums\RoleTier;
+use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Presentation\Http\Auth\Middleware\ValidateSupabaseJwtMiddleware;
 use App\Presentation\Http\Middleware\EnsureRoleTierMiddleware;
 use App\Presentation\Http\Middleware\EnsureUserApprovedMiddleware;
@@ -82,7 +83,7 @@ final class EnsureRoleTierMiddlewareTest extends TestCase
     {
         $this->pricesUseCase->shouldReceive('execute')
             ->once()
-            ->andReturn(new PriceUpdateResult(total: 1, succeeded: 1));
+            ->andReturn(new PriceUpdateResult(total: 1, succeededSkus: [Sku::fromTrusted('SKU-1')]));
 
         $this->asRole('standard')->putJson(self::PRICES_ROUTE, self::PRICES_BODY)
             ->assertOk()

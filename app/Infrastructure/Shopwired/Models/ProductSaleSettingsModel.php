@@ -28,6 +28,9 @@ final class ProductSaleSettingsModel extends Model implements EloquentDomainMapp
 {
     use HasUuids;
 
+    // intentional: a sale's row is saved before its price is sent, so a row this new on a product not on sale can be a sale that is starting.
+    private const int STARTING_SALE_HOURS = 24;
+
     protected $table = 'shopwired.product_sale_settings';
 
     protected $guarded = [];
@@ -46,6 +49,11 @@ final class ProductSaleSettingsModel extends Model implements EloquentDomainMapp
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    public static function startingSaleCutoff(): CarbonImmutable
+    {
+        return CarbonImmutable::now()->subHours(self::STARTING_SALE_HOURS);
     }
 
     public function toDomain(): SaleSettings
