@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\BingAds;
 
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Infrastructure\BingAds\BingAdsAccountClient;
 use App\Infrastructure\BingAds\BingAdsConfig;
@@ -14,8 +17,10 @@ use App\Infrastructure\BingAds\BingAdsSessionManager;
 use App\Infrastructure\Support\TransientLogThrottle;
 use DateTimeImmutable;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Mockery;
 use Mockery\MockInterface;
@@ -61,9 +66,13 @@ final class BingAdsAccountClientTest extends TestCase
         );
 
         $this->client = new BingAdsAccountClient(
-            new BingAdsRestTransport($this->sessions, $config, $this->app->make(TransientLogThrottle::class)),
+            new BingAdsRestTransport(
+                $this->sessions,
+                $config,
+                $this->app->make(TransientLogThrottle::class),
+                new Client(['handler' => HandlerStack::create($this->microsoft)]),
+            ),
             '123',
-            new Client(['handler' => HandlerStack::create($this->microsoft)]),
         );
     }
 
@@ -99,6 +108,53 @@ final class BingAdsAccountClientTest extends TestCase
         $this->sessions->shouldReceive('invalidate')->once();
 
         $this->expectException(AuthenticationExpiredException::class);
+
+        $this->client->requirePounds();
+    }
+
+    #[Test]
+    public function a_request_refused_with_400_keeps_what_microsoft_said(): void
+    {
+        $this->microsoft->append(new Response(400, [], '{"TrackingId":"t-1","Type":"AdApiFaultDetail","Errors":[{"Code":100,"Message":"Bad id"}]}'));
+
+        try {
+            $this->client->requirePounds();
+            self::fail('Expected InvalidApiRequestException');
+        } catch (InvalidApiRequestException $e) {
+            $this->assertStringContainsString('t-1', $e->detail);
+            $this->assertStringContainsString('Bad id', $e->detail);
+        }
+    }
+
+    #[Test]
+    public function a_rate_limited_call_is_retried_after_a_minute(): void
+    {
+        $this->microsoft->append(new Response(429));
+
+        try {
+            $this->client->requirePounds();
+            self::fail('Expected ExternalServiceUnavailableException');
+        } catch (ExternalServiceUnavailableException $e) {
+            $this->assertSame(60, $e->retryAfter);
+        }
+    }
+
+    #[Test]
+    public function a_connection_dropped_without_a_response_is_a_service_outage(): void
+    {
+        $this->microsoft->append(new RequestException('cURL error 56: Connection reset by peer', new Request('POST', 'https://microsoft.example')));
+
+        $this->expectException(ExternalServiceUnavailableException::class);
+
+        $this->client->requirePounds();
+    }
+
+    #[Test]
+    public function an_account_the_sdk_cannot_read_is_an_invalid_response(): void
+    {
+        $this->microsoft->append(new Response(200, [], '{"Account":{"Id":"123","CurrencyCode":"GBP","TimeZone":"NotListed"}}'));
+
+        $this->expectException(InvalidApiResponseException::class);
 
         $this->client->requirePounds();
     }

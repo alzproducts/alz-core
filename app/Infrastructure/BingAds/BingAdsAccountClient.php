@@ -21,7 +21,6 @@ final readonly class BingAdsAccountClient
     public function __construct(
         private BingAdsRestTransport $rest,
         private string $accountId,
-        private ?ClientInterface $http = null,
     ) {}
 
     /**
@@ -34,7 +33,7 @@ final readonly class BingAdsAccountClient
     public function requirePounds(): void
     {
         $response = $this->rest->call(
-            fn(Configuration $configuration, string $environment): array => new CustomerManagementServiceApi($this->http, $configuration, null, $environment)
+            fn(ClientInterface $http, Configuration $configuration, string $environment): array => new CustomerManagementServiceApi($http, $configuration, null, $environment)
                 ->getAccountWithHttpInfo(new GetAccountRequest(['AccountId' => $this->accountId])),
             GetAccountResponse::class,
         );

@@ -10,8 +10,9 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Closure;
-use Exception;
+use GuzzleHttp\ClientInterface;
 use Illuminate\Support\Facades\Log;
+use JsonSerializable;
 use Microsoft\MsAds\Rest\ApiException as RestApiException;
 use Microsoft\MsAds\Rest\Auth\ApiEnvironment;
 use Microsoft\MsAds\Rest\Auth\AuthorizationData;
@@ -19,6 +20,7 @@ use Microsoft\MsAds\Rest\Auth\OAuthDesktopMobileAuthCodeGrant;
 use Microsoft\MsAds\Rest\Auth\OAuthTokens;
 use Microsoft\MsAds\Rest\Configuration;
 use Stringable;
+use Throwable;
 
 /**
  * Runs one REST SDK call with the current session and turns its faults into domain exceptions.
@@ -33,12 +35,13 @@ final readonly class BingAdsRestTransport
         private BingAdsSessionManager $sessionManager,
         private BingAdsConfig $config,
         private TransientLogThrottle $logThrottle,
+        private ClientInterface $http,
     ) {}
 
     /**
      * @template T of object
      *
-     * @param Closure(Configuration, string): array<mixed> $operation an SDK call returning its response, status code and headers, given the configuration and host environment
+     * @param Closure(ClientInterface, Configuration, string): array<mixed> $operation an SDK call returning its response, status code and headers, given the HTTP client, configuration and host environment
      * @param class-string<T> $expected
      *
      * @return T
@@ -54,17 +57,18 @@ final readonly class BingAdsRestTransport
         $environment = $this->config->environment === 'Production' ? ApiEnvironment::PRODUCTION : ApiEnvironment::SANDBOX;
 
         try {
-            $result = $operation($configuration, $environment);
+            $result = $operation($this->http, $configuration, $environment);
         } catch (RestApiException $e) {
             throw $this->handleStatus($e->getCode(), $e->getMessage(), $e);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
+            // intentional: Throwable, because the SDK calls a method on null when the connection drops mid-request.
             throw $this->unexpectedError($e);
         }
 
         return $this->unwrap($result, $expected);
     }
 
-    public function unexpectedError(Exception $e): ExternalServiceUnavailableException
+    public function unexpectedError(Throwable $e): ExternalServiceUnavailableException
     {
         $this->logThrottle->logTransient(self::SERVICE_KEY, self::SERVICE_NAME . ' unexpected error', [
             'exception' => $e::class,
@@ -107,7 +111,7 @@ final readonly class BingAdsRestTransport
     }
 
     /**
-     * The SDK returns, rather than throws, an ApplicationFault for 400, 401, 403 and 500.
+     * The SDK returns, rather than throws, an ApplicationFault for 400, 401, 403 and 500, and the raw body when it cannot read a 200.
      *
      * @template T of object
      *
@@ -119,6 +123,7 @@ final readonly class BingAdsRestTransport
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     private function unwrap(array $result, string $expected): object
     {
@@ -128,8 +133,13 @@ final readonly class BingAdsRestTransport
         }
 
         $statusCode = $result[1] ?? 0;
+        if ($statusCode === 200) {
+            throw new InvalidApiResponseException(self::SERVICE_NAME, 'The SDK could not read the response');
+        }
 
-        throw $this->handleStatus(\is_int($statusCode) ? $statusCode : 0, 'API returned a fault', null);
+        $fault = $response instanceof JsonSerializable ? (string) \json_encode($response) : 'no details';
+
+        throw $this->handleStatus(\is_int($statusCode) ? $statusCode : 0, "API returned a fault: {$fault}", null);
     }
 
     private function handleStatus(int $statusCode, string $message, ?RestApiException $previous): AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiRequestException

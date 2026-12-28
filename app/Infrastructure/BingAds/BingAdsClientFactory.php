@@ -12,10 +12,14 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Support\TransientLogThrottle;
+use GuzzleHttp\Client;
+use GuzzleHttp\RequestOptions;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 
 final class BingAdsClientFactory
 {
+    private const int REST_TIMEOUT_SECONDS = 60;
+
     /**
      * @throws UnexpectedApiResultException
      * @throws AuthenticationExpiredException
@@ -29,7 +33,7 @@ final class BingAdsClientFactory
         RedisFactory $redis,
     ): BingAdsClientInterface {
         $config = self::createConfig();
-        $rest = new BingAdsRestTransport($sessionManager, $config, $logThrottle);
+        $rest = self::createRestTransport($sessionManager, $config, $logThrottle);
 
         $account = new BingAdsAccountClient($rest, $config->accountId);
         $account->requirePounds();
@@ -53,7 +57,7 @@ final class BingAdsClientFactory
         $config = self::createConfig();
 
         return new BingAdsProductSpendClient(
-            new BingAdsReportingTransport(new BingAdsRestTransport($sessionManager, $config, $logThrottle), $config, $logThrottle),
+            new BingAdsReportingTransport(self::createRestTransport($sessionManager, $config, $logThrottle), $config, $logThrottle),
             new BingAdsReportRateLimiter($redis),
             $config->accountId,
         );
@@ -133,5 +137,15 @@ final class BingAdsClientFactory
             reportPollIntervalSeconds: $pollInterval,
             reportPollMaxAttempts: $pollMaxAttempts,
         );
+    }
+
+    private static function createRestTransport(BingAdsSessionManager $sessionManager, BingAdsConfig $config, TransientLogThrottle $logThrottle): BingAdsRestTransport
+    {
+        $http = new Client([
+            RequestOptions::TIMEOUT => self::REST_TIMEOUT_SECONDS,
+            RequestOptions::ALLOW_REDIRECTS => ['protocols' => ['https']],
+        ]);
+
+        return new BingAdsRestTransport($sessionManager, $config, $logThrottle, $http);
     }
 }

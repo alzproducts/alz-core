@@ -10,6 +10,7 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Infrastructure\Support\TransientLogThrottle;
 use Exception;
+use GuzzleHttp\ClientInterface;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Microsoft\MsAds\Rest\Api\ReportingServiceApi;
@@ -48,7 +49,7 @@ final readonly class BingAdsReportingTransport
     public function submitReport(ReportRequest $report): string
     {
         $response = $this->rest->call(
-            static fn(Configuration $configuration, string $environment): array => new ReportingServiceApi(null, $configuration, null, $environment)
+            static fn(ClientInterface $http, Configuration $configuration, string $environment): array => new ReportingServiceApi($http, $configuration, null, $environment)
                 ->submitGenerateReportWithHttpInfo(new SubmitGenerateReportRequest(['ReportRequest' => $report])),
             SubmitGenerateReportResponse::class,
         );
@@ -123,7 +124,7 @@ final readonly class BingAdsReportingTransport
     private function pollStatus(string $requestId): array
     {
         $response = $this->rest->call(
-            static fn(Configuration $configuration, string $environment): array => new ReportingServiceApi(null, $configuration, null, $environment)
+            static fn(ClientInterface $http, Configuration $configuration, string $environment): array => new ReportingServiceApi($http, $configuration, null, $environment)
                 ->pollGenerateReportWithHttpInfo(new PollGenerateReportRequest(['ReportRequestId' => $requestId])),
             PollGenerateReportResponse::class,
         );
