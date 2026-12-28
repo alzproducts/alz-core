@@ -8,9 +8,8 @@ use App\Domain\ValueObjects\IntId;
 
 interface SaleReconciliationDispatcherInterface
 {
-    public function dispatchAddToSale(IntId $productId): void;
+    public function dispatchNow(IntId $productId): void;
 
-    public function dispatchRemoveFromSale(IntId $productId): void;
-
+    /** Checks the product in a few minutes, once a price change has settled. */
     public function dispatchReconciliation(IntId $productId): void;
 }
