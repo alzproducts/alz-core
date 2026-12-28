@@ -96,6 +96,13 @@
             "files": ["tests/Advanced/VariantSkus/VariantSkuProperties.php"]
         },
         {
+            "id": "sale-lifecycle",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 3000,
+            "files": ["tests/Advanced/Sales/SaleLifecycleProperties.php"]
+        },
+        {
             "id": "domain-mutation",
             "type": "mutation",
             "engine": "pest-mutate",

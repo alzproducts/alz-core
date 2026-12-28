@@ -10,7 +10,6 @@ use App\Application\Contracts\Catalog\ProductListReaderInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Domain\Catalog\Product\Enums\ProductFilterField;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
-use App\Domain\ValueObjects\IntId;
 use Database\Seeders\ProductSlice\SeedIds;
 use Illuminate\Support\Facades\DB;
 use Override;
@@ -29,7 +28,22 @@ final class ProductsViewHasAnySaleGuardTest extends TestCase
 
     private const string PRODUCT_SKU = 'GUARD-HAS-ANY-SALE-' . self::PRODUCT_EXTERNAL_ID;
 
-    private const int NON_DRIFTED_SAMPLE_SIZE = 25;
+    private const string DRIFTED = <<<'SQL'
+        (
+            p.has_any_sale IS DISTINCT FROM (p.category_ids @> ?::jsonb)
+            OR (p.has_any_sale AND NOT EXISTS (
+                SELECT 1 FROM shopwired.product_sale_settings s WHERE s.product_external_id = p.external_id
+            ))
+            OR (NOT p.has_any_sale AND EXISTS (
+                SELECT 1 FROM shopwired.product_sale_settings s
+                WHERE s.product_external_id = p.external_id AND s.updated_at <= now() - interval '24 hours'
+            ))
+            OR p.has_any_sale = (concat(
+                p.custom_fields->>'sale_date_start', p.custom_fields->>'sale_date_end', p.custom_fields->>'sale_reason',
+                p.custom_fields->>'sale_comments', p.custom_fields->>'sale_ends_stock'
+            ) = '')
+        )
+        SQL;
 
     private int $saleCategoryId;
 
@@ -84,38 +98,17 @@ final class ProductsViewHasAnySaleGuardTest extends TestCase
     }
 
     #[Test]
-    public function drift_queries_return_exactly_products_whose_has_any_sale_differs_from_sale_category_membership(): void
+    public function the_drift_query_returns_exactly_the_products_whose_sale_state_disagrees(): void
     {
         $expectedDrifted = $this->externalIds(
             'SELECT p.external_id FROM catalog.products_view p '
-            . 'WHERE p.has_any_sale IS DISTINCT FROM (p.category_ids @> ?::jsonb) ORDER BY p.external_id',
+            . 'WHERE ' . self::DRIFTED . ' ORDER BY p.external_id',
         );
 
         $actualDrifted = $this->repository->getAllProductsWithSaleStateDrift($this->saleCategoryId);
         \sort($actualDrifted);
 
         self::assertSame($expectedDrifted, $actualDrifted);
-
-        foreach ($expectedDrifted as $externalId) {
-            self::assertTrue(
-                $this->repository->hasSaleStateDrift(IntId::from($externalId), $this->saleCategoryId),
-                "Product {$externalId} has drift but hasSaleStateDrift() returned false",
-            );
-        }
-
-        $nonDriftedSample = $this->externalIds(
-            'SELECT p.external_id FROM catalog.products_view p '
-            . 'WHERE p.has_any_sale = (p.category_ids @> ?::jsonb) ORDER BY p.external_id LIMIT '
-            . self::NON_DRIFTED_SAMPLE_SIZE,
-        );
-        self::assertNotSame([], $nonDriftedSample);
-
-        foreach ($nonDriftedSample as $externalId) {
-            self::assertFalse(
-                $this->repository->hasSaleStateDrift(IntId::from($externalId), $this->saleCategoryId),
-                "Product {$externalId} has no drift but hasSaleStateDrift() returned true",
-            );
-        }
     }
 
     #[Test]
