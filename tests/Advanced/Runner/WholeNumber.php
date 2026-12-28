@@ -48,8 +48,9 @@ final readonly class WholeNumber implements Generator
         $value = $element->unbox();
         Assert::integer($value);
 
+        // intentional: Eris's oneOf() throws on no options, and skips an option equal to the value it is shrinking.
         $smaller = $value === $this->lowest
-            ? []
+            ? [$value]
             : \array_unique([$this->lowest, $this->lowest + \intdiv($value - $this->lowest, 2), $value - 1]);
 
         return new GeneratedValueOptions(\array_map(

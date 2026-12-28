@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\ContactSubmission\Transformers;
 
 use App\Application\ContactSubmission\Transformers\ContactSubmissionToConversationCommandTransformer;
+use App\Application\HelpScout\Commands\CreateCustomerConversationCommand;
 use App\Domain\ContactSubmission\Enums\ContactReason;
 use App\Domain\ContactSubmission\Enums\ProductSource;
 use App\Domain\ContactSubmission\ValueObjects\ConsentStatus;
 use App\Domain\ContactSubmission\ValueObjects\ContactFormData;
 use App\Domain\ContactSubmission\ValueObjects\ContactSubmission;
+use App\Domain\ContactSubmission\ValueObjects\FormReference;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\ContactSubmission\ValueObjects\SelectedProduct;
 use App\Domain\ContactSubmission\ValueObjects\SubmissionContext;
@@ -27,6 +29,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ContactSubmissionToConversationCommandTransformer::class)]
 final class ContactSubmissionToConversationCommandTransformerTest extends TestCase
 {
+    private const string SUBMISSION_ID = '0b7e4c1a-5d2f-4e8b-9a63-7c1d2e3f4a5b';
+
     private ContactSubmissionToConversationCommandTransformer $transformer;
 
     protected function setUp(): void
@@ -39,7 +43,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(email: 'customer@example.com');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertSame('customer@example.com', $command->email);
     }
@@ -49,7 +53,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(name: 'John Smith');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertSame('John Smith', $command->name);
     }
@@ -59,7 +63,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(reason: ContactReason::ProductInformation);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertSame('[Product Information] Contact Us Form', $command->subject);
     }
@@ -69,7 +73,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission();
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertSame(Mailbox::Support, $command->mailbox);
     }
@@ -79,7 +83,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission();
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertSame(ConversationType::Email, $command->type);
     }
@@ -89,7 +93,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission();
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertSame(ConversationStatus::Active, $command->status);
     }
@@ -99,7 +103,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(phone: '+44 7911 123456');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertSame('+44 7911 123456', $command->phone);
     }
@@ -109,7 +113,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(phone: null);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertNull($command->phone);
     }
@@ -119,7 +123,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(name: 'Jane Doe');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringStartsWith('<strong>Name:</strong> Jane Doe', $command->htmlBody);
     }
@@ -129,7 +133,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(name: 'John Smith');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Name:</strong> John Smith', $command->htmlBody);
     }
@@ -139,7 +143,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(email: 'customer@example.com');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Email:</strong> customer@example.com', $command->htmlBody);
     }
@@ -149,7 +153,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(reason: ContactReason::ProductInformation);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Reason:</strong> Product Information', $command->htmlBody);
     }
@@ -159,7 +163,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(phone: '+44 7911 123456');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Phone:</strong> +44 7911 123456', $command->htmlBody);
     }
@@ -169,7 +173,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(phone: null);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringNotContainsString('<strong>Phone:</strong>', $command->htmlBody);
     }
@@ -179,7 +183,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission();
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<hr>', $command->htmlBody);
     }
@@ -189,7 +193,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(message: 'I need help with my order.');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('I need help with my order.', $command->htmlBody);
     }
@@ -199,7 +203,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(message: '<script>alert("xss")</script>');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;', $command->htmlBody);
         self::assertStringNotContainsString('<script>', $command->htmlBody);
@@ -211,7 +215,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         $product = new SelectedProduct(productId: IntId::from(12345));
         $submission = $this->createSubmission(product: $product);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Product:</strong> #12345', $command->htmlBody);
     }
@@ -222,7 +226,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         $product = new SelectedProduct(productId: IntId::from(12345), sku: 'ABC-123');
         $submission = $this->createSubmission(product: $product);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Product:</strong> ABC-123', $command->htmlBody);
     }
@@ -233,7 +237,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         $product = new SelectedProduct(productId: IntId::from(12345), sku: 'ABC-123', title: 'Premium Walker', url: 'https://example.com/product');
         $submission = $this->createSubmission(product: $product);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Product:</strong> <a href="https://example.com/product">Premium Walker</a> - ABC-123', $command->htmlBody);
     }
@@ -244,7 +248,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         $product = new SelectedProduct(productId: IntId::from(12345), sku: 'ABC-123', title: 'Premium Walker');
         $submission = $this->createSubmission(product: $product);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Product:</strong> Premium Walker - ABC-123', $command->htmlBody);
     }
@@ -255,7 +259,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         $product = new SelectedProduct(productId: IntId::from(12345), title: 'Premium Walker', url: 'https://example.com/product');
         $submission = $this->createSubmission(product: $product);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Product:</strong> <a href="https://example.com/product">Premium Walker</a>', $command->htmlBody);
         self::assertStringNotContainsString('ABC-123', $command->htmlBody);
@@ -267,7 +271,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         $product = new SelectedProduct(productId: IntId::from(12345), price: Money::exclusive(149.99));
         $submission = $this->createSubmission(product: $product);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Price (excl VAT):</strong> 149.99', $command->htmlBody);
     }
@@ -278,7 +282,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
         $product = new SelectedProduct(productId: IntId::from(12345), quantity: 5);
         $submission = $this->createSubmission(product: $product);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Quantity:</strong> 5', $command->htmlBody);
     }
@@ -288,7 +292,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(product: null);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringNotContainsString('Product:', $command->htmlBody);
     }
@@ -298,7 +302,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(customerType: CustomerType::Nhs);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Customer Type:</strong> NHS', $command->htmlBody);
     }
@@ -308,7 +312,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(orderNumber: 'ORD-12345');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Order Number:</strong> ORD-12345', $command->htmlBody);
     }
@@ -318,7 +322,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(deliveryPostcode: 'SW1A 1AA');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringContainsString('<strong>Delivery Postcode:</strong> SW1A 1AA', $command->htmlBody);
     }
@@ -328,7 +332,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(ipAddress: '192.168.1.100');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringNotContainsString('192.168.1.100', $command->htmlBody);
         self::assertStringNotContainsString('IP', $command->htmlBody);
@@ -339,7 +343,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmissionWithAttribution(gclid: 'CNHz5eD_8pkCFRCdnAodzniYQg');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringNotContainsString('CNHz5eD_8pkCFRCdnAodzniYQg', $command->htmlBody);
         self::assertStringNotContainsString('gclid', $command->htmlBody);
@@ -350,7 +354,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmissionWithAttribution(msclkid: 'cdd4afcccb1c9a4cad9544dd7e5006d5-1');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringNotContainsString('cdd4afcccb1c9a4cad9544dd7e5006d5-1', $command->htmlBody);
         self::assertStringNotContainsString('msclkid', $command->htmlBody);
@@ -361,7 +365,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmissionWithAttribution(fbclid: 'FBCLID123456');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringNotContainsString('FBCLID123456', $command->htmlBody);
         self::assertStringNotContainsString('fbclid', $command->htmlBody);
@@ -375,7 +379,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
             utmCampaign: 'spring_sale',
         );
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringNotContainsString('utm', $command->htmlBody);
         self::assertStringNotContainsString('google', $command->htmlBody);
@@ -387,7 +391,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(userAgent: 'Mozilla/5.0 Chrome/120');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringNotContainsString('Mozilla', $command->htmlBody);
         self::assertStringNotContainsString('Chrome', $command->htmlBody);
@@ -399,7 +403,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(pageUrl: 'https://alzproducts.co.uk/contact');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringNotContainsString('alzproducts.co.uk/contact', $command->htmlBody);
     }
@@ -409,7 +413,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(referrerUrl: 'https://google.com/search');
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertStringNotContainsString('google.com/search', $command->htmlBody);
         self::assertStringNotContainsString('Referrer', $command->htmlBody);
@@ -420,7 +424,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission();
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         $tagNames = \array_map(static fn($tag) => $tag->name, $command->tags);
         self::assertContains('web-form', $tagNames);
@@ -431,7 +435,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission(reason: ContactReason::QuotationRequest);
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         $tagNames = \array_map(static fn($tag) => $tag->name, $command->tags);
         self::assertContains('quote-request', $tagNames);
@@ -442,9 +446,17 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
     {
         $submission = $this->createSubmission();
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertCount(2, $command->tags);
+    }
+
+    #[Test]
+    public function the_ticket_ends_with_the_form_reference(): void
+    {
+        $submission = $this->createSubmission(message: 'Hello', orderNumber: 'ORD-1');
+
+        self::assertStringEndsWith("\nForm reference: 0b7e4c1a5d2f4e8b9a637c1d2e3f4a5b", $this->transform($submission)->htmlBody);
     }
 
     #[Test]
@@ -472,7 +484,7 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
             product: $product,
         );
 
-        $command = $this->transformer->transform($submission);
+        $command = $this->transform($submission);
 
         self::assertSame('test@example.com', $command->email);
         self::assertSame('Test Customer', $command->name);
@@ -493,6 +505,11 @@ final class ContactSubmissionToConversationCommandTransformerTest extends TestCa
 
         $tagNames = \array_map(static fn($tag) => $tag->name, $command->tags);
         self::assertSame(['web-form', 'order-delivery'], $tagNames);
+    }
+
+    private function transform(ContactSubmission $submission): CreateCustomerConversationCommand
+    {
+        return $this->transformer->transform($submission, FormReference::fromSubmissionId(self::SUBMISSION_ID));
     }
 
     private function createSubmission(

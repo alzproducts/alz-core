@@ -75,9 +75,22 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
      * @throws ExternalServiceUnavailableException
      */
     #[Override]
+    public function claimForSending(string $sourceId, bool $isPotentialQuote): bool
+    {
+        return $this->databaseGateway->runSql(self::claimForSendingSql(), [$sourceId, $isPotentialQuote]) > 0;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    #[Override]
     public function markNoQuoteExpected(string $sourceId): bool
     {
-        return $this->databaseGateway->runSql(self::noQuoteExpectedSql(), [$sourceId]) > 0;
+        return $this->databaseGateway->runSql(self::noQuoteExpectedSql(), [$sourceId, $sourceId]) > 0;
     }
 
     private static function dismissSql(): string
@@ -118,18 +131,32 @@ final readonly class EloquentPotentialConversionAnnotationRepository implements 
             SQL;
     }
 
+    private static function claimForSendingSql(): string
+    {
+        return <<<'SQL'
+            INSERT INTO marketing.potential_conversion_annotations AS a
+                (source_id, is_potential_quote, created_at, updated_at)
+            VALUES (?, ?, NOW(), NOW())
+            ON CONFLICT (source_id) DO UPDATE
+            SET is_potential_quote = EXCLUDED.is_potential_quote, updated_at = NOW()
+            WHERE a.dismissed_at IS NULL
+            SQL;
+    }
+
     private static function noQuoteExpectedSql(): string
     {
         return <<<'SQL'
-            UPDATE marketing.potential_conversion_annotations a
+            INSERT INTO marketing.potential_conversion_annotations AS a
+                (source_id, is_potential_quote, created_at, updated_at)
+            SELECT ?, false, NOW(), NOW()
+            WHERE NOT EXISTS (
+                SELECT 1 FROM customer_service.contact_submission_actions
+                WHERE contact_submission_id = ?
+                  AND action_type = 'quote_issued'
+            )
+            ON CONFLICT (source_id) DO UPDATE
             SET is_potential_quote = false, updated_at = NOW()
-            WHERE a.source_id = ?
-              AND a.is_potential_quote = true
-              AND NOT EXISTS (
-                  SELECT 1 FROM customer_service.contact_submission_actions
-                  WHERE contact_submission_id = a.source_id
-                    AND action_type = 'quote_issued'
-              )
+            WHERE a.is_potential_quote IS NOT FALSE
             SQL;
     }
 }

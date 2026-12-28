@@ -190,10 +190,10 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
 
         $this->stockItemGenerator->shouldReceive('generate')
             ->twice()
-            ->andReturnUsing(function ($params, $variationId) {
-                $this->assertContains($variationId, [2, 4]);
+            ->andReturnUsing(function ($params, $variation) {
+                $this->assertContains($variation->id, [2, 4]);
 
-                return Sku::fromTrusted('NEW-' . $variationId);
+                return Sku::fromTrusted('NEW-' . $variation->id);
             });
 
         $this->productSyncService->shouldReceive('refreshById')->once();
@@ -232,12 +232,12 @@ final class GenerateVariantSkusUseCaseTest extends TestCase
 
         $this->stockItemGenerator->shouldReceive('generate')
             ->times(3)
-            ->andReturnUsing(static function ($params, $variationId): Sku {
-                if ($variationId === 2) {
+            ->andReturnUsing(static function ($params, $variation): Sku {
+                if ($variation->id === 2) {
                     throw new ExternalServiceUnavailableException('Linnworks');
                 }
 
-                return Sku::fromTrusted('SUCCESS-' . $variationId);
+                return Sku::fromTrusted('SUCCESS-' . $variation->id);
             });
 
         $this->productSyncService->shouldReceive('refreshById')->once();

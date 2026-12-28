@@ -72,6 +72,36 @@ final class MixpanelEmptySkuFilterServiceTest extends TestCase
     }
 
     #[Test]
+    public function it_skips_an_order_line_with_no_product_id_without_reporting(): void
+    {
+        $this->logger->shouldNotReceive('warning');
+        $this->errorReporter->shouldNotReceive('report');
+        $this->logger->shouldReceive('info')->once()
+            ->with('Skipping order with a line that has no product ID from Mixpanel sync', ['order_id' => 401]);
+        $this->logger->shouldReceive('info')->once()
+            ->with('Skipping order with a line that has no product ID from Mixpanel sync', ['order_id' => 402]);
+
+        self::assertSame([], $this->filter()->passing([
+            self::order(401, [self::product(1, 'SKU-1'), self::product(null, '')]),
+            self::order(402, [self::product(null, 'VOUCHER')]),
+        ]));
+    }
+
+    #[Test]
+    public function it_reports_an_empty_sku_beside_a_line_with_no_product_id(): void
+    {
+        $context = ['order_id' => 501, 'order_reference' => 501, 'empty_sku_product_ids' => [2]];
+        $this->logger->shouldNotReceive('info');
+        $this->logger->shouldReceive('warning')->once()->with(Mockery::type('string'), $context);
+        $this->errorReporter->shouldReceive('report')->once()
+            ->with(Mockery::type(MissingRequiredDataException::class), $context);
+
+        self::assertSame([], $this->filter()->passing([
+            self::order(501, [self::product(null, ''), self::product(2, '')]),
+        ]));
+    }
+
+    #[Test]
     public function it_skips_and_reports_an_order_whose_products_were_not_loaded(): void
     {
         $context = ['order_id' => 301, 'order_reference' => 301, 'empty_sku_product_ids' => []];
@@ -138,12 +168,12 @@ final class MixpanelEmptySkuFilterServiceTest extends TestCase
         );
     }
 
-    private static function product(int $productId, string $sku): OrderProduct
+    private static function product(?int $productId, string $sku): OrderProduct
     {
         return new OrderProduct(
             productId: $productId,
             orderExternalId: 1,
-            title: 'Product ' . $productId,
+            title: 'Product ' . ($productId ?? 'without ID'),
             sku: $sku,
             price: 45.0,
             priceVat: 9.0,

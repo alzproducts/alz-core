@@ -24,7 +24,7 @@ final class ProductSliceShapeTest extends TestCase
         $this->assertSame([
             SliceTables::CUSTOM_FIELD_DEFINITIONS => 216,
             SliceTables::CATEGORIES => 96,
-            SliceTables::FILTER_GROUPS => 5,
+            SliceTables::FILTER_GROUPS => 6,
             SliceTables::PRODUCTS => 1000,
             SliceTables::PRODUCT_VARIATIONS => 3036,
             SliceTables::STOCK_ITEMS => 6375,

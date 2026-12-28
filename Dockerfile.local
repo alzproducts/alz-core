@@ -17,7 +17,8 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 # without node_modules; Horizon's explicit NODE_PATH would override an image NODE_PATH.
 COPY --from=node /out/node_modules /var/www/node_modules
 
-# Sorts after opcache-production.ini, so these win: edits reach Octane's reloaded workers and Horizon's restarts.
+# Sorts after the base image's serversideup-docker-php.ini, so these win:
+# edits reach Octane's reloaded workers and Horizon's restarts.
 RUN printf 'opcache.validate_timestamps=1\nopcache.revalidate_freq=0\n' > /usr/local/etc/php/conf.d/zz-opcache-local.ini \
     && mkdir -p /tmp/laravel-cache \
     && chown www-data:www-data /tmp/laravel-cache \

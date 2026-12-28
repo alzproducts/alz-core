@@ -31,7 +31,7 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
     /** @var list<int> */
     public array $backoff = [60, 300, 1200];
 
-    public int $timeout = 60;
+    public int $timeout = 110;
 
     /**
      * @param IntId $loggedProductId

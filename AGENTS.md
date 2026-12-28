@@ -63,4 +63,5 @@ Live backend that holds the business's data and feeds alz-admin. Internal code c
 
 ## Git
 
-- **Never skip git hooks or merge a PR.** No `--no-verify` or its `-n` short form, no `core.hooksPath` override: fix what a hook refuses. Never merge a pull request; the user merges.
+- **Never skip git hooks or merge a PR yourself.** No `--no-verify` or its `-n` short form, no `core.hooksPath` override: fix what a hook refuses. The user has decided: when merge-gate prints `action: dispatch` for a PR, start the agent-merge judge for it without asking.
+- A PR that passes every check and the merge judge merges into `develop` without a human review, by design. The user merges the rest: PRs the gate refuses (`~/.agents/bin/agent-merge rules` lists the rules), PRs the judge declines, and every release PR into `main`.

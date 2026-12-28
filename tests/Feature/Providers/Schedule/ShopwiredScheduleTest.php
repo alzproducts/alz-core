@@ -52,6 +52,17 @@ final class ShopwiredScheduleTest extends TestCase
         }
     }
 
+    #[Test]
+    public function the_six_hourly_order_sync_is_not_scheduled(): void
+    {
+        $orderSyncs = \array_filter(
+            \array_map(static fn(Event $e): ?string => $e->description, $this->app->make(Schedule::class)->events()),
+            static fn(?string $name): bool => \str_starts_with((string) $name, 'sync-shopwired-orders-'),
+        );
+
+        $this->assertSame(['sync-shopwired-orders-full', 'sync-shopwired-orders-hourly'], \array_values($orderSyncs));
+    }
+
     private function event(string $name): Event
     {
         $event = \array_find(

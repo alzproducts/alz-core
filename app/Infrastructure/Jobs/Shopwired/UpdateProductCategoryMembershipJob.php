@@ -5,20 +5,16 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Shopwired;
 
 use App\Application\Shopwired\CategoryMembership\UseCases\UpdateProductCategoryMembershipUseCase;
-use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
-use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
-use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
+use App\Infrastructure\Jobs\Middleware\ProductCategoryWriteLock;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
@@ -50,6 +46,7 @@ final class UpdateProductCategoryMembershipJob extends AbstractJob
     {
         return [
             ...parent::middleware(),
+            ProductCategoryWriteLock::forProduct($this->productId),
             ServiceRateLimiter::shopwiredApiBulk(),
             ServiceCircuitBreaker::shopwired(),
             new HandleApiExceptions(),
@@ -62,16 +59,11 @@ final class UpdateProductCategoryMembershipJob extends AbstractJob
     }
 
     /**
-     * @throws RecordNotFoundException
-     * @throws ResourceNotFoundException
-     * @throws InvalidCustomFieldValueException
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws MissingRequiredDataException
+     * @throws InvalidApiResponseException
      */
     public function handle(UpdateProductCategoryMembershipUseCase $useCase): void
     {

@@ -44,8 +44,8 @@ final readonly class UpdateSkuUseCase
 
     /**
      * Worst case 140 s: UpdateSkuJob, the only caller, is killed at its 110 s timeout, which a blocking 30 s Linnworks
-     * attempt can overrun before the signal is handled. The 3 Linnworks calls alone could take 276 s (3 x 92 s), so the job
-     * timeout is the bound: raise this with it. Plus a 10 s margin.
+     * attempt can overrun before the signal is handled. The Linnworks calls alone could take 182 s (92 s to generate a
+     * SKU, then 3 x 30 s), so the job timeout is the bound: raise this with it. Plus a 10 s margin.
      */
     private const int LOCK_HOLD_SECONDS = 150;
 
@@ -100,6 +100,7 @@ final readonly class UpdateSkuUseCase
     /**
      * @throws InvalidSkuException
      * @throws SkuGenerationFailedException
+     * @throws SkuUpdateFailedException
      * @throws ResourceNotFoundException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
@@ -111,6 +112,29 @@ final readonly class UpdateSkuUseCase
     private function renameInLinnworks(UpdateSkuCommand $command, Product|ProductVariation $product): SkuRenameDTO
     {
         $newSku = $this->resolveNewSku($command);
+        $changeId = $this->startChange($command, $newSku);
+
+        try {
+            // intentional: UpdateSkuJob's 110 s must also cover the read-back, so these calls are urgent
+            $stockItemId = $this->inventoryClient->resolveStockItemId(Sku::fromTrusted($command->oldSku), urgent: true);
+            $rename = new SkuRenameDTO($changeId, Sku::fromTrusted($command->oldSku), $newSku, $stockItemId, $product);
+            $this->updateLinnworksSku($rename);
+        } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
+            $this->storeLinnworksFailure($changeId, $e);
+
+            throw $e;
+        }
+
+        return $rename;
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function startChange(UpdateSkuCommand $command, Sku $newSku): string
+    {
         $changeId = $this->auditRepository->create($command->oldSku, $newSku, $command->reason);
 
         $this->logger->info('Starting SKU update', [
@@ -120,41 +144,68 @@ final readonly class UpdateSkuUseCase
             'reason' => $command->reason->value,
         ]);
 
-        $rename = new SkuRenameDTO($changeId, Sku::fromTrusted($command->oldSku), $newSku, $product);
-
-        $this->updateLinnworksSku($rename);
-
-        return $rename;
+        return $changeId;
     }
 
     /**
+     * @throws SkuUpdateFailedException
      * @throws ResourceNotFoundException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     private function updateLinnworksSku(SkuRenameDTO $rename): void
     {
         try {
-            $this->inventoryUpdateClient->updateSku($rename->oldSku, $rename->newSku);
-        } catch (ResourceNotFoundException|InvalidApiRequestException|InvalidApiResponseException|AuthenticationExpiredException|ExternalServiceUnavailableException $e) {
-            $this->logger->error('Linnworks SKU update failed', [
-                'old_sku' => $rename->oldSku->value,
-                'new_sku' => $rename->newSku->value,
-                'error' => $e->getMessage(),
-            ]);
+            $this->inventoryUpdateClient->updateSku($rename->stockItemId, $rename->newSku, urgent: true);
+        } catch (ExternalServiceUnavailableException $e) {
+            $status = $this->recovery->checkUnclearLinnworksRename($rename);
+
+            if ($status === SkuChangeStatus::Unconfirmed) {
+                throw $this->storeUnconfirmed($rename, $e);
+            }
+
+            if ($status !== SkuChangeStatus::LinnworksRenamed) {
+                throw $e;
+            }
+        }
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function storeLinnworksFailure(string $changeId, Throwable $linnworksError): void
+    {
+        $this->logger->error('Linnworks SKU update failed', [
+            'sku_change_id' => $changeId,
+            'error' => $linnworksError->getMessage(),
+        ]);
+        $this->auditRepository->transition(
+            $changeId,
+            SkuChangeStatus::Started,
+            SkuChangeStatus::Failed,
+            "Linnworks failed: {$linnworksError->getMessage()}",
+        );
+    }
+
+    private function storeUnconfirmed(SkuRenameDTO $rename, ExternalServiceUnavailableException $linnworksError): SkuUpdateFailedException
+    {
+        try {
             $this->auditRepository->transition(
                 $rename->changeId,
                 SkuChangeStatus::Started,
-                SkuChangeStatus::Failed,
-                "Linnworks failed: {$e->getMessage()}",
+                SkuChangeStatus::Unconfirmed,
+                "Linnworks unconfirmed: {$linnworksError->getMessage()}",
             );
-
-            throw $e;
+        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+            // intentional: Linnworks may hold the new SKU, so a storage failure must not let the job retry the rename
+            return self::updateFailed($rename, 'audit', 'The status could not be stored', $e);
         }
+
+        return self::updateFailed($rename, 'linnworks', 'Rename ended as unconfirmed', $linnworksError);
     }
 
     /**

@@ -108,6 +108,7 @@ final class StackScriptTest extends TestCase
         $this->assertStringNotContainsString('APP_KEY', $fill);
         $this->assertMatchesRegularExpression("/^API_KEY_ENCRYPTION_SECRET='[0-9a-f]{64}'$/m", $fill);
         $this->assertMatchesRegularExpression("/^SUPABASE_LOCAL_BYPASS_SECRET='[0-9a-f]{48}'$/m", $fill);
+        $this->assertStringContainsString("CUSTOMER_KEY_SECRET='stack-customer-key-secret'\n", $fill);
         $this->assertStringContainsString("EMAIL_PRIMARY='stack@example.invalid'\n", $fill);
         $this->assertStringContainsString("SUPABASE_LOCAL_TEST_EMAIL='dev@alzadmin.test'\n", $fill);
     }

@@ -64,6 +64,7 @@ use Override;
  * @property string $bill_town
  * @property string $bill_postcode
  * @property string $bill_country
+ * @property string|null $customer_key
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

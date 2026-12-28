@@ -17,15 +17,6 @@ use App\Presentation\Http\QuickBooks\DTOs\QuickBooksCallbackRequestDTO;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-/**
- * @throws LockAcquisitionException
- * @throws AuthenticationExpiredException
- * @throws ExternalServiceUnavailableException
- * @throws InvalidApiResponseException
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws KeyEncryptionFailedException
- */
 final readonly class QuickBooksCallbackController
 {
     public function __construct(

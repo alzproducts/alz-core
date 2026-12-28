@@ -14,6 +14,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Concerns\SeedsProductProfitOrders;
+use Tests\Feature\Concerns\SeedsShopwiredProductSkus;
 use Tests\TestCase;
 
 #[CoversClass(AdsExcludeLabelQueryRepository::class)]
@@ -21,6 +22,7 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
 {
     use DatabaseTransactions;
     use SeedsProductProfitOrders;
+    use SeedsShopwiredProductSkus;
 
     private const int PMAX_CAMPAIGN_ID = 17595493561;
 
@@ -221,6 +223,32 @@ final class AdsExcludeLabelQueryRepositoryTest extends TestCase
         $this->override('AEX-BOTH-V', 'never_exclude');
 
         self::assertSame([$forced => true, $both => false], $this->changes([$kept, $forced, $both]));
+    }
+
+    #[Test]
+    public function renamed_sku_sale_and_spend_count_towards_parent(): void
+    {
+        $losing = $this->product('AEX-LOSS-NEW');
+        $this->skuChange('AEX-LOSS-OLD', 'AEX-LOSS-NEW');
+        $this->pmaxSpend('aex-loss-old', '25.000000');
+
+        $winning = $this->product('AEX-WIN-PARENT');
+        $this->variation($winning, 'AEX-WIN-NEW');
+        $this->skuChange('AEX-WIN-OLD', 'AEX-WIN-NEW');
+        $this->pmaxSpend('AEX-WIN-PARENT', '25.000000');
+        $this->webSale('AEX-WIN-OLD', total: '80.000000', cost: '10.0000');
+
+        self::assertSame([$losing => true], $this->changes([$losing, $winning]));
+    }
+
+    #[Test]
+    public function an_override_on_a_renamed_sku_holds_for_its_product(): void
+    {
+        $product = $this->product('AEX-OVR-NEW');
+        $this->skuChange('AEX-OVR-OLD', 'AEX-OVR-NEW');
+        $this->override('aex-ovr-old', 'force_exclude');
+
+        self::assertSame([$product => true], $this->changes([$product]));
     }
 
     #[Test]

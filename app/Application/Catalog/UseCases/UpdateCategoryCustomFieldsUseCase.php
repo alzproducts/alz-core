@@ -23,6 +23,7 @@ final readonly class UpdateCategoryCustomFieldsUseCase
     public function __construct(
         private CustomFieldValueFactoryInterface $valueFactory,
         private CategoryUpdateClientInterface $categoryUpdateClient,
+        private RefreshCategoryViewUseCase $refreshCategoryView,
         private LoggerInterface $logger,
     ) {}
 
@@ -49,6 +50,8 @@ final readonly class UpdateCategoryCustomFieldsUseCase
         (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate()->orFail();
 
         $this->categoryUpdateClient->updateCustomFields($categoryId->value, $rawFields);
+
+        $this->refreshCategoryView->execute($categoryId);
 
         $this->logger->info('Updated category custom fields', [
             'category_id' => $categoryId->value,

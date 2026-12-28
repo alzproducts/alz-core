@@ -6,6 +6,7 @@ namespace App\Presentation\Http\Shopwired\DTOs;
 
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Attributes\Validation\Min;
@@ -26,10 +27,13 @@ final class SkuPriceUpdateDTO extends Data
         public readonly Optional|float|null $rrp = new Optional(),
     ) {}
 
+    /**
+     * @throws InvalidSkuException
+     */
     public function toCommand(): UpdatePriceCommand
     {
         return new UpdatePriceCommand(
-            sku: Sku::fromTrusted($this->sku),
+            sku: Sku::fromString($this->sku),
             price: $this->price instanceof Optional ? null : Money::inclusive($this->price),
             salePrice: match (true) {
                 $this->salePrice instanceof Optional => null,

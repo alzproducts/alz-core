@@ -369,23 +369,6 @@ final class EloquentContactSubmissionActionRepositoryTest extends TestCase
     }
 
     #[Test]
-    public function linked_conversation_ids_returns_ids_held_by_other_helpscout_actions(): void
-    {
-        $ownId = 'conv-' . Str::uuid()->toString();
-        $otherId = 'conv-' . Str::uuid()->toString();
-        $leadOnlyId = 'conv-' . Str::uuid()->toString();
-        $unlinkedId = 'conv-' . Str::uuid()->toString();
-        $current = $this->insertAction(['external_id' => $ownId, 'status' => 'completed']);
-        $this->insertAction(['external_id' => $otherId, 'status' => 'completed']);
-        $this->insertAction(['external_id' => $leadOnlyId, 'action_type' => 'lead_received', 'ad_platform' => 'google']);
-
-        $linked = $this->repository->linkedConversationIds([$ownId, $otherId, $leadOnlyId, $unlinkedId], $current);
-
-        self::assertSame([$otherId], $linked);
-        self::assertSame([], $this->repository->linkedConversationIds([], $current));
-    }
-
-    #[Test]
     public function create_quote_action_stores_the_quote_details_for_recovery(): void
     {
         $submissionId = $this->insertSubmission();

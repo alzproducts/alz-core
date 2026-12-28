@@ -12,12 +12,15 @@ use App\Application\Shopwired\PricingUpdate\Results\BatchApiResult;
 use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\SaleStatePersistenceService;
+use App\Application\Shopwired\PricingUpdate\UnansweredPriceUpdateResolver;
 use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
 use App\Domain\Catalog\Product\Events\ProductPricingUpdatedEvent;
 use App\Domain\Catalog\Product\Events\SkuRetailPricingUpdatedEvent;
+use App\Domain\Catalog\Product\Resolvers\InheritedPriceChangeResolver;
 use App\Domain\Catalog\Product\Transformers\ProductRetailPricingTransformer;
+use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ResolvedPriceUpdate;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Catalog\Product\ValueObjects\SaleSubmissionContext;
@@ -34,6 +37,7 @@ use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -84,34 +88,32 @@ final readonly class UpdateProductSellingPricesUseCase
         $preFlight = PriceCommandPreFlightService::validateCommands($skuUpdates, $product, $currentPrices);
 
         if (! $preFlight->hasValidated()) {
-            return PriceUpdateResult::fromPhases($total, $preFlight, null);
+            $settingsResult = $this->saleStatePersistence->persistSettingsWithoutPriceWrite($product, $saleSettings);
+
+            return PriceUpdateResult::merge($total, [], PriceUpdateResult::fromPhases($total, $preFlight, null), $settingsResult);
         }
 
-        $saleSubmissionContext = $this->saleStatePersistence->persistSaleStateBeforePriceWrite(
-            $productId,
-            $saleSettings,
-            $product,
-            $skuUpdates,
-        );
+        $startedAt = new DateTimeImmutable();
+        $saleSubmissionContext = $this->saleStatePersistence->persistSaleStateBeforePriceWrite($productId, $saleSettings);
 
         $commands = \array_map(
             static fn(ResolvedPriceUpdate $r): UpdatePriceCommand => $r->command,
             $preFlight->validated,
         );
-        $apiResult = $this->sendToApi($commands);
-
         try {
-            $this->productSyncService->refreshById($productId->value);
-        } catch (Throwable $e) {
-            $this->logger->warning('Post-update product sync failed (non-blocking)', [
-                'product_id' => $productId->value,
-                'exception' => $e->getMessage(),
-            ]);
+            $apiResult = $this->sendToApi($commands);
+            $apiResult = UnansweredPriceUpdateResolver::resolve($apiResult, $preFlight->resolvedBySku(), $this->refreshFromShopwired($productId));
+        } finally {
+            $this->saleStatePersistence->copySettingsToShopwired($productId, $saleSettings);
         }
 
         if ($apiResult->updatedSkus !== []) {
-            $this->dispatchEvents($productId, $apiResult->updatedSkus, $preFlight->resolvedBySku(), $saleSubmissionContext);
+            $this->dispatchEvents($product, $apiResult->updatedSkus, $preFlight->resolvedBySku(), $saleSubmissionContext);
             $this->saleReconciliationDispatcher->dispatchReconciliation($productId);
+
+            if ($saleSubmissionContext !== null) {
+                $this->saleStatePersistence->deleteSettingsOnceSaleEnded($product, $skuUpdates, $apiResult->updatedSkus, $startedAt);
+            }
         }
 
         $result = PriceUpdateResult::fromPhases($total, $preFlight, $apiResult);
@@ -126,6 +128,22 @@ final readonly class UpdateProductSellingPricesUseCase
         ]);
 
         return $result;
+    }
+
+    private function refreshFromShopwired(IntId $productId): ?Product
+    {
+        $readBack = null;
+
+        try {
+            $readBack = $this->productSyncService->refreshById($productId->value);
+        } catch (Throwable $e) {
+            $this->logger->warning('Post-update product sync failed (non-blocking)', [
+                'product_id' => $productId->value,
+                'exception' => $e->getMessage(),
+            ]);
+        }
+
+        return $readBack;
     }
 
     /**
@@ -196,32 +214,36 @@ final readonly class UpdateProductSellingPricesUseCase
     /**
      * @param list<Sku> $updatedSkus
      * @param array<string, ResolvedPriceUpdate> $resolvedBySku
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
      */
     private function dispatchEvents(
-        IntId $productId,
+        Product $productBefore,
         array $updatedSkus,
         array $resolvedBySku,
         ?SaleSubmissionContext $saleSubmissionContext,
     ): void {
-        /** @var list<SkuPriceChange> $priceChanges */
-        $priceChanges = [];
+        $productId = IntId::from($productBefore->id);
+        $updated = \array_map(
+            static function (Sku $sku) use ($resolvedBySku): SkuPriceChange {
+                $resolved = $resolvedBySku[$sku->value] ?? null;
+                Assert::notNull($resolved, "Updated SKU {$sku->value} must have a resolved price update");
 
-        foreach ($updatedSkus as $sku) {
-            $resolved = $resolvedBySku[$sku->value] ?? null;
-            Assert::notNull($resolved, "Updated SKU {$sku->value} must have a resolved price update");
+                return new SkuPriceChange($sku, $resolved->currentPricing, $resolved->effectivePricing);
+            },
+            $updatedSkus,
+        );
+        $priceChanges = [...$updated, ...InheritedPriceChangeResolver::resolve($productBefore, $updated)];
 
+        foreach ($priceChanges as $change) {
             $this->events->dispatch(new SkuRetailPricingUpdatedEvent(
                 productId: $productId,
-                sku: $sku,
-                previousPrices: $resolved->currentPricing,
-                newPrices: $resolved->effectivePricing,
+                sku: $change->sku,
+                previousPrices: $change->previousPrices,
+                newPrices: $change->newPrices,
             ));
-
-            $priceChanges[] = new SkuPriceChange(
-                sku: $sku,
-                previousPrices: $resolved->currentPricing,
-                newPrices: $resolved->effectivePricing,
-            );
         }
 
         $this->events->dispatch(new ProductPricingUpdatedEvent(

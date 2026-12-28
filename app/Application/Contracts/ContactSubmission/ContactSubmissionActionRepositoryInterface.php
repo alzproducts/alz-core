@@ -75,17 +75,6 @@ interface ContactSubmissionActionRepositoryInterface
     public function failUnclaimed(string $actionId, string $errorMessage): bool;
 
     /**
-     * @param list<string> $conversationIds
-     *
-     * @return list<string>
-     *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    public function linkedConversationIds(array $conversationIds, string $excludeActionId): array;
-
-    /**
      * @return list<RecoverableActionDTO>
      *
      * @throws DatabaseOperationFailedException

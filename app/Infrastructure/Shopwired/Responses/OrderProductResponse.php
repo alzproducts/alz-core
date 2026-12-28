@@ -40,10 +40,11 @@ final class OrderProductResponse extends Data
 
     public function toDomain(int $orderExternalId): OrderProduct
     {
-        $preorder = PreorderInfo::fromComments($this->comments, $orderExternalId, $this->id);
+        $productId = $this->id > 0 ? $this->id : null;
+        $preorder = PreorderInfo::fromComments($this->comments, $orderExternalId, $productId);
 
         return new OrderProduct(
-            productId: $this->id,
+            productId: $productId,
             orderExternalId: $orderExternalId,
             title: $this->title,
             sku: $this->sku,

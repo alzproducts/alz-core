@@ -21,7 +21,6 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 
 - `bin/advanced-tests` runs the CPU-heavy tests in `tests/Advanced/`, which no normal gate runs: a bug they find also gets an ordinary regression test with its fix.
 - Add one as a `*Properties.php` class extending `AbstractPropertyTestCase`, listed in `tests/Advanced/suites.json`. Work out expected values independently of the code under test.
-- Generate numbers with `WholeNumber::between()`, not Eris's `choose()`, which barely shrinks. Never use `Generators::regex()`: it needs a package this repo does not install.
 
 ## Coverage
 

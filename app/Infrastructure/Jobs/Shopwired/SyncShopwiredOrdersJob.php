@@ -25,11 +25,8 @@ final class SyncShopwiredOrdersJob extends AbstractJob implements ShouldBeUnique
         return 'sync-shopwired-orders';
     }
 
-    /**
-     * @param int|null $maxPages
-     */
     public function __construct(
-        private readonly ?int $maxPages = null,
+        private readonly int $maxPages,
     ) {
         $this->onQueue(QueueName::Background->value);
     }

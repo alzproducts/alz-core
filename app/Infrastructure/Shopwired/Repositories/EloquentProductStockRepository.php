@@ -91,6 +91,105 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
     /**
      * {@inheritDoc}
      *
+     * @return list<Sku>
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    public function getUnconfirmedPushSkus(): array
+    {
+        return $this->dbGateway->query(function (): array {
+            /** @var list<object{sku: string}> $rows */
+            $rows = $this->dbGateway->connection()->select('SELECT sku FROM shopwired.unconfirmed_stock_pushes');
+
+            return \array_map(static fn(object $row): Sku => Sku::fromTrusted($row->sku), $rows);
+        });
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param list<ItemStockLevel> $items
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    public function markPushUnconfirmed(array $items): void
+    {
+        if ($items === []) {
+            return;
+        }
+
+        // intentional: unique, as ON CONFLICT DO UPDATE refuses to touch the same row twice in one statement.
+        $skus = \array_values(\array_unique(self::skuValues($items)));
+
+        $this->dbGateway->runSql(
+            'INSERT INTO shopwired.unconfirmed_stock_pushes AS pushes (sku) VALUES ' . \implode(', ', \array_fill(0, \count($skus), '(?)'))
+                . ' ON CONFLICT (sku) DO UPDATE SET attempts = pushes.attempts + 1',
+            $skus,
+        );
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param list<ItemStockLevel> $items
+     *
+     * @return list<Sku>
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    public function recordRefusedPush(array $items): array
+    {
+        if ($items === []) {
+            return [];
+        }
+
+        $skus = self::skuValues($items);
+        $placeholders = \implode(',', \array_fill(0, \count($skus), '?'));
+
+        return $this->dbGateway->transact(function () use ($skus, $placeholders): array {
+            $this->dbGateway->runSql(
+                "UPDATE shopwired.unconfirmed_stock_pushes SET refusals = refusals + 1 WHERE sku IN ({$placeholders})",
+                $skus,
+            );
+
+            /** @var list<object{sku: string}> $rows */
+            $rows = $this->dbGateway->connection()->select(
+                "DELETE FROM shopwired.unconfirmed_stock_pushes WHERE sku IN ({$placeholders}) AND refusals >= ? AND refusals = attempts RETURNING sku",
+                [...$skus, self::MAX_REFUSED_PUSHES],
+            );
+
+            return \array_map(static fn(object $row): Sku => Sku::fromTrusted($row->sku), $rows);
+        });
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param list<ItemStockLevel> $items
+     *
+     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     */
+    public function recordConfirmedPush(array $items): void
+    {
+        if ($items === []) {
+            return;
+        }
+
+        $this->dbGateway->transact(function () use ($items): void {
+            $this->updateStockLevels($items);
+            $this->clearUnconfirmed($items);
+        });
+    }
+
+    /**
      * @param list<ItemStockLevel> $items
      *
      * @throws ExternalServiceUnavailableException
@@ -129,6 +228,16 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
                 $this->bulkUpdateStock('shopwired.product_variations', $variationItems);
             }
         });
+    }
+
+    /**
+     * @param list<ItemStockLevel> $items
+     *
+     * @return list<string>
+     */
+    private static function skuValues(array $items): array
+    {
+        return \array_map(static fn(ItemStockLevel $item): string => $item->sku->value, $items);
     }
 
     /**
@@ -188,6 +297,19 @@ final readonly class EloquentProductStockRepository implements ProductStockRepos
 
             return $map;
         });
+    }
+
+    /**
+     * @param list<ItemStockLevel> $items
+     */
+    private function clearUnconfirmed(array $items): void
+    {
+        $placeholders = \implode(',', \array_fill(0, \count($items), '?'));
+
+        $this->dbGateway->connection()->statement(
+            "DELETE FROM shopwired.unconfirmed_stock_pushes WHERE sku IN ({$placeholders})",
+            self::skuValues($items),
+        );
     }
 
     /**

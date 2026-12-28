@@ -16,6 +16,16 @@ parameters:
             message: 'take a seeded Faker from the container: make(Generator::class, [''locale'' => ...]); canonical OrderSliceGenerator'
             errorIdentifier: 'alz.noFakerFactoryCreate'
 
+        -
+            method: 'Eris\Generators::choose()'
+            message: 'generate whole numbers with WholeNumber::between(): choose() barely shrinks a failing input'
+            errorIdentifier: 'alz.noErisChoose'
+
+        -
+            method: 'Eris\Generators::regex()'
+            message: 'it needs a package this repo does not install'
+            errorIdentifier: 'alz.noErisRegex'
+
     disallowedFunctionCalls:
         -
             function: 'config()'
@@ -45,6 +55,8 @@ rules:
     - App\DevTools\PHPStan\Rules\Architecture\DomainPurityRule
     - App\DevTools\PHPStan\Rules\Architecture\NoDecimalMoneyIdentityComparisonRule
     - App\DevTools\PHPStan\Rules\Architecture\NoBorrowedModelConnectionRule
+    - App\DevTools\PHPStan\Rules\Architecture\QuickBooksNoFloatTaxRateRule
+    - App\DevTools\PHPStan\Rules\Architecture\PayloadOmitsNullRule
     - App\DevTools\PHPStan\Rules\Jobs\JobMustImplementShouldQueueRule
     - App\DevTools\PHPStan\Rules\Jobs\JobRequiredPropertiesRule
     - App\DevTools\PHPStan\Rules\Jobs\JobRequiredMethodsRule
@@ -71,6 +83,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Presentation\MiddlewareSecretComparisonRule
     - App\DevTools\PHPStan\Rules\Presentation\SecurityLogContextRule
     - App\DevTools\PHPStan\Rules\Presentation\HelpScoutResourceAtomDateRule
+    - App\DevTools\PHPStan\Rules\Presentation\ListRequestBooleanFilterRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoSdkExceptionsInThrowsRule
     - App\DevTools\PHPStan\Rules\Architecture\SchemaQualifiedTableNameRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ShopwiredModelMustImplementMappableRule

@@ -6,9 +6,11 @@ namespace Tests\Unit\Application\Inventory\Services;
 
 use App\Application\Contracts\Linnworks\InventoryUpdateClientInterface;
 use App\Application\Contracts\Shopwired\BasicProductUpdateClientInterface;
+use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Application\Inventory\Params\CreateStockItemParams;
 use App\Application\Inventory\Services\GenerateStockItemFromVariationService;
 use App\Application\Inventory\Services\LinnworksStockItemCreatorService;
+use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -53,6 +55,7 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
             $this->stockItemCreator,
             $this->inventoryUpdateClient,
             $this->shopwiredUpdateClient,
+            Mockery::mock(ProductClientInterface::class),
             $this->logger,
         );
     }
@@ -75,7 +78,7 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
             ->withArgs(static fn($cmd) => $cmd->identifier->value === $variationId
                     && $cmd->newSku->value === 'GEN-12345');
 
-        $result = $this->service->generate($params, $variationId);
+        $result = $this->service->generate($params, self::variation($variationId));
 
         $this->assertInstanceOf(Sku::class, $result);
         $this->assertSame('GEN-12345', $result->value);
@@ -97,7 +100,7 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
 
         $this->expectException(LockAcquisitionException::class);
 
-        $this->service->generate($params, $variationId);
+        $this->service->generate($params, self::variation($variationId));
     }
 
     #[Test]
@@ -123,7 +126,7 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         $this->expectException(InvalidApiRequestException::class);
         $this->expectExceptionMessage('API request validation failed');
 
-        $this->service->generate($params, $variationId);
+        $this->service->generate($params, self::variation($variationId));
     }
 
     #[Test]
@@ -138,7 +141,7 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
             ->once()
             ->andReturn([$generatedSku, $stockItemId]);
 
-        $originalException = new ExternalServiceUnavailableException('ShopWired', 120);
+        $originalException = new InvalidApiRequestException('ShopWired', 'SKU already exists');
         $this->shopwiredUpdateClient->shouldReceive('update')
             ->once()
             ->andThrow($originalException);
@@ -155,11 +158,10 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
             );
 
         try {
-            $this->service->generate($params, $variationId);
+            $this->service->generate($params, self::variation($variationId));
             $this->fail('Expected exception was not thrown');
-        } catch (ExternalServiceUnavailableException $e) {
+        } catch (InvalidApiRequestException $e) {
             $this->assertSame($originalException, $e);
-            $this->assertSame(120, $e->retryAfter);
         }
     }
 
@@ -194,7 +196,24 @@ final class GenerateStockItemFromVariationServiceTest extends TestCase
         $this->expectException(InvalidApiRequestException::class);
         $this->expectExceptionMessage('API request validation failed');
 
-        $this->service->generate($params, $variationId);
+        $this->service->generate($params, self::variation($variationId));
+    }
+
+    private static function variation(int $id): ProductVariation
+    {
+        return new ProductVariation(
+            id: $id,
+            productExternalId: 12345,
+            sku: null,
+            priceOverride: null,
+            costPrice: null,
+            salePrice: null,
+            stock: 0,
+            weight: null,
+            gtin: null,
+            mpn: null,
+            imageIndex: null,
+        );
     }
 
     private function createParams(): CreateStockItemParams

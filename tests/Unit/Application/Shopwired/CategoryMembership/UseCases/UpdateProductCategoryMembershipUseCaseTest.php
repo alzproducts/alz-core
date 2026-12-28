@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Application\Shopwired\CategoryMembership\UseCases;
 
+use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Application\Contracts\Shopwired\ProductFieldUpdateClientInterface;
-use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Shopwired\CategoryMembership\UseCases\UpdateProductCategoryMembershipUseCase;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
-use App\Domain\Catalog\Product\Enums\FreeDeliveryType;
 use App\Domain\Catalog\Product\Enums\ProductUpdatableField;
+use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductFieldUpdate;
-use App\Domain\Catalog\Product\ValueObjects\ProductLinks;
-use App\Domain\Catalog\Product\ValueObjects\ProductView;
-use App\Domain\Catalog\Product\ValueObjects\ProductViewMeta;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Mockery;
@@ -29,7 +26,7 @@ final class UpdateProductCategoryMembershipUseCaseTest extends TestCase
 {
     private const int PRODUCT_ID = 42;
 
-    private ProductRepositoryInterface&MockInterface $productRepo;
+    private ProductClientInterface&MockInterface $productClient;
 
     private ProductFieldUpdateClientInterface&MockInterface $fieldUpdateClient;
 
@@ -42,12 +39,12 @@ final class UpdateProductCategoryMembershipUseCaseTest extends TestCase
     {
         parent::setUp();
 
-        $this->productRepo = Mockery::mock(ProductRepositoryInterface::class);
+        $this->productClient = Mockery::mock(ProductClientInterface::class);
         $this->fieldUpdateClient = Mockery::mock(ProductFieldUpdateClientInterface::class);
         $this->logger = Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing();
 
         $this->useCase = new UpdateProductCategoryMembershipUseCase(
-            $this->productRepo,
+            $this->productClient,
             $this->fieldUpdateClient,
             $this->logger,
         );
@@ -127,9 +124,9 @@ final class UpdateProductCategoryMembershipUseCaseTest extends TestCase
      */
     private function givenLiveCategories(array $categoryIds): void
     {
-        $this->productRepo->expects('findDetailedProductView')
-            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === self::PRODUCT_ID))
-            ->andReturn(self::productView($categoryIds));
+        $this->productClient->expects('getProductById')
+            ->with(self::PRODUCT_ID)
+            ->andReturn(self::product($categoryIds));
     }
 
     /**
@@ -155,45 +152,37 @@ final class UpdateProductCategoryMembershipUseCaseTest extends TestCase
     /**
      * @param list<int> $categoryIds
      */
-    private static function productView(array $categoryIds): ProductView
+    private static function product(array $categoryIds): Product
     {
-        return new ProductView(
-            externalId: self::PRODUCT_ID,
+        return new Product(
+            id: self::PRODUCT_ID,
             sku: 'SIMPLE',
             gtin: null,
             title: 'Test Product',
             description: null,
             slug: 'test-product',
-            links: new ProductLinks(
-                publicUrl: 'https://example.com/test-product',
-                editWebsiteUrl: 'https://admin.myshopwired.uk/business/manage-ecommerce-add-product/42',
-            ),
+            url: 'https://example.com/test-product',
             price: 10.00,
             costPrice: null,
             salePrice: null,
-            rrp: null,
-            effectivePrice: 10.00,
-            isOnSale: false,
-            profitMarginPercent: null,
+            comparePrice: null,
+            stock: 0,
             isActive: true,
             vatExclusive: false,
             vatRelief: false,
+            weight: null,
             metaTitle: null,
             metaDescription: null,
             categoryIds: $categoryIds,
             variations: [],
             images: [],
+            rawCustomFields: [],
             customFields: CustomFieldValueList::empty(),
+            rawFilters: [],
             filters: [],
             sortOrder: null,
             createdAt: new DateTimeImmutable('2024-01-01'),
             updatedAt: new DateTimeImmutable('2024-01-01'),
-            meta: new ProductViewMeta([], null, null),
-            hasAnySale: false,
-            parentAvailableStock: 0,
-            parentPhysicalStock: 0,
-            derivationVariations: [],
-            freeDelivery: FreeDeliveryType::None,
         );
     }
 }

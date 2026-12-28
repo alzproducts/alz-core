@@ -130,6 +130,59 @@ final class EloquentPotentialConversionAnnotationRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function claiming_a_lead_records_the_quote_answer_and_keeps_the_other_values(): void
+    {
+        $newSourceId = Str::uuid()->toString();
+        $annotatedSourceId = Str::uuid()->toString();
+        DB::table(self::TABLE)->insert(['source_id' => $annotatedSourceId, 'is_potential_quote' => true, 'notes' => 'kept']);
+
+        self::assertTrue($this->repository->claimForSending($newSourceId, true));
+        self::assertTrue($this->repository->claimForSending($annotatedSourceId, false));
+
+        self::assertTrue($this->annotation($newSourceId)?->is_potential_quote);
+        self::assertFalse($this->annotation($annotatedSourceId)?->is_potential_quote);
+        self::assertSame('kept', $this->annotation($annotatedSourceId)?->notes);
+    }
+
+    #[Test]
+    public function a_dismissed_lead_cannot_be_claimed(): void
+    {
+        $sourceId = Str::uuid()->toString();
+        $this->repository->markDismissed($sourceId);
+
+        self::assertFalse($this->repository->claimForSending($sourceId, true));
+        self::assertNull($this->annotation($sourceId)?->is_potential_quote);
+    }
+
+    #[Test]
+    public function no_quote_can_be_recorded_for_a_lead_with_no_quote_answer(): void
+    {
+        $unannotatedId = $this->insertSubmissionWithLead();
+        $unansweredId = $this->insertSubmissionWithLead();
+        DB::table(self::TABLE)->insert(['source_id' => $unansweredId]);
+
+        self::assertTrue($this->repository->markNoQuoteExpected($unannotatedId));
+        self::assertTrue($this->repository->markNoQuoteExpected($unansweredId));
+
+        self::assertFalse($this->annotation($unannotatedId)?->is_potential_quote);
+        self::assertFalse($this->annotation($unansweredId)?->is_potential_quote);
+    }
+
+    #[Test]
+    public function a_quote_action_blocks_recording_that_no_quote_is_expected(): void
+    {
+        $unannotatedId = $this->insertSubmissionWithLead(actionType: 'quote_issued');
+        $annotatedId = $this->insertSubmissionWithLead(actionType: 'quote_issued');
+        DB::table(self::TABLE)->insert(['source_id' => $annotatedId, 'is_potential_quote' => true]);
+
+        self::assertFalse($this->repository->markNoQuoteExpected($unannotatedId));
+        self::assertFalse($this->repository->markNoQuoteExpected($annotatedId));
+
+        self::assertNull($this->annotation($unannotatedId));
+        self::assertTrue($this->annotation($annotatedId)?->is_potential_quote);
+    }
+
+    #[Test]
     public function the_dashboard_view_attributes_calls_over_the_configured_window(): void
     {
         $definition = (string) DB::selectOne(
@@ -150,7 +203,7 @@ final class EloquentPotentialConversionAnnotationRepositoryTest extends TestCase
         return $row;
     }
 
-    private function insertSubmissionWithLead(): string
+    private function insertSubmissionWithLead(string $actionType = 'lead_received'): string
     {
         $submissionId = Str::uuid()->toString();
 
@@ -166,7 +219,7 @@ final class EloquentPotentialConversionAnnotationRepositoryTest extends TestCase
         DB::table('customer_service.contact_submission_actions')->insert([
             'id' => Str::uuid()->toString(),
             'contact_submission_id' => $submissionId,
-            'action_type' => 'lead_received',
+            'action_type' => $actionType,
             'ad_platform' => 'google',
             'status' => 'pending',
             'attempts' => 0,

@@ -18,9 +18,11 @@ use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use DateTimeImmutable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use JsonException;
 
-final class UpdateProductFilterJob extends AbstractJob
+final class UpdateProductFilterJob extends AbstractJob implements ShouldBeUnique
 {
     private const int OVERLAP_RELEASE_SECONDS = 5;
 
@@ -37,6 +39,8 @@ final class UpdateProductFilterJob extends AbstractJob
 
     public int $timeout = 60;
 
+    public int $uniqueFor = 14_400;
+
     /**
      * @param list<string>|FilterValueChange|null $filterValues
      */
@@ -46,6 +50,16 @@ final class UpdateProductFilterJob extends AbstractJob
         public readonly array|FilterValueChange|null $filterValues,
     ) {
         $this->onQueue(QueueName::Bulk->value);
+    }
+
+    /**
+     * intentional: includes the values, so a changed value is still queued behind an older one.
+     *
+     * @throws JsonException
+     */
+    public function uniqueId(): string
+    {
+        return $this->productId->value . ':' . $this->optionNo . ':' . \json_encode($this->filterValues, JSON_THROW_ON_ERROR);
     }
 
     /** @return list<object> */

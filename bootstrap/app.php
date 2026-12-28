@@ -41,6 +41,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->append(SetRequestContextMiddleware::class);
 
+        // intentional: matched exactly against supplier names stored as Linnworks sends them, padding included.
+        $middleware->trimStrings(except: ['default_supplier']);
+
         $middleware->appendToGroup('auth.supabase', [
             ValidateSupabaseJwtMiddleware::class,
             EnsureUserApprovedMiddleware::class,

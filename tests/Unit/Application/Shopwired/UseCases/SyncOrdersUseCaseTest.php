@@ -56,20 +56,20 @@ final class SyncOrdersUseCaseTest extends TestCase
         $this->orderClient
             ->shouldReceive('iterateOrderBatches')
             ->once()
-            ->with(null)
+            ->with(1)
             ->andReturn($this->emptyGenerator());
 
         $this->logger
             ->shouldReceive('info')
             ->once()
-            ->with('Starting full order sync from ShopWired');
+            ->with('Starting limited (1 pages) order sync from ShopWired');
 
         $this->logger
             ->shouldReceive('info')
             ->once()
             ->with('Order sync completed: no orders found in ShopWired');
 
-        $result = $this->useCase->execute();
+        $result = $this->useCase->execute(1);
 
         $this->assertTrue($result->isEmpty());
         $this->assertSame(0, $result->fetched);
@@ -186,7 +186,7 @@ final class SyncOrdersUseCaseTest extends TestCase
         $this->orderClient
             ->shouldReceive('iterateOrderBatches')
             ->once()
-            ->with(null)
+            ->with(12)
             ->andReturn($this->multiPageGenerator($ordersPerPage));
 
         $this->orderRepository
@@ -206,7 +206,7 @@ final class SyncOrdersUseCaseTest extends TestCase
         $this->logger->shouldReceive('debug')->times(2)->with('Flushing order batch to database', Mockery::type('array'));
         $this->logger->shouldReceive('info')->with('Order sync completed', Mockery::type('array'));
 
-        $result = $this->useCase->execute();
+        $result = $this->useCase->execute(12);
 
         $this->assertSame(12, $result->fetched);
         $this->assertSame(12, $result->saved);

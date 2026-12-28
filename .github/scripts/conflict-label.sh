@@ -17,7 +17,9 @@
 # `conflict-needs-tom`, and removes both labels from each MERGEABLE PR that
 # carries either (AGN-566). At the poll cap it acts on the PRs whose
 # mergeability is known, logs the UNKNOWN ones and exits 0; the next push or
-# the daily run picks them up.
+# the daily run picks them up. A PR in a GitHub stack is never labelled: a
+# trunk merge on one layer leaves the layers above it behind, so a stack is
+# rebased whole by `work restack` (AGN-724).
 #
 # Env: GH_TOKEN; REPO (owner/name); BASE (default: main when the repo's
 # .claude/settings.local.json or, failing that, .claude/settings.json sets
@@ -131,6 +133,8 @@ done < <(jq -r "$CONFLICTED" <<<"$list")
 
 failed=()
 for n in ${to_label[@]+"${to_label[@]}"}; do
+    if ! stack=$(gh api "repos/$REPO/pulls/$n" --jq '.stack.number // "none"'); then failed+=("#$n"); continue; fi
+    if [[ "$stack" != none ]]; then echo "stacked: #$n is in stack $stack; run work restack --pr $n"; continue; fi
     # REST, not gh pr edit: it creates the label on first use and needs no projects scope.
     if gh api -X POST "repos/$REPO/issues/$n/labels" -f 'labels[]=conflict' >/dev/null; then
         echo "labelled: #$n conflict"
@@ -140,7 +144,7 @@ for n in ${to_label[@]+"${to_label[@]}"}; do
 done
 ((${#to_label[@]} > 0)) || echo "labelled: none"
 if ((${#failed[@]} > 0)); then
-    cl_fail 1 "adding conflict failed on ${failed[*]}" "gh api refused the label call: token permissions or the network" \
+    cl_fail 1 "adding conflict failed on ${failed[*]}" "gh api refused the PR read or the label call: token permissions or the network" \
         "check the workflow's issues and pull-requests write permissions, then re-run" retry
 fi
 

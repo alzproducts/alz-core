@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\Jobs\Linnworks;
 
 use App\Application\Contracts\Linnworks\InventoryUpdateClientInterface;
-use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
+use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
+use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Inventory\ValueObjects\ExtendedPropertyWrite;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\Linnworks\UpdateLinnworksSellingPriceEpsJob;
@@ -25,8 +26,8 @@ final class UpdateLinnworksSellingPriceEpsJobTest extends TestCase
     #[Test]
     public function it_writes_the_inherited_parent_sale_price_for_a_variation_without_prices(): void
     {
-        $productRepo = Mockery::mock(ProductRepositoryInterface::class);
-        $productRepo->shouldReceive('getProduct')->once()->andReturn(self::productOnSaleWithInheritingVariation());
+        $productClient = Mockery::mock(ProductClientInterface::class);
+        $productClient->shouldReceive('getProductById')->once()->andReturn(self::productOnSaleWithInheritingVariation());
 
         $written = [];
         $client = Mockery::mock(InventoryUpdateClientInterface::class);
@@ -40,12 +41,26 @@ final class UpdateLinnworksSellingPriceEpsJobTest extends TestCase
         );
 
         (new UpdateLinnworksSellingPriceEpsJob(IntId::from(1), Sku::fromTrusted('VAR-001')))
-            ->handle($productRepo, $client);
+            ->handle($productClient, $client);
 
         self::assertSame(
             ['VAR-001' => ['SellingPriceGross' => '8.00', 'SellingPriceNet' => '6.67']],
             $written,
         );
+    }
+
+    #[Test]
+    public function it_retries_without_writing_a_price_when_shopwired_cannot_be_read(): void
+    {
+        $productClient = Mockery::mock(ProductClientInterface::class);
+        $productClient->expects('getProductById')->andThrow(new ExternalServiceUnavailableException('Shopwired'));
+        $client = Mockery::mock(InventoryUpdateClientInterface::class);
+        $client->expects('setExtendedProperties')->never();
+
+        $this->expectException(ExternalServiceUnavailableException::class);
+
+        (new UpdateLinnworksSellingPriceEpsJob(IntId::from(1), Sku::fromTrusted('VAR-001')))
+            ->handle($productClient, $client);
     }
 
     private static function productOnSaleWithInheritingVariation(): Product

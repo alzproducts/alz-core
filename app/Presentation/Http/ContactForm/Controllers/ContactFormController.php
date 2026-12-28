@@ -9,7 +9,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
-use App\Presentation\Http\Api\Responses\ContactSubmissionAcceptedResponseDTO;
+use App\Presentation\Http\Api\Responses\ContactSubmissionReceivedResponseDTO;
 use App\Presentation\Http\ContactForm\DTOs\ContactFormRequestDTO;
 use App\Presentation\Http\ContactForm\Mappers\ContactSubmissionMapper;
 use Illuminate\Http\Request;
@@ -27,7 +27,7 @@ final readonly class ContactFormController
      * @throws ExternalServiceUnavailableException On transient database failure (retry)
      * @throws InvalidEnumValueException When enum values don't match expected values
      */
-    public function __invoke(Request $request): ContactSubmissionAcceptedResponseDTO
+    public function __invoke(Request $request): ContactSubmissionReceivedResponseDTO
     {
         $data = ContactFormRequestDTO::from($request);
 
@@ -35,6 +35,6 @@ final readonly class ContactFormController
 
         $result = $this->useCase->execute($submission);
 
-        return ContactSubmissionAcceptedResponseDTO::from($result->submissionId);
+        return ContactSubmissionReceivedResponseDTO::from($result->submissionId);
     }
 }

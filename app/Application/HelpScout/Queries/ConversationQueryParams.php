@@ -6,8 +6,7 @@ namespace App\Application\HelpScout\Queries;
 
 use App\Application\HelpScout\Queries\Conversation\Enums\SortField;
 use App\Application\HelpScout\Queries\Conversation\Enums\SortOrder;
-use DateTimeImmutable;
-use DateTimeZone;
+use App\Domain\ContactSubmission\ValueObjects\FormReference;
 use Webmozart\Assert\Assert;
 
 final readonly class ConversationQueryParams
@@ -131,31 +130,26 @@ final readonly class ConversationQueryParams
         );
     }
 
-    public static function contactFormRetry(QuerySafeEmailParams $email, DateTimeImmutable $createdSince, int $mailboxId): self
+    public static function contactFormRetry(FormReference $reference, int $mailboxId): self
     {
-        $since = $createdSince->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
-
-        return new self(
-            queryName: 'contact-form-retry',
-            ttlSeconds: self::DEFAULT_TTL_SECONDS,
-            status: 'all',
-            mailboxId: $mailboxId,
-            query: "(email:\"{$email->value}\" AND createdAt:[{$since} TO *])",
-            sortField: SortField::CreatedAt,
-            sortOrder: SortOrder::Desc,
-        );
+        return self::oldestWithBodyText('contact-form-retry', $reference->value, $mailboxId);
     }
 
     public static function inboundCallRetry(string $callSid, int $mailboxId): self
     {
         Assert::regex($callSid, self::QUERY_SAFE_CALL_SID_PATTERN, 'Call SID must be alphanumeric to search by it');
 
+        return self::oldestWithBodyText('inbound-call-retry', $callSid, $mailboxId);
+    }
+
+    private static function oldestWithBodyText(string $queryName, string $querySafeText, int $mailboxId): self
+    {
         return new self(
-            queryName: 'inbound-call-retry',
+            queryName: $queryName,
             ttlSeconds: self::DEFAULT_TTL_SECONDS,
             status: 'all',
             mailboxId: $mailboxId,
-            query: "(body:\"{$callSid}\")",
+            query: "(body:\"{$querySafeText}\")",
             sortField: SortField::CreatedAt,
             sortOrder: SortOrder::Asc,
         );

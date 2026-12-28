@@ -103,7 +103,6 @@ final class ContactSubmissionServiceProvider extends ServiceProvider implements 
             ExistingConversationResolver::class,
             static fn(Application $app): ExistingConversationResolver => new ExistingConversationResolver(
                 $app->make(ContactConversationLookupInterface::class),
-                $app->make(ContactSubmissionActionRepositoryInterface::class),
                 $app->make(LoggerInterface::class),
                 Config::integer('helpscout.mailboxes.support'),
             ),

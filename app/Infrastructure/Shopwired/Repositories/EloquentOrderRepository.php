@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Shopwired\Repositories;
 
+use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Contracts\Shopwired\OrderRepositoryInterface;
 use App\Application\Shopwired\Enums\OrderQueryMode;
 use App\Domain\Catalog\Order\ValueObjects\Order;
@@ -12,13 +13,17 @@ use App\Domain\Catalog\Order\ValueObjects\OrderDiscount;
 use App\Domain\Catalog\Order\ValueObjects\OrderProduct;
 use App\Domain\Catalog\Order\ValueObjects\OrderRefund;
 use App\Domain\Catalog\Order\ValueObjects\OrderStatus;
+use App\Domain\Customer\ValueObjects\CustomerKeyIdentity;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
+use App\Infrastructure\Customer\CustomerKeyHasher;
+use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
 use App\Infrastructure\Shopwired\Mappers\OrderModelMapper;
+use App\Infrastructure\Shopwired\Mappers\StatusTypeToLifecycleMapper;
 use App\Infrastructure\Shopwired\Models\OrderAdminCommentModel;
 use App\Infrastructure\Shopwired\Models\OrderDiscountModel;
 use App\Infrastructure\Shopwired\Models\OrderModel;
@@ -41,6 +46,14 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
 
     private const string DEDUPLICATED_VIEW = 'shopwired.orders_deduplicated';
 
+    public function __construct(
+        DatabaseGatewayInterface $gateway,
+        EloquentGateway $eloquentGateway,
+        private readonly CustomerKeyHasher $customerKeyHasher,
+    ) {
+        parent::__construct($gateway, $eloquentGateway);
+    }
+
     /**
      * {@inheritDoc}
      *
@@ -54,7 +67,8 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     public function save(object $entity): void
     {
         /** @var Order $entity */
-        $this->performSave($entity);
+        // intentional: a full API sync requests every section, so an omitted one is empty
+        $this->performSave($entity, keepOmittedSections: false);
     }
 
     /**
@@ -66,27 +80,21 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      */
     public function saveFromWebhook(Order $order): void
     {
-        $this->performSave($order);
+        $this->performSave($order, keepOmittedSections: true);
     }
 
     /**
-     * @param array<string, mixed> $extra
-     *
      * @throws DatabaseOperationFailedException
      * @throws DuplicateRecordException
      * @throws ExternalServiceUnavailableException
      */
-    private function performSave(Order $order, array $extra = []): void
+    private function performSave(Order $order, bool $keepOmittedSections): void
     {
-        $this->eloquentGateway->transact(function () use ($order, $extra): void {
+        $this->eloquentGateway->transact(function () use ($order, $keepOmittedSections): void {
             $this->eloquentGateway->upsertOne(
                 modelClass: self::MODEL_CLASS,
-                attributes: [
-                    'external_id' => $order->id,
-                    ...OrderModelMapper::toModelAttributes($order),
-                    ...$extra,
-                ],
-                uniqueBy: ['external_id'],
+                attributes: $this->entityToAttributes($order),
+                uniqueBy: $this->getUpsertKeys(),
             );
 
             /** @var string $orderUuid */
@@ -94,20 +102,32 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
                 ->where('external_id', $order->id)
                 ->value('id');
 
-            $this->syncProducts($orderUuid, $order);
-
-            if ($order->discounts !== null) {
-                $this->syncDiscounts($orderUuid, $order);
-            }
-
-            if ($order->refunds !== null) {
-                $this->syncRefunds($orderUuid, $order);
-            }
-
-            if ($order->adminComments !== null) {
-                $this->syncAdminComments($orderUuid, $order);
-            }
+            $this->syncSections($orderUuid, $order, $keepOmittedSections);
         }, attempts: 3);
+    }
+
+    /**
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function syncSections(string $orderUuid, Order $order, bool $keepOmittedSections): void
+    {
+        if ($order->products !== null || ! $keepOmittedSections) {
+            $this->syncProducts($orderUuid, $order);
+        }
+
+        if ($order->discounts !== null || ! $keepOmittedSections) {
+            $this->syncDiscounts($orderUuid, $order);
+        }
+
+        if ($order->refunds !== null || ! $keepOmittedSections) {
+            $this->syncRefunds($orderUuid, $order);
+        }
+
+        if ($order->adminComments !== null || ! $keepOmittedSections) {
+            $this->syncAdminComments($orderUuid, $order);
+        }
     }
 
     /**
@@ -184,6 +204,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
                 'status_name' => $status->name->value,
                 'status_type' => $status->type,
                 'status_sort_order' => $status->sortOrder,
+                'lifecycle_status' => StatusTypeToLifecycleMapper::toLifecycle($status->name)->value,
             ],
         );
 
@@ -298,7 +319,23 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
         return [
             'external_id' => $entity->id,
             ...OrderModelMapper::toModelAttributes($entity),
+            'customer_key' => $this->customerKey($entity),
         ];
+    }
+
+    private function customerKey(Order $order): ?string
+    {
+        if ($order->isAnonymized) {
+            return null;
+        }
+
+        return $this->customerKeyHasher->keyFor(new CustomerKeyIdentity(
+            billingEmail: $order->billingAddress->emailAddress,
+            deliveryEmail: $order->shippingAddress->emailAddress,
+            deliveryPostcode: $order->shippingAddress->postcode,
+            deliveryName: $order->shippingAddress->name,
+            deliveryCompany: $order->shippingAddress->companyName,
+        ));
     }
 
     /**

@@ -13,12 +13,6 @@ use App\Presentation\Http\Checkout\DTOs\BasketRecoveryRequestDTO;
 use App\Presentation\Http\Checkout\Resources\BasketRecoveryMatchResource;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws MalformedStoredDataException
- */
 final readonly class BasketRecoveryController
 {
     public function __construct(

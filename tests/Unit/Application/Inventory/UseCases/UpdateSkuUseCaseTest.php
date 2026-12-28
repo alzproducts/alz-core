@@ -15,6 +15,7 @@ use App\Application\Inventory\Enums\SkuChangeStatus;
 use App\Application\Inventory\Services\SkuRenameRecoveryService;
 use App\Application\Inventory\UseCases\UpdateSkuUseCase;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
+use App\Domain\Catalog\Product\Commands\UpdateBasicProductCommand;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
@@ -24,7 +25,11 @@ use App\Domain\Exceptions\Inventory\SkuGenerationFailedException;
 use App\Domain\Exceptions\Inventory\SkuUpdateFailedException;
 use App\Domain\Inventory\Commands\UpdateSkuCommand;
 use App\Domain\Inventory\Enums\SkuUpdateReason;
+use App\Domain\Inventory\ValueObjects\Dimensions;
+use App\Domain\Inventory\ValueObjects\StockItemFull;
+use App\Domain\Inventory\ValueObjects\Weight;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
+use App\Domain\ValueObjects\Guid;
 use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Mockery;
@@ -42,6 +47,10 @@ use Throwable;
 final class UpdateSkuUseCaseTest extends TestCase
 {
     private const string AUDIT_ID = 'audit-id';
+
+    private const string STOCK_ITEM_ID = '550e8400-e29b-41d4-a716-446655440000';
+
+    private const string OTHER_STOCK_ITEM_ID = '550e8400-e29b-41d4-a716-446655440001';
 
     private const int PRODUCT_ID = 500;
 
@@ -73,7 +82,9 @@ final class UpdateSkuUseCaseTest extends TestCase
     {
         parent::setUp();
 
-        $this->inventoryClient = Mockery::mock(InventoryClientInterface::class)->shouldIgnoreMissing();
+        $this->inventoryClient = Mockery::mock(InventoryClientInterface::class);
+        $this->inventoryClient->allows('resolveStockItemId')
+            ->andReturnUsing(static fn(Sku $sku): Guid => new Guid($sku->value === 'OLD-SKU' ? self::STOCK_ITEM_ID : self::OTHER_STOCK_ITEM_ID));
         $this->inventoryUpdateClient = Mockery::mock(InventoryUpdateClientInterface::class)->shouldIgnoreMissing();
         $this->shopwiredClient = Mockery::mock(BasicProductUpdateClientInterface::class);
         $this->productRepository = Mockery::mock(ProductRepositoryInterface::class);
@@ -98,6 +109,7 @@ final class UpdateSkuUseCaseTest extends TestCase
             $this->productRepository,
             $this->auditRepository,
             new SkuRenameRecoveryService(
+                $this->inventoryClient,
                 $this->inventoryUpdateClient,
                 $this->productClient,
                 $this->auditRepository,
@@ -124,7 +136,7 @@ final class UpdateSkuUseCaseTest extends TestCase
 
         $this->inventoryUpdateClient->shouldReceive('updateSku')
             ->once()
-            ->withArgs(static fn($old, $new) => $old->value === 'OLD-SKU' && $new->value === 'NEW-SKU');
+            ->withArgs(static fn($item, $new) => $item->value === self::STOCK_ITEM_ID && $new->value === 'NEW-SKU');
 
         $this->shopwiredClient->shouldReceive('update')
             ->once()
@@ -158,7 +170,7 @@ final class UpdateSkuUseCaseTest extends TestCase
 
         $this->inventoryUpdateClient->shouldReceive('updateSku')
             ->once()
-            ->withArgs(static fn($old, $new) => $new->value === 'AUTO-12345');
+            ->withArgs(static fn($item, $new) => $new->value === 'AUTO-12345');
 
         $this->shopwiredClient->shouldReceive('update')
             ->once();
@@ -201,7 +213,7 @@ final class UpdateSkuUseCaseTest extends TestCase
             ->once()
             ->andReturn(self::AUDIT_ID);
 
-        $originalException = new ExternalServiceUnavailableException('Linnworks');
+        $originalException = new InvalidApiRequestException('Linnworks', 'Error');
 
         $this->inventoryUpdateClient->shouldReceive('updateSku')
             ->once()
@@ -211,9 +223,115 @@ final class UpdateSkuUseCaseTest extends TestCase
             ->with(self::AUDIT_ID, SkuChangeStatus::Started, SkuChangeStatus::Failed, Mockery::pattern('/Linnworks failed/'))
             ->andReturn(true);
 
-        $this->expectException(ExternalServiceUnavailableException::class);
+        $this->expectException(InvalidApiRequestException::class);
 
         $this->useCase->execute($command);
+    }
+
+    #[Test]
+    public function finishes_in_shopwired_when_linnworks_already_holds_the_new_sku(): void
+    {
+        $this->linnworksRenameIsUnclear();
+        $this->linnworksHolds('NEW-SKU');
+        $this->shopwiredClient->expects('update')
+            ->withArgs(static fn(UpdateBasicProductCommand $command): bool => $command->newSku?->value === 'NEW-SKU');
+        $this->expectTransition(SkuChangeStatus::Started, SkuChangeStatus::LinnworksRenamed);
+        $this->expectTransition(SkuChangeStatus::LinnworksRenamed, SkuChangeStatus::Completed);
+
+        $this->useCase->execute(self::renameCommand());
+
+        self::assertSame([], $this->alerts);
+    }
+
+    #[Test]
+    public function fails_the_change_when_linnworks_still_holds_the_old_sku(): void
+    {
+        $this->linnworksRenameIsUnclear();
+        $this->linnworksHolds('OLD-SKU');
+        $this->shopwiredClient->shouldNotReceive('update');
+        $this->expectTransition(SkuChangeStatus::Started, SkuChangeStatus::Failed);
+
+        $this->assertRenameCanBeRetried();
+
+        self::assertSame([], $this->alerts);
+    }
+
+    #[Test]
+    public function ignores_the_new_sku_on_another_stock_item(): void
+    {
+        $this->linnworksRenameIsUnclear();
+        $this->inventoryClient->allows('getStockItemFull')->andReturnUsing(
+            static fn(Sku|Guid $identifier): StockItemFull => $identifier->value === self::STOCK_ITEM_ID
+                ? self::stockItem(self::STOCK_ITEM_ID, 'OLD-SKU')
+                : self::stockItem(self::OTHER_STOCK_ITEM_ID, 'NEW-SKU'),
+        );
+        $this->shopwiredClient->shouldNotReceive('update');
+        $this->expectTransition(SkuChangeStatus::Started, SkuChangeStatus::Failed);
+
+        $this->assertRenameCanBeRetried();
+    }
+
+    #[Test]
+    public function alerts_managers_when_linnworks_cannot_be_read_back(): void
+    {
+        $this->allowAnyTransition();
+        $this->linnworksRenameIsUnclear();
+        $this->linnworksCannotBeRead();
+
+        $this->assertRenameFails();
+
+        self::assertCount(1, $this->alerts);
+        self::assertSame('not confirmed', $this->alerts[0]->context['linnworks_sku']);
+        self::assertSame('OLD-SKU', $this->alerts[0]->context['shopwired_sku']);
+    }
+
+    #[Test]
+    public function alerts_managers_when_linnworks_holds_neither_sku(): void
+    {
+        $this->linnworksRenameIsUnclear();
+        $this->linnworksHolds('THIRD-SKU');
+        $this->expectTransition(SkuChangeStatus::Started, SkuChangeStatus::Unconfirmed);
+
+        $this->assertRenameFails();
+
+        self::assertCount(1, $this->alerts);
+        self::assertSame('THIRD-SKU', $this->alerts[0]->context['linnworks_sku']);
+    }
+
+    #[Test]
+    public function leaves_shopwired_alone_when_linnworks_cannot_be_read_back(): void
+    {
+        $this->linnworksRenameIsUnclear();
+        $this->linnworksCannotBeRead();
+        $this->shopwiredClient->shouldNotReceive('update');
+        $this->expectTransition(SkuChangeStatus::Started, SkuChangeStatus::Unconfirmed);
+
+        $this->assertRenameFails();
+    }
+
+    #[Test]
+    public function an_unconfirmed_status_that_cannot_be_stored_is_not_a_retryable_failure(): void
+    {
+        $this->linnworksRenameIsUnclear();
+        $this->linnworksCannotBeRead();
+        $this->auditRepository->expects('transition')->andThrow(new ExternalServiceUnavailableException('Database', retryAfter: 5));
+
+        $this->assertRenameFails();
+    }
+
+    #[Test]
+    public function records_the_change_as_undone_when_linnworks_already_holds_the_old_sku(): void
+    {
+        $this->expectLinnworksRename();
+        $this->linnworksUndoFailsWith(new ExternalServiceUnavailableException('Linnworks'));
+        $this->linnworksHolds('OLD-SKU');
+        $this->shopwiredFailsWith(new InvalidApiRequestException('Shopwired', 'Error'));
+        $this->expectTransition(SkuChangeStatus::Started, SkuChangeStatus::LinnworksRenamed);
+        $this->expectTransition(SkuChangeStatus::LinnworksRenamed, SkuChangeStatus::Undone);
+
+        $this->assertRenameFails();
+
+        self::assertSame([], $this->alerts);
     }
 
     #[Test]
@@ -242,22 +360,22 @@ final class UpdateSkuUseCaseTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{Throwable, string}>
+     * @return iterable<string, array{Throwable, ?string, string}>
      */
     public static function undoFailures(): iterable
     {
-        yield 'linnworks refused' => [new InvalidApiRequestException('Linnworks', 'Error'), 'NEW-SKU'];
-        yield 'linnworks unclear' => [new ExternalServiceUnavailableException('Linnworks'), 'not confirmed'];
+        yield 'linnworks refused' => [new InvalidApiRequestException('Linnworks', 'Error'), null, 'NEW-SKU'];
+        yield 'linnworks unclear, new sku still there' => [new ExternalServiceUnavailableException('Linnworks'), 'NEW-SKU', 'NEW-SKU'];
+        yield 'linnworks unclear and unreadable' => [new ExternalServiceUnavailableException('Linnworks'), null, 'not confirmed'];
     }
 
     #[Test]
     #[DataProvider('undoFailures')]
-    public function alerts_managers_when_the_undo_fails(Throwable $undoError, string $linnworksSku): void
+    public function alerts_managers_when_the_undo_fails(Throwable $undoError, ?string $liveSku, string $reportedSku): void
     {
         $this->expectLinnworksRename();
-        $this->inventoryUpdateClient->expects('updateSku')
-            ->withArgs(static fn(Sku $from, Sku $to): bool => $from->value === 'NEW-SKU' && $to->value === 'OLD-SKU')
-            ->andThrow($undoError);
+        $this->linnworksUndoFailsWith($undoError);
+        $liveSku === null ? $this->linnworksCannotBeRead() : $this->linnworksHolds($liveSku);
         $this->shopwiredFailsWith(new InvalidApiRequestException('Shopwired', 'Error'));
         $this->expectTransition(SkuChangeStatus::Started, SkuChangeStatus::LinnworksRenamed);
         $this->expectTransition(SkuChangeStatus::LinnworksRenamed, SkuChangeStatus::UndoFailed);
@@ -265,7 +383,7 @@ final class UpdateSkuUseCaseTest extends TestCase
         $this->assertRenameFails();
 
         self::assertCount(1, $this->alerts);
-        self::assertSame($linnworksSku, $this->alerts[0]->context['linnworks_sku']);
+        self::assertSame($reportedSku, $this->alerts[0]->context['linnworks_sku']);
         self::assertSame('OLD-SKU', $this->alerts[0]->context['shopwired_sku']);
     }
 
@@ -352,17 +470,52 @@ final class UpdateSkuUseCaseTest extends TestCase
         }
     }
 
+    private function assertRenameCanBeRetried(): void
+    {
+        try {
+            $this->useCase->execute(self::renameCommand());
+            self::fail('The rename did not fail');
+        } catch (ExternalServiceUnavailableException $e) {
+            self::assertSame('Linnworks', $e->serviceName);
+        }
+    }
+
+    private function linnworksRenameIsUnclear(): void
+    {
+        $this->auditRepository->expects('create')->andReturn(self::AUDIT_ID);
+        $this->inventoryUpdateClient->expects('updateSku')->andThrow(new ExternalServiceUnavailableException('Linnworks'));
+    }
+
+    private function linnworksUndoFailsWith(Throwable $error): void
+    {
+        $this->inventoryUpdateClient->expects('updateSku')
+            ->withArgs(static fn(Guid $item, Sku $to): bool => $item->value === self::STOCK_ITEM_ID && $to->value === 'OLD-SKU')
+            ->andThrow($error);
+    }
+
+    private function linnworksHolds(string $sku): void
+    {
+        $this->inventoryClient->expects('getStockItemFull')
+            ->withArgs(static fn(Sku|Guid $identifier): bool => $identifier->value === self::STOCK_ITEM_ID)
+            ->andReturn(self::stockItem(self::STOCK_ITEM_ID, $sku));
+    }
+
+    private function linnworksCannotBeRead(): void
+    {
+        $this->inventoryClient->allows('getStockItemFull')->andThrow(new ExternalServiceUnavailableException('Linnworks'));
+    }
+
     private function expectLinnworksRename(): void
     {
         $this->auditRepository->expects('create')->andReturn(self::AUDIT_ID);
         $this->inventoryUpdateClient->expects('updateSku')
-            ->withArgs(static fn(Sku $from, Sku $to): bool => $from->value === 'OLD-SKU' && $to->value === 'NEW-SKU');
+            ->withArgs(static fn(Guid $item, Sku $to): bool => $item->value === self::STOCK_ITEM_ID && $to->value === 'NEW-SKU');
     }
 
     private function expectLinnworksUndo(): void
     {
         $this->inventoryUpdateClient->expects('updateSku')
-            ->withArgs(static fn(Sku $from, Sku $to): bool => $from->value === 'NEW-SKU' && $to->value === 'OLD-SKU');
+            ->withArgs(static fn(Guid $item, Sku $to): bool => $item->value === self::STOCK_ITEM_ID && $to->value === 'OLD-SKU');
     }
 
     private function shopwiredFailsWith(Throwable $error): void
@@ -382,6 +535,30 @@ final class UpdateSkuUseCaseTest extends TestCase
     private function allowAnyTransition(): void
     {
         $this->auditRepository->allows('transition')->andReturn(true);
+    }
+
+    private static function stockItem(string $id, string $sku): StockItemFull
+    {
+        return new StockItemFull(
+            stockItemId: $id,
+            sku: $sku,
+            title: 'Test Item',
+            barcode: '',
+            quantity: 0,
+            available: 0,
+            inOrder: 0,
+            due: 0,
+            minimumLevel: 0,
+            jit: false,
+            purchasePrice: 0.0,
+            retailPrice: 0.0,
+            taxRate: null,
+            weight: Weight::zero(),
+            dimensions: Dimensions::zero(),
+            isComposite: false,
+            categoryId: '00000000-0000-0000-0000-000000000000',
+            categoryName: 'Default',
+        );
     }
 
     private static function variation(string $sku): ProductVariation

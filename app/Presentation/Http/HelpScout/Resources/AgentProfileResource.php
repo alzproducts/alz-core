@@ -23,12 +23,12 @@ final class AgentProfileResource extends JsonResource
         /** @var SupportAgent $agent */
         $agent = $this->resource;
 
-        return [
+        return \array_filter([
             'id' => $agent->id,
             'email' => $agent->email,
             'firstName' => $agent->firstName,
             'lastName' => $agent->lastName,
             'role' => $agent->role,
-        ];
+        ], static fn(mixed $value): bool => $value !== null);
     }
 }

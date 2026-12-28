@@ -46,6 +46,7 @@ final class SkuRenameFreshnessTest extends ProductListFreshnessTestCase
         });
         $this->mock(ProductClientInterface::class);
         $this->mock(InventoryClientInterface::class, static function (MockInterface $mock): void {
+            $mock->expects('resolveStockItemId')->andReturn(new Guid(self::guid(0)));
             $mock->expects('getStockItemFull')->andReturn(self::stockItemFull(0, self::sku('P0R'), 3));
         });
 

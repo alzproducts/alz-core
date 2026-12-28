@@ -10,8 +10,9 @@ use App\Application\Contracts\Conversion\PotentialConversion\PotentialConversion
 use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Conversion\CallTracking\Commands\CallLeadConversionCommand;
 use App\Application\Conversion\Enums\AdPlatform;
-use App\Application\Conversion\PotentialConversion\Commands\UpsertAnnotationCommand;
 use App\Application\Conversion\Services\AdPlatformAdapterResolverService;
+use App\Domain\ContactSubmission\Enums\ActionType;
+use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\ContactSubmission\ValueObjects\MarketingAttribution;
 use App\Domain\Conversion\CallTracking\ValueObjects\CallTrackingVisit;
 use App\Domain\Conversion\CallTracking\ValueObjects\PhoneNumberE164;
@@ -36,6 +37,7 @@ final readonly class SubmitCallLeadConversionUseCase
     ) {}
 
     /**
+     * @throws InvalidActionStageException When the lead is dismissed
      * @throws InsufficientDataException
      * @throws DuplicateRecordException
      * @throws DatabaseOperationFailedException
@@ -90,6 +92,7 @@ final readonly class SubmitCallLeadConversionUseCase
      * @param  list<AdPlatform>  $platforms
      * @return array<value-of<AdPlatform>, Uuid>
      *
+     * @throws InvalidActionStageException When the lead is dismissed
      * @throws DuplicateRecordException
      * @throws DatabaseOperationFailedException
      * @throws ExternalServiceUnavailableException
@@ -97,19 +100,32 @@ final readonly class SubmitCallLeadConversionUseCase
     private function writeActionsAndAnnotation(Uuid $visitId, Uuid $callId, bool $isPotentialQuote, array $platforms): array
     {
         return $this->database->transact(function () use ($visitId, $callId, $isPotentialQuote, $platforms): array {
+            $this->claimLead($callId, $isPotentialQuote);
+
             $actionIds = [];
             foreach ($platforms as $platform) {
                 $actionIds[$platform->value] = $this->actionRepository->create($visitId, $callId, $platform);
             }
 
-            $this->annotationRepository->upsert(new UpsertAnnotationCommand(
-                sourceId: $callId->value,
-                valuesToSet: ['is_potential_quote' => $isPotentialQuote],
-                columnsToClear: [],
-            ));
-
             return $actionIds;
         });
+    }
+
+    /**
+     * @throws InvalidActionStageException When the lead is dismissed
+     * @throws DuplicateRecordException
+     * @throws DatabaseOperationFailedException
+     * @throws ExternalServiceUnavailableException
+     */
+    private function claimLead(Uuid $callId, bool $isPotentialQuote): void
+    {
+        if (! $this->annotationRepository->claimForSending($callId->value, $isPotentialQuote)) {
+            throw new InvalidActionStageException(
+                sourceId: $callId->value,
+                action: ActionType::LeadReceived,
+                currentStatus: null,
+            );
+        }
     }
 
     /**

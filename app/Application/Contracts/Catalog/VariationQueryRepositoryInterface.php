@@ -21,4 +21,15 @@ interface VariationQueryRepositoryInterface
      * @throws ExternalServiceUnavailableException
      */
     public function paginate(VariationListQueryParams $query): PaginatedList;
+
+    /**
+     * Every default supplier name the variation list's supplier filter can match, once each, in alphabetical order.
+     *
+     * @return list<string>
+     *
+     * @throws DatabaseOperationFailedException
+     * @throws DuplicateRecordException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function defaultSupplierNames(): array;
 }

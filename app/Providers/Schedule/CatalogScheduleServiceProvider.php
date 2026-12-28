@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers\Schedule;
 
 use App\Infrastructure\Jobs\Catalog\SyncAdsExcludeLabelJob;
+use App\Infrastructure\Jobs\Catalog\SyncAvailabilityFiltersJob;
 use App\Infrastructure\Jobs\Catalog\SyncBestSellerLabelJob;
 use App\Infrastructure\Jobs\Catalog\SyncBestSellersCategoryJob;
 use App\Infrastructure\Jobs\Catalog\SyncCreditTierLabelJob;
@@ -25,6 +26,8 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
 {
     private const string EVERY_TEN_MINUTES_BETWEEN_FULL_STOCK_SYNCS = '5-59/10 * * * *';
 
+    private const string EVERY_TEN_MINUTES_AFTER_SHIPPING_OPTIONS_SYNC = '7-59/10 * * * *';
+
     /**
      * @throws RuntimeException
      */
@@ -35,6 +38,7 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
         $this->registerOffersFilterSchedule();
         $this->registerShippingOffersFilterSchedule();
         $this->registerShippingOptionsFilterSchedule();
+        $this->registerAvailabilityFilterSchedule();
         $this->registerProductSortOrderSyncSchedule();
         $this->registerBestSellersCategorySchedule();
         $this->registerBestSellerLabelSchedule();
@@ -105,6 +109,19 @@ final class CatalogScheduleServiceProvider extends ServiceProvider
         Schedule::job(new SyncShippingOptionsFiltersJob())
             ->name('sync-shipping-options-filters')
             ->cron(self::EVERY_TEN_MINUTES_BETWEEN_FULL_STOCK_SYNCS)
+            ->timezone('Europe/London')
+            ->onOneServer()
+            ->withoutOverlapping(10);
+    }
+
+    /**
+     * @throws RuntimeException
+     */
+    private function registerAvailabilityFilterSchedule(): void
+    {
+        Schedule::job(new SyncAvailabilityFiltersJob())
+            ->name('sync-availability-filters')
+            ->cron(self::EVERY_TEN_MINUTES_AFTER_SHIPPING_OPTIONS_SYNC)
             ->timezone('Europe/London')
             ->onOneServer()
             ->withoutOverlapping(10);

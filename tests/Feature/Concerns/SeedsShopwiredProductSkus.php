@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 trait SeedsShopwiredProductSkus
 {
-    protected function product(string $sku, string $title): void
+    /** @return int the product's external id */
+    protected function product(string $sku, string $title): int
     {
         $externalId = $this->nextShopwiredExternalId++;
 
@@ -33,6 +34,8 @@ trait SeedsShopwiredProductSkus
             'created_at' => '2026-11-01 10:00:00+00',
             'updated_at' => '2026-11-01 10:00:00+00',
         ]);
+
+        return $externalId;
     }
 
     protected function skuChange(string $oldSku, string $newSku): void

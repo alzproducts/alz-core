@@ -6,6 +6,7 @@ namespace App\Application\ContactSubmission\Transformers;
 
 use App\Application\HelpScout\Commands\CreateCustomerConversationCommand;
 use App\Domain\ContactSubmission\ValueObjects\ContactSubmission;
+use App\Domain\ContactSubmission\ValueObjects\FormReference;
 use App\Domain\ContactSubmission\ValueObjects\SelectedProduct;
 use App\Domain\CustomerService\Enums\ConversationStatus;
 use App\Domain\CustomerService\Enums\ConversationType;
@@ -16,13 +17,13 @@ final readonly class ContactSubmissionToConversationCommandTransformer
 {
     private const string TAG_WEB_FORM = 'web-form';
 
-    public function transform(ContactSubmission $submission): CreateCustomerConversationCommand
+    public function transform(ContactSubmission $submission, FormReference $reference): CreateCustomerConversationCommand
     {
         return new CreateCustomerConversationCommand(
             email: $submission->form->email,
             name: $submission->form->name,
             subject: $submission->helpScoutSubject(),
-            htmlBody: $this->buildBody($submission),
+            htmlBody: $this->buildBody($submission, $reference),
             mailbox: Mailbox::Support,
             type: ConversationType::Email,
             status: ConversationStatus::Active,
@@ -31,13 +32,16 @@ final readonly class ContactSubmissionToConversationCommandTransformer
         );
     }
 
-    private function buildBody(ContactSubmission $submission): string
+    private function buildBody(ContactSubmission $submission, FormReference $reference): string
     {
         $parts = [
             $this->buildContactHeader($submission),
             '<hr>',
             self::e($submission->form->message),
             ...$this->buildProductAndMetadataSections($submission),
+            '<hr>',
+            // intentional: a retry finds this conversation by searching for the reference in its body
+            'Form reference: ' . $reference->value,
         ];
 
         return \implode("\n\n", $parts);

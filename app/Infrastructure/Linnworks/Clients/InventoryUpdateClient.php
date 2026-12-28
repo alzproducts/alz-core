@@ -42,9 +42,9 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      */
-    public function updateSku(Sku|Guid $identifier, Sku $newSku): void
+    public function updateSku(Sku|Guid $identifier, Sku $newSku, bool $urgent = false): void
     {
-        $stockItemId = $this->inventoryClient->resolveStockItemId($identifier);
+        $stockItemId = $this->inventoryClient->resolveStockItemId($identifier, $urgent);
 
         $this->transport->postFormParams(
             endpoint: '/api/Inventory/UpdateInventoryItemField',
@@ -53,7 +53,13 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
                 'fieldName' => LinnworksInventoryField::SKU->value,
                 'fieldValue' => $newSku->value,
             ],
+            urgent: $urgent,
         );
+    }
+
+    public function newStockItemId(): Guid
+    {
+        return new Guid(Str::uuid()->toString());
     }
 
     /**
@@ -65,18 +71,14 @@ final readonly class InventoryUpdateClient implements InventoryUpdateClientInter
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
      */
-    public function addInventoryItem(Guid $categoryId, AddInventoryItemCommand $command): Guid
+    public function addInventoryItem(Guid $stockItemId, Guid $categoryId, AddInventoryItemCommand $command): void
     {
-        $stockItemId = new Guid(Str::uuid()->toString());
-
         $request = AddInventoryItemRequest::fromCommand($stockItemId, $categoryId, $command);
 
         $this->transport->postFormParams(
             endpoint: '/api/Inventory/AddInventoryItem',
             params: ['inventoryItem' => $request->toArray()],
         );
-
-        return $stockItemId;
     }
 
     /**

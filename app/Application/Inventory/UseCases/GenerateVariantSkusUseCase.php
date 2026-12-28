@@ -221,7 +221,7 @@ final readonly class GenerateVariantSkusUseCase
 
         try {
             $params = $this->paramsBuilder->build($variation, $context);
-            $sku = $this->stockItemGenerator->generate($params, $variation->id);
+            $sku = $this->stockItemGenerator->generate($params, $variation);
             $this->logVariationSuccess($variation, $sku);
 
             return $sku;

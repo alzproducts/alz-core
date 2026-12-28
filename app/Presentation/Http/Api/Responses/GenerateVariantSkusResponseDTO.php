@@ -53,10 +53,6 @@ final readonly class GenerateVariantSkusResponseDTO implements Responsable
 
     private function statusCode(): int
     {
-        if ($this->created > 0 && $this->failed > 0) {
-            return Response::HTTP_MULTI_STATUS;
-        }
-
-        return Response::HTTP_OK;
+        return $this->failed > 0 ? Response::HTTP_MULTI_STATUS : Response::HTTP_OK;
     }
 }

@@ -5,19 +5,15 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Linnworks;
 
 use App\Application\Contracts\Linnworks\InventoryUpdateClientInterface;
-use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
-use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
+use App\Application\Contracts\Shopwired\ProductClientInterface;
 use App\Domain\Catalog\Product\Transformers\ProductRetailPricingTransformer;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
-use App\Domain\Exceptions\Api\RecordNotFoundException;
+use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Inventory\Enums\ExtendedPropertyName;
 use App\Domain\Inventory\ValueObjects\ExtendedPropertyWrite;
 use App\Domain\ValueObjects\IntId;
@@ -36,7 +32,7 @@ final class UpdateLinnworksSellingPriceEpsJob extends AbstractJob
     /** @var list<int> */
     public array $backoff = [60, 300, 1200];
 
-    public int $timeout = 60;
+    public int $timeout = 110;
 
     public function __construct(
         public readonly IntId $productId,
@@ -51,6 +47,7 @@ final class UpdateLinnworksSellingPriceEpsJob extends AbstractJob
         return [
             ...parent::middleware(),
             new FailOnPermanentFailures(),
+            ServiceCircuitBreaker::shopwired(),
             ServiceCircuitBreaker::linnworks(),
             new HandleApiExceptions(),
         ];
@@ -62,22 +59,18 @@ final class UpdateLinnworksSellingPriceEpsJob extends AbstractJob
     }
 
     /**
-     * @throws RecordNotFoundException
+     * @throws ResourceNotAvailableException
      * @throws ResourceNotFoundException
-     * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
-     * @throws MissingRequiredDataException
-     * @throws DuplicateRecordException
      */
     public function handle(
-        ProductRepositoryInterface $productRepo,
+        ProductClientInterface $productClient,
         InventoryUpdateClientInterface $inventoryUpdateClient,
     ): void {
-        $product = $productRepo->getProduct($this->productId);
+        $product = $productClient->getProductById($this->productId->value, retry: false);
         $pricingMap = ProductRetailPricingTransformer::fromProduct($product);
 
         $pricing = $pricingMap[$this->sku->value] ?? null;

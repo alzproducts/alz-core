@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Presentation\Http\Checkout\DTOs;
 
-use LogicException;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Attributes\Validation\IntegerType;
 use Spatie\LaravelData\Attributes\Validation\Max;
@@ -36,16 +35,6 @@ final class BasketRecoveryRequestDTO extends Data
 
     public function resolveOnlyNeedsUpdate(): bool
     {
-        return self::parseBoolFilter($this->onlyNeedsUpdate) ?? true;
-    }
-
-    private static function parseBoolFilter(?string $value): ?bool
-    {
-        return match ($value) {
-            null => null,
-            'true', '1' => true,
-            'false', '0' => false,
-            default => throw new LogicException('Bool filter passed validation but did not match rule: ' . $value),
-        };
+        return $this->onlyNeedsUpdate === null || \filter_var($this->onlyNeedsUpdate, FILTER_VALIDATE_BOOLEAN);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Api\Controllers\Conversion;
 
 use App\Application\Conversion\UseCases\ConversionSubmissionOrchestratorService;
+use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\Conversion\CallTracking\Exceptions\AmbiguousCallAttributionException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
@@ -26,6 +27,7 @@ final readonly class LeadConversionController
 
     /**
      * @throws RecordNotFoundException
+     * @throws InvalidActionStageException When the lead is dismissed
      * @throws AmbiguousCallAttributionException
      * @throws InsufficientDataException
      * @throws DuplicateRecordException

@@ -8,7 +8,6 @@ use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -18,6 +17,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 final readonly class HorizonBasicAuthMiddleware
 {
     /**
+     * @param Closure(Request): Response $next
+     *
      * @throws HttpResponseException When authentication fails
      * @throws HttpException When authentication fails or config invalid
      */
@@ -27,13 +28,7 @@ final readonly class HorizonBasicAuthMiddleware
             $this->validateCredentials($request);
         }
 
-        $response = $next($request);
-
-        if (! ($response instanceof Response)) {
-            throw new LogicException('Middleware pipeline must return Response instance');
-        }
-
-        return $response;
+        return $next($request);
     }
 
     private static function credentialsNotConfigured(): bool

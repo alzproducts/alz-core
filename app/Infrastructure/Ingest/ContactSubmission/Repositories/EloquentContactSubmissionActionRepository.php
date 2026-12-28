@@ -169,34 +169,6 @@ final readonly class EloquentContactSubmissionActionRepository implements Contac
     }
 
     /**
-     * @param list<string> $conversationIds
-     *
-     * @return list<string>
-     *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
-     */
-    public function linkedConversationIds(array $conversationIds, string $excludeActionId): array
-    {
-        if ($conversationIds === []) {
-            return [];
-        }
-
-        return $this->gateway->query(
-            /** @return list<string> */
-            static fn(): array => \array_values(ContactSubmissionActionModel::query()
-                ->where('action_type', ActionType::HelpScout)
-                ->where('id', '!=', $excludeActionId)
-                ->whereIn('external_id', $conversationIds)
-                ->distinct()
-                ->pluck('external_id')
-                ->filter(static fn(mixed $id): bool => \is_string($id))
-                ->all()),
-        );
-    }
-
-    /**
      * @return list<RecoverableActionDTO>
      *
      * @throws DatabaseOperationFailedException

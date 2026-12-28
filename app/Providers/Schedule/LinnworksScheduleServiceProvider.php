@@ -10,6 +10,7 @@ use App\Infrastructure\Jobs\Linnworks\SyncAllOpenLinnworksOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncAllPurchaseOrdersJob;
 use App\Infrastructure\Jobs\Linnworks\SyncArchivedStockItemFlagsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncArchivedStockItemsJob;
+use App\Infrastructure\Jobs\Linnworks\SyncChannelSkuLinksJob;
 use App\Infrastructure\Jobs\Linnworks\SyncCompositeDefinitionsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncCompositeStockItemFlagsJob;
 use App\Infrastructure\Jobs\Linnworks\SyncFastPurchaseOrdersJob;
@@ -50,6 +51,7 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
         $this->registerArchivedFlagsSchedule();
         $this->registerCompositeFlagsSchedule();
         $this->registerCompositeDefinitionsSchedule();
+        $this->registerChannelSkuLinksSchedule();
         $this->registerArchivedItemsSchedule();
 
         Schedule::job(new SyncStockItemsWithCursorJob())
@@ -75,6 +77,13 @@ final class LinnworksScheduleServiceProvider extends ServiceProvider
     {
         Schedule::job(new SyncCompositeDefinitionsJob())
             ->name('sync-linnworks-composite-definitions')
+            ->daily()->onOneServer()->withoutOverlapping(30);
+    }
+
+    private function registerChannelSkuLinksSchedule(): void
+    {
+        Schedule::job(new SyncChannelSkuLinksJob())
+            ->name('sync-linnworks-channel-sku-links')
             ->daily()->onOneServer()->withoutOverlapping(30);
     }
 

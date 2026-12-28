@@ -83,15 +83,8 @@ RUN echo "post_max_size = 100M" > /usr/local/etc/php/conf.d/uploads.ini && \
     echo "upload_max_filesize = 100M" >> /usr/local/etc/php/conf.d/uploads.ini && \
     echo "variables_order = EGPCS" > /usr/local/etc/php/conf.d/variables.ini
 
-# intentional: validate_timestamps=0, so a code change reaches production only by rebuilding the image
-RUN echo "opcache.enable=1" > /usr/local/etc/php/conf.d/opcache-production.ini && \
-    echo "opcache.enable_cli=1" >> /usr/local/etc/php/conf.d/opcache-production.ini && \
-    echo "opcache.memory_consumption=256" >> /usr/local/etc/php/conf.d/opcache-production.ini && \
-    echo "opcache.interned_strings_buffer=16" >> /usr/local/etc/php/conf.d/opcache-production.ini && \
-    echo "opcache.max_accelerated_files=20000" >> /usr/local/etc/php/conf.d/opcache-production.ini && \
-    echo "opcache.validate_timestamps=0" >> /usr/local/etc/php/conf.d/opcache-production.ini && \
-    echo "opcache.save_comments=1" >> /usr/local/etc/php/conf.d/opcache-production.ini && \
-    echo "opcache.fast_shutdown=1" >> /usr/local/etc/php/conf.d/opcache-production.ini
+# intentional: the base image sets OPcache from PHP_OPCACHE_*; its validate_timestamps=0 means code changes need a rebuild
+ENV PHP_OPCACHE_ENABLE=1
 
 WORKDIR /var/www/html
 

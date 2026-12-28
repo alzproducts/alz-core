@@ -25,6 +25,7 @@ use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 #[CoversClass(GoogleAdsConversionService::class)]
@@ -351,11 +352,11 @@ final class GoogleAdsConversionServiceTest extends TestCase
     }
 
     #[Test]
-    public function it_throws_when_email_is_null_and_phone_cannot_be_normalised(): void
+    #[TestWith(['not-a-phone-number'])]
+    #[TestWith(['+266696687'], 'Twilio withheld-number placeholder')]
+    public function uploads_with_the_click_id_alone_when_nothing_else_resolves(string $unusablePhone): void
     {
-        $this->mockTransport->shouldNotReceive('uploadClickConversion');
-
-        $this->expectException(InvalidArgumentException::class);
+        $captured = $this->captureUploadRequest();
 
         $this->service->uploadConversion(
             ConversionType::LeadReceived,
@@ -364,9 +365,13 @@ final class GoogleAdsConversionServiceTest extends TestCase
                 email: null,
                 convertedAt: new DateTimeImmutable('2026-05-16 10:30:00+00:00'),
                 value: null,
-                phone: 'not-a-phone-number',
+                phone: $unusablePhone,
             ),
         );
+
+        $conversion = $this->firstConversion($captured);
+        $this->assertSame('CjwKgclid', $conversion->getGclid());
+        $this->assertCount(0, $conversion->getUserIdentifiers());
     }
 
     #[Test]

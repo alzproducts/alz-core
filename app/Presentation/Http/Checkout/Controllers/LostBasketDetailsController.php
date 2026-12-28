@@ -12,12 +12,6 @@ use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Presentation\Http\Checkout\Resources\LostBasketDetailsResource;
 
-/**
- * @throws DatabaseOperationFailedException
- * @throws DuplicateRecordException
- * @throws ExternalServiceUnavailableException
- * @throws MalformedStoredDataException
- */
 final readonly class LostBasketDetailsController
 {
     public function __construct(

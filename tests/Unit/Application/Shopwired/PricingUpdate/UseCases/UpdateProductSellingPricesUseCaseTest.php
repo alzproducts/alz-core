@@ -9,11 +9,13 @@ use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\SaleReconciliationDispatcherInterface;
 use App\Application\Contracts\Shopwired\SaleSettingsRepositoryInterface;
 use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateClientResult;
+use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\SaleStatePersistenceService;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesUseCase;
 use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
+use App\Domain\Catalog\Product\Enums\SaleRemovalReason;
 use App\Domain\Catalog\Product\Events\ProductPricingUpdatedEvent;
 use App\Domain\Catalog\Product\Events\SkuRetailPricingUpdatedEvent;
 use App\Domain\Catalog\Product\ValueObjects\PriceUpdateItemResult;
@@ -30,6 +32,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
@@ -76,7 +79,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
             productRepo: $this->productRepo,
             productSyncService: $this->productSyncService,
             saleReconciliationDispatcher: $this->saleReconciliationDispatcher,
-            saleStatePersistence: new SaleStatePersistenceService($this->saleSettingsRepo, $this->logger),
+            saleStatePersistence: new SaleStatePersistenceService($this->saleSettingsRepo, $this->saleReconciliationDispatcher, $this->logger),
             events: Event::getFacadeRoot(),
             logger: $this->logger,
         );
@@ -212,6 +215,7 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
                     new ExternalServiceUnavailableException('Shopwired', 60),
                 ],
             ));
+        $this->productSyncService->expects('refreshById')->andReturn($product);
 
         $result = $this->useCase->execute([
             new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), price: Money::inclusive(30.00)),
@@ -220,6 +224,70 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         self::assertSame(0, $result->succeeded);
         self::assertCount(1, $result->temporaryFailures);
         self::assertNull($result->temporaryFailures[0]->sku);
+        Event::assertNotDispatched(SkuRetailPricingUpdatedEvent::class);
+        Event::assertNotDispatched(ProductPricingUpdatedEvent::class);
+    }
+
+    #[Test]
+    public function prices_shopwired_saved_without_answering_count_as_updated(): void
+    {
+        $result = $this->loseTheAnswerTo30And35Then(self::createProduct('MASTER-001', 30.00, null, [
+            self::createVariation(1, 'VAR-001', 35.00, null),
+        ]));
+
+        self::assertSame(2, $result->succeeded);
+        self::assertSame([], $result->temporaryFailures);
+        self::assertSame(['MASTER-001', 'VAR-001'], self::skusWithPriceEvents());
+    }
+
+    #[Test]
+    public function a_price_shopwired_did_not_save_stays_a_temporary_failure_beside_one_it_did(): void
+    {
+        $result = $this->loseTheAnswerTo30And35Then(self::createProduct('MASTER-001', 30.00, null, [
+            self::createVariation(1, 'VAR-001', 25.00, null),
+        ]));
+
+        self::assertSame(1, $result->succeeded);
+        self::assertCount(1, $result->temporaryFailures);
+        self::assertSame(['MASTER-001'], self::skusWithPriceEvents());
+    }
+
+    #[Test]
+    public function a_lost_answer_stays_a_temporary_failure_when_shopwired_cannot_be_read(): void
+    {
+        $result = $this->loseTheAnswerTo30And35Then(null);
+
+        self::assertSame(0, $result->succeeded);
+        self::assertCount(1, $result->temporaryFailures);
+        self::assertSame([], self::skusWithPriceEvents());
+    }
+
+    private function loseTheAnswerTo30And35Then(?Product $readBack): PriceUpdateResult
+    {
+        $this->productRepo->expects('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, null, [
+            self::createVariation(1, 'VAR-001', 25.00, null),
+        ]));
+        $this->priceClient->expects('updatePrices')->andReturn(new PriceUpdateClientResult(
+            results: [],
+            transportFailures: [new ExternalServiceUnavailableException('Shopwired')],
+        ));
+        $refresh = $this->productSyncService->expects('refreshById');
+        $readBack === null
+            ? $refresh->andThrow(new ExternalServiceUnavailableException('Shopwired'))
+            : $refresh->andReturn($readBack);
+
+        return $this->useCase->execute([
+            new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), price: Money::inclusive(30.00)),
+            new UpdatePriceCommand(Sku::fromTrusted('VAR-001'), price: Money::inclusive(35.00)),
+        ]);
+    }
+
+    /** @return list<string> */
+    private static function skusWithPriceEvents(): array
+    {
+        return \array_values(Event::dispatched(SkuRetailPricingUpdatedEvent::class)
+            ->map(static fn(array $arguments): string => $arguments[0]->sku->value)
+            ->all());
     }
 
     #[Test]
@@ -306,6 +374,33 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
     }
 
     #[Test]
+    public function removes_a_sale_a_variation_inherits(): void
+    {
+        $product = self::createProduct('MASTER-001', price: 10.00, salePrice: 12.00, variations: [
+            self::createVariation(1, 'VAR-001', price: 20.00, salePrice: null),
+        ]);
+        self::assertFalse($product->isOnSale());
+        $this->productRepo->shouldReceive('getProductByAnySku')->once()->andReturn($product);
+
+        $this->priceClient->shouldReceive('updatePrices')
+            ->once()
+            ->with(Mockery::on(static fn(array $commands): bool => \count($commands) === 1
+                && $commands[0]->sku->value === 'VAR-001'
+                && $commands[0]->salePrice?->toGross() === 0.0))
+            ->andReturn(new PriceUpdateClientResult(
+                results: [
+                    new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::from(1)),
+                ],
+            ));
+
+        $result = $this->useCase->execute([
+            new UpdatePriceCommand(Sku::fromTrusted('VAR-001'), salePrice: Money::inclusive(0)),
+        ]);
+
+        self::assertTrue($result->allSucceeded());
+    }
+
+    #[Test]
     public function sale_settings_are_saved_before_the_price_write_reaches_the_api(): void
     {
         $product = self::createProduct('MASTER-001', 20.00, null);
@@ -329,6 +424,142 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         );
 
         self::assertSame(['save sale settings', 'write prices'], $calls);
+    }
+
+    #[Test]
+    public function new_settings_on_a_running_sale_are_copied_to_shopwired(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00));
+        $this->priceClient->expects('updatePrices')->andReturn(new PriceUpdateClientResult(results: [
+            new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+        ]));
+        $steps = [];
+        $this->productSyncService->expects('refreshById')->andReturnUsing(static function () use (&$steps): void {
+            $steps[] = 'refresh product';
+        });
+        $this->saleReconciliationDispatcher->expects('dispatchNow')
+            ->with(Mockery::on(static fn(IntId $id): bool => $id->value === 1))
+            ->andReturnUsing(static function () use (&$steps): void {
+                $steps[] = 'copy settings';
+            });
+
+        $this->useCase->execute(
+            [new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(12.00))],
+            new SaleSettings(saleReason: 'Clearance', saleEndDate: new DateTimeImmutable('2026-12-31')),
+        );
+
+        self::assertSame(['refresh product', 'copy settings'], $steps);
+    }
+
+    #[Test]
+    public function ending_a_sale_does_not_copy_settings_to_shopwired(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00));
+        $this->priceClient->expects('updatePrices')->andReturn(new PriceUpdateClientResult(results: [
+            new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+        ]));
+        $this->saleReconciliationDispatcher->shouldNotReceive('dispatchNow');
+
+        $this->useCase->execute(
+            [new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(0.00))],
+            SaleSettings::forRemoval(SaleRemovalReason::Manual),
+        );
+    }
+
+    #[Test]
+    public function keeps_the_sale_settings_when_a_sku_stays_on_sale(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00, [
+            self::createVariation(1, 'VAR-001', 25.00, 18.00),
+        ]));
+        $this->priceClient->expects('updatePrices')->andReturn(new PriceUpdateClientResult(results: [
+            new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+            new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: false),
+        ]));
+        $this->saleSettingsRepo->shouldNotReceive('deleteUnlessSavedAfter');
+
+        $result = $this->useCase->execute(self::clearSales('MASTER-001', 'VAR-001'), SaleSettings::forRemoval(SaleRemovalReason::EndDateReached));
+
+        self::assertSame(1, $result->succeeded);
+        self::assertCount(1, $result->permanentFailures);
+    }
+
+    #[Test]
+    public function deletes_the_sale_settings_once_every_sale_price_is_cleared(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00, [
+            self::createVariation(1, 'VAR-001', 25.00, 18.00),
+        ]));
+        $steps = [];
+        $priceWriteAt = null;
+        $this->priceClient->expects('updatePrices')->andReturnUsing(static function () use (&$steps, &$priceWriteAt): PriceUpdateClientResult {
+            $steps[] = 'write prices';
+            $priceWriteAt = new DateTimeImmutable();
+
+            return new PriceUpdateClientResult(results: [
+                new PriceUpdateItemResult(Sku::fromTrusted('MASTER-001'), updated: true, productId: IntId::from(1)),
+                new PriceUpdateItemResult(Sku::fromTrusted('VAR-001'), updated: true, productId: IntId::from(1)),
+            ]);
+        });
+        $this->saleSettingsRepo->expects('deleteUnlessSavedAfter')
+            ->andReturnUsing(static function (IntId $productId, DateTimeImmutable $time) use (&$steps, &$priceWriteAt): void {
+                self::assertSame(1, $productId->value);
+                self::assertLessThanOrEqual($priceWriteAt, $time, 'Settings saved during the price write must survive');
+                $steps[] = 'delete settings';
+            });
+
+        $this->useCase->execute(self::clearSales('MASTER-001', 'VAR-001'), SaleSettings::forRemoval(SaleRemovalReason::EndDateReached));
+
+        self::assertSame(['write prices', 'delete settings'], $steps);
+    }
+
+    /**
+     * @return iterable<string, array{0: UpdatePriceCommand, 1: ?float, 2: bool}>
+     */
+    public static function requestsThatWriteNoPrice(): iterable
+    {
+        $unchanged = new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), price: Money::inclusive(20.00));
+        $rejected = new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(25.00));
+
+        yield 'unchanged price, running sale' => [$unchanged, 15.00, true];
+        yield 'unchanged price, no sale' => [$unchanged, null, false];
+        yield 'rejected sale price, running sale' => [$rejected, 15.00, true];
+        yield 'rejected sale price, no sale' => [$rejected, null, false];
+    }
+
+    #[Test]
+    #[DataProvider('requestsThatWriteNoPrice')]
+    public function settings_in_a_request_that_writes_no_price_apply_only_to_a_running_sale(
+        UpdatePriceCommand $command,
+        ?float $currentSalePrice,
+        bool $stored,
+    ): void {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, $currentSalePrice));
+        $settings = new SaleSettings(saleReason: 'Clearance');
+        $this->saleSettingsRepo->expects('save')->times($stored ? 1 : 0);
+        $this->saleReconciliationDispatcher->expects('dispatchNow')->times($stored ? 1 : 0);
+
+        $failures = $this->useCase->execute([$command], $settings)->permanentFailures;
+
+        self::assertSame(! $stored, \in_array(
+            'Sale settings not saved: the product is not on sale',
+            \array_column($failures, 'error'),
+            true,
+        ));
+    }
+
+    #[Test]
+    public function stored_settings_are_copied_even_when_the_price_write_throws(): void
+    {
+        $this->productRepo->allows('getProductByAnySku')->andReturn(self::createProduct('MASTER-001', 20.00, 15.00));
+        $this->priceClient->expects('updatePrices')->andThrow(new ExternalServiceUnavailableException('Shopwired'));
+        $this->saleReconciliationDispatcher->expects('dispatchNow');
+        $this->expectException(ExternalServiceUnavailableException::class);
+
+        $this->useCase->execute(
+            [new UpdatePriceCommand(Sku::fromTrusted('MASTER-001'), salePrice: Money::inclusive(12.00))],
+            new SaleSettings(saleReason: 'Clearance'),
+        );
     }
 
     #[Test]
@@ -402,6 +633,17 @@ final class UpdateProductSellingPricesUseCaseTest extends TestCase
         self::assertSame(1, $result->succeeded);
         Event::assertDispatched(SkuRetailPricingUpdatedEvent::class, 1);
         Event::assertDispatched(ProductPricingUpdatedEvent::class, 1);
+    }
+
+    /**
+     * @return list<UpdatePriceCommand>
+     */
+    private static function clearSales(string ...$skus): array
+    {
+        return \array_map(
+            static fn(string $sku): UpdatePriceCommand => new UpdatePriceCommand(Sku::fromTrusted($sku), salePrice: Money::inclusive(0.00)),
+            \array_values($skus),
+        );
     }
 
     /**
