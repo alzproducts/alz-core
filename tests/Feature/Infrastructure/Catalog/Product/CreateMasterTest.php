@@ -185,6 +185,8 @@ final class CreateMasterTest extends TestCase
     #[Test]
     public function the_record_describes_the_file_and_one_event_names_the_image(): void
     {
+        DB::table('catalog.product_images')->insert(['id' => $this->imageId->value, 'product_external_id' => self::PRODUCT_ID]);
+
         $this->createMaster(self::fixture(self::ROTATED_JPEG), ProductImageMasterSource::Imported);
 
         $this->assertSame([[

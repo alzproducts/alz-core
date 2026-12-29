@@ -59,6 +59,7 @@ interface ProductImageClientInterface
     /**
      * @return string The bytes of the image file that ShopWired serves
      *
+     * @throws ResourceNotAvailableException When ShopWired has no file for the image
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */

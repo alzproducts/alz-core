@@ -83,6 +83,17 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
             'product_external_id' => $productId->value,
         ]);
 
+        $this->lock($imageId, $productId);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws RecordNotFoundException
+     * @throws DatabaseExceptionInterface
+     */
+    public function lock(Uuid $imageId, IntId $productId): void
+    {
         $locked = $this->eloquentGateway->query(
             static fn(): ?ProductImageModel => ProductImageModel::query()
                 ->whereKey($imageId->value)
