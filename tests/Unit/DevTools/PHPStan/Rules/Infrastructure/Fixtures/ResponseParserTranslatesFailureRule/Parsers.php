@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Infrastructure\RuleFixture;
+namespace App\Infrastructure\ParserFailureFixture;
 
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use Illuminate\Support\Facades\Log;

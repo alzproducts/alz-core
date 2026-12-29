@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Infrastructure\RuleFixture;
+namespace App\Infrastructure\ClientFactoryFixture;
 
 use App\Domain\Exceptions\InvalidConfigurationException;
 use RuntimeException;
