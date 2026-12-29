@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Static;
+
+use App\DevTools\PHPStan\Rules\Architecture\RawShopwiredTableReadRule;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+use Tests\Unit\Static\Support\MigrationFileNameCheck;
+use Tests\Unit\Static\Support\MigrationSqlObjectCheck;
+use Tests\Unit\Static\Support\SqlFileRawTableReadCheck;
+use Tests\Unit\Static\Support\TrackedFiles;
+
+#[CoversNothing]
+#[Group('repo-static')]
+final class SqlObjectFilesTest extends TestCase
+{
+    #[Test]
+    public function a_file_reading_a_raw_shopwired_table_needs_a_listed_reason(): void
+    {
+        self::assertSame([], SqlFileRawTableReadCheck::violations($this->contents(...SqlFileRawTableReadCheck::DIRECTORIES)));
+
+        self::assertSame(
+            ['database/views/catalog.t_raw.sql reads the raw table shopwired.orders: read ' . RawShopwiredTableReadRule::CANONICAL_SOURCES['shopwired.orders'] . ', or give the reason in SqlFileRawTableReadCheck::REASONS'],
+            SqlFileRawTableReadCheck::violations([
+                'database/views/catalog.t_raw.sql' => 'CREATE VIEW catalog.t_raw AS SELECT id FROM shopwired.orders;',
+                'database/views/catalog.t_canonical.sql' => 'CREATE VIEW catalog.t_canonical AS SELECT id FROM shopwired.orders_deduplicated;',
+                'database/views/catalog.sku_aliases.sql' => 'CREATE VIEW catalog.sku_aliases AS SELECT sku FROM shopwired.products;',
+            ]),
+        );
+    }
+
+    #[Test]
+    public function a_listed_reason_for_a_file_reading_no_raw_table_is_refused(): void
+    {
+        self::assertSame(
+            ['database/views/catalog.sku_aliases.sql reads no raw table: remove its SqlFileRawTableReadCheck::REASONS entry'],
+            SqlFileRawTableReadCheck::violations([
+                'database/views/catalog.sku_aliases.sql' => 'CREATE VIEW catalog.sku_aliases AS SELECT sku FROM catalog.products_view;',
+            ]),
+        );
+    }
+
+    #[Test]
+    public function a_new_migration_may_not_create_a_view_or_query_function(): void
+    {
+        self::assertSame([], MigrationSqlObjectCheck::violations($this->contents(MigrationFileNameCheck::DIRECTORY)));
+
+        $violations = MigrationSqlObjectCheck::violations([
+            'database/migrations/view.php' => "<?php DB::statement('CREATE OR REPLACE VIEW catalog.t_view AS SELECT 1');",
+            'database/migrations/function.php' => "<?php DB::unprepared(<<<'SQL'\nCREATE FUNCTION catalog.t_between(a int)\nRETURNS int LANGUAGE sql AS 'SELECT 1'\nSQL);",
+            'database/migrations/built_name.php' => '<?php DB::statement("CREATE VIEW {$name} AS SELECT 1");',
+            'database/migrations/trigger.php' => "<?php DB::statement('CREATE FUNCTION catalog.t_trigger() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN RETURN NEW; END \$\$');",
+            'database/migrations/access.php' => "<?php DB::statement('CREATE FUNCTION utils.t_check() RETURNS boolean LANGUAGE sql AS \$\$ SELECT true \$\$');",
+            'database/migrations/comment.php' => "<?php // CREATE VIEW catalog.t_view is in its own file\n",
+            'database/migrations/' . MigrationSqlObjectCheck::CREATED_BEFORE_FILES[0] => "<?php DB::statement('CREATE VIEW catalog.t_view AS SELECT 1');",
+        ]);
+
+        self::assertCount(3, $violations);
+        self::assertStringContainsString('view.php creates a view or query function: put its SQL in database/views/catalog.t_view.sql', $violations[0]);
+        self::assertStringContainsString('function.php creates a view or query function: put its SQL in database/functions/catalog.t_between.sql', $violations[1]);
+        self::assertStringContainsString('built_name.php creates a view or query function', $violations[2]);
+    }
+
+    #[Test]
+    public function an_empty_listing_fails_closed(): void
+    {
+        self::assertSame(['the file listing is empty'], MigrationSqlObjectCheck::violations([]));
+        self::assertSame(['the file listing is empty'], SqlFileRawTableReadCheck::violations([]));
+    }
+
+    /** @return array<string, string> */
+    private function contents(string ...$directories): array
+    {
+        $contents = [];
+
+        foreach (TrackedFiles::list(\base_path(), ...$directories) as $path) {
+            $contents[$path] = (string) \file_get_contents(\base_path($path));
+        }
+
+        return $contents;
+    }
+}
