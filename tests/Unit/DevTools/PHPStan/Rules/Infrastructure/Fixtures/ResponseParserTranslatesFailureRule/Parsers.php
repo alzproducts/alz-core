@@ -51,6 +51,11 @@ trait FailingResponseParserTrait
         }
     }
 
+    public static function unguardedCollect(string $dtoClass, mixed $data): mixed
+    {
+        return $dtoClass::collect($data); // error
+    }
+
     private static function logFailure(string $error): void
     {
         Log::critical('Parse failed', ['error' => $error]);

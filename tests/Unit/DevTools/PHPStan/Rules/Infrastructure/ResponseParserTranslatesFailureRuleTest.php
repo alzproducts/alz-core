@@ -28,6 +28,7 @@ final class ResponseParserTranslatesFailureRuleTest extends RuleTestCase
         $this->analyse([__DIR__ . '/Fixtures/ResponseParserTranslatesFailureRule/Parsers.php'], [
             ['A response parser builds a DTO outside a try that catches CannotCreateData.', 19, self::TIP],
             ['A response parser builds a DTO outside a try that catches CannotCreateData.', 24, self::TIP],
+            ['A response parser builds a DTO outside a try that catches CannotCreateData.', 56, self::TIP],
             ['A response parser catches a parse failure without logging it.', 31, self::TIP],
             ['A response parser catches a parse failure without throwing InvalidApiResponseException.', 40, self::TIP],
             ['A response parser refuses a response without logging it.', 50, self::TIP],

@@ -31,6 +31,8 @@ parameters:
             method:
                 - 'HelpScout\Api\*Endpoint::get*()'
                 - 'HelpScout\Api\*Endpoint::list()'
+                - 'HelpScout\Api\Teams\TeamsEndpoint::members()'
+                - 'HelpScout\Api\Chats\ChatsEndpoint::events()'
             message: 'the SDK drops fields (notably snooze) when it hydrates entities: read over direct HTTP and parse into a Spatie DTO, canonical HelpScoutHttpTransport'
             errorIdentifier: 'alz.noHelpScoutSdkRead'
 
@@ -40,6 +42,8 @@ parameters:
                 - 'Illuminate\Http\Request::mergeIfMissing()'
                 - 'Illuminate\Http\Request::replace()'
                 - 'Illuminate\Http\Request::offsetSet()'
+                - 'Illuminate\Http\Request::offsetUnset()'
+                - 'Illuminate\Http\Request::setJson()'
             message: 'request input is what the caller sent: pass data between middleware on $request->attributes'
             errorIdentifier: 'alz.noMiddlewareInputWrite'
             allowExceptIn:
