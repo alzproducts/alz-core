@@ -75,11 +75,6 @@ deptrac:
         - type: classLike
           value: ^Google\\.*
 
-    - name: BingAdsSdk
-      collectors:
-        - type: classLike
-          value: ^Microsoft\\BingAds\\.*
-
     - name: BingAdsRestSdk
       collectors:
         - type: classLike
@@ -167,7 +162,6 @@ deptrac:
       - LaravelHorizon
       - SpatieData
       - GoogleAdsSdk
-      - BingAdsSdk
       - BingAdsRestSdk
       - QuickBooksSdk
       - HelpScoutSdk
@@ -222,7 +216,6 @@ deptrac:
     LaravelFramework: ~
     SpatieData: ~
     GoogleAdsSdk: ~
-    BingAdsSdk: ~
     BingAdsRestSdk: ~
     QuickBooksSdk: ~
     HelpScoutSdk: ~

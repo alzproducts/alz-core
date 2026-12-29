@@ -14,12 +14,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     libzip-dev \
     libpng-dev \
-    libxml2-dev \
     git \
     unzip \
     && rm -rf /var/lib/apt/lists/*
 
-# - soap: Required by microsoft/bingads SDK (SOAP-based API)
 # - zip: Required for Bing Ads report processing (ZIP archives)
 # intentional: no opcache in this list; PHP 8.5 compiles it in and installing it fails the build.
 RUN docker-php-ext-install -j$(nproc) \
@@ -28,8 +26,7 @@ RUN docker-php-ext-install -j$(nproc) \
     pgsql \
     pcntl \
     zip \
-    bcmath \
-    soap
+    bcmath
 
 # PHP 8.5 needs Swoole 6.2+.
 RUN pecl install swoole-6.3.2 && \
@@ -64,13 +61,11 @@ FROM serversideup/php:8.5.14-cli AS php-runtime
 USER root
 
 # Note: Debian Trixie package names (libzip5, libpng16-16t64, etc.)
-# - libxml2: Required by ext-soap (Bing Ads SDK)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     libzip5 \
     libpng16-16t64 \
     libcurl4t64 \
-    libxml2 \
     curl \
     tini \
     && rm -rf /var/lib/apt/lists/*

@@ -6,12 +6,18 @@ namespace App\Application\Contracts;
 
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
+use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 
 interface BingAdsClientInterface extends AdSpendClientInterface
 {
     /**
      * @throws ExternalServiceUnavailableException
      * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
+     * @throws UnexpectedApiResultException
      */
     public function verifyConnectivity(): void;
 }

@@ -7,28 +7,43 @@ namespace App\Infrastructure\BingAds;
 use App\Application\Contracts\BingAdsClientInterface;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\UnexpectedApiResultException;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Support\TransientLogThrottle;
+use GuzzleHttp\Client;
+use GuzzleHttp\RequestOptions;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
-use Microsoft\BingAds\V13\CustomerManagement\CurrencyCode;
 
 final class BingAdsClientFactory
 {
+    private const int REST_TIMEOUT_SECONDS = 60;
+
     /**
      * @throws UnexpectedApiResultException
      * @throws AuthenticationExpiredException
      * @throws ExternalServiceUnavailableException
+     * @throws InvalidApiRequestException
+     * @throws InvalidApiResponseException
      */
     public static function create(
         BingAdsSessionManager $sessionManager,
         TransientLogThrottle $logThrottle,
+        RedisFactory $redis,
     ): BingAdsClientInterface {
-        $transport = new BingAdsTransport($sessionManager, self::createConfig(), $logThrottle);
+        $config = self::createConfig();
+        $rest = self::createRestTransport($sessionManager, $config, $logThrottle);
 
-        self::validateCurrency($transport);
+        $account = new BingAdsAccountClient($rest, $config->accountId);
+        $account->requirePounds();
 
-        return new BingAdsClient($transport);
+        return new BingAdsClient(
+            $account,
+            new BingAdsReportingTransport($rest, $config, $logThrottle),
+            new BingAdsReportRateLimiter($redis),
+            $config->accountId,
+        );
     }
 
     /**
@@ -42,7 +57,7 @@ final class BingAdsClientFactory
         $config = self::createConfig();
 
         return new BingAdsProductSpendClient(
-            new BingAdsReportingTransport($sessionManager, $config, $logThrottle),
+            new BingAdsReportingTransport(self::createRestTransport($sessionManager, $config, $logThrottle), $config, $logThrottle),
             new BingAdsReportRateLimiter($redis),
             $config->accountId,
         );
@@ -124,25 +139,13 @@ final class BingAdsClientFactory
         );
     }
 
-    /**
-     * Note: SDK PHPDoc says CurrencyCode is a class, but at runtime it's a string.
-     *
-     * @throws UnexpectedApiResultException
-     * @throws AuthenticationExpiredException
-     * @throws ExternalServiceUnavailableException
-     */
-    private static function validateCurrency(BingAdsTransport $transport): void
+    private static function createRestTransport(BingAdsSessionManager $sessionManager, BingAdsConfig $config, TransientLogThrottle $logThrottle): BingAdsRestTransport
     {
-        $account = $transport->getAccount();
+        $http = new Client([
+            RequestOptions::TIMEOUT => self::REST_TIMEOUT_SECONDS,
+            RequestOptions::ALLOW_REDIRECTS => ['protocols' => ['https']],
+        ]);
 
-        if ($account->CurrencyCode !== CurrencyCode::GBP) {
-            throw new UnexpectedApiResultException(
-                'Bing Ads',
-                \sprintf(
-                    'Account currency must be GBP, got %s. Our domain model assumes costs are in British pounds.',
-                    $account->CurrencyCode,
-                ),
-            );
-        }
+        return new BingAdsRestTransport($sessionManager, $config, $logThrottle, $http);
     }
 }

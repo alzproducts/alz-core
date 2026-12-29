@@ -116,9 +116,6 @@ return static function (Config $config): void {
                                'HelpScout*',
                                'TheIconic*',
                                'libphonenumber*',
-                               'SoapClient',
-                               'SoapFault',
-                               'SoapVar',
                                'ZipArchive',
                                'Psr',
                                'League\Flysystem',
@@ -417,14 +414,6 @@ return static function (Config $config): void {
                    ->andThat(new HaveNameMatching('*ViewModel'))
                    ->should(new IsFinal())
                    ->because('Eloquent view models are closed to inheritance.');
-
-    $rules[] = Rule::allClasses()
-                   ->that(new ResideInOneOfTheseNamespaces('App'))
-                   ->andThat(new NotHaveNameMatching('BingAdsTransport'))
-                   ->andThat(new NotHaveNameMatching('BingAdsClientFactory'))
-                   ->andThat(new NotHaveNameMatching('BingAdsCsvTransformer'))
-                   ->should(new NotDependsOnTheseNamespaces(['Microsoft\BingAds']))
-                   ->because('the Bing SOAP SDK is deprecated, end of life January 2027: build new Bing calls on the REST SDK (Microsoft\MsAds).');
 
     $rules[] = Rule::allClasses()
                    ->except(

@@ -150,24 +150,6 @@
       <code><![CDATA[$this->percentage / 100]]></code>
     </InvalidOperand>
   </file>
-  <file src="app/Infrastructure/BingAds/BingAdsTransport.php">
-    <ArgumentTypeCoercion>
-      <code><![CDATA[$e->detail]]></code>
-      <code><![CDATA[$e->detail]]></code>
-    </ArgumentTypeCoercion>
-    <InvalidArgument>
-      <code><![CDATA[$oauthTokens]]></code>
-    </InvalidArgument>
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[$reportRequest]]></code>
-      <code><![CDATA[ReportAggregation::Daily]]></code>
-      <code><![CDATA[ReportFormat::Csv]]></code>
-      <code><![CDATA[self::REPORT_COLUMNS]]></code>
-    </InvalidPropertyAssignmentValue>
-    <PossiblyNullPropertyAssignmentValue>
-      <code><![CDATA[null]]></code>
-    </PossiblyNullPropertyAssignmentValue>
-  </file>
   <file src="app/Infrastructure/BingAds/Transformers/BingAdsProductSpendCsvTransformer.php">
     <DuplicateArrayKey>
       <code><![CDATA['clicks' => $a['clicks'] + $b['clicks']]]></code>

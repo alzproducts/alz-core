@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2d4357b19cd1ba6c6480de1b3eafc91d",
+    "content-hash": "8b6a864f587c1e6e42f29e716acdff60",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -3512,57 +3512,6 @@
                 }
             ],
             "time": "2026-11-28T14:18:10+00:00"
-        },
-        {
-            "name": "microsoft/bingads",
-            "version": "v13.0.31",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/BingAds/BingAds-PHP-SDK.git",
-                "reference": "d9bbe7b9bd997143a0e4e1ddef39be3cd3146ec7"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/BingAds/BingAds-PHP-SDK/zipball/d9bbe7b9bd997143a0e4e1ddef39be3cd3146ec7",
-                "reference": "d9bbe7b9bd997143a0e4e1ddef39be3cd3146ec7",
-                "shasum": ""
-            },
-            "require": {
-                "ext-curl": "*",
-                "ext-openssl": "*",
-                "ext-soap": "*",
-                "php": ">=7.1"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Microsoft\\BingAds\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "Apache-2.0"
-            ],
-            "authors": [
-                {
-                    "name": "Microsoft",
-                    "homepage": "https://github.com/BingAds/BingAds-PHP-SDK/graphs/contributors"
-                }
-            ],
-            "description": "This project provides the PHP client library for the SOAP-based Bing Ads API at Microsoft.",
-            "homepage": "https://github.com/BingAds/BingAds-PHP-SDK",
-            "keywords": [
-                "bing ads",
-                "bingads",
-                "microsoft advertising",
-                "php",
-                "sdk"
-            ],
-            "support": {
-                "issues": "https://github.com/BingAds/BingAds-PHP-SDK/issues",
-                "source": "https://github.com/BingAds/BingAds-PHP-SDK/tree/v13.0.31"
-            },
-            "time": "2026-11-11T14:10:51+00:00"
         },
         {
             "name": "microsoft/msads",
@@ -17402,7 +17351,6 @@
         "ext-pdo": "*",
         "ext-pdo_pgsql": "*",
         "ext-simplexml": "*",
-        "ext-soap": "*",
         "ext-swoole": "*",
         "ext-tokenizer": "*",
         "ext-xmlreader": "*",
