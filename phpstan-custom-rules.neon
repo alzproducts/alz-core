@@ -26,6 +26,14 @@ parameters:
             message: 'it needs a package this repo does not install'
             errorIdentifier: 'alz.noErisRegex'
 
+    disallowedMethodCalls:
+        -
+            method:
+                - 'HelpScout\Api\*Endpoint::get*()'
+                - 'HelpScout\Api\*Endpoint::list()'
+            message: 'the SDK drops fields (notably snooze) when it hydrates entities: read over direct HTTP and parse into a Spatie DTO, canonical HelpScoutHttpTransport'
+            errorIdentifier: 'alz.noHelpScoutSdkRead'
+
     disallowedFunctionCalls:
         -
             function: 'config()'
