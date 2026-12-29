@@ -46,6 +46,7 @@ final class CustomFieldSubmissionValidatorTest extends TestCase
         self::assertTrue($result->passed());
         self::assertFalse($result->failed());
         self::assertSame('', $result->reason());
+        self::assertSame($rawFields, $result->shopwiredFields);
     }
 
     #[Test]

@@ -13,7 +13,7 @@ use App\Domain\Shared\Validation\Contracts\ValidatorInterface;
 final readonly class CustomFieldSubmissionValidator implements ValidatorInterface
 {
     /**
-     * @param array<string, mixed> $rawFields
+     * @param array<string, string|int|bool|list<string>|list<int>|null> $rawFields
      */
     public function __construct(
         private CustomFieldValueFactoryInterface $factory,
@@ -26,9 +26,9 @@ final readonly class CustomFieldSubmissionValidator implements ValidatorInterfac
     public function validate(): CustomFieldSubmissionResult
     {
         try {
-            $this->factory->fromRawFields($this->rawFields);
+            $values = $this->factory->fromRawFields($this->rawFields);
 
-            return CustomFieldSubmissionResult::valid();
+            return CustomFieldSubmissionResult::valid(\array_replace($this->rawFields, $values->shopwiredTimestamps()));
         } catch (CustomFieldNotFoundException $e) {
             return CustomFieldSubmissionResult::unknownField($e->fieldName, $e->itemType);
         } catch (InvalidCustomFieldValueException $e) {
