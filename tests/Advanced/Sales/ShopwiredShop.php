@@ -89,7 +89,7 @@ final class ShopwiredShop implements PriceUpdateClientInterface, ProductClientIn
     }
 
     #[Override]
-    public function getProductById(int $id, bool $retry = true): Product
+    public function getProductById(int $id, bool $retry = true, bool $urgent = false): Product
     {
         return ProductShapes::product($this->product);
     }
