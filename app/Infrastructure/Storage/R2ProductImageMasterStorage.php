@@ -26,6 +26,8 @@ final readonly class R2ProductImageMasterStorage implements ProductImageMasterSt
 
     private const string WRITE_OPERATION = 'put_new';
 
+    private const string READ_OPERATION = 'get';
+
     public function __construct(
         private FilesystemFactory $filesystemFactory,
         private LoggerInterface $logger,
@@ -53,12 +55,28 @@ final readonly class R2ProductImageMasterStorage implements ProductImageMasterSt
     }
 
     /**
+     * {@inheritDoc}
+     *
+     * @throws StorageOperationFailedException
+     */
+    public function read(string $storageKey): string
+    {
+        try {
+            $contents = $this->disk()->get($storageKey);
+            Assert::string($contents);
+
+            return $contents;
+        } catch (Throwable $e) {
+            throw $this->storageFailure(self::READ_OPERATION, $storageKey, $e);
+        }
+    }
+
+    /**
      * @throws StorageOperationFailedException
      */
     private function putNew(string $key, string $contents, string $contentType): void
     {
-        $disk = $this->filesystemFactory->disk(self::DISK);
-        Assert::isInstanceOf($disk, AwsS3V3Adapter::class);
+        $disk = $this->disk();
 
         try {
             // intentional: the S3 client, because Storage::put() drops IfNoneMatch and would overwrite.
@@ -70,21 +88,29 @@ final readonly class R2ProductImageMasterStorage implements ProductImageMasterSt
                 'IfNoneMatch' => '*',
             ]);
         } catch (Throwable $e) {
-            throw $this->storageFailure($key, $e);
+            throw $this->storageFailure(self::WRITE_OPERATION, $key, $e);
         }
     }
 
-    private function storageFailure(string $key, Throwable $e): StorageOperationFailedException
+    private function disk(): AwsS3V3Adapter
+    {
+        $disk = $this->filesystemFactory->disk(self::DISK);
+        Assert::isInstanceOf($disk, AwsS3V3Adapter::class);
+
+        return $disk;
+    }
+
+    private function storageFailure(string $operation, string $key, Throwable $e): StorageOperationFailedException
     {
         $this->logger->error('Storage operation failed', [
             'service' => 'R2 Storage',
-            'operation' => self::WRITE_OPERATION,
+            'operation' => $operation,
             'disk' => self::DISK,
             'path' => $key,
             'error' => $e->getMessage(),
             'exception_class' => $e::class,
         ]);
 
-        return new StorageOperationFailedException(self::WRITE_OPERATION, $key, $e->getMessage(), $e);
+        return new StorageOperationFailedException($operation, $key, $e->getMessage(), $e);
     }
 }

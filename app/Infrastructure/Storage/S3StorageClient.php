@@ -36,7 +36,7 @@ final readonly class S3StorageClient implements RemoteStorageInterface
             $this->logger->debug('File uploaded to storage', [
                 'disk' => $this->disk,
                 'path' => $path,
-                'size_bytes' => \mb_strlen($content),
+                'size_bytes' => \mb_strlen($content, '8bit'),
             ]);
         } catch (Throwable $e) {
             throw $this->buildStorageException('upload', $path, $e);
