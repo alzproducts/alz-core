@@ -63,6 +63,18 @@ interface ShopwiredTransportInterface
     ): Response;
 
     /**
+     * @throws InvalidApiRequestException
+     * @throws AuthenticationExpiredException
+     * @throws ResourceNotAvailableException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function delete(
+        string $endpoint,
+        bool $retry = true,
+        RetryStrategy $strategy = RetryStrategy::Background,
+    ): Response;
+
+    /**
      * @param array<string, mixed> $query
      *
      * @throws InvalidApiRequestException

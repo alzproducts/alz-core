@@ -8,7 +8,9 @@ use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
+use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageRepository;
+use App\Infrastructure\Catalog\Product\Repositories\RetiredProductImageRegister;
 use App\Infrastructure\Shopwired\Repositories\EloquentProductRepository;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -20,6 +22,7 @@ use Tests\TestCase;
 
 #[CoversClass(EloquentProductRepository::class)]
 #[CoversClass(EloquentProductImageRepository::class)]
+#[CoversClass(RetiredProductImageRegister::class)]
 final class ProductImageRecordSyncTest extends TestCase
 {
     use DatabaseTransactions;
@@ -97,6 +100,16 @@ final class ProductImageRecordSyncTest extends TestCase
         self::assertSame([
             self::NEW_IMAGE => ['https://cdn.example.test/9103.jpg', 0, self::FIRST_SYNC],
         ], $this->records());
+    }
+
+    #[Test]
+    public function a_sync_that_still_lists_a_retired_image_creates_no_record_for_it(): void
+    {
+        $this->app->make(RetiredProductImageRegister::class)->add(IntId::from(self::PRODUCT_ID), self::REMOVED_IMAGE);
+
+        $this->syncAt(self::FIRST_SYNC, [self::image(self::REMOVED_IMAGE, 0), self::image(self::KEPT_IMAGE, 1)]);
+
+        self::assertSame([self::KEPT_IMAGE], \array_keys($this->records()));
     }
 
     /** @param list<ProductImage> $images */
