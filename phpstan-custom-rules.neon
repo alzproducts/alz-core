@@ -34,6 +34,17 @@ parameters:
             message: 'the SDK drops fields (notably snooze) when it hydrates entities: read over direct HTTP and parse into a Spatie DTO, canonical HelpScoutHttpTransport'
             errorIdentifier: 'alz.noHelpScoutSdkRead'
 
+        -
+            method:
+                - 'Illuminate\Http\Request::merge()'
+                - 'Illuminate\Http\Request::mergeIfMissing()'
+                - 'Illuminate\Http\Request::replace()'
+                - 'Illuminate\Http\Request::offsetSet()'
+            message: 'request input is what the caller sent: pass data between middleware on $request->attributes'
+            errorIdentifier: 'alz.noMiddlewareInputWrite'
+            allowExceptIn:
+                - app/Presentation/Http/*Middleware/*
+
     disallowedFunctionCalls:
         -
             function: 'config()'
