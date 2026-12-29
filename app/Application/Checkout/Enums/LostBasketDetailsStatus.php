@@ -12,7 +12,7 @@ enum LostBasketDetailsStatus: string
     /** No basket fits the order, or the one that does holds nothing the order lacks. */
     case None = 'none';
 
-    /** The basket that fits the order also fits another order. */
+    /** The basket holds a detail the order lacks, but also fits another order. */
     case Unsure = 'unsure';
 
     case OrderNotReceived = 'order_not_received';
