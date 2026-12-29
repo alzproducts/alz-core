@@ -18,6 +18,8 @@ use App\Application\Contracts\Catalog\ProductExtraDataRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageFileInspectorInterface;
 use App\Application\Contracts\Catalog\ProductImageImportRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageMasterStorageInterface;
+use App\Application\Contracts\Catalog\ProductImageQueryRepositoryInterface;
+use App\Application\Contracts\Catalog\ProductImageRemovalRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductImageShopCopyMakerInterface;
 use App\Application\Contracts\Catalog\ProductImageShopCopyStorageInterface;
@@ -46,6 +48,7 @@ use App\Infrastructure\Catalog\Dispatchers\QueuedCatalogSyncDispatcher;
 use App\Infrastructure\Catalog\Product\Mappers\ProductVariationViewModelMapper;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductExtraDataRepository;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageImportRepository;
+use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageRemovalRepository;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageRepository;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageUploadRepository;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentVariationQueryRepository;
@@ -56,6 +59,7 @@ use App\Infrastructure\Catalog\Repositories\AvailabilityFilterQueryRepository;
 use App\Infrastructure\Catalog\Repositories\BestSellersRankingStateQueryRepository;
 use App\Infrastructure\Catalog\Repositories\CreditProductPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\OffersFilterQueryRepository;
+use App\Infrastructure\Catalog\Repositories\ProductImageQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductPopularityRankingSnapshotRepository;
 use App\Infrastructure\Catalog\Repositories\ProductProfitExceptionQueryRepository;
 use App\Infrastructure\Catalog\Repositories\ProductProfitReportQueryRepository;
@@ -121,6 +125,8 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             ProductImageFileInspectorInterface::class,
             ProductImageImportRepositoryInterface::class,
             ProductImageMasterStorageInterface::class,
+            ProductImageQueryRepositoryInterface::class,
+            ProductImageRemovalRepositoryInterface::class,
             ProductImageRepositoryInterface::class,
             ProductImageShopCopyMakerInterface::class,
             ProductImageShopCopyStorageInterface::class,
@@ -183,6 +189,8 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->app->scoped(ProductImageRepositoryInterface::class, EloquentProductImageRepository::class);
         $this->app->scoped(ProductImageImportRepositoryInterface::class, EloquentProductImageImportRepository::class);
         $this->app->scoped(ProductImageUploadRepositoryInterface::class, EloquentProductImageUploadRepository::class);
+        $this->app->scoped(ProductImageRemovalRepositoryInterface::class, EloquentProductImageRemovalRepository::class);
+        $this->app->scoped(ProductImageQueryRepositoryInterface::class, ProductImageQueryRepository::class);
         $this->app->scoped(StaleProductImageQueryRepositoryInterface::class, StaleProductImageQueryRepository::class);
         $this->app->scoped(ProductImageFileInspectorInterface::class, VipsProductImageFileInspector::class);
         $this->app->scoped(ProductImageMasterStorageInterface::class, R2ProductImageMasterStorage::class);

@@ -11,7 +11,7 @@ ShopWired's product image calls as the verify run's vendor fake answers them.
 
 ## How to get to it (user POV)
 
-- No screen calls it yet. The queued job `UpdateShopwiredProductImageJob` does, once an image has a shop copy.
+- No screen calls it yet. Queued jobs do: `UpdateShopwiredProductImageJob` after `POST` or `PUT /api/products/{productId}/images`, `CleanupRemovedProductImageJob` after `DELETE`.
 
 ## Driving it with verify
 

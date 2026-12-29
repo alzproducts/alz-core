@@ -23,11 +23,13 @@ interface ProductImageUploadRepositoryInterface
     /**
      * Uploads on the product that stopped after ShopWired's new ID was saved, oldest first. Another image's upload that ShopWired refused is left out.
      *
+     * @param Uuid|null $wantedId The image whose upload is included even when ShopWired refused it
+     *
      * @return list<ProductImageUploadDTO>
      *
      * @throws DatabaseExceptionInterface
      */
-    public function unfinished(ProductImageUploadSubjectDTO $subject): array;
+    public function unfinished(IntId $productId, ?Uuid $wantedId): array;
 
     /**
      * @throws DatabaseExceptionInterface
@@ -72,6 +74,13 @@ interface ProductImageUploadRepositoryInterface
      * @throws DatabaseExceptionInterface
      */
     public function retiredShopwiredImageIds(IntId $productId): array;
+
+    /**
+     * @return list<int> The retired images that count for no place on the product: all but those whose removal has not begun
+     *
+     * @throws DatabaseExceptionInterface
+     */
+    public function deletedShopwiredImageIds(IntId $productId): array;
 
     /**
      * @return list<int> ShopWired images of the product's other images that staff uploaded a master for

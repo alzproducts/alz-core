@@ -25,9 +25,14 @@ interface ProductImageRepositoryInterface
     public function recordAssociated(IntId $productId, array $images): void;
 
     /**
+     * An ID for an image that has no record yet.
+     */
+    public function newId(): Uuid;
+
+    /**
      * Creates the image's record if it is new, then locks it until the caller's transaction ends.
      *
-     * @throws RecordNotFoundException When the record belongs to another product
+     * @throws RecordNotFoundException When the record belongs to another product, or the image was removed
      * @throws DatabaseExceptionInterface
      */
     public function lockOrCreate(Uuid $imageId, IntId $productId): void;
@@ -35,7 +40,7 @@ interface ProductImageRepositoryInterface
     /**
      * Locks the image's record until the caller's transaction ends.
      *
-     * @throws RecordNotFoundException When the record is gone or belongs to another product
+     * @throws RecordNotFoundException When the record is gone or belongs to another product, or the image was removed
      * @throws DatabaseExceptionInterface
      */
     public function lock(Uuid $imageId, IntId $productId): void;

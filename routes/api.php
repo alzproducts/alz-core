@@ -24,6 +24,7 @@ use App\Presentation\Http\Api\Controllers\ListFailedQuickBooksOrdersController;
 use App\Presentation\Http\Api\Controllers\ListQuickBooksOrderSyncRunsController;
 use App\Presentation\Http\Api\Controllers\OrderStatusSummaryController;
 use App\Presentation\Http\Api\Controllers\ProductController;
+use App\Presentation\Http\Api\Controllers\ProductImageController;
 use App\Presentation\Http\Api\Controllers\ProductInventoryUpdateController;
 use App\Presentation\Http\Api\Controllers\ProductPricingUpdateController;
 use App\Presentation\Http\Api\Controllers\ProductProfitByProductReportController;
@@ -178,6 +179,12 @@ Route::middleware([
         Route::put('products/{productId}/prices', [ProductPricingUpdateController::class, 'updatePrices'])
             ->whereNumber('productId')
             ->middleware(EnsureQueuedCustomFieldsWritableMiddleware::using(QueuedCustomFieldWriteEnum::SaleSettings));
+        Route::prefix('products/{productId}/images')->whereNumber('productId')->group(static function (): void {
+            Route::get('', [ProductImageController::class, 'index']);
+            Route::post('', [ProductImageController::class, 'store']);
+            Route::put('{imageId}', [ProductImageController::class, 'update'])->whereUuid('imageId');
+            Route::delete('{imageId}', [ProductImageController::class, 'destroy'])->whereUuid('imageId');
+        });
         Route::post('products/refresh', [ProductRefreshController::class, 'refreshAll']);
         Route::post('products/{productId}/refresh', [ProductRefreshController::class, 'refresh'])
             ->whereNumber('productId');

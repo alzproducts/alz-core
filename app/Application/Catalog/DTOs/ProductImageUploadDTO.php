@@ -16,7 +16,7 @@ final readonly class ProductImageUploadDTO
 {
     /**
      * @param int|null $replacedImageId The old ShopWired image, null for one that is new to the shop
-     * @param ProductImageLayout|null $layout The product's images once the new one has the old one's place, null when there is no place to keep
+     * @param ProductImageLayout|null $layout Where the product's images belong and the new one's alt text, null when there is no place to take and no alt text to set
      */
     public function __construct(
         public Uuid $imageId,
