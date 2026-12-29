@@ -26,6 +26,37 @@ parameters:
             message: 'it needs a package this repo does not install'
             errorIdentifier: 'alz.noErisRegex'
 
+        -
+            method: 'Illuminate\Http\Request::createFrom()'
+            message: 'request input is what the caller sent: pass data between middleware on $request->attributes'
+            errorIdentifier: 'alz.noMiddlewareInputWrite'
+            allowExceptIn:
+                - app/Presentation/Http/*Middleware/*
+
+    disallowedMethodCalls:
+        -
+            method:
+                - 'HelpScout\Api\*Endpoint::get*()'
+                - 'HelpScout\Api\*Endpoint::list()'
+                - 'HelpScout\Api\Teams\TeamsEndpoint::members()'
+                - 'HelpScout\Api\Chats\ChatsEndpoint::events()'
+            message: 'the SDK drops fields (notably snooze) when it hydrates entities: read over direct HTTP and parse into a Spatie DTO, canonical HelpScoutHttpTransport'
+            errorIdentifier: 'alz.noHelpScoutSdkRead'
+
+        -
+            method:
+                - 'Illuminate\Http\Request::merge()'
+                - 'Illuminate\Http\Request::mergeIfMissing()'
+                - 'Illuminate\Http\Request::replace()'
+                - 'Illuminate\Http\Request::offsetSet()'
+                - 'Illuminate\Http\Request::offsetUnset()'
+                - 'Illuminate\Http\Request::setJson()'
+                - 'Symfony\Component\HttpFoundation\Request::initialize()'
+            message: 'request input is what the caller sent: pass data between middleware on $request->attributes'
+            errorIdentifier: 'alz.noMiddlewareInputWrite'
+            allowExceptIn:
+                - app/Presentation/Http/*Middleware/*
+
     disallowedFunctionCalls:
         -
             function: 'config()'
@@ -76,7 +107,9 @@ rules:
     - App\DevTools\PHPStan\Rules\Infrastructure\NoViewModelWriteRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoModelConnectionPropertyRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoCatchLogRethrowInTransportRule
+    - App\DevTools\PHPStan\Rules\Infrastructure\ClientFactoryConfigExceptionRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ResponseParserLogRule
+    - App\DevTools\PHPStan\Rules\Infrastructure\ResponseParserTranslatesFailureRule
     - App\DevTools\PHPStan\Rules\Presentation\DispatchingCommandHasDryRunRule
     - App\DevTools\PHPStan\Rules\Presentation\MiddlewareReadonlyClassRule
     - App\DevTools\PHPStan\Rules\Presentation\MiddlewareNoRawJsonResponseRule
