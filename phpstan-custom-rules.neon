@@ -76,6 +76,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Infrastructure\NoViewModelWriteRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoModelConnectionPropertyRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoCatchLogRethrowInTransportRule
+    - App\DevTools\PHPStan\Rules\Infrastructure\ClientFactoryConfigExceptionRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ResponseParserLogRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ResponseParserTranslatesFailureRule
     - App\DevTools\PHPStan\Rules\Presentation\DispatchingCommandHasDryRunRule
