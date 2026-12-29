@@ -26,6 +26,13 @@ parameters:
             message: 'it needs a package this repo does not install'
             errorIdentifier: 'alz.noErisRegex'
 
+        -
+            method: 'Illuminate\Http\Request::createFrom()'
+            message: 'request input is what the caller sent: pass data between middleware on $request->attributes'
+            errorIdentifier: 'alz.noMiddlewareInputWrite'
+            allowExceptIn:
+                - app/Presentation/Http/*Middleware/*
+
     disallowedMethodCalls:
         -
             method:
@@ -44,6 +51,7 @@ parameters:
                 - 'Illuminate\Http\Request::offsetSet()'
                 - 'Illuminate\Http\Request::offsetUnset()'
                 - 'Illuminate\Http\Request::setJson()'
+                - 'Illuminate\Http\Request::initialize()'
             message: 'request input is what the caller sent: pass data between middleware on $request->attributes'
             errorIdentifier: 'alz.noMiddlewareInputWrite'
             allowExceptIn:
