@@ -9,7 +9,7 @@ The maintained source for verifying alz-core's HTTP API. Read this index, then u
 
 ## Driving conventions
 
-- A journey that writes to an external API reaches it with the env file's live keys ([`SKILL.md`](../SKILL.md) §Env). Drive one only where a vendor fake answers, or where its `up` blanks those keys and a stand-in answers (contact and lead); each feature's `Gotchas` names the journeys it does not drive.
+- A journey that writes to an external API reaches it with the env file's live keys ([`SKILL.md`](../SKILL.md)). Drive one only where a vendor fake answers, or where its `up` blanks those keys and a stand-in answers (contact and lead); each feature's `Gotchas` names the journeys it does not drive.
 
 ## Feature entry contract
 
@@ -19,6 +19,7 @@ Each feature file has an H1 title, one paragraph on the user-visible behaviour, 
 
 - [Auth smoke](./auth-smoke.md): the authenticated-user endpoint resolves the bypass persona.
 - [Products](./products.md): product list and product detail reads.
+- [Product images](./product-images.md): the ShopWired fake's image list, add, update and delete calls.
 - [Categories](./categories.md): category list and category detail reads.
 - [Contact and lead](./contact-lead.md): contact submission and lead conversion against the integration stand-ins.
 - [Products performance](./products-perf.md): product-list p99 under write load, and writer timings against a baseline commit.

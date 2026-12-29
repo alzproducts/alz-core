@@ -14,9 +14,11 @@ use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
 use App\Infrastructure\Jobs\Enums\Vendor;
+use App\Infrastructure\Jobs\Middleware\AddLogContext;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 
-final class UpdateProductImageShopCopyJob extends AbstractJob
+final class UpdateProductImageShopCopyJob extends AbstractJob implements ShouldBeUniqueUntilProcessing
 {
     private const int OVERLAP_RELEASE_SECONDS = 10;
 
@@ -25,11 +27,21 @@ final class UpdateProductImageShopCopyJob extends AbstractJob
 
     public int $timeout = 110;
 
+    public int $uniqueFor = 4 * 3600;
+
     public function __construct(
         public readonly Uuid $imageId,
     ) {
         parent::__construct();
         $this->onQueue(QueueName::Bulk->value);
+    }
+
+    /**
+     * A waiting job makes the copy from whichever master is current when it runs, so a second one has nothing to add.
+     */
+    public function uniqueId(): string
+    {
+        return $this->imageId->value;
     }
 
     public function retryProfile(): RetryProfile
@@ -60,6 +72,7 @@ final class UpdateProductImageShopCopyJob extends AbstractJob
     protected function outerMiddleware(): array
     {
         return [
+            new AddLogContext(['image_id' => $this->imageId->value]),
             // intentional: a slow run for an older master must not overwrite the copy of a newer one.
             new WithoutOverlapping($this->imageId->value)
                 ->releaseAfter(self::OVERLAP_RELEASE_SECONDS)

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Verify\ShopwiredFake;
 
+use LogicException;
 use PDO;
 use PDOException;
 
@@ -274,6 +275,162 @@ function image(array $image): array
 }
 
 /**
+ * Hands $change the images written so far, {next_id, products: product ID => {images, deleted}}, and keeps what it leaves there.
+ *
+ * @template T
+ *
+ * @param callable(array<array-key, mixed>): T $change Takes the store by reference
+ *
+ * @return T
+ */
+function withImageStore(callable $change): mixed
+{
+    $file = \fopen(setting('IMAGE_STORE', '/tmp/shopwired-fake-images.json'), 'c+');
+
+    if ($file === false || ! \flock($file, LOCK_EX)) {
+        throw new LogicException('cannot open the image store');
+    }
+
+    $store = \json_decode((string) \stream_get_contents($file), true);
+    $store = \is_array($store) ? $store : [];
+    $result = $change($store);
+
+    \ftruncate($file, 0);
+    \rewind($file);
+    \fwrite($file, (string) \json_encode($store));
+    \fclose($file);
+
+    return $result;
+}
+
+/**
+ * The product's images as last written, or as seeded when no call changed them.
+ *
+ * @param array<array-key, mixed> $store
+ * @param array<array-key, mixed> $row
+ *
+ * @return array{images: list<array<array-key, mixed>>, deleted: list<array<array-key, mixed>>}
+ */
+function storedImages(array $store, array $row): array
+{
+    $written = jsonColumn(jsonColumn($store, 'products'), (string) whole($row, 'external_id'));
+
+    return $written === []
+        ? ['images' => jsonRows($row, 'images'), 'deleted' => []]
+        : ['images' => jsonRows($written, 'images'), 'deleted' => jsonRows($written, 'deleted')];
+}
+
+/**
+ * A deleted image stays in the list for a while, as in live ShopWired.
+ *
+ * @param array<array-key, mixed> $row
+ *
+ * @return list<array<string, mixed>>
+ */
+function listedImages(array $row): array
+{
+    $stored = withImageStore(static fn(array &$store): array => storedImages($store, $row));
+    $lingering = \array_filter($stored['deleted'], static fn(array $image): bool => whole($image, 'listed_until') > \time());
+    $listed = [...$stored['images'], ...$lingering];
+    \usort($listed, static fn(array $a, array $b): int => whole($a, 'sort_order') <=> whole($b, 'sort_order'));
+
+    return \array_map(image(...), $listed);
+}
+
+/**
+ * Puts the image last, whatever `sortOrder` the call sends.
+ *
+ * @param array<array-key, mixed> $row
+ * @param array<array-key, mixed> $body
+ *
+ * @return array{int, mixed}
+ */
+function addImage(array $row, array $body): array
+{
+    if (text($body, 'image') === '') {
+        return [422, ['message' => 'The image field is required']];
+    }
+
+    return withImageStore(static function (array &$store) use ($row, $body): array {
+        $stored = storedImages($store, $row);
+        $id = \max(whole($store, 'next_id'), (int) setting('FIRST_NEW_IMAGE_ID', '900000001'));
+        $positions = \array_map(static fn(array $image): int => whole($image, 'sort_order'), $stored['images']);
+        $added = [
+            'id' => $id,
+            'url' => "https://cdn.ecommercedns.uk/verify/{$id}.jpg",
+            'description' => optText($body, 'description'),
+            'sort_order' => $positions === [] ? 0 : \max($positions) + 1,
+        ];
+        $stored['images'][] = $added;
+        $store['next_id'] = $id + 1;
+        $store['products'] = [whole($row, 'external_id') => $stored] + jsonColumn($store, 'products');
+
+        return [201, image($added)];
+    });
+}
+
+/**
+ * Accepts a new `image` and ignores it: only the alt text and the position change.
+ *
+ * @param array<array-key, mixed> $row
+ * @param array<array-key, mixed> $body
+ *
+ * @return array{int, mixed}
+ */
+function changeImage(string $method, array $row, int $imageId, array $body): array
+{
+    return withImageStore(static function (array &$store) use ($method, $row, $imageId, $body): array {
+        $stored = storedImages($store, $row);
+        $at = \array_find_key($stored['images'], static fn(array $image): bool => whole($image, 'id') === $imageId);
+
+        if ($at === null) {
+            return [404, ['message' => 'Not found']];
+        }
+
+        $image = $stored['images'][$at];
+
+        if ($method === 'DELETE') {
+            \array_splice($stored['images'], $at, 1);
+            $stored['deleted'][] = [...$image, 'listed_until' => \time() + (int) setting('DELETED_IMAGE_LISTED_SECONDS', '60')];
+            $answer = [204, null];
+        } else {
+            $image['description'] = \array_key_exists('description', $body) ? optText($body, 'description') : optText($image, 'description');
+            $image['sort_order'] = optWhole($body, 'sortOrder') ?? whole($image, 'sort_order');
+            $stored['images'][$at] = $image;
+            $answer = [200, image($image)];
+        }
+
+        $store['products'] = [whole($row, 'external_id') => $stored] + jsonColumn($store, 'products');
+
+        return $answer;
+    });
+}
+
+/**
+ * @return array{int, mixed}
+ *
+ * @throws PDOException
+ */
+function productImages(string $method, int $productId, ?int $imageId, string $body): array
+{
+    $row = firstRow('select * from shopwired.products where external_id = ?', $productId);
+
+    if ($row === null) {
+        return [404, ['message' => 'Not found']];
+    }
+
+    $decoded = \json_decode($body, true);
+    $fields = \is_array($decoded) ? $decoded : [];
+
+    return match (true) {
+        $method === 'GET' && $imageId === null => [200, listedImages($row)],
+        $method === 'POST' && $imageId === null => addImage($row, $fields),
+        \in_array($method, ['PUT', 'DELETE'], true) && $imageId !== null => changeImage($method, $row, $imageId, $fields),
+        default => [405, ['message' => 'Method not allowed']],
+    };
+}
+
+/**
  * @param array<array-key, mixed> $row
  *
  * @return array<string, mixed>
@@ -307,7 +464,7 @@ function product(array $row): array
         'createdAt' => dateText($row, 'shopwired_created_at'),
         'updatedAt' => dateText($row, 'shopwired_updated_at'),
         'variations' => \array_map(variation(...), $variations),
-        'images' => \array_map(image(...), jsonRows($row, 'images')),
+        'images' => listedImages($row),
         'categories' => \array_map(static fn(float|int|string $id): array => ['id' => (int) $id], \array_values(\array_filter(jsonColumn($row, 'category_ids'), is_numeric(...)))),
         'filters' => jsonColumn($row, 'filters'),
         'customFields' => jsonColumn($row, 'custom_fields'),
@@ -458,6 +615,10 @@ function route(string $method, string $path, array $query, string $body): array
         return variationWrite($method, (int) $match[1], (int) $match[2]);
     }
 
+    if (\preg_match('#^/products/(\d+)/images(?:/(\d+))?$#', $route, $match) === 1) {
+        return productImages($method, (int) $match[1], isset($match[2]) ? (int) $match[2] : null, $body);
+    }
+
     if (\preg_match('#^/categories/(\d+)$#', $route, $match) === 1) {
         return single($method, 'categories', (int) $match[1]);
     }
@@ -491,7 +652,7 @@ try {
 
 \http_response_code($status);
 \header('Content-Type: application/json');
-echo \json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+echo $status === 204 ? '' : \json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
 
 \file_put_contents(
     setting('FAKE_LOG', '/logs/requests.log'),

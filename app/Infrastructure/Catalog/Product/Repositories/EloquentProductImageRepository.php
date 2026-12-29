@@ -124,6 +124,8 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
             'product_image_id' => $command->imageId->value,
             ...ProductImageMasterModelMapper::toModelAttributes($command),
         ]);
+        // intentional: an earlier master failed, not this one.
+        $this->setFailureReason($command->imageId, null);
     }
 
     /**
@@ -166,5 +168,28 @@ final readonly class EloquentProductImageRepository implements ProductImageRepos
         if ($updated === 0) {
             throw new RecordNotFoundException('Product image', $command->imageId->value);
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws DatabaseExceptionInterface
+     */
+    public function recordShopCopyFailure(Uuid $imageId, string $reason): void
+    {
+        $this->setFailureReason($imageId, $reason);
+    }
+
+    /**
+     * @throws DatabaseExceptionInterface
+     */
+    private function setFailureReason(Uuid $imageId, ?string $reason): void
+    {
+        $this->eloquentGateway->updateWhere(
+            modelClass: ProductImageModel::class,
+            column: 'id',
+            value: $imageId->value,
+            data: ['upload_failure_reason' => $reason],
+        );
     }
 }

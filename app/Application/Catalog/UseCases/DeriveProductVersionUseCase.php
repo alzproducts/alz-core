@@ -39,7 +39,7 @@ final readonly class DeriveProductVersionUseCase
 
     /**
      * @throws RecordNotFoundException When the image has no master
-     * @throws ValidationFailedException When no shop copy can be made from the master
+     * @throws ValidationFailedException When no shop copy can be made from the master; the reason is saved on the image's record
      * @throws StorageOperationFailedException
      * @throws DatabaseExceptionInterface
      */
@@ -49,7 +49,7 @@ final readonly class DeriveProductVersionUseCase
 
         $settings = ImageOutputSettings::current();
         $master = $this->images->currentMaster($imageId);
-        $copy = $this->makeCopy($master, $settings);
+        $copy = $this->makeCopy($imageId, $master, $settings);
         $this->save($imageId, $copy, $settings, $master);
 
         $this->events->dispatch(new ProductVersionDerivedEvent($imageId));
@@ -66,15 +66,22 @@ final readonly class DeriveProductVersionUseCase
     /**
      * @throws ValidationFailedException
      * @throws StorageOperationFailedException
+     * @throws DatabaseExceptionInterface
      */
-    private function makeCopy(ProductImageMasterDTO $master, ImageOutputSettings $settings): ProductImageShopCopyDTO
+    private function makeCopy(Uuid $imageId, ProductImageMasterDTO $master, ImageOutputSettings $settings): ProductImageShopCopyDTO
     {
         $contents = $this->masters->read($master->storageKey);
 
-        // intentional: the maker would fill the missing part of a damaged file with grey and report success.
-        $this->inspector->inspect($contents);
+        try {
+            // intentional: the maker would fill the missing part of a damaged file with grey and report success.
+            $this->inspector->inspect($contents);
 
-        return $this->maker->make($contents, $settings);
+            return $this->maker->make($contents, $settings);
+        } catch (ValidationFailedException $e) {
+            $this->images->recordShopCopyFailure($imageId, $e->reason);
+
+            throw $e;
+        }
     }
 
     /**
