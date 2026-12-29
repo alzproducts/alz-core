@@ -24,6 +24,10 @@ final class ProductListEffectiveSortTest extends TestCase
 
     private const int VARIATION_EXTERNAL_ID_BASE = self::ID_BASE + 50;
 
+    private const string PRODUCTS_PATH = '/api/products';
+
+    private const string VARIATIONS_PATH = '/api/products/variations';
+
     private const string SKU_PREFIX = 'GUARD-DISPLAYED-SORT-';
 
     private const int SIMPLE = self::ID_BASE + 1;
@@ -107,7 +111,7 @@ final class ProductListEffectiveSortTest extends TestCase
     }
 
     #[Test]
-    public function profit_margin_sort_orders_by_the_displayed_margin_with_products_without_one_last(): void
+    public function products_without_a_margin_sort_last_in_both_directions(): void
     {
         $products = $this->listed('profit_margin', 'asc');
 
@@ -117,9 +121,48 @@ final class ProductListEffectiveSortTest extends TestCase
         );
         self::assertSame([20.0, 30.0, 60.0, 60.02, null, null, null], self::displayed($products, 'profit_margin'));
         self::assertSame(
-            [null, null, null, 60.02, 60.0, 30.0, 20.0],
+            [60.02, 60.0, 30.0, 20.0, null, null, null],
             self::displayed($this->listed('profit_margin', 'desc'), 'profit_margin'),
         );
+    }
+
+    #[Test]
+    public function variations_without_a_margin_sort_last_in_both_directions(): void
+    {
+        $this->insertVariationsWithoutCost();
+
+        self::assertSame(
+            [20.0, 20.0, 30.0, 59.96, 60.0, 76.0, 82.86, null, null, null],
+            self::displayed($this->listed('profit_margin', 'asc', path: self::VARIATIONS_PATH), 'profit_margin'),
+        );
+        self::assertSame(
+            [82.86, 76.0, 60.0, 59.96, 30.0, 20.0, 20.0, null, null, null],
+            self::displayed($this->listed('profit_margin', 'desc', path: self::VARIATIONS_PATH), 'profit_margin'),
+        );
+    }
+
+    #[Test]
+    #[DataProvider('listPaths')]
+    public function margin_sort_pages_do_not_repeat_or_skip_rows(string $path, int $expectedRows): void
+    {
+        $this->insertVariationsWithoutCost();
+        $whole = \array_column($this->listed('profit_margin', 'desc', path: $path), 'id');
+
+        $paged = [];
+        for ($page = 1; $page <= \intdiv($expectedRows + 1, 2); $page++) {
+            $rows = $this->listed('profit_margin', 'desc', ['per_page' => 2, 'page' => $page], $path);
+            $paged = [...$paged, ...\array_column($rows, 'id')];
+        }
+
+        self::assertCount($expectedRows, \array_unique($paged));
+        self::assertSame($whole, $paged);
+    }
+
+    /** @return iterable<string, array{string, int}> */
+    public static function listPaths(): iterable
+    {
+        yield 'products' => [self::PRODUCTS_PATH, 7];
+        yield 'variations' => [self::VARIATIONS_PATH, 10];
     }
 
     #[Test]
@@ -134,14 +177,19 @@ final class ProductListEffectiveSortTest extends TestCase
         self::assertNull($row->displayed_profit_margin);
     }
 
-    /** @return list<array<string, mixed>> */
-    private function listed(string $sortBy, string $direction): array
+    /**
+     * @param array<string, int> $paging
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function listed(string $sortBy, string $direction, array $paging = [], string $path = self::PRODUCTS_PATH): array
     {
-        $response = $this->getJson('/api/products?' . \http_build_query([
+        $response = $this->getJson($path . '?' . \http_build_query([
             'category_id' => self::CATEGORY_EXTERNAL_ID,
             'sort_by' => $sortBy,
             'sort_direction' => $direction,
-            'include' => 'stock',
+            ...($path === self::PRODUCTS_PATH ? ['include' => 'stock'] : []),
+            ...$paging,
         ]));
         $response->assertOk();
 
@@ -190,6 +238,16 @@ final class ProductListEffectiveSortTest extends TestCase
         $this->insertVariation($masterCost, self::MASTER_COST_ONLY_BLOCKS_MARGIN, '70.00', null, available: 40, cost: '10.00');
     }
 
+    private function insertVariationsWithoutCost(): void
+    {
+        $parent = DB::table('shopwired.products')->where('external_id', self::NO_COST)->value('id');
+        self::assertIsString($parent);
+
+        foreach (['20.00', '21.00', '22.00'] as $price) {
+            $this->insertVariation($parent, self::NO_COST, $price, null, available: 0, cost: null);
+        }
+    }
+
     private static function sku(int $externalId): string
     {
         return self::SKU_PREFIX . $externalId;
@@ -223,7 +281,7 @@ final class ProductListEffectiveSortTest extends TestCase
         return $id;
     }
 
-    private function insertVariation(string $productId, int $productExternalId, string $price, ?string $salePrice, int $available, string $cost): void
+    private function insertVariation(string $productId, int $productExternalId, string $price, ?string $salePrice, int $available, ?string $cost): void
     {
         $now = \now();
         $externalId = self::VARIATION_EXTERNAL_ID_BASE + $this->nextVariation++;
@@ -239,7 +297,9 @@ final class ProductListEffectiveSortTest extends TestCase
             'created_at' => $now,
             'updated_at' => $now,
         ]);
-        $this->insertStockItem(self::sku($externalId), $available, $cost);
+        if ($cost !== null) {
+            $this->insertStockItem(self::sku($externalId), $available, $cost);
+        }
     }
 
     private function insertStockItem(string $sku, int $available, string $cost): void
@@ -284,7 +344,7 @@ final class ProductListEffectiveSortTest extends TestCase
             'sort_order' => 0,
             'meta_no_index' => false,
             'parent_ids' => \json_encode([]),
-            'custom_fields' => \json_encode((object) []),
+            'custom_fields' => \json_encode(['is_main_category' => true]),
             'created_at' => $now,
             'updated_at' => $now,
         ]);
