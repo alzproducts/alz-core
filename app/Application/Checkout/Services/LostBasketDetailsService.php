@@ -31,11 +31,20 @@ final readonly class LostBasketDetailsService
             return new LostBasketDetailsDTO(LostBasketDetailsStatus::None, deliveryDate: $nominatedDay);
         }
 
-        if ($order->basket->fitsAnotherOrder) {
-            return new LostBasketDetailsDTO(LostBasketDetailsStatus::Unsure, deliveryDate: $nominatedDay);
-        }
+        $details = self::fromBasket($order, $order->basket, $nominatedDay);
 
-        return self::fromBasket($order, $order->basket, $nominatedDay);
+        return $order->basket->fitsAnotherOrder ? self::fromSharedBasket($details, $nominatedDay) : $details;
+    }
+
+    private static function fromSharedBasket(LostBasketDetailsDTO $details, ?DateTimeImmutable $nominatedDay): LostBasketDetailsDTO
+    {
+        $lacksDate = $nominatedDay === null && $details->deliveryDate !== null;
+        $lacksDetail = $details->giftNote !== null || $details->vatReliefName !== null || $lacksDate;
+
+        return new LostBasketDetailsDTO(
+            status: $lacksDetail ? LostBasketDetailsStatus::Unsure : LostBasketDetailsStatus::None,
+            deliveryDate: $nominatedDay,
+        );
     }
 
     private static function fromBasket(

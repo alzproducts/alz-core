@@ -147,6 +147,44 @@ final class LostBasketDetailsEndpointTest extends TestCase
     }
 
     #[Test]
+    public function shared_basket_without_details_is_none(): void
+    {
+        $this->placeOrder();
+        $this->placeOrder(self::ORDER_ID + 1, self::REFERENCE + 1, '10:05');
+        $this->logBasket('09:50');
+
+        $this->assertAnswer(['status' => 'none'] + self::NOTHING);
+        $this->assertAnswer(['status' => 'none'] + self::NOTHING, self::ORDER_ID + 1);
+    }
+
+    #[Test]
+    public function shared_basket_is_none_for_the_order_that_kept_its_details(): void
+    {
+        $this->placeTwoOrdersOneKeepingTheGiftNote();
+
+        $this->assertAnswer(['status' => 'none'] + self::NOTHING);
+    }
+
+    #[Test]
+    public function shared_basket_is_unsure_for_the_order_lacking_a_detail(): void
+    {
+        $this->placeTwoOrdersOneKeepingTheGiftNote();
+
+        $this->assertAnswer(['status' => 'unsure'] + self::NOTHING, self::ORDER_ID + 1);
+    }
+
+    #[Test]
+    public function shared_basket_date_is_none_when_the_comments_hold_a_day(): void
+    {
+        $this->placeOrder(state: ['comments' => '*> Delivery Date: 22-12-2026']);
+        $this->placeOrder(self::ORDER_ID + 1, self::REFERENCE + 1, '10:05');
+        $this->logBasket('09:50', deliveryDate: '2026-12-23');
+
+        $this->assertAnswer(['status' => 'none', 'delivery_date' => '2026-12-22'] + self::NOTHING);
+        $this->assertAnswer(['status' => 'unsure'] + self::NOTHING, self::ORDER_ID + 1);
+    }
+
+    #[Test]
     public function stored_duplicates_of_one_reference_are_one_order(): void
     {
         $this->placeOrder();
@@ -228,25 +266,25 @@ final class LostBasketDetailsEndpointTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, int}>
+     * @return array<string, array{string, int, ?string}>
      */
     public static function basketMatches(): array
     {
         return [
-            'found' => ['found', 1],
-            'unsure' => ['unsure', 2],
-            'none' => ['none', 0],
+            'found' => ['found', 1, null],
+            'unsure' => ['unsure', 2, self::GIFT_NOTE],
+            'none' => ['none', 0, null],
         ];
     }
 
     #[Test]
     #[DataProvider('basketMatches')]
-    public function nominated_day_in_the_comments_is_used_first(string $status, int $ordersFittingTheBasket): void
+    public function nominated_day_in_the_comments_is_used_first(string $status, int $ordersFittingTheBasket, ?string $basketGiftNote): void
     {
         $this->placeOrder(state: ['comments' => '*> Delivery Date: 22-12-2026 *> Leave in porch']);
 
         if ($ordersFittingTheBasket > 0) {
-            $this->logBasket('09:50', deliveryDate: '2026-12-23');
+            $this->logBasket('09:50', giftNote: $basketGiftNote, deliveryDate: '2026-12-23');
         }
 
         if ($ordersFittingTheBasket > 1) {
@@ -314,6 +352,13 @@ final class LostBasketDetailsEndpointTest extends TestCase
         foreach ([self::CUSTOMER_IP, self::OTHER_CUSTOMER_IP, 'Test Buyer', 'Ada Example', self::GIFT_NOTE, 'Leave in porch'] as $customerData) {
             self::assertStringNotContainsString($customerData, $line);
         }
+    }
+
+    private function placeTwoOrdersOneKeepingTheGiftNote(): void
+    {
+        $this->placeOrder(state: ['comments' => '*> Gift Message: ' . self::GIFT_NOTE]);
+        $this->placeOrder(self::ORDER_ID + 1, self::REFERENCE + 1, '10:05');
+        $this->logBasket('09:50', giftNote: self::GIFT_NOTE);
     }
 
     /**
