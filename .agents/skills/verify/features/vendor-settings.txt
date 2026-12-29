@@ -53,6 +53,10 @@ QUICKBOOKS_CLIENT_SECRET credential verify-dummy
 QUICKBOOKS_ENVIRONMENT setting sandbox
 QUICKBOOKS_REALM_ID setting 1
 QUICKBOOKS_REDIRECT_URI setting http://localhost:8000/quickbooks/callback
+R2_ACCESS_KEY_ID credential verify-dummy
+R2_BUCKET setting verify-dummy
+R2_ENDPOINT setting https://r2.verify.invalid
+R2_SECRET_ACCESS_KEY credential verify-dummy
 RESEND_KEY credential verify-dummy
 REVIEWSIO_API_KEY credential verify-dummy
 REVIEWSIO_STORE setting verify-dummy
