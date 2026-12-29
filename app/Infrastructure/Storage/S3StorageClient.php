@@ -75,6 +75,18 @@ final readonly class S3StorageClient implements RemoteStorageInterface
         }
     }
 
+    /**
+     * @throws StorageOperationFailedException
+     */
+    public function delete(string $path): void
+    {
+        try {
+            $this->getFilesystem()->delete($path);
+        } catch (Throwable $e) {
+            throw $this->buildStorageException('delete', $path, $e);
+        }
+    }
+
     private function getFilesystem(): FilesystemAdapter
     {
         $filesystem = $this->filesystemFactory->disk($this->disk);

@@ -37,6 +37,7 @@ use App\Providers\Schedule\InventoryScheduleServiceProvider;
 use App\Providers\Schedule\LinnworksScheduleServiceProvider;
 use App\Providers\Schedule\MixpanelScheduleServiceProvider;
 use App\Providers\Schedule\PopularitySnapshotScheduleServiceProvider;
+use App\Providers\Schedule\ProductImageScheduleServiceProvider;
 use App\Providers\Schedule\QueueMaintenanceScheduleServiceProvider;
 use App\Providers\Schedule\QuickBooksScheduleServiceProvider;
 use App\Providers\Schedule\ReviewsIoScheduleServiceProvider;
@@ -85,6 +86,7 @@ return [
     LinnworksScheduleServiceProvider::class,
     MixpanelScheduleServiceProvider::class,
     PopularitySnapshotScheduleServiceProvider::class,
+    ProductImageScheduleServiceProvider::class,
     QueueMaintenanceScheduleServiceProvider::class,
     QuickBooksScheduleServiceProvider::class,
     ReviewsIoScheduleServiceProvider::class,

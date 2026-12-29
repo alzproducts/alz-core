@@ -24,4 +24,11 @@ interface ProductImageShopCopyStorageInterface
      * @throws StorageOperationFailedException
      */
     public function temporaryUrl(Uuid $imageId): string;
+
+    /**
+     * Does nothing when the image has no shop copy.
+     *
+     * @throws StorageOperationFailedException
+     */
+    public function delete(Uuid $imageId): void;
 }

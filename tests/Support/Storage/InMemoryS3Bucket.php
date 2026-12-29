@@ -24,7 +24,9 @@ final class InMemoryS3Bucket
 
     public bool $refusesWrites = false;
 
-    /** Limits refused writes to keys that start with this. */
+    public bool $refusesDeletes = false;
+
+    /** Limits refused writes and deletes to keys that start with this. */
     public string $refusedPrefix = '';
 
     /**
@@ -50,6 +52,8 @@ final class InMemoryS3Bucket
         return match ($command->getName()) {
             'PutObject' => $this->put($command, $request),
             'GetObject' => $this->get($command, $request),
+            'ListObjectsV2' => $this->list($request),
+            'DeleteObject' => $this->delete($command, $request),
             default => throw new LogicException("{$command->getName()} is not faked."),
         };
     }
@@ -78,6 +82,31 @@ final class InMemoryS3Bucket
         return \array_key_exists($key, $this->objects)
             ? Create::promiseFor(new Result(['Body' => Utils::streamFor($this->objects[$key])]))
             : self::refuse($command, 404, 'NoSuchKey');
+    }
+
+    private function list(RequestInterface $request): PromiseInterface
+    {
+        \parse_str($request->getUri()->getQuery(), $query);
+        $prefix = \is_string($query['prefix'] ?? null) ? $query['prefix'] : '';
+        $keys = \array_filter(\array_keys($this->objects), static fn(string $key): bool => \str_starts_with($key, $prefix));
+
+        return Create::promiseFor(new Result([
+            'IsTruncated' => false,
+            'Contents' => \array_map(static fn(string $key): array => ['Key' => $key], \array_values($keys)),
+        ]));
+    }
+
+    private function delete(CommandInterface $command, RequestInterface $request): PromiseInterface
+    {
+        $key = self::key($request);
+
+        if ($this->refusesDeletes && \str_starts_with($key, $this->refusedPrefix)) {
+            return self::refuse($command, 403, 'AccessDenied');
+        }
+
+        unset($this->objects[$key]);
+
+        return Create::promiseFor(new Result());
     }
 
     private static function key(RequestInterface $request): string
