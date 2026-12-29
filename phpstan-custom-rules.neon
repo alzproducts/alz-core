@@ -51,7 +51,7 @@ parameters:
                 - 'Illuminate\Http\Request::offsetSet()'
                 - 'Illuminate\Http\Request::offsetUnset()'
                 - 'Illuminate\Http\Request::setJson()'
-                - 'Illuminate\Http\Request::initialize()'
+                - 'Symfony\Component\HttpFoundation\Request::initialize()'
             message: 'request input is what the caller sent: pass data between middleware on $request->attributes'
             errorIdentifier: 'alz.noMiddlewareInputWrite'
             allowExceptIn:
