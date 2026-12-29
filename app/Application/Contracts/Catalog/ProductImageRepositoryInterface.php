@@ -6,6 +6,7 @@ namespace App\Application\Contracts\Catalog;
 
 use App\Application\Catalog\Commands\AddProductImageMasterCommand;
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
+use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
@@ -22,7 +23,15 @@ interface ProductImageRepositoryInterface
     public function recordAssociated(IntId $productId, array $images): void;
 
     /**
-     * The version to build the next master's storage key from. It is not reserved: addMaster() refuses a version taken meanwhile.
+     * Creates the image's record if it is new, then locks it until the caller's transaction ends.
+     *
+     * @throws RecordNotFoundException When the record belongs to another product
+     * @throws DatabaseExceptionInterface
+     */
+    public function lockOrCreate(Uuid $imageId, IntId $productId): void;
+
+    /**
+     * Only reserved while the caller holds lockOrCreate()'s lock: otherwise addMaster() refuses a version taken meanwhile.
      *
      * @throws DatabaseExceptionInterface
      */

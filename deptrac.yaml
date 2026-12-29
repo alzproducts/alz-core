@@ -110,6 +110,11 @@ deptrac:
         - type: classLike
           value: ^Firebase\\JWT\\.*
 
+    - name: LibvipsBinding
+      collectors:
+        - type: classLike
+          value: ^Jcupitt\\Vips\\.*
+
     - name: LeagueFlysystem
       collectors:
         - type: classLike
@@ -176,6 +181,7 @@ deptrac:
       - TheIconicNameParser
       - LibPhoneNumber
       - FirebaseJwt
+      - LibvipsBinding
 
     Presentation:
       - Application
@@ -223,6 +229,7 @@ deptrac:
     SymfonyHttp: ~
     SymfonyHttpKernel: ~
     FirebaseJwt: ~
+    LibvipsBinding: ~
     LeagueFlysystem: ~
     SentrySdk: ~
     CarbonDateTime: ~
