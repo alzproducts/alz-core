@@ -57,6 +57,21 @@ final readonly class CustomFieldValueList implements Countable, IteratorAggregat
     }
 
     /**
+     * @return array<string, int> each date or date-time field's name => the timestamp ShopWired stores for it
+     */
+    public function shopwiredTimestamps(): array
+    {
+        $timestamps = [];
+        foreach ($this->fields as $field) {
+            if ($field instanceof DateTimeCustomFieldValue) {
+                $timestamps[$field->name()] = $field->toShopwiredTimestamp();
+            }
+        }
+
+        return $timestamps;
+    }
+
+    /**
      * @param list<string> $names
      */
     public function withNamesOrAll(array $names): self

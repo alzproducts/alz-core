@@ -46,9 +46,10 @@ final readonly class UpdateProductCustomFieldsUseCase
             'field_names' => \array_keys($rawFields),
         ]);
 
-        (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate()->orFail();
+        $submission = (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate();
+        $submission->orFail();
 
-        $this->productUpdateClient->updateCustomFields($productId->value, $rawFields);
+        $this->productUpdateClient->updateCustomFields($productId->value, $submission->shopwiredFields);
 
         $this->productSync->refreshById($productId->value);
 

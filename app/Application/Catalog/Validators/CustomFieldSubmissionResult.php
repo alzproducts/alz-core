@@ -18,11 +18,16 @@ final readonly class CustomFieldSubmissionResult implements DescribableValidatio
         private string $failureReason,
         /** @var array<string, mixed> */
         private array $failureContext,
+        /** @var array<string, string|int|bool|list<string>|list<int>|null> the submitted fields as ShopWired stores them; empty when validation failed */
+        public array $shopwiredFields = [],
     ) {}
 
-    public static function valid(): self
+    /**
+     * @param array<string, string|int|bool|list<string>|list<int>|null> $shopwiredFields
+     */
+    public static function valid(array $shopwiredFields): self
     {
-        return new self(isValid: true, failureReason: '', failureContext: []);
+        return new self(isValid: true, failureReason: '', failureContext: [], shopwiredFields: $shopwiredFields);
     }
 
     public static function unknownField(string $fieldName, CustomFieldItemType $itemType): self

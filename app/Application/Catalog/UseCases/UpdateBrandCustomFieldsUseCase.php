@@ -45,9 +45,10 @@ final readonly class UpdateBrandCustomFieldsUseCase
             'field_names' => \array_keys($rawFields),
         ]);
 
-        (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate()->orFail();
+        $submission = (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate();
+        $submission->orFail();
 
-        $this->brandUpdateClient->updateCustomFields($brandId->value, $rawFields);
+        $this->brandUpdateClient->updateCustomFields($brandId->value, $submission->shopwiredFields);
 
         $this->refreshBrandView->execute($brandId);
 

@@ -18,7 +18,7 @@ final class CustomFieldSubmissionResultTest extends TestCase
     #[Test]
     public function valid_result_passes(): void
     {
-        $result = CustomFieldSubmissionResult::valid();
+        $result = CustomFieldSubmissionResult::valid([]);
 
         self::assertTrue($result->passed());
         self::assertFalse($result->failed());
@@ -57,7 +57,7 @@ final class CustomFieldSubmissionResultTest extends TestCase
     #[Test]
     public function or_fail_does_nothing_on_valid_result(): void
     {
-        $result = CustomFieldSubmissionResult::valid();
+        $result = CustomFieldSubmissionResult::valid([]);
 
         $result->orFail();
 

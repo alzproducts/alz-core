@@ -45,9 +45,10 @@ final readonly class UpdateCategoryCustomFieldsUseCase
             'field_names' => \array_keys($rawFields),
         ]);
 
-        (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate()->orFail();
+        $submission = (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate();
+        $submission->orFail();
 
-        $this->categoryUpdateClient->updateCustomFields($categoryId->value, $rawFields);
+        $this->categoryUpdateClient->updateCustomFields($categoryId->value, $submission->shopwiredFields);
 
         $this->refreshCategoryView->execute($categoryId);
 
