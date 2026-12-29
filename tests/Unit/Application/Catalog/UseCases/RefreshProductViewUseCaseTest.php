@@ -17,6 +17,9 @@ use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
+use App\Domain\Inventory\ValueObjects\Dimensions;
+use App\Domain\Inventory\ValueObjects\StockItemFull;
+use App\Domain\Inventory\ValueObjects\Weight;
 use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
@@ -68,11 +71,12 @@ final class RefreshProductViewUseCaseTest extends TestCase
         $this->shopwiredReturns(self::product('MASTER-1', variationSku: 'VAR-1'));
         $master = new Guid('11111111-1111-4111-8111-111111111111');
         $variation = new Guid('22222222-2222-4222-8222-222222222222');
+        $fetched = [self::stockItem($master, 'MASTER-1'), self::stockItem($variation, 'VAR-1')];
         $this->inventory->expects('resolveStockItemIds')
             ->with(Mockery::on(static fn(array $skus): bool => \array_map(static fn(Sku $sku): string => $sku->value, $skus) === ['MASTER-1', 'VAR-1']))
             ->andReturn(['MASTER-1' => $master, 'VAR-1' => $variation]);
-        $this->inventory->expects('getStockItemsFullByIds')->with([$master, $variation])->andReturn([]);
-        $this->stockItems->expects('saveMany')->andReturn(SaveManyResult::success(0));
+        $this->inventory->expects('getStockItemsFullByIds')->with([$master, $variation])->andReturn($fetched);
+        $this->stockItems->expects('saveMany')->with($fetched)->andReturn(SaveManyResult::success(2));
 
         $this->useCase->execute(IntId::from(self::PRODUCT_ID));
     }
@@ -147,6 +151,30 @@ final class RefreshProductViewUseCaseTest extends TestCase
             sortOrder: null,
             createdAt: new DateTimeImmutable('2024-01-01'),
             updatedAt: new DateTimeImmutable('2024-01-01'),
+        );
+    }
+
+    private static function stockItem(Guid $id, string $sku): StockItemFull
+    {
+        return new StockItemFull(
+            stockItemId: $id->value,
+            sku: $sku,
+            title: "Item {$sku}",
+            barcode: '',
+            quantity: 0,
+            available: 0,
+            inOrder: 0,
+            due: 0,
+            minimumLevel: 0,
+            jit: false,
+            purchasePrice: 0.0,
+            retailPrice: 0.0,
+            taxRate: null,
+            weight: Weight::zero(),
+            dimensions: Dimensions::zero(),
+            isComposite: false,
+            categoryId: '00000000-0000-0000-0000-000000000000',
+            categoryName: 'Default',
         );
     }
 
