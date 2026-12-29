@@ -15,6 +15,7 @@ use App\Application\Contracts\Catalog\CustomFieldGeneralSettingsRepositoryInterf
 use App\Application\Contracts\Catalog\CustomFieldProductSettingsRepositoryInterface;
 use App\Application\Contracts\Catalog\OffersFilterQueryRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductExtraDataRepositoryInterface;
+use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentBodyRendererInterface;
 use App\Application\Contracts\Catalog\ProductListFragmentStoreInterface;
 use App\Application\Contracts\Catalog\ProductListReaderInterface;
@@ -37,6 +38,7 @@ use App\Infrastructure\Catalog\CustomFields\Repositories\EloquentCustomFieldProd
 use App\Infrastructure\Catalog\Dispatchers\QueuedCatalogSyncDispatcher;
 use App\Infrastructure\Catalog\Product\Mappers\ProductVariationViewModelMapper;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentProductExtraDataRepository;
+use App\Infrastructure\Catalog\Product\Repositories\EloquentProductImageRepository;
 use App\Infrastructure\Catalog\Product\Repositories\EloquentVariationQueryRepository;
 use App\Infrastructure\Catalog\Queries\ProductList\PostgresProductListFragmentStore;
 use App\Infrastructure\Catalog\Queries\ProductList\ProductListQueryRepository;
@@ -102,6 +104,7 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
             CustomFieldGeneralSettingsRepositoryInterface::class,
             CustomFieldProductSettingsRepositoryInterface::class,
             ProductExtraDataRepositoryInterface::class,
+            ProductImageRepositoryInterface::class,
             ProductPopularityRankingSnapshotRepositoryInterface::class,
             CreditProductPopularityRankingSnapshotRepositoryInterface::class,
             SkuPopularityRankingSnapshotRepositoryInterface::class,
@@ -150,10 +153,19 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->registerSortOrderRepositories();
         $this->registerBestSellersRepositories();
         $this->registerPopularitySnapshotRepositories();
+        $this->registerProductRepositories();
+    }
 
+    private function registerProductRepositories(): void
+    {
         $this->app->scoped(
             ProductExtraDataRepositoryInterface::class,
             EloquentProductExtraDataRepository::class,
+        );
+
+        $this->app->scoped(
+            ProductImageRepositoryInterface::class,
+            EloquentProductImageRepository::class,
         );
 
         $this->app->scoped(
