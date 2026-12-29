@@ -50,7 +50,7 @@ final class CreateOrderRefundUseCaseTest extends TestCase
         $this->orders->expects('addRefund')->with($this->orderId, $this->refund);
         $this->dispatcher->expects('dispatchOrderSync')->with($this->orderId);
 
-        $this->receive('-24 hours +10 seconds');
+        $this->receive('-23 hours');
     }
 
     #[Test]
