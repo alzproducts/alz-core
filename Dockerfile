@@ -1,6 +1,6 @@
 # intentional: PHP patch pinned as the floor for CVE-2024-8928 / CVE-2026-150690 / CVE-2026-150739 — bump on each PHP security release
 # A Dockerfile because Railpack cannot build Swoole.
-FROM serversideup/php:8.4.29-cli AS extensions
+FROM serversideup/php:8.5.14-cli AS extensions
 
 USER root
 
@@ -19,16 +19,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # - zip: Required for Bing Ads report processing (ZIP archives)
+# intentional: no opcache in this list; PHP 8.5 compiles it in and installing it fails the build.
 RUN docker-php-ext-install -j$(nproc) \
     pdo \
     pdo_pgsql \
     pgsql \
     pcntl \
     zip \
-    bcmath \
-    opcache
+    bcmath
 
-# PHP 8.4 needs Swoole 6.0+.
+# PHP 8.5 needs Swoole 6.2+.
 RUN pecl install swoole-6.3.2 && \
     docker-php-ext-enable swoole
 
@@ -56,7 +56,7 @@ RUN composer install \
     --optimize-autoloader
 
 # The PHP runtime without the app; the local dev stack builds on it and bind-mounts the worktree (Dockerfile.local).
-FROM serversideup/php:8.4.29-cli AS php-runtime
+FROM serversideup/php:8.5.14-cli AS php-runtime
 
 USER root
 

@@ -437,6 +437,35 @@ final class SaleSettingsTest extends TestCase
     }
 
     #[Test]
+    public function a_stored_date_is_real_from_the_year_2000_on(): void
+    {
+        $firstRealDate = new DateTimeImmutable('2000-01-01');
+
+        self::assertSame($firstRealDate, SaleSettings::realDate($firstRealDate));
+        self::assertNull(SaleSettings::realDate(new DateTimeImmutable('1999-12-31')));
+    }
+
+    #[Test]
+    public function the_stored_reason_wins_over_the_fallback_reason(): void
+    {
+        $settings = SaleSettings::fromRawCustomFieldsOrReason([SaleCustomField::Reason->value => 'Clearance'], 'Fallback');
+
+        self::assertSame('Clearance', $settings->saleReason);
+    }
+
+    #[Test]
+    public function the_fallback_reason_is_used_when_the_stored_reason_is_empty(): void
+    {
+        $settings = SaleSettings::fromRawCustomFieldsOrReason([
+            SaleCustomField::Reason->value => '',
+            SaleCustomField::Comments->value => 'End of line',
+        ], 'Fallback');
+
+        self::assertSame('Fallback', $settings->saleReason);
+        self::assertSame('End of line', $settings->saleComments);
+    }
+
+    #[Test]
     public function to_custom_fields_array_stringifies_stock(): void
     {
         $settings = new SaleSettings(

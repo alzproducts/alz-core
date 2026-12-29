@@ -110,6 +110,13 @@
             "files": ["tests/Advanced/Sales/SaleLifecycleProperties.php"]
         },
         {
+            "id": "quickbooks-customers",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 3000,
+            "files": ["tests/Advanced/QuickBooksCustomers/QuickBooksCustomerProperties.php"]
+        },
+        {
             "id": "product-updates",
             "type": "stateful-property-based",
             "engine": "eris",

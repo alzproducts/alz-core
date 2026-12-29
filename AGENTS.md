@@ -8,8 +8,8 @@ Live backend that holds the business's data and feeds alz-admin. Internal code c
 
 ## Important Rules
 
-- **Migration business rules at the top** — put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the migration as named values, so the names and values alone say what it does; the SQL body refers only to those names.
-- **Canonical SQL sources** — in migrations, views, functions and repository queries read these, never the raw tables `shopwired.orders`, `shopwired.order_products`, `shopwired.products` and `shopwired.product_variations` (lint: `alz.rawShopwiredTableRead`). A valid raw read (a migration defining one of these sources, a sync reading its own tables, an audit query) needs a `phpstan.neon` entry naming its file, with the reason:
+- **SQL business rules at the top** — put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the migration, or of the view or function's file (`database/views`, `database/functions`), as named values, so the names and values alone say what it does; the SQL body refers only to those names.
+- **Canonical SQL sources** — in migrations, views, functions and repository queries read these, never the raw tables `shopwired.orders`, `shopwired.order_products`, `shopwired.products` and `shopwired.product_variations` (lint: `alz.rawShopwiredTableRead`). A valid raw read (a migration defining one of these sources, a sync reading its own tables, an audit query) needs an entry naming its file, with the reason: in `phpstan.neon`, or for a `.sql` file in `SqlFileRawTableReadCheck::REASONS`:
   - Orders: `catalog.orders_view`, or `shopwired.orders_deduplicated` when only the order's own columns are needed. Raw `shopwired.orders` is for audit and history queries.
   - Order lines: `shopwired.order_products_resolved` (applies SKU overrides). Never use its `cost_price` for profit.
   - Sale lines with profit inputs: `catalog.product_profit_sale_lines`.
@@ -32,7 +32,7 @@ Live backend that holds the business's data and feeds alz-admin. Internal code c
 
 ## Local environment
 
-- Native PHP 8.4 for host tooling (`make test`, `make lint`) and Redis in Docker. The main checkout uses the local Supabase PostgreSQL shared with the frontend repo.
+- Native PHP 8.4 or 8.5 for host tooling (`make test`, `make lint`) and Redis in Docker. The main checkout uses the local Supabase PostgreSQL shared with the frontend repo.
 - A worktree runs its own compose Postgres (`make db-up`, or `make serve`), or with `make pair WITH=<alz-admin worktree>` that worktree's own Supabase stack. Serve, run queued jobs and call the API (`bin/stack curl`, which sends `X-Local-Bypass`) through the worktree's `bin/stack` (`bin/stack help`).
 - Prove an alz-core HTTP API runtime criterion with the verify skill ([`.agents/skills/verify/SKILL.md`](.agents/skills/verify/SKILL.md)), never `bin/stack`, `make test` or the developer's Supabase. Dev-stack and tooling criteria run on `bin/stack`, `repo-static` and `docker` group tests through their `make` targets, and QuickBooks connect or alz-admin UI journeys on the paired `bin/stack`.
 - In a worktree, every host DB route (Pest, the pre-push hook, `make migrate`, seeds, raw `php artisan`) uses the worktree's own or paired database or refuses (raw `php artisan` reaches no database; the rest name `make db-up`). The `supabase-*` targets need `make pair`.

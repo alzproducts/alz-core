@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Advanced\SkuRename;
 
-/**
- * The SKU each system holds for the renamed product.
- */
 final readonly class SkuPair
 {
     public function __construct(

@@ -58,7 +58,7 @@ final class ChangedTestsSelectionTest extends TestCase
         $this->write('vendor/bin/pest', <<<'PHP'
             <?php
             $root = dirname(__DIR__, 2);
-            file_put_contents($root . '/pest-args', implode("\n", array_slice($argv, 1)));
+            file_put_contents($root . '/pest-args', implode("\n", array_slice($argv, 1)) . "\n", FILE_APPEND);
             foreach ($argv as $arg) {
                 if (str_starts_with($arg, '--configuration=')) {
                     copy(substr($arg, strlen('--configuration=')), $root . '/pest-config.xml');

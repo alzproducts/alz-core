@@ -138,7 +138,6 @@ trait SeedsRelatedLinnworksOrders
         return $linnworksOrderId;
     }
 
-    /** A line of the SKU on the ShopWired order. */
     private function shopwiredLine(int $externalId, string $sku, int $quantity = 1): string
     {
         $lineId = (string) Str::uuid();
