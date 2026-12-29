@@ -24,6 +24,9 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
     /** @var class-string<ProductVariationViewModel> */
     private const string VIEW_MODEL_CLASS = ProductVariationViewModel::class;
 
+    /** @var list<VariationSortField> */
+    private const array NULLABLE_SORT_FIELDS = [VariationSortField::Popularity, VariationSortField::ProfitMargin];
+
     public function __construct(
         private EloquentGateway $eloquentGateway,
         private VariationListAssembler $assembler,
@@ -131,7 +134,7 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
             $column = VariationSortFieldMapper::toColumn($query->sortField);
             $direction = $query->sortDirection->value;
 
-            if ($query->sortField === VariationSortField::Popularity) {
+            if (\in_array($query->sortField, self::NULLABLE_SORT_FIELDS, true)) {
                 $q->orderByRaw("{$column} {$direction} NULLS LAST");
             } else {
                 $q->orderBy($column, $direction);
