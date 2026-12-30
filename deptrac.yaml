@@ -110,6 +110,16 @@ deptrac:
         - type: classLike
           value: ^Firebase\\JWT\\.*
 
+    - name: LibvipsBinding
+      collectors:
+        - type: classLike
+          value: ^Jcupitt\\Vips\\.*
+
+    - name: ImageOptimizer
+      collectors:
+        - type: classLike
+          value: ^Spatie\\ImageOptimizer\\.*
+
     - name: LeagueFlysystem
       collectors:
         - type: classLike
@@ -176,6 +186,8 @@ deptrac:
       - TheIconicNameParser
       - LibPhoneNumber
       - FirebaseJwt
+      - LibvipsBinding
+      - ImageOptimizer
 
     Presentation:
       - Application
@@ -223,6 +235,8 @@ deptrac:
     SymfonyHttp: ~
     SymfonyHttpKernel: ~
     FirebaseJwt: ~
+    LibvipsBinding: ~
+    ImageOptimizer: ~
     LeagueFlysystem: ~
     SentrySdk: ~
     CarbonDateTime: ~

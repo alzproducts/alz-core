@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <files psalm-version="7.47.0@653bc555899e52ff7a4a390966031f03bc60b5ae">
-  <file src="app/Application/QuickBooks/OrderSync/Resolvers/SyncOutcomeResolver.php">
-    <PossiblyNullPropertyFetch>
-      <code><![CDATA[$match->currency]]></code>
-    </PossiblyNullPropertyFetch>
-  </file>
   <file src="app/Application/Support/CsvParser.php">
     <PossiblyNullArgument>
       <code><![CDATA[$row]]></code>
@@ -71,11 +66,6 @@
       <code><![CDATA[info]]></code>
       <code><![CDATA[line]]></code>
     </CliOnlyCall>
-  </file>
-  <file src="app/DevTools/PHPStan/Rules/Architecture/MonthWindowRule.php">
-    <UndefinedPropertyFetch>
-      <code><![CDATA[$first->value->value]]></code>
-    </UndefinedPropertyFetch>
   </file>
   <file src="app/DevTools/PHPStan/Rules/Architecture/NoEventListenOutsideEventServiceProviderRule.php">
     <PossiblyNullReference>
@@ -218,9 +208,6 @@
     <InvalidOperand>
       <code><![CDATA[(($base - $sale) / $base) * 100]]></code>
     </InvalidOperand>
-    <PossiblyNullArgument>
-      <code><![CDATA[$this->productUrl]]></code>
-    </PossiblyNullArgument>
   </file>
   <file src="app/Infrastructure/QuickBooks/QuickBooksClient.php">
     <LessSpecificReturnStatement>

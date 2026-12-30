@@ -61,7 +61,7 @@ final readonly class ServiceCircuitBreaker
 
     private function countFailure(RateLimiter $limiter, ?int $wait): void
     {
-        if ($limiter->hit($this->failuresKey(), self::WINDOW_SECONDS) < self::MAX_FAILURES) {
+        if ($limiter->increment($this->failuresKey(), self::WINDOW_SECONDS) < self::MAX_FAILURES) {
             return;
         }
 
@@ -69,7 +69,7 @@ final readonly class ServiceCircuitBreaker
         $holdSeconds = \min($wait ?? $windowLeft, $windowLeft);
 
         // intentional: only the first hit sets the hold's end, so a job already running when it starts cannot move it.
-        if ($holdSeconds > 0 && $limiter->hit($this->holdKey(), $holdSeconds) === 1) {
+        if ($holdSeconds > 0 && $limiter->increment($this->holdKey(), $holdSeconds) === 1) {
             Log::warning('Vendor failing, holding its queued jobs', [
                 'vendor' => $this->vendor->value,
                 'hold_seconds' => $holdSeconds,

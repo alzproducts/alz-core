@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Shopwired\Repositories;
 
 use App\Application\Catalog\Queries\ProductDetailQueryParams;
+use App\Application\Contracts\Catalog\ProductImageRepositoryInterface;
 use App\Application\Contracts\DatabaseGatewayInterface;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
@@ -24,6 +25,7 @@ use App\Infrastructure\Catalog\Product\Mappers\ProductViewAssembler;
 use App\Infrastructure\Catalog\Product\Models\ProductModel;
 use App\Infrastructure\Catalog\Product\Models\ProductVariationModel;
 use App\Infrastructure\Catalog\Product\Models\ProductViewModel;
+use App\Infrastructure\Catalog\Product\Repositories\InactiveProductRegister;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Repositories\AbstractEloquentRepository;
@@ -59,6 +61,8 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
         private readonly ProductModelMapper $mapper,
         private readonly ProductViewAssembler $viewMapper,
         private readonly DatabaseGateway $dbGateway,
+        private readonly ProductImageRepositoryInterface $productImages,
+        private readonly InactiveProductRegister $inactiveProducts,
     ) {
         parent::__construct($gateway, $eloquentGateway);
     }
@@ -176,6 +180,12 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
                     $this->syncVariations($product);
                 }
 
+                if (\array_key_exists('images', $attributes)) {
+                    $this->productImages->recordAssociated(IntId::from($product->id), $product->images);
+                }
+
+                $this->inactiveProducts->recordSynced($product->id, $product->isActive);
+
                 return $replaced;
             }, attempts: 3);
         } catch (DatabaseOperationFailedException $e) {
@@ -228,11 +238,12 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      */
     public function deleteByExternalIds(array $externalIds): int
     {
-        return $this->eloquentGateway->deleteWhereIn(
-            modelClass: self::MODEL_CLASS,
-            column: 'external_id',
-            values: $externalIds,
-        );
+        return $this->eloquentGateway->transact(function () use ($externalIds): int {
+            $deleted = $this->eloquentGateway->deleteWhereIn(self::MODEL_CLASS, 'external_id', $externalIds);
+            $this->inactiveProducts->recordDeleted($externalIds);
+
+            return $deleted;
+        });
     }
 
     /**
@@ -593,13 +604,7 @@ final class EloquentProductRepository extends AbstractEloquentRepository impleme
      */
     public function deleteByExternalId(IntId $externalId): void
     {
-        $deleted = $this->eloquentGateway->deleteWhere(
-            modelClass: self::MODEL_CLASS,
-            column: 'external_id',
-            value: $externalId->value,
-        );
-
-        if ($deleted === 0) {
+        if ($this->deleteByExternalIds([$externalId->value]) === 0) {
             throw new RecordNotFoundException($this->getEntityTypeName(), $externalId->value);
         }
     }

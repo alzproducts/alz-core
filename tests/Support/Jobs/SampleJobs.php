@@ -7,6 +7,7 @@ namespace Tests\Support\Jobs;
 use App\Application\Conversion\Enums\AdPlatform;
 use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\IntId;
+use App\Domain\ValueObjects\Uuid;
 use App\Infrastructure\Jobs\AbstractJob;
 use BackedEnum;
 use DateTimeImmutable;
@@ -112,6 +113,7 @@ final class SampleJobs
             $name === DateTimeImmutable::class => new DateTimeImmutable('2026-01-02'),
             $name === IntId::class => IntId::from(1),
             $name === Guid::class => new Guid('00000000-0000-0000-0000-000000000001'),
+            $name === Uuid::class => new Uuid('00000000-0000-7000-8000-000000000001'),
             \is_a($name, BackedEnum::class, true), \is_a($name, UnitEnum::class, true) => $name::cases()[0],
             // intentional: no test here reads these, and each would need its own valid values.
             default => new ReflectionClass($name)->newInstanceWithoutConstructor(),

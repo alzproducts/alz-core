@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Api;
 
 use App\Domain\Catalog\CustomFields\Exceptions\ProductSettingsNotApplicableException;
+use App\Domain\Catalog\Product\Exceptions\ProductImageInUseException;
 use App\Domain\ContactSubmission\Exceptions\InvalidActionStageException;
 use App\Domain\ContactSubmission\Exceptions\OperationNotSupportedForSourceException;
 use App\Domain\Exceptions\AbstractDomainException;
@@ -84,6 +85,7 @@ final class InternalApiExceptionMapper
         return match (true) {
             $e instanceof InvalidActionStageException,
             $e instanceof OperationNotSupportedForSourceException,
+            $e instanceof ProductImageInUseException,
             $e instanceof DuplicateRecordException => Response::HTTP_CONFLICT,
             $e instanceof TransientApiFailure,
             $e instanceof LockAcquisitionException => Response::HTTP_SERVICE_UNAVAILABLE,
@@ -130,6 +132,7 @@ final class InternalApiExceptionMapper
         return match (true) {
             $e instanceof InvalidActionStageException,
             $e instanceof OperationNotSupportedForSourceException,
+            $e instanceof ProductImageInUseException,
             $e instanceof DuplicateRecordException => ApiErrorTypeEnum::Conflict,
             $e instanceof TransientApiFailure,
             $e instanceof LockAcquisitionException => ApiErrorTypeEnum::ServiceUnavailable,
@@ -217,7 +220,7 @@ final class InternalApiExceptionMapper
             return $e->context;
         }
 
-        if ($e instanceof ProductSettingsNotApplicableException || $e instanceof InvalidTemplateException) {
+        if ($e instanceof ProductSettingsNotApplicableException || $e instanceof InvalidTemplateException || $e instanceof ProductImageInUseException) {
             return $e->context();
         }
 
