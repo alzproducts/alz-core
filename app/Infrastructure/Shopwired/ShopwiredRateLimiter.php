@@ -29,8 +29,8 @@ final readonly class ShopwiredRateLimiter
 
     public const int BACKGROUND_REQUESTS_PER_WINDOW = 12;
 
-    /** Room for the request itself and the longest pause before its retry. */
-    private const int SECONDS_A_REQUEST_NEEDS = 5;
+    /** 2 seconds for the answer, and the 4 second pause before a fifth attempt, which nothing cuts short. */
+    private const int SECONDS_A_REQUEST_NEEDS = 6;
 
     private const string SERVICE_NAME = 'Shopwired';
 
@@ -97,7 +97,7 @@ final readonly class ShopwiredRateLimiter
     {
         $secondsLeft = $this->runningJob->deadline()?->secondsLeft(CarbonImmutable::now());
 
-        if ($secondsLeft !== null && $secondsLeft - $waitMs / 1000 < self::SECONDS_A_REQUEST_NEEDS) {
+        if ($secondsLeft !== null && $secondsLeft - (float) ($waitMs / 1000) < self::SECONDS_A_REQUEST_NEEDS) {
             // intentional: no retryAfter, as a release is never counted and an import that cannot finish in time would restart until its window ends.
             throw new ExternalServiceUnavailableException(self::SERVICE_NAME, refusedByOwnLimiter: true);
         }

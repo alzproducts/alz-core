@@ -71,11 +71,11 @@ final class ShopwiredRateLimiterWaitTest extends TestCase
         $job = new RunningJob();
         $acquire = static fn() => $redis->asLimiter($job)->acquire(ShopwiredTraffic::Background);
 
-        $job->runUntil(Deadline::after(CarbonImmutable::now(), 5), $acquire);
+        $job->runUntil(Deadline::after(CarbonImmutable::now(), 6), $acquire);
         self::assertSame(1, $redis->asked);
 
         try {
-            $job->runUntil(Deadline::after(CarbonImmutable::now(), 4), $acquire);
+            $job->runUntil(Deadline::after(CarbonImmutable::now(), 5), $acquire);
             self::fail('The limiter granted a slot.');
         } catch (ExternalServiceUnavailableException) {
             self::assertSame(1, $redis->asked);

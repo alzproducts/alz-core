@@ -67,6 +67,7 @@ final class ShopwiredJobDeadlineTest extends TestCase
         \config(['shopwired.api_key' => 'test-key', 'shopwired.api_secret' => 'test-secret']);
         $this->statusOf = static fn(): int => 200;
         Http::fake(['*' => $this->answer(...)]);
+        $this->givenTheLabelFieldExists();
     }
 
     #[Override]
@@ -99,7 +100,6 @@ final class ShopwiredJobDeadlineTest extends TestCase
     public function a_custom_field_job_gives_up_inside_its_timeout(): void
     {
         $this->everySlotIsWaitedFor();
-        $this->givenTheLabelFieldExists();
         $this->statusOf = static fn(int $number): int => $number <= 2 ? 200 : 429;
 
         $this->assertGivesUpInsideItsTimeout(new UpdateProductCustomFieldsJob(IntId::from(self::PRODUCT_ID), ['custom_label_3' => 'New']));
