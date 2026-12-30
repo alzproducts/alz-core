@@ -47,13 +47,15 @@ final class ImageLayoutProperties extends AbstractPropertyTestCase
     public function only_pictures_out_of_place_are_moved(): void
     {
         $this->checkChanges(static function (ImageChangeHistory $history): void {
+            $kept = \array_column($history->layout->images, 'description', 'id');
+
             foreach ($history->corrections as $correction) {
                 $listed = $history->listed->picture($correction->id);
 
                 self::assertArrayHasKey($correction->id, $history->rightPositions(), "Picture {$correction->id} has no place to go back to");
                 self::assertNotSame($listed?->sortOrder, $correction->sortOrder, "Picture {$correction->id} was in its place");
                 self::assertSame($listed?->url, $correction->url);
-                self::assertSame($listed->description, $correction->description);
+                self::assertContains($correction->description, [$listed->description, $kept[$correction->id] ?? null]);
             }
         });
     }
@@ -108,11 +110,22 @@ final class ImageLayoutProperties extends AbstractPropertyTestCase
                 $kept = new ImageChangeHistory([...$case, 'change' => ImageChange::Replacement->value, 'newAltText' => null]);
                 $given = new ImageChangeHistory([...$case, 'change' => ImageChange::Replacement->value, 'newAltText' => $altText]);
 
-                self::assertSame([$kept->before->picture($kept->changedId)?->description], self::altTextsOfNewPicture($kept->layout));
-                self::assertSame([$altText], self::altTextsOfNewPicture($given->layout));
+                self::assertSame([$kept->before->picture($kept->changedId)?->description], \array_column(self::newPictures($kept->layout), 'description'));
+                self::assertSame([$altText], \array_column(self::newPictures($given->layout), 'description'));
             },
             new ImageChangeCase(),
         );
+    }
+
+    #[Test]
+    public function the_new_picture_is_held_under_its_own_url(): void
+    {
+        $this->checkReplacements(static function (ImageChangeHistory $history): void {
+            self::assertSame(
+                [$history->listed->picture(ImageChangeHistory::NEW_PICTURE)?->url],
+                \array_column(self::newPictures($history->layout), 'url'),
+            );
+        });
     }
 
     #[Test]
@@ -149,13 +162,11 @@ final class ImageLayoutProperties extends AbstractPropertyTestCase
     }
 
     /**
-     * @return list<string|null> one for each time the layout holds the new picture
+     * @return list<ProductImage> one for each time the layout holds the new picture
      */
-    private static function altTextsOfNewPicture(ProductImageLayout $layout): array
+    private static function newPictures(ProductImageLayout $layout): array
     {
-        $newPictures = \array_filter($layout->images, static fn(ProductImage $picture): bool => $picture->id === ImageChangeHistory::NEW_PICTURE);
-
-        return \array_column($newPictures, 'description');
+        return \array_values(\array_filter($layout->images, static fn(ProductImage $picture): bool => $picture->id === ImageChangeHistory::NEW_PICTURE));
     }
 
     /**
