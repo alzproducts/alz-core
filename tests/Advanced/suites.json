@@ -145,6 +145,13 @@
             "files": ["tests/Advanced/ImageLayout/ImageLayoutProperties.php"]
         },
         {
+            "id": "product-image-upload",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 60000,
+            "files": ["tests/Advanced/ImageUploads/ImageUploadProperties.php"]
+        },
+        {
             "id": "call-tracking-numbers",
             "type": "stateful-property-based",
             "engine": "eris",
