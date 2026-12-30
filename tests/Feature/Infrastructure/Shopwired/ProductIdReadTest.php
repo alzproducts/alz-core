@@ -37,6 +37,7 @@ final class ProductIdReadTest extends TestCase
     #[TestWith([''])]
     #[TestWith(['[{"id":101},{"id":1'])]
     #[TestWith(['{"message":"Something went wrong"}'])]
+    #[TestWith(['{}'])]
     public function a_page_that_is_not_a_json_list_stops_the_id_read(string $secondPage): void
     {
         self::fakePages(self::productPage(1, 100), $secondPage);
