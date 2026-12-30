@@ -8,6 +8,7 @@ use App\Infrastructure\Jobs\Enums\RetryProfile;
 use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
 use App\Infrastructure\Jobs\Middleware\MemoryTrackingMiddleware;
+use App\Infrastructure\Jobs\Middleware\NoteJobDeadline;
 use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
 use DateTimeImmutable;
 use Illuminate\Bus\Queueable;
@@ -23,6 +24,9 @@ abstract class AbstractJob implements ShouldQueue
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
+
+    /** Seconds. Laravel's own default, which JobQueueSettingsRule makes every job replace with its own. */
+    public int $timeout = 60;
 
     public bool $failOnTimeout = true;
 
@@ -64,6 +68,7 @@ abstract class AbstractJob implements ShouldQueue
     public function middleware(): array
     {
         return [
+            new NoteJobDeadline(),
             new MemoryTrackingMiddleware(),
             ...$this->outerMiddleware(),
             ...($this->releasesOnWait() ? [new HandleApiExceptions()] : []),
