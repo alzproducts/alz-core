@@ -75,6 +75,13 @@
             "files": ["tests/Advanced/Catalog/SaleDateProperties.php"]
         },
         {
+            "id": "lost-basket-details",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 100000,
+            "files": ["tests/Advanced/LostBasketDetails/LostBasketDetailsProperties.php"]
+        },
+        {
             "id": "stock-sync",
             "type": "stateful-property-based",
             "engine": "eris",
