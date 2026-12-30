@@ -185,7 +185,7 @@ final readonly class CheckExpiredSalesUseCase
             return SaleRemovalReason::EndDateReached;
         }
 
-        if ($view->stockLevel->availableStock <= 0 && $view->hasCustomField('discontinued')) {
+        if ($view->stockLevel->availableStock <= 0 && $view->stockStatus->discontinued !== null) {
             return SaleRemovalReason::OutOfStockDiscontinued;
         }
 

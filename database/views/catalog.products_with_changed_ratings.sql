@@ -1,3 +1,6 @@
+-- Product custom fields holding the rating the shop shows; a blank one counts as unrated.
+-- value AVERAGE_RATING_FIELD = 'average_rating'
+-- value RATING_COUNT_FIELD = 'num_ratings'
 CREATE VIEW catalog.products_with_changed_ratings AS
 SELECT
     product_skus.product_id,
@@ -17,8 +20,8 @@ JOIN shopwired.products p ON p.external_id = product_skus.product_id
 GROUP BY product_skus.product_id, p.custom_fields
 HAVING
     COALESCE(ROUND(SUM(r.average_rating * r.num_ratings) / NULLIF(SUM(r.num_ratings), 0), 4), 0)
-    != COALESCE((p.custom_fields->>'average_rating')::numeric, 0)
-    OR COALESCE(SUM(r.num_ratings), 0) != COALESCE((p.custom_fields->>'num_ratings')::int, 0);
+    != COALESCE(NULLIF(p.custom_fields->>{AVERAGE_RATING_FIELD}, '')::numeric, 0)
+    OR COALESCE(SUM(r.num_ratings), 0) != COALESCE(NULLIF(p.custom_fields->>{RATING_COUNT_FIELD}, '')::int, 0);
 
 REVOKE ALL ON catalog.products_with_changed_ratings FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.products_with_changed_ratings TO service_role;
