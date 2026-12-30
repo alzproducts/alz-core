@@ -49,6 +49,14 @@ final class InMemoryImageUploads implements ProductImageUploadRepositoryInterfac
         return $progress === null ? null : $this->clock->now - $progress->attemptedAt;
     }
 
+    /**
+     * Whether any image has an add call whose result was never saved.
+     */
+    public function hasOpenAttempt(): bool
+    {
+        return \array_any($this->progress, static fn(UploadProgress $progress): bool => $progress->upload === null);
+    }
+
     public function link(Uuid $imageId): string
     {
         return $this->faults->during(UploadCall::MakeLink, fn(): string => $this->record($imageId)->copy?->link()

@@ -13,7 +13,7 @@ use Eris\Random\RandomRange;
 /**
  * The upload runs of a product's images in order. Shrinks by dropping one step or one fault at a time.
  *
- * @phpstan-type Step array{image: int, newCopySize: int|null, staffAddImage: bool, secondsBefore: int, faults: array<string, string>}
+ * @phpstan-type Step array{image: int, newCopySize: int|null, staffAddSize: int|null, secondsBefore: int, faults: array<string, string>}
  *
  * @implements Generator<list<Step>>
  */
@@ -21,8 +21,11 @@ final readonly class UploadStepList implements Generator
 {
     private const int MOST_STEPS = 8;
 
-    /** One kind of call in this many goes wrong, so a run often gets as far as the add before it stops. */
-    private const int CALLS_FOR_EACH_FAULT = 9;
+    /** One use of a call in this many goes wrong, so a run often gets as far as the add before it stops. */
+    private const int USES_FOR_EACH_FAULT = 9;
+
+    /** A run that finishes an earlier upload and then sends the next one uses a call twice. */
+    private const int USES_IN_A_RUN = 2;
 
     /**
      * Within the placeholder's life, within the minute a retry must wait, past it, and past a deleted image's stay on the list.
@@ -57,11 +60,11 @@ final readonly class UploadStepList implements Generator
         $simpler = [];
         foreach ($steps as $place => $step) {
             $shorter[] = \array_values(\array_diff_key($steps, [$place => true]));
-            if ($step['staffAddImage']) {
-                $simpler[] = \array_values(\array_replace($steps, [$place => [...$step, 'staffAddImage' => false]]));
+            if ($step['staffAddSize'] !== null) {
+                $simpler[] = \array_values(\array_replace($steps, [$place => [...$step, 'staffAddSize' => null]]));
             }
-            foreach (\array_keys($step['faults']) as $call) {
-                $faults = \array_diff_key($step['faults'], [$call => true]);
+            foreach (\array_keys($step['faults']) as $use) {
+                $faults = \array_diff_key($step['faults'], [$use => true]);
                 $simpler[] = \array_values(\array_replace($steps, [$place => [...$step, 'faults' => $faults]]));
             }
         }
@@ -80,7 +83,7 @@ final readonly class UploadStepList implements Generator
         return [
             'image' => $rand->rand(0, UploadHistory::IMAGES - 1),
             'newCopySize' => $rand->rand(1, 2) === 1 ? $rand->rand(0, \count(ShopCopy::SIZES) - 1) : null,
-            'staffAddImage' => $rand->rand(1, 6) === 1,
+            'staffAddSize' => $rand->rand(1, 6) === 1 ? $rand->rand(0, \count(ShopCopy::SIZES) - 1) : null,
             'secondsBefore' => self::WAITS[$rand->rand(0, \count(self::WAITS) - 1)] ?? 0,
             'faults' => self::faults($rand),
         ];
@@ -93,10 +96,12 @@ final readonly class UploadStepList implements Generator
     {
         $faults = [];
         foreach (UploadCall::cases() as $call) {
-            if ($rand->rand(1, self::CALLS_FOR_EACH_FAULT) === 1) {
-                $possible = $call->possibleFaults();
-                $fault = $possible[$rand->rand(0, \count($possible) - 1)] ?? $possible[0];
-                $faults[$call->value] = $fault->value;
+            for ($time = 1; $time <= self::USES_IN_A_RUN; ++$time) {
+                if ($rand->rand(1, self::USES_FOR_EACH_FAULT) === 1) {
+                    $possible = $call->possibleFaults();
+                    $fault = $possible[$rand->rand(0, \count($possible) - 1)] ?? $possible[0];
+                    $faults[RunFaults::use($call, $time)] = $fault->value;
+                }
             }
         }
 

@@ -23,8 +23,8 @@ use Tests\Advanced\Runner\AbstractPropertyTestCase;
 
 /**
  * The rule: a shop copy is added to ShopWired exactly once and its new ID is saved, however often its upload is stopped and run
- * again. Left out: the known bugs UploadHistory lists, and an image of a shop copy's size that did not come from an upload, as
- * the design finds a lost add by its size alone.
+ * again. Left out: the known bugs UploadHistory lists, and a delay before ShopWired lists an image it has added, as no document
+ * says how long that takes.
  *
  * @phpstan-import-type Step from UploadStepList
  */
@@ -56,18 +56,10 @@ final class ImageUploadProperties extends AbstractPropertyTestCase
     }
 
     #[Test]
-    public function customers_see_only_the_latest_copy_of_each_image(): void
+    public function customers_see_the_latest_copy_of_each_image_and_every_staff_picture(): void
     {
         $this->checkHistories(static function (UploadHistory $history): void {
-            $latest = [];
-            foreach ($history->records as $record) {
-                if ($record->copy !== null) {
-                    $latest[] = $record->copy->name();
-                }
-            }
-            $shown = \array_map(static fn(ShopCopy $copy): string => $copy->name(), $history->shopwired->shownCopies());
-
-            self::assertEqualsCanonicalizing($latest, $shown);
+            self::assertEqualsCanonicalizing($history->wantedPictures(), $history->shopwired->shownPictures());
         });
     }
 

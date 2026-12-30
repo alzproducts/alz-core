@@ -29,7 +29,7 @@ final class InMemoryShopwired implements ProductImageClientInterface
     private const int DELETED_STILL_LISTED_SECONDS = 180;
 
     /** A size that no shop copy has. */
-    private const string OTHER_FILE = '333x333';
+    public const array OTHER_SIZE = [333, 333];
 
     /** @var array<int, ShopPicture> by image ID, deleted ones included */
     private array $pictures = [];
@@ -40,11 +40,11 @@ final class InMemoryShopwired implements ProductImageClientInterface
     ) {}
 
     /**
-     * @return int the ID of an image that did not come from an upload
+     * @param array{int, int} $size width and height
      */
-    public function addByStaff(): int
+    public function addByStaff(array $size): ShopPicture
     {
-        return $this->put(null)->id;
+        return $this->put(null, ShopCopy::fileOf($size));
     }
 
     public function picture(int $id): ?ShopPicture
@@ -57,15 +57,21 @@ final class InMemoryShopwired implements ProductImageClientInterface
      */
     public function addedCopies(): array
     {
-        return self::copiesOf($this->pictures);
+        return \array_values(\array_filter(
+            \array_map(static fn(ShopPicture $picture): ?ShopCopy => $picture->copy, $this->pictures),
+            static fn(?ShopCopy $copy): bool => $copy !== null,
+        ));
     }
 
     /**
-     * @return list<ShopCopy> the copies that customers see now
+     * @return list<string> the names of the pictures that customers see now
      */
-    public function shownCopies(): array
+    public function shownPictures(): array
     {
-        return self::copiesOf(\array_filter($this->pictures, static fn(ShopPicture $picture): bool => $picture->deletedAt === null));
+        return \array_values(\array_map(
+            static fn(ShopPicture $picture): string => $picture->name(),
+            \array_filter($this->pictures, static fn(ShopPicture $picture): bool => $picture->deletedAt === null),
+        ));
     }
 
     public function product(int $id): Product
@@ -78,7 +84,11 @@ final class InMemoryShopwired implements ProductImageClientInterface
     #[Override]
     public function add(IntId $productId, string $sourceUrl): ProductImage
     {
-        return $this->faults->during(UploadCall::AddImage, fn(): ProductImage => $this->put(ShopCopy::behind($sourceUrl))->toProductImage());
+        return $this->faults->during(UploadCall::AddImage, function () use ($sourceUrl): ProductImage {
+            $copy = ShopCopy::behind($sourceUrl);
+
+            return $this->put($copy, $copy->file())->toProductImage();
+        });
     }
 
     #[Override]
@@ -115,7 +125,7 @@ final class InMemoryShopwired implements ProductImageClientInterface
             $picture = $this->pictures[$image->id] ?? throw new ResourceNotAvailableException('ShopWired', 'image', $image->id);
             $isPlaceholder = $this->clock->now - $picture->addedAt < self::PLACEHOLDER_SECONDS;
 
-            return $picture->copy === null || $isPlaceholder ? self::OTHER_FILE : "{$picture->copy->width}x{$picture->copy->height}";
+            return $isPlaceholder ? ShopCopy::fileOf(self::OTHER_SIZE) : $picture->file;
         });
     }
 
@@ -126,25 +136,12 @@ final class InMemoryShopwired implements ProductImageClientInterface
         return new ProductImageFileDetailsDTO(ProductImageMasterFormat::Jpeg, (int) $width, (int) $height, \mb_strlen($contents));
     }
 
-    private function put(?ShopCopy $copy): ShopPicture
+    private function put(?ShopCopy $copy, string $file): ShopPicture
     {
         $id = \count($this->pictures) + 1;
         $last = \array_reduce($this->pictures, static fn(int $highest, ShopPicture $picture): int => \max($highest, $picture->position), -1);
 
-        return $this->pictures[$id] = new ShopPicture($id, $copy, $this->clock->now, $last + 1);
-    }
-
-    /**
-     * @param array<int, ShopPicture> $pictures
-     *
-     * @return list<ShopCopy>
-     */
-    private static function copiesOf(array $pictures): array
-    {
-        return \array_values(\array_filter(
-            \array_map(static fn(ShopPicture $picture): ?ShopCopy => $picture->copy, $pictures),
-            static fn(?ShopCopy $copy): bool => $copy !== null,
-        ));
+        return $this->pictures[$id] = new ShopPicture($id, $copy, $file, $this->clock->now, $last + 1);
     }
 
     /**

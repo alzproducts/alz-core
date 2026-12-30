@@ -24,10 +24,11 @@ final class UploadHistory
     /** ShopWired serves a placeholder for the first seconds, so an attempt's image is looked for only after a minute. */
     private const int SETTLED_AFTER_SECONDS = 60;
 
-    /** The issue of each known bug => the fault that sets it off in a run that starts with an add call whose answer was lost. */
-    private const array BUGS_WHILE_AN_ADD_IS_UNSURE = [
-        'COR-607' => [UploadCall::ReadProduct->value => CallFault::Refused->value],
-    ];
+    /** The issue of a known bug => the call and the fault left out of a run that starts with an add call whose result was never saved. */
+    private const array FAULT_LEFT_OUT_WHILE_AN_ADD_IS_UNSURE = ['COR-607' => [UploadCall::ReadProduct, CallFault::Refused]];
+
+    /** The issue of a known bug => the size staff pictures get instead while any image has such an add call. */
+    private const array STAFF_SIZE_WHILE_AN_ADD_IS_UNSURE = ['COR-608' => InMemoryShopwired::OTHER_SIZE];
 
     private const int SECONDS_BEFORE_LAST_RUNS = 300;
 
@@ -44,6 +45,9 @@ final class UploadHistory
     /** @var list<string> why a run stopped in which nothing went wrong */
     public private(set) array $stoppedWithoutFault = [];
 
+    /** @var list<ShopPicture> */
+    private array $staffPictures = [];
+
     private readonly RunFaults $faults;
 
     private readonly SimulatedClock $clock;
@@ -54,7 +58,7 @@ final class UploadHistory
         $this->clock = new SimulatedClock();
         $this->shopwired = new InMemoryShopwired($this->faults, $this->clock);
         $this->records = [
-            self::IMAGE_IDS[0] => new ImageRecord(new Uuid(self::IMAGE_IDS[0]), $this->shopwired->addByStaff()),
+            self::IMAGE_IDS[0] => new ImageRecord(new Uuid(self::IMAGE_IDS[0]), $this->shopwired->addByStaff(InMemoryShopwired::OTHER_SIZE)->id),
             self::IMAGE_IDS[1] => new ImageRecord(new Uuid(self::IMAGE_IDS[1]), null),
         ];
         $this->uploads = new InMemoryImageUploads($this->faults, $this->clock, $this->records);
@@ -74,8 +78,8 @@ final class UploadHistory
             if ($step['newCopySize'] !== null) {
                 $record->giveNewCopy(ShopCopy::SIZES[$step['newCopySize']] ?? ShopCopy::SIZES[0]);
             }
-            if ($step['staffAddImage']) {
-                $this->shopwired->addByStaff();
+            if ($step['staffAddSize'] !== null) {
+                $this->addByStaff(ShopCopy::SIZES[$step['staffAddSize']] ?? ShopCopy::SIZES[0]);
             }
 
             $this->run($upload, $record, $step['faults']);
@@ -88,16 +92,36 @@ final class UploadHistory
     }
 
     /**
+     * @return list<string> the names of the pictures that customers should see after the last runs
+     */
+    public function wantedPictures(): array
+    {
+        $names = \array_map(static fn(ShopPicture $picture): string => $picture->name(), $this->staffPictures);
+        foreach ($this->records as $record) {
+            $first = $record->firstShopwiredImageId === null ? null : $this->shopwired->picture($record->firstShopwiredImageId);
+            $wanted = $record->copy?->name() ?? $first?->name();
+            if ($wanted !== null) {
+                $names[] = $wanted;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
      * @param Closure(Uuid): void $upload
      * @param array<string, string> $faults
      */
     private function run(Closure $upload, ImageRecord $record, array $faults): void
     {
         $attemptAge = $this->uploads->openAttemptAge($record->imageId);
-        $this->faults->startRun($attemptAge === null ? $faults : \array_diff_assoc($faults, ...\array_values(self::BUGS_WHILE_AN_ADD_IS_UNSURE)));
+        $this->faults->startRun($attemptAge === null ? $faults : self::withoutKnownBugs($faults));
 
         try {
             $upload($record->imageId);
+            if (! $this->faults->met && $record->waitingCopy() !== null) {
+                $this->stoppedWithoutFault[] = "the run ended with {$record->waitingCopy()->name()} still waiting";
+            }
         } catch (AbstractApiException|StorageOperationFailedException|WorkerDiedError $stop) {
             $mustWait = $attemptAge !== null && $attemptAge < self::SETTLED_AFTER_SECONDS;
             if (! $this->faults->met && ! $mustWait) {
@@ -108,13 +132,41 @@ final class UploadHistory
         $this->noteWrongIds();
     }
 
+    /**
+     * @param array<string, string> $faults
+     *
+     * @return array<string, string>
+     */
+    private static function withoutKnownBugs(array $faults): array
+    {
+        foreach (self::FAULT_LEFT_OUT_WHILE_AN_ADD_IS_UNSURE as [$call, $fault]) {
+            $faults = \array_filter(
+                $faults,
+                static fn(string $value, string $use): bool => $value !== $fault->value || ! RunFaults::isUseOf($use, $call),
+                \ARRAY_FILTER_USE_BOTH,
+            );
+        }
+
+        return $faults;
+    }
+
+    /**
+     * @param array{int, int} $size width and height
+     */
+    private function addByStaff(array $size): void
+    {
+        $this->staffPictures[] = $this->shopwired->addByStaff(
+            $this->uploads->hasOpenAttempt() ? self::STAFF_SIZE_WHILE_AN_ADD_IS_UNSURE['COR-608'] : $size,
+        );
+    }
+
     private function noteWrongIds(): void
     {
         foreach ($this->records as $record) {
-            $copy = $record->shopwiredImageId === null ? null : $this->shopwired->picture($record->shopwiredImageId)?->copy;
+            $picture = $record->shopwiredImageId === null ? null : $this->shopwired->picture($record->shopwiredImageId);
 
-            if ($copy !== null && ! $copy->isOf($record->imageId)) {
-                $this->wrongIds[] = "image {$record->imageId->value} has the ID of {$copy->name()}";
+            if ($picture !== null && $picture->id !== $record->firstShopwiredImageId && $picture->copy?->isOf($record->imageId) !== true) {
+                $this->wrongIds[] = "image {$record->imageId->value} has the ID of {$picture->name()}";
             }
         }
     }

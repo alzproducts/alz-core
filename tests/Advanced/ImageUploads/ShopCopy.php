@@ -37,6 +37,19 @@ final readonly class ShopCopy
         return new self($imageId, (int) $version, (int) $width, (int) $height);
     }
 
+    /**
+     * @param array{int, int} $size width and height
+     */
+    public static function fileOf(array $size): string
+    {
+        return \implode('x', $size);
+    }
+
+    public function file(): string
+    {
+        return self::fileOf([$this->width, $this->height]);
+    }
+
     public function isOf(Uuid $imageId): bool
     {
         return $this->imageId === $imageId->value;

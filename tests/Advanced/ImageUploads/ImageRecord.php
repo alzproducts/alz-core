@@ -16,12 +16,19 @@ final class ImageRecord
 
     public private(set) ?int $liveVersion = null;
 
+    public private(set) ?int $shopwiredImageId;
+
     public private(set) ?string $failureReason = null;
 
+    /**
+     * @param int|null $firstShopwiredImageId its picture in the shop before any upload, null for a new image
+     */
     public function __construct(
         public readonly Uuid $imageId,
-        public private(set) ?int $shopwiredImageId,
-    ) {}
+        public readonly ?int $firstShopwiredImageId,
+    ) {
+        $this->shopwiredImageId = $firstShopwiredImageId;
+    }
 
     /**
      * @param array{int, int} $size width and height
@@ -29,6 +36,7 @@ final class ImageRecord
     public function giveNewCopy(array $size): void
     {
         $this->copy = new ShopCopy($this->imageId->value, ($this->copy->version ?? 0) + 1, ...$size);
+        $this->failureReason = null;
     }
 
     public function showAs(int $shopwiredImageId): void
