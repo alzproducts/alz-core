@@ -18,6 +18,7 @@ use App\Infrastructure\Shopwired\ShopwiredPaginator;
 use App\Infrastructure\Shopwired\ShopwiredQueryParams;
 use App\Infrastructure\Shopwired\ShopwiredResponseParserTrait;
 use Generator;
+use stdClass;
 
 /**
  * @see https://shopwired.readme.io/reference/listproducts
@@ -175,19 +176,10 @@ final readonly class ProductClient implements ProductClientInterface
                 $currentParams->toArray(),
             );
 
-            $items = $response->json();
+            $pageIds = self::parseProductIds($response->object());
+            $allIds = [...$allIds, ...$pageIds];
 
-            if (! \is_array($items)) {
-                break;
-            }
-
-            foreach ($items as $item) {
-                if (\is_array($item) && isset($item['id']) && \is_int($item['id'])) {
-                    $allIds[] = $item['id'];
-                }
-            }
-
-            if (\count($items) < $currentParams->getCount()) {
+            if (\count($pageIds) < $currentParams->getCount()) {
                 break;
             }
 
@@ -195,6 +187,35 @@ final readonly class ProductClient implements ProductClientInterface
         } while (true);
 
         return $allIds;
+    }
+
+    /**
+     * @param mixed $data a page decoded with objects as objects, so that `{}` is not read as an empty list
+     *
+     * @return list<int>
+     *
+     * @throws InvalidApiResponseException
+     */
+    private static function parseProductIds(mixed $data): array
+    {
+        if (! \is_array($data)) {
+            self::logParsingFailure('Expected a list of products', $data);
+
+            throw new InvalidApiResponseException(self::SERVICE_NAME, 'Expected a list of products');
+        }
+
+        $ids = [];
+        foreach ($data as $item) {
+            if (! $item instanceof stdClass || ! \is_int($item->id ?? null)) {
+                self::logParsingFailure('Expected an integer id on every product', $item);
+
+                throw new InvalidApiResponseException(self::SERVICE_NAME, 'Expected an integer id on every product');
+            }
+
+            $ids[] = $item->id;
+        }
+
+        return $ids;
     }
 
     /**

@@ -24,6 +24,7 @@ use App\Domain\Catalog\Product\ValueObjects\ProductView;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Catalog\Product\ValueObjects\Stock;
+use App\Domain\Catalog\Product\ValueObjects\StockStatus;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
@@ -349,6 +350,15 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         $result = $this->useCase->execute();
 
         self::assertSame(0, $result['removed']);
+    }
+
+    #[Test]
+    public function keeps_the_sale_of_an_out_of_stock_product_with_a_blank_discontinued_field(): void
+    {
+        $this->productOnSale(['discontinued' => ''], availableStock: 0);
+        $this->updatePricesUseCase->shouldNotReceive('execute');
+
+        self::assertSame(['checked' => 1, 'removed' => 0, 'failed' => 0], $this->useCase->execute());
     }
 
     #[Test]
@@ -681,15 +691,14 @@ final class CheckExpiredSalesUseCaseTest extends TestCase
         $view->isActive = $isActive;
         $view->customFields = CustomFieldValueList::from($typedFields);
         $view->stockLevel = new Stock(availableStock: $availableStock, physicalStock: $availableStock);
+        $view->stockStatus = new StockStatus(
+            discontinued: $view->customFields->stringByName('discontinued'),
+            preorderDate: null,
+            otherStockStatus: null,
+        );
 
         $view->shouldReceive('getCustomField')
             ->andReturnUsing(static fn(string $name): ?AbstractCustomFieldValue => \array_find(
-                $typedFields,
-                static fn(AbstractCustomFieldValue $field): bool => $field->name() === $name,
-            ));
-
-        $view->shouldReceive('hasCustomField')
-            ->andReturnUsing(static fn(string $name): bool => \array_any(
                 $typedFields,
                 static fn(AbstractCustomFieldValue $field): bool => $field->name() === $name,
             ));

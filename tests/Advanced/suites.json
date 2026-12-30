@@ -61,6 +61,13 @@
             "files": ["tests/Advanced/Access/ApiKeyCipherProperties.php"]
         },
         {
+            "id": "sign-in-tokens",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 10000,
+            "files": ["tests/Advanced/Access/SignInTokenProperties.php"]
+        },
+        {
             "id": "gtin",
             "type": "differential",
             "engine": "eris",
@@ -73,6 +80,13 @@
             "engine": "eris",
             "cases": 100000,
             "files": ["tests/Advanced/Catalog/SaleDateProperties.php"]
+        },
+        {
+            "id": "lost-basket-details",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 100000,
+            "files": ["tests/Advanced/LostBasketDetails/LostBasketDetailsProperties.php"]
         },
         {
             "id": "stock-sync",
@@ -122,6 +136,13 @@
             "engine": "eris",
             "cases": 4000,
             "files": ["tests/Advanced/ProductUpdates/ProductUpdateProperties.php"]
+        },
+        {
+            "id": "image-layout",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 60000,
+            "files": ["tests/Advanced/ImageLayout/ImageLayoutProperties.php"]
         },
         {
             "id": "call-tracking-numbers",
