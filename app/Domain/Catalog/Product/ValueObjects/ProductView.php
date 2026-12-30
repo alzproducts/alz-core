@@ -206,11 +206,6 @@ final readonly class ProductView
         return $this->customFields->findByName($name);
     }
 
-    public function hasCustomField(string $name): bool
-    {
-        return $this->getCustomField($name) !== null;
-    }
-
     /** @return list<Sku> */
     public function allOnSaleSkus(): array
     {

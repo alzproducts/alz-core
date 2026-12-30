@@ -288,24 +288,6 @@ final class ProductViewTest extends TestCase
     }
 
     #[Test]
-    public function has_custom_field_true_when_field_present(): void
-    {
-        $view = $this->createView(customFields: [
-            $this->stringCustomField('discontinued', 'yes'),
-        ]);
-
-        self::assertTrue($view->hasCustomField('discontinued'));
-    }
-
-    #[Test]
-    public function has_custom_field_false_when_field_missing(): void
-    {
-        $view = $this->createView(customFields: []);
-
-        self::assertFalse($view->hasCustomField('discontinued'));
-    }
-
-    #[Test]
     public function stock_level_sums_variations_when_present(): void
     {
         $view = $this->createView(variations: [
