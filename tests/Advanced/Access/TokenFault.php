@@ -18,18 +18,22 @@ enum TokenFault
     case LowerCaseAlgorithm;
     case NoAlgorithm;
     case NoKeyId;
+    case NullKeyId;
     case EmptyKeyId;
     case KeyIdNotText;
     case UnknownKeyId;
     case KeyIdOfAnotherKey;
     case UnpublishedSigner;
     case NoExpiry;
+    case NullExpiry;
     case PastExpiry;
     case NoIssuer;
+    case NullIssuer;
     case OtherIssuer;
     case IssuerWithTrailingSlash;
     case IssuerInOtherCase;
     case NoAudience;
+    case NullAudience;
     case OtherAudience;
     case AudienceListWithoutOurs;
     case ChangedHeader;
@@ -67,6 +71,7 @@ enum TokenFault
             self::LowerCaseAlgorithm,
             self::NoAlgorithm,
             self::NoKeyId,
+            self::NullKeyId,
             self::EmptyKeyId,
             self::KeyIdNotText,
         ];
@@ -80,12 +85,15 @@ enum TokenFault
         return [
             self::UnpublishedSigner,
             self::NoExpiry,
+            self::NullExpiry,
             self::PastExpiry,
             self::NoIssuer,
+            self::NullIssuer,
             self::OtherIssuer,
             self::IssuerWithTrailingSlash,
             self::IssuerInOtherCase,
             self::NoAudience,
+            self::NullAudience,
             self::OtherAudience,
             self::AudienceListWithoutOurs,
         ];
@@ -96,17 +104,24 @@ enum TokenFault
         return match ($this) {
             self::Hs256Algorithm, self::NoneAlgorithm, self::Es384Algorithm, self::Rs256Algorithm,
             self::LowerCaseAlgorithm, self::NoAlgorithm => FaultPlace::Algorithm,
-            self::NoKeyId, self::EmptyKeyId, self::KeyIdNotText, self::UnknownKeyId, self::KeyIdOfAnotherKey => FaultPlace::KeyId,
+            self::NoKeyId, self::NullKeyId, self::EmptyKeyId, self::KeyIdNotText, self::UnknownKeyId,
+            self::KeyIdOfAnotherKey => FaultPlace::KeyId,
             self::UnpublishedSigner => FaultPlace::Signer,
-            self::NoExpiry, self::PastExpiry => FaultPlace::Expiry,
-            self::NoIssuer, self::OtherIssuer, self::IssuerWithTrailingSlash, self::IssuerInOtherCase => FaultPlace::Issuer,
-            self::NoAudience, self::OtherAudience, self::AudienceListWithoutOurs => FaultPlace::Audience,
+            self::NoExpiry, self::NullExpiry, self::PastExpiry => FaultPlace::Expiry,
+            self::NoIssuer, self::NullIssuer, self::OtherIssuer, self::IssuerWithTrailingSlash,
+            self::IssuerInOtherCase => FaultPlace::Issuer,
+            self::NoAudience, self::NullAudience, self::OtherAudience, self::AudienceListWithoutOurs => FaultPlace::Audience,
             self::ChangedHeader, self::ChangedPayload, self::ChangedSignature, self::MissingPart, self::ExtraPart => FaultPlace::Text,
         };
     }
 
+    public function leavesOut(): bool
+    {
+        return \in_array($this, [self::NoAlgorithm, self::NoKeyId, self::NoExpiry, self::NoIssuer, self::NoAudience], true);
+    }
+
     /**
-     * @return mixed what a header field or claim holds instead; null when it is left out
+     * @return mixed what a header field or claim holds instead
      */
     public function valueFor(int $keyIndex, int $detail): mixed
     {
@@ -120,12 +135,13 @@ enum TokenFault
             self::KeyIdNotText => Pick::from(self::KEY_IDS_NOT_TEXT, $detail),
             self::UnknownKeyId => "unknown-{$detail}",
             self::KeyIdOfAnotherKey => Pick::from(SignInKeys::KIDS, $keyIndex + 1 + $detail % (\count(SignInKeys::KIDS) - 1)),
-            self::PastExpiry => \time() - SignInToken::A_MINUTE_AND_MORE - $detail,
+            self::PastExpiry => \time() - SignInToken::secondsFromNow($detail),
             self::OtherIssuer => Pick::from(self::OTHER_ISSUERS, $detail),
             self::IssuerWithTrailingSlash => SignInCheck::ISSUER . '/',
             self::IssuerInOtherCase => self::withALetterInUpperCase(SignInCheck::ISSUER, $detail),
             self::OtherAudience => Pick::from(self::OTHER_AUDIENCES, $detail),
             self::AudienceListWithoutOurs => Pick::from(self::AUDIENCE_LISTS, $detail),
+            self::NullKeyId, self::NullExpiry, self::NullIssuer, self::NullAudience,
             self::NoAlgorithm, self::NoKeyId, self::NoExpiry, self::NoIssuer, self::NoAudience,
             self::UnpublishedSigner, self::ChangedHeader, self::ChangedPayload, self::ChangedSignature, self::MissingPart, self::ExtraPart => null,
         };
@@ -139,26 +155,28 @@ enum TokenFault
         return \implode('.', match ($this) {
             self::ChangedHeader => \array_replace($parts, [0 => self::withAChangedCharacter($parts[0], $detail)]),
             self::ChangedPayload => \array_replace($parts, [1 => self::withAChangedCharacter($parts[1], $detail)]),
-            // intentional: base64url's last character can carry unused bits, so a change there might change no byte.
-            self::ChangedSignature => \array_replace($parts, [2 => self::withAChangedCharacter($parts[2], $detail, unchangedAtEnd: 1)]),
+            self::ChangedSignature => \array_replace($parts, [2 => self::withAChangedCharacter($parts[2], $detail)]),
             self::MissingPart => $detail % 4 === 3 ? [$parts[0]] : \array_diff_key($parts, [$detail % 4 => true]),
             self::ExtraPart => [...$parts, Pick::from(['', $parts[2], JWT::urlsafeB64Encode('{}')], $detail)],
             self::Hs256Algorithm, self::NoneAlgorithm, self::Es384Algorithm, self::Rs256Algorithm, self::LowerCaseAlgorithm,
-            self::NoAlgorithm, self::NoKeyId, self::EmptyKeyId, self::KeyIdNotText, self::UnknownKeyId, self::KeyIdOfAnotherKey,
-            self::UnpublishedSigner, self::NoExpiry, self::PastExpiry, self::NoIssuer, self::OtherIssuer, self::IssuerWithTrailingSlash,
-            self::IssuerInOtherCase, self::NoAudience, self::OtherAudience, self::AudienceListWithoutOurs => $parts,
+            self::NoAlgorithm, self::NoKeyId, self::NullKeyId, self::EmptyKeyId, self::KeyIdNotText, self::UnknownKeyId,
+            self::KeyIdOfAnotherKey, self::UnpublishedSigner, self::NoExpiry, self::NullExpiry, self::PastExpiry,
+            self::NoIssuer, self::NullIssuer, self::OtherIssuer, self::IssuerWithTrailingSlash, self::IssuerInOtherCase,
+            self::NoAudience, self::NullAudience, self::OtherAudience, self::AudienceListWithoutOurs => $parts,
         });
     }
 
-    private static function withAChangedCharacter(string $part, int $detail, int $unchangedAtEnd = 0): string
+    private static function withAChangedCharacter(string $part, int $detail): string
     {
-        $places = \mb_strlen($part) - $unchangedAtEnd;
-        if ($places < 1) {
+        $places = \mb_strlen($part);
+        if ($places === 0) {
             return 'A';
         }
 
         $place = $detail % $places;
-        $shift = 1 + \intdiv($detail, $places) % 63;
+        // intentional: the last character of a base64url text can carry unused low bits, so a step there skips over them.
+        $step = $place === $places - 1 ? [1, 1, 16, 4][$places % 4] : 1;
+        $shift = $step * (1 + \intdiv($detail, $places) % (\intdiv(64, $step) - 1));
         $changed = self::BASE64URL[((int) \mb_strpos(self::BASE64URL, $part[$place]) + $shift) % 64];
 
         return \substr_replace($part, $changed, $place, 1);

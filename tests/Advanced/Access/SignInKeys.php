@@ -6,6 +6,7 @@ namespace Tests\Advanced\Access;
 
 use Firebase\JWT\JWT;
 use OpenSSLAsymmetricKey;
+use RuntimeException;
 use Webmozart\Assert\Assert;
 
 /**
@@ -58,10 +59,7 @@ final readonly class SignInKeys
 
     private function publicPem(int $keyIndex): string
     {
-        $pem = self::details(Pick::from($this->published, $keyIndex))['key'] ?? null;
-        Assert::string($pem);
-
-        return $pem;
+        return self::publicPart(Pick::from($this->published, $keyIndex))['pem'];
     }
 
     /**
@@ -69,8 +67,7 @@ final readonly class SignInKeys
      */
     private static function jwk(OpenSSLAsymmetricKey $key, string $kid): array
     {
-        $point = self::details($key)['ec'] ?? null;
-        Assert::isArray($point);
+        $public = self::publicPart($key);
 
         return [
             'kty' => 'EC',
@@ -78,27 +75,33 @@ final readonly class SignInKeys
             'alg' => 'ES256',
             'use' => 'sig',
             'kid' => $kid,
-            'x' => self::coordinate($point['x'] ?? null),
-            'y' => self::coordinate($point['y'] ?? null),
+            'x' => self::coordinate($public['x']),
+            'y' => self::coordinate($public['y']),
         ];
     }
 
-    private static function coordinate(mixed $bytes): string
+    private static function coordinate(string $bytes): string
     {
-        Assert::string($bytes);
-
         return JWT::urlsafeB64Encode(\mb_str_pad($bytes, 32, "\0", STR_PAD_LEFT, '8bit'));
     }
 
     /**
-     * @return array<mixed>
+     * @return array{pem: string, x: string, y: string}
      */
-    private static function details(OpenSSLAsymmetricKey $key): array
+    private static function publicPart(OpenSSLAsymmetricKey $key): array
     {
         $details = \openssl_pkey_get_details($key);
-        Assert::isArray($details);
+        if (
+            $details === false
+            || !\is_string($details['key'] ?? null)
+            || !\is_array($details['ec'] ?? null)
+            || !\is_string($details['ec']['x'] ?? null)
+            || !\is_string($details['ec']['y'] ?? null)
+        ) {
+            throw new RuntimeException('Failed to read the details of a P-256 key');
+        }
 
-        return $details;
+        return ['pem' => $details['key'], 'x' => $details['ec']['x'], 'y' => $details['ec']['y']];
     }
 
     private static function ellipticKey(string $curve): OpenSSLAsymmetricKey

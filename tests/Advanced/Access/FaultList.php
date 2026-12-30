@@ -47,10 +47,14 @@ final readonly class FaultList
     public function change(array $values, int $keyIndex): array
     {
         foreach (\array_intersect_key($this->faults, $values) as $name => [$fault, $detail]) {
-            $values[$name] = $fault->valueFor($keyIndex, $detail);
+            if ($fault->leavesOut()) {
+                unset($values[$name]);
+            } else {
+                $values[$name] = $fault->valueFor($keyIndex, $detail);
+            }
         }
 
-        return \array_filter($values, static fn(mixed $value): bool => $value !== null);
+        return $values;
     }
 
     /**

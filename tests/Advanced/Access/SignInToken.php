@@ -11,7 +11,10 @@ use Firebase\JWT\JWT;
  */
 final readonly class SignInToken
 {
-    public const int A_MINUTE_AND_MORE = 70;
+    private const int A_MINUTE_AND_MORE = 70;
+
+    /** Five minutes, an hour, a day, 30 days and about 32 years, in seconds. */
+    private const array TIME_SPANS = [300, 3_600, 86_400, 2_592_000, 1_000_000_000];
 
     private const array DEPARTMENTS = ['Sales', 'Customer Services', 'Zoë’s team', 'a,b', '', '経理'];
 
@@ -36,17 +39,25 @@ final readonly class SignInToken
      */
     public static function of(array $codes): self
     {
-        [$key, $secondsLeft, $audience, $person, $departments] = $codes;
+        [$key, $expiry, $audience, $person, $departments] = $codes;
 
         return new self(
             $key % \count(SignInKeys::KIDS),
-            $secondsLeft,
+            self::secondsFromNow($expiry),
             self::audience($audience),
             self::userId($person),
             "staff.{$person}+sign-in@shop-{$person}.example.com",
             $person % 3 === 0 ? 'aal1' : 'aal2',
             $departments === 0 ? null : self::departments($departments),
         );
+    }
+
+    /**
+     * @return int how far an expiry is from now: over a minute, and as often within minutes as within years
+     */
+    public static function secondsFromNow(int $code): int
+    {
+        return self::A_MINUTE_AND_MORE + \intdiv($code, \count(self::TIME_SPANS)) % Pick::from(self::TIME_SPANS, $code);
     }
 
     public function text(SignInKeys $keys, FaultList $faults): string
@@ -75,12 +86,12 @@ final readonly class SignInToken
             'iss' => SignInCheck::ISSUER,
             'aud' => $this->audience,
             'iat' => $now - self::A_MINUTE_AND_MORE,
-            'exp' => $now + self::A_MINUTE_AND_MORE + $this->secondsLeft,
+            'exp' => $now + $this->secondsLeft,
             'role' => 'authenticated',
             'sub' => $this->userId,
             'email' => $this->email,
             'aal' => $this->aal,
-            'app_metadata' => $this->departments === null ? null : ['departments_summary' => $this->departments],
+            ...($this->departments === null ? [] : ['app_metadata' => ['departments_summary' => $this->departments]]),
         ];
     }
 

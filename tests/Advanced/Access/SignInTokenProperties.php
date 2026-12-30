@@ -31,7 +31,7 @@ final class SignInTokenProperties extends AbstractPropertyTestCase
 {
     private const int MOST_FAULTS = 3;
 
-    private const int LONGEST_SECONDS = 1_000_000_000;
+    private const int MOST_DETAIL = 5_000_000_000;
 
     private const int MANY = 1_000_000;
 
@@ -170,7 +170,7 @@ final class SignInTokenProperties extends AbstractPropertyTestCase
     {
         return new OneAtATime(
             WholeNumber::between(0, \count(SignInKeys::KIDS) - 1),
-            WholeNumber::between(0, self::LONGEST_SECONDS),
+            WholeNumber::between(0, self::MOST_DETAIL),
             WholeNumber::between(0, 15),
             WholeNumber::between(0, self::MANY),
             WholeNumber::between(0, self::MANY),
@@ -182,7 +182,7 @@ final class SignInTokenProperties extends AbstractPropertyTestCase
      */
     private static function faultCode(): Generator
     {
-        return new OneAtATime(WholeNumber::between(0, self::MANY), WholeNumber::between(0, self::LONGEST_SECONDS));
+        return new OneAtATime(WholeNumber::between(0, self::MANY), WholeNumber::between(0, self::MOST_DETAIL));
     }
 
     private function claimsOf(string $token): ?AccessTokenClaims
