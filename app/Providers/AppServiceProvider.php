@@ -11,6 +11,7 @@ use App\Infrastructure\Integrations\IntegrationCredentials;
 use App\Infrastructure\Sentry\SentryBeforeBreadcrumbCallback;
 use App\Infrastructure\Sentry\SentryBeforeSendCallback;
 use App\Infrastructure\Sentry\SentryBeforeSendTransactionCallback;
+use App\Infrastructure\Support\RunningJob;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Sentry\SentrySdk;
@@ -21,6 +22,8 @@ final class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ErrorReporterInterface::class, SentryErrorReporter::class);
+        // intentional: never scoped(), as the singleton ShopwiredClientFactory keeps its limiter, which holds this object, across jobs.
+        $this->app->singleton(RunningJob::class);
 
         // Set Sentry's hook callbacks before Sentry initializes
         // (must be in register(), not boot(), to run before Sentry's ServiceProvider)

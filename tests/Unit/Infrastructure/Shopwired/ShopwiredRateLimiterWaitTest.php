@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\Shopwired;
 
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Shared\ValueObjects\Deadline;
 use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
 use App\Infrastructure\Shopwired\ShopwiredRateLimiter;
+use App\Infrastructure\Support\RunningJob;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Sleep;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -58,6 +61,25 @@ final class ShopwiredRateLimiterWaitTest extends TestCase
     public function a_web_request_fails_at_once_when_the_next_window_is_over_5_seconds_away(): void
     {
         $this->assertRefusedAfterSleeping(ShopwiredTraffic::Web, [5_001], 0);
+    }
+
+    #[Test]
+    public function a_free_slot_is_left_for_others_when_the_job_is_about_to_end(): void
+    {
+        $this->freezeTime();
+        $redis = new ScriptedLimiterRedis();
+        $job = new RunningJob();
+        $acquire = static fn() => $redis->asLimiter($job)->acquire(ShopwiredTraffic::Background);
+
+        $job->runUntil(Deadline::after(CarbonImmutable::now(), 6), $acquire);
+        self::assertSame(1, $redis->asked);
+
+        try {
+            $job->runUntil(Deadline::after(CarbonImmutable::now(), 5), $acquire);
+            self::fail('The limiter granted a slot.');
+        } catch (ExternalServiceUnavailableException) {
+            self::assertSame(1, $redis->asked);
+        }
     }
 
     #[Test]

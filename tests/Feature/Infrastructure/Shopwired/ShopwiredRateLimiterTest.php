@@ -6,6 +6,7 @@ namespace Tests\Feature\Infrastructure\Shopwired;
 
 use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
 use App\Infrastructure\Shopwired\ShopwiredRateLimiter;
+use App\Infrastructure\Support\RunningJob;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Illuminate\Support\Str;
 use Override;
@@ -30,7 +31,7 @@ final class ShopwiredRateLimiterTest extends TestCase
     {
         parent::setUp();
         $this->key = 'shopwired-limiter:test-' . Str::uuid()->toString();
-        $this->limiter = new ShopwiredRateLimiter($this->app->make(RedisFactory::class), new NullLogger(), $this->key);
+        $this->limiter = new ShopwiredRateLimiter($this->app->make(RedisFactory::class), new NullLogger(), new RunningJob(), $this->key);
     }
 
     #[Override]

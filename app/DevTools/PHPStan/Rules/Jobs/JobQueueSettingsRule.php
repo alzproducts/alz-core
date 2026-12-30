@@ -85,7 +85,7 @@ final class JobQueueSettingsRule implements Rule
      */
     private static function missingTimeoutErrors(ClassReflection $class): array
     {
-        if (! ConcreteJobClass::matches($class) || $class->hasNativeProperty('timeout')) {
+        if (! ConcreteJobClass::matches($class) || self::setsTimeout($class)) {
             return [];
         }
 
@@ -94,6 +94,12 @@ final class JobQueueSettingsRule implements Rule
                 ->identifier('alz.jobTimeout')
                 ->build(),
         ];
+    }
+
+    private static function setsTimeout(ClassReflection $class): bool
+    {
+        return $class->hasNativeProperty('timeout')
+            && $class->getNativeProperty('timeout')->getDeclaringClass()->getName() !== AbstractJob::class;
     }
 
     private static function ownRetryError(string $member): IdentifierRuleError

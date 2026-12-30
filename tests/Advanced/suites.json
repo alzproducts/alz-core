@@ -152,6 +152,13 @@
             "files": ["tests/Advanced/ImageUploads/ImageUploadProperties.php"]
         },
         {
+            "id": "call-tracking-numbers",
+            "type": "stateful-property-based",
+            "engine": "eris",
+            "cases": 40000,
+            "files": ["tests/Advanced/CallTracking/TrackingNumberProperties.php"]
+        },
+        {
             "id": "domain-mutation",
             "type": "mutation",
             "engine": "pest-mutate",
