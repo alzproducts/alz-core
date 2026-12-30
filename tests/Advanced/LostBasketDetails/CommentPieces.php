@@ -16,8 +16,8 @@ use Eris\Random\RandomRange;
  * and in any order. Gift and vat relief count inside a longer word too, and only when spelled exactly, in any letter case. Every
  * piece says what it holds, so the pieces alone tell what the comments mean. Shrinks by dropping one piece at a time.
  *
- * Left out, as no document says what they mean: two delivery date lines, a day on the line after its label, and a second day on
- * the line of a day that does not exist.
+ * Left out, as no document says what they mean: a delivery date label inside a longer word, two delivery date lines, a day on
+ * the line after its label, and a second day on the line of a day that does not exist.
  *
  * @phpstan-type Piece array{before: string, text: string, holds: string, day: string|null}
  *
