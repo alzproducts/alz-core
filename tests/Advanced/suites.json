@@ -124,6 +124,13 @@
             "files": ["tests/Advanced/ProductUpdates/ProductUpdateProperties.php"]
         },
         {
+            "id": "image-layout",
+            "type": "property-based",
+            "engine": "eris",
+            "cases": 60000,
+            "files": ["tests/Advanced/ImageLayout/ImageLayoutProperties.php"]
+        },
+        {
             "id": "domain-mutation",
             "type": "mutation",
             "engine": "pest-mutate",
