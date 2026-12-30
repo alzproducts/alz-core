@@ -14,14 +14,11 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Infrastructure\Shopwired\Clients\Traits\MergesCustomFieldsTrait;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
-use App\Infrastructure\Shopwired\RetryStrategy;
 
 final readonly class ProductUpdateClient implements ProductUpdateClientInterface
 {
     use MergesCustomFieldsTrait;
     private const string ENDPOINT_PRODUCTS = 'products';
-
-    private const RetryStrategy RETRIES_THAT_FIT_THE_JOB_TIMEOUT = RetryStrategy::Urgent;
 
     public function __construct(
         private ShopwiredTransportInterface $transport,
@@ -39,7 +36,7 @@ final readonly class ProductUpdateClient implements ProductUpdateClientInterface
      */
     public function updateCustomFields(int $productId, array $customFields): void
     {
-        $product = $this->productClient->getProductById($productId, urgent: true);
+        $product = $this->productClient->getProductById($productId);
         $mergedFields = self::mergeCustomFields($product->rawCustomFields, $customFields);
         $this->updateProductField($productId, 'customFields', $mergedFields);
     }
@@ -55,7 +52,7 @@ final readonly class ProductUpdateClient implements ProductUpdateClientInterface
      */
     public function updateFilters(int $productId, array $filters): void
     {
-        $product = $this->productClient->getProductById($productId, urgent: true);
+        $product = $this->productClient->getProductById($productId);
         $mergedFilters = $this->mergeFilters($product->rawFilters, $filters);
         $this->updateProductField($productId, 'filters', $mergedFilters);
     }
@@ -86,7 +83,6 @@ final readonly class ProductUpdateClient implements ProductUpdateClientInterface
         $this->transport->put(
             self::ENDPOINT_PRODUCTS . '/' . $productId,
             [$fieldName => $data],
-            strategy: self::RETRIES_THAT_FIT_THE_JOB_TIMEOUT,
         );
     }
 

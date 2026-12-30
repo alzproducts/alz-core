@@ -38,7 +38,6 @@ interface ProductClientInterface
 
     /**
      * @param bool $retry false makes one attempt only, for a caller short of time
-     * @param bool $urgent retries once instead of four times, for a caller that makes a second call inside a short job
      *
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
@@ -46,7 +45,7 @@ interface ProductClientInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function getProductById(int $id, bool $retry = true, bool $urgent = false): Product;
+    public function getProductById(int $id, bool $retry = true): Product;
 
     /**
      * @return list<int>

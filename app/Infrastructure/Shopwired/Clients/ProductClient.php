@@ -14,7 +14,6 @@ use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Infrastructure\Shopwired\Contracts\ShopwiredTransportInterface;
 use App\Infrastructure\Shopwired\Factories\ProductDomainFactory;
 use App\Infrastructure\Shopwired\Responses\ProductResponse;
-use App\Infrastructure\Shopwired\RetryStrategy;
 use App\Infrastructure\Shopwired\ShopwiredPaginator;
 use App\Infrastructure\Shopwired\ShopwiredQueryParams;
 use App\Infrastructure\Shopwired\ShopwiredResponseParserTrait;
@@ -122,7 +121,7 @@ final readonly class ProductClient implements ProductClientInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
      */
-    public function getProductById(int $id, bool $retry = true, bool $urgent = false): Product
+    public function getProductById(int $id, bool $retry = true): Product
     {
         $params = (new ShopwiredQueryParams())
             ->withEmbeds(self::DEFAULT_EMBEDS)
@@ -132,7 +131,6 @@ final readonly class ProductClient implements ProductClientInterface
             self::ENDPOINT_PRODUCTS . '/' . $id,
             $params->toArray(),
             retry: $retry,
-            strategy: $urgent ? RetryStrategy::Urgent : RetryStrategy::Background,
         );
 
         /** @var ProductResponse $dto */
