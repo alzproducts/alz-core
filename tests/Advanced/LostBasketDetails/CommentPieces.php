@@ -13,11 +13,11 @@ use Eris\Random\RandomRange;
 
 /**
  * An order's comments in pieces: filler text, the word gift, the words vat relief and one delivery date line, each there or not
- * and in any order. Every piece says what it holds, so the pieces alone tell what the comments mean. Shrinks by dropping one
- * piece at a time.
+ * and in any order. Gift and vat relief count inside a longer word too, and only when spelled exactly, in any letter case. Every
+ * piece says what it holds, so the pieces alone tell what the comments mean. Shrinks by dropping one piece at a time.
  *
- * Left out, as no document says what they mean: a marker word inside a longer word, two delivery date lines, a day on the line
- * after its label, and a second day on the line of a day that does not exist.
+ * Left out, as no document says what they mean: two delivery date lines, a day on the line after its label, and a second day on
+ * the line of a day that does not exist.
  *
  * @phpstan-type Piece array{before: string, text: string, holds: string, day: string|null}
  *
@@ -44,7 +44,10 @@ final readonly class CommentPieces implements Generator
     private const array FILLER_TEXTS = [
         'gif', 'lift', 'present', 'VAT exempt', 'tax relief', 'Delivery Date to follow', 'Delivery 5pm', "\nDelivery: 21-11-2031",
         "\nInvoice Date: 21-11-2031", "\n21-11-2031", '07700 900123', '0', "Zoë's café", '🎁', '*>',
+        'gif t', 'g ift', 'gi-ft', 'VAT-relief', 'VAT  relief', "VAT\nrelief", 'VATrelief', 'VAT relie f', 'V AT relief',
     ];
+
+    private const array WORD_PARTS = ['re', 'non', 'non-', 's', 'ed', 'wrap', 'é', '0', '21'];
 
     /** No g, v or d: each marker starts with one of them, so these characters never spell a marker. */
     private const array FILLER_CHARACTERS = ['a', 'e', 'f', 'i', 'l', 'r', 't', 'T', 'é', '0', '1', '2', '9', '-', ':', '/', ' ', "\n"];
@@ -98,10 +101,10 @@ final readonly class CommentPieces implements Generator
             $pieces[] = self::piece($rand, self::filler($rand), self::FILLER);
         }
         if ($rand->rand(0, 2) === 0) {
-            $pieces = self::insert($rand, $pieces, self::piece($rand, self::inAnyCase($rand, 'Gift'), self::GIFT));
+            $pieces = self::insert($rand, $pieces, self::marker($rand, 'Gift', self::GIFT));
         }
         if ($rand->rand(0, 2) === 0) {
-            $pieces = self::insert($rand, $pieces, self::piece($rand, self::inAnyCase($rand, 'VAT relief'), self::VAT_RELIEF));
+            $pieces = self::insert($rand, $pieces, self::marker($rand, 'VAT relief', self::VAT_RELIEF));
         }
         if ($rand->rand(0, 2) > 0) {
             $pieces = self::insert($rand, $pieces, self::deliveryDate($rand));
@@ -135,6 +138,21 @@ final readonly class CommentPieces implements Generator
     }
 
     /**
+     * @return Piece
+     */
+    private static function marker(RandomRange $rand, string $words, string $holds): array
+    {
+        $text = match ($rand->rand(0, 3)) {
+            0 => self::oneOf($rand, self::WORD_PARTS) . $words,
+            1 => $words . self::oneOf($rand, self::WORD_PARTS),
+            2 => self::oneOf($rand, self::WORD_PARTS) . $words . self::oneOf($rand, self::WORD_PARTS),
+            default => $words,
+        };
+
+        return self::piece($rand, self::inAnyCase($rand, $text), $holds);
+    }
+
+    /**
      * @param list<Piece> $pieces
      * @param Piece $piece
      *
@@ -150,7 +168,7 @@ final readonly class CommentPieces implements Generator
     private static function filler(RandomRange $rand): string
     {
         if ($rand->rand(0, 1) === 0) {
-            return self::oneOf($rand, self::FILLER_TEXTS);
+            return self::inAnyCase($rand, self::oneOf($rand, self::FILLER_TEXTS));
         }
 
         $text = '';
