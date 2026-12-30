@@ -61,12 +61,13 @@ final readonly class RequestList implements Generator
         foreach ($requests as $place => $request) {
             $shorter[] = \array_values(\array_diff_key($requests, [$place => true]));
             if ($request['wait'] > 0) {
-                $sooner[] = \array_replace($requests, [$place => ['wait' => 0] + $request]);
+                $sooner[] = \array_values(\array_replace($requests, [$place => ['wait' => 0] + $request]));
             }
         }
 
         // intentional: Eris throws on no options, and skips an option equal to the value it is shrinking.
-        $options = [...$shorter, ...$sooner] ?: [$requests];
+        $options = [...$shorter, ...$sooner];
+        $options = $options === [] ? [$requests] : $options;
 
         return new GeneratedValueOptions(\array_map(
             static fn(array $option): GeneratedValueSingle => GeneratedValueSingle::fromJustValue($option),

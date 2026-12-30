@@ -67,15 +67,17 @@ final class InMemoryVisits implements CallTrackingVisitRepositoryInterface
     public function findRecentByClickIdForUpdate(string $clickId, DateTimeImmutable $after): ?CallTrackingVisit
     {
         $newest = null;
-        foreach ($this->shownSince($after) as $id => $shownAt) {
-            $attribution = $this->visits[$id]->attribution;
+        $newestShownAt = $after;
+        foreach ($this->lastShownAt as $id => $shownAt) {
+            $attribution = $this->findById(new Uuid($id))->attribution;
             $isSameClick = $attribution->gclid === $clickId || $attribution->msclkid === $clickId;
-            if ($isSameClick && ($newest === null || $shownAt > $this->lastShownAt[$newest])) {
-                $newest = $id;
+            if ($isSameClick && $shownAt > $newestShownAt) {
+                $newest = $this->findById(new Uuid($id));
+                $newestShownAt = $shownAt;
             }
         }
 
-        return $newest === null ? null : $this->visits[$newest];
+        return $newest;
     }
 
     #[Override]
@@ -89,8 +91,10 @@ final class InMemoryVisits implements CallTrackingVisitRepositoryInterface
     public function findNumbersShownSince(DateTimeImmutable $after): array
     {
         $numbers = [];
-        foreach (\array_keys($this->shownSince($after)) as $id) {
-            $numbers[$this->visits[$id]->trackingNumberShown->value] = true;
+        foreach ($this->lastShownAt as $id => $shownAt) {
+            if ($shownAt > $after) {
+                $numbers[$this->findById(new Uuid($id))->trackingNumberShown->value] = true;
+            }
         }
 
         return \array_map(PhoneNumberE164::from(...), \array_keys($numbers));
@@ -100,13 +104,5 @@ final class InMemoryVisits implements CallTrackingVisitRepositoryInterface
     public function findByCallId(Uuid $callId): CallTrackingVisit
     {
         throw new LogicException('Assigning a tracking number matches no call');
-    }
-
-    /**
-     * @return array<string, DateTimeImmutable> visit id => when its number was last shown
-     */
-    private function shownSince(DateTimeImmutable $after): array
-    {
-        return \array_filter($this->lastShownAt, static fn(DateTimeImmutable $shownAt): bool => $shownAt > $after);
     }
 }
