@@ -17,10 +17,12 @@ final class TokenLock implements LockManagerInterface
     private ?Closure $holder = null;
 
     /**
+     * @param Closure(): void $whenWaitStarts
      * @param Closure(): void $whenWaitEnds
      */
     public function __construct(
         private readonly RunningCalls $calls,
+        private readonly Closure $whenWaitStarts,
         private readonly Closure $whenWaitEnds,
     ) {}
 
@@ -34,6 +36,7 @@ final class TokenLock implements LockManagerInterface
 
     public function withLock(string $name, int $timeoutSeconds, int $holdSeconds, Closure $callback): mixed
     {
+        ($this->whenWaitStarts)();
         $holder = $this->holder;
         $this->holder = null;
         if ($holder !== null) {

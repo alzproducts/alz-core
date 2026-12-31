@@ -64,7 +64,7 @@ final class TokenHistory
         $this->intuit = new InMemoryIntuit($this->calls);
         $this->connection = new InMemoryConnection($this->calls);
         $this->cache = new TokenCache($this->calls);
-        $this->lock = new TokenLock($this->calls, $this->noteWhatIsStored(...));
+        $this->lock = new TokenLock($this->calls, $this->noteStoreBeforeLock(...), $this->noteWhatIsStored(...));
         $this->tokens = new QuickBooksTokenService(
             $this->intuit,
             $this->connection,
@@ -132,6 +132,11 @@ final class TokenHistory
         $this->disconnect->execute($force, dryRun: false);
     }
 
+    private function noteStoreBeforeLock(): void
+    {
+        $this->calls->current()->noteStoreBeforeLock($this->storedRefreshToken());
+    }
+
     private function noteWhatIsStored(): void
     {
         $this->calls->current()->noteStores($this->cache->holdsToken(), $this->storedRefreshToken());
@@ -145,8 +150,10 @@ final class TokenHistory
         if ($call->action === TokenAction::WeeklyRefresh) {
             $this->checkWeeklyRefresh($call);
         }
-        if ($call->meets(StepFault::LockMissed) && ($call->requests > 0 || $this->storedRefreshToken() !== $call->storedRefreshToken)) {
-            $this->missedLocksWithAnEffect[] = "{$call->action->value} sent {$call->requests} requests without the lock";
+        $changedStore = $call->changedStoreBeforeLock || $this->storedRefreshToken() !== $call->storedRefreshToken;
+        if ($call->meets(StepFault::LockMissed) && ($call->requests > 0 || $changedStore)) {
+            $this->missedLocksWithAnEffect[] = "{$call->action->value} sent {$call->requests} requests without the lock, and "
+                . ($changedStore ? 'changed' : 'kept') . ' the stored token';
         }
     }
 
@@ -167,8 +174,8 @@ final class TokenHistory
     private function checkWeeklyRefresh(RunningCall $call): void
     {
         $expected = $call->storedRefreshToken === null || $call->meets(StepFault::LockMissed) ? 0 : 1;
-        if ($call->refreshes !== $expected) {
-            $this->weeklyRefreshesNotSentOnce[] = "A weekly refresh sent {$call->refreshes} refreshes, not {$expected}";
+        if ($call->refreshes !== $expected || $call->requests !== $expected) {
+            $this->weeklyRefreshesNotSentOnce[] = "A weekly refresh sent {$call->refreshes} refreshes in {$call->requests} requests, not {$expected}";
         }
     }
 

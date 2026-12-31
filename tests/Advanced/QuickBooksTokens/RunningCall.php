@@ -15,6 +15,9 @@ final class RunningCall
     /** Every request this call sent to Intuit. */
     public private(set) int $requests = 0;
 
+    /** The call changed the stored refresh token before it asked for the lock. */
+    public private(set) bool $changedStoreBeforeLock = false;
+
     public private(set) bool $foundTokenCached = false;
 
     public private(set) ?string $storedRefreshToken = null;
@@ -28,6 +31,11 @@ final class RunningCall
     {
         $this->foundTokenCached = $tokenCached;
         $this->storedRefreshToken = $refreshToken;
+    }
+
+    public function noteStoreBeforeLock(?string $refreshToken): void
+    {
+        $this->changedStoreBeforeLock = $this->changedStoreBeforeLock || $refreshToken !== $this->storedRefreshToken;
     }
 
     public function countRequest(): void
