@@ -11,6 +11,7 @@ use App\Application\Contracts\Shopwired\CustomerRepositoryInterface;
 use App\Application\Contracts\Shopwired\OrderRepositoryInterface;
 use App\Application\Mixpanel\UseCases\SyncLookupTableUseCase;
 use App\Application\Mixpanel\UseCases\SyncOrdersToMixpanelUseCase;
+use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Jobs\Mixpanel\SyncOrderLookupTableJob;
 use App\Infrastructure\Jobs\Mixpanel\SyncProductLookupTableJob;
@@ -26,7 +27,6 @@ use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 
 final class MixpanelServiceProvider extends ServiceProvider implements DeferrableProvider
 {
@@ -67,9 +67,9 @@ final class MixpanelServiceProvider extends ServiceProvider implements Deferrabl
         $analyticsSalt = \config('mixpanel.analytics_salt');
 
         if (! \is_string($analyticsSalt) || $analyticsSalt === '') {
-            throw new RuntimeException(
-                'ANALYTICS_SALT environment variable is required for Mixpanel order sync. '
-                . 'This salt must match the frontend for order_id_hashed deduplication.',
+            throw new InvalidConfigurationException(
+                'mixpanel.analytics_salt',
+                'ANALYTICS_SALT is blank; it must match the frontend for order_id_hashed deduplication.',
             );
         }
 
