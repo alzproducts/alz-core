@@ -47,6 +47,9 @@ final class InMemoryIntuit implements QuickBooksOAuthClientInterface
     /** @var array<int, string> grant => its one unspent refresh token */
     private array $unspent = [];
 
+    /** @var array<int, bool> grant => alz-core was told it is revoked and nothing stopped it deleting the connection */
+    private array $disconnected = [];
+
     public function __construct(private readonly RunningCalls $calls) {}
 
     public function authorizationUrl(string $state): string
@@ -79,8 +82,10 @@ final class InMemoryIntuit implements QuickBooksOAuthClientInterface
     {
         $this->recordSpentToken($refreshToken->value);
         $this->receive();
-        unset($this->unspent[$this->unspentGrantOf($refreshToken->value)]);
+        $grant = $this->unspentGrantOf($refreshToken->value);
+        unset($this->unspent[$grant]);
         $this->answer();
+        $this->disconnected[$grant] = ! $this->calls->current()->meets(StepFault::ConnectionNotStored);
     }
 
     /**
@@ -97,6 +102,7 @@ final class InMemoryIntuit implements QuickBooksOAuthClientInterface
 
         return $issued !== null
             && $issued['grant'] === $this->grantOfRefreshToken[$refreshToken]
+            && ! ($this->disconnected[$issued['grant']] ?? false)
             && $issued['expiresAt'] > CarbonImmutable::now();
     }
 
