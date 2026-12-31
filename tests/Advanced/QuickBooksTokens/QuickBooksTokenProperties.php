@@ -12,8 +12,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\Advanced\Runner\AbstractPropertyTestCase;
 
 /**
- * The rule: Intuit spends a refresh token on use, so every refresh runs under the lock, sends the token stored last, and is skipped
- * while an access token is cached; a cached access token does not outlive its connection.
+ * The rule: Intuit spends a refresh token on use, so every refresh runs under the lock, sends the token stored last, stores
+ * the next before the lock is released, and is skipped while an access token is cached; a cached access token does not outlive its connection.
  *
  * Left out: the refresh after a rotation whose answer or save was lost, a loss the design accepts until someone reconnects. Also
  * left out: a known bug, named in TokenCache, and whether a token stays usable after a disconnect that revoked the grant and then
@@ -35,7 +35,7 @@ final class QuickBooksTokenProperties extends AbstractPropertyTestCase
     #[Test]
     public function a_spent_refresh_token_is_never_sent(): void
     {
-        $this->checkHistories(static fn(TokenHistory $history): array => $history->intuit->spentTokensSent);
+        $this->checkHistories(static fn(TokenHistory $history): array => [...$history->intuit->spentTokensSent, ...$history->staleTokensLeftAtRelease]);
     }
 
     #[Test]

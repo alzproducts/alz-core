@@ -27,6 +27,9 @@ use Psr\Log\NullLogger;
 final class TokenHistory
 {
     /** @var list<string> */
+    public private(set) array $staleTokensLeftAtRelease = [];
+
+    /** @var list<string> */
     public private(set) array $tokensOfNoLiveConnection = [];
 
     /** @var list<string> */
@@ -64,7 +67,7 @@ final class TokenHistory
         $this->intuit = new InMemoryIntuit($this->calls);
         $this->connection = new InMemoryConnection($this->calls);
         $this->cache = new TokenCache($this->calls);
-        $this->lock = new TokenLock($this->calls, $this->noteStoreBeforeLock(...), $this->noteWhatIsStored(...));
+        $this->lock = new TokenLock($this->calls, $this->noteStoreBeforeLock(...), $this->noteWhatIsStored(...), $this->checkRelease(...));
         $this->tokens = new QuickBooksTokenService(
             $this->intuit,
             $this->connection,
@@ -140,6 +143,14 @@ final class TokenHistory
     private function noteWhatIsStored(): void
     {
         $this->calls->current()->noteStores($this->cache->holdsToken(), $this->storedRefreshToken());
+    }
+
+    private function checkRelease(): void
+    {
+        $stored = $this->storedRefreshToken();
+        if ($stored !== null && ! $this->intuit->mayStayStored($stored)) {
+            $this->staleTokensLeftAtRelease[] = "{$this->calls->current()->action->value} released the lock with {$stored} still stored";
+        }
     }
 
     private function check(RunningCall $call, ?string $token): void

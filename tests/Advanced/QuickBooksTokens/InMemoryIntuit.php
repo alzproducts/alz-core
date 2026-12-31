@@ -11,6 +11,7 @@ use App\Domain\Access\ValueObjects\ApiKeyToken;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use Carbon\CarbonImmutable;
+use LogicException;
 use SensitiveParameter;
 
 /**
@@ -47,7 +48,7 @@ final class InMemoryIntuit implements QuickBooksOAuthClientInterface
     /** @var array<int, string> grant => its one unspent refresh token */
     private array $unspent = [];
 
-    /** @var array<int, bool> grant => alz-core was told it is revoked and nothing stopped it deleting the connection */
+    /** @var array<int, bool> grant => alz-core had to delete the connection, and nothing stopped it */
     private array $disconnected = [];
 
     public function __construct(private readonly RunningCalls $calls) {}
@@ -81,11 +82,25 @@ final class InMemoryIntuit implements QuickBooksOAuthClientInterface
     public function revoke(#[SensitiveParameter] ApiKeyToken $refreshToken): void
     {
         $this->recordSpentToken($refreshToken->value);
+        if ($this->calls->current()->action === TokenAction::ForcedDisconnect) {
+            $this->noteDisconnect($this->grantOf($refreshToken->value));
+        }
+
         $this->receive();
         $grant = $this->unspentGrantOf($refreshToken->value);
         unset($this->unspent[$grant]);
         $this->answer();
-        $this->disconnected[$grant] = ! $this->calls->current()->meets(StepFault::ConnectionNotStored);
+        $this->noteDisconnect($grant);
+    }
+
+    /**
+     * Whether another call may read this token from the connection row: it is the newest that could be stored, and its grant was not
+     * disconnected.
+     */
+    public function mayStayStored(string $refreshToken): bool
+    {
+        return ($this->newestWasLost || $refreshToken === $this->newestRefreshToken)
+            && ! ($this->disconnected[$this->grantOf($refreshToken)] ?? false);
     }
 
     /**
@@ -104,6 +119,16 @@ final class InMemoryIntuit implements QuickBooksOAuthClientInterface
             && $issued['grant'] === ($this->grantOfRefreshToken[$refreshToken] ?? null)
             && ! ($this->disconnected[$issued['grant']] ?? false)
             && $issued['expiresAt'] > CarbonImmutable::now();
+    }
+
+    private function grantOf(string $refreshToken): int
+    {
+        return $this->grantOfRefreshToken[$refreshToken] ?? throw new LogicException("Intuit never issued {$refreshToken}");
+    }
+
+    private function noteDisconnect(int $grant): void
+    {
+        $this->disconnected[$grant] = ! $this->calls->current()->meets(StepFault::ConnectionNotStored);
     }
 
     private function recordSpentToken(string $sent): void
