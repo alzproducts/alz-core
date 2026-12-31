@@ -24,7 +24,7 @@
 
 - Every view and query function in the `SqlObjectFolder::SCHEMAS` schemas has one file: `database/views/<schema>.<name>.sql` or `database/functions/<schema>.<name>.sql`. Add, edit or delete the file, never write a migration. Materialized views, trigger functions, policies and the `access`, `public` and `utils` schemas stay in migrations.
 - `php artisan migrate` ends by dropping and re-creating each object whose file, or a file it reads, changed.
-- A file holds a plain `CREATE`, then the `COMMENT ON`, then the full access: `REVOKE ALL … FROM PUBLIC, anon, authenticated, service_role`, then each `GRANT`. `agent_readonly` access stays in `database/agent-read/grants.sql`.
+- `SqlObjectFileShapeCheck` holds the order of a file's statements and the access it sets.
 - Declare each business value at the top as `-- value STANDARD_VAT_RATE = 0.20` and use it as `{STANDARD_VAT_RATE}`.
 - Name every column a view reads from a table, never `*`: a re-create would add the table's new columns to the view.
 - Never paste `pg_get_viewdef` or `pg_dump` output into a file: it loses the comments and value names.
