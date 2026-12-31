@@ -1,0 +1,37 @@
+name: Production Image Cache
+
+# intentional: a pull request can read only its own, its base's and the default branch's caches, so this build on develop is what fills the prod-image job's.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/prod-image-cache.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Production Image Cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Build production image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: Dockerfile
+          push: false
+          cache-from: type=gha,scope=prod-image
+          cache-to: type=gha,scope=prod-image,mode=max

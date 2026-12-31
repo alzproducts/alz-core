@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Boots the Supabase baseline in the background so CI's tests job can install its dependencies meanwhile.
+# `start` returns at once; `wait`, run in a later step, prints the boot's log and exits with its code.
+# Usage: bin/ci-baseline start|wait   (BASELINE_DB_PASSWORD and RUNNER_TEMP set; wait adds DB_PORT to $GITHUB_ENV)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+STATE="${RUNNER_TEMP:?}/baseline"
+export BASELINE_DIR="$ROOT/database/baseline"
+
+dc() {
+    docker compose -p baseline -f "$BASELINE_DIR/compose.yaml" --env-file "$BASELINE_DIR/versions.env" "$@"
+}
+
+# intentional: pulls all three images at once; up and run would pull each only when it is needed.
+boot() {
+    dc pull --quiet &&
+        dc up -d --wait pgsql &&
+        dc run --rm auth-migrate &&
+        dc run --rm realtime-migrate
+}
+
+case "${1:-}" in
+    start)
+        : "${BASELINE_DB_PASSWORD:?}"
+        mkdir "$STATE"
+        nohup "${BASH_SOURCE[0]}" boot </dev/null >"$STATE/log" 2>&1 &
+        echo "$!" >"$STATE/pid"
+        ;;
+    boot)
+        rc=0
+        boot || rc=$?
+        echo "$rc" >"$STATE/exit.tmp"
+        mv "$STATE/exit.tmp" "$STATE/exit"
+        ;;
+    wait)
+        pid="$(cat "$STATE/pid")"
+        while [ ! -f "$STATE/exit" ] && kill -0 "$pid" 2>/dev/null; do
+            sleep 0.5
+        done
+        cat "$STATE/log"
+        if [ ! -f "$STATE/exit" ]; then
+            echo "::error::the baseline boot ended without an exit code" >&2
+            exit 1
+        fi
+        rc="$(cat "$STATE/exit")"
+        if [ "$rc" -ne 0 ]; then
+            echo "::error::the baseline boot failed (exit $rc)" >&2
+            exit "$rc"
+        fi
+        published="$(dc port pgsql 5432)"
+        port="${published##*:}"
+        if [[ ! "$port" =~ ^[0-9]+$ ]]; then
+            echo "::error::unexpected published port: $published" >&2
+            exit 1
+        fi
+        echo "DB_PORT=$port" >>"$GITHUB_ENV"
+        ;;
+    *)
+        echo "usage: bin/ci-baseline start|wait" >&2
+        exit 64
+        ;;
+esac

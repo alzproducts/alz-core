@@ -74,6 +74,13 @@ final readonly class VerifyStubRun
         exit 0
         SH;
 
+    private const string SLEEP = <<<'SH'
+        #!/bin/sh
+        # intentional: longer sleeps keep their length, because a stub that fakes a hung build is one.
+        case "$1" in 0.5 | 1 | 2) set -- 0.05 ;; esac
+        exec /bin/sleep "$@"
+        SH;
+
     private const array FILES = [
         'Dockerfile.verify' => "FROM scratch\n",
         'docker-entrypoint.sh' => "php artisan db:ping\n",
@@ -108,8 +115,11 @@ final readonly class VerifyStubRun
             \mkdir("{$this->root}/{$dir}", 0o700, true);
         }
 
-        \file_put_contents("{$this->root}/bin/docker", self::STUB);
-        \chmod("{$this->root}/bin/docker", 0o755);
+        foreach (['docker' => self::STUB, 'sleep' => self::SLEEP] as $name => $script) {
+            \file_put_contents("{$this->root}/bin/{$name}", $script);
+            \chmod("{$this->root}/bin/{$name}", 0o755);
+        }
+
         $this->git('init', '-q', '-b', 'develop');
     }
 

@@ -120,7 +120,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
 
-      - name: Start the Supabase baseline
+      - name: Start the Supabase baseline in the background
         run: |
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
@@ -129,26 +129,7 @@ jobs:
             echo "DB_PASSWORD=$password"
             echo "PGPASSWORD=$password"
           } >> "$GITHUB_ENV"
-          export BASELINE_DB_PASSWORD="$password"
-          export BASELINE_DIR="$GITHUB_WORKSPACE/database/baseline"
-          echo "BASELINE_DIR=$BASELINE_DIR" >> "$GITHUB_ENV"
-          dc=(docker compose -p baseline -f database/baseline/compose.yaml --env-file database/baseline/versions.env)
-          "${dc[@]}" up -d --wait pgsql
-          "${dc[@]}" run --rm auth-migrate
-          "${dc[@]}" run --rm realtime-migrate
-          published="$("${dc[@]}" port pgsql 5432)"
-          port="${published##*:}"
-          if [[ ! "$port" =~ ^[0-9]+$ ]]; then
-            echo "::error::unexpected published port: $published"
-            exit 1
-          fi
-          echo "DB_PORT=$port" >> "$GITHUB_ENV"
-
-      - name: Print baseline role privileges
-        run: |
-          row="$(psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -At -F '|' -c "select rolsuper, rolbypassrls, has_schema_privilege('postgres', 'auth', 'CREATE') from pg_roles where rolname = current_user")"
-          echo "$row"
-          [[ "$row" == 'f|t|f' ]]
+          BASELINE_DB_PASSWORD="$password" bin/ci-baseline start
 
       - name: Install libvips and jpegoptim
         run: |
@@ -189,6 +170,15 @@ jobs:
           php artisan key:generate
           chmod -R 775 storage bootstrap/cache
 
+      - name: Wait for the Supabase baseline
+        run: bin/ci-baseline wait
+
+      - name: Print baseline role privileges
+        run: |
+          row="$(psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -At -F '|' -c "select rolsuper, rolbypassrls, has_schema_privilege('postgres', 'auth', 'CREATE') from pg_roles where rolname = current_user")"
+          echo "$row"
+          [[ "$row" == 'f|t|f' ]]
+
       - name: Run database migrations
         run: make migrate
 
@@ -224,7 +214,7 @@ jobs:
         id: pest
         env:
           TEST_WORKER_MEMORY_DIR: ${{ runner.temp }}/worker-memory
-        run: vendor/bin/pest --parallel --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=bypass-finals --exclude-group=exclusive-database
+        run: vendor/bin/pest --parallel --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=bypass-finals --exclude-group=exclusive-database --exclude-group=repo-static
 
       - name: Report Pest worker peak memory
         if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
@@ -240,6 +230,64 @@ jobs:
       - name: Execute the exclusive-database test group
         if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
         run: vendor/bin/pest --no-coverage --group=exclusive-database
+
+  script-tests:
+    name: Script Tests
+    runs-on: ubuntu-24.04
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    timeout-minutes: 10
+
+    env:
+      APP_ENV: testing
+      APP_DEBUG: true
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      TELESCOPE_ENABLED: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup PHP ${{ env.PHP_VERSION }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_pgsql, pgsql, bcmath, intl, gd, exif, iconv, redis, ffi
+          ini-values: |
+            memory_limit=512M
+            zend.assertions=1
+            opcache.enable_cli=1
+            ffi.enable=true
+            zend.max_allowed_stack_size=-1
+          coverage: none
+          tools: composer:v2
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress --ignore-platform-req=ext-swoole
+
+      - name: Prepare Laravel application
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          chmod -R 775 storage bootstrap/cache
+
+      - name: Setup problem matchers for PHP
+        run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
+
+      - name: Execute the repo-static test group
+        run: vendor/bin/pest --parallel --no-coverage --group=repo-static --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=bypass-finals --exclude-group=exclusive-database
 
   security:
     name: Security Audit & Dependency Scan

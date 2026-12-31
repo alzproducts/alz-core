@@ -27,7 +27,7 @@ final class CiPhpExtensionsTest extends TestCase
     public function the_workflow_has_the_expected_setup_php_steps(): void
     {
         $this->assertSame(
-            ['expected 6 setup-php steps, found 0', 'composer.json does not require ext-bcmath'],
+            ['expected 7 setup-php steps, found 0', 'composer.json does not require ext-bcmath'],
             CiPhpExtensionsCheck::violations([], []),
         );
     }

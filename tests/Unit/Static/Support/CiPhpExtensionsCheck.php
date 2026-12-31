@@ -10,7 +10,7 @@ final class CiPhpExtensionsCheck
 
     public const string COMPOSER_JSON = 'composer.json';
 
-    public const int EXPECTED_SETUP_PHP_STEPS = 6;
+    public const int EXPECTED_SETUP_PHP_STEPS = 7;
 
     private const string SETUP_PHP = 'shivammathur/setup-php';
 
