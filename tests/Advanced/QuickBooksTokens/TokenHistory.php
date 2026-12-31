@@ -120,18 +120,21 @@ final class TokenHistory
         match ($action) {
             TokenAction::Connect => $this->tokens->connectWithCode('code'),
             TokenAction::WeeklyRefresh => $this->weeklyRefresh->execute(),
-            TokenAction::Disconnect => $this->disconnect->execute(force: false, dryRun: false),
-            TokenAction::ForcedDisconnect => $this->disconnect->execute(force: true, dryRun: false),
+            TokenAction::Disconnect => $this->disconnect(force: false),
+            TokenAction::ForcedDisconnect => $this->disconnect(force: true),
         };
 
         return null;
     }
 
+    private function disconnect(bool $force): void
+    {
+        $this->disconnect->execute($force, dryRun: false);
+    }
+
     private function noteWhatIsStored(): void
     {
-        $call = $this->calls->current();
-        $call->foundTokenCached = $this->cache->holdsToken();
-        $call->storedRefreshToken = $this->storedRefreshToken();
+        $this->calls->current()->noteStores($this->cache->holdsToken(), $this->storedRefreshToken());
     }
 
     private function check(RunningCall $call, ?string $token): void

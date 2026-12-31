@@ -8,6 +8,7 @@ use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Override;
 use RuntimeException;
+use UnitEnum;
 
 /**
  * The cache behind the real CacheQuickBooksAccessTokenCache.
@@ -26,6 +27,9 @@ final class TokenCache extends Repository
         parent::__construct(new ArrayStore());
     }
 
+    /**
+     * @param array<string, mixed>|string|UnitEnum $key
+     */
     #[Override]
     public function put($key, $value, $ttl = null): bool
     {
@@ -38,6 +42,9 @@ final class TokenCache extends Repository
         return parent::put($key, $value, $ttl);
     }
 
+    /**
+     * @param array<string>|string|UnitEnum $key
+     */
     #[Override]
     public function forget($key): bool
     {

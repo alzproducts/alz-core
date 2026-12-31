@@ -72,7 +72,7 @@ final class InMemoryIntuit implements QuickBooksOAuthClientInterface
     public function refresh(#[SensitiveParameter] ApiKeyToken $refreshToken): QuickBooksTokenGrantDTO
     {
         $this->recordSpentToken($refreshToken->value);
-        ++$this->calls->current()->refreshes;
+        $this->calls->current()->countRefresh();
         $this->receive();
 
         return $this->issue($this->unspentGrantOf($refreshToken->value));
@@ -101,7 +101,7 @@ final class InMemoryIntuit implements QuickBooksOAuthClientInterface
         $issued = $this->accessTokens[$accessToken] ?? null;
 
         return $issued !== null
-            && $issued['grant'] === $this->grantOfRefreshToken[$refreshToken]
+            && $issued['grant'] === ($this->grantOfRefreshToken[$refreshToken] ?? null)
             && ! ($this->disconnected[$issued['grant']] ?? false)
             && $issued['expiresAt'] > CarbonImmutable::now();
     }
@@ -109,13 +109,13 @@ final class InMemoryIntuit implements QuickBooksOAuthClientInterface
     private function recordSpentToken(string $sent): void
     {
         if (! $this->newestWasLost && $sent !== $this->newestRefreshToken) {
-            $this->spentTokensSent[] = "{$this->calls->current()->action->value} sent {$sent} after Intuit issued {$this->newestRefreshToken}";
+            $this->spentTokensSent[] = "{$this->calls->current()->action->value} sent {$sent} after Intuit issued " . ($this->newestRefreshToken ?? 'none');
         }
     }
 
     private function receive(): void
     {
-        ++$this->calls->current()->requests;
+        $this->calls->current()->countRequest();
         if ($this->calls->current()->meets(StepFault::IntuitDown)) {
             throw new ExternalServiceUnavailableException(self::SERVICE_NAME);
         }

@@ -10,19 +10,35 @@ namespace Tests\Advanced\QuickBooksTokens;
 final class RunningCall
 {
     /** Requests this call sent to Intuit's token endpoint to refresh. */
-    public int $refreshes = 0;
+    public private(set) int $refreshes = 0;
 
     /** Every request this call sent to Intuit. */
-    public int $requests = 0;
+    public private(set) int $requests = 0;
 
-    public bool $foundTokenCached = false;
+    public private(set) bool $foundTokenCached = false;
 
-    public ?string $storedRefreshToken = null;
+    public private(set) ?string $storedRefreshToken = null;
 
     public function __construct(
         public readonly TokenAction $action,
         public readonly ?StepFault $fault,
     ) {}
+
+    public function noteStores(bool $tokenCached, ?string $refreshToken): void
+    {
+        $this->foundTokenCached = $tokenCached;
+        $this->storedRefreshToken = $refreshToken;
+    }
+
+    public function countRequest(): void
+    {
+        ++$this->requests;
+    }
+
+    public function countRefresh(): void
+    {
+        ++$this->refreshes;
+    }
 
     public function meets(StepFault $fault): bool
     {
