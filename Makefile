@@ -40,6 +40,7 @@ COMPOSER = composer
 # intentional: no process-count option. Pest hands it to each mutant's own run, which exits 2 on it, and counts that as a caught mutant.
 # intentional: --no-coverage only stops phpunit.xml's Clover report, which every mutant run would write at about three times the CPU cost.
 MUTATE_FLAGS = --mutate --parallel --no-coverage
+MUTATE_PATH ?=
 
 ifeq ($(CI),true)
 	MODE = $(BLUE)[CI Mode]$(NC)
@@ -283,18 +284,18 @@ mutate-canary: ## Prove mutation runs still report a mutant no test catches (nee
 		--path=app/DevTools/MutationCanary --everything \
 		tests/Unit/DevTools/MutationCanary/BoundaryCheckTest.php | bin/mutation-canary-check
 
-mutate-domain: mutate-canary ## Run Pest mutation testing on Domain layer (90%+ min score)
+mutate-domain: mutate-canary ## Run Pest mutation testing on Domain layer, or on MUTATE_PATH=<class file> alone (90%+ min score)
 	@echo "$(MODE)"
 	BYPASS_FINALS=1 $(EXEC) -d xdebug.mode=off vendor/bin/pest $(MUTATE_FLAGS) \
-		--path=app/Domain \
+		--path=$(or $(MUTATE_PATH),app/Domain) \
 		--ignore=app/Domain/Exceptions,app/Domain/**/Exceptions \
 		--everything --min=90 \
 		--testsuite=Domain --ignore-min-score-on-zero-mutations
 
-mutate-app: mutate-canary ## Run Pest mutation testing on Application layer (70%+ min score)
+mutate-app: mutate-canary ## Run Pest mutation testing on Application layer, or on MUTATE_PATH=<class file> alone (70%+ min score)
 	@echo "$(MODE)"
 	BYPASS_FINALS=1 $(DB_RUN) $(EXEC) -d xdebug.mode=off vendor/bin/pest $(MUTATE_FLAGS) \
-		--path=app/Application \
+		--path=$(or $(MUTATE_PATH),app/Application) \
 		--covered-only --min=70 \
 		--testsuite=Application --ignore-min-score-on-zero-mutations
 
