@@ -5,23 +5,17 @@ declare(strict_types=1);
 namespace App\Application\Contracts\Conversion\PotentialConversion;
 
 use App\Application\Conversion\PotentialConversion\Commands\UpsertAnnotationCommand;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 
 interface PotentialConversionAnnotationRepositoryInterface
 {
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function upsert(UpsertAnnotationCommand $command): void;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function markDismissed(string $sourceId): void;
 
@@ -30,16 +24,12 @@ interface PotentialConversionAnnotationRepositoryInterface
      *
      * @return bool False, with nothing written, when the lead is dismissed.
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function claimForSending(string $sourceId, bool $isPotentialQuote): bool;
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function markNoQuoteExpected(string $sourceId): bool;
 }

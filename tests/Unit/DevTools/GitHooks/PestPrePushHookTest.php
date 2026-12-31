@@ -37,7 +37,7 @@ final class PestPrePushHookTest extends TestCase
         }
 
         $excludes = static fn(string $line): array => \preg_match_all('/--exclude-group=[\w-]+/', $line, $m) > 0 ? $m[0] : [];
-        self::assertCount(7, $excludes(self::pestLine($makefile, 'test')));
+        self::assertCount(8, $excludes(self::pestLine($makefile, 'test')));
         self::assertSame($excludes(self::pestLine($makefile, 'test')), $excludes($pest));
     }
 
@@ -63,6 +63,20 @@ final class PestPrePushHookTest extends TestCase
         self::assertMatchesRegularExpression('/^\s*' . BypassFinalsSwitch::VARIABLE . '=1 \$\(DB_RUN\) \$\(EXEC\) vendor\/bin\/pest /', $group);
         self::assertStringContainsString(' --group=' . BypassFinalsSwitch::GROUP . ' ', $group);
         self::assertSame(\str_replace(' --exclude-group=' . BypassFinalsSwitch::GROUP, '', self::flags($main)), \str_replace(' --group=' . BypassFinalsSwitch::GROUP, '', self::flags($group)));
+    }
+
+    // intentional: grouped although it reads no git. The verify test image ships no Makefile.
+    #[Group('repo-static')]
+    #[DataProvider('splitTargets')]
+    public function test_the_target_runs_the_exclusive_database_group_alone_after_the_parallel_runs(string $target): void
+    {
+        $makefile = (string) \file_get_contents(\dirname(__DIR__, 4) . '/Makefile');
+
+        $group = self::pestLine($makefile, $target, 2);
+
+        self::assertStringContainsString(' --exclude-group=exclusive-database ', self::pestLine($makefile, $target));
+        self::assertStringContainsString(' --group=exclusive-database ', $group);
+        self::assertStringNotContainsString('--parallel', $group);
     }
 
     private static function pestLine(string $makefile, string $target, int $index = 0): string

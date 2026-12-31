@@ -9,11 +9,9 @@ use App\Application\Contracts\Linnworks\LinnworksSyncDispatcherInterface;
 use App\Application\Contracts\Linnworks\StockItemRepositoryInterface;
 use App\Application\Results\BatchUpdateResult;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\PermanentApiFailure;
 use App\Domain\Exceptions\Api\TransientApiFailure;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Inventory\Commands\UpdateInventoryFieldsCommand;
 use App\Domain\Inventory\ValueObjects\InventoryFieldUpdate;
 use Psr\Log\LoggerInterface;
@@ -33,9 +31,7 @@ final readonly class UpdateInventoryFieldsUseCase
      *
      * @return BatchUpdateResult<string>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(array $commands): BatchUpdateResult
     {
@@ -96,9 +92,7 @@ final readonly class UpdateInventoryFieldsUseCase
      *
      * @return BatchUpdateResult<string>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function updateLocalDatabase(
         int $total,
@@ -114,7 +108,7 @@ final readonly class UpdateInventoryFieldsUseCase
             $this->stockItemRepository->bulkUpdateInventoryFieldsBySkus(self::buildUpdatesBySku($succeeded));
 
             return new BatchUpdateResult($total, \count($succeeded), $permanentFailures, $temporaryFailures);
-        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e) {
+        } catch (DatabaseExceptionInterface $e) {
             $this->logDbWriteFailure(\count($succeeded), $e);
 
             return $this->handleDbWriteFailure($total, $succeeded, $permanentFailures, $temporaryFailures);
@@ -143,9 +137,7 @@ final readonly class UpdateInventoryFieldsUseCase
      *
      * @return BatchUpdateResult<string>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function handleDbWriteFailure(
         int $total,
@@ -166,9 +158,7 @@ final readonly class UpdateInventoryFieldsUseCase
     /**
      * @param non-empty-list<UpdateInventoryFieldsCommand> $succeeded
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function dispatchReconciliationSyncs(array $succeeded): void
     {
@@ -196,7 +186,7 @@ final readonly class UpdateInventoryFieldsUseCase
         );
     }
 
-    private function logDbWriteFailure(int $count, DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException $e): void
+    private function logDbWriteFailure(int $count, DatabaseExceptionInterface $e): void
     {
         $this->logger->error('Local DB write failed for Linnworks-updated inventory — frontend will show stale data until reconciliation sync', [
             'count' => $count,

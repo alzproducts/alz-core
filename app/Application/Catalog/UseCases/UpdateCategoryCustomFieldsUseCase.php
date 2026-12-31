@@ -12,8 +12,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
@@ -34,10 +33,9 @@ final readonly class UpdateCategoryCustomFieldsUseCase
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function execute(IntId $categoryId, array $rawFields): void
     {
@@ -47,9 +45,10 @@ final readonly class UpdateCategoryCustomFieldsUseCase
             'field_names' => \array_keys($rawFields),
         ]);
 
-        (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate()->orFail();
+        $submission = (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate();
+        $submission->orFail();
 
-        $this->categoryUpdateClient->updateCustomFields($categoryId->value, $rawFields);
+        $this->categoryUpdateClient->updateCustomFields($categoryId->value, $submission->shopwiredFields);
 
         $this->refreshCategoryView->execute($categoryId);
 

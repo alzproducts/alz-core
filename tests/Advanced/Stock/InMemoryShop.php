@@ -97,6 +97,11 @@ final class InMemoryShop implements ShopwiredTransportInterface
         throw self::unused();
     }
 
+    public function delete(string $endpoint, bool $retry = true, RetryStrategy $strategy = RetryStrategy::Background): Response
+    {
+        throw self::unused();
+    }
+
     public function getResource(string $resourceType, int|string $id, string $endpoint, array $query = []): Response
     {
         throw self::unused();

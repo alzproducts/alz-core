@@ -6,9 +6,6 @@ namespace Tests\Advanced\Runner;
 
 use Webmozart\Assert\Assert;
 
-/**
- * Property tests written with Eris.
- */
 final readonly class PropertySuite
 {
     public const string ENGINE = 'eris';

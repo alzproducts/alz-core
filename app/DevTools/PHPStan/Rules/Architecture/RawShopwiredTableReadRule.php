@@ -66,6 +66,15 @@ final class RawShopwiredTableReadRule implements Rule
         return \array_map(self::error(...), self::bannedTablesRead(self::text($node)));
     }
 
+    /** @return list<key-of<self::CANONICAL_SOURCES>> each banned table the SQL reads, once */
+    public static function bannedTablesRead(string $sql): array
+    {
+        \preg_match_all(self::TABLE_READ_PATTERN, $sql, $matches, PREG_SET_ORDER);
+        $read = \array_map(static fn(array $match): string => \mb_strtolower("{$match[2]}.{$match[4]}"), $matches);
+
+        return \array_values(\array_intersect(\array_keys(self::CANONICAL_SOURCES), $read));
+    }
+
     private function isChecked(string $file): bool
     {
         if (\str_starts_with($file, $this->migrationsDir)) {
@@ -75,19 +84,10 @@ final class RawShopwiredTableReadRule implements Rule
         return \str_starts_with($file, $this->appDir);
     }
 
-    /** @return list<key-of<self::CANONICAL_SOURCES>> each banned table the SQL reads, once */
-    private static function bannedTablesRead(string $sql): array
-    {
-        \preg_match_all(self::TABLE_READ_PATTERN, $sql, $matches, PREG_SET_ORDER);
-        $read = \array_map(static fn(array $match): string => \mb_strtolower("{$match[2]}.{$match[4]}"), $matches);
-
-        return \array_values(\array_intersect(\array_keys(self::CANONICAL_SOURCES), $read));
-    }
-
     /** @param key-of<self::CANONICAL_SOURCES> $table */
     private static function error(string $table): IdentifierRuleError
     {
-        // intentional: phpstan.neon ignores every migration error that does not start with this text.
+        // intentional: phpstan/exceptions/migrations-only-raw-table-reads.neon ignores every migration error that does not start with this text.
         return RuleErrorBuilder::message(\sprintf('SQL reads the raw table %s.', $table))
             ->identifier('alz.rawShopwiredTableRead')
             ->tip(\sprintf('Read %s. AGENTS.md (Canonical SQL sources) lists them and says which raw reads are valid.', self::CANONICAL_SOURCES[$table]))

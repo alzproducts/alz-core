@@ -1,0 +1,9 @@
+# HttpFactory::pool() / withHeaders() are reached via Laravel's __call magic on the injected
+# Factory (this transport injects HttpFactory for testability instead of using the Http facade),
+# so PHPStan reads them as static calls. Narrowed to just those two proxied methods.
+parameters:
+    ignoreErrors:
+        -
+            identifier: staticMethod.dynamicCall
+            message: '#Dynamic call to static method Illuminate\\Http\\Client\\PendingRequest<false>::(pool|withHeaders)\(\)#'
+            path: ../../app/Infrastructure/HelpScout/HelpScoutHttpTransport.php

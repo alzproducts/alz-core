@@ -8,6 +8,9 @@ use App\Domain\Catalog\Product\Enums\ProductSortField;
 
 final class ProductSortFieldMapper
 {
+    /**
+     * @return literal-string
+     */
     public static function toColumn(ProductSortField $field): string
     {
         return match ($field) {

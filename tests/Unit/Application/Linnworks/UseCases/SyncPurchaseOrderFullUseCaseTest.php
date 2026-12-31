@@ -9,6 +9,7 @@ use App\Application\Contracts\Linnworks\PurchaseOrderSyncRepositoryInterface;
 use App\Application\Linnworks\Enums\PurchaseOrderDepth;
 use App\Application\Linnworks\Results\PurchaseOrderSyncTotalsResult;
 use App\Application\Linnworks\UseCases\SyncPurchaseOrderFullUseCase;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
@@ -128,7 +129,7 @@ final class SyncPurchaseOrderFullUseCaseTest extends TestCase
         [$id] = self::guids(1);
         $this->stubFetch($id);
         $this->repository->shouldReceive('save')->once()
-            ->andThrow(new ExternalServiceUnavailableException('database'));
+            ->andThrow(new DatabaseUnavailableException());
         $this->logger->shouldNotReceive('error');
 
         $this->expectException(ExternalServiceUnavailableException::class);

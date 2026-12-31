@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PHP_VERSION: '8.4'
+  PHP_VERSION: '8.5'
   COMPOSER_NO_INTERACTION: 1
 
 permissions:
@@ -53,7 +53,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: mbstring, xml, ctype, json, bcmath, soap
+          extensions: mbstring, xml, ctype, json, bcmath
           coverage: none
           tools: composer:v2
 
@@ -98,6 +98,7 @@ jobs:
       DB_DATABASE: postgres
       DB_USERNAME: postgres
       DB_SSLMODE: disable
+      VIPS_BLOCK_UNTRUSTED: '1'
       REDIS_HOST: localhost
       REDIS_PORT: 6379
       CACHE_STORE: array
@@ -149,15 +150,22 @@ jobs:
           echo "$row"
           [[ "$row" == 'f|t|f' ]]
 
+      - name: Install libvips and jpegoptim
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libvips42t64 jpegoptim
+
       - name: Setup PHP ${{ env.PHP_VERSION }}
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_pgsql, pgsql, bcmath, soap, intl, gd, exif, iconv, redis
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_pgsql, pgsql, bcmath, intl, gd, exif, iconv, redis, ffi
           ini-values: |
             memory_limit=512M
             zend.assertions=1
             opcache.enable_cli=1
+            ffi.enable=true
+            zend.max_allowed_stack_size=-1
           coverage: none
           tools: composer:v2
 
@@ -216,7 +224,7 @@ jobs:
         id: pest
         env:
           TEST_WORKER_MEMORY_DIR: ${{ runner.temp }}/worker-memory
-        run: vendor/bin/pest --parallel --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=bypass-finals
+        run: vendor/bin/pest --parallel --no-coverage --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=bypass-finals --exclude-group=exclusive-database
 
       - name: Report Pest worker peak memory
         if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
@@ -226,7 +234,12 @@ jobs:
         if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
         env:
           BYPASS_FINALS: '1'
-        run: vendor/bin/pest --parallel --no-coverage --group=bypass-finals --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker
+        run: vendor/bin/pest --parallel --no-coverage --group=bypass-finals --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=exclusive-database
+
+      # These tests drop every catalog view inside a transaction, which would block tests sharing the database
+      - name: Execute the exclusive-database test group
+        if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
+        run: vendor/bin/pest --no-coverage --group=exclusive-database
 
   security:
     name: Security Audit & Dependency Scan
@@ -362,7 +375,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: mbstring, xml, ctype, json, bcmath, soap, dom, simplexml, tokenizer
+          extensions: mbstring, xml, ctype, json, bcmath, dom, simplexml, tokenizer
           coverage: none
           tools: composer:v2
 
@@ -407,7 +420,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, bcmath, soap, intl, gd, exif, iconv
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, bcmath, intl, gd, exif, iconv
           ini-values: |
             memory_limit=512M
             zend.assertions=1
@@ -452,7 +465,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, bcmath, soap, intl, gd, exif, iconv
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, bcmath, intl, gd, exif, iconv
           ini-values: |
             memory_limit=512M
             zend.assertions=1

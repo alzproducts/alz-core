@@ -1,0 +1,6 @@
+# Migrations are analysed only for raw ShopWired table reads: merged ones are never edited, so no other rule can be fixed there.
+parameters:
+    ignoreErrors:
+        -
+            message: '#^(?!SQL reads the raw table )#'
+            path: ../../database/migrations/*

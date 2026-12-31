@@ -85,7 +85,7 @@ final class PHPStanPrePushHookTest extends TestCase
      */
     public static function triggerFiles(): iterable
     {
-        foreach (['composer.json', 'composer.lock', 'phpstan.neon', 'phpstan-complexity-baseline.neon'] as $file) {
+        foreach (['composer.json', 'composer.lock', 'phpstan.neon', 'phpstan-complexity-baseline.neon', 'phpstan-custom-rules.neon'] as $file) {
             yield $file => [$file];
         }
     }
@@ -96,6 +96,16 @@ final class PHPStanPrePushHookTest extends TestCase
         $this->commitFile($file, "changed\n");
         // intentional: a later commit, so a check of the last commit alone would miss the change.
         $this->commitFile('README.md', "changed\n");
+
+        $result = $this->runHook($this->command());
+
+        self::assertSame('next', $result);
+        self::assertStringEqualsFile($this->sandbox . '/phpstan-args', 'analyse');
+    }
+
+    public function test_it_runs_when_only_an_exception_changes(): void
+    {
+        $this->commitFile('phpstan/exceptions/planted.neon', "changed\n");
 
         $result = $this->runHook($this->command());
 

@@ -15,14 +15,12 @@ use App\Application\Shopwired\UseCases\Webhooks\SyncProductUseCase;
 use App\Application\Shopwired\UseCases\Webhooks\UpdateProductStockUseCase;
 use App\Domain\Catalog\Product\Enums\ProductWebhookIntent;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Data\InvalidSkuException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 
 final readonly class HandleProductWebhookService
@@ -40,9 +38,7 @@ final readonly class HandleProductWebhookService
      * @throws InvalidEnumValueException
      * @throws InvalidSkuException
      * @throws ResourceNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws RecordNotFoundException
      */
     public function execute(RawWebhookPayloadDTO $payload): void
@@ -76,9 +72,7 @@ final readonly class HandleProductWebhookService
      * @param array<string, mixed> $data
      *
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function executeSyncProduct(WebhookContextDTO $context, array $data): void
     {
@@ -97,9 +91,7 @@ final readonly class HandleProductWebhookService
      * @throws InvalidApiResponseException
      * @throws InvalidSkuException
      * @throws ResourceNotFoundException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws RecordNotFoundException
      */
     private function executeStockChanged(WebhookContextDTO $context, IntId $productId, array $data): void

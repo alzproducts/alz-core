@@ -1,0 +1,5 @@
+parameters:
+    ignoreErrors:
+        -
+            identifier: symplify.multipleClassLikeInFile
+            path: ../../app/Infrastructure/Linnworks/Queries/*

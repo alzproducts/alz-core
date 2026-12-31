@@ -6,9 +6,7 @@ namespace App\Infrastructure\QuickBooks;
 
 use App\Application\Contracts\QuickBooks\OrderSyncQueryRepositoryInterface;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncRowStatus;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Shared\Pagination\ValueObjects\PageRequest;
 use App\Domain\ValueObjects\PaginatedList;
 use App\Infrastructure\Persistence\EloquentGateway;
@@ -32,9 +30,7 @@ final readonly class EloquentOrderSyncQueryRepository implements OrderSyncQueryR
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function statesFor(string $realmId, array $references): array
@@ -62,9 +58,7 @@ final readonly class EloquentOrderSyncQueryRepository implements OrderSyncQueryR
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function paginateFailed(string $realmId, PageRequest $page): PaginatedList
@@ -104,9 +98,7 @@ final readonly class EloquentOrderSyncQueryRepository implements OrderSyncQueryR
      *
      * @return array<int, CarbonImmutable>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function placedAtByReference(array $references): array
     {

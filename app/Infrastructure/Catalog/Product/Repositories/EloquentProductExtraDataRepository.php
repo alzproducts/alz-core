@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Catalog\Product\Repositories;
 
 use App\Application\Contracts\Catalog\ProductExtraDataRepositoryInterface;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Catalog\Product\Models\ProductExtraDataModel;
 use App\Infrastructure\Persistence\EloquentGateway;
 
@@ -20,9 +18,7 @@ final readonly class EloquentProductExtraDataRepository implements ProductExtraD
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function upsertRrpBulk(array $commands): void
     {

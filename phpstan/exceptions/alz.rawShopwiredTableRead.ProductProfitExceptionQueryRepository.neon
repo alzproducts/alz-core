@@ -1,0 +1,7 @@
+# The exceptions function already returns surviving orders; the join only adds the reference by unique external ID.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: ../../app/Infrastructure/Catalog/Repositories/ProductProfitExceptionQueryRepository.php
+            count: 1

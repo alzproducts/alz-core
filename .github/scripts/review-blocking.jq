@@ -17,16 +17,33 @@ def branch_issue: ascii_downcase as $b
 
 # A body opening with an agent marker: '<Name> (agent)' or 'Agent merge'.
 # Agents post as the user's own login, so the marker is what tells them apart.
-def agent: test("^[\\s*_#>]*([A-Za-z][A-Za-z -]{0,30}\\(agent\\)|Agent merge\\b)");
+# A body that opens with a quoted marker is the user quoting an agent.
+def agent: test("^[\\s*_#]*([A-Za-z][A-Za-z -]{0,30}\\(agent\\)|Agent merge\\b)");
 
 # A body opening with the resolved marker, '<Name> (agent) resolved: ': the
 # one agent reply that closes a comment (GLOBAL.md §Issue Tracking).
-def resolved_reply: test("^[\\s*_#>]*[A-Za-z][A-Za-z -]{0,30}\\(agent\\) resolved:");
+def resolved_reply: test("^[\\s*_#]*[A-Za-z][A-Za-z -]{0,30}\\(agent\\) resolved:");
 
-# The body without fenced code, inline code and '>' quotes: quoted and code
-# text names a label without applying it.
-def own: gsub("(?s)```.*?```"; " ") | gsub("`[^`\n]*`"; " ")
-    | split("\n") | map(select(test("^\\s*>") | not)) | join("\n");
+# What may stand before a quote or a fence on its line: list markers and a task's checkbox.
+def lead: "^[ \t]*(?:(?:[-*+]|[0-9]+[.)]|\\[[ xX]\\])[ \t]+)*";
+def quoted: test(lead + ">");
+# The marks a line opens a code fence with, or null.
+def fence: [match(lead + "(`{3,}(?=[^`]*$)|~{3,})").captures[0].string] | first;
+
+# The body without fenced code, '>' quotes and inline code: quoted and code
+# text names a label without applying it. A fence closes on a line of nothing
+# but its own marks, at least as many; one that never closes is kept as text.
+# Line by line, and each line once: a regex over the body backtracks on long
+# runs of marks. n numbers the fences, and in is the n of a line inside one.
+def own: [foreach (split("\n")[] | rtrimstr("\r")) as $l ({n: 0, marks: null};
+        if .marks == null then .marks = (if $l | quoted then null else $l | fence end)
+            | if .marks == null then .in = null else .n += 1 | .in = .n end
+        elif ($l | test("^[ \t]*(`+|~+)[ \t]*$")) and (.marks as $m | $l | gsub("[ \t]"; "") | startswith($m)) then .marks = null
+        else . end;
+        {l: $l, in, marks})]
+    | (last | if .marks == null then null else .in end) as $open
+    | map(select((.in == null or .in == $open) and (.l | quoted | not)) | .l) | join("\n")
+    | gsub("(?s)(?<!`)(`{3,})(?!`).*?(?<!`)\\1(?!`)"; " ") | gsub("(?<!`)(`{1,2})(?!`)[^\n]*?(?<!`)\\1(?!`)"; " ");
 
 # A comment or review {author: {login}} by $owner, in any case.
 def by($owner): ((.author.login // "") | ascii_downcase) == ($owner | ascii_downcase);
@@ -84,15 +101,15 @@ def names_url($url): ($url // "") as $u | $u != "" and ((.body // "") | split($u
 def awaiting_count: map(select(.awaiting == "owner")) | length;
 
 # A comment {author: {login}, body} by $owner that applies the blocking label.
-def blocking($owner): by($owner)
-    and ((.body // "") | (agent | not) and severity == "blocking");
+def blocking($owner): by($owner) and (agent_post | not)
+    and ((.body // "") | severity == "blocking");
 
 # The node ids cleared by clear markers, '<!-- review-blocking: clear <id> -->',
 # in the top-level comments of {comments}: only a body by $owner that opens
 # with an agent marker counts, read without quotes and code, so another
-# login's marker or Tom quoting an agent reply clears nothing.
+# login's marker or the owner quoting an agent reply clears nothing.
 def clear_marks($owner): [(.comments // [])[]
-    | select(by($owner) and ((.body // "") | agent))
+    | select(by($owner) and agent_post)
     | .body | own | match("<!--[ \\t]*review-blocking:[ \\t]*clear[ \\t]+([A-Za-z0-9_-]+)[ \\t]*-->"; "g")
     | .captures[0].string] | unique;
 

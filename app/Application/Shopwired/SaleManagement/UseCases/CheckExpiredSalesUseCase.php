@@ -23,9 +23,8 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use DateTimeImmutable;
@@ -47,9 +46,7 @@ final readonly class CheckExpiredSalesUseCase
      * @return array{checked: int, removed: int, failed: int}
      *
      * @throws InvalidCustomFieldValueException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MissingRequiredDataException
      */
     public function execute(): array
@@ -75,9 +72,7 @@ final readonly class CheckExpiredSalesUseCase
     /**
      * @return 'removed'|'failed'|null null when the product stays on sale
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws MissingRequiredDataException
      */
     private function checkView(ProductView $view, DateTimeImmutable $today): ?string
@@ -133,7 +128,7 @@ final readonly class CheckExpiredSalesUseCase
     {
         try {
             $result = $this->removeSale($onSaleSkus, $reason);
-        } catch (ResourceNotFoundException|InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseOperationFailedException|DuplicateRecordException|RecordNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
+        } catch (ResourceNotFoundException|InvalidApiResponseException|ExternalServiceUnavailableException|DatabaseExceptionInterface|RecordNotFoundException|InvalidCustomFieldValueException|ValidationFailedException $e) {
             $this->logger->error('Failed to auto-remove product from sale', [...$context, 'exception' => $e instanceof ValidationFailedException ? $e->reason : $e->getMessage()]);
 
             return 'failed';
@@ -190,7 +185,7 @@ final readonly class CheckExpiredSalesUseCase
             return SaleRemovalReason::EndDateReached;
         }
 
-        if ($view->stockLevel->availableStock <= 0 && $view->hasCustomField('discontinued')) {
+        if ($view->stockLevel->availableStock <= 0 && $view->stockStatus->discontinued !== null) {
             return SaleRemovalReason::OutOfStockDiscontinued;
         }
 
@@ -255,9 +250,8 @@ final readonly class CheckExpiredSalesUseCase
      *
      * @throws ResourceNotFoundException
      * @throws InvalidApiResponseException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws RecordNotFoundException
      * @throws InvalidCustomFieldValueException
      * @throws ValidationFailedException

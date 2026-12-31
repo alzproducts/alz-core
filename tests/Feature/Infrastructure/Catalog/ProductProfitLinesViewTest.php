@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure\Catalog;
 
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,9 +20,7 @@ final class ProductProfitLinesViewTest extends TestCase
 
     private const string VIEW = 'catalog.product_profit_lines';
 
-    private const string MIGRATION = 'database/migrations/2026_12_04_100000_create_catalog_product_profit_lines_view.php';
-
-    private const string SALE_LINES_MIGRATION = 'database/migrations/2026_12_05_400000_create_catalog_product_profit_sale_lines_view.php';
+    private const string FILE = 'database/views/catalog.product_profit_lines.sql';
 
     private int $nextShopwiredExternalId = 2_141_000_000;
 
@@ -166,9 +163,9 @@ final class ProductProfitLinesViewTest extends TestCase
     }
 
     #[Test]
-    public function the_migration_reads_the_cost_view_inside_a_materialized_cte(): void
+    public function the_view_reads_the_cost_view_inside_a_materialized_cte(): void
     {
-        $sql = (string) \file_get_contents(\base_path(self::MIGRATION));
+        $sql = (string) \file_get_contents(\base_path(self::FILE));
 
         $this->assertMatchesRegularExpression(
             '/WITH\s+cost\s+AS\s+MATERIALIZED\s*\(\s*SELECT[^)]*FROM\s+catalog\.order_line_costs\s*\)/',
@@ -177,15 +174,8 @@ final class ProductProfitLinesViewTest extends TestCase
     }
 
     #[Test]
-    public function the_views_columns_are_unchanged_across_the_sale_lines_migration(): void
+    public function the_view_keeps_the_columns_its_readers_use(): void
     {
-        /** @var Migration $migration */
-        $migration = require \base_path(self::SALE_LINES_MIGRATION);
-        $migration->down();
-        $before = $this->columnShape();
-        $migration->up();
-
-        $this->assertSame($before, $this->columnShape());
         $this->assertSame([
             ['shopwired_order_line_id', 'uuid', 1],
             ['order_external_id', 'integer', 2],
@@ -198,7 +188,7 @@ final class ProductProfitLinesViewTest extends TestCase
             ['cost_source', 'text', 9],
             ['absorbed_delivery_estimate', 'numeric', 10],
             ['payment_type', 'text', 11],
-        ], $before);
+        ], $this->columnShape());
     }
 
     /** @return list<array{string, string, int}> */

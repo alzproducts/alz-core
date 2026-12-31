@@ -1,0 +1,8 @@
+# In an advanced test and its runner an unexpected exception fails the test or ends the run, so none is declared.
+parameters:
+    ignoreErrors:
+        -
+            identifiers:
+                - missingType.checkedException
+                - shipmonk.checkedExceptionInCallable
+            path: ../../tests/Advanced/*

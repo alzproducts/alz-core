@@ -12,8 +12,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
@@ -33,10 +32,9 @@ final readonly class SyncLinnworksCursorUseCase
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException
      * @throws ResourceNotFoundException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function execute(): SyncResult
     {
@@ -57,9 +55,7 @@ final readonly class SyncLinnworksCursorUseCase
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function advanceCursorIfReceived(SyncResult $result): void
     {

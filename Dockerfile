@@ -1,6 +1,6 @@
 # intentional: PHP patch pinned as the floor for CVE-2024-8928 / CVE-2026-150690 / CVE-2026-150739 — bump on each PHP security release
 # A Dockerfile because Railpack cannot build Swoole.
-FROM serversideup/php:8.4.29-cli AS extensions
+FROM serversideup/php:8.5.14-cli AS extensions
 
 USER root
 
@@ -14,13 +14,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     libzip-dev \
     libpng-dev \
-    libxml2-dev \
+    libffi-dev \
     git \
     unzip \
     && rm -rf /var/lib/apt/lists/*
 
-# - soap: Required by microsoft/bingads SDK (SOAP-based API)
 # - zip: Required for Bing Ads report processing (ZIP archives)
+# - ffi: Required by jcupitt/vips, which calls libvips through it
+# intentional: no opcache in this list; PHP 8.5 compiles it in and installing it fails the build.
 RUN docker-php-ext-install -j$(nproc) \
     pdo \
     pdo_pgsql \
@@ -28,10 +29,9 @@ RUN docker-php-ext-install -j$(nproc) \
     pcntl \
     zip \
     bcmath \
-    opcache \
-    soap
+    ffi
 
-# PHP 8.4 needs Swoole 6.0+.
+# PHP 8.5 needs Swoole 6.2+.
 RUN pecl install swoole-6.3.2 && \
     docker-php-ext-enable swoole
 
@@ -59,18 +59,18 @@ RUN composer install \
     --optimize-autoloader
 
 # The PHP runtime without the app; the local dev stack builds on it and bind-mounts the worktree (Dockerfile.local).
-FROM serversideup/php:8.4.29-cli AS php-runtime
+FROM serversideup/php:8.5.14-cli AS php-runtime
 
 USER root
 
 # Note: Debian Trixie package names (libzip5, libpng16-16t64, etc.)
-# - libxml2: Required by ext-soap (Bing Ads SDK)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     libzip5 \
     libpng16-16t64 \
     libcurl4t64 \
-    libxml2 \
+    libvips42t64 \
+    jpegoptim \
     curl \
     tini \
     && rm -rf /var/lib/apt/lists/*
@@ -82,6 +82,13 @@ COPY --from=extensions /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
 RUN echo "post_max_size = 100M" > /usr/local/etc/php/conf.d/uploads.ini && \
     echo "upload_max_filesize = 100M" >> /usr/local/etc/php/conf.d/uploads.ini && \
     echo "variables_order = EGPCS" > /usr/local/etc/php/conf.d/variables.ini
+
+# intentional: libvips calls back into PHP from its own threads, which PHP's stack check mistakes for an overflow
+RUN echo "ffi.enable=true" > /usr/local/etc/php/conf.d/vips.ini && \
+    echo "zend.max_allowed_stack_size=-1" >> /usr/local/etc/php/conf.d/vips.ini
+
+# intentional: libvips picks a loader by content, so an upload named .jpg could otherwise reach its SVG, PDF or ImageMagick loaders
+ENV VIPS_BLOCK_UNTRUSTED=1
 
 # intentional: the base image sets OPcache from PHP_OPCACHE_*; its validate_timestamps=0 means code changes need a rebuild
 ENV PHP_OPCACHE_ENABLE=1

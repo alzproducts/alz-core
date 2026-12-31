@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * intentional: never resolves BingAdsClientInterface — building it sends a live SOAP GetAccount.
+ * intentional: never resolves BingAdsClientInterface — building it sends a live GetAccount.
  */
 #[CoversClass(IntegrationCredentials::class)]
 final class IntegrationCredentialSwitchTest extends TestCase

@@ -15,9 +15,8 @@ use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\PartialPersistenceFailureException;
 use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\IntId;
@@ -37,9 +36,8 @@ final readonly class RefreshProductViewUseCase
      * @throws AuthenticationExpiredException
      * @throws InvalidApiRequestException
      * @throws InvalidApiResponseException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      * @throws MissingRequiredDataException
      * @throws ResourceNotFoundException
      * @throws PartialPersistenceFailureException

@@ -10,12 +10,12 @@ use App\Application\Linnworks\Enums\PurchaseOrderDepth;
 use App\Application\Linnworks\Results\PurchaseOrderSyncTotalsResult;
 use App\Application\Results\SyncResult;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Linnworks\ValueObjects\PurchaseOrderFull;
 use App\Domain\ValueObjects\Guid;
 use Psr\Log\LoggerInterface;
@@ -151,9 +151,9 @@ final readonly class SyncPurchaseOrderFullUseCase
         try {
             $this->repository->save($full);
             $totals->addSaved();
-        } catch (ExternalServiceUnavailableException $e) {
+        } catch (DatabaseUnavailableException $e) {
             throw $e;
-        } catch (DatabaseOperationFailedException|DuplicateRecordException $e) {
+        } catch (DatabaseExceptionInterface $e) {
             $ref = $full->core->header->pkPurchaseId->value;
             $totals->addFailed($ref);
             $this->logger->error('Failed to save purchase order full', [

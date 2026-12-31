@@ -158,6 +158,26 @@ final class VariationImageResolverTest extends TestCase
         self::assertNull($result);
     }
 
+    #[Test]
+    public function variations_showing_lists_only_the_variations_that_show_one_of_the_images(): void
+    {
+        $withoutImage = self::createVariation(imageIndex: null);
+        $showsFirst = self::createVariation(imageIndex: 1);
+        $showsSecond = self::createVariation(imageIndex: 2);
+        $showsThird = self::createVariation(imageIndex: 3);
+
+        $showing = $this->resolver->variationsShowing(
+            [11, 13],
+            [$withoutImage, $showsFirst, $showsSecond, $showsThird],
+            \array_map(
+                static fn(int $id): ProductImage => new ProductImage($id, "https://example.com/{$id}.jpg", null, $id),
+                [11, 12, 13],
+            ),
+        );
+
+        self::assertSame([$showsFirst, $showsThird], $showing);
+    }
+
     private static function createVariation(?int $imageIndex): ProductVariation
     {
         return new ProductVariation(

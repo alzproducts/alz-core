@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Shopwired;
 
 use App\Infrastructure\Shopwired\ShopwiredRateLimiter;
+use App\Infrastructure\Support\RunningJob;
 use Illuminate\Contracts\Redis\Factory;
 use Illuminate\Redis\Connections\PhpRedisConnection;
 use Override;
@@ -31,9 +32,9 @@ final class ScriptedLimiterRedis extends PhpRedisConnection implements Factory
         return new self($answers)->asLimiter();
     }
 
-    public function asLimiter(): ShopwiredRateLimiter
+    public function asLimiter(RunningJob $runningJob = new RunningJob()): ShopwiredRateLimiter
     {
-        return new ShopwiredRateLimiter($this, new NullLogger());
+        return new ShopwiredRateLimiter($this, new NullLogger(), $runningJob);
     }
 
     #[Override]

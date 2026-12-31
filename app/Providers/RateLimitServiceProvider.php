@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Application\Catalog\UseCases\ImportMissingMastersUseCase;
 use App\Domain\Access\ValueObjects\AuthenticatedUser;
 use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use App\Presentation\Http\Middleware\AuthenticateServiceCallerMiddleware;
@@ -86,5 +87,6 @@ final class RateLimitServiceProvider extends ServiceProvider
     {
         RateLimiter::for(ServiceRateLimiter::SHOPWIRED_API, static fn(): Limit => Limit::perMinute(55));
         RateLimiter::for(ServiceRateLimiter::SHOPWIRED_API_BULK, static fn(): Limit => Limit::perMinute(20));
+        RateLimiter::for(ServiceRateLimiter::SHOPWIRED_IMAGE_DOWNLOAD, static fn(): Limit => Limit::perSecond(ImportMissingMastersUseCase::DOWNLOADS_PER_SECOND));
     }
 }

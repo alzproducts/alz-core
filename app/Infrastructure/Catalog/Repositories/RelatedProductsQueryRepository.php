@@ -6,9 +6,7 @@ namespace App\Infrastructure\Catalog\Repositories;
 
 use App\Application\Contracts\Catalog\RelatedProductsQueryRepositoryInterface;
 use App\Domain\Catalog\RelatedProducts\ValueObjects\RelatedProductsAlgorithmParams;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Database\DatabaseGateway;
 use Override;
@@ -22,9 +20,7 @@ final class RelatedProductsQueryRepository implements RelatedProductsQueryReposi
     /**
      * @return array<int, list<IntId>>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     #[Override]
     public function computeRelatedProducts(RelatedProductsAlgorithmParams $params): array

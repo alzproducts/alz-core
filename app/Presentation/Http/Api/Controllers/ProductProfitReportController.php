@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Api\Controllers;
 
 use App\Application\Catalog\UseCases\GetProductProfitReportUseCase;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Presentation\Http\Api\DTOs\ProductProfitReportRequestDTO;
 use App\Presentation\Http\Api\Resources\ProductProfitReportRowResource;
@@ -25,9 +23,7 @@ final readonly class ProductProfitReportController
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws ValidationFailedException
      */
     public function __invoke(ProductProfitReportRequestDTO $data): ResourceCollection

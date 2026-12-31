@@ -14,9 +14,7 @@ use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Catalog\Product\ValueObjects\SaleSubmissionContext;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
@@ -30,9 +28,7 @@ final readonly class SaleStatePersistenceService
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function persistSaleStateBeforePriceWrite(IntId $productId, ?SaleSettings $saleSettings): ?SaleSubmissionContext
     {
@@ -51,9 +47,7 @@ final readonly class SaleStatePersistenceService
      * @param list<UpdatePriceCommand> $skuUpdates
      * @param list<Sku> $updatedSkus the SKUs whose new price ShopWired accepted
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function deleteSettingsOnceSaleEnded(
         Product $product,
@@ -75,9 +69,7 @@ final readonly class SaleStatePersistenceService
      * Stores and copies the sale settings of a request that writes no selling price, or reports a failure when there is no sale to apply them to.
      * Removal settings are ignored: only clearing sale prices ends a sale.
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function persistSettingsWithoutPriceWrite(Product $product, ?SaleSettings $saleSettings): PriceUpdateResult
     {
@@ -110,9 +102,7 @@ final readonly class SaleStatePersistenceService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function describeRemoval(IntId $productId, SaleRemovalReason $reason): SaleSubmissionContext
     {
@@ -124,9 +114,7 @@ final readonly class SaleStatePersistenceService
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function handleSaleAddition(IntId $productId, SaleSettings $saleSettings): void
     {

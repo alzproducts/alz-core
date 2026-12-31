@@ -7,11 +7,14 @@ namespace Tests\Unit\Infrastructure\BingAds;
 use App\Domain\AdSpend\Enums\AdSource;
 use App\Domain\AdSpend\ValueObjects\CampaignMetrics;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\ValueObjects\DateRange;
+use App\Infrastructure\BingAds\BingAdsAccountClient;
 use App\Infrastructure\BingAds\BingAdsClient;
-use App\Infrastructure\BingAds\BingAdsTransport;
+use App\Infrastructure\BingAds\BingAdsReportingTransport;
+use App\Infrastructure\BingAds\BingAdsReportRateLimiter;
 use DateTimeImmutable;
+use Microsoft\MsAds\Rest\Model\ReportingService\ReportRequest;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -24,7 +27,12 @@ use Tests\TestCase;
 #[Group('bypass-finals')]
 final class BingAdsClientTest extends TestCase
 {
-    private BingAdsTransport&MockInterface $mockTransport;
+    private BingAdsAccountClient&MockInterface $account;
+
+    private BingAdsReportingTransport&MockInterface $transport;
+
+    private BingAdsReportRateLimiter&MockInterface $limiter;
+
     private BingAdsClient $client;
 
     #[Override]
@@ -32,8 +40,10 @@ final class BingAdsClientTest extends TestCase
     {
         parent::setUp();
 
-        $this->mockTransport = Mockery::mock(BingAdsTransport::class);
-        $this->client = new BingAdsClient($this->mockTransport);
+        $this->account = Mockery::mock(BingAdsAccountClient::class);
+        $this->transport = Mockery::mock(BingAdsReportingTransport::class);
+        $this->limiter = Mockery::mock(BingAdsReportRateLimiter::class);
+        $this->client = new BingAdsClient($this->account, $this->transport, $this->limiter, '123');
     }
 
     #[Test]
@@ -43,81 +53,24 @@ final class BingAdsClientTest extends TestCase
     }
 
     #[Test]
-    public function it_verifies_connectivity_by_fetching_account(): void
+    public function connectivity_fails_when_the_account_read_fails(): void
     {
-        $this->mockTransport
-            ->shouldReceive('getAccount')
-            ->once()
-            ->andReturn((object) ['Id' => '123', 'Name' => 'Test Account', 'CurrencyCode' => 'GBP']);
-
-        $this->client->verifyConnectivity();
-
-        $this->assertTrue(true);
-    }
-
-    #[Test]
-    public function it_propagates_authentication_expired_on_connectivity_failure(): void
-    {
-        $exception = new AuthenticationExpiredException('Bing Ads');
-
-        $this->mockTransport
-            ->shouldReceive('getAccount')
-            ->andThrow($exception);
+        $this->account->shouldReceive('requirePounds')->once()->andThrow(new AuthenticationExpiredException('Bing Ads REST'));
 
         $this->expectException(AuthenticationExpiredException::class);
-        $this->expectExceptionMessage('Authentication failed');
 
         $this->client->verifyConnectivity();
-    }
-
-    #[Test]
-    public function it_propagates_external_service_unavailable_on_connectivity_failure(): void
-    {
-        $exception = new ExternalServiceUnavailableException('Bing Ads', 60);
-
-        $this->mockTransport
-            ->shouldReceive('getAccount')
-            ->andThrow($exception);
-
-        $this->expectException(ExternalServiceUnavailableException::class);
-        $this->expectExceptionMessage('External service unavailable');
-
-        $this->client->verifyConnectivity();
-    }
-
-    #[Test]
-    public function it_returns_empty_array_when_transport_returns_null(): void
-    {
-        $dateRange = DateRange::singleDay(new DateTimeImmutable('2024-05-10'));
-
-        $this->mockTransport
-            ->shouldReceive('getCampaignPerformanceReportCsv')
-            ->once()
-            ->with(Mockery::on(static fn(DateRange $range): bool => $range->from->format('Y-m-d') === '2024-05-10'
-                    && $range->to->format('Y-m-d') === '2024-05-10'))
-            ->andReturn(null);
-
-        $result = $this->client->getCampaignMetricsByDateRange($dateRange);
-
-        $this->assertSame([], $result);
     }
 
     #[Test]
     public function it_returns_campaign_metrics_for_valid_csv(): void
     {
-        $dateRange = DateRange::singleDay(new DateTimeImmutable('2024-05-10'));
-
-        $csv = <<<'CSV'
+        $this->bingReturns(<<<'CSV'
 CampaignId,CampaignName,TimePeriod,Spend,Clicks,Impressions,Conversions
 123,Test Campaign,2024-05-10,50.25,100,5000,10.5
-CSV;
+CSV);
 
-        $this->mockTransport
-            ->shouldReceive('getCampaignPerformanceReportCsv')
-            ->once()
-            ->andReturn($csv);
-
-        $result = $this->client->getCampaignMetricsByDateRange($dateRange);
+        $result = $this->client->getCampaignMetricsByDateRange(self::range());
 
         $this->assertCount(1, $result);
         $this->assertInstanceOf(CampaignMetrics::class, $result[0]);
@@ -131,57 +84,93 @@ CSV;
     }
 
     #[Test]
-    public function it_returns_multiple_campaign_metrics(): void
+    public function a_report_without_rows_gives_no_campaign_metrics(): void
     {
-        $dateRange = DateRange::singleDay(new DateTimeImmutable('2024-05-10'));
+        $this->limiter->shouldReceive('acquire')->once();
+        $this->transport->shouldReceive('submitReport')->once()->andReturn('req-1');
+        $this->transport->shouldReceive('awaitReportDownloadUrl')->once()->with('req-1')->andReturn(null);
+        $this->transport->shouldNotReceive('downloadReportCsv');
 
-        $csv = <<<'CSV'
-CampaignId,CampaignName,TimePeriod,Spend,Clicks,Impressions,Conversions
-111,Campaign A,2024-05-10,10.00,50,2500,5.0
-222,Campaign B,2024-05-10,20.00,100,5000,10.0
-333,Campaign C,2024-05-10,30.00,150,7500,15.0
-CSV;
+        $this->assertSame([], $this->client->getCampaignMetricsByDateRange(self::range()));
+    }
 
-        $this->mockTransport
-            ->shouldReceive('getCampaignPerformanceReportCsv')
-            ->once()
-            ->andReturn($csv);
+    /**
+     * The expected fields are those the SOAP request held; the fields it left null are absent.
+     */
+    #[Test]
+    public function the_campaign_report_request_is_the_one_sent_before(): void
+    {
+        $sent = null;
+        $this->limiter->shouldReceive('acquire');
+        $this->transport->shouldReceive('submitReport')->once()
+            ->andReturnUsing(static function (ReportRequest $report) use (&$sent): string {
+                $sent = \json_encode($report, \JSON_THROW_ON_ERROR);
 
-        $result = $this->client->getCampaignMetricsByDateRange($dateRange);
+                return 'req-1';
+            });
+        $this->transport->shouldReceive('awaitReportDownloadUrl')->andReturn(null);
 
-        $this->assertCount(3, $result);
-        $this->assertSame(111, $result[0]->campaignId);
-        $this->assertSame(222, $result[1]->campaignId);
-        $this->assertSame(333, $result[2]->campaignId);
+        $this->client->getCampaignMetricsByDateRange(self::range());
+
+        $this->assertIsString($sent);
+        $this->assertJsonStringEqualsJsonString(<<<'JSON'
+            {
+                "Type": "CampaignPerformanceReportRequest",
+                "Format": "Csv",
+                "ReportName": "Campaign Performance Report",
+                "ReturnOnlyCompleteData": true,
+                "Aggregation": "Daily",
+                "Columns": ["CampaignId", "CampaignName", "TimePeriod", "Spend", "Clicks", "Impressions", "Conversions"],
+                "Scope": {"AccountIds": ["123"]},
+                "Time": {
+                    "CustomDateRangeStart": {"Day": 9, "Month": 5, "Year": 2024},
+                    "CustomDateRangeEnd": {"Day": 10, "Month": 5, "Year": 2024}
+                }
+            }
+            JSON, $sent);
     }
 
     #[Test]
-    public function it_propagates_external_service_unavailable_from_metrics_fetch(): void
+    public function a_campaign_report_waits_for_the_shared_report_limit(): void
     {
-        $exception = new ExternalServiceUnavailableException('Bing Ads', 120);
-        $dateRange = DateRange::singleDay(new DateTimeImmutable('2024-05-10'));
+        $calls = [];
+        $record = static function (string $call, ?string $result = null) use (&$calls): callable {
+            return static function () use (&$calls, $call, $result): ?string {
+                $calls[] = $call;
 
-        $this->mockTransport
-            ->shouldReceive('getCampaignPerformanceReportCsv')
-            ->andThrow($exception);
+                return $result;
+            };
+        };
+        $this->limiter->shouldReceive('acquire')->andReturnUsing($record('slot'));
+        $this->transport->shouldReceive('submitReport')->andReturnUsing($record('request', 'req-1'));
+        $this->transport->shouldReceive('awaitReportDownloadUrl')->andReturn('https://reports.example/1');
+        $this->transport->shouldReceive('downloadReportCsv')->andReturnUsing($record('download', ''));
 
-        $this->expectException(ExternalServiceUnavailableException::class);
+        $this->client->getCampaignMetricsByDateRange(self::range());
 
-        $this->client->getCampaignMetricsByDateRange($dateRange);
+        $this->assertSame(['slot', 'request', 'slot', 'download'], $calls);
     }
 
     #[Test]
-    public function it_propagates_authentication_expired_from_metrics_fetch(): void
+    public function an_unparseable_report_throws_the_domain_invalid_api_response_exception(): void
     {
-        $exception = new AuthenticationExpiredException('Bing Ads');
-        $dateRange = DateRange::singleDay(new DateTimeImmutable('2024-05-10'));
+        $this->bingReturns('CampaignId,CampaignName');
 
-        $this->mockTransport
-            ->shouldReceive('getCampaignPerformanceReportCsv')
-            ->andThrow($exception);
+        $this->expectException(InvalidApiResponseException::class);
 
-        $this->expectException(AuthenticationExpiredException::class);
+        $this->client->getCampaignMetricsByDateRange(self::range());
+    }
 
-        $this->client->getCampaignMetricsByDateRange($dateRange);
+    private function bingReturns(string $csv): void
+    {
+        $this->limiter->shouldReceive('acquire');
+        $this->transport->shouldReceive('submitReport')->andReturn('req-1');
+        $this->transport->shouldReceive('awaitReportDownloadUrl')->with('req-1')->andReturn('https://reports.example/1');
+        $this->transport->shouldReceive('downloadReportCsv')->with('https://reports.example/1')->andReturn($csv);
+    }
+
+    private static function range(): DateRange
+    {
+        return new DateRange(new DateTimeImmutable('2024-05-09'), new DateTimeImmutable('2024-05-10'));
     }
 }

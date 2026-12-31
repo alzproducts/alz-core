@@ -1,0 +1,9 @@
+{
+    "order": 210,
+    "type": "stateful-property-based",
+    "engine": "eris",
+    "cases": 60000,
+    "files": [
+        "tests/Advanced/ImageUploads/ImageUploadProperties.php"
+    ]
+}

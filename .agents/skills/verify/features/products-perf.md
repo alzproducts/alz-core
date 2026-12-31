@@ -18,6 +18,7 @@ Preconditions:
 - A fresh `up` per journey: each journey mutates the seed, and the script refuses a run that already served one (exit 64).
 - `doctor` exits 0.
 - For a load run, bring the run up with `--env-override OCTANE_WORKERS=<n>`, where `<n>` is production's worker count: ask the user for it; `docker-compose.prod.yml` sets 2. Without the override the run takes the env file's value, or Octane's fallback of 4, and can measure queueing instead of the endpoint.
+- For a load run, also pass `--env-override LARAVEL_OCTANE_USLEEP_BETWEEN_WRITING_SERVER_OUTPUT=1000000`, or Octane drops request lines and the server line count falls short of `--requests`.
 
 `features/products-perf.sh` drives both journeys against an `up` run through `verify exec`, with cwd = the worktree under test; `products-perf.php` is its in-container side.
 

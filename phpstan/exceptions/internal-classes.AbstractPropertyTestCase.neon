@@ -1,0 +1,10 @@
+# PHPUnit marks TestCase::name() and AssertionFailedError internal, but Eris shrinks only that error, and a property's result needs its name.
+parameters:
+    ignoreErrors:
+        -
+            identifiers:
+                - instanceof.internalClass
+                - method.internal
+                - method.internalClass
+                - new.internalClass
+            path: ../../tests/Advanced/Runner/AbstractPropertyTestCase.php

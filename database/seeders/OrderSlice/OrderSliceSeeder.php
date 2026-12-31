@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders\OrderSlice;
 
 use App\DevTools\Catalog\LocalSeedTarget;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Persistence\EloquentGateway;
 use App\Infrastructure\Shopwired\Models\OrderModel;
@@ -42,9 +40,7 @@ final class OrderSliceSeeder extends Seeder
 
     /**
      * @throws BindingResolutionException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws JsonException
      * @throws RuntimeException When the guard refuses or the orders-slice tables already hold rows without `fresh`
      */
@@ -91,9 +87,7 @@ final class OrderSliceSeeder extends Seeder
     }
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     private function write(SliceRows $rows, bool $fresh): void
     {

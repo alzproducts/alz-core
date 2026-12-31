@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Presentation\Http\Api\DTOs;
 
+use App\Presentation\Http\Api\Traits\ClearsTextFieldsTrait;
 use App\Presentation\Http\Api\Traits\RejectsUnknownFieldKeysTrait;
 use Spatie\LaravelData\Data;
 
 final class UpdateBrandFieldsRequestDTO extends Data
 {
+    use ClearsTextFieldsTrait;
     use RejectsUnknownFieldKeysTrait;
 
     /**
@@ -38,5 +40,13 @@ final class UpdateBrandFieldsRequestDTO extends Data
     protected static function allowedFieldKeys(): array
     {
         return ['title', 'description', 'meta_title', 'meta_description'];
+    }
+
+    /**
+     * @return array{string, string, string}
+     */
+    protected static function clearableFieldKeys(): array
+    {
+        return ['description', 'meta_title', 'meta_description'];
     }
 }

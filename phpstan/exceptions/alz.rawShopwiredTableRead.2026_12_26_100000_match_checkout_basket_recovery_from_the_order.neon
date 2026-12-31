@@ -1,0 +1,7 @@
+# The function keeps its own one-row-per-reference pick, which prefers a row with an IP address; the join only adds the reference by unique external ID.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: ../../database/migrations/2026_12_26_100000_match_checkout_basket_recovery_from_the_order.php
+            count: 1

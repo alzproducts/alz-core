@@ -4,11 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Infrastructure\Database;
 
+use App\Domain\Exceptions\Api\DatabaseUnavailableException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Infrastructure\Database\DatabaseGateway;
 use App\Infrastructure\Database\TransientSqlState;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\DeadlockException;
+use Illuminate\Database\LostConnectionException;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Mockery;
 use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -72,13 +79,72 @@ final class DatabaseGatewayPdoExceptionTest extends TestCase
         self::assertInstanceOf(DatabaseOperationFailedException::class, $thrown);
     }
 
-    private function thrownFor(PDOException $exception): Throwable
+    /**
+     * @return iterable<string, array{Throwable, int}>
+     */
+    public static function outages(): iterable
+    {
+        yield 'lost connection' => [new LostConnectionException('Lost connection'), 30];
+        yield 'deadlock' => [new DeadlockException('Deadlock detected'), 5];
+        yield 'query error with a transient SQL state' => [self::queryError('57014'), 10];
+        yield 'PDO error with a transient SQL state' => [self::pdoError('08006'), 30];
+    }
+
+    /**
+     * @return iterable<string, array{Throwable, class-string<DatabaseExceptionInterface>}>
+     */
+    public static function databaseFailures(): iterable
+    {
+        foreach (self::outages() as $name => [$failure]) {
+            yield $name => [$failure, DatabaseUnavailableException::class];
+        }
+
+        yield 'unique constraint broken' => [
+            new UniqueConstraintViolationException('pgsql', 'INSERT', [], self::pdoError('23505')),
+            DuplicateRecordException::class,
+        ];
+        yield 'any other query error' => [self::queryError('42601'), DatabaseOperationFailedException::class];
+        yield 'any other PDO error' => [self::pdoError('28P01'), DatabaseOperationFailedException::class];
+    }
+
+    /**
+     * @param class-string<DatabaseExceptionInterface> $expected
+     */
+    #[Test]
+    #[DataProvider('databaseFailures')]
+    public function every_database_failure_is_a_database_exception(Throwable $failure, string $expected): void
+    {
+        self::assertInstanceOf($expected, $this->thrownFor($failure));
+    }
+
+    #[Test]
+    #[DataProvider('outages')]
+    public function a_database_outage_keeps_its_wait(Throwable $failure, int $wait): void
+    {
+        $thrown = $this->thrownFor($failure);
+
+        self::assertInstanceOf(ExternalServiceUnavailableException::class, $thrown);
+        self::assertSame('Database', $thrown->serviceName);
+        self::assertSame($wait, $thrown->retryAfter);
+    }
+
+    private static function queryError(string $sqlState): QueryException
+    {
+        return new QueryException('pgsql', 'SELECT 1', [], self::pdoError($sqlState));
+    }
+
+    private static function pdoError(string $sqlState): PDOException
+    {
+        return new PDOException("SQLSTATE[{$sqlState}] [7] failed");
+    }
+
+    private function thrownFor(Throwable $exception): DatabaseExceptionInterface
     {
         $gateway = new DatabaseGateway(new NullLogger(), Mockery::mock(DatabaseManager::class));
 
         try {
             $gateway->query(static fn() => throw $exception);
-        } catch (DatabaseOperationFailedException|ExternalServiceUnavailableException $e) {
+        } catch (DatabaseExceptionInterface $e) {
             self::assertSame($exception, $e->getPrevious());
 
             return $e;

@@ -1,0 +1,7 @@
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.noCatchReturnEmpty
+            paths:
+                - ../../app/Infrastructure/Support/ResilientCache.php
+                - ../../app/Infrastructure/Support/LockableCache.php

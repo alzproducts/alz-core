@@ -6,8 +6,7 @@ namespace App\Infrastructure\Shopwired\Services;
 
 use App\Application\Contracts\Shopwired\WebhookIdempotencyServiceInterface;
 use App\Application\Shopwired\Enums\WebhookTopic;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Persistence\EloquentGateway;
@@ -25,9 +24,7 @@ final readonly class EloquentWebhookIdempotencyService implements WebhookIdempot
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function isSuperseded(IntId $subjectId, WebhookTopic $topic, int $webhookId): bool
     {
@@ -41,9 +38,7 @@ final readonly class EloquentWebhookIdempotencyService implements WebhookIdempot
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function recordProcessed(IntId $subjectId, WebhookTopic $topic, int $webhookId, DateTimeImmutable $eventTime): void
     {
@@ -70,9 +65,7 @@ final readonly class EloquentWebhookIdempotencyService implements WebhookIdempot
     /**
      * {@inheritDoc}
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function cleanup(DateTimeImmutable $before): int
     {

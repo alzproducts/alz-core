@@ -6,6 +6,8 @@ namespace App\Infrastructure\Shopwired;
 
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Infrastructure\Shopwired\Enums\ShopwiredTraffic;
+use App\Infrastructure\Support\RunningJob;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Illuminate\Support\Sleep;
 use Psr\Log\LoggerInterface;
@@ -26,6 +28,9 @@ final readonly class ShopwiredRateLimiter
     public const int REQUESTS_PER_WINDOW = 18;
 
     public const int BACKGROUND_REQUESTS_PER_WINDOW = 12;
+
+    /** 2 seconds for the answer, and the 4 second pause before a fifth attempt, which nothing cuts short. */
+    private const int SECONDS_A_REQUEST_NEEDS = 6;
 
     private const string SERVICE_NAME = 'Shopwired';
 
@@ -61,23 +66,40 @@ final readonly class ShopwiredRateLimiter
     public function __construct(
         private RedisFactory $redis,
         private LoggerInterface $logger,
+        private RunningJob $runningJob,
         private string $key = self::KEY,
     ) {}
 
     /**
-     * @throws ExternalServiceUnavailableException when Redis fails or no slot frees within the wait
+     * @throws ExternalServiceUnavailableException when Redis fails, no slot frees within the wait, or the running job would end first
      */
     public function acquire(ShopwiredTraffic $traffic): void
     {
         $waitLeftMs = $traffic->maxWaitMs();
+        $this->refuseWhenTheJobEndsTooSoon(waitMs: 0);
 
         while (($nextWindowMs = $this->tryAcquire($traffic)) !== null) {
+            $this->refuseWhenTheJobEndsTooSoon($nextWindowMs);
+
             if ($nextWindowMs > $waitLeftMs) {
-                throw new ExternalServiceUnavailableException(self::SERVICE_NAME, self::WINDOW_SECONDS);
+                throw new ExternalServiceUnavailableException(self::SERVICE_NAME, self::WINDOW_SECONDS, refusedByOwnLimiter: true);
             }
 
             Sleep::for($nextWindowMs)->milliseconds();
             $waitLeftMs -= $nextWindowMs;
+        }
+    }
+
+    /**
+     * @throws ExternalServiceUnavailableException
+     */
+    private function refuseWhenTheJobEndsTooSoon(int $waitMs): void
+    {
+        $secondsLeft = $this->runningJob->deadline()?->secondsLeft(CarbonImmutable::now());
+
+        if ($secondsLeft !== null && $secondsLeft - (float) ($waitMs / 1000) < self::SECONDS_A_REQUEST_NEEDS) {
+            // intentional: no retryAfter, as a release is never counted and an import that cannot finish in time would restart until its window ends.
+            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, refusedByOwnLimiter: true);
         }
     }
 
@@ -101,7 +123,7 @@ final readonly class ShopwiredRateLimiter
         } catch (Throwable $e) {
             $this->logger->warning('ShopWired rate limiter unavailable', ['exception' => $e::class]);
 
-            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, null, $e);
+            throw new ExternalServiceUnavailableException(self::SERVICE_NAME, null, $e, refusedByOwnLimiter: true);
         }
 
         return $answer === self::GRANTED ? null : $answer;

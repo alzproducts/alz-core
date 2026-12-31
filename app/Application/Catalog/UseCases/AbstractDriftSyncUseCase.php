@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Catalog\UseCases;
 
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -20,9 +18,7 @@ abstract readonly class AbstractDriftSyncUseCase
     ) {}
 
     /**
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException
      */
     protected function process(): void
@@ -46,9 +42,7 @@ abstract readonly class AbstractDriftSyncUseCase
      * @param list<T> $drift
      * @return array<string, int>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException
      */
     private function dispatchAllAndCount(array $drift): array
@@ -73,9 +67,7 @@ abstract readonly class AbstractDriftSyncUseCase
     /**
      * @return list<T>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException
      */
     abstract protected function fetchDrift(): array;
@@ -83,9 +75,7 @@ abstract readonly class AbstractDriftSyncUseCase
     /**
      * @param T $item
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      * @throws InvalidEnumValueException
      */
     abstract protected function dispatchOne(object $item): void;

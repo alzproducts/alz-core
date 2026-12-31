@@ -16,10 +16,9 @@ use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
 use App\Domain\Exceptions\Api\ResourceNotFoundException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidSkuException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use App\Domain\Exceptions\Infrastructure\LockAcquisitionException;
 use App\Domain\Exceptions\Inventory\InvalidTemplateException;
 use App\Domain\ValueObjects\IntId;
@@ -57,7 +56,7 @@ final class GenerateVariantSkusCommand extends Command
             $result = $useCase->execute($this->buildCommand($productId, $templateSku));
 
             return $this->displaySuccessResult($result);
-        } catch (ResourceNotFoundException|RecordNotFoundException|InvalidTemplateException|LockAcquisitionException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiRequestException|InvalidApiResponseException|DatabaseOperationFailedException|DuplicateRecordException $e) {
+        } catch (ResourceNotFoundException|RecordNotFoundException|InvalidTemplateException|LockAcquisitionException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiRequestException|InvalidApiResponseException|DatabaseExceptionInterface $e) {
             return $this->handleExecutionError($e);
         }
     }
@@ -139,7 +138,7 @@ final class GenerateVariantSkusCommand extends Command
     }
 
     private function handleExecutionError(
-        ResourceNotFoundException|RecordNotFoundException|InvalidTemplateException|LockAcquisitionException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiRequestException|InvalidApiResponseException|DatabaseOperationFailedException|DuplicateRecordException $e,
+        ResourceNotFoundException|RecordNotFoundException|InvalidTemplateException|LockAcquisitionException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiRequestException|InvalidApiResponseException|DatabaseExceptionInterface $e,
     ): int {
         [$errorMsg, $hintMsg] = self::resolveErrorMessages($e);
 
@@ -157,7 +156,7 @@ final class GenerateVariantSkusCommand extends Command
      * @return array{string, string}
      */
     private static function resolveErrorMessages(
-        ResourceNotFoundException|RecordNotFoundException|InvalidTemplateException|LockAcquisitionException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiRequestException|InvalidApiResponseException|DatabaseOperationFailedException|DuplicateRecordException $e,
+        ResourceNotFoundException|RecordNotFoundException|InvalidTemplateException|LockAcquisitionException|AuthenticationExpiredException|ExternalServiceUnavailableException|InvalidApiRequestException|InvalidApiResponseException|DatabaseExceptionInterface $e,
     ): array {
         return match (true) {
             $e instanceof ResourceNotFoundException => [
@@ -188,7 +187,7 @@ final class GenerateVariantSkusCommand extends Command
                 "API error: {$e->getMessage()}",
                 'Check logs for details',
             ],
-            $e instanceof DatabaseOperationFailedException, $e instanceof DuplicateRecordException => [
+            $e instanceof DatabaseExceptionInterface => [
                 "Database error during local refresh: {$e->getMessage()}",
                 'SKUs may have been created - check Linnworks',
             ],

@@ -7,11 +7,9 @@ namespace App\Presentation\Console\Commands;
 use App\Application\Catalog\Results\ProductListFragmentDriftCheckResult;
 use App\Application\Catalog\UseCases\CheckProductListFragmentDriftUseCase;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\Data\InvalidEnumValueException;
 use App\Domain\Exceptions\Data\MissingRequiredDataException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
 use Illuminate\Console\Command;
 
 final class CheckProductListFragmentDriftCommand extends Command
@@ -26,7 +24,7 @@ final class CheckProductListFragmentDriftCommand extends Command
     {
         try {
             $result = $useCase->check(self::SAMPLE_SIZE);
-        } catch (DatabaseOperationFailedException|DuplicateRecordException|ExternalServiceUnavailableException|InvalidCustomFieldValueException|InvalidEnumValueException|MissingRequiredDataException $e) {
+        } catch (DatabaseExceptionInterface|InvalidCustomFieldValueException|InvalidEnumValueException|MissingRequiredDataException $e) {
             $this->error('Product list fragment drift check failed: ' . $e->getMessage());
 
             return self::FAILURE;

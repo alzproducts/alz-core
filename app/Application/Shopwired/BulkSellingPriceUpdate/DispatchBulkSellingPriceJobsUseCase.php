@@ -8,9 +8,7 @@ use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\SellingPriceUpdateDispatcherInterface;
 use App\Application\Shopwired\BulkSellingPriceUpdate\Results\BulkSellingPriceDispatchResult;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
@@ -27,9 +25,7 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
      * @param non-empty-list<UpdatePriceCommand> $commands
      *
      * @throws ValidationFailedException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     public function execute(array $commands): BulkSellingPriceDispatchResult
     {
@@ -71,9 +67,7 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
      * @return array<int, non-empty-list<UpdatePriceCommand>>
      *
      * @throws ValidationFailedException
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function groupByProduct(array $commands): array
     {
@@ -114,9 +108,7 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
     /**
      * @return array<string, int>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws ExternalServiceUnavailableException
-     * @throws DuplicateRecordException
+     * @throws DatabaseExceptionInterface
      */
     private function buildSkuToProductMap(): array
     {

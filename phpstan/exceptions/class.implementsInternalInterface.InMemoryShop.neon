@@ -1,0 +1,6 @@
+# The stock sync properties run the real StockClient, whose transport contract is internal to its layer.
+parameters:
+    ignoreErrors:
+        -
+            identifier: class.implementsInternalInterface
+            path: ../../tests/Advanced/Stock/InMemoryShop.php

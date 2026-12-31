@@ -1,0 +1,8 @@
+# PHPStan can't narrow (string) cast on list iteration keys — infers int|string union
+# instead of string. The @var on return is correct at runtime.
+parameters:
+    ignoreErrors:
+        -
+            identifier: varTag.type
+            path: ../../app/Infrastructure/HelpScout/Clients/ConversationsClient.php
+            count: 1

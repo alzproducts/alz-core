@@ -75,11 +75,6 @@ deptrac:
         - type: classLike
           value: ^Google\\.*
 
-    - name: BingAdsSdk
-      collectors:
-        - type: classLike
-          value: ^Microsoft\\BingAds\\.*
-
     - name: BingAdsRestSdk
       collectors:
         - type: classLike
@@ -114,6 +109,16 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Firebase\\JWT\\.*
+
+    - name: LibvipsBinding
+      collectors:
+        - type: classLike
+          value: ^Jcupitt\\Vips\\.*
+
+    - name: ImageOptimizer
+      collectors:
+        - type: classLike
+          value: ^Spatie\\ImageOptimizer\\.*
 
     - name: LeagueFlysystem
       collectors:
@@ -167,7 +172,6 @@ deptrac:
       - LaravelHorizon
       - SpatieData
       - GoogleAdsSdk
-      - BingAdsSdk
       - BingAdsRestSdk
       - QuickBooksSdk
       - HelpScoutSdk
@@ -182,6 +186,8 @@ deptrac:
       - TheIconicNameParser
       - LibPhoneNumber
       - FirebaseJwt
+      - LibvipsBinding
+      - ImageOptimizer
 
     Presentation:
       - Application
@@ -222,7 +228,6 @@ deptrac:
     LaravelFramework: ~
     SpatieData: ~
     GoogleAdsSdk: ~
-    BingAdsSdk: ~
     BingAdsRestSdk: ~
     QuickBooksSdk: ~
     HelpScoutSdk: ~
@@ -230,6 +235,8 @@ deptrac:
     SymfonyHttp: ~
     SymfonyHttpKernel: ~
     FirebaseJwt: ~
+    LibvipsBinding: ~
+    ImageOptimizer: ~
     LeagueFlysystem: ~
     SentrySdk: ~
     CarbonDateTime: ~

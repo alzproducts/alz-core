@@ -1,0 +1,9 @@
+{
+    "order": 40,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 100000,
+    "files": [
+        "tests/Advanced/QuickBooks/OrderRangeLimitProperties.php"
+    ]
+}

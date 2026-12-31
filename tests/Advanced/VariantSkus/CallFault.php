@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Advanced\VariantSkus;
 
-/**
- * What goes wrong with one call to a vendor.
- */
 enum CallFault: string
 {
     case Refused = 'refused';

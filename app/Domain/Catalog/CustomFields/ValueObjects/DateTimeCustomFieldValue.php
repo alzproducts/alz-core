@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\CustomFields\ValueObjects;
 
+use App\Domain\Catalog\CustomFields\Enums\CustomFieldType;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
+use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use DateTimeImmutable;
 use DateTimeZone;
 use Webmozart\Assert\Assert;
@@ -66,6 +68,16 @@ final readonly class DateTimeCustomFieldValue extends AbstractCustomFieldValue
         }
 
         return new self($definition, $parsed->setTimezone($timezone));
+    }
+
+    /**
+     * ShopWired keeps only the year of a date sent as text, so it must be sent a Unix timestamp.
+     */
+    public function toShopwiredTimestamp(): int
+    {
+        return $this->type() === CustomFieldType::Date
+            ? SaleSettings::toShopwiredDate($this->value)
+            : $this->value->getTimestamp();
     }
 
     public function rawValue(): DateTimeImmutable

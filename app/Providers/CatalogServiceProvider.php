@@ -150,7 +150,11 @@ final class CatalogServiceProvider extends ServiceProvider implements Deferrable
         $this->registerSortOrderRepositories();
         $this->registerBestSellersRepositories();
         $this->registerPopularitySnapshotRepositories();
+        $this->registerProductRepositories();
+    }
 
+    private function registerProductRepositories(): void
+    {
         $this->app->scoped(
             ProductExtraDataRepositoryInterface::class,
             EloquentProductExtraDataRepository::class,

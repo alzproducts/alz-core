@@ -1,0 +1,9 @@
+{
+    "order": 80,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 100000,
+    "files": [
+        "tests/Advanced/Access/ApiKeyCipherProperties.php"
+    ]
+}

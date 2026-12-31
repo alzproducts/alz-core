@@ -14,11 +14,13 @@ use App\Domain\Catalog\CustomFields\ValueObjects\StringCustomFieldValue;
 use App\Domain\Catalog\CustomFields\ValueObjects\ToggleCustomFieldValue;
 use App\Domain\ValueObjects\Uuid;
 use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(CustomFieldValueList::class)]
+#[CoversClass(DateTimeCustomFieldValue::class)]
 final class CustomFieldValueListTest extends TestCase
 {
     #[Test]
@@ -229,6 +231,22 @@ final class CustomFieldValueListTest extends TestCase
         self::assertCount(3, $list);
     }
 
+    #[Test]
+    public function shopwired_timestamps_holds_only_the_date_and_date_time_fields(): void
+    {
+        $value = new DateTimeImmutable('2026-06-15 10:30:00', new DateTimeZone('Europe/London'));
+        $list = CustomFieldValueList::from([
+            $this->stringField('color', 'red'),
+            $this->dateTimeField('sale_date_end', $value),
+            $this->dateTimeField('preorder_at', $value, CustomFieldType::DateTime),
+        ]);
+
+        self::assertSame([
+            'sale_date_end' => (new DateTimeImmutable('2026-06-14 23:00:00 UTC'))->getTimestamp(),
+            'preorder_at' => (new DateTimeImmutable('2026-06-15 09:30:00 UTC'))->getTimestamp(),
+        ], $list->shopwiredTimestamps());
+    }
+
     private function stringField(string $name, string $value): StringCustomFieldValue
     {
         return new StringCustomFieldValue($this->definition($name, CustomFieldType::Text), $value);
@@ -239,9 +257,9 @@ final class CustomFieldValueListTest extends TestCase
         return new ToggleCustomFieldValue($this->definition($name, CustomFieldType::Toggle), $value);
     }
 
-    private function dateTimeField(string $name, DateTimeImmutable $value): DateTimeCustomFieldValue
+    private function dateTimeField(string $name, DateTimeImmutable $value, CustomFieldType $type = CustomFieldType::Date): DateTimeCustomFieldValue
     {
-        return new DateTimeCustomFieldValue($this->definition($name, CustomFieldType::Date), $value);
+        return new DateTimeCustomFieldValue($this->definition($name, $type), $value);
     }
 
     private function definition(string $name, CustomFieldType $type): ConfiguredFieldDefinition

@@ -10,9 +10,7 @@ use App\Domain\Catalog\Product\Enums\PopularityBucket;
 use App\Domain\Catalog\Product\Enums\VariationFilterField;
 use App\Domain\Catalog\Product\Enums\VariationSortField;
 use App\Domain\Catalog\Product\ValueObjects\VariationListItem;
-use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\ValueObjects\PaginatedList;
 use App\Infrastructure\Catalog\Product\Mappers\VariationListAssembler;
 use App\Infrastructure\Catalog\Product\Mappers\VariationSortFieldMapper;
@@ -26,6 +24,9 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
     /** @var class-string<ProductVariationViewModel> */
     private const string VIEW_MODEL_CLASS = ProductVariationViewModel::class;
 
+    /** @var list<VariationSortField> */
+    private const array NULLABLE_SORT_FIELDS = [VariationSortField::Popularity, VariationSortField::ProfitMargin];
+
     public function __construct(
         private EloquentGateway $eloquentGateway,
         private VariationListAssembler $assembler,
@@ -36,9 +37,7 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
      *
      * @return PaginatedList<VariationListItem>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function paginate(VariationListQueryParams $query): PaginatedList
     {
@@ -57,9 +56,7 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
      *
      * @return list<string>
      *
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
-     * @throws ExternalServiceUnavailableException
+     * @throws DatabaseExceptionInterface
      */
     public function defaultSupplierNames(): array
     {
@@ -137,7 +134,7 @@ final readonly class EloquentVariationQueryRepository implements VariationQueryR
             $column = VariationSortFieldMapper::toColumn($query->sortField);
             $direction = $query->sortDirection->value;
 
-            if ($query->sortField === VariationSortField::Popularity) {
+            if (\in_array($query->sortField, self::NULLABLE_SORT_FIELDS, true)) {
                 $q->orderByRaw("{$column} {$direction} NULLS LAST");
             } else {
                 $q->orderBy($column, $direction);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure\Catalog;
 
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -16,12 +15,6 @@ use Tests\TestCase;
 final class CatalogWrapperViewsTest extends TestCase
 {
     use DatabaseTransactions;
-
-    /** The migrations that turn the views into wrappers, in the order they run. */
-    private const array MIGRATIONS = [
-        'database/migrations/2026_12_05_200000_create_catalog_shopwired_linnworks_related_orders_between_function.php',
-        'database/migrations/2026_12_05_300000_create_catalog_order_lines_and_line_costs_between_functions.php',
-    ];
 
     private const array VIEWS = [
         'shopwired_linnworks_related_orders' => [
@@ -69,22 +62,9 @@ final class CatalogWrapperViewsTest extends TestCase
     }
 
     #[Test]
-    public function each_views_columns_are_unchanged_across_the_wrapper_migrations(): void
+    public function each_view_keeps_the_columns_its_readers_use(): void
     {
-        $after = $this->columns();
-
-        $migrations = \array_map(static fn(string $path): Migration => require \base_path($path), self::MIGRATIONS);
-        foreach (\array_reverse($migrations) as $migration) {
-            $migration->down();
-        }
-        $before = $this->columns();
-        foreach ($migrations as $migration) {
-            $migration->up();
-        }
-
-        $this->assertSame($before, $this->columns());
-        $this->assertSame($before, $after);
-        $this->assertSame(self::VIEWS, $before);
+        $this->assertSame(self::VIEWS, $this->columns());
     }
 
     /** @return array<string, list<array{string, string, int}>> */

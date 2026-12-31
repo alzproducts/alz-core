@@ -1,0 +1,5 @@
+parameters:
+    ignoreErrors:
+        -
+            identifier: shipmonk.binaryOperationWithNull
+            path: ../../config/*

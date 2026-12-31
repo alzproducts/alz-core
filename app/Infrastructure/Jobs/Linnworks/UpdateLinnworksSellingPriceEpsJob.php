@@ -19,43 +19,32 @@ use App\Domain\Inventory\ValueObjects\ExtendedPropertyWrite;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\AbstractJob;
 use App\Infrastructure\Jobs\Enums\QueueName;
+use App\Infrastructure\Jobs\Enums\RetryProfile;
+use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
-use App\Infrastructure\Jobs\Middleware\HandleApiExceptions;
-use App\Infrastructure\Jobs\Middleware\ServiceCircuitBreaker;
-use DateTimeImmutable;
 use Webmozart\Assert\Assert;
 
 final class UpdateLinnworksSellingPriceEpsJob extends AbstractJob
 {
-    public int $tries = 4;
-
-    /** @var list<int> */
-    public array $backoff = [60, 300, 1200];
-
     public int $timeout = 110;
 
     public function __construct(
         public readonly IntId $productId,
         public readonly Sku $sku,
     ) {
+        parent::__construct();
         $this->onQueue(QueueName::Bulk->value);
     }
 
-    /** @return list<object> */
-    public function middleware(): array
+    public function retryProfile(): RetryProfile
     {
-        return [
-            ...parent::middleware(),
-            new FailOnPermanentFailures(),
-            ServiceCircuitBreaker::shopwired(),
-            ServiceCircuitBreaker::linnworks(),
-            new HandleApiExceptions(),
-        ];
+        return RetryProfile::CurrentState;
     }
 
-    public function retryUntil(): DateTimeImmutable
+    /** @return list<Vendor> */
+    public function vendors(): array
     {
-        return \now()->addHours(2)->toDateTimeImmutable();
+        return [Vendor::Shopwired, Vendor::Linnworks];
     }
 
     /**
@@ -84,5 +73,13 @@ final class UpdateLinnworksSellingPriceEpsJob extends AbstractJob
             ExtendedPropertyWrite::create(ExtendedPropertyName::SellingPriceGross, $gross),
             ExtendedPropertyWrite::create(ExtendedPropertyName::SellingPriceNet, $net),
         ]);
+    }
+
+    /** @return list<object> */
+    protected function outerMiddleware(): array
+    {
+        return [
+            new FailOnPermanentFailures(),
+        ];
     }
 }

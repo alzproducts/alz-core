@@ -11,8 +11,7 @@ use App\Application\Notifications\DTOs\PriceUpdateAlertDataDTO;
 use App\Domain\Catalog\Product\Events\ProductPricingUpdatedEvent;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\InvalidConfigurationException;
 use Exception;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -33,9 +32,8 @@ final class ProductPricingUpdatedSlackListener implements ShouldQueue
 
     /**
      * @throws InvalidConfigurationException When Slack channel is not configured
-     * @throws ExternalServiceUnavailableException On Slack delivery failure
-     * @throws DatabaseOperationFailedException On sale settings DB query failure
-     * @throws DuplicateRecordException On sale settings DB constraint violation
+     * @throws DatabaseExceptionInterface
+     * @throws ExternalServiceUnavailableException
      */
     public function handle(ProductPricingUpdatedEvent $event): void
     {
@@ -55,7 +53,7 @@ final class ProductPricingUpdatedSlackListener implements ShouldQueue
     {
         try {
             return PricingAlertProductContext::fromView($this->productRepository->findDetailedProductView($event->productId));
-        } catch (Exception $e) {
+        } catch (Exception|DatabaseExceptionInterface $e) {
             Log::warning('Could not enrich pricing notification with product details', [
                 'product_id' => $event->productId->value,
                 'exception' => $e->getMessage(),
@@ -66,9 +64,7 @@ final class ProductPricingUpdatedSlackListener implements ShouldQueue
     }
 
     /**
-     * @throws DatabaseOperationFailedException On query failure
-     * @throws DuplicateRecordException On constraint violation
-     * @throws ExternalServiceUnavailableException When database unavailable
+     * @throws DatabaseExceptionInterface
      */
     private function resolveSaleSettings(ProductPricingUpdatedEvent $event): ?SaleSettings
     {

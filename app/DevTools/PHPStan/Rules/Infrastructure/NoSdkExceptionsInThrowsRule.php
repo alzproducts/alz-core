@@ -40,7 +40,6 @@ final class NoSdkExceptionsInThrowsRule implements Rule
         'ValueError' => true,
         'JsonException' => true,
         'DateMalformedStringException' => true,
-        'SoapFault' => true,
     ];
 
     public function getNodeType(): string

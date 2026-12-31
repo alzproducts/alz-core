@@ -24,7 +24,7 @@ Decline when the change does any of these without approval. A refactor that keep
 
 ## Always decline, approved or not
 
-- Tests are weakened or deleted, or a lint, static analysis, coverage, secret scan or verify-skill check is loosened or suppressed, `.agents/release-flags.psv` included. A scoped `phpstan.neon` entry that states its reason, as `AGENTS.md` allows, is fine.
+- Tests are weakened or deleted, or a lint, static analysis, coverage, secret scan or verify-skill check is loosened or suppressed, `.agents/release-flags.psv` included. A scoped entry in `phpstan/exceptions/` that states its reason, as `AGENTS.md` allows, is fine.
 - The change does behaviour the issue did not ask for.
 - An endpoint's path, input, response or status codes change in a way that can break alz-admin or another caller, and the PR does not show that caller is ready.
 - The verification evidence is thin, or the diff is too large or mixed to judge with confidence.

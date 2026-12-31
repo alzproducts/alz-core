@@ -13,8 +13,7 @@ use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\ResourceNotAvailableException;
-use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
-use App\Domain\Exceptions\Infrastructure\DuplicateRecordException;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\ValidationFailedException;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
@@ -35,10 +34,9 @@ final readonly class UpdateProductCustomFieldsUseCase
      * @throws ResourceNotAvailableException
      * @throws InvalidApiRequestException
      * @throws AuthenticationExpiredException
+     * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      * @throws InvalidApiResponseException
-     * @throws DatabaseOperationFailedException
-     * @throws DuplicateRecordException
      */
     public function execute(IntId $productId, array $rawFields): void
     {
@@ -48,9 +46,10 @@ final readonly class UpdateProductCustomFieldsUseCase
             'field_names' => \array_keys($rawFields),
         ]);
 
-        (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate()->orFail();
+        $submission = (new CustomFieldSubmissionValidator($this->valueFactory, $rawFields))->validate();
+        $submission->orFail();
 
-        $this->productUpdateClient->updateCustomFields($productId->value, $rawFields);
+        $this->productUpdateClient->updateCustomFields($productId->value, $submission->shopwiredFields);
 
         $this->productSync->refreshById($productId->value);
 

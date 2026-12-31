@@ -17,9 +17,13 @@ use App\Infrastructure\ClickUp\ClickUpErrorHandler;
 use App\Infrastructure\ClickUp\ClickUpHttpTransport;
 use App\Infrastructure\ClickUp\Responses\TaskResponse;
 use Exception;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Log;
 
 final readonly class TasksClient implements TasksClientInterface
 {
+    public const int MAX_PAGES_PER_LIST = 10;
+
     public function __construct(
         private ClickUpHttpTransport $transport,
     ) {}
@@ -36,23 +40,27 @@ final readonly class TasksClient implements TasksClientInterface
     public function getTasksForList(ApiKeyToken $token, string $listId, ClickUpTaskQueryParams $params): array
     {
         $query = self::buildQuery($params);
-        $response = $this->transport->get($token, "/list/{$listId}/task", $query);
+        $tasksById = [];
 
-        try {
-            $rawTasks = $response->json('tasks') ?? [];
-            $taskArray = \is_array($rawTasks) ? $rawTasks : [];
+        for ($page = 0; $page < self::MAX_PAGES_PER_LIST; $page++) {
+            $response = $this->transport->get($token, "/list/{$listId}/task", [...$query, 'page' => $page]);
+            $tasks = self::parseTasks($response);
 
-            $tasks = [];
-            foreach ($taskArray as $task) {
-                if (\is_array($task)) {
-                    $tasks[] = TaskResponse::from($task)->toDto();
-                }
+            foreach ($tasks as $task) {
+                $tasksById[$task->id] ??= $task;
             }
 
-            return $tasks;
-        } catch (Exception $e) {
-            throw ClickUpErrorHandler::handleUnparseableResponse($e);
+            if ($tasks === [] || $response->json('last_page') === true) {
+                return \array_values($tasksById);
+            }
         }
+
+        Log::warning('ClickUp task list cut at the page cap', [
+            'list_id' => $listId,
+            'max_pages' => self::MAX_PAGES_PER_LIST,
+        ]);
+
+        return \array_values($tasksById);
     }
 
     /**
@@ -67,6 +75,33 @@ final readonly class TasksClient implements TasksClientInterface
     }
 
     /**
+     * @return list<ClickUpTaskDataDTO>
+     *
+     * @throws InvalidApiResponseException
+     */
+    private static function parseTasks(Response $response): array
+    {
+        $rawTasks = $response->json('tasks');
+
+        if (!\is_array($rawTasks)) {
+            throw new InvalidApiResponseException('ClickUp', 'Task list page holds no tasks array');
+        }
+
+        try {
+            $tasks = [];
+            foreach ($rawTasks as $task) {
+                if (\is_array($task)) {
+                    $tasks[] = TaskResponse::from($task)->toDto();
+                }
+            }
+
+            return $tasks;
+        } catch (Exception $e) {
+            throw ClickUpErrorHandler::handleUnparseableResponse($e);
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private static function buildQuery(ClickUpTaskQueryParams $params): array
@@ -74,11 +109,11 @@ final readonly class TasksClient implements TasksClientInterface
         $query = [];
 
         if ($params->statuses !== []) {
-            $query['statuses[]'] = $params->statuses;
+            $query['statuses'] = $params->statuses;
         }
 
         if ($params->tags !== []) {
-            $query['tags[]'] = $params->tags;
+            $query['tags'] = $params->tags;
         }
 
         return $query;

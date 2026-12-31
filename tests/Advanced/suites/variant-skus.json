@@ -1,0 +1,9 @@
+{
+    "order": 160,
+    "type": "stateful-property-based",
+    "engine": "eris",
+    "cases": 40000,
+    "files": [
+        "tests/Advanced/VariantSkus/VariantSkuProperties.php"
+    ]
+}
