@@ -8,8 +8,6 @@ Default is not to catch: Infrastructure has already logged the technical detail 
 - Coordinate a transaction: catch the specific exceptions, roll back and clean up per exception type, then rethrow.
 - Add context: catch an infrastructure exception and throw a more specific business exception.
 
-Never catch just to log.
-
 ## Reference
 
 `Shopwired/PricingUpdate/` is the reference for multi-phase batch orchestration: phase-scoped results merged by `PriceUpdateResult::fromPhases()`, and single-item validation extracted with a union return type sorted by `match(true)` on `instanceof`.

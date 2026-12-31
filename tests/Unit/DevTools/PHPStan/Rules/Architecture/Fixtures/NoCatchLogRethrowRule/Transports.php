@@ -43,6 +43,17 @@ final readonly class OrdersTransport
         }
     }
 
+    public function alert(): void
+    {
+        try {
+            $this->call();
+        } catch (RuntimeException $e) { // error
+            $this->logger->critical('Send failed', ['exception' => $e]);
+
+            throw $e;
+        }
+    }
+
     private function call(): void {}
 }
 
