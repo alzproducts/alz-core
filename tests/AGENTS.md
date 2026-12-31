@@ -20,7 +20,7 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 ## Advanced tests
 
 - `bin/advanced-tests` runs the CPU-heavy tests in `tests/Advanced/`, which no normal gate runs: a bug they find also gets an ordinary regression test with its fix.
-- Add one as a `*Properties.php` class extending `AbstractPropertyTestCase`, described by its own `tests/Advanced/suites/<suite id>.json`; `order` says when the suite runs, and two suites may share one. Work out expected values independently of the code under test.
+- Add one as a `*Properties.php` class extending `AbstractPropertyTestCase`, described in its own `tests/Advanced/suites/<suite id>.json` (`order` values may repeat). Work out expected values independently of the code under test.
 
 ## Coverage
 

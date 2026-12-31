@@ -57,7 +57,7 @@ Live backend that holds the business's data and feeds alz-admin. Internal code c
 
 - Pre-commit, pre-push and CI cover every test and lint this repo needs and spread their load across concurrent sessions: never run the lint suite by hand (fix what the hooks report; `make fix` auto-formats), and run tests only as the narrowest selection you are iterating on (one test file or one test), never a folder or suite. EXCEPTION: when the work is clearing a lint's violations, run that one tool by its `make` target (`make analyse` for PHPStan, `make phparkitect`) to find them.
 - Run tools through `make` (`make help`).
-- Before any suppression work through `docs/guides/common-linting-errors.md`. If one is still needed, make it a scoped entry in its own `phpstan/exceptions/<identifier>.<subject>.neon`, under a comment that says why, rather than an inline ignore, and flag it in the PR for review.
+- Before any suppression work through `docs/guides/common-linting-errors.md`. If one is still needed, make it its own scoped `phpstan/exceptions/<identifier>.<subject>.neon`, with a comment that says why, rather than an inline ignore, and flag it in the PR for review.
 - `phpstan-complexity-baseline.neon`: adjust existing entries only; new code is decomposed to fit.
 - Never add an assertion to satisfy PHPStan.
 
