@@ -1,5 +1,0 @@
-{
-    "suites": [
-        { "id": "planted", "type": "property-based", "engine": "eris", "cases": 200, "files": ["tests/Fixtures/AdvancedTests/PlantedProperties.php"] }
-    ]
-}

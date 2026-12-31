@@ -1,0 +1,9 @@
+{
+    "order": 225,
+    "type": "stateful-property-based",
+    "engine": "eris",
+    "cases": 40000,
+    "files": [
+        "tests/Advanced/QuickBooksTokens/QuickBooksTokenProperties.php"
+    ]
+}

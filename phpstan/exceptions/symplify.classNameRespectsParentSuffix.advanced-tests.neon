@@ -1,0 +1,6 @@
+# Advanced tests must not end in Test: that suffix is what the normal gates select.
+parameters:
+    ignoreErrors:
+        -
+            identifier: symplify.classNameRespectsParentSuffix
+            path: ../../tests/Advanced/*Properties.php

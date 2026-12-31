@@ -1,0 +1,9 @@
+{
+    "order": 90,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 10000,
+    "files": [
+        "tests/Advanced/Access/SignInTokenProperties.php"
+    ]
+}

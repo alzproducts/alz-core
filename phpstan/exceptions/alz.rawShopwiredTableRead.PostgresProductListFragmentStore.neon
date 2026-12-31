@@ -1,0 +1,7 @@
+# The orphan check runs beside the fragment delete and needs only that the product row still exists.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: ../../app/Infrastructure/Catalog/Queries/ProductList/PostgresProductListFragmentStore.php
+            count: 1

@@ -1,0 +1,6 @@
+parameters:
+    ignoreErrors:
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: ../../app/DevTools/Catalog/ProductList/BenchWriterPool.php

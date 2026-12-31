@@ -1,0 +1,7 @@
+# The stock sync's own repository reads the tables it writes.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: ../../app/Infrastructure/Shopwired/Repositories/EloquentProductStockRepository.php
+            count: 6

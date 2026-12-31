@@ -1,0 +1,9 @@
+{
+    "order": 100,
+    "type": "differential",
+    "engine": "eris",
+    "cases": 100000,
+    "files": [
+        "tests/Advanced/Catalog/GtinProperties.php"
+    ]
+}

@@ -1,0 +1,7 @@
+# Redis serializes integers as strings — ResilientCache::rememberInt() casts back to int.
+# PHPStan infers the template return type as ?int, flagging the cast as useless.
+parameters:
+    ignoreErrors:
+        -
+            identifier: cast.useless
+            path: ../../app/Infrastructure/Support/ResilientCache.php

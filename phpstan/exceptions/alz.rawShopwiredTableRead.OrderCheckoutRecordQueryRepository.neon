@@ -1,0 +1,7 @@
+# Looks up the exact order ID asked for, which a later edit may have replaced, and must see every order that fitted the basket.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: ../../app/Infrastructure/Ingest/Checkout/Repositories/OrderCheckoutRecordQueryRepository.php
+            count: 3

@@ -1,0 +1,6 @@
+parameters:
+    ignoreErrors:
+        -
+            message: '#caught "RuntimeException" must be rethrown#'
+            count: 1
+            path: ../../app/Presentation/Console/Commands/Dev/ProductsListSnapshotCommand.php

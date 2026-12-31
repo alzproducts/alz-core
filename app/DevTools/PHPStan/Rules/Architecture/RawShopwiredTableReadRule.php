@@ -87,7 +87,7 @@ final class RawShopwiredTableReadRule implements Rule
     /** @param key-of<self::CANONICAL_SOURCES> $table */
     private static function error(string $table): IdentifierRuleError
     {
-        // intentional: phpstan.neon ignores every migration error that does not start with this text.
+        // intentional: phpstan/exceptions/migrations-only-raw-table-reads.neon ignores every migration error that does not start with this text.
         return RuleErrorBuilder::message(\sprintf('SQL reads the raw table %s.', $table))
             ->identifier('alz.rawShopwiredTableRead')
             ->tip(\sprintf('Read %s. AGENTS.md (Canonical SQL sources) lists them and says which raw reads are valid.', self::CANONICAL_SOURCES[$table]))

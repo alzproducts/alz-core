@@ -1,0 +1,11 @@
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.noCatchReturnEmpty
+            paths:
+                - ../../app/Application/Inventory/UseCases/GenerateVariantSkusUseCase.php
+                - ../../app/Infrastructure/Shopwired/Responses/ProductVariationResponse.php
+                - ../../app/Infrastructure/Shopwired/Responses/OrderResponse.php
+                - ../../app/Infrastructure/Shopwired/Factories/ProductDomainFactory.php
+                - ../../app/Infrastructure/ReviewsIo/ReviewsIoClient.php
+                - ../../app/Infrastructure/Phone/PhoneNormalisationService.php

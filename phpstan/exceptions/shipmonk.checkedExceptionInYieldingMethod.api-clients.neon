@@ -1,0 +1,11 @@
+# Generator methods that yield from API calls throw exceptions during iteration, not creation.
+parameters:
+    ignoreErrors:
+        -
+            identifier: shipmonk.checkedExceptionInYieldingMethod
+            paths:
+                - ../../app/Infrastructure/Linnworks/Clients/InventoryClient.php
+                - ../../app/Infrastructure/Linnworks/Clients/OrderClient.php
+                - ../../app/Infrastructure/Shopwired/Clients/CustomerClient.php
+                - ../../app/Infrastructure/Shopwired/Clients/OrderClient.php
+                - ../../app/Infrastructure/Shopwired/Clients/ProductClient.php

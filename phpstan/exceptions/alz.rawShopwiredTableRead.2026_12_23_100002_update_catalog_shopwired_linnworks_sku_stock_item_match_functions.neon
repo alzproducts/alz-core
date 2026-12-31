@@ -1,0 +1,7 @@
+# Replaces two functions keeping their merged raw reads: one deduplicates only references sold in the range (orders_deduplicated scans every order), the other keeps a cost row for every line, superseded orders' included.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: ../../database/migrations/2026_12_23_100002_update_catalog_shopwired_linnworks_sku_stock_item_match_functions.php
+            count: 2

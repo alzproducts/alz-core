@@ -12,15 +12,17 @@ use Symfony\Component\Process\Exception\RuntimeException as ProcessRuntimeExcept
 use Symfony\Component\Process\Process;
 
 /**
- * Pre-commit analyses only staged PHP files, so a change to these files can break unchanged code without any local run seeing it.
+ * Pre-commit analyses only staged PHP files, so a change to these paths can break unchanged code without any local run seeing it.
  */
 final class PHPStanPrePushHook extends AbstractProcessHook
 {
-    private const array TRIGGER_FILES = [
+    private const array TRIGGER_PATHS = [
         'composer.json',
         'composer.lock',
         'phpstan.neon',
         'phpstan-complexity-baseline.neon',
+        'phpstan-custom-rules.neon',
+        'phpstan',
     ];
 
     /**
@@ -30,7 +32,7 @@ final class PHPStanPrePushHook extends AbstractProcessHook
     #[Override]
     public function handle(Log $log, Closure $next): mixed
     {
-        if (! $this->branchChangesATriggerFile()) {
+        if (! $this->branchChangesATriggerPath()) {
             $this->command->info('PHPStan skipped: no dependency or PHPStan config change. CI runs the full analysis.');
 
             return $next($log);
@@ -73,9 +75,9 @@ final class PHPStanPrePushHook extends AbstractProcessHook
      * @throws HookFailException
      * @throws ProcessRuntimeException
      */
-    private function branchChangesATriggerFile(): bool
+    private function branchChangesATriggerPath(): bool
     {
-        $diff = new Process(['git', 'diff', '--name-only', 'origin/HEAD...HEAD', '--', ...self::TRIGGER_FILES]);
+        $diff = new Process(['git', 'diff', '--name-only', 'origin/HEAD...HEAD', '--', ...self::TRIGGER_PATHS]);
         $diff->run();
 
         if (! $diff->isSuccessful()) {
