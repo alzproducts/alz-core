@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 use Tests\Unit\Static\Support\MigrationFileNameCheck;
 use Tests\Unit\Static\Support\MigrationSqlObjectCheck;
+use Tests\Unit\Static\Support\MigrationSqlObjectReadCheck;
 use Tests\Unit\Static\Support\SqlFileRawTableReadCheck;
 use Tests\Unit\Static\Support\SqlObjectFileShapeCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
@@ -96,6 +97,26 @@ final class SqlObjectFilesTest extends TestCase
     }
 
     #[Test]
+    public function a_new_migration_may_not_read_a_view_or_function_that_has_a_file(): void
+    {
+        $objects = TrackedFiles::list(\base_path(), ...SqlFileRawTableReadCheck::DIRECTORIES);
+        self::assertSame([], MigrationSqlObjectReadCheck::violations($this->contents(MigrationFileNameCheck::DIRECTORY), $objects));
+
+        $read = "<?php DB::statement('INSERT INTO catalog.t (id) SELECT id FROM catalog.products_view');";
+
+        self::assertSame(
+            ['database/migrations/2026_12_28_100001_seed_catalog_t.php names database/views/catalog.products_view.sql, which a fresh build creates only after every migration: read its tables instead'],
+            MigrationSqlObjectReadCheck::violations([
+                'database/migrations/2026_12_28_100001_seed_catalog_t.php' => $read,
+                'database/migrations/2026_12_28_100000_seed_catalog_t.php' => $read,
+                'database/migrations/2026_12_28_100002_seed_catalog_t.php' => "<?php // unlike catalog.products_view\nDB::statement('SELECT id FROM shopwired.products');",
+                'database/migrations/2026_12_28_100004_seed_catalog_t.php' => "<?php DB::statement(<<<'SQL'\n    -- unlike catalog.products_view\n    SELECT id FROM shopwired.products\n    SQL);",
+                'database/migrations/2026_12_28_100003_seed_catalog_t.php' => "<?php DB::statement('SELECT id FROM catalog.products_view_archive');",
+            ], $objects),
+        );
+    }
+
+    #[Test]
     public function a_new_migration_may_not_create_a_view_or_query_function(): void
     {
         self::assertSame([], MigrationSqlObjectCheck::violations($this->contents(MigrationFileNameCheck::DIRECTORY)));
@@ -122,6 +143,7 @@ final class SqlObjectFilesTest extends TestCase
         self::assertSame(['the file listing is empty'], MigrationSqlObjectCheck::violations([]));
         self::assertSame(['the file listing is empty'], SqlFileRawTableReadCheck::violations([]));
         self::assertSame(['the file listing is empty'], SqlObjectFileShapeCheck::violations([]));
+        self::assertSame(['the file listing is empty'], MigrationSqlObjectReadCheck::violations([], []));
     }
 
     /** @return array<string, string> */
