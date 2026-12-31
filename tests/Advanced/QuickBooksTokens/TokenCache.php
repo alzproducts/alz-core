@@ -19,6 +19,8 @@ final class TokenCache extends Repository
 
     private ?string $key = null;
 
+    private bool $deleteFailed = false;
+
     public function __construct(private readonly RunningCalls $calls)
     {
         parent::__construct(new ArrayStore());
@@ -31,6 +33,7 @@ final class TokenCache extends Repository
             $this->failWhenAsked();
         }
         $this->key = \is_string($key) ? $key : null;
+        $this->deleteFailed = false;
 
         return parent::put($key, $value, $ttl);
     }
@@ -38,7 +41,9 @@ final class TokenCache extends Repository
     #[Override]
     public function forget($key): bool
     {
+        $this->deleteFailed = true;
         $this->failWhenAsked();
+        $this->deleteFailed = false;
 
         return parent::forget($key);
     }
@@ -48,11 +53,17 @@ final class TokenCache extends Repository
         return $this->key !== null && $this->get($this->key) !== null;
     }
 
+    /**
+     * A disconnect that worked leaves no token cached, so one found after it is a new bug and not the known one.
+     */
     private function isLeftOut(): bool
     {
         $call = $this->calls->current();
 
-        return $call->action === TokenAction::Connect && $call->meets(self::FAULT_LEFT_OUT_ON_A_RECONNECT['COR-625']) && $this->holdsToken();
+        return $call->action === TokenAction::Connect
+            && $call->meets(self::FAULT_LEFT_OUT_ON_A_RECONNECT['COR-625'])
+            && $this->holdsToken()
+            && ($call->storedRefreshToken !== null || $this->deleteFailed);
     }
 
     private function failWhenAsked(): void

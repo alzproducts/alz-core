@@ -77,6 +77,7 @@ final class InMemoryIntuit implements QuickBooksOAuthClientInterface
 
     public function revoke(#[SensitiveParameter] ApiKeyToken $refreshToken): void
     {
+        $this->recordSpentToken($refreshToken->value);
         $this->receive();
         unset($this->unspent[$this->unspentGrantOf($refreshToken->value)]);
         $this->answer();

@@ -16,7 +16,8 @@ use Tests\Advanced\Runner\AbstractPropertyTestCase;
  * while an access token is cached; a cached access token does not outlive its connection.
  *
  * Left out: the refresh after a rotation whose answer or save was lost, a loss the design accepts until someone reconnects. Also
- * left out: a known bug, named in TokenCache.
+ * left out: a known bug, named in TokenCache, and whether a token stays usable after a disconnect that revoked the grant and then
+ * failed, which no document says.
  *
  * @phpstan-import-type Step from StepList
  */
