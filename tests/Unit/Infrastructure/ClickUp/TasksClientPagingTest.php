@@ -7,6 +7,7 @@ namespace Tests\Unit\Infrastructure\ClickUp;
 use App\Application\ClickUp\DTOs\ClickUpTaskDataDTO;
 use App\Application\ClickUp\Queries\ClickUpTaskQueryParams;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
+use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Infrastructure\ClickUp\ClickUpConfig;
 use App\Infrastructure\ClickUp\ClickUpHttpTransport;
 use App\Infrastructure\ClickUp\Clients\TasksClient;
@@ -99,6 +100,18 @@ final class TasksClientPagingTest extends TestCase
 
         self::assertCount(1000, $this->fetchIds());
         Log::shouldNotHaveReceived('warning');
+    }
+
+    #[Test]
+    public function later_page_without_a_task_list_is_refused(): void
+    {
+        Http::fakeSequence()
+            ->push(['tasks' => [['id' => 'task1', 'name' => 'Task', 'due_date' => null, 'url' => null]], 'last_page' => false])
+            ->push('<html>maintenance</html>');
+
+        $this->expectException(InvalidApiResponseException::class);
+
+        $this->fetchIds();
     }
 
     #[Test]

@@ -81,12 +81,15 @@ final readonly class TasksClient implements TasksClientInterface
      */
     private static function parseTasks(Response $response): array
     {
-        try {
-            $rawTasks = $response->json('tasks') ?? [];
-            $taskArray = \is_array($rawTasks) ? $rawTasks : [];
+        $rawTasks = $response->json('tasks');
 
+        if (!\is_array($rawTasks)) {
+            throw new InvalidApiResponseException('ClickUp', 'Task list page holds no tasks array');
+        }
+
+        try {
             $tasks = [];
-            foreach ($taskArray as $task) {
+            foreach ($rawTasks as $task) {
                 if (\is_array($task)) {
                     $tasks[] = TaskResponse::from($task)->toDto();
                 }
