@@ -90,6 +90,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Architecture\PayloadOmitsNullRule
     - App\DevTools\PHPStan\Rules\Architecture\NoCatchLogRethrowRule
     - App\DevTools\PHPStan\Rules\Architecture\ProviderConfigExceptionRule
+    - App\DevTools\PHPStan\Rules\Architecture\BritishDateFormatLiteralRule
     - App\DevTools\PHPStan\Rules\Jobs\JobMustImplementShouldQueueRule
     - App\DevTools\PHPStan\Rules\Jobs\JobQueueSettingsRule
     - App\DevTools\PHPStan\Rules\Jobs\JobMustCallOnQueueRule
