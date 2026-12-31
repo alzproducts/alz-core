@@ -46,24 +46,10 @@ subst() {
         || die "substitution matched nothing in $1: $2"
 }
 
-drop_phpstan_ignores() {
-    [ -f "$target/$1" ] || die "missing: $1"
-    PATTERN="$2" perl -0777 -i -pe '
-        my $n = 0;
-        s{^(    ignoreErrors:\n)(.*?)(?=^    \S|^\S|\z)}{
-            my ($head, $body) = ($1, $2);
-            my (@items, @pending);
-            for my $line (split /(?<=\n)/, $body) {
-                if ($line =~ /^        #/) { push @pending, $line; next }
-                if ($line =~ /^        -/) { push @items, join("", @pending, $line); @pending = (); next }
-                if (@items) { $items[-1] .= join("", @pending) . $line } else { $head .= join("", @pending) . $line }
-                @pending = ();
-            }
-            my @kept = grep { /$ENV{PATTERN}/ ? do { $n++; 0 } : 1 } @items;
-            $head . join("", @kept, @pending);
-        }mse;
-        END { exit($n ? 0 : 3) }' "$target/$1" \
-        || die "no ignoreErrors entry matches in $1: $2"
+drop_phpstan_exceptions() {
+    local found
+    found="$(cd "$target" && grep -lE "$1" phpstan/exceptions/*.neon)" || die "no PHPStan exception matches: $1"
+    while IFS= read -r f; do remove "$f"; done <<<"$found"
 }
 
 echo "Preparing $target"
@@ -111,19 +97,20 @@ remove app/DevTools/PHPStan tests/Unit/DevTools \
     phpstan-custom-rules.neon phpstan-complexity-baseline.neon
 
 cut_lines phpstan.neon '^    - phpstan-(custom-rules|complexity-baseline)\.neon$|^    # (Complexity baseline|Project-specific custom rules)'
-drop_phpstan_ignores phpstan.neon 'identifier: alz\.|SQL reads the raw table'
+drop_phpstan_exceptions '^ +(- )?(identifier: |- )alz\.|SQL reads the raw table'
 subst phpstan.neon 's{^        - node_modules \(\?\)\n}{        - database/migrations/\n$&}m'
 cut_block phpunit.xml '<testsuite name="DevTools">' '</testsuite>'
 
 remove tests/Integration
 cut_block phpunit.xml '<testsuite name="Integration">' '</testsuite>'
+cut_lines phpstan.neon '^        - tests/Integration/$'
 subst Makefile 's/ test-integration / /'
 cut_block Makefile '^test-integration:' '^$'
 subst Makefile 's/ --exclude-group=integration//g'
 subst Makefile 's/\(all layers, excludes integration, /(all layers, excludes /'
 subst .github/workflows/ci.yml 's/ --exclude-group=integration//'
 
-subst phpstan.neon 's{        # Job handle\(\) methods delegate API exception handling[^\n]*\n(?:        #[^\n]*\n){1}}{}'
+cut_lines phpstan/exceptions/missingType.checkedException.jobs.neon '^#'
 subst Makefile 's/^(\S+: ## [^\n]*?) \((?:90|70)%\+ (?:coverage target|min score)\)$/$1/mg'
 subst Makefile 's/^(\S+: ## [^\n]*?) with (?:90|70)% coverage \(/$1 with coverage (/mg'
 subst Makefile 's/^(test-coverage: ## Run Domain) \(90%\) \+ Application \(70%\) /$1 + Application /m'

@@ -1,0 +1,7 @@
+# GitHooks framework injects Command via setCommand() before handle() is called.
+# PHPStan cannot verify this framework contract, so we suppress the false positive.
+parameters:
+    ignoreErrors:
+        -
+            identifier: property.uninitialized
+            path: ../../app/DevTools/GitHooks/Abstract*Hook.php

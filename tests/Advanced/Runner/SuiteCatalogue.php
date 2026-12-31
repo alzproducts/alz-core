@@ -18,21 +18,33 @@ final readonly class SuiteCatalogue
         public array $mutations,
     ) {}
 
-    public static function fromFile(string $path): self
+    /**
+     * Each suite is its own <id>.json, so pull requests that add suites never edit the same file.
+     */
+    public static function fromDirectory(string $directory): self
     {
-        return self::fromArray(JsonFile::read($path));
+        $files = \glob($directory . '/*.json');
+        Assert::isNonEmptyList($files, "No suites in {$directory}");
+
+        $descriptions = [];
+        foreach ($files as $file) {
+            $descriptions[\basename($file, '.json')] = JsonFile::read($file);
+        }
+
+        return self::fromDescriptions($descriptions);
     }
 
     /**
-     * @param array<string, mixed> $catalogue
+     * @param array<string, array<string, mixed>> $descriptions by suite id
      */
-    public static function fromArray(array $catalogue): self
+    public static function fromDescriptions(array $descriptions): self
     {
-        $rows = $catalogue['suites'] ?? null;
-        Assert::isNonEmptyList($rows, 'The suite list has no suites');
-
-        $suites = \array_map(self::suite(...), $rows);
-        Assert::uniqueValues(\array_map(static fn(PropertySuite|MutationSuite $suite): string => $suite->id, $suites), 'Suite ids must be unique');
+        $ordered = [];
+        foreach ($descriptions as $id => $row) {
+            $ordered[] = [self::order($row), $id, self::suite($id, $row)];
+        }
+        \usort($ordered, static fn(array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+        $suites = \array_column($ordered, 2);
 
         return new self(
             \array_values(\array_filter($suites, static fn(PropertySuite|MutationSuite $suite): bool => $suite instanceof PropertySuite)),
@@ -43,7 +55,7 @@ final readonly class SuiteCatalogue
     /**
      * @param list<string> $ids every suite when empty
      *
-     * @return non-empty-list<PropertySuite|MutationSuite> quick suites first, mutation last
+     * @return non-empty-list<PropertySuite|MutationSuite> property suites first, mutation last, each by order and then id
      */
     public function select(array $ids): array
     {
@@ -60,10 +72,22 @@ final readonly class SuiteCatalogue
         return $selected;
     }
 
-    private static function suite(mixed $row): PropertySuite|MutationSuite
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function order(array $row): int
     {
-        Assert::isMap($row, 'A suite is a JSON object');
-        $id = self::text($row, 'id');
+        $order = $row['order'] ?? null;
+        Assert::integer($order, 'A suite needs an order, a whole number that says when it runs');
+
+        return $order;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function suite(string $id, array $row): PropertySuite|MutationSuite
+    {
         $type = self::text($row, 'type');
 
         return match ($engine = self::text($row, 'engine')) {

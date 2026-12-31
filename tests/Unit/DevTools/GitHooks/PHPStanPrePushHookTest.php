@@ -103,6 +103,16 @@ final class PHPStanPrePushHookTest extends TestCase
         self::assertStringEqualsFile($this->sandbox . '/phpstan-args', 'analyse');
     }
 
+    public function test_it_runs_when_only_an_exception_changes(): void
+    {
+        $this->commitFile('phpstan/exceptions/planted.neon', "changed\n");
+
+        $result = $this->runHook($this->command());
+
+        self::assertSame('next', $result);
+        self::assertStringEqualsFile($this->sandbox . '/phpstan-args', 'analyse');
+    }
+
     public function test_no_changed_trigger_file_passes_without_starting_phpstan(): void
     {
         // intentional: a trigger file that moved only on trunk is outside the branch's range.

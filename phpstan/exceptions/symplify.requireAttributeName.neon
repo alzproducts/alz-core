@@ -1,0 +1,5 @@
+# Symplify requires explicit parameter names on all attributes, but Spatie Data
+# and other libraries use positional arguments: #[MapInputName(SnakeCaseMapper::class)]
+parameters:
+    ignoreErrors:
+        - identifier: symplify.requireAttributeName

@@ -1,0 +1,9 @@
+{
+    "order": 120,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 100000,
+    "files": [
+        "tests/Advanced/LostBasketDetails/LostBasketDetailsProperties.php"
+    ]
+}

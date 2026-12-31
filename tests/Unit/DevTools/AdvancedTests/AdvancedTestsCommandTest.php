@@ -154,17 +154,17 @@ final class AdvancedTestsCommandTest extends TestCase
 
     private function runSuites(string $suites, string ...$arguments): Process
     {
-        return self::command('run', "--output-dir={$this->directory}", "--suites-file={$this->suitesFile($suites)}", ...$arguments);
+        return self::command('run', "--output-dir={$this->directory}", "--suites-dir={$this->suitesDirectory($suites)}", ...$arguments);
     }
 
     private function replay(string $test, int $seed, int $cases): Process
     {
-        return self::command('replay', "--output-dir={$this->directory}", "--suites-file={$this->suitesFile('planted')}", '--suite=planted', "--test={$test}", "--seed={$seed}", "--cases={$cases}");
+        return self::command('replay', "--output-dir={$this->directory}", "--suites-dir={$this->suitesDirectory('planted')}", '--suite=planted', "--test={$test}", "--seed={$seed}", "--cases={$cases}");
     }
 
-    private function suitesFile(string $name): string
+    private function suitesDirectory(string $name): string
     {
-        return self::FIXTURES . "/{$name}.json";
+        return self::FIXTURES . "/{$name}";
     }
 
     /**

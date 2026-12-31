@@ -1,0 +1,7 @@
+# An unforeseen failure must still answer 504: a rethrow would report the request body to Sentry.
+parameters:
+    ignoreErrors:
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 1
+            path: ../../app/Infrastructure/Shopwired/Clients/ShopwiredPassthroughClient.php

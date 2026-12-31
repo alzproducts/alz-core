@@ -1,0 +1,9 @@
+{
+    "order": 60,
+    "type": "stateful-property-based",
+    "engine": "eris",
+    "cases": 50000,
+    "files": [
+        "tests/Advanced/SellingPrices/SellingPriceProperties.php"
+    ]
+}

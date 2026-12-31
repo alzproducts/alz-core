@@ -1,0 +1,6 @@
+parameters:
+    ignoreErrors:
+        -
+            identifier: missingType.checkedException
+            count: 2
+            path: ../../app/Infrastructure/HelpScout/HelpScoutHttpTransport.php

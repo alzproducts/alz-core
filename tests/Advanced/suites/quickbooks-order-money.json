@@ -1,0 +1,11 @@
+{
+    "order": 10,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 50000,
+    "files": [
+        "tests/Advanced/QuickBooks/NetLinePriceProperties.php",
+        "tests/Advanced/QuickBooks/LineDraftProperties.php",
+        "tests/Advanced/QuickBooks/OrderTotalsProperties.php"
+    ]
+}

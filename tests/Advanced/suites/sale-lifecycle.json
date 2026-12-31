@@ -1,0 +1,9 @@
+{
+    "order": 170,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 3000,
+    "files": [
+        "tests/Advanced/Sales/SaleLifecycleProperties.php"
+    ]
+}

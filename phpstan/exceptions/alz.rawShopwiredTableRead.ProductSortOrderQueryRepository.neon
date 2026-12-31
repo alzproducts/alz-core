@@ -1,0 +1,7 @@
+# Finds products whose stored sort order the sync must rewrite; written before the rule.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.rawShopwiredTableRead
+            path: ../../app/Infrastructure/Catalog/Repositories/ProductSortOrderQueryRepository.php
+            count: 1

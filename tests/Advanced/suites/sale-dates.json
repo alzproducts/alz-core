@@ -1,0 +1,9 @@
+{
+    "order": 110,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 100000,
+    "files": [
+        "tests/Advanced/Catalog/SaleDateProperties.php"
+    ]
+}

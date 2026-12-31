@@ -1,0 +1,9 @@
+{
+    "order": 190,
+    "type": "stateful-property-based",
+    "engine": "eris",
+    "cases": 4000,
+    "files": [
+        "tests/Advanced/ProductUpdates/ProductUpdateProperties.php"
+    ]
+}

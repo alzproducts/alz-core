@@ -1,0 +1,6 @@
+parameters:
+    ignoreErrors:
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 8
+            path: ../../app/Presentation/Console/Commands/VerifyApiConnectivityCommand.php

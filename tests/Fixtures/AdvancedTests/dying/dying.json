@@ -1,0 +1,9 @@
+{
+    "order": 10,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 200,
+    "files": [
+        "tests/Fixtures/AdvancedTests/DyingProperties.php"
+    ]
+}

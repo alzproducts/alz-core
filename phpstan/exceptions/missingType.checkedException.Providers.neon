@@ -1,0 +1,7 @@
+# Laravel service provider boot() methods call framework methods (Event::listen, etc.) that are
+# annotated to throw RuntimeException, but exceptions are handled at the framework level.
+parameters:
+    ignoreErrors:
+        -
+            identifier: missingType.checkedException
+            path: ../../app/Providers/*
