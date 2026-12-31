@@ -41,7 +41,7 @@ final readonly class SuiteCatalogue
     {
         $ordered = [];
         foreach ($descriptions as $id => $row) {
-            $ordered[] = [self::order($row), $id, self::suite($id, $row)];
+            $ordered[] = [self::order($id, $row), $id, self::suite($id, $row)];
         }
         \usort($ordered, static fn(array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
         $suites = \array_column($ordered, 2);
@@ -75,10 +75,10 @@ final readonly class SuiteCatalogue
     /**
      * @param array<string, mixed> $row
      */
-    private static function order(array $row): int
+    private static function order(string $id, array $row): int
     {
         $order = $row['order'] ?? null;
-        Assert::integer($order, 'A suite needs an order, a whole number that says when it runs');
+        Assert::integer($order, "Suite {$id} needs an order, a whole number that says when it runs");
 
         return $order;
     }

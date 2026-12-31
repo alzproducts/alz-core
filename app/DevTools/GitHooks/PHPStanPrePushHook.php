@@ -21,6 +21,7 @@ final class PHPStanPrePushHook extends AbstractProcessHook
         'composer.lock',
         'phpstan.neon',
         'phpstan-complexity-baseline.neon',
+        'phpstan-custom-rules.neon',
         'phpstan',
     ];
 

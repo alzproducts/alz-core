@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
+use Tests\Unit\Static\Support\GitHooksInstalledCheck;
 use Tests\Unit\Static\Support\TrackedFiles;
 use Tests\Unit\Static\Support\TwoBranchMerge;
 
@@ -53,7 +54,7 @@ final class PhpStanExceptionFilesTest extends TestCase
 
         try {
             new Process(['tar', '-xf', '-', '-C', $copy], input: self::trackedFilesArchive())->mustRun();
-            new Process([self::ROOT . '/bin/prepare-external-review', $copy])->mustRun();
+            new Process([self::ROOT . '/bin/prepare-external-review', $copy], env: GitHooksInstalledCheck::cleanGitEnv())->mustRun();
             \symlink((string) \realpath(self::ROOT . '/vendor'), $copy . '/vendor');
             $kept = self::exceptions($copy);
         } finally {

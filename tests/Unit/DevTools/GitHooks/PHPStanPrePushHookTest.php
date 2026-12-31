@@ -85,7 +85,7 @@ final class PHPStanPrePushHookTest extends TestCase
      */
     public static function triggerFiles(): iterable
     {
-        foreach (['composer.json', 'composer.lock', 'phpstan.neon', 'phpstan-complexity-baseline.neon'] as $file) {
+        foreach (['composer.json', 'composer.lock', 'phpstan.neon', 'phpstan-complexity-baseline.neon', 'phpstan-custom-rules.neon'] as $file) {
             yield $file => [$file];
         }
     }
