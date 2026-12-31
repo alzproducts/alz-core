@@ -35,7 +35,7 @@ final readonly class ClickUpHttpTransport
     {
         try {
             return $this->createRequest($token)
-                ->get($this->config->baseUrl . $endpoint, $query)
+                ->get($this->config->baseUrl . $endpoint, self::encodeQuery($query))
                 ->throw();
         } catch (RequestException $e) {
             throw ClickUpErrorHandler::handleRequestException($e, $endpoint);
@@ -90,6 +90,17 @@ final readonly class ClickUpHttpTransport
         } catch (Exception $e) {
             throw ClickUpErrorHandler::handleUnexpectedException($e, $endpoint);
         }
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     */
+    private static function encodeQuery(array $query): string
+    {
+        $encoded = \http_build_query($query, '', '&', \PHP_QUERY_RFC3986);
+
+        // intentional: ClickUp documents a list filter as a repeated `key[]=`, without the numeric index PHP adds.
+        return (string) \preg_replace('/%5B\d+%5D=/', '%5B%5D=', $encoded);
     }
 
     private function createRequest(ApiKeyToken $token): PendingRequest

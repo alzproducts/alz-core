@@ -17,9 +17,13 @@ use App\Infrastructure\ClickUp\ClickUpErrorHandler;
 use App\Infrastructure\ClickUp\ClickUpHttpTransport;
 use App\Infrastructure\ClickUp\Responses\TaskResponse;
 use Exception;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Log;
 
 final readonly class TasksClient implements TasksClientInterface
 {
+    public const int MAX_PAGES_PER_LIST = 10;
+
     public function __construct(
         private ClickUpHttpTransport $transport,
     ) {}
@@ -36,8 +40,47 @@ final readonly class TasksClient implements TasksClientInterface
     public function getTasksForList(ApiKeyToken $token, string $listId, ClickUpTaskQueryParams $params): array
     {
         $query = self::buildQuery($params);
-        $response = $this->transport->get($token, "/list/{$listId}/task", $query);
+        $tasksById = [];
 
+        for ($page = 0; $page < self::MAX_PAGES_PER_LIST; $page++) {
+            $response = $this->transport->get($token, "/list/{$listId}/task", [...$query, 'page' => $page]);
+            $tasks = self::parseTasks($response);
+
+            foreach ($tasks as $task) {
+                $tasksById[$task->id] ??= $task;
+            }
+
+            if ($tasks === [] || $response->json('last_page') === true) {
+                return \array_values($tasksById);
+            }
+        }
+
+        Log::warning('ClickUp task list cut at the page cap', [
+            'list_id' => $listId,
+            'max_pages' => self::MAX_PAGES_PER_LIST,
+        ]);
+
+        return \array_values($tasksById);
+    }
+
+    /**
+     * @throws ResourceNotFoundException
+     * @throws AuthenticationExpiredException
+     * @throws InvalidApiRequestException
+     * @throws ExternalServiceUnavailableException
+     */
+    public function updateStatus(ApiKeyToken $token, string $taskId, string $status): void
+    {
+        $this->transport->put($token, "/task/{$taskId}", ['status' => $status]);
+    }
+
+    /**
+     * @return list<ClickUpTaskDataDTO>
+     *
+     * @throws InvalidApiResponseException
+     */
+    private static function parseTasks(Response $response): array
+    {
         try {
             $rawTasks = $response->json('tasks') ?? [];
             $taskArray = \is_array($rawTasks) ? $rawTasks : [];
@@ -56,17 +99,6 @@ final readonly class TasksClient implements TasksClientInterface
     }
 
     /**
-     * @throws ResourceNotFoundException
-     * @throws AuthenticationExpiredException
-     * @throws InvalidApiRequestException
-     * @throws ExternalServiceUnavailableException
-     */
-    public function updateStatus(ApiKeyToken $token, string $taskId, string $status): void
-    {
-        $this->transport->put($token, "/task/{$taskId}", ['status' => $status]);
-    }
-
-    /**
      * @return array<string, mixed>
      */
     private static function buildQuery(ClickUpTaskQueryParams $params): array
@@ -74,11 +106,11 @@ final readonly class TasksClient implements TasksClientInterface
         $query = [];
 
         if ($params->statuses !== []) {
-            $query['statuses[]'] = $params->statuses;
+            $query['statuses'] = $params->statuses;
         }
 
         if ($params->tags !== []) {
-            $query['tags[]'] = $params->tags;
+            $query['tags'] = $params->tags;
         }
 
         return $query;
