@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\ContactSubmission\Enums;
 
 use App\Domain\ContactSubmission\Enums\ActionType;
+use App\Domain\ContactSubmission\Exceptions\ActionTypeMismatchException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -44,5 +45,21 @@ final class ActionTypeTest extends TestCase
         self::assertSame('helpscout', ActionType::HelpScout->value);
         self::assertSame('lead_received', ActionType::LeadReceived->value);
         self::assertSame('quote_issued', ActionType::QuoteIssued->value);
+    }
+
+    #[Test]
+    public function must_be_passes_for_the_expected_type(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        ActionType::HelpScout->mustBe(ActionType::HelpScout, 'action-1');
+    }
+
+    #[Test]
+    public function must_be_throws_for_another_type(): void
+    {
+        $this->expectException(ActionTypeMismatchException::class);
+
+        ActionType::LeadReceived->mustBe(ActionType::HelpScout, 'action-1');
     }
 }
