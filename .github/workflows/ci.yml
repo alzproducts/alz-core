@@ -287,7 +287,14 @@ jobs:
         run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
       - name: Execute the repo-static test group
+        id: pest
+        env:
+          TEST_WORKER_MEMORY_DIR: ${{ runner.temp }}/worker-memory
         run: vendor/bin/pest --parallel --no-coverage --group=repo-static --exclude-group=integration --exclude-group=seed-command --exclude-group=list-parity --exclude-group=docker --exclude-group=bypass-finals --exclude-group=exclusive-database
+
+      - name: Report Pest worker peak memory
+        if: ${{ !cancelled() && steps.pest.outcome != 'skipped' }}
+        run: bin/test-worker-memory --peak-limit=450M "${{ runner.temp }}/worker-memory"
 
   security:
     name: Security Audit & Dependency Scan
