@@ -28,7 +28,7 @@ final class TokenCache extends Repository
     }
 
     /**
-     * @param array<string, mixed>|string|UnitEnum $key
+     * @param array<mixed>|string|UnitEnum $key
      */
     #[Override]
     public function put($key, $value, $ttl = null): bool
@@ -43,7 +43,7 @@ final class TokenCache extends Repository
     }
 
     /**
-     * @param array<string>|string|UnitEnum $key
+     * @param array<mixed>|string|UnitEnum $key
      */
     #[Override]
     public function forget($key): bool
