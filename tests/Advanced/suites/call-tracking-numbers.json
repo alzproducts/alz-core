@@ -1,0 +1,9 @@
+{
+    "order": 220,
+    "type": "stateful-property-based",
+    "engine": "eris",
+    "cases": 40000,
+    "files": [
+        "tests/Advanced/CallTracking/TrackingNumberProperties.php"
+    ]
+}

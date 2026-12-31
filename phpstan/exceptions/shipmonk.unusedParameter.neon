@@ -1,0 +1,4 @@
+# Laravel often requires unused closure parameters (Gate::define signatures, factory states, etc.)
+parameters:
+    ignoreErrors:
+        - identifier: shipmonk.unusedParameter

@@ -12,7 +12,7 @@ use Webmozart\Assert\Assert;
  */
 final readonly class AdvancedTestsCommand
 {
-    public const string SUITES_FILE = 'tests/Advanced/suites.json';
+    public const string SUITES_DIRECTORY = 'tests/Advanced/suites';
 
     private const string USAGE = <<<'TEXT'
         Runs alz-core's advanced tests, which no normal test gate runs.
@@ -23,7 +23,7 @@ final readonly class AdvancedTestsCommand
 
         run exits 0 only when every suite passed, and prints the results file's path. The cap can only be lowered.
         replay runs one property again on the same inputs, and exits 1 when it fails.
-        Every verb takes --suites-file=FILE, for a self-check on suites that are not the repo's own.
+        Every verb takes --suites-dir=DIR, for a self-check on suites that are not the repo's own.
 
         TEXT;
 
@@ -61,7 +61,7 @@ final readonly class AdvancedTestsCommand
 
     private function list(CommandArguments $call): int
     {
-        $call->allow('suites-file');
+        $call->allow('suites-dir');
         foreach ($this->catalogue($call)->select($call->positional) as $suite) {
             $size = $suite instanceof PropertySuite ? "{$suite->cases} cases" : "make {$suite->makeTarget}";
             \fwrite(STDOUT, \sprintf("%-24s %-16s %s\n", $suite->id, $suite->type, $size));
@@ -73,21 +73,21 @@ final readonly class AdvancedTestsCommand
     private function runSuites(CommandArguments $call): int
     {
         self::removeEarlierResults($call->text('output-dir'));
-        $call->allow('suites-file', 'output-dir', 'cap-minutes', 'seed');
+        $call->allow('suites-dir', 'output-dir', 'cap-minutes', 'seed');
         $directory = $this->runDirectory($call);
         \fwrite(STDOUT, "results: {$directory}/" . AdvancedTestRun::RESULTS_FILE . "\n");
 
         $suites = $this->catalogue($call)->select($call->positional);
         $seed = $call->wholeNumber('seed') ?? \random_int(1, 0x7FFFFFFF);
         Assert::positiveInteger($seed, '--seed must be above zero');
-        $run = new AdvancedTestRun($this->root, $directory, self::capMinutes($call), $call->text('suites-file') !== null);
+        $run = new AdvancedTestRun($this->root, $directory, self::capMinutes($call), $call->text('suites-dir') !== null);
 
         return $run->run($suites, $seed) ? self::PASSED : self::NOT_PASSED;
     }
 
     private function replay(CommandArguments $call): int
     {
-        $call->allow('suites-file', 'output-dir', 'suite', 'test', 'seed', 'cases');
+        $call->allow('suites-dir', 'output-dir', 'suite', 'test', 'seed', 'cases');
         $suite = $this->catalogue($call)->select([$call->required('suite')])[0];
         Assert::isInstanceOf($suite, PropertySuite::class, 'Only a property suite can be replayed');
 
@@ -109,7 +109,7 @@ final readonly class AdvancedTestsCommand
 
     private function catalogue(CommandArguments $call): SuiteCatalogue
     {
-        return SuiteCatalogue::fromFile($call->text('suites-file') ?? $this->root . '/' . self::SUITES_FILE);
+        return SuiteCatalogue::fromDirectory($call->text('suites-dir') ?? $this->root . '/' . self::SUITES_DIRECTORY);
     }
 
     private static function capMinutes(CommandArguments $call): float

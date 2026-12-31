@@ -1,0 +1,7 @@
+# DatabaseUnavailableException extends it, so every catch and instanceof written for an outage still matches a database one.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.domainExceptionShape
+            path: ../../app/Domain/Exceptions/Api/ExternalServiceUnavailableException.php
+            count: 1

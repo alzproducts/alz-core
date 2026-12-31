@@ -1,0 +1,7 @@
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.noCatchReturnEmpty
+            paths:
+                - ../../app/Presentation/Console/Commands/GenerateVariantSkusCommand.php
+                - ../../app/Presentation/Console/Commands/UpdateSkusCommand.php

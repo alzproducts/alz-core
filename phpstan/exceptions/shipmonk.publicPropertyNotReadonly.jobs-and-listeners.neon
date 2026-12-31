@@ -1,0 +1,8 @@
+# Laravel ShouldQueue contract requires public mutable properties (tries, backoff, etc.)
+parameters:
+    ignoreErrors:
+        -
+            identifier: shipmonk.publicPropertyNotReadonly
+            paths:
+                - ../../app/Infrastructure/Jobs/*
+                - ../../app/Infrastructure/*/Listeners/*

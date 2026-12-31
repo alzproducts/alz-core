@@ -15,6 +15,7 @@ tests/
 phpunit.xml
 pest.xml
 phpstan.neon
+phpstan/
 phpstan-baseline.neon
 pint.json
 phparkitect.php

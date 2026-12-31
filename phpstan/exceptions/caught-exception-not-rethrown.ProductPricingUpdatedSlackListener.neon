@@ -1,0 +1,6 @@
+parameters:
+    ignoreErrors:
+        -
+            message: '#caught "Exception" must be rethrown#'
+            count: 1
+            path: ../../app/Infrastructure/Notifications/Listeners/ProductPricingUpdatedSlackListener.php

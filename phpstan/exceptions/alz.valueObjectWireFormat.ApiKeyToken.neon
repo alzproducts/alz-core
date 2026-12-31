@@ -1,0 +1,7 @@
+# intentional: jsonSerialize() masks the token so a serialised key can never leak it.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.valueObjectWireFormat
+            count: 2
+            path: ../../app/Domain/Access/ValueObjects/ApiKeyToken.php

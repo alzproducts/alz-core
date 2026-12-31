@@ -1,0 +1,9 @@
+{
+    "order": 200,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 60000,
+    "files": [
+        "tests/Advanced/ImageLayout/ImageLayoutProperties.php"
+    ]
+}

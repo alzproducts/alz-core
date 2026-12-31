@@ -1,0 +1,8 @@
+# Job handle() methods delegate API exception handling to HandleApiExceptions middleware.
+# PHPStan can't model middleware wrapping, so it reports these as uncaught.
+parameters:
+    ignoreErrors:
+        -
+            identifier: missingType.checkedException
+            message: '#throws checked exception App\\Domain\\Exceptions\\Api\\#'
+            path: ../../app/Infrastructure/Jobs/*

@@ -1,0 +1,9 @@
+{
+    "order": 70,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 100000,
+    "files": [
+        "tests/Advanced/Money/DecimalMoneyProperties.php"
+    ]
+}

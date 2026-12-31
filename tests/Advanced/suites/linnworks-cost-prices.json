@@ -1,0 +1,9 @@
+{
+    "order": 50,
+    "type": "property-based",
+    "engine": "eris",
+    "cases": 50000,
+    "files": [
+        "tests/Advanced/Linnworks/CostPriceUpdateProperties.php"
+    ]
+}

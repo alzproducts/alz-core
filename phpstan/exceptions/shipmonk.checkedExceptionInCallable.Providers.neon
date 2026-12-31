@@ -1,0 +1,7 @@
+# Laravel service providers use closures/callbacks for deferred binding resolution.
+# These ARE invoked synchronously when the service is resolved, but ShipMonk can't verify this.
+parameters:
+    ignoreErrors:
+        -
+            identifier: shipmonk.checkedExceptionInCallable
+            path: ../../app/Providers/*

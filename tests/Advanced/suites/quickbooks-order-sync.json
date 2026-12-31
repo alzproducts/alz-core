@@ -1,0 +1,9 @@
+{
+    "order": 20,
+    "type": "stateful-property-based",
+    "engine": "eris",
+    "cases": 15000,
+    "files": [
+        "tests/Advanced/OrderSync/OrderSyncOnceProperties.php"
+    ]
+}

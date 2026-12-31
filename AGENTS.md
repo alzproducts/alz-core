@@ -9,7 +9,7 @@ Live backend that holds the business's data and feeds alz-admin. Internal code c
 ## Important Rules
 
 - **SQL business rules at the top** — put every business rule (thresholds, status and type values, time zones, ids, lists) at the top of the migration, or of the view or function's file (`database/views`, `database/functions`), as named values, so the names and values alone say what it does; the SQL body refers only to those names.
-- **Canonical SQL sources** — in migrations, views, functions and repository queries read these, never the raw tables `shopwired.orders`, `shopwired.order_products`, `shopwired.products` and `shopwired.product_variations` (lint: `alz.rawShopwiredTableRead`). A valid raw read (a migration defining one of these sources, a sync reading its own tables, an audit query) needs an entry naming its file, with the reason: in `phpstan.neon`, or for a `.sql` file in `SqlFileRawTableReadCheck::REASONS`:
+- **Canonical SQL sources** — in migrations, views, functions and repository queries read these, never the raw tables `shopwired.orders`, `shopwired.order_products`, `shopwired.products` and `shopwired.product_variations` (lint: `alz.rawShopwiredTableRead`). A valid raw read (a migration defining one of these sources, a sync reading its own tables, an audit query) needs an entry naming its file, with the reason: in `phpstan/exceptions/`, or for a `.sql` file in `SqlFileRawTableReadCheck::REASONS`:
   - Orders: `catalog.orders_view`, or `shopwired.orders_deduplicated` when only the order's own columns are needed. Raw `shopwired.orders` is for audit and history queries.
   - Order lines: `shopwired.order_products_resolved` (applies SKU overrides). Never use its `cost_price` for profit.
   - Sale lines with profit inputs: `catalog.product_profit_sale_lines`.
@@ -57,7 +57,7 @@ Live backend that holds the business's data and feeds alz-admin. Internal code c
 
 - Pre-commit, pre-push and CI cover every test and lint this repo needs and spread their load across concurrent sessions: never run the lint suite by hand (fix what the hooks report; `make fix` auto-formats), and run tests only as the narrowest selection you are iterating on (one test file or one test), never a folder or suite. EXCEPTION: when the work is clearing a lint's violations, run that one tool by its `make` target (`make analyse` for PHPStan, `make phparkitect`) to find them.
 - Run tools through `make` (`make help`).
-- Before any suppression work through `docs/guides/common-linting-errors.md`. If one is still needed, make it a scoped `phpstan.neon` entry rather than an inline ignore, and flag it in the PR for review.
+- Before any suppression work through `docs/guides/common-linting-errors.md`. If one is still needed, make it its own scoped `phpstan/exceptions/<identifier>.<subject>.neon`, with a comment that says why, rather than an inline ignore, and flag it in the PR for review.
 - `phpstan-complexity-baseline.neon`: adjust existing entries only; new code is decomposed to fit.
 - Never add an assertion to satisfy PHPStan.
 

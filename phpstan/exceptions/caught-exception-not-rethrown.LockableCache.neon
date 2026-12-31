@@ -1,0 +1,6 @@
+parameters:
+    ignoreErrors:
+        -
+            message: '#caught "Throwable" must be rethrown#'
+            count: 4
+            path: ../../app/Infrastructure/Support/LockableCache.php
