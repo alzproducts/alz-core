@@ -167,9 +167,12 @@ final class VariationImageResolverTest extends TestCase
         $showsThird = self::createVariation(imageIndex: 3);
 
         $showing = $this->resolver->variationsShowing(
-            [1, 3],
+            [11, 13],
             [$withoutImage, $showsFirst, $showsSecond, $showsThird],
-            self::createImages(3),
+            \array_map(
+                static fn(int $id): ProductImage => new ProductImage($id, "https://example.com/{$id}.jpg", null, $id),
+                [11, 12, 13],
+            ),
         );
 
         self::assertSame([$showsFirst, $showsThird], $showing);
