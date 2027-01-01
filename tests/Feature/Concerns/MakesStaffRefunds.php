@@ -13,6 +13,7 @@ use App\Application\OrderRefund\DTOs\OriginalSaleDTO;
 use App\Application\OrderRefund\UseCases\StartRefundUseCase;
 use App\Application\QuickBooks\Results\QuickBooksConnectionDTO;
 use App\Domain\Access\ValueObjects\ApiKeyToken;
+use App\Domain\OrderRefund\Enums\RefundStep;
 use App\Infrastructure\Jobs\OrderRefund\ProcessRefundStepJob;
 use App\Infrastructure\Jobs\OrderRefund\ReconcileRefundsJob;
 use Carbon\CarbonImmutable;
@@ -142,6 +143,27 @@ trait MakesStaffRefunds
             $this->ranJobs[\spl_object_id($job)] = true;
             $this->runToEnd($job);
         }
+    }
+
+    /**
+     * Runs each job up to the receipt, which is left queued.
+     */
+    private function runJobsExceptReceipt(): void
+    {
+        while (($job = $this->waitingJobs()[0] ?? null) !== null && ! ($job instanceof ProcessRefundStepJob && $job->step === RefundStep::Receipt)) {
+            $this->ranJobs[\spl_object_id($job)] = true;
+            $this->runToEnd($job);
+        }
+    }
+
+    /**
+     * Runs the receipt step once the wait for a missing sale is over.
+     */
+    private function runJobsAfterWaitingForSale(): void
+    {
+        $this->runJobsExceptReceipt();
+        $this->travel(181)->minutes();
+        $this->runJobs();
     }
 
     private function runToEnd(ShouldQueue $job): void

@@ -11,16 +11,6 @@ enum RefundStep: string
     case Status = 'status';
     case Receipt = 'receipt';
 
-    public function next(): ?self
-    {
-        return match ($this) {
-            self::ShopWired => self::Linnworks,
-            self::Linnworks => self::Status,
-            self::Status => self::Receipt,
-            self::Receipt => null,
-        };
-    }
-
     /**
      * @return list<self>
      */

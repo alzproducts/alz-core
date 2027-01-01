@@ -9,11 +9,13 @@ use App\Application\Contracts\OrderRefund\FailedRefundRepositoryInterface;
 use App\Application\Contracts\OrderRefund\OrderRefundDispatcherInterface;
 use App\Application\Contracts\OrderRefund\StaffRefundRepositoryInterface;
 use App\Application\OrderRefund\DTOs\StaffRefundDTO;
+use App\Domain\Catalog\Order\ValueObjects\OrderRefund;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
 use App\Domain\OrderRefund\Enums\RefundState;
 use App\Domain\OrderRefund\Enums\RefundStep;
+use App\Domain\OrderRefund\ValueObjects\PenceAmount;
 use DateTimeImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
 
@@ -31,15 +33,27 @@ final readonly class RefundProgressService
     ) {}
 
     /**
+     * ShopWired shows the refund, so what it refunded replaces the amount asked for.
+     *
      * @throws DatabaseExceptionInterface
      * @throws RecordNotFoundException
      */
-    public function made(StaffRefundDTO $refund, ?int $shopwiredRefundId): void
+    public function shown(StaffRefundDTO $refund, OrderRefund $shown): void
     {
-        $nowMade = $this->database->transact(function () use ($refund, $shopwiredRefundId): bool {
+        $amount = PenceAmount::fromPounds($shown->value);
+        $this->made($refund, $shown->externalId, $amount->isZero() ? $refund->amount : $amount);
+    }
+
+    /**
+     * @throws DatabaseExceptionInterface
+     * @throws RecordNotFoundException
+     */
+    public function made(StaffRefundDTO $refund, ?int $shopwiredRefundId, PenceAmount $amount): void
+    {
+        $nowMade = $this->database->transact(function () use ($refund, $shopwiredRefundId, $amount): bool {
             $this->failures->clear($refund->id, RefundStep::ShopWired);
 
-            return $this->refunds->markMade($refund->id, $shopwiredRefundId);
+            return $this->refunds->markMade($refund->id, $shopwiredRefundId, $amount);
         });
 
         if ($nowMade) {
@@ -98,6 +112,16 @@ final readonly class RefundProgressService
         if ($listed) {
             $this->alert($refund, RefundStep::ShopWired, $reason, $now);
         }
+    }
+
+    /**
+     * Linnworks shows the refund as made though alz-core did not make it, so nothing is left for staff to do.
+     *
+     * @throws DatabaseExceptionInterface
+     */
+    public function settledByHand(StaffRefundDTO $refund): void
+    {
+        $this->refunds->move($refund->id, $refund->state, RefundState::Refused);
     }
 
     /**

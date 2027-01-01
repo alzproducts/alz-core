@@ -10,9 +10,11 @@ use App\Application\Contracts\OrderRefund\StaffRefundRepositoryInterface;
 use App\Application\OrderRefund\DTOs\LinnworksRefundDTO;
 use App\Application\OrderRefund\DTOs\RefundAssessmentDTO;
 use App\Application\OrderRefund\DTOs\StaffRefundDTO;
+use App\Domain\Catalog\Order\ValueObjects\OrderRefund;
 use App\Domain\Exceptions\Api\AbstractApiException;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\OrderRefund\Enums\RefundBlock;
+use App\Domain\OrderRefund\Enums\RefundState;
 use App\Domain\OrderRefund\Resolvers\RefundDecisionResolver;
 use App\Domain\OrderRefund\ValueObjects\PenceAmount;
 use App\Domain\OrderRefund\ValueObjects\RefundDecision;
@@ -45,7 +47,7 @@ final readonly class RefundAssessmentService
         $amount = $refund?->amount();
 
         $decision = match (true) {
-            $sent !== null => RefundDecision::alreadyMade($sent->externalId),
+            $sent !== null => RefundDecision::alreadyMade($sent),
             $refund === null => RefundDecision::blocked(RefundBlock::NotInLinnworks),
             $refund->actioned => RefundDecision::blocked(RefundBlock::AlreadyActioned),
             $amount === null => RefundDecision::blocked(RefundBlock::AmountUnclear),
@@ -59,9 +61,9 @@ final readonly class RefundAssessmentService
      * @throws AbstractApiException
      * @throws DatabaseExceptionInterface
      */
-    public function findSent(StaffRefundDTO $refund): ?int
+    public function findSent(StaffRefundDTO $refund): ?OrderRefund
     {
-        return $this->shopwired->readOrder($refund->order->externalId)->refundTagged($refund->tag)?->externalId;
+        return $this->shopwired->readOrder($refund->order->externalId)->refundTagged($refund->tag);
     }
 
     /**
@@ -72,12 +74,15 @@ final readonly class RefundAssessmentService
     private function request(RefundTag $tag, PenceAmount $amount, array $booked, int $orderExternalId): RefundRequest
     {
         $started = $this->refunds->onOrder($orderExternalId);
-        $startedIds = \array_map(static fn(StaffRefundDTO $refund): int => $refund->tag->linnworksRefundId, $started);
+        $madeHere = \array_map(
+            static fn(StaffRefundDTO $refund): int => $refund->tag->linnworksRefundId,
+            \array_filter($started, static fn(StaffRefundDTO $refund): bool => $refund->state === RefundState::Made),
+        );
         $claimed = \array_map(static fn(StaffRefundDTO $refund): ?int => $refund->shopwiredRefundId, $started);
 
         $madeElsewhere = \array_filter($booked, static fn(LinnworksRefundDTO $refund): bool => $refund->actioned
             && $refund->amount()?->pence === $amount->pence
-            && ! \in_array($refund->id, $startedIds, true));
+            && ! \in_array($refund->id, $madeHere, true));
 
         return new RefundRequest(
             $tag,

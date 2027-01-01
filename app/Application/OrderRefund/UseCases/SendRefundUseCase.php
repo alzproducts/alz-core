@@ -60,13 +60,23 @@ final readonly class SendRefundUseCase
         $refund = $this->refunds->get($staffRefundId);
         $decision = $this->decide($refund, $now);
 
-        match ($decision->action) {
-            RefundAction::AlreadyMade => $this->progress->made($refund, $decision->shopwiredRefundId),
-            RefundAction::Blocked => $this->progress->notMade($refund, RefundState::Refused, $decision->block?->message() ?? self::REFUSED, $now),
-            RefundAction::Send => $this->send($refund, $now),
-        };
+        $this->act($refund, $decision, $now);
 
         $this->logger->info('Refund handled', ['staff_refund_id' => $staffRefundId, 'action' => $decision->action->value]);
+    }
+
+    /**
+     * @throws AbstractApiException
+     * @throws DatabaseExceptionInterface
+     */
+    private function act(StaffRefundDTO $refund, RefundDecision $decision, DateTimeImmutable $now): void
+    {
+        match (true) {
+            $decision->made !== null => $this->progress->shown($refund, $decision->made),
+            $decision->block === RefundBlock::AlreadyActioned => $this->progress->settledByHand($refund),
+            $decision->block !== null => $this->progress->notMade($refund, RefundState::Refused, $decision->block->message(), $now),
+            default => $this->send($refund, $now),
+        };
     }
 
     /**
@@ -98,7 +108,7 @@ final readonly class SendRefundUseCase
         $result = $this->shopwired->createRefund($refund->order->externalId, $refund->amount, $refund->tag);
 
         match ($result->outcome) {
-            RefundSendOutcome::Made => $this->progress->made($refund, $result->shopwiredRefundId),
+            RefundSendOutcome::Made => $this->progress->made($refund, $result->shopwiredRefundId, $refund->amount),
             RefundSendOutcome::Refused => $this->progress->notMade($refund, RefundState::Refused, $result->reason ?? self::REFUSED, $now),
             RefundSendOutcome::NotSent => $this->returnToQueue($refund, $now),
             RefundSendOutcome::Unconfirmed => $this->lookUp($refund, $now),

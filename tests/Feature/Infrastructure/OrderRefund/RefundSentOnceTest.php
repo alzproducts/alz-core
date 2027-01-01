@@ -213,4 +213,25 @@ final class RefundSentOnceTest extends TestCase
         $this->expectException(ValidationFailedException::class);
         $this->start();
     }
+
+    #[Test]
+    public function a_long_wait_behind_another_refund_does_not_count_as_failed_checks(): void
+    {
+        $this->bookRefund(1000);
+        $this->bookRefund(2000, self::OTHER_REFUND);
+        $this->shopwired->refundAnswer = 504;
+        $this->shopwired->makesRefund = false;
+        $this->start();
+        $this->runJobs();
+        $this->start(self::OTHER_REFUND);
+        foreach ([1, 4, 10, 15, 30] as $minutes) {
+            $this->sweepAfterMinutes($minutes);
+        }
+        self::assertSame(['missing', 'queued'], [$this->state(), $this->state(self::OTHER_REFUND)]);
+
+        $this->shopwired->readAnswer = 500;
+        $this->sweepAfterMinutes(2);
+
+        self::assertSame('queued', $this->state(self::OTHER_REFUND));
+    }
 }

@@ -90,7 +90,9 @@ final readonly class EloquentStaffRefundRepository implements StaffRefundReposit
         try {
             return $this->change($id, [RefundState::Queued], ['state' => RefundState::Sending->value, 'sending_at' => $now]);
         } catch (DuplicateRecordException) {
-            // intentional: staff_refunds_one_sending_per_order refused it, as another refund on the order is under way.
+            // intentional: staff_refunds_one_sending_per_order refused it, as another refund on the order is under way. That wait is no failed check, so the hour for those restarts.
+            $this->change($id, [RefundState::Queued], ['queued_at' => $now]);
+
             return false;
         }
     }
@@ -142,13 +144,14 @@ final readonly class EloquentStaffRefundRepository implements StaffRefundReposit
      * @throws DatabaseExceptionInterface
      */
     #[Override]
-    public function markMade(string $id, ?int $shopwiredRefundId): bool
+    public function markMade(string $id, ?int $shopwiredRefundId, PenceAmount $amount): bool
     {
         $notMade = \array_values(\array_filter(RefundState::cases(), static fn(RefundState $state): bool => $state !== RefundState::Made));
 
         return $this->change($id, $notMade, [
             'state' => RefundState::Made->value,
             'shopwired_refund_id' => $shopwiredRefundId,
+            'amount_pence' => $amount->pence,
             'next_look_at' => null,
         ]);
     }

@@ -38,7 +38,7 @@ final readonly class ConfirmRefundFromShopwiredUseCase
             return;
         }
 
-        $this->progress->made($refund, $shopwiredRefund->externalId);
+        $this->progress->shown($refund, $shopwiredRefund);
 
         $this->logger->info('Staff refund confirmed by ShopWired', ['staff_refund_id' => $refund->id]);
     }

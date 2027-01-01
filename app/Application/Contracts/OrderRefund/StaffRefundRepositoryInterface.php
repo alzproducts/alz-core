@@ -82,11 +82,13 @@ interface StaffRefundRepositoryInterface
     public function move(string $id, RefundState $from, RefundState $to): bool;
 
     /**
+     * @param PenceAmount $amount what ShopWired refunded
+     *
      * @return bool false when the refund was already marked as made
      *
      * @throws DatabaseExceptionInterface
      */
-    public function markMade(string $id, ?int $shopwiredRefundId): bool;
+    public function markMade(string $id, ?int $shopwiredRefundId, PenceAmount $amount): bool;
 
     /**
      * @throws DatabaseExceptionInterface

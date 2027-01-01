@@ -6,6 +6,9 @@ namespace Tests\Feature\Infrastructure\OrderRefund;
 
 use App\Application\OrderRefund\UseCases\RetryFailedRefundUseCase;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
+use App\Domain\OrderRefund\Enums\RefundStep;
+use App\Domain\ValueObjects\Guid;
+use App\Infrastructure\Jobs\OrderRefund\ProcessRefundStepJob;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Override;
@@ -89,7 +92,7 @@ final class RefundStepsTest extends TestCase
         $this->receipts->sale = null;
         $this->bookRefund();
         $this->start();
-        $this->runJobs();
+        $this->runJobsAfterWaitingForSale();
         self::assertSame(['receipt'], $this->failedSteps());
 
         $this->receipts->sale = $sale;
@@ -161,5 +164,41 @@ final class RefundStepsTest extends TestCase
 
         self::assertSame('refused', $this->state());
         self::assertSame([], $this->queuedSteps());
+    }
+
+    #[Test]
+    public function a_refused_refund_settled_in_the_dashboard_is_not_matched_to_the_next_equal_one(): void
+    {
+        $this->shopwired->paymentMethod = 'ShopWired Payments';
+        $this->bookRefund(1995);
+        $this->start();
+        $this->runJobs();
+        $this->shopwired->addRefund(19.95, 'Damaged');
+        $this->linnworks->action(self::REFUND, new Guid($this->linnworksOrderId));
+
+        $this->bookRefund(1995, self::OTHER_REFUND);
+        $this->start(self::OTHER_REFUND);
+        $this->runJobs();
+
+        self::assertSame('refused', $this->state(self::OTHER_REFUND));
+        self::assertSame([], $this->queuedSteps());
+    }
+
+    #[Test]
+    public function the_receipt_waits_for_a_sale_not_yet_in_quickbooks(): void
+    {
+        $sale = $this->receipts->sale;
+        $this->receipts->sale = null;
+        $this->bookRefund();
+        $id = $this->start();
+        $this->runJobsExceptReceipt();
+
+        $waiting = $this->work(new ProcessRefundStepJob($id, RefundStep::Receipt));
+        self::assertTrue($waiting->isReleased());
+        self::assertSame([], $this->failedSteps());
+
+        $this->receipts->sale = $sale;
+        $this->workAgain($waiting);
+        self::assertCount(1, $this->receipts->created);
     }
 }

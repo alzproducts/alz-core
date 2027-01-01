@@ -161,4 +161,40 @@ final class RefundReceiptTest extends TestCase
             ];
         }, \is_array($lines) ? \array_values($lines) : [$lines]);
     }
+
+    #[Test]
+    public function a_receipt_found_on_a_retry_has_its_vat_checked(): void
+    {
+        $this->receipts->receipts[(string) self::REFUND] = new RefundReceiptDTO(PenceAmount::fromPence(1995), PenceAmount::fromPence(0));
+        $this->bookRefund();
+        $this->start();
+        $this->runJobs();
+
+        self::assertSame(['receipt'], $this->failedSteps());
+    }
+
+    #[Test]
+    public function vat_rounded_across_two_lines_of_one_rate_is_accepted(): void
+    {
+        $this->receipts->answer = new RefundReceiptDTO(PenceAmount::fromPence(3990), PenceAmount::fromPence(665));
+        $this->linnworks->book(self::REFUND, $this->linnworksOrderId, [
+            FakeLinnworksRefunds::goods(1995, $this->orderLine('SKU-A', '20')),
+            FakeLinnworksRefunds::goods(1995, $this->orderLine('SKU-B', '20')),
+        ]);
+        $this->start();
+        $this->runJobs();
+
+        self::assertSame([], $this->failedSteps());
+    }
+
+    #[Test]
+    public function a_receipt_staff_made_because_no_rate_is_known_is_accepted(): void
+    {
+        $this->receipts->receipts[(string) self::REFUND] = new RefundReceiptDTO(PenceAmount::fromPence(1200), PenceAmount::fromPence(200));
+        $this->linnworks->book(self::REFUND, $this->linnworksOrderId, [FakeLinnworksRefunds::goods(1200, $this->orderLine('SKU-A', '5'))]);
+        $this->start();
+        $this->runJobs();
+
+        self::assertSame([], $this->failedSteps());
+    }
 }

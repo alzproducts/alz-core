@@ -8,6 +8,7 @@ use App\Application\OrderRefund\UseCases\ConfirmRefundFromShopwiredUseCase;
 use App\Application\OrderRefund\UseCases\RetryFailedRefundUseCase;
 use App\Domain\Catalog\Order\ValueObjects\OrderRefund;
 use App\Domain\Notifications\Events\ManagerAlertEvent;
+use App\Domain\ValueObjects\Guid;
 use App\Domain\ValueObjects\IntId;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -158,5 +159,31 @@ final class FailedRefundsTest extends TestCase
     {
         $this->app->make(RetryFailedRefundUseCase::class)->execute($this->failedRefundId(), \now()->toDateTimeImmutable());
         $this->runJobs();
+    }
+
+    #[Test]
+    public function retrying_a_refund_settled_by_hand_takes_it_off_the_list(): void
+    {
+        $this->sendUntilMissing();
+        $this->linnworks->action(self::REFUND, new Guid($this->linnworksOrderId));
+
+        $this->retry();
+
+        self::assertSame([], $this->failedSteps());
+        self::assertCount(1, $this->shopwired->refundPosts);
+        self::assertSame([], $this->queuedSteps());
+    }
+
+    #[Test]
+    public function a_refund_shopwired_shows_for_another_amount_keeps_that_amount_and_makes_no_receipt(): void
+    {
+        $this->sendUntilMissing();
+        $this->shopwired->addRefund(10.0, 'Linnworks refund ' . self::REFUND);
+
+        $this->retry();
+
+        self::assertSame(1000, DB::table('shopwired.staff_refunds')->value('amount_pence'));
+        self::assertSame(['made', ['receipt']], [$this->state(), $this->failedSteps()]);
+        self::assertSame([], $this->receipts->created);
     }
 }

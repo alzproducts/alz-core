@@ -8,6 +8,7 @@ use App\Application\Contracts\OrderRefund\StaffRefundRepositoryInterface;
 use App\Application\OrderRefund\DTOs\StaffRefundDTO;
 use App\Application\OrderRefund\Services\RefundAssessmentService;
 use App\Application\OrderRefund\Services\RefundProgressService;
+use App\Domain\Catalog\Order\ValueObjects\OrderRefund;
 use App\Domain\Exceptions\Api\AbstractApiException;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\OrderRefund\Enums\RefundState;
@@ -46,21 +47,21 @@ final readonly class LookUpUnconfirmedRefundUseCase
             return;
         }
 
-        $shopwiredRefundId = $this->look($refund, $now);
-        if ($shopwiredRefundId === null) {
+        $shown = $this->look($refund, $now);
+        if ($shown === null) {
             $this->planNextLook($refund, $now);
         } else {
-            $this->progress->made($refund, $shopwiredRefundId);
+            $this->progress->shown($refund, $shown);
         }
 
-        $this->logger->info('Looked for the refund', ['found' => $shopwiredRefundId !== null, 'looks' => $refund->looks + 1]);
+        $this->logger->info('Looked for the refund', ['found' => $shown !== null, 'looks' => $refund->looks + 1]);
     }
 
     /**
      * @throws AbstractApiException
      * @throws DatabaseExceptionInterface
      */
-    private function look(StaffRefundDTO $refund, DateTimeImmutable $now): ?int
+    private function look(StaffRefundDTO $refund, DateTimeImmutable $now): ?OrderRefund
     {
         try {
             return $this->assessment->findSent($refund);

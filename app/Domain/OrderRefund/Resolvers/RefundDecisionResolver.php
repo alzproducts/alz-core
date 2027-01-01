@@ -17,7 +17,7 @@ final class RefundDecisionResolver
     {
         $sent = $order->refundTagged($request->tag);
         if ($sent !== null) {
-            return RefundDecision::alreadyMade($sent->externalId);
+            return RefundDecision::alreadyMade($sent);
         }
 
         if ($order->route() === RefundRoute::Manual) {
@@ -28,7 +28,7 @@ final class RefundDecisionResolver
 
         return $dashboard === null
             ? self::withoutExistingRefund($order, $request, $now)
-            : RefundDecision::alreadyMade($dashboard->externalId);
+            : RefundDecision::alreadyMade($dashboard);
     }
 
     private static function withoutExistingRefund(RefundableOrder $order, RefundRequest $request, DateTimeImmutable $now): RefundDecision
