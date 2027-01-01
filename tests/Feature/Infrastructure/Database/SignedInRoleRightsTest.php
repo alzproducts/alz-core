@@ -21,7 +21,7 @@ final class SignedInRoleRightsTest extends TestCase
     use DatabaseTransactions;
     use ReadsLiveSqlObjects;
 
-    private const string MIGRATION = 'database/migrations/2027_01_02_100000_revoke_authenticated_rights_on_backend_schemas.php';
+    private const string MIGRATION = 'database/migrations/2027_01_02_100000_harden_catalog_and_other_schemas_authenticated_grants.php';
 
     private const string ROLE = 'authenticated';
 
