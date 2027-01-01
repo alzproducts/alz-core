@@ -19,6 +19,7 @@ use App\Presentation\Http\Api\Controllers\CurrentUserController;
 use App\Presentation\Http\Api\Controllers\CustomFieldDefinitionController;
 use App\Presentation\Http\Api\Controllers\CustomFieldGeneralSettingsController;
 use App\Presentation\Http\Api\Controllers\CustomFieldProductSettingsController;
+use App\Presentation\Http\Api\Controllers\FailedRefundController;
 use App\Presentation\Http\Api\Controllers\FilterGroupController;
 use App\Presentation\Http\Api\Controllers\ImageQualityReportController;
 use App\Presentation\Http\Api\Controllers\ListFailedQuickBooksOrdersController;
@@ -35,6 +36,7 @@ use App\Presentation\Http\Api\Controllers\ProductRefreshController;
 use App\Presentation\Http\Api\Controllers\ProductUpdateController;
 use App\Presentation\Http\Api\Controllers\QuickBooksMappingController;
 use App\Presentation\Http\Api\Controllers\QuickBooksMappingUpdateController;
+use App\Presentation\Http\Api\Controllers\RefundController;
 use App\Presentation\Http\Api\Controllers\SupplierNamesController;
 use App\Presentation\Http\Api\Controllers\SyncQuickBooksOrderRangeController;
 use App\Presentation\Http\Api\Controllers\SyncQuickBooksOrdersController;
@@ -281,6 +283,18 @@ Route::middleware([
         Route::put('quickbooks/mappings/{key}', QuickBooksMappingUpdateController::class)
             ->middleware(EnsureRoleTierMiddleware::using(RoleTier::AdminArea))
             ->name('quickbooks.mappings.update');
+
+        Route::get('refunds', [RefundController::class, 'index'])->name('refunds.index');
+        Route::get('refunds/failed', [FailedRefundController::class, 'index'])->name('refunds.failed.index');
+        Route::post('refunds/failed/{id}/retry', [FailedRefundController::class, 'retry'])
+            ->whereUuid('id')
+            ->name('refunds.failed.retry');
+        Route::get('refunds/{linnworksRefundId}', [RefundController::class, 'show'])
+            ->where('linnworksRefundId', '[1-9][0-9]{0,8}')
+            ->name('refunds.show');
+        Route::post('refunds/{linnworksRefundId}/start', [RefundController::class, 'start'])
+            ->where('linnworksRefundId', '[1-9][0-9]{0,8}')
+            ->name('refunds.start');
 
         Route::get('contact-submissions/triage', [ContactSubmissionDashboardController::class, 'triage']);
         Route::get('contact-submissions/awaiting-quote', [ContactSubmissionDashboardController::class, 'awaitingQuote']);

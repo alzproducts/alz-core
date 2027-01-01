@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Shopwired;
 
+use App\Application\Contracts\OrderRefund\ShopwiredRefundClientInterface;
 use App\Application\Contracts\Shopwired\BrandClientInterface;
 use App\Application\Contracts\Shopwired\CategoryClientInterface;
 use App\Application\Contracts\Shopwired\ConnectivityClientInterface;
@@ -23,6 +24,7 @@ use App\Infrastructure\Shopwired\Clients\CustomFieldClient;
 use App\Infrastructure\Shopwired\Clients\FilterGroupClient;
 use App\Infrastructure\Shopwired\Clients\OrderClient;
 use App\Infrastructure\Shopwired\Clients\PriceUpdateClient;
+use App\Infrastructure\Shopwired\Clients\RefundClient;
 use App\Infrastructure\Shopwired\Clients\ShopwiredPassthroughClient;
 use App\Infrastructure\Shopwired\Clients\StockClient;
 use App\Infrastructure\Shopwired\Clients\WebhookClient;
@@ -71,6 +73,11 @@ final class ShopwiredClientFactory
     public function createOrderClient(TransientLogThrottle $logThrottle): OrderClientInterface
     {
         return new OrderClient($this->getTransport($logThrottle));
+    }
+
+    public function createRefundClient(TransientLogThrottle $logThrottle): ShopwiredRefundClientInterface
+    {
+        return new RefundClient($this->getTransport($logThrottle), $this->createOrderClient($logThrottle));
     }
 
     public function createStockClient(TransientLogThrottle $logThrottle): StockClientInterface
