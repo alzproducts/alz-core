@@ -1,0 +1,9 @@
+{
+    "order": 228,
+    "type": "stateful-property-based",
+    "engine": "eris",
+    "cases": 100000,
+    "files": [
+        "tests/Advanced/AdSpend/AdProductSpendProperties.php"
+    ]
+}
