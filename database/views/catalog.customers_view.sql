@@ -13,4 +13,3 @@ FROM shopwired.customers;
 
 REVOKE ALL ON catalog.customers_view FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.customers_view TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.customers_view TO authenticated;

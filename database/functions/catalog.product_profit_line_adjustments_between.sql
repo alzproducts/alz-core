@@ -121,4 +121,4 @@ COMMENT ON FUNCTION catalog.product_profit_line_adjustments_between IS
 'returned_units.';
 
 REVOKE ALL ON FUNCTION catalog.product_profit_line_adjustments_between FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION catalog.product_profit_line_adjustments_between TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION catalog.product_profit_line_adjustments_between TO service_role;

@@ -160,4 +160,3 @@ LEFT JOIN catalog.free_delivery_shipping_costs fdsc
 
 REVOKE ALL ON catalog.product_variations_view FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.product_variations_view TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.product_variations_view TO authenticated;

@@ -12,6 +12,7 @@
 - alz-core has one application connection, `pgsql` (`config/database.php`), and it is the default; no other connection exists for a model or repository to pin to.
 - Local, CI, the verify stack and production all connect as role `postgres`, which has BYPASSRLS. No alz-core query is RLS-scoped: restrict user-owned rows in application code, as `EloquentUserApiKeyRepository` filters on the verified JWT's user id.
 - The RLS policies and grants in the migrations govern clients that connect as `authenticated` or `anon`, such as alz-admin through Supabase. Never drop or loosen them when changing alz-core code.
+- `authenticated` has rights only on `public`, `access`, `config` and the `utils` helpers, which alz-admin needs. Never grant it anything in another schema, a new one included: alz-admin gets that data from the alz-core API (`SignedInRoleRightsTest`).
 
 ## Supabase baseline
 

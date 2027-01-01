@@ -46,7 +46,5 @@ COMMENT ON VIEW catalog.product_profit_sale_lines IS
 'money is net of VAT. absorbed_delivery_estimate: the order''s estimate split across its rows here by '
 'total, or by quantity when the totals sum to zero.';
 
--- intentional: the catalog default privileges grant authenticated SELECT; the report is staff-only, enforced by its
--- route.
 REVOKE ALL ON catalog.product_profit_sale_lines FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.product_profit_sale_lines TO service_role;

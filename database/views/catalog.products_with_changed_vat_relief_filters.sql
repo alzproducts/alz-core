@@ -21,4 +21,3 @@ WHERE COALESCE(filters->{VAT_RELIEF_FILTER}, '[]'::jsonb)
 
 REVOKE ALL ON catalog.products_with_changed_vat_relief_filters FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.products_with_changed_vat_relief_filters TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.products_with_changed_vat_relief_filters TO authenticated;

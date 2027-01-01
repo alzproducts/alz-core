@@ -63,4 +63,3 @@ FROM shopwired.orders_deduplicated;
 
 REVOKE ALL ON catalog.orders_view FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.orders_view TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.orders_view TO authenticated;

@@ -59,7 +59,6 @@ final class CatalogBetweenFunctionsAccessTest extends TestCase
     public static function viewReaders(): array
     {
         return [
-            'authenticated' => ['authenticated'],
             'service_role' => ['service_role'],
             'agent_readonly' => ['agent_readonly'],
         ];
@@ -114,7 +113,7 @@ final class CatalogBetweenFunctionsAccessTest extends TestCase
 
     #[Test]
     #[DataProvider('functionNames')]
-    public function execute_is_held_by_the_owner_the_api_roles_and_the_agent_read_role_only(string $function): void
+    public function execute_is_held_by_the_owner_the_service_role_and_the_agent_read_role_only(string $function): void
     {
         $row = $this->db()->selectOne(
             "SELECT pg_get_userbyid(p.proowner) AS owner,
@@ -129,7 +128,7 @@ final class CatalogBetweenFunctionsAccessTest extends TestCase
         );
         $this->assertNotNull($row);
 
-        $expected = ['agent_readonly', 'authenticated', 'service_role', $row->owner];
+        $expected = ['agent_readonly', 'service_role', $row->owner];
         \sort($expected);
         $this->assertSame('postgres', $row->owner);
         $this->assertSame($expected, \json_decode($row->grantees, true));

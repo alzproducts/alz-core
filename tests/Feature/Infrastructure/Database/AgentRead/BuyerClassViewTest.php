@@ -222,7 +222,7 @@ final class BuyerClassViewTest extends TestCase
     }
 
     #[Test]
-    public function execute_on_the_classifier_is_held_by_the_owner_the_api_roles_and_the_agent_read_role_only(): void
+    public function execute_on_the_classifier_is_held_by_the_owner_the_service_role_and_the_agent_read_role_only(): void
     {
         $grantees = \array_column($this->db()->select(
             "SELECT DISTINCT CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee
@@ -231,7 +231,7 @@ final class BuyerClassViewTest extends TestCase
              ORDER BY 1",
         ), 'grantee');
 
-        $this->assertSame(['agent_readonly', 'authenticated', 'postgres', 'service_role'], $grantees);
+        $this->assertSame(['agent_readonly', 'postgres', 'service_role'], $grantees);
     }
 
     /**

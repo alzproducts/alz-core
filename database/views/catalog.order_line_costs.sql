@@ -13,4 +13,3 @@ COMMENT ON VIEW catalog.order_line_costs IS
 
 REVOKE ALL ON catalog.order_line_costs FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.order_line_costs TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.order_line_costs TO authenticated;

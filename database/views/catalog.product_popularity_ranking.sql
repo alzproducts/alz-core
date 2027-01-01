@@ -135,4 +135,3 @@ CROSS JOIN params;
 
 REVOKE ALL ON catalog.product_popularity_ranking FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.product_popularity_ranking TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.product_popularity_ranking TO authenticated;

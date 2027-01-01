@@ -138,4 +138,3 @@ SELECT * FROM live_products_view;
 
 REVOKE ALL ON catalog.products_view FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.products_view TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.products_view TO authenticated;

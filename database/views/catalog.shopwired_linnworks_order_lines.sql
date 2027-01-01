@@ -16,4 +16,3 @@ COMMENT ON VIEW catalog.shopwired_linnworks_order_lines IS
 
 REVOKE ALL ON catalog.shopwired_linnworks_order_lines FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.shopwired_linnworks_order_lines TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.shopwired_linnworks_order_lines TO authenticated;

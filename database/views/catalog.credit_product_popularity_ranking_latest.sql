@@ -10,4 +10,3 @@ ORDER BY final_score DESC;
 
 REVOKE ALL ON catalog.credit_product_popularity_ranking_latest FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.credit_product_popularity_ranking_latest TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.credit_product_popularity_ranking_latest TO authenticated;

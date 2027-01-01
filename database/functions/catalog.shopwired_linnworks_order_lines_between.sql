@@ -17,4 +17,4 @@ FROM catalog.shopwired_linnworks_despatch_costs_between(placed_from, placed_befo
 $fn$;
 
 REVOKE ALL ON FUNCTION catalog.shopwired_linnworks_order_lines_between FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_lines_between TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_lines_between TO service_role;

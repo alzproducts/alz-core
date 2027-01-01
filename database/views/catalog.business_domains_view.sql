@@ -149,6 +149,5 @@ COMMENT ON VIEW catalog.business_domains_view IS
 'shown domain belongs to a private person, add a personal rule to catalog.buyer_class_rules. Dates are London '
 'dates. The top product has the highest line spend net of VAT, with its latest title.';
 
--- intentional: the catalog default privileges grant authenticated SELECT; only the agent read role reads this view.
 REVOKE ALL ON catalog.business_domains_view FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.business_domains_view TO service_role;

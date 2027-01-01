@@ -25,4 +25,3 @@ HAVING
 
 REVOKE ALL ON catalog.products_with_changed_ratings FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.products_with_changed_ratings TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.products_with_changed_ratings TO authenticated;
