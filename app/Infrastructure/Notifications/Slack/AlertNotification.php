@@ -56,7 +56,8 @@ final class AlertNotification extends Notification
         }
 
         $contextText = \implode("\n", \array_map(
-            static fn(mixed $value): string => '• ' . self::formatValue($value),
+            static fn(string $label, mixed $value): string => "• {$label}: " . self::formatValue($value),
+            \array_keys($this->context),
             $this->context,
         ));
 
