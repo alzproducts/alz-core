@@ -10,7 +10,7 @@ use DateTimeZone;
 
 /**
  * The days a history plays on, numbered from 0. They span the start of a month and of British Summer Time, and syncs are
- * given them as midnights in London, as the scheduler gives them.
+ * given them as midnights in UTC, as the scheduler and the backfill give them.
  */
 final class SpendCalendar
 {
@@ -35,8 +35,8 @@ final class SpendCalendar
 
     public static function range(int $firstDay, int $lastDay): DateRange
     {
-        $london = new DateTimeZone('Europe/London');
+        $utc = new DateTimeZone('UTC');
 
-        return new DateRange(new DateTimeImmutable(self::date($firstDay), $london), new DateTimeImmutable(self::date($lastDay), $london));
+        return new DateRange(new DateTimeImmutable(self::date($firstDay), $utc), new DateTimeImmutable(self::date($lastDay), $utc));
     }
 }

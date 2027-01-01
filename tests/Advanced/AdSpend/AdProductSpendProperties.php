@@ -57,33 +57,35 @@ final class AdProductSpendProperties extends AbstractPropertyTestCase
 
         $shown = $world->platform($platform)->shown;
         $stored = $world->table->rowsOf($platform);
-        $expected = $finished
-            ? self::withWindow($before, $shown, SpendCalendar::date($step['firstDay']), SpendCalendar::date($step['lastDay']))
-            : self::withWindowsSaved($before, $shown, $stored, $world->platform($platform)->fetched);
+        $expected = $before;
+        foreach ($finished ? [self::range($step)] : self::windowsSaved($step, $world->platform($platform)->fetched) as ['from' => $from, 'to' => $to]) {
+            $expected = $expected->outside($from, $to)->and($shown->between($from, $to));
+        }
 
         self::assertSame($expected->toArray(), $stored->toArray(), "Stored {$platform->value} spend after the {$name}");
         self::assertSame($othersBefore, $world->table->rowsOf($other)->toArray(), "Stored {$other->value} spend after the {$name}");
     }
 
     /**
-     * A stopped sync may have saved any window it fetched, but only whole.
+     * @param Sync $step
      *
-     * @param list<array{from: string, to: string}> $fetched
+     * @return array{from: string, to: string}
      */
-    private static function withWindowsSaved(SpendRows $before, SpendRows $shown, SpendRows $stored, array $fetched): SpendRows
+    private static function range(array $step): array
     {
-        $expected = $before;
-        foreach ($fetched as ['from' => $from, 'to' => $to]) {
-            if ($stored->between($from, $to)->toArray() === $shown->between($from, $to)->toArray()) {
-                $expected = self::withWindow($expected, $shown, $from, $to);
-            }
-        }
-
-        return $expected;
+        return ['from' => SpendCalendar::date($step['firstDay']), 'to' => SpendCalendar::date($step['lastDay'])];
     }
 
-    private static function withWindow(SpendRows $rows, SpendRows $shown, string $from, string $to): SpendRows
+    /**
+     * One window at a time: each window a stopped sync fetched was saved, except one whose own save failed.
+     *
+     * @param Sync $step
+     * @param list<array{from: string, to: string}> $fetched
+     *
+     * @return list<array{from: string, to: string}>
+     */
+    private static function windowsSaved(array $step, array $fetched): array
     {
-        return $rows->outside($from, $to)->and($shown->between($from, $to));
+        return SyncFault::from($step['fault']) === SyncFault::SaveFails ? \array_slice($fetched, 0, -1) : $fetched;
     }
 }

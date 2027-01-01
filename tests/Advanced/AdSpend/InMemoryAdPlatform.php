@@ -14,6 +14,7 @@ use Google\Ads\GoogleAds\V25\Common\Metrics;
 use Google\Ads\GoogleAds\V25\Common\Segments;
 use Google\Ads\GoogleAds\V25\Resources\Campaign;
 use Google\Ads\GoogleAds\V25\Services\GoogleAdsRow;
+use Microsoft\MsAds\Rest\Model\ReportingService\ProductDimensionPerformanceReportColumn as Column;
 use Override;
 use PHPUnit\Framework\Assert;
 
@@ -138,14 +139,15 @@ final class InMemoryAdPlatform implements ProductSpendClientInterface
     {
         $rows = [BingAdsProductSpendCsvTransformer::COLUMNS];
         foreach ($lines as $line) {
-            $rows[] = [
-                $line['date'],
-                (string) $line['campaignId'],
-                $line['item'],
-                \sprintf('%d.%06d', \intdiv($line['spend']['micros'], 1_000_000), $line['spend']['micros'] % 1_000_000),
-                (string) $line['spend']['clicks'],
-                (string) $line['spend']['impressions'],
+            $values = [
+                Column::TIME_PERIOD => $line['date'],
+                Column::CAMPAIGN_ID => (string) $line['campaignId'],
+                Column::MERCHANT_PRODUCT_ID => $line['item'],
+                Column::SPEND => \sprintf('%d.%06d', \intdiv($line['spend']['micros'], 1_000_000), $line['spend']['micros'] % 1_000_000),
+                Column::CLICKS => (string) $line['spend']['clicks'],
+                Column::IMPRESSIONS => (string) $line['spend']['impressions'],
             ];
+            $rows[] = \array_map(static fn(string $column): string => $values[$column], BingAdsProductSpendCsvTransformer::COLUMNS);
         }
 
         return "\u{FEFF}" . \implode('', \array_map(

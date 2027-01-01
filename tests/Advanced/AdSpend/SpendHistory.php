@@ -41,9 +41,22 @@ final readonly class SpendHistory implements Generator
     public function __invoke(mixed $size, RandomRange $rand): GeneratedValueSingle
     {
         $steps = [];
+        $stated = [];
         for ($left = $rand->rand(1, self::MOST_STEPS); $left > 0; --$left) {
             $platform = $rand->rand(0, 1) === 0 ? AdPlatform::Google : AdPlatform::Bing;
-            $steps[] = $rand->rand(0, 2) === 0 ? self::sync($rand, $platform) : self::restated($rand, $platform);
+            if ($rand->rand(0, 2) === 0) {
+                $steps[] = self::sync($rand, $platform);
+
+                continue;
+            }
+
+            $step = self::restated($rand, $platform);
+            // intentional: half the time a product day already stated, as few drops would otherwise meet a stored one.
+            if ($stated !== [] && $rand->rand(0, 1) === 0) {
+                $step = [...$stated[$rand->rand(0, \count($stated) - 1)] ?? $step, 'lines' => $step['lines']];
+            }
+            $stated[] = $step;
+            $steps[] = $step;
         }
 
         return GeneratedValueSingle::fromJustValue(['windowDays' => \max(1, $rand->rand(1, self::MOST_WINDOW_DAYS)), 'steps' => $steps]);
@@ -80,13 +93,14 @@ final readonly class SpendHistory implements Generator
     private static function sync(RandomRange $rand, AdPlatform $platform): array
     {
         $firstDay = $rand->rand(0, SpendCalendar::LAST_DAY);
+        $lastDay = $rand->rand($firstDay, SpendCalendar::LAST_DAY);
 
         return [
             'platform' => $platform->value,
             'firstDay' => $firstDay,
-            'lastDay' => $rand->rand($firstDay, SpendCalendar::LAST_DAY),
+            'lastDay' => $lastDay,
             'fault' => \max(0, $rand->rand(-2, \count(SyncFault::cases()) - 1)),
-            'windowsBefore' => $rand->rand(0, 2),
+            'windowsBefore' => $rand->rand(0, $lastDay - $firstDay),
         ];
     }
 
