@@ -101,6 +101,7 @@ final class SignedInRoleRightsTest extends TestCase
         self::assertSame(\array_keys($before), \array_keys($this->oids()));
         self::assertSame([], \array_intersect($before, $this->oids()));
         self::assertSame([], $this->rights(self::ROLE, self::AFFECTED_SCHEMAS));
+        self::assertSame([], $this->functionsTheRoleCanCall());
     }
 
     #[Test]
@@ -202,6 +203,19 @@ final class SignedInRoleRightsTest extends TestCase
              FROM pg_class c, (SELECT ?::name AS role) r WHERE c.oid = ?::regclass",
             [self::ROLE, $relation],
         )));
+    }
+
+    /** @return list<string> the functions of the affected schemas the role may execute, itself or through PUBLIC */
+    private function functionsTheRoleCanCall(): array
+    {
+        /** @var list<string> */
+        return \array_column($this->db()->select(
+            "SELECT p.oid::regprocedure::text AS name
+             FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+             WHERE n.nspname = ANY (string_to_array(?, ',')) AND has_function_privilege(?::name, p.oid, 'EXECUTE')
+             ORDER BY 1",
+            [\implode(',', self::AFFECTED_SCHEMAS), self::ROLE],
+        ), 'name');
     }
 
     /** @return list<string> */

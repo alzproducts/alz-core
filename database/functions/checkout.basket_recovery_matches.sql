@@ -153,4 +153,4 @@ AS $fn$
 $fn$;
 
 REVOKE ALL ON FUNCTION checkout.basket_recovery_matches FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION checkout.basket_recovery_matches TO PUBLIC;
+GRANT EXECUTE ON FUNCTION checkout.basket_recovery_matches TO service_role;
