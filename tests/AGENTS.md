@@ -14,8 +14,7 @@ Read `tests/TestingStrategy.md` before writing tests; it holds the per-layer pol
 
 - Never use `Queue::assertPushed` or `Bus::assertDispatched` (or their `On` and `Times` forms) on a `ShouldBeUnique` job: lock contention makes them flaky. Set `cache.default` to `array` and count `Queue::pushed(...)` (canonical: `SyncShopwiredOrderJobTest`), or expect the call on a mocked dispatcher contract.
 - Mutation testing (Pest Mutate) exists to catch the weak assertions AI-generated tests tend to carry, such as a lone `assertNotNull($result)`. Assert the actual value.
-- Run `make mutate-domain` and `make mutate-app` after writing tests, and fix the escaped mutants in the classes you changed. `make help` lists the mutation and coverage targets.
-- After writing tests for a feature, run `make test-coverage` before opening a PR.
+- After writing tests for a Domain class (not an exception) or an Application Service or Transformer, run `BYPASS_FINALS=1 php vendor/bin/pest --mutate --parallel --no-coverage --everything --path=<class file> <test file>` and fix the untested mutants it lists. If PHP has no pcov, run `bin/ensure-coverage-driver` first.
 
 ## Advanced tests
 
