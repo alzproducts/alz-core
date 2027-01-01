@@ -23,7 +23,7 @@ final readonly class PenceAmount
 
     public static function fromPounds(float $pounds): self
     {
-        return new self((int) \round($pounds * self::PENCE_PER_POUND));
+        return new self((int) \round($pounds * (float) self::PENCE_PER_POUND));
     }
 
     public static function fromDecimal(string $pounds): self

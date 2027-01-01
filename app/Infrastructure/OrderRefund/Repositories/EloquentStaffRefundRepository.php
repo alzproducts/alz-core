@@ -201,7 +201,7 @@ final readonly class EloquentStaffRefundRepository implements StaffRefundReposit
     }
 
     /**
-     * @param non-empty-list<RefundState> $from the states the change is allowed from
+     * @param list<RefundState> $from the states the change is allowed from
      * @param array<string, mixed> $changes
      *
      * @return bool false when the refund was in another state
