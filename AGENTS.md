@@ -47,7 +47,7 @@ Live backend that holds the business's data and feeds alz-admin. Internal code c
 - Cache synced data only when the cache's validity is recomputed from live data in the reading request's own snapshot (canonical: the `GET /api/products` fragment cache); otherwise cache only where an external contract demands it.
 - Schemas: `shopwired`, `linnworks`, `quickbooks` and `reviews_io` hold synced source data; `catalog` holds views that combine systems for products and orders, plus alz-core's own catalog config and ranking tables; a planned `reporting` schema will hold final sums, totals and calculations.
 - Webhooks respond immediately and process on the queue.
-- Presentation dates (CLI and dev command output, human-readable messages and reports) use British `d/m/Y` (`DD/MM/YYYY`) through the `DateFormat` constants; machine formats stay ISO 8601.
+- Presentation dates (CLI and dev command output, human-readable messages and reports) are British (`DateFormat`); machine formats stay ISO 8601.
 - Security controls enforce (fail fast), never only warn.
 - Rate limits use Laravel's `Redis::throttle` / `RateLimiter` wherever they cover the need.
 - A merged feature runs in production once deployed. Env vars for real configuration (credentials, endpoints, tuning) are fine; add none whose job is to switch a feature off or hold back its start, such as an off-by-default flag or a go-live date, and put a one-time value in code. An exception needs the user's own words in chat: a Captain or agent decision, or "safer off by default", never counts.

@@ -142,7 +142,7 @@ final class MigrationSqlObjectCheck
         return \array_values(\array_unique($files));
     }
 
-    private static function withoutComments(string $content): string
+    public static function withoutComments(string $content): string
     {
         $code = \array_filter(PhpToken::tokenize($content), static fn(PhpToken $token): bool => ! $token->is([T_COMMENT, T_DOC_COMMENT]));
 

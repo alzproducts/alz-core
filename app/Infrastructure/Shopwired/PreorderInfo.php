@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Shopwired;
 
+use App\Domain\Shared\ValueObjects\DateFormat;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 
@@ -12,8 +13,6 @@ final readonly class PreorderInfo
     private const string MARKER = 'preorder';
 
     private const string DATED_MARKER = self::MARKER . ':';
-
-    private const string DATE_FORMAT = 'd/m/Y';
 
     private const string LEADING_DATE_PATTERN = '#^\d{1,2}/\d{1,2}/\d{4}(?!\d)#';
 
@@ -64,6 +63,6 @@ final readonly class PreorderInfo
             return null;
         }
 
-        return CarbonImmutable::createFromFormat('!' . self::DATE_FORMAT, $matches[0]);
+        return CarbonImmutable::createFromFormat('!' . DateFormat::DEFAULT_DATE_FORMAT, $matches[0]);
     }
 }

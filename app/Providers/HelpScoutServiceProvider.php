@@ -14,6 +14,7 @@ use App\Application\HelpScout\Config\HelpScoutSystemUserId;
 use App\Application\HelpScout\Services\CachingHelpScoutService;
 use App\Application\HelpScout\UseCases\GetEscalationsUseCase;
 use App\Application\Support\EmailAliasResolver;
+use App\Domain\Exceptions\InvalidConfigurationException;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\HelpScout\HelpScoutClientFactory;
 use App\Infrastructure\HelpScout\StandIns\StandInContactConversationLookup;
@@ -25,7 +26,6 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 
 final class HelpScoutServiceProvider extends ServiceProvider implements DeferrableProvider
 {
@@ -88,7 +88,8 @@ final class HelpScoutServiceProvider extends ServiceProvider implements Deferrab
         $userId = \is_numeric($configValue) ? (int) $configValue : 0;
 
         if ($userId <= 0) {
-            throw new RuntimeException(
+            throw new InvalidConfigurationException(
+                'helpscout.system_user_id',
                 'HELPSCOUT_SYSTEM_USER_ID not configured. Get ID from: Help Scout → Manage → Users → Click user → ID in URL',
             );
         }

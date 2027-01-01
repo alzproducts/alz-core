@@ -88,6 +88,9 @@ rules:
     - App\DevTools\PHPStan\Rules\Architecture\NoBorrowedModelConnectionRule
     - App\DevTools\PHPStan\Rules\Architecture\QuickBooksNoFloatTaxRateRule
     - App\DevTools\PHPStan\Rules\Architecture\PayloadOmitsNullRule
+    - App\DevTools\PHPStan\Rules\Architecture\NoCatchLogRethrowRule
+    - App\DevTools\PHPStan\Rules\Architecture\ProviderConfigExceptionRule
+    - App\DevTools\PHPStan\Rules\Architecture\BritishDateFormatLiteralRule
     - App\DevTools\PHPStan\Rules\Jobs\JobMustImplementShouldQueueRule
     - App\DevTools\PHPStan\Rules\Jobs\JobQueueSettingsRule
     - App\DevTools\PHPStan\Rules\Jobs\JobMustCallOnQueueRule
@@ -106,7 +109,6 @@ rules:
     - App\DevTools\PHPStan\Rules\Domain\ValueObjectConstructionPathRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoViewModelWriteRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoModelConnectionPropertyRule
-    - App\DevTools\PHPStan\Rules\Infrastructure\NoCatchLogRethrowInTransportRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ClientFactoryConfigExceptionRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ResponseParserLogRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ResponseParserTranslatesFailureRule
