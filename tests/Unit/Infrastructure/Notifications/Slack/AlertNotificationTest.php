@@ -24,4 +24,17 @@ final class AlertNotificationTest extends TestCase
 
         self::assertStringContainsString('"text":"Event fired at 05\/07\/2026 14:30:09 BST"', \json_encode($payload, JSON_THROW_ON_ERROR));
     }
+
+    #[Test]
+    public function context_lines_show_their_labels(): void
+    {
+        $context = ['linnworks_sku' => 'THIRD-SKU', 'shopwired_sku' => 'OLD-SKU', 'ready_jobs' => 12];
+
+        $payload = (new AlertNotification('Title', 'Message', $context, new DateTimeImmutable()))->toSlack(new stdClass())->toArray();
+
+        self::assertSame(
+            "• linnworks_sku: THIRD-SKU\n• shopwired_sku: OLD-SKU\n• ready_jobs: 12",
+            \data_get($payload, 'blocks.2.text.text'),
+        );
+    }
 }
