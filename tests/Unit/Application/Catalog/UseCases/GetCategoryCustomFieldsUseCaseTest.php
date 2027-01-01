@@ -70,7 +70,7 @@ final class GetCategoryCustomFieldsUseCaseTest extends TestCase
         $this->stubCategory(CustomFieldValueList::from([new StringCustomFieldValue($banner, 'Winter sale')]));
         $this->stubDefinitions([$banner, $intro]);
 
-        self::assertSame(['intro' => null, 'banner' => 'Winter sale'], self::values($this->useCase->execute(self::CATEGORY_ID)));
+        self::assertSame([['intro', null], ['banner', 'Winter sale']], self::values($this->useCase->execute(self::CATEGORY_ID)));
     }
 
     #[Test]
@@ -79,7 +79,7 @@ final class GetCategoryCustomFieldsUseCaseTest extends TestCase
         $this->stubCategory(null);
         $this->stubDefinitions([self::definition(1, 'banner', sortOrder: 0)]);
 
-        self::assertSame(['banner' => null], self::values($this->useCase->execute(self::CATEGORY_ID)));
+        self::assertSame([['banner', null]], self::values($this->useCase->execute(self::CATEGORY_ID)));
     }
 
     #[Test]
@@ -95,7 +95,7 @@ final class GetCategoryCustomFieldsUseCaseTest extends TestCase
         $this->stubDefinitions([$banner, $intro, $footer]);
 
         self::assertSame(
-            ['banner' => 'Winter sale', 'footer' => null],
+            [['banner', 'Winter sale'], ['footer', null]],
             self::values($this->useCase->execute(self::CATEGORY_ID, ['banner', 'footer'])),
         );
     }
@@ -141,11 +141,11 @@ final class GetCategoryCustomFieldsUseCaseTest extends TestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return list<array{string, mixed}>
      */
     private static function values(CustomFieldValueList $fields): array
     {
-        return \array_map(static fn(AbstractCustomFieldValue $field): mixed => $field->rawValue(), $fields->mapByName());
+        return \array_map(static fn(AbstractCustomFieldValue $field): array => [$field->name(), $field->rawValue()], $fields->toList());
     }
 
     private static function definition(int $id, string $name, int $sortOrder): ConfiguredFieldDefinition

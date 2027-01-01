@@ -74,13 +74,16 @@ final class UnsentOrderResolverTest extends TestCase
 
         $released = [SyncOutcome::NotAttempted, SyncReasonCode::DeadlineExceeded, SyncReasonCode::DeadlineExceeded, null];
         self::assertSame([$released, $released], self::summary($outcomes));
-        self::assertSame([$first, $last], \array_map(static fn(OrderSyncOutcomeDTO $outcome): ClaimedOrderDTO => $outcome->order, $outcomes));
+        self::assertSame([$first, $last], self::orders($outcomes));
     }
 
     #[Test]
     public function orders_ready_to_post_follow_the_same_rules(): void
     {
-        $outcomes = UnsentOrderResolver::unavailableReady([self::ready(self::claimed()), self::ready(self::claimed(lastAttempt: true))]);
+        $first = self::claimed();
+        $last = self::claimed(lastAttempt: true);
+
+        $outcomes = UnsentOrderResolver::unavailableReady([self::ready($first), self::ready($last)]);
 
         self::assertSame(
             [
@@ -89,6 +92,7 @@ final class UnsentOrderResolverTest extends TestCase
             ],
             self::summary($outcomes),
         );
+        self::assertSame([$first, $last], self::orders($outcomes));
     }
 
     /**
@@ -103,6 +107,16 @@ final class UnsentOrderResolverTest extends TestCase
 
             return [$outcome->outcome, $outcome->detail->code, $outcome->detail->loggedCode, $outcome->docType];
         }, $outcomes);
+    }
+
+    /**
+     * @param list<OrderSyncOutcomeDTO> $outcomes
+     *
+     * @return list<ClaimedOrderDTO>
+     */
+    private static function orders(array $outcomes): array
+    {
+        return \array_map(static fn(OrderSyncOutcomeDTO $outcome): ClaimedOrderDTO => $outcome->order, $outcomes);
     }
 
     private static function built(ClaimedOrderDTO $order): BuiltOrderDTO
