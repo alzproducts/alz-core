@@ -21,6 +21,7 @@ use Tests\Advanced\Runner\AbstractPropertyTestCase;
 
 /**
  * The rule, from COR-312: a sync run ends once, when its last job ends, with each order counted once at its final outcome.
+ * Leaves out the worker deaths that meet the known bugs COR-642 and COR-643: see KnownBugs.
  *
  * @phpstan-import-type StepParts from RunHistory
  */
