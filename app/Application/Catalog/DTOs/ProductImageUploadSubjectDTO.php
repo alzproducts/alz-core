@@ -7,9 +7,6 @@ namespace App\Application\Catalog\DTOs;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
 
-/**
- * An image record as an upload to ShopWired needs it.
- */
 final readonly class ProductImageUploadSubjectDTO
 {
     /**

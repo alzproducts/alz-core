@@ -7,9 +7,6 @@ namespace App\Application\Catalog\Results;
 use App\Application\Catalog\Enums\ProductImageStatus;
 use App\Domain\ValueObjects\Uuid;
 
-/**
- * An image of a product as staff see it.
- */
 final readonly class ProductImageResult
 {
     /**

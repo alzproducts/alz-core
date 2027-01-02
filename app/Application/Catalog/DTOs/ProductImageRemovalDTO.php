@@ -7,9 +7,6 @@ namespace App\Application\Catalog\DTOs;
 use App\Domain\ValueObjects\IntId;
 use App\Domain\ValueObjects\Uuid;
 
-/**
- * A removed image on its way out of ShopWired.
- */
 final readonly class ProductImageRemovalDTO
 {
     /**
