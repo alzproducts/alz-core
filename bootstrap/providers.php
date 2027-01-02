@@ -22,6 +22,7 @@ use App\Providers\InventoryServiceProvider;
 use App\Providers\LinnworksServiceProvider;
 use App\Providers\MixpanelServiceProvider;
 use App\Providers\NotificationServiceProvider;
+use App\Providers\OrderRefundServiceProvider;
 use App\Providers\ProductImageServiceProvider;
 use App\Providers\ProductSearchFeedServiceProvider;
 use App\Providers\QueueObservabilityServiceProvider;
@@ -36,6 +37,7 @@ use App\Providers\Schedule\FeedsScheduleServiceProvider;
 use App\Providers\Schedule\InventoryScheduleServiceProvider;
 use App\Providers\Schedule\LinnworksScheduleServiceProvider;
 use App\Providers\Schedule\MixpanelScheduleServiceProvider;
+use App\Providers\Schedule\OrderRefundScheduleServiceProvider;
 use App\Providers\Schedule\PopularitySnapshotScheduleServiceProvider;
 use App\Providers\Schedule\ProductImageScheduleServiceProvider;
 use App\Providers\Schedule\QueueMaintenanceScheduleServiceProvider;
@@ -65,6 +67,7 @@ return [
     LinnworksServiceProvider::class,
     MixpanelServiceProvider::class,
     NotificationServiceProvider::class,
+    OrderRefundServiceProvider::class,
     QueueObservabilityServiceProvider::class,
     ProductImageServiceProvider::class,
     ProductSearchFeedServiceProvider::class,
@@ -85,6 +88,7 @@ return [
     FeedsScheduleServiceProvider::class,
     LinnworksScheduleServiceProvider::class,
     MixpanelScheduleServiceProvider::class,
+    OrderRefundScheduleServiceProvider::class,
     PopularitySnapshotScheduleServiceProvider::class,
     ProductImageScheduleServiceProvider::class,
     QueueMaintenanceScheduleServiceProvider::class,

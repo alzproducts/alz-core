@@ -23,14 +23,37 @@ final class ShopwiredPassthroughRequestFactory
     public static function fromRequest(Request $request): ShopwiredPassthroughRequestDTO
     {
         $query = $request->server->get('QUERY_STRING');
+        $path = self::path($request);
+
+        if (self::createsRefund($request->getRealMethod(), $path)) {
+            throw new BadRequestHttpException('Refunds are sent by alz-core, not through this path.');
+        }
 
         return new ShopwiredPassthroughRequestDTO(
             method: $request->getRealMethod(),
-            path: self::path($request),
+            path: $path,
             query: \is_string($query) ? $query : '',
             body: $request->getContent(),
             contentType: $request->headers->get('Content-Type'),
         );
+    }
+
+    /**
+     * Only the refunds feature may send a refund, as it records each one before sending and never repeats it.
+     */
+    private static function createsRefund(string $method, string $path): bool
+    {
+        $decoded = \mb_strtolower(\rawurldecode(\rawurldecode($path)));
+        $resource = \mb_strstr($decoded . '?', '?', true);
+        $segments = \array_values(\array_filter(
+            \array_map(\mb_trim(...), \explode('/', (string) $resource)),
+            static fn(string $segment): bool => $segment !== '' && $segment !== '.',
+        ));
+
+        return $method !== Request::METHOD_GET
+            && \count($segments) === 3
+            && $segments[0] === 'orders'
+            && $segments[2] === 'refunds';
     }
 
     /**

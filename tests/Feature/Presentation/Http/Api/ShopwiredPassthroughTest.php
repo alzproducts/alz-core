@@ -221,6 +221,45 @@ final class ShopwiredPassthroughTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('refundPaths')]
+    public function it_refuses_to_create_a_refund(string $path): void
+    {
+        Http::fake();
+
+        $this->send('POST', $path, '{"amount":10.00,"comment":"Refund"}')->assertBadRequest();
+
+        Http::assertNothingSent();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function refundPaths(): array
+    {
+        return [
+            'plain' => ['orders/123/refunds'],
+            'with a query' => ['orders/123/refunds?notify=1'],
+            'trailing slash' => ['orders/123/refunds/'],
+            'doubled slash' => ['orders//123/refunds'],
+            'dot segment' => ['orders/./123/refunds'],
+            'encoded query mark' => ['orders/123/refunds%3Fa=1'],
+            'upper case' => ['Orders/123/Refunds'],
+            'encoded' => ['orders/123/%72efunds'],
+            'encoded slash' => ['orders%2F123%2Frefunds'],
+            'twice encoded' => ['orders/123/%2572efunds'],
+            'encoded trailing space' => ['orders/123/refunds%20'],
+        ];
+    }
+
+    #[Test]
+    public function it_still_forwards_a_read_of_an_orders_refunds(): void
+    {
+        Http::fake(['*' => Http::response([])]);
+
+        $this->send('GET', 'orders/123/refunds')->assertOk();
+
+        Http::assertSentCount(1);
+    }
+
+    #[Test]
     #[DataProvider('windowWaits')]
     public function it_answers_429_at_once_when_no_slot_is_free(int $nextWindowMs, string $retryAfter): void
     {
