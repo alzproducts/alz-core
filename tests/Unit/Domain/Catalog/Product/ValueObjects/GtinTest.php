@@ -237,6 +237,7 @@ final class GtinTest extends TestCase
     {
         return [
             'letters' => ['ABC12345678'],
+            'letters of a valid length' => ['ABCDEFGH'],
             'wrong length 9' => ['123456789'],
             'wrong length 10' => ['1234567890'],
             'too long' => ['123456789012345'],

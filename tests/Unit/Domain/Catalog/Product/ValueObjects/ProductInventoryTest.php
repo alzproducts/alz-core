@@ -55,6 +55,15 @@ final class ProductInventoryTest extends TestCase
     }
 
     #[Test]
+    public function weight_keeps_a_known_unit_other_than_kilogram(): void
+    {
+        $inventory = $this->createInventory(weight: 750.0, weightUnit: 'Gram');
+
+        self::assertSame(750.0, $inventory->weight?->value);
+        self::assertSame(WeightUnit::Gram, $inventory->weight?->unit);
+    }
+
+    #[Test]
     public function weight_defaults_to_kilogram_when_unit_unknown(): void
     {
         $inventory = $this->createInventory(weight: 0.5, weightUnit: 'Unknown');
@@ -105,6 +114,16 @@ final class ProductInventoryTest extends TestCase
         self::assertSame(10.0, $inventory->dimensions->height);
         self::assertSame(0.0, $inventory->dimensions->width);
         self::assertSame(0.0, $inventory->dimensions->depth);
+    }
+
+    #[Test]
+    public function a_missing_height_counts_as_zero(): void
+    {
+        $inventory = $this->createInventory(height: null, width: 5.0, depth: 3.0);
+
+        self::assertSame(0.0, $inventory->dimensions?->height);
+        self::assertSame(5.0, $inventory->dimensions?->width);
+        self::assertSame(3.0, $inventory->dimensions?->depth);
     }
 
     #[Test]
