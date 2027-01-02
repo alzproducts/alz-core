@@ -174,4 +174,3 @@ FROM (
 
 REVOKE ALL ON marketing.potential_conversions_view FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON marketing.potential_conversions_view TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON marketing.potential_conversions_view TO authenticated;

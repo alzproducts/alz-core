@@ -52,4 +52,3 @@ WHERE current_sorted IS DISTINCT FROM desired_filter_values;
 
 REVOKE ALL ON catalog.products_with_changed_offers_filters FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.products_with_changed_offers_filters TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.products_with_changed_offers_filters TO authenticated;

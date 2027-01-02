@@ -45,4 +45,3 @@ WHERE current_filter_values IS DISTINCT FROM desired_filter_values;
 
 REVOKE ALL ON catalog.products_with_changed_availability_filters FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.products_with_changed_availability_filters TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.products_with_changed_availability_filters TO authenticated;

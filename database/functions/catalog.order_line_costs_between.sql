@@ -68,4 +68,4 @@ FROM costed
 $fn$;
 
 REVOKE ALL ON FUNCTION catalog.order_line_costs_between FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION catalog.order_line_costs_between TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION catalog.order_line_costs_between TO service_role;

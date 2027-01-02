@@ -26,4 +26,3 @@ ORDER BY map_sku,
 
 REVOKE ALL ON catalog.sku_aliases FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.sku_aliases TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.sku_aliases TO authenticated;

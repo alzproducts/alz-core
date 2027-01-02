@@ -54,6 +54,5 @@ FROM (
 ) combined
 ORDER BY sku, default_supplier NULLS LAST;
 
--- intentional: the catalog default privileges grant authenticated SELECT; only the Mixpanel sync reads this view.
 REVOKE ALL ON catalog.product_enrichment_view FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.product_enrichment_view TO service_role;

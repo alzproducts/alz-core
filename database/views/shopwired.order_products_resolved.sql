@@ -34,4 +34,3 @@ LEFT JOIN shopwired.order_product_extra_data ed
 
 REVOKE ALL ON shopwired.order_products_resolved FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON shopwired.order_products_resolved TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON shopwired.order_products_resolved TO authenticated;

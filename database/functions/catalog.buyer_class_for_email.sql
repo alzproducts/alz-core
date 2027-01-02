@@ -35,4 +35,4 @@ FROM (
 $fn$;
 
 REVOKE ALL ON FUNCTION catalog.buyer_class_for_email FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION catalog.buyer_class_for_email TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION catalog.buyer_class_for_email TO service_role;

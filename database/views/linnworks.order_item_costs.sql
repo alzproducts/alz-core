@@ -34,4 +34,3 @@ COMMENT ON VIEW linnworks.order_item_costs IS
 
 REVOKE ALL ON linnworks.order_item_costs FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON linnworks.order_item_costs TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON linnworks.order_item_costs TO authenticated;

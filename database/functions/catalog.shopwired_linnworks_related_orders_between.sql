@@ -285,4 +285,4 @@ LEFT JOIN reaching_parent rp ON rp.sale_id = c.sale_id AND rp.node_id = c.node_i
 $fn$;
 
 REVOKE ALL ON FUNCTION catalog.shopwired_linnworks_related_orders_between FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_related_orders_between TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_related_orders_between TO service_role;

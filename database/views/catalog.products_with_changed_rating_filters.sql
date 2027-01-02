@@ -45,4 +45,3 @@ WHERE COALESCE(filters->{RATING_FILTER}, '[]'::jsonb)
 
 REVOKE ALL ON catalog.products_with_changed_rating_filters FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.products_with_changed_rating_filters TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON catalog.products_with_changed_rating_filters TO authenticated;

@@ -51,6 +51,5 @@ WHERE i.removed_at IS NULL;
 COMMENT ON VIEW catalog.product_images_view IS
 'One row per product image that staff have not removed, with its newest master and the alt text that master brings. An image whose is_on_product is false was deleted in ShopWired.';
 
--- intentional: the catalog default privileges grant authenticated access; only alz-core reads image records.
 REVOKE ALL ON catalog.product_images_view FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON catalog.product_images_view TO service_role;

@@ -20,4 +20,3 @@ ORDER BY reference,
 
 REVOKE ALL ON shopwired.orders_deduplicated FROM PUBLIC, anon, authenticated, service_role;
 GRANT ALL ON shopwired.orders_deduplicated TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON shopwired.orders_deduplicated TO authenticated;

@@ -116,4 +116,4 @@ COMMENT ON FUNCTION catalog.shopwired_linnworks_order_line_items_between IS
 'merged_away_linnworks_order_ids: its merge_source ones; each NULL when there is none.';
 
 REVOKE ALL ON FUNCTION catalog.shopwired_linnworks_order_line_items_between FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_line_items_between TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION catalog.shopwired_linnworks_order_line_items_between TO service_role;
