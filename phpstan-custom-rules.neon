@@ -108,6 +108,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Application\UseCaseExecuteOpensWithInfoLogRule
     - App\DevTools\PHPStan\Rules\Domain\ValueObjectConstructionPathRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoViewModelWriteRule
+    - App\DevTools\PHPStan\Rules\Infrastructure\MultipleWritesNeedTransactionRule
     - App\DevTools\PHPStan\Rules\Infrastructure\NoModelConnectionPropertyRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ClientFactoryConfigExceptionRule
     - App\DevTools\PHPStan\Rules\Infrastructure\ResponseParserLogRule

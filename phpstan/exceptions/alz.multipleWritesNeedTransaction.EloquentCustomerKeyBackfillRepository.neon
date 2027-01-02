@@ -1,0 +1,7 @@
+# Commits each batch by itself on purpose: a backfill that stops part way keeps its progress, and the next run fills the rest.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.multipleWritesNeedTransaction
+            path: ../../app/Infrastructure/Customer/Repositories/EloquentCustomerKeyBackfillRepository.php
+            message: '#::fillMissing\(\)#'
