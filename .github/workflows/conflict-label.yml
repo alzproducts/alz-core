@@ -8,11 +8,14 @@
 # until no PR's mergeability reads UNKNOWN, then adds `conflict`, and removes
 # `conflict` and `conflict-needs-tom` from PRs that read MERGEABLE again
 # (AGN-566). The resolve-conflict cloud scheduled task fires on that label. A
-# push to a same-repo PR carrying either label runs it for that PR alone, so
-# the labels come off soon after the branch is fixed; any other PR skips the
-# job, costing no runner minutes. The daily run catches PRs a cancelled or capped run left. A
-# newer push to the same ref cancels a run still polling: its SHA supersedes
-# the older one.
+# push to a same-repo PR carrying one of these labels or `conflict-resolving`
+# runs it for that PR alone, so the labels come off soon after the branch is
+# fixed; any other PR skips the job, costing no runner minutes. The daily run
+# catches PRs a cancelled or capped run left, and adds a `conflict` label over
+# two hours old again, to fire the resolver anew. Every run leaves a PR labelled
+# `conflict-resolving` to its resolver run, until the label is two hours old
+# (AGN-890). A newer push to the same ref cancels a run still polling: its SHA
+# supersedes the older one.
 name: conflict-label
 
 on:
@@ -43,7 +46,8 @@ jobs:
       github.event_name != 'pull_request' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
        (contains(github.event.pull_request.labels.*.name, 'conflict') ||
-        contains(github.event.pull_request.labels.*.name, 'conflict-needs-tom')))
+        contains(github.event.pull_request.labels.*.name, 'conflict-needs-tom') ||
+        contains(github.event.pull_request.labels.*.name, 'conflict-resolving')))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
