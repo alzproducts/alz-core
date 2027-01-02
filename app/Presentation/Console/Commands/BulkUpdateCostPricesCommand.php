@@ -7,6 +7,7 @@ namespace App\Presentation\Console\Commands;
 use App\Application\Linnworks\BulkCostPriceUpdate\DispatchBulkCostPriceJobsUseCase;
 use App\Application\Linnworks\BulkCostPriceUpdate\Results\BulkCostPriceDispatchResult;
 use App\Application\Linnworks\BulkCostPriceUpdate\SupplierCostPriceBatchDTO;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Presentation\Console\Parsers\CostPriceCsvParser;
 use Illuminate\Console\Command;
 
@@ -23,6 +24,9 @@ final class BulkUpdateCostPricesCommand extends Command
 
     protected $description = 'Bulk update Linnworks cost prices from a CSV via queued jobs';
 
+    /**
+     * @throws DatabaseExceptionInterface
+     */
     public function handle(DispatchBulkCostPriceJobsUseCase $useCase, CostPriceCsvParser $parser): int
     {
         $path = $this->csvPath();
@@ -52,6 +56,8 @@ final class BulkUpdateCostPricesCommand extends Command
 
     /**
      * @param list<SupplierCostPriceBatchDTO> $batches
+     *
+     * @throws DatabaseExceptionInterface
      */
     private function dispatchOrPreview(DispatchBulkCostPriceJobsUseCase $useCase, array $batches): int
     {

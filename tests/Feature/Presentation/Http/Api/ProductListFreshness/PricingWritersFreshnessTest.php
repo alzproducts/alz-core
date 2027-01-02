@@ -15,6 +15,7 @@ use App\Domain\Inventory\ValueObjects\Supplier;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\Guid;
 use App\Infrastructure\Jobs\Operations\RecordPricePeriodJob;
+use DateTimeImmutable;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 use Override;
@@ -85,7 +86,7 @@ final class PricingWritersFreshnessTest extends ProductListFreshnessTestCase
         self::assertNull($before['price_last_updated_at']);
 
         $this->app->call([
-            new RecordPricePeriodJob(Sku::fromTrusted(self::sku('P0')), ProductRetailPricing::forMainProduct(50.0, null)),
+            new RecordPricePeriodJob(Sku::fromTrusted(self::sku('P0')), ProductRetailPricing::forMainProduct(50.0, null), new DateTimeImmutable()),
             'handle',
         ]);
 

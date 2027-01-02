@@ -6,6 +6,7 @@ namespace App\Infrastructure\Jobs\Linnworks;
 
 use App\Application\Linnworks\UpdateCostPriceBySupplier\UpdateCostPriceBySupplierUseCase;
 use App\Domain\Catalog\Product\Commands\UpdateCostPriceCommand;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiRequestException;
@@ -29,6 +30,7 @@ final class UpdateCostPriceBatchJob extends AbstractJob
     public function __construct(
         public readonly string $supplierName,
         public readonly array $commands,
+        public readonly EarlierPrices $earlierCosts,
     ) {
         parent::__construct();
         $this->onQueue(QueueName::Bulk->value);
@@ -56,7 +58,7 @@ final class UpdateCostPriceBatchJob extends AbstractJob
     public function handle(UpdateCostPriceBySupplierUseCase $useCase): void
     {
         try {
-            $result = $useCase->execute($this->supplierName, $this->commands);
+            $result = $useCase->execute($this->supplierName, $this->commands, $this->earlierCosts);
         } catch (ValidationFailedException $e) {
             $this->fail($e);
 

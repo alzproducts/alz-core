@@ -14,6 +14,8 @@ use App\Application\Contracts\Linnworks\StockItemSupplierRepositoryInterface;
 use App\Application\Linnworks\Resolvers\SupplierGuidResolver;
 use App\Domain\Catalog\Product\Commands\UpdateCostPriceCommand;
 use App\Domain\Catalog\Product\Validators\SkuSupplierLinkValidator;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
+use App\Domain\Catalog\Product\ValueObjects\ProductSupplier;
 use App\Domain\Exceptions\Api\AbstractApiException;
 use App\Domain\Exceptions\Api\AuthenticationExpiredException;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -41,6 +43,7 @@ final readonly class UpdateCostPriceBySupplierUseCase
 
     /**
      * @param list<UpdateCostPriceCommand> $commands
+     * @param EarlierPrices|null $earlierCosts given by a queued change, which then leaves a newer cost alone
      *
      * @throws ValidationFailedException
      * @throws ResourceNotFoundException
@@ -50,15 +53,18 @@ final readonly class UpdateCostPriceBySupplierUseCase
      * @throws DatabaseExceptionInterface
      * @throws ExternalServiceUnavailableException
      */
-    public function execute(string $supplierName, array $commands): CostPriceUpdateResult
+    public function execute(string $supplierName, array $commands, ?EarlierPrices $earlierCosts = null): CostPriceUpdateResult
     {
-        $this->logger->info('Bulk updating cost prices', [
-            'count' => \count($commands),
-            'supplier_name' => $supplierName,
-        ]);
+        $this->logger->info('Bulk updating cost prices', ['count' => \count($commands), 'supplier_name' => $supplierName]);
 
         Assert::notEmpty($commands, 'At least one cost price command is required');
-        $this->runPreFlightValidation($supplierName, $commands);
+        $suppliersBySku = $this->runPreFlightValidation($supplierName, $commands);
+        $commands = $this->withoutNewerCosts($supplierName, $commands, $earlierCosts, $suppliersBySku);
+
+        if ($commands === []) {
+            return new CostPriceUpdateResult(0, 0, []);
+        }
+
         $linnworksWrite = $this->performBulkUpdate($supplierName, $commands);
         $result = $this->updateLocalDatabase($supplierName, $commands, $linnworksWrite);
         $this->recordChangeLogBestEffort($commands, $linnworksWrite);
@@ -152,11 +158,39 @@ final readonly class UpdateCostPriceBySupplierUseCase
 
     /**
      * @param non-empty-list<UpdateCostPriceCommand> $commands
+     * @param array<string, list<ProductSupplier>> $suppliersBySku
+     *
+     * @return list<UpdateCostPriceCommand>
+     */
+    private function withoutNewerCosts(string $supplierName, array $commands, ?EarlierPrices $earlierCosts, array $suppliersBySku): array
+    {
+        if ($earlierCosts === null) {
+            return $commands;
+        }
+
+        // intentional: compares the local cost with the local cost seen at queueing, as Linnworks may already have differed from it then.
+        $localCosts = CostPriceBySupplierTransformer::localCosts($supplierName, $suppliersBySku);
+        [$current, $newer] = CostPriceBySupplierTransformer::partitionByNewerCost($commands, $earlierCosts, $localCosts);
+
+        foreach ($newer as $sku) {
+            $this->logger->warning('Bulk cost price update: SKU skipped, a newer cost was saved after this change was queued', [
+                'supplier_name' => $supplierName,
+                'sku' => $sku->value,
+            ]);
+        }
+
+        return $current;
+    }
+
+    /**
+     * @param non-empty-list<UpdateCostPriceCommand> $commands
+     *
+     * @return array<string, list<ProductSupplier>>
      *
      * @throws ValidationFailedException
      * @throws DatabaseExceptionInterface
      */
-    private function runPreFlightValidation(string $supplierName, array $commands): void
+    private function runPreFlightValidation(string $supplierName, array $commands): array
     {
         $uniqueSkus = \array_values(\array_unique(\array_map(
             static fn(UpdateCostPriceCommand $c): string => $c->sku->value,
@@ -166,6 +200,8 @@ final readonly class UpdateCostPriceBySupplierUseCase
         $suppliersBySku = $this->supplierRepository->getSuppliersBySkus($uniqueSkus);
 
         (new SkuSupplierLinkValidator($commands, $supplierName, $suppliersBySku))->validate()->orFail();
+
+        return $suppliersBySku;
     }
 
     /**

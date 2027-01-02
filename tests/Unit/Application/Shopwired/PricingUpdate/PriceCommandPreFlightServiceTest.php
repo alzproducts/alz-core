@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\Shopwired\PricingUpdate;
 
 use App\Application\Shopwired\PricingUpdate\PriceCommandPreFlightService;
+use App\Application\Shopwired\PricingUpdate\Results\SkippedPriceUpdateResult;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
@@ -154,7 +156,82 @@ final class PriceCommandPreFlightServiceTest extends TestCase
         );
     }
 
-    private static function product(): Product
+    #[Test]
+    public function validate_commands_leaves_a_price_newer_than_the_queued_change(): void
+    {
+        $result = PriceCommandPreFlightService::validateCommands(
+            [
+                new UpdatePriceCommand(Sku::fromTrusted('MASTER-1'), price: Money::inclusive(15.00)),
+                new UpdatePriceCommand(Sku::fromTrusted('VAR-1'), price: Money::inclusive(16.00)),
+            ],
+            self::product(),
+            [
+                'MASTER-1' => ProductRetailPricing::forMainProduct(12.00, null),
+                'VAR-1' => ProductRetailPricing::forMainProduct(10.00, null),
+            ],
+            new EarlierPrices(['MASTER-1' => Money::inclusive(10.00), 'VAR-1' => Money::inclusive(10.00)]),
+        );
+
+        self::assertSame(['VAR-1'], \array_keys($result->resolvedBySku()));
+        self::assertCount(1, $result->skipped);
+        self::assertSame('MASTER-1', $result->skipped[0]->sku->value);
+        self::assertTrue($result->skipped[0]->newerPriceKept);
+    }
+
+    #[Test]
+    public function validate_commands_does_not_take_the_price_a_variation_inherits_from_the_same_change_for_a_newer_one(): void
+    {
+        $result = PriceCommandPreFlightService::validateCommands(
+            [
+                new UpdatePriceCommand(Sku::fromTrusted('MASTER-1'), price: Money::inclusive(15.00)),
+                new UpdatePriceCommand(Sku::fromTrusted('VAR-1'), price: Money::inclusive(16.00)),
+            ],
+            self::product(variationPrice: null),
+            [
+                'MASTER-1' => ProductRetailPricing::forMainProduct(15.00, null),
+                'VAR-1' => ProductRetailPricing::forMainProduct(15.00, null),
+            ],
+            new EarlierPrices(['MASTER-1' => Money::inclusive(10.00), 'VAR-1' => Money::inclusive(10.00)]),
+        );
+
+        self::assertSame(['VAR-1'], \array_keys($result->resolvedBySku()));
+    }
+
+    #[Test]
+    public function validate_commands_takes_a_price_that_only_matches_another_skus_change_for_a_newer_one(): void
+    {
+        $result = PriceCommandPreFlightService::validateCommands(
+            [
+                new UpdatePriceCommand(Sku::fromTrusted('MASTER-1'), price: Money::inclusive(15.00)),
+                new UpdatePriceCommand(Sku::fromTrusted('VAR-1'), price: Money::inclusive(16.00)),
+            ],
+            self::product(),
+            [
+                'MASTER-1' => ProductRetailPricing::forMainProduct(16.00, null),
+                'VAR-1' => ProductRetailPricing::forMainProduct(15.00, null),
+            ],
+            new EarlierPrices(['MASTER-1' => Money::inclusive(10.00), 'VAR-1' => Money::inclusive(10.00)]),
+        );
+
+        self::assertSame(['MASTER-1', 'VAR-1'], \array_map(static fn(SkippedPriceUpdateResult $skip): string => $skip->sku->value, $result->skipped));
+        self::assertSame([], $result->validated);
+    }
+
+    #[Test]
+    public function validate_commands_leaves_a_newer_price_whose_sale_the_queued_price_would_not_exceed(): void
+    {
+        $result = PriceCommandPreFlightService::validateCommands(
+            [new UpdatePriceCommand(Sku::fromTrusted('MASTER-1'), price: Money::inclusive(9.00))],
+            self::product(),
+            ['MASTER-1' => ProductRetailPricing::forMainProduct(12.00, 11.00)],
+            new EarlierPrices(['MASTER-1' => Money::inclusive(10.00)]),
+        );
+
+        self::assertSame([], $result->permanentFailures);
+        self::assertTrue($result->skipped[0]->newerPriceKept);
+    }
+
+    private static function product(?float $variationPrice = 10.00): Product
     {
         return new Product(
             id: 1,
@@ -181,7 +258,7 @@ final class PriceCommandPreFlightServiceTest extends TestCase
                     id: 11,
                     productExternalId: 1,
                     sku: 'VAR-1',
-                    priceOverride: 10.00,
+                    priceOverride: $variationPrice,
                     costPrice: null,
                     salePrice: null,
                     stock: 50,

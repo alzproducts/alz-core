@@ -9,6 +9,7 @@ use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Operations\ValueObjects\PriceSnapshot;
+use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
 final readonly class RecordPricePeriodUseCase
@@ -21,7 +22,7 @@ final readonly class RecordPricePeriodUseCase
     /**
      * @throws DatabaseExceptionInterface
      */
-    public function execute(Sku $sku, ProductRetailPricing $newPrices): void
+    public function execute(Sku $sku, ProductRetailPricing $newPrices, DateTimeImmutable $changedAt): void
     {
         $this->logger->info('Recording price period', ['sku' => $sku->value]);
 
@@ -31,6 +32,7 @@ final readonly class RecordPricePeriodUseCase
             salePriceGross: $newPrices->salePrice?->toGross(),
             effectivePriceGross: $newPrices->effectivePrice()->toGross(),
             priceHasTax: $newPrices->taxType()->hasTax(),
+            changedAt: $changedAt,
         ));
     }
 }

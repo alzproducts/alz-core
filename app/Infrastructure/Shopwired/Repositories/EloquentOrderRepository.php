@@ -29,6 +29,7 @@ use App\Infrastructure\Shopwired\Models\OrderProductModel;
 use App\Infrastructure\Shopwired\Models\OrderRefundModel;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Log;
 use Override;
 
 /**
@@ -48,6 +49,7 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
         DatabaseGatewayInterface $gateway,
         EloquentGateway $eloquentGateway,
         private readonly CustomerKeyHasher $customerKeyHasher,
+        private readonly DeletedOrderRegister $deletedOrders,
     ) {
         parent::__construct($gateway, $eloquentGateway);
     }
@@ -83,6 +85,14 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
     private function performSave(Order $order, bool $keepOmittedSections): void
     {
         $this->eloquentGateway->transact(function () use ($order, $keepOmittedSections): void {
+            $this->deletedOrders->lockOrder($order->id);
+
+            if ($this->deletedOrders->contains($order->id)) {
+                Log::info('Order save skipped: the order was deleted in ShopWired', ['order_id' => $order->id]);
+
+                return;
+            }
+
             $this->eloquentGateway->upsertOne(
                 modelClass: self::MODEL_CLASS,
                 attributes: $this->entityToAttributes($order),
@@ -205,10 +215,11 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      */
     public function addRefund(IntId $orderExternalId, OrderRefund $refund): void
     {
-        $this->eloquentGateway->query(function () use ($orderExternalId, $refund): void {
+        $this->eloquentGateway->transact(function () use ($orderExternalId, $refund): void {
             /** @var string|null $orderUuid */
             $orderUuid = self::MODEL_CLASS::query()
                 ->where('external_id', $orderExternalId->value)
+                ->lockForUpdate()
                 ->value('id');
 
             if ($orderUuid === null) {
@@ -256,11 +267,16 @@ final class EloquentOrderRepository extends AbstractEloquentRepository implement
      */
     public function deleteByExternalId(IntId $externalId): void
     {
-        $deleted = $this->eloquentGateway->deleteWhere(
-            modelClass: self::MODEL_CLASS,
-            column: 'external_id',
-            value: $externalId->value,
-        );
+        $deleted = $this->eloquentGateway->transact(function () use ($externalId): int {
+            $this->deletedOrders->lockOrder($externalId->value);
+            $this->deletedOrders->add($externalId->value);
+
+            return $this->eloquentGateway->deleteWhere(
+                modelClass: self::MODEL_CLASS,
+                column: 'external_id',
+                value: $externalId->value,
+            );
+        });
 
         if ($deleted === 0) {
             throw new RecordNotFoundException($this->getEntityTypeName(), $externalId->value);

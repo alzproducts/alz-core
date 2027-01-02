@@ -13,6 +13,7 @@ use App\Infrastructure\Jobs\Enums\QueueName;
 use App\Infrastructure\Jobs\Enums\RetryProfile;
 use App\Infrastructure\Jobs\Enums\Vendor;
 use App\Infrastructure\Jobs\Middleware\FailOnPermanentFailures;
+use DateTimeImmutable;
 
 final class RecordPricePeriodJob extends AbstractJob
 {
@@ -21,6 +22,7 @@ final class RecordPricePeriodJob extends AbstractJob
     public function __construct(
         public readonly Sku $sku,
         public readonly ProductRetailPricing $newPrices,
+        public readonly DateTimeImmutable $changedAt,
     ) {
         parent::__construct();
         $this->onQueue(QueueName::Default->value);
@@ -42,7 +44,7 @@ final class RecordPricePeriodJob extends AbstractJob
      */
     public function handle(RecordPricePeriodUseCase $useCase): void
     {
-        $useCase->execute($this->sku, $this->newPrices);
+        $useCase->execute($this->sku, $this->newPrices, $this->changedAt);
     }
 
     /** @return list<object> */

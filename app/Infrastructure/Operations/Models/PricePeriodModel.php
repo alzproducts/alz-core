@@ -43,7 +43,7 @@ final class PricePeriodModel extends Model
         'effective_to',
     ];
 
-    public static function fromSnapshot(PriceSnapshot $snapshot, CarbonImmutable $effectiveFrom): self
+    public static function fromSnapshot(PriceSnapshot $snapshot, ?CarbonImmutable $effectiveTo): self
     {
         $model = new self();
         $model->sku = $snapshot->sku->value;
@@ -51,7 +51,8 @@ final class PricePeriodModel extends Model
         $model->sale_price_gross = $snapshot->salePriceGross;
         $model->effective_price_gross = $snapshot->effectivePriceGross;
         $model->price_has_tax = $snapshot->priceHasTax;
-        $model->effective_from = $effectiveFrom;
+        $model->effective_from = CarbonImmutable::instance($snapshot->changedAt);
+        $model->effective_to = $effectiveTo;
 
         return $model;
     }

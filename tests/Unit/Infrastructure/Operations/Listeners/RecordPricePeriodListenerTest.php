@@ -11,6 +11,7 @@ use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\Operations\RecordPricePeriodJob;
 use App\Infrastructure\Operations\Listeners\RecordPricePeriodListener;
+use DateTimeImmutable;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -33,11 +34,13 @@ final class RecordPricePeriodListenerTest extends TestCase
             newPrices: new ProductRetailPricing(
                 basePrice: Money::inclusive(25.00),
             ),
+            changedAt: new DateTimeImmutable('2026-03-01 12:00'),
         );
 
         (new RecordPricePeriodListener())->handle($event);
 
         Queue::assertPushed(RecordPricePeriodJob::class, static fn(RecordPricePeriodJob $job): bool => $job->sku->value === $event->sku->value
-                && $job->newPrices === $event->newPrices);
+                && $job->newPrices === $event->newPrices
+                && $job->changedAt === $event->changedAt);
     }
 }

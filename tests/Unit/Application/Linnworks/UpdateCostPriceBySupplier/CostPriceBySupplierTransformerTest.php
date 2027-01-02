@@ -9,6 +9,8 @@ use App\Application\Catalog\Results\FailedCostPriceUpdateResult;
 use App\Application\Linnworks\UpdateCostPriceBySupplier\CostPriceBySupplierTransformer;
 use App\Application\Linnworks\UpdateCostPriceBySupplier\LinnworksCostPriceWriteDTO;
 use App\Domain\Catalog\Product\Commands\UpdateCostPriceCommand;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
+use App\Domain\Catalog\Product\ValueObjects\ProductSupplier;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Inventory\ValueObjects\StockItemSupplierStat;
 use App\Domain\Shared\Money\ValueObjects\Money;
@@ -194,6 +196,39 @@ final class CostPriceBySupplierTransformerTest extends TestCase
         self::assertSame('Acme Supplies', $changes[0]->supplierName);
         self::assertSame(5.0, $changes[0]->oldPrice->toNet());
         self::assertSame(6.0, $changes[0]->newPrice->toNet());
+    }
+
+    #[Test]
+    public function local_costs_are_those_of_the_named_supplier(): void
+    {
+        $costs = CostPriceBySupplierTransformer::localCosts('Acme Supplies', [
+            'A-1' => [
+                new ProductSupplier('Other Supplies', Money::exclusive(3.0), isDefault: true),
+                new ProductSupplier('Acme Supplies', Money::exclusive(4.0), isDefault: false),
+            ],
+            'B-1' => [new ProductSupplier('Other Supplies', Money::exclusive(5.0), isDefault: true)],
+        ]);
+
+        self::assertSame(['A-1', 'B-1'], \array_keys($costs));
+        self::assertSame(4.0, $costs['A-1']?->toNet());
+        self::assertNull($costs['B-1']);
+    }
+
+    #[Test]
+    public function partition_by_newer_cost_sets_aside_only_skus_whose_cost_is_neither_the_earlier_nor_the_queued_one(): void
+    {
+        $unchanged = self::command('A-1', 5.0);
+        $alreadyApplied = self::command('B-1', 5.0);
+        $overtaken = self::command('C-1', 5.0);
+
+        [$current, $newer] = CostPriceBySupplierTransformer::partitionByNewerCost(
+            [$unchanged, $alreadyApplied, $overtaken],
+            new EarlierPrices(['A-1' => Money::exclusive(4.0), 'B-1' => Money::exclusive(4.0), 'C-1' => Money::exclusive(4.0)]),
+            ['A-1' => Money::exclusive(4.0), 'B-1' => Money::exclusive(5.0), 'C-1' => Money::exclusive(6.0)],
+        );
+
+        self::assertSame([$unchanged, $alreadyApplied], $current);
+        self::assertSame([$overtaken->sku], $newer);
     }
 
     private static function command(string $sku, float $net): UpdateCostPriceCommand

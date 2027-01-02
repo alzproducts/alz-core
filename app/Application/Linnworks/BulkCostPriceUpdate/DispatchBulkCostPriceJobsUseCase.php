@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace App\Application\Linnworks\BulkCostPriceUpdate;
 
 use App\Application\Contracts\Linnworks\CostPriceUpdateDispatcherInterface;
+use App\Application\Contracts\Linnworks\StockItemSupplierRepositoryInterface;
 use App\Application\Linnworks\BulkCostPriceUpdate\Results\BulkCostPriceDispatchResult;
+use App\Application\Linnworks\UpdateCostPriceBySupplier\CostPriceBySupplierTransformer;
+use App\Domain\Catalog\Product\Commands\UpdateCostPriceCommand;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
+use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use Psr\Log\LoggerInterface;
 
 final readonly class DispatchBulkCostPriceJobsUseCase
@@ -14,11 +19,14 @@ final readonly class DispatchBulkCostPriceJobsUseCase
 
     public function __construct(
         private CostPriceUpdateDispatcherInterface $dispatcher,
+        private StockItemSupplierRepositoryInterface $supplierRepository,
         private LoggerInterface $logger,
     ) {}
 
     /**
      * @param list<SupplierCostPriceBatchDTO> $batches
+     *
+     * @throws DatabaseExceptionInterface
      */
     public function execute(array $batches): BulkCostPriceDispatchResult
     {
@@ -39,20 +47,40 @@ final readonly class DispatchBulkCostPriceJobsUseCase
 
     /**
      * @param list<SupplierCostPriceBatchDTO> $batches
+     *
+     * @throws DatabaseExceptionInterface
      */
     private function dispatchChunks(array $batches): BulkCostPriceDispatchResult
     {
+        $batchesWithCosts = [];
+        foreach ($batches as $batch) {
+            $batchesWithCosts[] = [$batch, $this->currentCosts($batch)];
+        }
+
         $skuCount = 0;
         $jobsDispatched = 0;
 
-        foreach ($batches as $batch) {
+        foreach ($batchesWithCosts as [$batch, $earlierCosts]) {
             foreach (\array_chunk($batch->commands, self::CHUNK_SIZE) as $chunk) {
-                $this->dispatcher->dispatchCostPriceBatch($batch->supplierName, $chunk);
+                $this->dispatcher->dispatchCostPriceBatch($batch->supplierName, $chunk, $earlierCosts);
                 $skuCount += \count($chunk);
                 $jobsDispatched++;
             }
         }
 
         return new BulkCostPriceDispatchResult(\count($batches), $skuCount, $jobsDispatched);
+    }
+
+    /**
+     * @throws DatabaseExceptionInterface
+     */
+    private function currentCosts(SupplierCostPriceBatchDTO $batch): EarlierPrices
+    {
+        $skus = \array_map(static fn(UpdateCostPriceCommand $command): string => $command->sku->value, $batch->commands);
+
+        return new EarlierPrices(CostPriceBySupplierTransformer::localCosts(
+            $batch->supplierName,
+            $this->supplierRepository->getSuppliersBySkus($skus),
+        ));
     }
 }

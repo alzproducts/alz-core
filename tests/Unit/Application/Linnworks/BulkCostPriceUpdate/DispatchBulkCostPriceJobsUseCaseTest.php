@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\Linnworks\BulkCostPriceUpdate;
 
 use App\Application\Contracts\Linnworks\CostPriceUpdateDispatcherInterface;
+use App\Application\Contracts\Linnworks\StockItemSupplierRepositoryInterface;
 use App\Application\Linnworks\BulkCostPriceUpdate\DispatchBulkCostPriceJobsUseCase;
 use App\Application\Linnworks\BulkCostPriceUpdate\SupplierCostPriceBatchDTO;
 use App\Domain\Catalog\Product\Commands\UpdateCostPriceCommand;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
+use App\Domain\Catalog\Product\ValueObjects\ProductSupplier;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Shared\Money\ValueObjects\Money;
 use Mockery;
@@ -28,22 +31,30 @@ final class DispatchBulkCostPriceJobsUseCaseTest extends TestCase
     /** @var list<array{string, int}> */
     private array $dispatched = [];
 
+    private ?EarlierPrices $earlierCosts = null;
+
     #[Override]
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->dispatcher = Mockery::mock(CostPriceUpdateDispatcherInterface::class);
+        $suppliers = Mockery::mock(StockItemSupplierRepositoryInterface::class);
+        $suppliers->shouldReceive('getSuppliersBySkus')->andReturn(['SKU-1' => [
+            new ProductSupplier('GlobalParts', Money::exclusive(3.0), isDefault: true),
+            new ProductSupplier('AcmeCo', Money::exclusive(4.0), isDefault: false),
+        ]]);
         $logger = Mockery::mock(LoggerInterface::class);
         $logger->shouldReceive('info')->byDefault();
 
         /** @param list<UpdateCostPriceCommand> $commands */
-        $record = function (string $supplier, array $commands): void {
+        $record = function (string $supplier, array $commands, EarlierPrices $earlierCosts): void {
+            $this->earlierCosts = $earlierCosts;
             $this->dispatched[] = [$supplier, \count($commands)];
         };
         $this->dispatcher->shouldReceive('dispatchCostPriceBatch')->andReturnUsing($record);
 
-        $this->useCase = new DispatchBulkCostPriceJobsUseCase($this->dispatcher, $logger);
+        $this->useCase = new DispatchBulkCostPriceJobsUseCase($this->dispatcher, $suppliers, $logger);
     }
 
     #[Test]
@@ -69,6 +80,15 @@ final class DispatchBulkCostPriceJobsUseCaseTest extends TestCase
         self::assertSame(2, $result->supplierCount);
         self::assertSame(200, $result->skuCount);
         self::assertSame(3, $result->jobsDispatched);
+    }
+
+    #[Test]
+    public function it_sends_the_cost_this_supplier_has_when_the_change_is_queued(): void
+    {
+        $this->useCase->execute([new SupplierCostPriceBatchDTO('AcmeCo', $this->makeCommands(1))]);
+
+        self::assertFalse($this->earlierCosts?->hasNewerPrice(Sku::fromTrusted('SKU-1'), Money::exclusive(4.0), []));
+        self::assertTrue($this->earlierCosts->hasNewerPrice(Sku::fromTrusted('SKU-1'), Money::exclusive(3.0), []));
     }
 
     /**

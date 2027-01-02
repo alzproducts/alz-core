@@ -7,6 +7,7 @@ namespace Tests\Feature\Infrastructure\Jobs\Shopwired;
 use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\Results\PriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesUseCase;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\ValueObjects\IntId;
@@ -86,7 +87,7 @@ final class UpdateSellingPriceBatchJobTest extends TestCase
 
     private static function priceChange(): UpdateSellingPriceBatchJob
     {
-        return new UpdateSellingPriceBatchJob(IntId::from(1), []);
+        return new UpdateSellingPriceBatchJob(IntId::from(1), [], new EarlierPrices([]));
     }
 
     private static function failedBy(ExternalServiceUnavailableException ...$causes): PriceUpdateResult

@@ -20,6 +20,7 @@ use App\Domain\Catalog\Product\Events\ProductPricingUpdatedEvent;
 use App\Domain\Catalog\Product\Events\SkuRetailPricingUpdatedEvent;
 use App\Domain\Catalog\Product\Resolvers\InheritedPriceChangeResolver;
 use App\Domain\Catalog\Product\Transformers\ProductRetailPricingTransformer;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ResolvedPriceUpdate;
 use App\Domain\Catalog\Product\ValueObjects\SaleSettings;
@@ -56,6 +57,7 @@ final readonly class UpdateProductSellingPricesUseCase
 
     /**
      * @param list<UpdatePriceCommand> $skuUpdates
+     * @param EarlierPrices|null $earlierPrices given by a queued change, which then leaves a newer price alone
      *
      * @throws ResourceNotFoundException
      * @throws InvalidApiResponseException
@@ -66,7 +68,7 @@ final readonly class UpdateProductSellingPricesUseCase
      * @throws ValidationFailedException
      * @throws MissingRequiredDataException
      */
-    public function execute(array $skuUpdates, ?SaleSettings $saleSettings = null): PriceUpdateResult
+    public function execute(array $skuUpdates, ?SaleSettings $saleSettings = null, ?EarlierPrices $earlierPrices = null): PriceUpdateResult
     {
         $this->logger->info('Updating product selling prices', [
             'sku_update_count' => \count($skuUpdates),
@@ -83,7 +85,7 @@ final readonly class UpdateProductSellingPricesUseCase
         $productId = IntId::from($product->id);
         $currentPrices = ProductRetailPricingTransformer::fromProduct($product);
 
-        $preFlight = PriceCommandPreFlightService::validateCommands($skuUpdates, $product, $currentPrices);
+        $preFlight = PriceCommandPreFlightService::validateCommands($skuUpdates, $product, $currentPrices, $earlierPrices);
 
         if (! $preFlight->hasValidated()) {
             $settingsResult = $this->saleStatePersistence->persistSettingsWithoutPriceWrite($product, $saleSettings);
@@ -100,13 +102,15 @@ final readonly class UpdateProductSellingPricesUseCase
         );
         try {
             $apiResult = $this->sendToApi($commands);
+            $changedAt = new DateTimeImmutable();
             $apiResult = UnansweredPriceUpdateResolver::resolve($apiResult, $preFlight->resolvedBySku(), $this->refreshFromShopwired($productId));
         } finally {
             $this->saleStatePersistence->copySettingsToShopwired($productId, $saleSettings);
         }
 
         if ($apiResult->updatedSkus !== []) {
-            $this->dispatchEvents($product, $apiResult->updatedSkus, $preFlight->resolvedBySku(), $saleSubmissionContext);
+            $priceChanges = self::priceChanges($product, $apiResult->updatedSkus, $preFlight->resolvedBySku());
+            $this->dispatchEvents($productId, $priceChanges, $saleSubmissionContext, $changedAt);
             $this->saleReconciliationDispatcher->dispatchReconciliation($productId);
 
             if ($saleSubmissionContext !== null) {
@@ -115,7 +119,13 @@ final readonly class UpdateProductSellingPricesUseCase
         }
 
         $result = PriceUpdateResult::fromPhases($total, $preFlight, $apiResult);
+        $this->logCompletion($productId, $result);
 
+        return $result;
+    }
+
+    private function logCompletion(IntId $productId, PriceUpdateResult $result): void
+    {
         $this->logger->info('Product price update completed', [
             'product_id' => $productId->value,
             'total' => $result->total,
@@ -124,8 +134,6 @@ final readonly class UpdateProductSellingPricesUseCase
             'permanent_failures' => \count($result->permanentFailures),
             'temporary_failures' => \count($result->temporaryFailures),
         ]);
-
-        return $result;
     }
 
     private function refreshFromShopwired(IntId $productId): ?Product
@@ -208,15 +216,12 @@ final readonly class UpdateProductSellingPricesUseCase
      * @param list<Sku> $updatedSkus
      * @param array<string, ResolvedPriceUpdate> $resolvedBySku
      *
+     * @return list<SkuPriceChange>
+     *
      * @throws DatabaseExceptionInterface
      */
-    private function dispatchEvents(
-        Product $productBefore,
-        array $updatedSkus,
-        array $resolvedBySku,
-        ?SaleSubmissionContext $saleSubmissionContext,
-    ): void {
-        $productId = IntId::from($productBefore->id);
+    private static function priceChanges(Product $productBefore, array $updatedSkus, array $resolvedBySku): array
+    {
         $updated = \array_map(
             static function (Sku $sku) use ($resolvedBySku): SkuPriceChange {
                 $resolved = $resolvedBySku[$sku->value] ?? null;
@@ -226,21 +231,31 @@ final readonly class UpdateProductSellingPricesUseCase
             },
             $updatedSkus,
         );
-        $priceChanges = [...$updated, ...InheritedPriceChangeResolver::resolve($productBefore, $updated)];
 
+        return [...$updated, ...InheritedPriceChangeResolver::resolve($productBefore, $updated)];
+    }
+
+    /**
+     * @param list<SkuPriceChange> $priceChanges
+     *
+     * @throws DatabaseExceptionInterface
+     */
+    private function dispatchEvents(
+        IntId $productId,
+        array $priceChanges,
+        ?SaleSubmissionContext $saleSubmissionContext,
+        DateTimeImmutable $changedAt,
+    ): void {
         foreach ($priceChanges as $change) {
             $this->events->dispatch(new SkuRetailPricingUpdatedEvent(
                 productId: $productId,
                 sku: $change->sku,
                 previousPrices: $change->previousPrices,
                 newPrices: $change->newPrices,
+                changedAt: $changedAt,
             ));
         }
 
-        $this->events->dispatch(new ProductPricingUpdatedEvent(
-            productId: $productId,
-            priceChanges: $priceChanges,
-            saleSubmissionContext: $saleSubmissionContext,
-        ));
+        $this->events->dispatch(new ProductPricingUpdatedEvent($productId, $priceChanges, $saleSubmissionContext));
     }
 }

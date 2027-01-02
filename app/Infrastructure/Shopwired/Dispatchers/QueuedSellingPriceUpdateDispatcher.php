@@ -6,6 +6,7 @@ namespace App\Infrastructure\Shopwired\Dispatchers;
 
 use App\Application\Contracts\Shopwired\SellingPriceUpdateDispatcherInterface;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
 use App\Domain\ValueObjects\IntId;
 use App\Infrastructure\Jobs\Shopwired\UpdateSellingPriceBatchJob;
 use Override;
@@ -16,8 +17,8 @@ final readonly class QueuedSellingPriceUpdateDispatcher implements SellingPriceU
      * @param non-empty-list<UpdatePriceCommand> $commands
      */
     #[Override]
-    public function dispatchSellingPriceBatch(IntId $productId, array $commands): void
+    public function dispatchSellingPriceBatch(IntId $productId, array $commands, EarlierPrices $earlierPrices): void
     {
-        UpdateSellingPriceBatchJob::dispatch($productId, $commands);
+        UpdateSellingPriceBatchJob::dispatch($productId, $commands, $earlierPrices);
     }
 }
