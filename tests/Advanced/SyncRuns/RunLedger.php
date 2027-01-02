@@ -23,7 +23,7 @@ final class RunLedger
     /** Whether the save of a job's failed() handler failed, which COR-312/D15 only logs: such a run stays open. */
     public bool $hasLostEnd = false;
 
-    /** Whether every order reached a final outcome that a finished job saved. */
+    /** Whether every order reached a final outcome that a finished job saved. COR-312 does not say how to count the others. */
     public bool $countsAreKnown = true;
 
     /** @var array<value-of<SyncOutcome>, int> the most orders that can have each final outcome */
@@ -67,7 +67,7 @@ final class RunLedger
 
         return match (true) {
             $row->isFinished && $jobsLeft > 0 => "{$runId} ended with {$jobsLeft} of its jobs left",
-            \array_any($row->counts, fn(int $count, string $outcome): bool => $count > $this->counts[$outcome]),
+            \array_any($row->counts, fn(int $count, string $outcome): bool => $count > $this->mostOf($outcome)),
             \array_sum($row->counts) > $this->candidates => "{$runId} counts {$counts}, more than {$expected} of {$this->candidates} orders",
             $jobsLeft > 0, $this->hasLostEnd => null,
             ! $row->isFinished => "{$runId} stays open with no job left",
@@ -77,6 +77,13 @@ final class RunLedger
             $row->candidateCount !== $this->candidates, \array_sum($row->counts) !== $row->candidateCount => "{$runId} ended with {$counts} for {$row->candidateCount} candidates",
             default => null,
         };
+    }
+
+    private function mostOf(string $outcome): int
+    {
+        $isUndecided = ! $this->countsAreKnown && \in_array($outcome, ['failed', 'not_attempted'], true);
+
+        return $isUndecided ? $this->candidates : $this->counts[$outcome] ?? 0;
     }
 
     /**

@@ -23,6 +23,9 @@ use Tests\Advanced\Runner\AbstractPropertyTestCase;
  * The rule, from COR-312: a sync run ends once, when its last job ends, with each order counted once at its final outcome.
  * Leaves out the worker deaths that meet the known bugs COR-642 and COR-643: see KnownBugs.
  *
+ * Checks neither of two things COR-312 leaves undecided: whether the orders of a job that died, or whose token QuickBooks
+ * rejected, are counted; and what becomes of a run whose request process dies before it queues the first job.
+ *
  * @phpstan-import-type StepParts from RunHistory
  */
 #[CoversNothing]

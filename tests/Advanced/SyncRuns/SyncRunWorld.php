@@ -93,6 +93,7 @@ final class SyncRunWorld
         $isRange = $step->action === RunAction::RequestRange;
         [$runId, $ledger] = $this->openLedger($isRange ? $step->orders : \min($step->orders, OrderSyncChunkDTO::MAX_REFERENCES));
         $references = self::references($runId, $ledger->candidates);
+        // intentional: a request has no failed() handler, and COR-312 does not say what ends its run when its process dies.
         $worker = $this->worker($step->stop === CallStop::None ? CallStop::None : CallStop::Fails, $step, $runId);
         $process = new SyncRunProcess($this->stubs, $this->table, $worker, ChunkFate::ReachesQuickBooks, new OrderTables([], $references));
         $now = new DateTimeImmutable(self::NOW);
