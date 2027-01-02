@@ -1,0 +1,7 @@
+# Writes the headers, lines and removed lines separately. It was there before the rule, which only stops new cases.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.multipleWritesNeedTransaction
+            path: ../../app/Infrastructure/Linnworks/Repositories/EloquentPurchaseOrderSyncRepository.php
+            message: '#::saveCoresBatch\(\)#'

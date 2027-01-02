@@ -1,0 +1,11 @@
+# The use case that calls each method opens the transaction: CreateMasterUseCase and DeleteOrphanedImageUseCase.
+parameters:
+    ignoreErrors:
+        -
+            identifier: alz.multipleWritesNeedTransaction
+            path: ../../app/Infrastructure/Catalog/Product/Repositories/EloquentProductImageRepository.php
+            message: '#::addMaster\(\)#'
+        -
+            identifier: alz.multipleWritesNeedTransaction
+            path: ../../app/Infrastructure/Catalog/Repositories/OrphanedProductImageRepository.php
+            message: '#::delete\(\)#'
