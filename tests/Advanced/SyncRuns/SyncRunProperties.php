@@ -22,10 +22,10 @@ use Tests\Advanced\Runner\AbstractPropertyTestCase;
 
 /**
  * The rule: a sync run ends once, when its last job ends, with each order counted once at its final outcome.
- * Leaves out the worker deaths that meet the known bugs whose issues KnownBugs names.
+ * Leaves out the cases of the known bugs whose issues KnownBugs names.
  *
- * Checks neither of two things that nothing written decides: whether the orders of a job that died, or whose token QuickBooks
- * rejected, are counted; and what becomes of a run whose request process dies before it queues the first job.
+ * Checks neither of two things that nothing written decides: whether the orders of a job that died are counted, and what
+ * becomes of a run whose request process dies before it queues the first job.
  *
  * @phpstan-import-type StepParts from RunHistory
  */

@@ -25,7 +25,7 @@ final class RunLedger
     /** Whether the save of a job's failed() handler failed, which is only logged by decision: such a run stays open. */
     public private(set) bool $hasLostEnd = false;
 
-    /** Whether every order reached a final outcome that a finished job saved. Nothing written says how to count the others. */
+    /** Whether every order reached a final outcome that a finished job saved. A job that died or whose save failed leaves the others open. */
     public private(set) bool $countsAreKnown = true;
 
     /** @var RunCounts the most orders that can have each final outcome */
@@ -59,11 +59,19 @@ final class RunLedger
 
     public function attempt(OrderChunkRunDTO $run, RunStep $step): void
     {
-        if ($step->chunkFate === ChunkFate::TokenIsRejected) {
-            $this->failUncounted();
+        if ($step->chunkFate === ChunkFate::NoFreeSlot) {
+            return;
         }
 
-        foreach ($step->chunkFate === ChunkFate::NoFreeSlot || $step->chunkFate === ChunkFate::TokenIsRejected ? [] : $step->fatesOf($run) as $fate) {
+        if ($step->chunkFate === ChunkFate::TokenIsRejected) {
+            $this->hasFailedJob = true;
+            $this->counts['not_attempted'] += \count($run->chunk->references);
+            $this->countsAreKnown = $this->countsAreKnown && ! KnownBugs::leavesOrdersUncounted($step->chunkFate);
+
+            return;
+        }
+
+        foreach ($step->fatesOf($run) as $fate) {
             $outcome = self::finalOutcome($fate, $step->chunkFate, $run->isLastAttempt());
             if ($outcome !== null) {
                 ++$this->counts[$outcome->value];

@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Tests\Advanced\SyncRuns;
 
 /**
- * The worker deaths left out of every history until the bug each one meets is fixed.
+ * The cases the suite leaves out until the bug each one meets is fixed: worker deaths that no history plays, and a chunk whose
+ * orders go unchecked.
  */
 final class KnownBugs
 {
@@ -22,6 +23,14 @@ final class KnownBugs
             [RunCall::PushWaitingCopy, CallStop::DiesAfter],
         ],
     ];
+
+    /** The run ends with too few orders counted: a chunk stops before any of its orders reaches an outcome. */
+    private const array CHUNK_LEFT_UNCOUNTED = ['COR-644' => ChunkFate::TokenIsRejected];
+
+    public static function leavesOrdersUncounted(ChunkFate $fate): bool
+    {
+        return $fate === self::CHUNK_LEFT_UNCOUNTED['COR-644'];
+    }
 
     public static function meets(RunCall $call, CallStop $stop, int $otherJobsLeft): bool
     {
