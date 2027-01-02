@@ -52,34 +52,34 @@ final readonly class DispatchBulkCostPriceJobsUseCase
      */
     private function dispatchChunks(array $batches): BulkCostPriceDispatchResult
     {
-        $batchesWithCosts = [];
-        foreach ($batches as $batch) {
-            $batchesWithCosts[] = [$batch, $this->currentCosts($batch)];
-        }
-
+        $jobs = [];
         $skuCount = 0;
-        $jobsDispatched = 0;
 
-        foreach ($batchesWithCosts as [$batch, $earlierCosts]) {
+        foreach ($batches as $batch) {
             foreach (\array_chunk($batch->commands, self::CHUNK_SIZE) as $chunk) {
-                $this->dispatcher->dispatchCostPriceBatch($batch->supplierName, $chunk, $earlierCosts);
+                $jobs[] = [$batch->supplierName, $chunk, $this->currentCosts($batch->supplierName, $chunk)];
                 $skuCount += \count($chunk);
-                $jobsDispatched++;
             }
         }
 
-        return new BulkCostPriceDispatchResult(\count($batches), $skuCount, $jobsDispatched);
+        foreach ($jobs as [$supplierName, $chunk, $earlierCosts]) {
+            $this->dispatcher->dispatchCostPriceBatch($supplierName, $chunk, $earlierCosts);
+        }
+
+        return new BulkCostPriceDispatchResult(\count($batches), $skuCount, \count($jobs));
     }
 
     /**
+     * @param list<UpdateCostPriceCommand> $commands
+     *
      * @throws DatabaseExceptionInterface
      */
-    private function currentCosts(SupplierCostPriceBatchDTO $batch): EarlierPrices
+    private function currentCosts(string $supplierName, array $commands): EarlierPrices
     {
-        $skus = \array_map(static fn(UpdateCostPriceCommand $command): string => $command->sku->value, $batch->commands);
+        $skus = \array_map(static fn(UpdateCostPriceCommand $command): string => $command->sku->value, $commands);
 
         return new EarlierPrices(CostPriceBySupplierTransformer::localCosts(
-            $batch->supplierName,
+            $supplierName,
             $this->supplierRepository->getSuppliersBySkus($skus),
         ));
     }
