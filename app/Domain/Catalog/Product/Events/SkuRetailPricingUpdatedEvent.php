@@ -7,6 +7,7 @@ namespace App\Domain\Catalog\Product\Events;
 use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\ValueObjects\IntId;
+use DateTimeImmutable;
 
 final readonly class SkuRetailPricingUpdatedEvent
 {
@@ -15,5 +16,6 @@ final readonly class SkuRetailPricingUpdatedEvent
         public Sku $sku,
         public ProductRetailPricing $previousPrices,
         public ProductRetailPricing $newPrices,
+        public DateTimeImmutable $changedAt,
     ) {}
 }

@@ -11,6 +11,6 @@ final class RecordPricePeriodListener
 {
     public function handle(SkuRetailPricingUpdatedEvent $event): void
     {
-        RecordPricePeriodJob::dispatch($event->sku, $event->newPrices);
+        RecordPricePeriodJob::dispatch($event->sku, $event->newPrices, $event->changedAt);
     }
 }

@@ -97,6 +97,7 @@ rules:
     - App\DevTools\PHPStan\Rules\Jobs\JobNamingPrefixRule
     - App\DevTools\PHPStan\Rules\Jobs\JobHandleMustCatchThrowableRule
     - App\DevTools\PHPStan\Rules\Jobs\JobTimestampInConstructorRule
+    - App\DevTools\PHPStan\Rules\Jobs\PriceJobMustCarryPriceAgeRule
     - App\DevTools\PHPStan\Rules\Exceptions\DomainExceptionMustExtendBaseRule
     - App\DevTools\PHPStan\Rules\Exceptions\NoCatchReturnEmptyRule
     - App\DevTools\PHPStan\Rules\Exceptions\DomainExceptionStaticMessageRule

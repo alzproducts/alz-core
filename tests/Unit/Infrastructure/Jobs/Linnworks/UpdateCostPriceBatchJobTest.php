@@ -12,6 +12,7 @@ use App\Application\Contracts\Linnworks\StockItemSupplierRepositoryInterface;
 use App\Application\Linnworks\Resolvers\SupplierGuidResolver;
 use App\Application\Linnworks\UpdateCostPriceBySupplier\UpdateCostPriceBySupplierUseCase;
 use App\Domain\Catalog\Product\Commands\UpdateCostPriceCommand;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
 use App\Domain\Catalog\Product\ValueObjects\ProductSupplier;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
@@ -85,7 +86,7 @@ final class UpdateCostPriceBatchJobTest extends TestCase
             ->andThrow(new ExternalServiceUnavailableException('Linnworks'));
         $this->supplierRepository->shouldNotReceive('bulkUpdatePurchasePrices');
 
-        $job = new UpdateCostPriceBatchJob('AcmeCo', $this->commands());
+        $job = new UpdateCostPriceBatchJob('AcmeCo', $this->commands(), new EarlierPrices([]));
 
         $this->expectException(ExternalServiceUnavailableException::class);
 
@@ -99,7 +100,7 @@ final class UpdateCostPriceBatchJobTest extends TestCase
         $this->inventoryUpdateClient->shouldReceive('updateStockSupplierStats')->once();
         $this->supplierRepository->shouldReceive('bulkUpdatePurchasePrices')->once();
 
-        $job = new UpdateCostPriceBatchJob('AcmeCo', $this->commands());
+        $job = new UpdateCostPriceBatchJob('AcmeCo', $this->commands(), new EarlierPrices([]));
 
         $job->handle($this->useCase);
     }
@@ -113,7 +114,7 @@ final class UpdateCostPriceBatchJobTest extends TestCase
             ->andReturn(['SKU-001' => []]);
         $this->inventoryClient->shouldNotReceive('resolveStockItemIds');
 
-        $job = new UpdateCostPriceBatchJob('AcmeCo', $this->commands());
+        $job = new UpdateCostPriceBatchJob('AcmeCo', $this->commands(), new EarlierPrices([]));
 
         $job->handle($this->useCase);
     }

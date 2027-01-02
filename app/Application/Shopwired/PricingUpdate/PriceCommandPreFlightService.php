@@ -12,12 +12,15 @@ use App\Domain\Catalog\Product\Validators\HasValidRetailPricingValidator;
 use App\Domain\Catalog\Product\Validators\PriceChangedValidator;
 use App\Domain\Catalog\Product\Validators\PriceCommandsVatRoundTripValidator;
 use App\Domain\Catalog\Product\Validators\SkuBelongsToProductValidator;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
 use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
+use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\ResolvedPriceUpdate;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
 use App\Domain\Exceptions\ValidationFailedException;
+use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\TaxRate;
 use Webmozart\Assert\Assert;
 
@@ -47,6 +50,7 @@ final class PriceCommandPreFlightService
         array $skuUpdates,
         Product $product,
         array $currentPrices,
+        ?EarlierPrices $earlierPrices = null,
     ): PreFlightValidationResult {
         /** @var list<SkippedPriceUpdateResult> $skipped */
         $skipped = [];
@@ -55,15 +59,10 @@ final class PriceCommandPreFlightService
         /** @var list<ResolvedPriceUpdate> $validated */
         $validated = [];
 
-        $submittedSkus = \array_map(
-            static fn(UpdatePriceCommand $cmd): Sku => $cmd->sku,
-            $skuUpdates,
-        );
+        $submittedSkus = \array_map(static fn(UpdatePriceCommand $cmd): Sku => $cmd->sku, $skuUpdates);
+        $skusWithNewerPrice = self::skusWithNewerPrice($skuUpdates, $product, $currentPrices, $earlierPrices);
 
-        $ownershipResult = (new SkuBelongsToProductValidator(
-            product: $product,
-            requiredSkus: $submittedSkus,
-        ))->validate();
+        $ownershipResult = (new SkuBelongsToProductValidator(product: $product, requiredSkus: $submittedSkus))->validate();
 
         /** @var array<string, true> $unownedLookup */
         $unownedLookup = [];
@@ -84,7 +83,9 @@ final class PriceCommandPreFlightService
             $currentPricing = $currentPrices[$command->sku->value] ?? null;
             Assert::notNull($currentPricing, "Owned SKU {$command->sku->value} must have pricing data");
 
-            $outcome = self::validateSingleCommand($command, $currentPricing);
+            $outcome = isset($skusWithNewerPrice[$command->sku->value])
+                ? new SkippedPriceUpdateResult($command->sku, 'A newer price was saved after this change was queued', newerPriceKept: true)
+                : self::validateSingleCommand($command, $currentPricing);
 
             match (true) {
                 $outcome instanceof ResolvedPriceUpdate => $validated[] = $outcome,
@@ -98,6 +99,51 @@ final class PriceCommandPreFlightService
             skipped: $skipped,
             permanentFailures: $permanentFailures,
         );
+    }
+
+    /**
+     * @param list<UpdatePriceCommand> $skuUpdates
+     * @param array<string, ProductRetailPricing> $currentPrices
+     *
+     * @return array<string, true>
+     */
+    private static function skusWithNewerPrice(array $skuUpdates, Product $product, array $currentPrices, ?EarlierPrices $earlierPrices): array
+    {
+        $skus = [];
+
+        foreach ($skuUpdates as $update) {
+            $currentPrice = ($currentPrices[$update->sku->value] ?? null)?->basePrice;
+
+            if ($update->price !== null && $earlierPrices?->hasNewerPrice($update->sku, $currentPrice, self::ownPrices($update->sku, $skuUpdates, $product)) === true) {
+                $skus[$update->sku->value] = true;
+            }
+        }
+
+        return $skus;
+    }
+
+    /**
+     * @param list<UpdatePriceCommand> $skuUpdates
+     *
+     * @return list<Money> the prices these updates give the SKU, its parent's included when it has no price of its own
+     */
+    private static function ownPrices(Sku $sku, array $skuUpdates, Product $product): array
+    {
+        $inherits = \array_any(
+            $product->variations ?? [],
+            static fn(ProductVariation $variation): bool => $variation->sku === $sku->value && $variation->priceOverride === null,
+        );
+        $prices = [];
+
+        foreach ($skuUpdates as $update) {
+            $givesPrice = $update->sku->value === $sku->value || ($inherits && $update->sku->value === $product->sku);
+
+            if ($givesPrice && $update->price !== null) {
+                $prices[] = $update->price;
+            }
+        }
+
+        return $prices;
     }
 
     /**

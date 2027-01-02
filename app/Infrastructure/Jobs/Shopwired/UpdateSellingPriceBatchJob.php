@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Infrastructure\Jobs\Shopwired;
 
 use App\Application\Shopwired\PricingUpdate\Results\FailedPriceUpdateResult;
+use App\Application\Shopwired\PricingUpdate\Results\SkippedPriceUpdateResult;
 use App\Application\Shopwired\PricingUpdate\UseCases\UpdateProductSellingPricesUseCase;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
 use App\Domain\Exceptions\Api\ExternalServiceUnavailableException;
 use App\Domain\Exceptions\Api\InvalidApiResponseException;
 use App\Domain\Exceptions\Api\RecordNotFoundException;
@@ -34,6 +36,7 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
     public function __construct(
         public readonly IntId $loggedProductId,
         public readonly array $commands,
+        public readonly EarlierPrices $earlierPrices,
     ) {
         parent::__construct();
         $this->onQueue(QueueName::Bulk->value);
@@ -62,13 +65,14 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
     public function handle(UpdateProductSellingPricesUseCase $useCase, LoggerInterface $logger): void
     {
         try {
-            $result = $useCase->execute($this->commands);
+            $result = $useCase->execute($this->commands, earlierPrices: $this->earlierPrices);
         } catch (ValidationFailedException $e) {
             $this->fail($e);
 
             return;
         }
 
+        $this->logNewerPricesKept($result->skipped, $logger);
         $this->logPermanentFailures($result->permanentFailures, $logger);
 
         $retryCause = $result->retryCause();
@@ -84,6 +88,21 @@ final class UpdateSellingPriceBatchJob extends AbstractJob
         return [
             new FailOnPermanentFailures(),
         ];
+    }
+
+    /**
+     * @param list<SkippedPriceUpdateResult> $skipped
+     */
+    private function logNewerPricesKept(array $skipped, LoggerInterface $logger): void
+    {
+        foreach ($skipped as $skip) {
+            if ($skip->newerPriceKept) {
+                $logger->warning('Bulk selling price update: SKU skipped, a newer price was saved after this change was queued', [
+                    'product_id' => $this->loggedProductId->value,
+                    'sku' => $skip->sku->value,
+                ]);
+            }
+        }
     }
 
     /**

@@ -11,5 +11,6 @@ final readonly class SkippedPriceUpdateResult
     public function __construct(
         public Sku $sku,
         public string $reason,
+        public bool $newerPriceKept = false,
     ) {}
 }

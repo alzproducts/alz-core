@@ -7,9 +7,16 @@ namespace App\Application\Shopwired\BulkSellingPriceUpdate;
 use App\Application\Contracts\Shopwired\ProductRepositoryInterface;
 use App\Application\Contracts\Shopwired\SellingPriceUpdateDispatcherInterface;
 use App\Application\Shopwired\BulkSellingPriceUpdate\Results\BulkSellingPriceDispatchResult;
+use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
 use App\Domain\Catalog\Product\Commands\UpdatePriceCommand;
+use App\Domain\Catalog\Product\Transformers\ProductRetailPricingTransformer;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
+use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
+use App\Domain\Exceptions\Api\RecordNotFoundException;
 use App\Domain\Exceptions\Contracts\DatabaseExceptionInterface;
+use App\Domain\Exceptions\Data\MissingRequiredDataException;
 use App\Domain\Exceptions\ValidationFailedException;
+use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\IntId;
 use Psr\Log\LoggerInterface;
 
@@ -26,6 +33,9 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
      *
      * @throws ValidationFailedException
      * @throws DatabaseExceptionInterface
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     public function execute(array $commands): BulkSellingPriceDispatchResult
     {
@@ -47,11 +57,22 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
     /**
      * @param array<int, non-empty-list<UpdatePriceCommand>> $grouped
      * @param int<0, max> $skuCount
+     *
+     * @throws DatabaseExceptionInterface
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
      */
     private function dispatchJobs(array $grouped, int $skuCount): BulkSellingPriceDispatchResult
     {
-        foreach ($grouped as $productId => $productCommands) {
-            $this->dispatcher->dispatchSellingPriceBatch(IntId::from($productId), $productCommands);
+        $batches = [];
+        foreach ($grouped as $id => $productCommands) {
+            $productId = IntId::from($id);
+            $batches[] = [$productId, $productCommands, $this->currentPrices($productId)];
+        }
+
+        foreach ($batches as [$productId, $productCommands, $earlierPrices]) {
+            $this->dispatcher->dispatchSellingPriceBatch($productId, $productCommands, $earlierPrices);
         }
 
         return new BulkSellingPriceDispatchResult(
@@ -59,6 +80,20 @@ final readonly class DispatchBulkSellingPriceJobsUseCase
             skuCount: $skuCount,
             jobsDispatched: \count($grouped),
         );
+    }
+
+    /**
+     * @throws DatabaseExceptionInterface
+     * @throws RecordNotFoundException
+     * @throws InvalidCustomFieldValueException
+     * @throws MissingRequiredDataException
+     */
+    private function currentPrices(IntId $productId): EarlierPrices
+    {
+        return new EarlierPrices(\array_map(
+            static fn(ProductRetailPricing $pricing): Money => $pricing->basePrice,
+            ProductRetailPricingTransformer::fromProduct($this->productRepo->getProduct($productId)),
+        ));
     }
 
     /**

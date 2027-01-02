@@ -11,6 +11,7 @@ use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Infrastructure\DatabaseOperationFailedException;
 use App\Domain\Operations\ValueObjects\PriceSnapshot;
 use App\Domain\Shared\Money\ValueObjects\Money;
+use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -46,10 +47,11 @@ final class RecordPricePeriodUseCaseTest extends TestCase
             ->with(Mockery::on(static fn(PriceSnapshot $s): bool => $s->sku->value === 'TEST-001'
                 && $s->basePriceGross === 29.99
                 && $s->salePriceGross === 19.99
+                && $s->changedAt->format('Y-m-d H:i') === '2026-03-01 12:00'
                 && $s->effectivePriceGross === 19.99
                 && $s->priceHasTax === true));
 
-        $this->useCase->execute(Sku::fromTrusted('TEST-001'), $pricing);
+        $this->useCase->execute(Sku::fromTrusted('TEST-001'), $pricing, new DateTimeImmutable('2026-03-01 12:00'));
     }
 
     #[Test]
@@ -68,7 +70,7 @@ final class RecordPricePeriodUseCaseTest extends TestCase
                 && $s->effectivePriceGross === 29.99
                 && $s->priceHasTax === true));
 
-        $this->useCase->execute(Sku::fromTrusted('TEST-001'), $pricing);
+        $this->useCase->execute(Sku::fromTrusted('TEST-001'), $pricing, new DateTimeImmutable('2026-03-01 12:00'));
     }
 
     #[Test]
@@ -86,7 +88,7 @@ final class RecordPricePeriodUseCaseTest extends TestCase
                 && $s->effectivePriceGross === 20.0
                 && $s->priceHasTax === false));
 
-        $this->useCase->execute(Sku::fromTrusted('TEST-001'), $pricing);
+        $this->useCase->execute(Sku::fromTrusted('TEST-001'), $pricing, new DateTimeImmutable('2026-03-01 12:00'));
     }
 
     #[Test]
@@ -102,6 +104,6 @@ final class RecordPricePeriodUseCaseTest extends TestCase
 
         $this->expectException(DatabaseOperationFailedException::class);
 
-        $this->useCase->execute(Sku::fromTrusted('TEST-001'), $pricing);
+        $this->useCase->execute(Sku::fromTrusted('TEST-001'), $pricing, new DateTimeImmutable('2026-03-01 12:00'));
     }
 }

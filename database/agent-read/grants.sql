@@ -388,6 +388,7 @@ GRANT SELECT (
     id, external_id, is_trade, is_active, is_credit_enabled, accepts_marketing, shopwired_created_at, created_at,
     updated_at
 ) ON TABLE shopwired.customers TO agent_readonly;
+GRANT SELECT (external_id, deleted_at) ON TABLE shopwired.deleted_orders TO agent_readonly;
 GRANT SELECT (
     id, external_id, title, option_no, sort_order, created_at, updated_at
 ) ON TABLE shopwired.filter_groups TO agent_readonly;

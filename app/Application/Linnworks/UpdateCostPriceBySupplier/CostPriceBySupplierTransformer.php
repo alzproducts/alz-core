@@ -8,13 +8,59 @@ use App\Application\Catalog\Commands\CostPriceChangeCommand;
 use App\Application\Catalog\Results\CostPriceUpdateResult;
 use App\Application\Catalog\Results\FailedCostPriceUpdateResult;
 use App\Domain\Catalog\Product\Commands\UpdateCostPriceCommand;
+use App\Domain\Catalog\Product\ValueObjects\EarlierPrices;
+use App\Domain\Catalog\Product\ValueObjects\ProductSupplier;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Inventory\ValueObjects\StockItemSupplierStat;
+use App\Domain\Shared\Money\ValueObjects\Money;
 use App\Domain\ValueObjects\Guid;
 use Webmozart\Assert\Assert;
 
 final readonly class CostPriceBySupplierTransformer
 {
+    /**
+     * @param array<string, list<ProductSupplier>> $suppliersBySku
+     *
+     * @return array<string, Money|null>
+     */
+    public static function localCosts(string $supplierName, array $suppliersBySku): array
+    {
+        return \array_map(
+            static fn(array $suppliers): ?Money => \array_find(
+                $suppliers,
+                static fn(ProductSupplier $supplier): bool => $supplier->supplierName === $supplierName,
+            )?->purchasePrice,
+            $suppliersBySku,
+        );
+    }
+
+    /**
+     * @param non-empty-list<UpdateCostPriceCommand> $commands
+     * @param array<string, Money|null> $localCosts
+     *
+     * @return array{list<UpdateCostPriceCommand>, list<Sku>} the commands still to run, and the SKUs whose cost is newer than the change
+     */
+    public static function partitionByNewerCost(array $commands, EarlierPrices $earlierCosts, array $localCosts): array
+    {
+        $ownCosts = [];
+        foreach ($commands as $command) {
+            $ownCosts[$command->sku->value][] = $command->costPrice;
+        }
+
+        $current = [];
+        $newer = [];
+        foreach ($commands as $command) {
+            $sku = $command->sku->value;
+            if ($earlierCosts->hasNewerPrice($command->sku, $localCosts[$sku] ?? null, $ownCosts[$sku] ?? [])) {
+                $newer[] = $command->sku;
+            } else {
+                $current[] = $command;
+            }
+        }
+
+        return [$current, $newer];
+    }
+
     /**
      * @param non-empty-list<UpdateCostPriceCommand> $commands
      *
