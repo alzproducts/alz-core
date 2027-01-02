@@ -50,7 +50,7 @@ final class PricePeriodTest extends TestCase
         $b->wait();
 
         self::assertSame('SAVED', $b->getOutput(), $b->getErrorOutput());
-        self::assertEquals(12.0, self::currentPrice());
+        self::assertSame(12.0, self::currentPrice());
         self::assertSame([[9.0, '10:00', '11:00'], [10.0, '11:00', '12:00'], [12.0, '12:00', null]], self::periods());
     }
 
@@ -61,7 +61,7 @@ final class PricePeriodTest extends TestCase
         $repo->recordPriceChange(self::snap(9.0, '10:00'));
         $repo->recordPriceChange(self::snap(12.0, '12:00'));
         $repo->recordPriceChange(self::snap(10.0, '11:00')); // the £10 change came first, its job was retried
-        self::assertEquals(12.0, self::currentPrice());
+        self::assertSame(12.0, self::currentPrice());
         self::assertSame([[9.0, '10:00', '11:00'], [10.0, '11:00', '12:00'], [12.0, '12:00', null]], self::periods());
     }
 
