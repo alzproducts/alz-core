@@ -11,9 +11,6 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use App\Infrastructure\QuickBooks\QuickBooksCustomerProvisioner;
 use DateTimeImmutable;
 
-/**
- * Runs the real provisioner on a simulated company.
- */
 final readonly class CustomerSync
 {
     private const int PLENTY_OF_SECONDS = 3600;

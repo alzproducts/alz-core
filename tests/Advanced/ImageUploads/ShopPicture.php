@@ -6,9 +6,6 @@ namespace Tests\Advanced\ImageUploads;
 
 use App\Domain\Catalog\Product\ValueObjects\ProductImage;
 
-/**
- * An image on the ShopWired product.
- */
 final class ShopPicture
 {
     public private(set) ?int $deletedAt = null;

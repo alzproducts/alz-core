@@ -7,9 +7,6 @@ namespace Tests\Advanced\QuickBooksCustomers;
 use App\Application\QuickBooks\OrderSync\DTOs\CustomerResolutionDTO;
 use App\Application\QuickBooks\OrderSync\Results\CustomerResolutionResult;
 
-/**
- * What one sync asked for, sent and returned.
- */
 final readonly class SyncRun
 {
     /**

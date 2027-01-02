@@ -6,9 +6,6 @@ namespace Tests\Advanced\ImageUploads;
 
 use App\Domain\ValueObjects\Uuid;
 
-/**
- * An image's own row.
- */
 final class ImageRecord
 {
     /** The latest shop copy, null before staff upload one. */

@@ -15,9 +15,6 @@ use App\Infrastructure\Jobs\Middleware\ServiceRateLimiter;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 
-/**
- * A job that changes a product's images in ShopWired.
- */
 abstract class AbstractShopwiredProductImageJob extends AbstractJob implements ShouldBeUniqueUntilProcessing
 {
     private const int OVERLAP_RELEASE_SECONDS = 10;

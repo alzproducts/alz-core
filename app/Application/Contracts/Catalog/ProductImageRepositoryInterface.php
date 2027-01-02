@@ -24,9 +24,6 @@ interface ProductImageRepositoryInterface
      */
     public function recordAssociated(IntId $productId, array $images): void;
 
-    /**
-     * An ID for an image that has no record yet.
-     */
     public function newId(): Uuid;
 
     /**
