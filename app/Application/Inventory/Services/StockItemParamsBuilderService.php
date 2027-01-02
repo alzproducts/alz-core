@@ -9,6 +9,7 @@ use App\Application\Inventory\Params\CreateStockItemParams;
 use App\Domain\Catalog\Product\Resolvers\VariationImageResolver;
 use App\Domain\Catalog\Product\Resolvers\VariationOptionMatcher;
 use App\Domain\Catalog\Product\Resolvers\VariationPriceResolver;
+use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Inventory\Enums\ExtendedPropertyName;
 use App\Domain\Shared\Money\ValueObjects\Money;
@@ -41,7 +42,7 @@ final readonly class StockItemParamsBuilderService
             ? Money::zeroRated($prices->price)
             : Money::inclusive($prices->price);
 
-        $purchasePrice = $this->resolvePurchasePrice($variation, $prices->costPrice, $context->standardSignVariations);
+        $purchasePrice = $this->resolvePurchasePrice($variation, $prices->costPrice, $context->standardSignProduct);
 
         $mpn = $context->command->copyParentMpn
             ? $supplier->code
@@ -66,22 +67,26 @@ final readonly class StockItemParamsBuilderService
         );
     }
 
-    /**
-     * @param list<ProductVariation>|null $standardSignVariations
-     */
     private function resolvePurchasePrice(
         ProductVariation $variation,
-        ?float $costPrice,
-        ?array $standardSignVariations,
+        ?float $variationCost,
+        ?Product $standardSignProduct,
     ): ?Money {
-        if ($standardSignVariations !== null) {
-            $matched = $this->optionMatcher->findMatch($variation, $standardSignVariations);
+        $cost = $this->standardSignCost($variation, $standardSignProduct) ?? $variationCost;
 
-            if ($matched?->costPrice !== null) {
-                return Money::exclusive($matched->costPrice);
-            }
+        return $cost !== null ? Money::exclusive($cost) : null;
+    }
+
+    private function standardSignCost(ProductVariation $variation, ?Product $standardSignProduct): ?float
+    {
+        if ($standardSignProduct === null) {
+            return null;
         }
 
-        return $costPrice !== null ? Money::exclusive($costPrice) : null;
+        $matched = $this->optionMatcher->findMatch($variation, $standardSignProduct->variations ?? []);
+
+        return $matched !== null
+            ? $this->priceResolver->resolveFromProduct($matched, $standardSignProduct)->costPrice
+            : null;
     }
 }

@@ -174,7 +174,7 @@ final class StockItemParamsBuilderServiceTest extends TestCase
             $variation,
             self::createContext(
                 command: self::createCommand(isStandardSign: true),
-                standardSignVariations: [$referenceVariation],
+                standardSignProduct: self::createProduct(costPrice: null, variations: [$referenceVariation]),
             ),
         );
 
@@ -200,7 +200,7 @@ final class StockItemParamsBuilderServiceTest extends TestCase
             $variation,
             self::createContext(
                 command: self::createCommand(isStandardSign: true),
-                standardSignVariations: [$referenceVariation],
+                standardSignProduct: self::createProduct(costPrice: null, variations: [$referenceVariation]),
             ),
         );
 
@@ -226,7 +226,85 @@ final class StockItemParamsBuilderServiceTest extends TestCase
             $variation,
             self::createContext(
                 command: self::createCommand(isStandardSign: true),
-                standardSignVariations: [$referenceVariation],
+                standardSignProduct: self::createProduct(costPrice: null, variations: [$referenceVariation]),
+            ),
+        );
+
+        self::assertNotNull($result->purchasePrice);
+        self::assertSame(12.50, $result->purchasePrice->toNet());
+    }
+
+    #[Test]
+    public function it_uses_the_standard_sign_product_cost_when_the_match_inherits_it(): void
+    {
+        $variation = self::createVariation(
+            costPrice: 12.50,
+            options: [self::option('Size', 'B')],
+        );
+
+        $referenceVariation = self::createVariation(
+            id: 99,
+            costPrice: -1.0,
+            options: [self::option('Size', 'B')],
+        );
+
+        $result = $this->service->build(
+            $variation,
+            self::createContext(
+                command: self::createCommand(isStandardSign: true),
+                standardSignProduct: self::createProduct(costPrice: 7.25, variations: [$referenceVariation]),
+            ),
+        );
+
+        self::assertNotNull($result->purchasePrice);
+        self::assertSame(7.25, $result->purchasePrice->toNet());
+    }
+
+    #[Test]
+    public function it_falls_back_to_variation_cost_when_the_standard_sign_cost_is_unknown(): void
+    {
+        $variation = self::createVariation(
+            costPrice: 12.50,
+            options: [self::option('Size', 'B')],
+        );
+
+        $referenceVariation = self::createVariation(
+            id: 99,
+            costPrice: -1.0,
+            options: [self::option('Size', 'B')],
+        );
+
+        $result = $this->service->build(
+            $variation,
+            self::createContext(
+                command: self::createCommand(isStandardSign: true),
+                standardSignProduct: self::createProduct(costPrice: 0.0, variations: [$referenceVariation]),
+            ),
+        );
+
+        self::assertNotNull($result->purchasePrice);
+        self::assertSame(12.50, $result->purchasePrice->toNet());
+    }
+
+    #[Test]
+    public function it_falls_back_to_variation_cost_when_standard_sign_match_has_zero_cost(): void
+    {
+        $variation = self::createVariation(
+            costPrice: 12.50,
+            options: [self::option('Size', 'B')],
+        );
+
+        $referenceVariation = self::createVariation(
+            id: 99,
+            costPrice: 0.0,
+            options: [self::option('Size', 'B')],
+        );
+
+        $result = $this->service->build(
+            $variation,
+            self::createContext(
+                command: self::createCommand(isStandardSign: true),
+                standardSignProduct: self::createProduct(costPrice: 7.25, variations: [$referenceVariation]),
             ),
         );
 
@@ -323,20 +401,17 @@ final class StockItemParamsBuilderServiceTest extends TestCase
         self::assertSame('550e8400-e29b-41d4-a716-446655440001', $result->categoryId->value);
     }
 
-    /**
-     * @param list<ProductVariation>|null $standardSignVariations
-     */
     private static function createContext(
         ?Product $product = null,
         ?StockItemFull $template = null,
         ?GenerateVariantSkusCommand $command = null,
-        ?array $standardSignVariations = null,
+        ?Product $standardSignProduct = null,
     ): VariationProcessingContextDTO {
         return new VariationProcessingContextDTO(
             product: $product ?? self::createProduct(),
             template: $template ?? self::createTemplate(),
             command: $command ?? self::createCommand(),
-            standardSignVariations: $standardSignVariations,
+            standardSignProduct: $standardSignProduct,
         );
     }
 
@@ -365,9 +440,13 @@ final class StockItemParamsBuilderServiceTest extends TestCase
         );
     }
 
+    /**
+     * @param list<ProductVariation> $variations
+     */
     private static function createProduct(
         bool $vatExclusive = false,
         ?float $costPrice = 15.00,
+        array $variations = [],
     ): Product {
         return new Product(
             id: 12345,
@@ -389,7 +468,7 @@ final class StockItemParamsBuilderServiceTest extends TestCase
             metaTitle: null,
             metaDescription: null,
             categoryIds: [1],
-            variations: [],
+            variations: $variations,
             images: [],
             rawCustomFields: [],
             customFields: CustomFieldValueList::empty(),

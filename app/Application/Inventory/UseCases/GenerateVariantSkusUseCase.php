@@ -13,6 +13,7 @@ use App\Application\Inventory\Services\GenerateStockItemFromVariationService;
 use App\Application\Inventory\Services\StockItemParamsBuilderService;
 use App\Application\Shopwired\Services\ProductSyncService;
 use App\Domain\Catalog\CustomFields\Exceptions\InvalidCustomFieldValueException;
+use App\Domain\Catalog\Product\ValueObjects\Product;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use App\Domain\Catalog\Product\ValueObjects\Sku;
 use App\Domain\Exceptions\Api\AbstractApiException;
@@ -94,8 +95,8 @@ final readonly class GenerateVariantSkusUseCase
             return GenerateVariantSkusResult::allSkipped(\count($product->variations), $product->title);
         }
 
-        $standardSignVariations = $command->isStandardSign
-            ? $this->loadStandardSignVariations()
+        $standardSignProduct = $command->isStandardSign
+            ? $this->loadStandardSignProduct()
             : null;
 
         $created = 0;
@@ -105,7 +106,7 @@ final readonly class GenerateVariantSkusUseCase
         /** @var list<int> $failedVariationIds */
         $failedVariationIds = [];
 
-        $context = new VariationProcessingContextDTO($product, $template, $command, $standardSignVariations);
+        $context = new VariationProcessingContextDTO($product, $template, $command, $standardSignProduct);
 
         foreach ($skuLessVariations as $variation) {
             $result = $this->processVariation($variation, $context);
@@ -171,14 +172,12 @@ final readonly class GenerateVariantSkusUseCase
     }
 
     /**
-     * @return list<ProductVariation>
-     *
      * @throws RecordNotFoundException
      * @throws DatabaseExceptionInterface
      * @throws InvalidCustomFieldValueException
      * @throws MissingRequiredDataException
      */
-    private function loadStandardSignVariations(): array
+    private function loadStandardSignProduct(): Product
     {
         $standardProduct = $this->productRepository->getProduct(IntId::from($this->standardSignProductId));
 
@@ -187,7 +186,7 @@ final readonly class GenerateVariantSkusUseCase
             'variation_count' => \count($standardProduct->variations ?? []),
         ]);
 
-        return $standardProduct->variations ?? [];
+        return $standardProduct;
     }
 
     private function dispatchNotificationEvent(GenerateVariantSkusResult $result, GenerateVariantSkusCommand $command): void
