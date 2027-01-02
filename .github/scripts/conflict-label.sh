@@ -21,6 +21,14 @@
 # trunk merge on one layer leaves the layers above it behind, so a stack is
 # rebased whole by `work restack` (AGN-724).
 #
+# A resolver run swaps `conflict` for `conflict-resolving` until it ends
+# (AGN-890). While that label is under CL_STALE old the PR is left alone; older,
+# the run is dead: a CONFLICTING PR gets `conflict` in its place and a MERGEABLE
+# one loses it. The daily run (no PUSHED_BRANCH, no PR_NUMBER) also takes off and
+# adds again a `conflict` older than CL_STALE, which fires the resolver anew for
+# a PR whose first run never started. CL_STALE must outlast the longest resolver
+# run: each one up to January 2027 took under an hour, verification included.
+#
 # Env: GH_TOKEN; REPO (owner/name); BASE (default: main when the repo's
 # .claude/settings.local.json or, failing that, .claude/settings.json sets
 # env.BRANCH_FROM_MAIN true, else develop); PUSHED_BRANCH (on a push
@@ -31,7 +39,7 @@
 # TARGET_SHA (the pushed SHA, logged to tie the run to it; empty: the base
 # branch's current head);
 # CL_INTERVAL (seconds between polls, default 20); CL_CAP (seconds of polling,
-# default 180).
+# default 180); CL_STALE (seconds, default 7200: see above).
 # Exit: 0 done, cap reached and non-trunk push included; 1 a gh call or the
 # trunk lookup failed (see action:); 64 usage; 69 gh or jq missing.
 set -euo pipefail
@@ -55,6 +63,21 @@ cl_trunk() {  # the first settings file defining BRANCH_FROM_MAIN, even as "", d
     echo develop
 }
 
+cl_stale() {  # <pr> <label> — prints true when the label was last added over CL_STALE seconds ago, else false; 1 when unreadable
+    local at
+    at=$(gh api "repos/$REPO/issues/$1/events?per_page=100" --paginate \
+        --jq ".[] | select(.event == \"labeled\" and .label.name == \"$2\") | .created_at" | tail -n 1) || return 1
+    jq -nr --arg at "$at" --argjson max "$CL_STALE" '$at != "" and now - ($at | fromdate) > $max'
+}
+
+cl_unlabel() {  # <pr> <label> — 0 removed, 2 already gone (404: another run or the resolver took it), 1 failed
+    local err
+    if err=$(gh api -X DELETE "repos/$REPO/issues/$1/labels/$2" 2>&1 >/dev/null); then return 0; fi
+    [[ "$err" != *"HTTP 404"* ]] || return 2
+    printf '%s\n' "$err" >&2
+    return 1
+}
+
 for tool in gh jq; do
     command -v "$tool" >/dev/null 2>&1 ||
         cl_fail 69 "$tool is not installed" "the runner image lacks $tool" "install $tool in a step before this one" escalate
@@ -67,13 +90,14 @@ PR_NUMBER=${PR_NUMBER:-}
 TARGET_SHA=${TARGET_SHA:-}
 CL_INTERVAL=${CL_INTERVAL:-20}
 CL_CAP=${CL_CAP:-180}
+CL_STALE=${CL_STALE:-7200}
 [[ "$REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] ||
     cl_fail 64 "REPO must be owner/name: ${REPO:-<unset>}" "the workflow did not pass github.repository" "set REPO" fix-call
 [[ -z "$PR_NUMBER" || "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] ||
     cl_fail 64 "PR_NUMBER must be a PR number: $PR_NUMBER" "the workflow passed something else" "pass the pull_request number or leave it empty" fix-call
-[[ "$CL_INTERVAL" =~ ^[1-9][0-9]*$ && "$CL_CAP" =~ ^[0-9]+$ ]] ||
-    cl_fail 64 "CL_INTERVAL must be a positive integer and CL_CAP a whole number" "got '$CL_INTERVAL' and '$CL_CAP'" \
-        "unset them for the defaults (20 and 180)" fix-call
+[[ "$CL_INTERVAL" =~ ^[1-9][0-9]*$ && "$CL_CAP" =~ ^[0-9]+$ && "$CL_STALE" =~ ^[1-9][0-9]*$ ]] ||
+    cl_fail 64 "CL_INTERVAL and CL_STALE must be positive integers and CL_CAP a whole number" "got '$CL_INTERVAL', '$CL_STALE' and '$CL_CAP'" \
+        "unset them for the defaults (20, 7200 and 180)" fix-call
 
 if [[ -z "$BASE" ]]; then
     # shellcheck disable=SC2310  # intentional: cl_fail handles the failure
@@ -120,21 +144,49 @@ if [[ "$capped" == true ]]; then
     echo "cap: stopped after ${CL_CAP}s; left unlabelled until a later run: $pending"
 fi
 
-# Conflicted PRs: "<number> <true when already labelled>" lines.
-CONFLICTED='.[] | select(.mergeable == "CONFLICTING")
-    | "\(.number) \(any(.labels[].name; . == "conflict" or . == "conflict-needs-tom"))"'
+# Conflicted PRs: "<number> <label>", the label being the one that decides, or none.
+# shellcheck disable=SC2016  # intentional: $l is a jq variable
+CONFLICTED='.[] | select(.mergeable == "CONFLICTING") | [.labels[].name] as $l
+    | "\(.number) \(first(("conflict-needs-tom", "conflict-resolving", "conflict") | select(IN($l[]))) // "none")"'
+daily=false
+[[ -n "$PUSHED_BRANCH$PR_NUMBER" ]] || daily=true
 to_label=()
 already=()
-while read -r n labelled; do
+failed=()
+while read -r n label; do
     [[ -n "$n" ]] || continue
-    if [[ "$labelled" == true ]]; then already+=("#$n"); else to_label+=("$n"); fi
+    stale=false
+    if [[ "$label" == conflict-resolving || ("$label" == conflict && "$daily" == true) ]]; then
+        # shellcheck disable=SC2310  # intentional: a failed read is recorded
+        if ! stale=$(cl_stale "$n" "$label"); then failed+=("#$n"); continue; fi
+    fi
+    if [[ "$label" == none || "$stale" == true ]]; then
+        to_label+=("$n $label")
+    elif [[ "$label" == conflict-resolving ]]; then
+        echo "being resolved: #$n"
+    else
+        already+=("#$n")
+    fi
 done < <(jq -r "$CONFLICTED" <<<"$list")
 ((${#already[@]} == 0)) || echo "already labelled: ${already[*]}"
 
-failed=()
-for n in ${to_label[@]+"${to_label[@]}"}; do
+for entry in ${to_label[@]+"${to_label[@]}"}; do
+    read -r n label <<<"$entry"
     if ! stack=$(gh api "repos/$REPO/pulls/$n" --jq '.stack.number // "none"'); then failed+=("#$n"); continue; fi
-    if [[ "$stack" != none ]]; then echo "stacked: #$n is in stack $stack; run work restack --pr $n"; continue; fi
+    if [[ "$stack" != none ]]; then
+        echo "stacked: #$n is in stack $stack; run work restack --pr $n"
+        # A dead run's label would keep merge-gate waiting for it.
+        [[ "$label" == conflict-resolving ]] || continue
+    fi
+    if [[ "$label" != none ]]; then
+        rc=0
+        # shellcheck disable=SC2310  # intentional: its status is the answer
+        cl_unlabel "$n" "$label" || rc=$?
+        if [[ "$rc" == 2 ]]; then echo "left alone: #$n lost $label during this run"; continue; fi
+        if [[ "$rc" != 0 ]]; then failed+=("#$n"); continue; fi
+        echo "stale: #$n carried $label for over ${CL_STALE}s"
+    fi
+    [[ "$stack" == none ]] || continue
     # REST, not gh pr edit: it creates the label on first use and needs no projects scope.
     if gh api -X POST "repos/$REPO/issues/$n/labels" -f 'labels[]=conflict' >/dev/null; then
         echo "labelled: #$n conflict"
@@ -144,24 +196,26 @@ for n in ${to_label[@]+"${to_label[@]}"}; do
 done
 ((${#to_label[@]} > 0)) || echo "labelled: none"
 if ((${#failed[@]} > 0)); then
-    cl_fail 1 "adding conflict failed on ${failed[*]}" "gh api refused the PR read or the label call: token permissions or the network" \
+    cl_fail 1 "adding conflict failed on ${failed[*]}" "gh api refused the PR read, the label events or a label call: token permissions or the network" \
         "check the workflow's issues and pull-requests write permissions, then re-run" retry
 fi
 
 # Mergeable again (AGN-566): "<number> <label>" for each conflict label to drop.
 # shellcheck disable=SC2016  # intentional: $n is a jq variable
 CLEARED='.[] | select(.mergeable == "MERGEABLE") | .number as $n
-    | .labels[].name | select(. == "conflict" or . == "conflict-needs-tom") | "\($n) \(.)"'
+    | .labels[].name | select(IN("conflict", "conflict-needs-tom", "conflict-resolving")) | "\($n) \(.)"'
 unfailed=()
 while read -r n label; do
     [[ -n "$n" ]] || continue
-    # A 404 means the label is already gone: another run or the resolver took it.
-    if err=$(gh api -X DELETE "repos/$REPO/issues/$n/labels/$label" 2>&1 >/dev/null) || [[ "$err" == *"HTTP 404"* ]]; then
-        echo "unlabelled: #$n $label"
-    else
-        printf '%s\n' "$err" >&2
-        unfailed+=("#$n")
+    if [[ "$label" == conflict-resolving ]]; then
+        # shellcheck disable=SC2310  # intentional: a failed read is recorded
+        if ! stale=$(cl_stale "$n" "$label"); then unfailed+=("#$n"); continue; fi
+        if [[ "$stale" != true ]]; then echo "being resolved: #$n"; continue; fi
     fi
+    rc=0
+    # shellcheck disable=SC2310  # intentional: its status is the answer
+    cl_unlabel "$n" "$label" || rc=$?
+    if [[ "$rc" == 1 ]]; then unfailed+=("#$n"); else echo "unlabelled: #$n $label"; fi
 done < <(jq -r "$CLEARED" <<<"$list")
 if ((${#unfailed[@]} > 0)); then
     cl_fail 1 "removing a conflict label failed on ${unfailed[*]}" "gh api refused the label call: token permissions or the network" \
