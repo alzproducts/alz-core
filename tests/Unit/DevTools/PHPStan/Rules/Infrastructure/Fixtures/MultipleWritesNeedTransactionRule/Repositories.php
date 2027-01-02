@@ -49,6 +49,12 @@ final readonly class UnprotectedRepository
         $this->gateway->insertMany(NoteModel::class, [['order_id' => $id]]);
     }
 
+    public function writeAfterCommit(int $id): void // error
+    {
+        $this->gateway->transact(fn(): int => $this->gateway->deleteWhere(NoteModel::class, 'order_id', $id));
+        NoteModel::query()->where('order_id', $id)->incrementEach(['attempts' => 1]);
+    }
+
     private function markDone(int $id): void
     {
         $this->gateway->updateWhere(NoteModel::class, 'order_id', $id, ['done' => true]);

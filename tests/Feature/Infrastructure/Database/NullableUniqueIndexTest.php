@@ -46,7 +46,7 @@ final class NullableUniqueIndexTest extends TestCase
             AND NOT i.indisprimary
             AND NOT i.indnullsnotdistinct
             AND CASE WHEN i.indkey[k.position - 1] = 0
-                THEN pg_get_indexdef(i.indexrelid, k.position, false) ~ ('\m' || quote_ident(a.attname) || '\M')
+                THEN pg_get_indexdef(i.indexrelid, k.position, false) ~ ('(^|\W)' || quote_ident(a.attname) || '(\W|$)')
                 ELSE i.indkey[k.position - 1] = a.attnum
             END
             AND NOT (
@@ -65,6 +65,7 @@ final class NullableUniqueIndexTest extends TestCase
         yield 'a nullable column' => ['(code)'];
         yield 'a nullable column beside a required one' => ['(id, code)'];
         yield 'an expression on a nullable column' => ['(lower(code))'];
+        yield 'an expression on a column whose name needs quotes' => ['(lower("position"))'];
         yield 'a WHERE clause about another column' => ['(code) WHERE site IS NOT NULL'];
         yield 'a WHERE clause that lets NULL back in' => ['(code) WHERE code IS NOT NULL OR site IS NOT NULL'];
         yield 'one of two nullable columns left out' => ['(code, site) WHERE code IS NOT NULL'];
@@ -107,7 +108,7 @@ final class NullableUniqueIndexTest extends TestCase
     private static function createIndex(string $definition): void
     {
         DB::statement('CREATE SCHEMA null_fixture');
-        DB::statement('CREATE TABLE null_fixture.notes (id bigint NOT NULL, code text, site text)');
+        DB::statement('CREATE TABLE null_fixture.notes (id bigint NOT NULL, code text, site text, "position" text)');
         DB::statement("CREATE UNIQUE INDEX notes_unique ON null_fixture.notes {$definition}");
     }
 

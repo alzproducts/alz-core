@@ -46,6 +46,7 @@ final class MultipleWritesNeedTransactionRuleTest extends RuleTestCase
             self::error('addThroughHelper', 28),
             self::error('onlyOneInside', 34),
             self::error('replaceHalfProtected', 46),
+            self::error('writeAfterCommit', 52),
         ]);
     }
 

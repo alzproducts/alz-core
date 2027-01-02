@@ -44,7 +44,10 @@ final class MigrationSchemaChanges
 
     private const array INDEX_METHODS = ['index', 'unique', 'primary', 'fulltext', 'spatialindex', 'vectorindex', 'rawindex'];
 
-    private const array CONSTRAINT_METHODS = ['foreign', 'constrained'];
+    /** Laravel ignores online() on primary(). */
+    private const array ONLINE_INDEX_METHODS = ['index', 'unique', 'fulltext', 'spatialindex', 'vectorindex', 'rawindex'];
+
+    private const array CONSTRAINT_METHODS = ['foreign', 'constrained', 'references'];
 
     /** @var array<string, Expr> */
     private array $constants = [];
@@ -57,6 +60,9 @@ final class MigrationSchemaChanges
 
     /** @var list<string> */
     private array $validatedConstraints = [];
+
+    /** @var array<string, true> the constraints added with NOT VALID, which the same migration must not validate */
+    private array $notValid = [];
 
     private function __construct(private readonly NodeFinder $finder = new NodeFinder()) {}
 
@@ -188,7 +194,7 @@ final class MigrationSchemaChanges
         foreach ($this->blueprintChains($callback->value) as $chain) {
             // intentional: Laravel drops online() when the index is chained on a column, so only a direct index call can use it.
             if (\array_intersect(\array_slice($chain, 1), self::INDEX_METHODS) !== []
-                || (\in_array($chain[0], self::INDEX_METHODS, true) && ! \in_array('online', $chain, true))) {
+                || (\in_array($chain[0], self::INDEX_METHODS, true) && ! (\in_array($chain[0], self::ONLINE_INDEX_METHODS, true) && \in_array('online', $chain, true)))) {
                 $this->blockingIndexes[] = $name;
             }
 
@@ -246,17 +252,23 @@ final class MigrationSchemaChanges
     private function readAlterClause(string $table, string $clause): void
     {
         if (\preg_match(self::ADD_CONSTRAINT, $clause, $constraint) === 1) {
-            $validated = \in_array(\mb_strtoupper($constraint[1][0]), ['C', 'F'], true);
+            $checksRows = \in_array(\mb_strtoupper($constraint[1][0]), ['C', 'F'], true);
 
-            if ($validated && \preg_match('/\bNOT\s+VALID\b/i', $clause) !== 1) {
+            if ($checksRows && \preg_match('/\bNOT\s+VALID\b/i', $clause) !== 1) {
                 $this->validatedConstraints[] = $table;
+            } elseif ($checksRows) {
+                $this->notValid[$table] = true;
             }
 
-            if (! $validated && \preg_match('/\bUSING\s+INDEX\s+(?!TABLESPACE)/i', $clause) !== 1) {
+            if (! $checksRows && \preg_match('/\bUSING\s+INDEX\s+(?!TABLESPACE)/i', $clause) !== 1) {
                 $this->blockingIndexes[] = $table;
             }
 
             return;
+        }
+
+        if (isset($this->notValid[$table]) && \preg_match('/^VALIDATE\s+CONSTRAINT\b/i', $clause) === 1) {
+            $this->validatedConstraints[] = $table;
         }
 
         if (\preg_match('/^ADD\s/i', $clause) !== 1) {

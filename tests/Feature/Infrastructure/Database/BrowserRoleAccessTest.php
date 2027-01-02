@@ -12,8 +12,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * A table the browser roles can reach must have row-level security. A materialized view and a foreign table cannot
- * have it, so those roles must not reach one at all.
+ * A table the browser roles can reach must have row-level security, and a view must be security_invoker, or it reads
+ * past the policies of its tables. A materialized view and a foreign table can have neither, so those roles must not
+ * reach one at all.
  */
 #[CoversNothing]
 final class BrowserRoleAccessTest extends TestCase
@@ -21,15 +22,19 @@ final class BrowserRoleAccessTest extends TestCase
     use DatabaseTransactions;
     use ReadsApplicationSchemas;
 
-    private const string FIX = 'Revoke the role\'s rights on the table, or run ALTER TABLE ... ENABLE ROW LEVEL SECURITY and add a policy for it.';
+    private const string FIX = 'Revoke the role\'s rights on the table, or run ALTER TABLE ... ENABLE ROW LEVEL SECURITY and add a policy for it; for a view, set security_invoker = true.';
 
     private const string UNPROTECTED_SQL = <<<'SQL'
         SELECT r.role || ' reaches ' || format('%I.%I', n.nspname, c.relname) AS reached
         FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
         CROSS JOIN (VALUES ('anon'::name), ('authenticated'::name)) AS r(role)
-        WHERE c.relkind IN ('r', 'p', 'm', 'f')
+        WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f')
             AND NOT c.relrowsecurity
+            AND NOT EXISTS (
+                SELECT 1 FROM pg_options_to_table(c.reloptions) AS o
+                WHERE o.option_name = 'security_invoker' AND o.option_value::boolean
+            )
             AND has_schema_privilege(r.role, n.oid, 'USAGE')
             AND (
                 has_table_privilege(r.role, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
@@ -79,6 +84,17 @@ final class BrowserRoleAccessTest extends TestCase
         DB::statement('ALTER TABLE browser_fixture.notes ENABLE ROW LEVEL SECURITY');
 
         self::assertSame([], self::unprotected());
+    }
+
+    #[Test]
+    public function a_view_is_found_unless_it_runs_with_the_callers_rights(): void
+    {
+        self::createReachableTable('anon', 'ALTER TABLE browser_fixture.notes ENABLE ROW LEVEL SECURITY');
+        DB::statement('CREATE VIEW browser_fixture.all_notes AS SELECT id FROM browser_fixture.notes');
+        DB::statement('CREATE VIEW browser_fixture.own_notes WITH (security_invoker = true) AS SELECT id FROM browser_fixture.notes');
+        DB::statement('GRANT SELECT ON browser_fixture.all_notes, browser_fixture.own_notes TO anon');
+
+        self::assertSame(['anon reaches browser_fixture.all_notes'], self::unprotected());
     }
 
     private static function createReachableTable(string $role, string $grant): void

@@ -21,7 +21,8 @@ use PhpParser\Node\Stmt\Return_;
 
 /**
  * Counts the database writes each method of a class can make outside a transaction, read from its AST. A call to another
- * method of the class counts as one write when that method writes: the method itself answers for the rest.
+ * method of the class counts as one write when that method writes: the method itself answers for the rest. A write in a
+ * loop counts once, because the loops here commit each batch by itself on purpose.
  */
 final class UntransactedWrites
 {
@@ -36,6 +37,8 @@ final class UntransactedWrites
         'save', 'savequietly', 'saveorfail', 'update', 'updatequietly', 'updateorcreate', 'updateorinsert', 'insert',
         'insertorignore', 'insertgetid', 'insertusing', 'upsert', 'create', 'createquietly', 'forcecreate', 'firstorcreate',
         'createorfirst', 'delete', 'deletequietly', 'forcedelete', 'destroy', 'truncate', 'increment', 'decrement',
+        'incrementeach', 'decrementeach', 'updatefrom', 'insertorignoreusing', 'insertreturning', 'insertorignorereturning',
+        'fillandinsert', 'fillandinsertorignore', 'fillandinsertgetid', 'incrementorcreate', 'forcecreatequietly',
         'affectingstatement', 'statement', 'unprepared',
     ];
 
@@ -168,7 +171,8 @@ final class UntransactedWrites
     private function writesIn(Node $node): int
     {
         if (self::isTransaction($node)) {
-            return 0;
+            // intentional: each transaction commits by itself, so a write after it can still fail alone.
+            return \min(1, $this->mostWrites(self::children($node)));
         }
 
         $own = $this->ownMethod($node);

@@ -90,6 +90,7 @@ final class MigrationSchemaGuardTest extends TestCase
                 'm/materialized_view.php: catalog.sales: ' . MigrationSchemaGuardCheck::INDEX_FIX,
                 'm/blueprint.php: shopwired.orders: ' . MigrationSchemaGuardCheck::INDEX_FIX,
                 'm/column.php: shopwired.orders: ' . MigrationSchemaGuardCheck::INDEX_FIX,
+                'm/primary.php: shopwired.orders: ' . MigrationSchemaGuardCheck::INDEX_FIX,
                 'm/unique.php: shopwired.orders: ' . MigrationSchemaGuardCheck::INDEX_FIX,
                 'm/helper.php: shopwired.orders: ' . MigrationSchemaGuardCheck::INDEX_FIX,
                 'm/loop.php: unknown_value: ' . MigrationSchemaGuardCheck::INDEX_FIX,
@@ -100,6 +101,8 @@ final class MigrationSchemaGuardTest extends TestCase
                 'm/blueprint.php' => self::migration("Schema::table('shopwired.orders', static function (Blueprint \$table): void { \$table->index('reference'); });"),
                 // Laravel ignores online() here: it is set on the column, not on the index.
                 'm/column.php' => self::migration("Schema::table('shopwired.orders', static function (Blueprint \$table): void { \$table->text('code')->unique()->online(); });"),
+                // Laravel ignores online() on a primary key.
+                'm/primary.php' => self::migration("Schema::table('shopwired.orders', static function (Blueprint \$table): void { \$table->primary('id')->online(); });"),
                 'm/unique.php' => self::migration("DB::statement('ALTER TABLE shopwired.orders ADD COLUMN code text, ADD CONSTRAINT orders_code UNIQUE (code, site)');"),
                 'm/helper.php' => self::migration('$this->addIndex();', "private const string TABLE = 'shopwired.orders'; private function addIndex(): void { DB::statement(sprintf('CREATE INDEX orders_ref ON %s (reference)', self::TABLE)); }"),
                 'm/loop.php' => self::migration('foreach ($tables as $table) { DB::statement("CREATE INDEX ON {$table} (reference)"); }'),
@@ -132,6 +135,8 @@ final class MigrationSchemaGuardTest extends TestCase
                 'm/column.php: shopwired.orders: ' . MigrationSchemaGuardCheck::CONSTRAINT_FIX,
                 'm/blueprint.php: shopwired.orders: ' . MigrationSchemaGuardCheck::CONSTRAINT_FIX,
                 'm/constrained.php: shopwired.orders: ' . MigrationSchemaGuardCheck::CONSTRAINT_FIX,
+                'm/references.php: shopwired.orders: ' . MigrationSchemaGuardCheck::CONSTRAINT_FIX,
+                'm/validated_too_soon.php: shopwired.orders: ' . MigrationSchemaGuardCheck::CONSTRAINT_FIX,
             ],
             MigrationSchemaGuardCheck::violations([
                 'm/check.php' => self::migration("DB::statement('ALTER TABLE shopwired.orders DROP CONSTRAINT total, ADD CONSTRAINT total CHECK (total > 0)');"),
@@ -140,6 +145,8 @@ final class MigrationSchemaGuardTest extends TestCase
                 'm/column.php' => self::migration("DB::statement('ALTER TABLE shopwired.orders ADD COLUMN customer_id bigint REFERENCES shopwired.customers (id)');"),
                 'm/blueprint.php' => self::migration("Schema::table('shopwired.orders', static function (Blueprint \$table): void { \$table->foreign('customer_id')->references('id')->on('shopwired.customers'); });"),
                 'm/constrained.php' => self::migration("Schema::table('shopwired.orders', static function (Blueprint \$table): void { \$table->foreignId('customer_id')->constrained('shopwired.customers'); });"),
+                'm/references.php' => self::migration("Schema::table('shopwired.orders', static function (Blueprint \$table): void { \$table->foreignId('customer_id')->nullable()->references('id')->on('shopwired.customers'); });"),
+                'm/validated_too_soon.php' => self::migration("DB::statement('ALTER TABLE shopwired.orders ADD CONSTRAINT total CHECK (total > 0) NOT VALID'); DB::statement('ALTER TABLE shopwired.orders VALIDATE CONSTRAINT total');"),
             ]),
         );
     }
