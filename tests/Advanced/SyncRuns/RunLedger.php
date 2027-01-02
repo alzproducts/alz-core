@@ -9,29 +9,46 @@ use App\Application\QuickBooks\OrderSync\Enums\OrderSyncRunStatus;
 use App\Application\QuickBooks\OrderSync\Enums\SyncOutcome;
 
 /**
- * What one run must show, worked out from the history and COR-312's decisions.
+ * What one run must show, worked out from the history and the decisions behind the rule in SyncRunProperties.
+ *
+ * @phpstan-import-type RunCounts from RunRow
  */
 final class RunLedger
 {
     /** How many of the run's jobs, or its request, are under way now. */
-    public int $working = 0;
+    public private(set) int $working = 0;
 
-    public int $candidates;
+    public private(set) int $candidates;
 
-    public bool $hasFailedJob = false;
+    public private(set) bool $hasFailedJob = false;
 
-    /** Whether the save of a job's failed() handler failed, which COR-312/D15 only logs: such a run stays open. */
-    public bool $hasLostEnd = false;
+    /** Whether the save of a job's failed() handler failed, which is only logged by decision: such a run stays open. */
+    public private(set) bool $hasLostEnd = false;
 
-    /** Whether every order reached a final outcome that a finished job saved. COR-312 does not say how to count the others. */
-    public bool $countsAreKnown = true;
+    /** Whether every order reached a final outcome that a finished job saved. Nothing written says how to count the others. */
+    public private(set) bool $countsAreKnown = true;
 
-    /** @var array<value-of<SyncOutcome>, int> the most orders that can have each final outcome */
+    /** @var RunCounts the most orders that can have each final outcome */
     public private(set) array $counts = ['synced' => 0, 'already_synced' => 0, 'skipped' => 0, 'failed' => 0, 'not_attempted' => 0];
 
     public function __construct(int $candidates)
     {
         $this->candidates = $candidates;
+    }
+
+    public function addWorking(int $jobs): void
+    {
+        $this->working += $jobs;
+    }
+
+    public function addCandidates(int $orders): void
+    {
+        $this->candidates += $orders;
+    }
+
+    public function loseEnd(): void
+    {
+        $this->hasLostEnd = true;
     }
 
     public function failUncounted(): void
@@ -93,7 +110,7 @@ final class RunLedger
     {
         return match (true) {
             self::staysUnfinished($fate, $chunk) => $lastAttempt ? SyncOutcome::NotAttempted : null,
-            // COR-365: an order QuickBooks was down for is tried again, and recorded failed at the last attempt.
+            // intentional: an order QuickBooks was down for is tried again, and recorded failed at the last attempt.
             $fate === OrderFate::Posts && $chunk === ChunkFate::QuickBooksIsDown => $lastAttempt ? SyncOutcome::Failed : null,
             default => $fate->outcome(),
         };

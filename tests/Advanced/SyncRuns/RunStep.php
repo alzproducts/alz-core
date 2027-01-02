@@ -34,9 +34,19 @@ final readonly class RunStep
     ) {}
 
     /**
+     * @param list<StepParts> $steps
+     *
+     * @return list<self>
+     */
+    public static function listOf(array $steps): array
+    {
+        return \array_map(static fn(array $parts): self => self::of($parts), $steps);
+    }
+
+    /**
      * @param StepParts $parts
      */
-    public static function of(array $parts): self
+    private static function of(array $parts): self
     {
         return new self(
             RunAction::from($parts['action']),

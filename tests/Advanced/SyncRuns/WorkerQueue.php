@@ -51,6 +51,9 @@ final readonly class WorkerQueue implements Dispatcher
         throw self::unused();
     }
 
+    /**
+     * @param mixed $jobs
+     */
     #[Override]
     public function chain(mixed $jobs = null): mixed
     {

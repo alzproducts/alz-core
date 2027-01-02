@@ -8,10 +8,11 @@ use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncRunCountsDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\OrderSyncRunDTO;
 use App\Application\QuickBooks\OrderSync\DTOs\RequestedOrderSyncRunDTO;
 use App\Application\QuickBooks\OrderSync\Enums\OrderSyncRunStatus;
-use App\Application\QuickBooks\OrderSync\Enums\SyncOutcome;
 
 /**
- * One row of the run table, which each method changes in one atomic update, as COR-312 decides. A finished run never changes.
+ * One row of the run table, which each method changes in one atomic update. A finished run never changes.
+ *
+ * @phpstan-type RunCounts array{synced: int, already_synced: int, skipped: int, failed: int, not_attempted: int}
  */
 final class RunRow
 {
@@ -21,7 +22,7 @@ final class RunRow
 
     public private(set) bool $isFinished = false;
 
-    /** @var array<value-of<SyncOutcome>, int> */
+    /** @var RunCounts */
     public private(set) array $counts = ['synced' => 0, 'already_synced' => 0, 'skipped' => 0, 'failed' => 0, 'not_attempted' => 0];
 
     private int $openJobs = 0;

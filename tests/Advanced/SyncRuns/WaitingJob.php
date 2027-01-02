@@ -20,6 +20,14 @@ final readonly class WaitingJob
         public bool $isSettled = false,
     ) {}
 
+    /**
+     * What a job pushes when it meets this fate: a chunk with no free slot pushes only the copy that waits for one.
+     */
+    public function pushUnder(ChunkFate $fate): RunCall
+    {
+        return $fate === ChunkFate::NoFreeSlot && $this->run instanceof OrderChunkRunDTO ? RunCall::PushWaitingCopy : RunCall::PushJob;
+    }
+
     public function runId(): string
     {
         return ($this->run instanceof OrderChunkRunDTO ? $this->run->chunk->runId : $this->run->runId) ?? '';

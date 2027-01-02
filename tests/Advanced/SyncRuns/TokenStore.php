@@ -28,7 +28,10 @@ final readonly class TokenStore implements QuickBooksAccessTokenCacheInterface, 
         return match ($this->fate) {
             ChunkFate::TokenServiceIsDown => throw new ExternalServiceUnavailableException('QuickBooks'),
             ChunkFate::TokenIsRejected => throw new AuthenticationExpiredException('QuickBooks'),
-            default => new ApiKeyToken('access-token'),
+            ChunkFate::ReachesQuickBooks,
+            ChunkFate::QuickBooksIsDown,
+            ChunkFate::RunsOutOfTime,
+            ChunkFate::NoFreeSlot => new ApiKeyToken('access-token'),
         };
     }
 

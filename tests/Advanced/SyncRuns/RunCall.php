@@ -36,7 +36,7 @@ enum RunCall: string
     {
         return match ($this) {
             self::EndJob, self::EndRangeJob, self::PushWaitingCopy => true,
-            default => false,
+            self::RecordRun, self::AddOpenJob, self::RemoveOpenJob, self::MarkStarted, self::AddCounts, self::FailRequest, self::PushJob => false,
         };
     }
 }

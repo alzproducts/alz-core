@@ -14,8 +14,6 @@ use App\Domain\Shared\ValueObjects\Deadline;
 use App\Domain\ValueObjects\DateRange;
 use Closure;
 use DateTimeImmutable;
-use Illuminate\Container\Container;
-use Illuminate\Contracts\Bus\Dispatcher;
 use LogicException;
 use Throwable;
 
@@ -37,6 +35,8 @@ final class SyncRunWorld
 
     private readonly RunQueue $queue;
 
+    private readonly WorkerBus $bus;
+
     /** @var array<string, RunLedger> by run id */
     private array $ledgers = [];
 
@@ -49,6 +49,7 @@ final class SyncRunWorld
     {
         $this->table = new RunTable();
         $this->queue = new RunQueue();
+        $this->bus = new WorkerBus($this->queue);
     }
 
     /**
@@ -93,7 +94,7 @@ final class SyncRunWorld
         $isRange = $step->action === RunAction::RequestRange;
         [$runId, $ledger] = $this->openLedger($isRange ? $step->orders : \min($step->orders, OrderSyncChunkDTO::MAX_REFERENCES));
         $references = self::references($runId, $ledger->candidates);
-        // intentional: a request has no failed() handler, and COR-312 does not say what ends its run when its process dies.
+        // intentional: a request has no failed() handler, and nothing written says what ends its run when its process dies.
         $worker = $this->worker($step->stop === CallStop::None ? CallStop::None : CallStop::Fails, $step, $runId);
         $process = new SyncRunProcess($this->stubs, $this->table, $worker, ChunkFate::ReachesQuickBooks, new OrderTables([], $references));
         $now = new DateTimeImmutable(self::NOW);
@@ -109,12 +110,17 @@ final class SyncRunWorld
         if ($worker->wasStopped) {
             $ledger->failUncounted();
         }
-        if (! $worker->wasStopped && $this->table->find($runId) === null) {
-            $this->broken ??= "{$runId} was never recorded";
-        }
-        if ($worker->wasStopped !== ($thrown !== null)) {
-            $this->broken ??= "The request of {$runId} " . ($thrown === null ? 'hid its failure' : 'threw ' . $thrown::class . ": {$thrown->getMessage()}");
-        }
+        $this->broken ??= $this->brokenRequest($runId, $worker->wasStopped, $thrown);
+    }
+
+    private function brokenRequest(string $runId, bool $wasStopped, ?Throwable $thrown): ?string
+    {
+        return match (true) {
+            $wasStopped => $thrown === null ? "The request of {$runId} hid its failure" : null,
+            $thrown !== null => "The request of {$runId} threw " . $thrown::class . ": {$thrown->getMessage()}",
+            $this->table->find($runId) === null => "{$runId} was never recorded",
+            default => null,
+        };
     }
 
     private function catchUp(RunStep $step): void
@@ -142,11 +148,11 @@ final class SyncRunWorld
         $this->isCatchingUp = false;
 
         $isRecorded = $this->table->find($runId) !== null;
-        if ($isBlocked && $isRecorded) {
-            $this->broken ??= "{$runId} caught up while an earlier catch-up was open";
-        } elseif (! $isBlocked && ! $isRecorded && ! $worker->wasStopped) {
-            $this->broken ??= "{$runId} was never recorded";
-        }
+        $this->broken ??= match (true) {
+            $isBlocked && $isRecorded => "{$runId} caught up while an earlier catch-up was open",
+            $isBlocked, $isRecorded, $worker->wasStopped => null,
+            default => "{$runId} was never recorded",
+        };
     }
 
     private function runJobs(RunStep $step): void
@@ -167,7 +173,7 @@ final class SyncRunWorld
         $run = $job->run;
         $references = [];
         if ($run instanceof OrderRangeRunDTO && ! $job->workerDied) {
-            $ledger->candidates += $step->orders;
+            $ledger->addCandidates($step->orders);
             $references = self::references($runId, $ledger->candidates);
         }
 
@@ -187,7 +193,7 @@ final class SyncRunWorld
             $run instanceof OrderCatchUpRunDTO => throw new LogicException('A catch-up runs as soon as it is queued'),
             $step->chunkFate === ChunkFate::NoFreeSlot => $process->dispatcher->dispatchWaiting($run),
             default => $process->chunkJob()->execute($run, Deadline::at(new DateTimeImmutable(self::FAR_AHEAD))),
-        }, $step->chunkFate === ChunkFate::NoFreeSlot && $run instanceof OrderChunkRunDTO ? RunCall::PushWaitingCopy : RunCall::PushJob);
+        }, $job->pushUnder($step->chunkFate));
     }
 
     /**
@@ -217,7 +223,7 @@ final class SyncRunWorld
         if ($worker->isDead) {
             $this->queue->add(new WaitingJob($job->run, workerDied: true, isSettled: $job->isSettled || $worker->hasSettledJob));
         } elseif ($worker->wasStopped && ! $wasStopped) {
-            $ledger->hasLostEnd = true;
+            $ledger->loseEnd();
         }
     }
 
@@ -226,24 +232,12 @@ final class SyncRunWorld
      */
     private function work(RunLedger $ledger, RunWorker $worker, Closure $work, RunCall $push = RunCall::PushJob, bool $isJobLeft = true): ?Throwable
     {
-        $container = Container::getInstance();
-        $outer = $container->bound(Dispatcher::class) ? $container->make(Dispatcher::class) : null;
-        $container->instance(Dispatcher::class, new WorkerQueue($worker, $this->queue, $push));
-        $ledger->working += $isJobLeft ? 1 : 0;
-        try {
-            $work();
+        $jobs = $isJobLeft ? 1 : 0;
+        $ledger->addWorking($jobs);
+        $thrown = $this->bus->run($worker, $push, $work);
+        $ledger->addWorking(-$jobs);
 
-            return null;
-        } catch (Throwable $thrown) {
-            return $thrown;
-        } finally {
-            $ledger->working -= $isJobLeft ? 1 : 0;
-            if ($outer === null) {
-                $container->forgetInstance(Dispatcher::class);
-            } else {
-                $container->instance(Dispatcher::class, $outer);
-            }
-        }
+        return $thrown;
     }
 
     private function worker(CallStop $stop, ?RunStep $step, string $runId): RunWorker

@@ -34,7 +34,10 @@ final readonly class ChunkQuickBooks implements QuickBooksOrderPostingInterface
         return match ($this->fate) {
             ChunkFate::QuickBooksIsDown => throw new ExternalServiceUnavailableException('QuickBooks'),
             ChunkFate::RunsOutOfTime => throw new QuickBooksDeadlineExceededException(0.0),
-            default => new DocumentLookupResult([]),
+            ChunkFate::ReachesQuickBooks,
+            ChunkFate::TokenServiceIsDown,
+            ChunkFate::TokenIsRejected,
+            ChunkFate::NoFreeSlot => new DocumentLookupResult([]),
         };
     }
 
