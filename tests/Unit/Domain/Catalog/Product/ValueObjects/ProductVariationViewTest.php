@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Catalog\Product\ValueObjects;
 use App\Domain\Catalog\Product\ValueObjects\ProductSupplier;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariationView;
 use App\Domain\Shared\Money\ValueObjects\Money;
+use App\Domain\ValueObjects\TaxType;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -69,6 +70,26 @@ final class ProductVariationViewTest extends TestCase
         $view = $this->createView(effectivePrice: 39.99);
 
         self::assertSame(39.99, $view->effectivePrice->toGross());
+    }
+
+    #[Test]
+    public function a_vat_exclusive_variation_has_zero_rated_prices(): void
+    {
+        $view = $this->createView(price: 12.00, salePrice: 9.00, effectivePrice: 9.00, vatExclusive: true);
+
+        self::assertSame(TaxType::ZeroRated, $view->price->taxType);
+        self::assertSame(TaxType::ZeroRated, $view->salePrice?->taxType);
+        self::assertSame(TaxType::ZeroRated, $view->effectivePrice->taxType);
+        self::assertSame(12.0, $view->price->toNet());
+    }
+
+    #[Test]
+    public function other_variations_have_prices_that_include_vat(): void
+    {
+        $view = $this->createView(price: 12.00, vatExclusive: false);
+
+        self::assertSame(TaxType::Inclusive, $view->price->taxType);
+        self::assertSame(10.0, $view->price->toNet());
     }
 
     #[Test]
@@ -153,6 +174,28 @@ final class ProductVariationViewTest extends TestCase
 
         self::assertNotNull($supplier);
         self::assertSame('Acme', $supplier->supplierName);
+    }
+
+    #[Test]
+    public function common_default_supplier_skips_a_composite_that_comes_first(): void
+    {
+        $variations = [
+            $this->createView(supplierName: 'Globex', isComposite: true),
+            $this->createView(supplierName: 'Acme', isComposite: false),
+        ];
+
+        self::assertSame('Acme', ProductVariationView::commonDefaultSupplier($variations)?->supplierName);
+    }
+
+    #[Test]
+    public function common_default_supplier_null_when_a_later_variation_has_no_supplier(): void
+    {
+        $variations = [
+            $this->createView(supplierName: 'Acme'),
+            $this->createView(supplierName: null),
+        ];
+
+        self::assertNull(ProductVariationView::commonDefaultSupplier($variations));
     }
 
     #[Test]
@@ -366,6 +409,7 @@ final class ProductVariationViewTest extends TestCase
         ?string $sku = null,
         bool $isComposite = false,
         ?string $supplierName = null,
+        bool $vatExclusive = false,
     ): ProductVariationView {
         return new ProductVariationView(
             externalId: 1,
@@ -381,7 +425,7 @@ final class ProductVariationViewTest extends TestCase
             availableStock: 10,
             physicalStock: 10,
             weight: $weight,
-            vatExclusive: false,
+            vatExclusive: $vatExclusive,
             mpn: null,
             imageIndex: null,
             options: [],

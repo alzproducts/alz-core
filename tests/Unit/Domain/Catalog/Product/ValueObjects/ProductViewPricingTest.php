@@ -275,6 +275,22 @@ final class ProductViewPricingTest extends TestCase
     }
 
     #[Test]
+    public function aggregate_rounds_a_recomputed_margin_to_two_decimal_places(): void
+    {
+        $master = new MasterPricing(
+            price: Money::inclusive(0.0),
+            effectivePrice: Money::inclusive(0.0),
+            costPrice: null,
+            profitMarginPercent: null,
+        );
+        $variations = [$this->variation(price: 36.00, effectivePrice: 36.00, costPrice: 10.00)];
+
+        $pricing = ProductViewPricing::aggregate($master, $variations);
+
+        self::assertSame(66.67, $pricing->profitMarginPercent);
+    }
+
+    #[Test]
     public function aggregate_returns_null_margin_when_resolved_cost_is_null(): void
     {
         $master = new MasterPricing(
@@ -352,6 +368,12 @@ final class ProductViewPricingTest extends TestCase
         ];
 
         self::assertTrue(ProductViewPricing::hasSingleSellingPrice(Money::inclusive(0.0), $variations));
+    }
+
+    #[Test]
+    public function one_variation_alone_is_a_single_selling_price_when_master_price_zero(): void
+    {
+        self::assertTrue(ProductViewPricing::hasSingleSellingPrice(Money::inclusive(0.0), [$this->variation(price: 15.00)]));
     }
 
     #[Test]

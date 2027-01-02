@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Catalog\Product\Transformers;
 use App\Domain\Catalog\CustomFields\ValueObjects\CustomFieldValueList;
 use App\Domain\Catalog\Product\Transformers\ProductRetailPricingTransformer;
 use App\Domain\Catalog\Product\ValueObjects\Product;
+use App\Domain\Catalog\Product\ValueObjects\ProductRetailPricing;
 use App\Domain\Catalog\Product\ValueObjects\ProductVariation;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -186,6 +187,42 @@ final class ProductRetailPricingTransformerTest extends TestCase
         ]);
 
         self::assertSame(['MASTER-001', 'VAR-002'], \array_keys(ProductRetailPricingTransformer::fromProduct($product)));
+    }
+
+    #[Test]
+    public function variations_are_repriced_under_a_new_parent_sale(): void
+    {
+        $product = self::createProduct('MASTER-001', 20.00, null, [
+            self::createVariation(1, 'VAR-001', null, null),
+            self::createVariation(2, 'VAR-002', 25.00, null),
+        ]);
+
+        $map = ProductRetailPricingTransformer::variationsUnderParentPricing(
+            $product,
+            ProductRetailPricing::forMainProduct(30.00, 24.00),
+        );
+
+        self::assertSame(['VAR-001', 'VAR-002'], \array_keys($map));
+        self::assertSame(30.0, $map['VAR-001']->basePrice->toGross());
+        self::assertSame(24.0, $map['VAR-001']->salePrice?->toGross());
+        self::assertSame(25.0, $map['VAR-002']->basePrice->toGross());
+        self::assertSame(24.0, $map['VAR-002']->salePrice?->toGross());
+    }
+
+    #[Test]
+    public function variations_lose_an_inherited_sale_when_the_new_parent_has_none(): void
+    {
+        $product = self::createProduct('MASTER-001', 20.00, 15.00, [
+            self::createVariation(1, 'VAR-001', null, null),
+        ]);
+
+        $map = ProductRetailPricingTransformer::variationsUnderParentPricing(
+            $product,
+            ProductRetailPricing::forMainProduct(30.00, null),
+        );
+
+        self::assertSame(30.0, $map['VAR-001']->basePrice->toGross());
+        self::assertNull($map['VAR-001']->salePrice);
     }
 
     /**
